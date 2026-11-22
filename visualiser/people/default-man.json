@@ -1,0 +1,780 @@
+{
+ "person": {
+  "name": "Default man",
+  "age": 55,
+  "sex": "male",
+  "height": 174,
+  "weight": 88,
+  "waist": 104,
+  "summary": "A 55-year-old man. Three things shape his body: ten years of type 2 diabetes, twenty years of smoking and raised blood pressure. He had pneumonia in his right lower lung three months ago."
+ },
+ "findings": [
+  {
+   "id": "f1",
+   "place": "blood",
+   "change": "stickier-fluid",
+   "strength": 0.5,
+   "since": "10 years",
+   "pattern": "steady",
+   "basis": "measured",
+   "evidence": [
+    "Fasting glucose 168 mg/dL",
+    "HbA1c 8.4 %"
+   ],
+   "sure": "high",
+   "says": "His blood carries about twice the usual sugar, which makes it slower and stickier."
+  },
+  {
+   "id": "f2",
+   "place": "blood",
+   "change": "sugar-coating",
+   "strength": 0.55,
+   "since": "10 years",
+   "pattern": "steady",
+   "basis": "measured",
+   "evidence": [
+    "HbA1c 8.4 %"
+   ],
+   "sure": "high",
+   "says": "Sugar has coated his red cells and blood proteins. HbA1c measures exactly this."
+  },
+  {
+   "id": "f3",
+   "place": "artery-wall",
+   "site": "all",
+   "change": "pressure-high",
+   "strength": 0.45,
+   "since": "years",
+   "pattern": "steady",
+   "basis": "measured",
+   "evidence": [
+    "Blood pressure 148 / 92 mmHg"
+   ],
+   "sure": "high",
+   "says": "His arteries are under more pressure than they should be with every beat."
+  },
+  {
+   "id": "f4",
+   "place": "artery-wall",
+   "site": "coronary",
+   "change": "deposit",
+   "strength": 0.45,
+   "since": "10 years",
+   "pattern": "getting-worse",
+   "basis": "typical",
+   "evidence": [
+    "LDL 165 mg/dL",
+    "HbA1c 8.4 %",
+    "20 pack-years",
+    "148 / 92 mmHg",
+    "No heart scan"
+   ],
+   "sure": "medium",
+   "says": "Fat has probably settled inside the walls of his heart arteries. This is typical for his history; it has not been scanned."
+  },
+  {
+   "id": "f5",
+   "place": "artery-wall",
+   "site": "coronary",
+   "change": "stiffening",
+   "strength": 0.4,
+   "since": "10 years",
+   "pattern": "getting-worse",
+   "basis": "typical",
+   "evidence": [
+    "148 / 92 mmHg",
+    "HbA1c 8.4 %"
+   ],
+   "sure": "medium",
+   "says": "The walls of his heart arteries have probably grown stiffer and flex less with each pulse."
+  },
+  {
+   "id": "f6",
+   "place": "artery-channel",
+   "site": "coronary",
+   "change": "narrowing",
+   "strength": 0.35,
+   "since": "years",
+   "pattern": "getting-worse",
+   "basis": "typical",
+   "evidence": [
+    "Follows the deposit"
+   ],
+   "sure": "medium",
+   "says": "The deposit bulges inward, so the channel for blood is probably narrower."
+  },
+  {
+   "id": "f7",
+   "place": "heart-muscle",
+   "change": "reduced-flow",
+   "strength": 0.25,
+   "since": "years",
+   "pattern": "getting-worse",
+   "basis": "typical",
+   "evidence": [
+    "Follows the narrowing",
+    "ECG normal"
+   ],
+   "sure": "low",
+   "says": "His heart muscle probably gets less blood during effort."
+  },
+  {
+   "id": "f8",
+   "place": "heart-muscle",
+   "change": "wall-thickening",
+   "strength": 0.3,
+   "since": "years",
+   "pattern": "getting-worse",
+   "basis": "typical",
+   "evidence": [
+    "148 / 92 mmHg"
+   ],
+   "sure": "medium",
+   "says": "Pushing against raised pressure for years has probably thickened his heart wall."
+  },
+  {
+   "id": "f9",
+   "place": "small-vessels",
+   "site": "retina",
+   "change": "wall-thickening",
+   "strength": 0.3,
+   "since": "years",
+   "pattern": "getting-worse",
+   "basis": "measured",
+   "evidence": [
+    "Eye screening: a few tiny bulges in retina vessels"
+   ],
+   "sure": "high",
+   "says": "The finest vessels at the back of his eyes show early sugar damage."
+  },
+  {
+   "id": "f10",
+   "place": "kidney-filters",
+   "change": "scarring",
+   "strength": 0.25,
+   "since": "years",
+   "pattern": "getting-worse",
+   "basis": "inferred",
+   "evidence": [
+    "Urine albumin to creatinine 85 mg/g"
+   ],
+   "sure": "medium",
+   "says": "Some of his kidney filters are damaged and let protein leak into the urine."
+  },
+  {
+   "id": "f11",
+   "place": "kidney-filters",
+   "change": "filters-less",
+   "strength": 0.15,
+   "since": "years",
+   "pattern": "getting-worse",
+   "basis": "measured",
+   "evidence": [
+    "eGFR 79"
+   ],
+   "sure": "high",
+   "says": "His kidneys filter a little less than is typical."
+  },
+  {
+   "id": "f12",
+   "place": "nerves",
+   "site": "leg",
+   "change": "signal-slowed",
+   "strength": 0.3,
+   "since": "years",
+   "pattern": "getting-worse",
+   "basis": "measured",
+   "evidence": [
+    "Foot check: reduced vibration sense at the toes"
+   ],
+   "sure": "high",
+   "says": "The long nerves to his feet carry weaker signals."
+  },
+  {
+   "id": "f13",
+   "place": "pancreas-islets",
+   "change": "cell-loss",
+   "strength": 0.5,
+   "since": "10 years",
+   "pattern": "getting-worse",
+   "basis": "inferred",
+   "evidence": [
+    "C-peptide 1.4 ng/mL with glucose 168 mg/dL"
+   ],
+   "sure": "medium",
+   "says": "About half of his insulin-making cells no longer work."
+  },
+  {
+   "id": "f14",
+   "place": "fat-around-organs",
+   "change": "fat-build-up",
+   "strength": 0.5,
+   "since": "years",
+   "pattern": "steady",
+   "basis": "measured",
+   "evidence": [
+    "Waist 104 cm"
+   ],
+   "sure": "high",
+   "says": "He carries a good deal of fat around the organs in his belly."
+  },
+  {
+   "id": "f15",
+   "place": "liver-tissue",
+   "change": "fat-build-up",
+   "strength": 0.45,
+   "since": "years",
+   "pattern": "steady",
+   "basis": "inferred",
+   "evidence": [
+    "ALT 52 U/L",
+    "Triglycerides 210 mg/dL",
+    "Waist 104 cm"
+   ],
+   "sure": "medium",
+   "says": "His liver cells are holding droplets of fat."
+  },
+  {
+   "id": "f16",
+   "place": "airway-lining",
+   "change": "staining",
+   "strength": 0.55,
+   "since": "20 years",
+   "pattern": "getting-worse",
+   "basis": "typical",
+   "evidence": [
+    "20 pack-years"
+   ],
+   "sure": "medium",
+   "says": "Tar from smoke has settled in the lining of his airways."
+  },
+  {
+   "id": "f17",
+   "place": "airway-lining",
+   "change": "inflammation",
+   "strength": 0.45,
+   "since": "years",
+   "pattern": "steady",
+   "basis": "inferred",
+   "evidence": [
+    "Breathing test 68 %",
+    "CRP 4.2 mg/L"
+   ],
+   "sure": "medium",
+   "says": "The lining of his airways is red and swollen."
+  },
+  {
+   "id": "f18",
+   "place": "airway-channel",
+   "change": "narrowing",
+   "strength": 0.35,
+   "since": "years",
+   "pattern": "getting-worse",
+   "basis": "measured",
+   "evidence": [
+    "Breathing test: 68 % out in the first second"
+   ],
+   "sure": "high",
+   "says": "His airways are narrower, so air leaves his lungs more slowly."
+  },
+  {
+   "id": "f19",
+   "place": "air-sacs",
+   "site": "all lobes",
+   "change": "wall-loss",
+   "strength": 0.3,
+   "since": "years",
+   "pattern": "getting-worse",
+   "basis": "typical",
+   "evidence": [
+    "20 pack-years"
+   ],
+   "sure": "medium",
+   "says": "Smoke has probably broken down some of the thin walls between his air sacs."
+  },
+  {
+   "id": "f20",
+   "place": "air-sacs",
+   "site": "all lobes",
+   "change": "filters-less",
+   "strength": 0.25,
+   "since": "years",
+   "pattern": "getting-worse",
+   "basis": "inferred",
+   "evidence": [
+    "Night oxygen 94 %",
+    "Breathing rate 17 /min"
+   ],
+   "sure": "medium",
+   "says": "Less oxygen crosses from his lungs into his blood."
+  },
+  {
+   "id": "f21",
+   "place": "air-sacs",
+   "site": "right lower",
+   "change": "fluid-filling",
+   "strength": 0.2,
+   "since": "3 months",
+   "pattern": "healing",
+   "basis": "measured",
+   "evidence": [
+    "Chest X-ray 6 weeks ago: faint haze remains"
+   ],
+   "sure": "high",
+   "says": "Some air sacs in his right lower lung still hold fluid from the pneumonia."
+  },
+  {
+   "id": "f22",
+   "place": "air-sacs",
+   "site": "right lower",
+   "change": "healing",
+   "strength": 0.6,
+   "since": "3 months",
+   "pattern": "healing",
+   "basis": "inferred",
+   "evidence": [
+    "Two chest X-rays"
+   ],
+   "sure": "medium",
+   "says": "His right lower lung is clearing, more slowly than usual."
+  },
+  {
+   "id": "f23",
+   "place": "air-sacs",
+   "site": "right lower",
+   "change": "scarring",
+   "strength": 0.1,
+   "since": "3 months",
+   "pattern": "steady",
+   "basis": "typical",
+   "evidence": [
+    "Common after pneumonia in smokers"
+   ],
+   "sure": "low",
+   "says": "A little scarring may remain where the pneumonia was."
+  },
+  {
+   "id": "f24",
+   "place": "whole-body",
+   "change": "inflammation",
+   "strength": 0.3,
+   "since": "unknown",
+   "pattern": "steady",
+   "basis": "measured",
+   "evidence": [
+    "CRP 4.2 mg/L"
+   ],
+   "sure": "high",
+   "says": "His whole body shows a low, steady level of inflammation."
+  },
+  {
+   "id": "f25",
+   "place": "bone",
+   "site": "spine, hip",
+   "change": "thinning",
+   "strength": 0.15,
+   "since": "unknown",
+   "pattern": "getting-worse",
+   "basis": "typical",
+   "evidence": [
+    "Vitamin D 19 ng/mL",
+    "20 pack-years"
+   ],
+   "sure": "low",
+   "says": "His bones may be thinning a little."
+  }
+ ],
+ "links": [
+  {
+   "id": "L1",
+   "from": "f2",
+   "to": "f4",
+   "carrier": "blood",
+   "over": "years",
+   "strength": 0.3,
+   "sure": "medium",
+   "says": "Sugar in the blood damages the artery lining, and fat settles into the damage."
+  },
+  {
+   "id": "L2",
+   "from": "dial:ldl",
+   "to": "f4",
+   "carrier": "blood",
+   "over": "years",
+   "strength": 0.35,
+   "sure": "high",
+   "says": "LDL particles carry fat into the artery wall."
+  },
+  {
+   "id": "L3",
+   "from": "dial:smoking",
+   "to": "f4",
+   "carrier": "blood",
+   "over": "years",
+   "strength": 0.25,
+   "sure": "high",
+   "says": "Chemicals from smoke enter the blood and injure artery linings."
+  },
+  {
+   "id": "L4",
+   "from": "f3",
+   "to": "f5",
+   "carrier": "direct",
+   "over": "years",
+   "strength": 0.6,
+   "sure": "medium",
+   "says": "Walls under constant strain grow thick and stiff."
+  },
+  {
+   "id": "L5",
+   "from": "f4",
+   "to": "f6",
+   "carrier": "direct",
+   "over": "years",
+   "strength": 1,
+   "sure": "high",
+   "says": "The deposit bulges inward and the channel narrows."
+  },
+  {
+   "id": "L6",
+   "from": "f6",
+   "to": "f7",
+   "carrier": "direct",
+   "over": "minutes",
+   "strength": 1,
+   "sure": "medium",
+   "says": "Less blood gets through to the heart muscle, most of all during effort."
+  },
+  {
+   "id": "L7",
+   "from": "f3",
+   "to": "f8",
+   "carrier": "direct",
+   "over": "years",
+   "strength": 1,
+   "sure": "medium",
+   "says": "The heart pushes against higher pressure and its wall thickens."
+  },
+  {
+   "id": "L8",
+   "from": "f2",
+   "to": "f9",
+   "carrier": "blood",
+   "over": "years",
+   "strength": 1,
+   "sure": "high",
+   "says": "Sugar damages the smallest vessels first, and the eye's are among the finest."
+  },
+  {
+   "id": "L9",
+   "from": "f2",
+   "to": "f10",
+   "carrier": "blood",
+   "over": "years",
+   "strength": 0.8,
+   "sure": "high",
+   "says": "The same damage in the kidney's filters lets protein leak into urine."
+  },
+  {
+   "id": "L10",
+   "from": "f2",
+   "to": "f12",
+   "carrier": "blood",
+   "over": "years",
+   "strength": 1,
+   "sure": "high",
+   "says": "Tiny vessels feeding the long leg nerves fail, and the nerves fade from the toes up."
+  },
+  {
+   "id": "L11",
+   "from": "f14",
+   "to": "f15",
+   "carrier": "blood",
+   "over": "months",
+   "strength": 1,
+   "sure": "medium",
+   "says": "Fat around the organs drains straight to the liver, which stores it."
+  },
+  {
+   "id": "L12",
+   "from": "f15",
+   "to": "f1",
+   "carrier": "blood",
+   "over": "months",
+   "strength": 0.3,
+   "sure": "medium",
+   "says": "A fatty liver ignores insulin and keeps releasing sugar."
+  },
+  {
+   "id": "L13",
+   "from": "f13",
+   "to": "f1",
+   "carrier": "hormone-in-blood",
+   "over": "years",
+   "strength": 0.5,
+   "sure": "medium",
+   "says": "Fewer insulin-making cells means less insulin to clear sugar."
+  },
+  {
+   "id": "L14",
+   "from": "dial:smoking",
+   "to": "f16",
+   "carrier": "air",
+   "over": "years",
+   "strength": 1,
+   "sure": "high",
+   "says": "Tar from each breath of smoke settles in the airway lining."
+  },
+  {
+   "id": "L15",
+   "from": "f17",
+   "to": "f18",
+   "carrier": "direct",
+   "over": "years",
+   "strength": 1,
+   "sure": "medium",
+   "says": "A swollen lining leaves less room for air."
+  },
+  {
+   "id": "L16",
+   "from": "dial:smoking",
+   "to": "f19",
+   "carrier": "air",
+   "over": "years",
+   "strength": 1,
+   "sure": "high",
+   "says": "Smoke breaks down the thin walls between air sacs."
+  },
+  {
+   "id": "L17",
+   "from": "f19",
+   "to": "f20",
+   "carrier": "direct",
+   "over": "years",
+   "strength": 1,
+   "sure": "medium",
+   "says": "Fewer walls means less surface for oxygen to cross."
+  },
+  {
+   "id": "L18",
+   "from": "f16",
+   "to": "f21",
+   "carrier": "direct",
+   "over": "months",
+   "strength": 0.3,
+   "sure": "medium",
+   "says": "Damaged airways clear germs poorly, so infections take hold and linger."
+  },
+  {
+   "id": "L19",
+   "from": "f1",
+   "to": "f21",
+   "carrier": "immune-cells",
+   "over": "weeks",
+   "strength": 0.2,
+   "sure": "low",
+   "says": "High sugar slows the white cells that clear an infection, so fluid lingers."
+  }
+ ],
+ "dials": [
+  {
+   "id": "hba1c",
+   "label": "Blood sugar (HbA1c)",
+   "unit": "%",
+   "kind": "who",
+   "now": 8.4,
+   "range": [
+    5.0,
+    12.0
+   ],
+   "typical": 5.2,
+   "moves": [
+    "f1",
+    "f2",
+    "f13"
+   ]
+  },
+  {
+   "id": "ldl",
+   "label": "LDL cholesterol",
+   "unit": "mg/dL",
+   "kind": "who",
+   "now": 165,
+   "range": [
+    50,
+    250
+   ],
+   "typical": 90,
+   "moves": [
+    "f4"
+   ]
+  },
+  {
+   "id": "pressure",
+   "label": "Blood pressure (upper)",
+   "unit": "mmHg",
+   "kind": "who",
+   "now": 148,
+   "range": [
+    100,
+    190
+   ],
+   "typical": 115,
+   "moves": [
+    "f3"
+   ]
+  },
+  {
+   "id": "smoking",
+   "label": "Years smoked",
+   "unit": "years",
+   "kind": "who",
+   "now": 20,
+   "range": [
+    0,
+    45
+   ],
+   "typical": 0,
+   "moves": [
+    "f4",
+    "f16",
+    "f17",
+    "f19",
+    "f24",
+    "f25"
+   ]
+  },
+  {
+   "id": "waist",
+   "label": "Waist",
+   "unit": "cm",
+   "kind": "who",
+   "now": 104,
+   "range": [
+    75,
+    130
+   ],
+   "typical": 88,
+   "moves": [
+    "f14"
+   ]
+  },
+  {
+   "id": "recovery",
+   "label": "Weeks since pneumonia",
+   "unit": "weeks",
+   "kind": "who",
+   "now": 12,
+   "range": [
+    0,
+    26
+   ],
+   "typical": 26,
+   "moves": [
+    "f21",
+    "f22",
+    "f23"
+   ]
+  }
+ ],
+ "live": [
+  {
+   "stream": "heart-rate",
+   "drives": "heartbeat",
+   "source": "simulated band"
+  },
+  {
+   "stream": "breathing-rate",
+   "drives": "breath",
+   "source": "simulated band"
+  },
+  {
+   "stream": "steps",
+   "drives": "muscle and blood flow",
+   "source": "simulated band"
+  },
+  {
+   "stream": "sleep-state",
+   "drives": "resting look",
+   "source": "simulated band"
+  }
+ ],
+ "tour": [
+  {
+   "show": [],
+   "zoom": "body",
+   "says": "This is a 55-year-old man. Three things shape his body: ten years of diabetes, twenty years of smoking and raised blood pressure."
+  },
+  {
+   "show": [
+    "f1",
+    "f2"
+   ],
+   "zoom": "tissue",
+   "says": "His blood carries about twice the usual sugar. It coats his red cells and makes the blood slower and stickier."
+  },
+  {
+   "show": [
+    "f4",
+    "f5",
+    "f6"
+   ],
+   "zoom": "tissue",
+   "says": "Sugar, cholesterol, smoke and pressure have all worked on this wall. Fat has settled inside it and the channel is narrower. This is what is typical for his history; he has not had a heart scan."
+  },
+  {
+   "show": [
+    "L1",
+    "L8",
+    "L9",
+    "L10"
+   ],
+   "zoom": "body",
+   "says": "The same sugar reaches the smallest vessels everywhere. His eyes, kidneys and feet already show it."
+  },
+  {
+   "show": [
+    "f16",
+    "f17",
+    "f18",
+    "f19",
+    "f20"
+   ],
+   "zoom": "tissue",
+   "says": "Twenty years of smoke have stained and swollen the airways and broken down some of the air sacs."
+  },
+  {
+   "show": [
+    "f21",
+    "f22",
+    "f23",
+    "L18",
+    "L19"
+   ],
+   "zoom": "tissue",
+   "says": "Three months ago this part filled with fluid from pneumonia. It is clearing, slowly, because damaged airways and high sugar both hold healing back."
+  },
+  {
+   "show": [],
+   "zoom": "body",
+   "says": "Now turn a dial and see what would change."
+  }
+ ],
+ "notYetDrawable": [
+  {
+   "place": "hippocampus",
+   "says": "Memory screening 24 of 30; his wife reports forgetfulness.",
+   "why": "No scan, so no tissue finding. Memory is a kind of function the language does not cover yet."
+  },
+  {
+   "place": "whole-body",
+   "says": "Sleeps under 6 hours, waking often.",
+   "why": "A behaviour over time, not a state of tissue."
+  },
+  {
+   "place": "heart-wiring",
+   "says": "Low heart rate variability (22 ms).",
+   "why": "Could become signal-slowed on the vagus nerve once that mapping is reviewed."
+  }
+ ]
+}
