@@ -21,7 +21,7 @@ import {
   updateBloodMeasurements,
 } from "./transport";
 
-export const MODEL_VERSION = "atlas-physiology-0.5.0";
+export const MODEL_VERSION = "atlas-physiology-0.5.1";
 export const INPUT_BOUNDS: Record<keyof Inputs, [number, number]> = {
   exercise: [0, 1],
   oxygen: [0.1, 0.3],
@@ -719,7 +719,11 @@ export function advance(s: BodyState, seconds: number) {
   };
   due();
   while (s.time < target) {
-    const next = Math.min(target, (Math.floor(s.time / STEP) + 1) * STEP, s.queue[0]?.at ?? Infinity);
+    // Transport runs before oxidation. Five seconds of exercise can demand more
+    // oxygen than the entire muscle blood pool holds, even at adequate flow.
+    // Interleave refill and use every second while the muscles are working.
+    const stride = s.inputs.exercise > 0 ? 1 : STEP;
+    const next = Math.min(target, (Math.floor(s.time / stride) + 1) * stride, s.queue[0]?.at ?? Infinity);
     step(s, next - s.time);
     due();
   }

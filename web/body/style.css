@@ -398,3 +398,349 @@
     padding: 10px 0;
   }
 }
+.whole .steps button {
+  padding: 10px 14px;
+  min-width: auto;
+  font-size: 13px;
+}
+.whole.journey .narrow {
+  margin-top: 20px;
+}
+.routeTitle {
+  color: #81ded9;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  font-size: 11px;
+  text-transform: uppercase;
+  margin-top: 22px;
+}
+.whole .launch {
+  display: flex;
+  gap: 7px;
+  color: #132326;
+  background: #84e4d5;
+  padding: 12px 17px;
+  border-radius: 30px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.launch:hover {
+  filter: brightness(1.09);
+}
+.comparison .launch {
+  margin-top: 16px;
+  width: 100%;
+}
+.stepper,
+.during {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.stepper button:first-child,
+.during button {
+  border: 1px solid #ffffff24;
+  border-radius: 22px;
+  padding: 11px;
+  color: #bfd1db;
+}
+.stepper button:first-child:hover,
+.during button:hover {
+  color: white;
+  border-color: #c6e3e5;
+}
+.journey .into,
+.flip {
+  font-size: 12px;
+  color: var(--pale);
+  margin-top: 14px;
+}
+.during {
+  margin-top: 15px;
+}
+.during button {
+  font-size: 12px;
+  flex: 1;
+  padding: 8px;
+}
+.during button[aria-pressed="true"] {
+  background: #84e4d512;
+  border-color: #84e4d588;
+  color: #84e4d5;
+}
+.microKey {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.microKey span,
+.microKey small {
+  position: absolute;
+  font-size: 12px;
+  color: #dae6ef;
+  font-weight: 600;
+}
+.microKey span {
+  border: 1px solid #ffffff2a;
+  border-radius: 18px;
+  padding: 7px 12px;
+  background: #0d1420d6;
+}
+.microKey span:first-child {
+  left: 10%;
+  top: 9%;
+}
+.microKey span:nth-child(2) {
+  right: 10%;
+  bottom: 16%;
+}
+.microKey small {
+  right: 5%;
+  top: 5%;
+  color: #b2c7d7;
+  font-size: 11px;
+}
+.microKey b {
+  color: #82faff;
+  text-shadow: 0 0 8px #41cfff;
+}
+.whole[data-updating="true"] .timeline {
+  opacity: 0.32;
+}
+@media (max-width: 1170px) {
+  .whole .steps button {
+    padding: 9px 10px;
+    font-size: 12px;
+  }
+  .stepper button:first-child {
+    padding: 9px;
+  }
+  .whole .stepper .launch {
+    padding: 11px;
+    font-size: 12px;
+  }
+  .whole .stepper {
+    gap: 6px;
+  }
+}
+@media (max-width: 960px) {
+  .whole .steps button {
+    padding: 9px 6px;
+    font-size: 11px;
+  }
+  .journey .routeTitle {
+    display: inline;
+    margin-left: 18px;
+  }
+  .journey .stepper {
+    display: inline-flex;
+  }
+  .journey .into,
+  .journey .flip {
+    margin: 0 0 0 12px;
+  }
+  .microKey span:first-child {
+    top: 11%;
+  }
+}
+@media (max-width: 710px) {
+  .whole .steps button {
+    padding: 8px 2px;
+    font-size: 10px;
+  }
+  .whole .microKey span {
+    font-size: 11px;
+  }
+  .whole .microKey small {
+    font-size: 10px;
+  }
+  .whole .stepper .launch {
+    padding: 9px 13px;
+  }
+  .journey .into {
+    font-size: 10px;
+    margin-top: 6px;
+  }
+  .journey .intro .back {
+    font-size: 12px;
+  }
+}
+.quick {
+  display: none;
+}
+@media (max-width: 710px) {
+  .whole {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    background: radial-gradient(ellipse 95% 40% at 50% 50%, #1d3141 0%, transparent 80%), #0b1017;
+    --edge: 14px;
+  }
+  .whole header {
+    height: 95px;
+    flex-shrink: 0;
+    padding-top: 10px;
+  }
+  .whole nav {
+    bottom: 4px;
+  }
+  .whole main {
+    padding-bottom: 0;
+    display: flex;
+    flex: 1;
+    align-items: stretch;
+  }
+  .whole .intro h1 {
+    font-size: clamp(22px, 6.1vw, 28px);
+    letter-spacing: -0.04em;
+    margin: 4px 0;
+  }
+  .whole .intro p {
+    font-size: 12px;
+    line-height: 1.45;
+    margin-top: 4px;
+  }
+  .whole .measures button {
+    padding: 5px 6px;
+    min-height: 42px;
+  }
+  .whole .measures small {
+    white-space: normal;
+  }
+  .whole .intro select,
+  .whole .into {
+    max-width: 43%;
+    font-size: 11px;
+  }
+  .whole .bodyScene {
+    height: clamp(290px, calc(100svh - 475px), 560px);
+    flex: 1 0 auto;
+  }
+  .whole:not(.journey) .bodyScene {
+    min-height: 350px;
+  }
+  .whole .bodyScene canvas {
+    height: 90%;
+  }
+  .whole .camera {
+    bottom: 0;
+  }
+  .whole .camera button {
+    width: 36px;
+    height: 36px;
+  }
+  .whole .tag {
+    font-size: 11px;
+  }
+  .whole .quick {
+    display: flex;
+    gap: 8px;
+    margin: 10px 0 6px;
+  }
+  .quick button {
+    font-size: 12px;
+    border: 1px solid #ffffff21;
+    border-radius: 20px;
+    padding: 10px 13px;
+    color: #e6eef4;
+    flex: 1;
+  }
+  .quick .launch {
+    font-size: 12px;
+    flex: 1;
+    padding: 10px 12px;
+  }
+  .quick button[aria-expanded="true"] {
+    border-color: var(--accent);
+    color: var(--pale);
+  }
+  .whole .experiment {
+    display: none;
+    margin: 0;
+  }
+  .whole .experiment.open {
+    display: block;
+  }
+  .whole .experiment .comparison .launch,
+  .whole .experiment .follow {
+    display: none;
+  }
+  .whole .cases button {
+    padding: 9px 0;
+  }
+  .whole .cases {
+    margin: 12px 0;
+  }
+  .whole .intro .stepper .launch {
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+  .whole .intro .into {
+    padding: 7px;
+    margin-left: 7px;
+    font-size: 10px;
+  }
+  .whole .intro .flip {
+    margin-left: 7px;
+    font-size: 11px;
+  }
+  .whole footer {
+    padding: 9px 0 12px;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .whole .plot,
+  .whole .plot input::-webkit-slider-thumb {
+    height: 32px;
+  }
+  .whole .readout {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: baseline;
+    column-gap: 8px;
+  }
+  .whole .readout b {
+    font-size: 12px;
+  }
+  .whole .readout button {
+    grid-column: 2;
+    grid-row: 1/3;
+    align-self: center;
+    font-size: 11px;
+    padding: 6px;
+  }
+  .whole .transport {
+    gap: 8px;
+  }
+  .whole .transport b {
+    font-size: 17px;
+  }
+  .whole .timeline .ends {
+    margin-top: 2px;
+  }
+  .whole .readout span {
+    grid-column: 1;
+  }
+  .whole .routeTitle {
+    font-size: 10px;
+  }
+  .whole .microKey span {
+    font-size: 10px;
+  }
+}
+@media (max-width: 365px) {
+  .whole .readout {
+    display: flex;
+    gap: 0;
+  }
+  .whole .readout span {
+    display: none;
+  }
+  .whole .intro .into {
+    max-width: 37%;
+  }
+  .whole .tag {
+    font-size: 10px;
+  }
+}

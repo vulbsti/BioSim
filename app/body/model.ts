@@ -1,3 +1,4 @@
+import { concentration } from "../simulation/transport";
 import { bedFlows } from "../physical/vessel-flow";
 import { advance, applyAction, createBody, sample } from "../simulation/engine";
 import type { BodyState, Organ } from "../simulation/types";
@@ -74,9 +75,12 @@ export function settings(query: URLSearchParams) {
   };
 }
 export const steps = 240;
-export function snapshot(s: BodyState) {
+export function snapshot(s: BodyState, uptake = s.oxygenConsumption) {
   const flow = (id: Organ) => s.flows.find((f) => f.id === id)!;
   const a = sample(s);
+  const content = concentration(s.transport.compartments.arterial, "oxygen") * 1000;
+  const delivery = flow("muscle").flow * content;
+
   return {
     beds: bedFlows(s),
     time: s.time,
@@ -89,6 +93,12 @@ export function snapshot(s: BodyState) {
     tidal: s.tidalVolume,
     saturation: s.saturation,
     oxygen: s.oxygenConsumption,
+    ventilation: (s.respiratoryRate * s.tidalVolume) / 1000,
+    uptake,
+    content,
+    delivery,
+    carried: s.cardiacOutput * content,
+    extraction: delivery > 0 ? (100 * flow("muscle").oxygenUse) / delivery : 0,
     muscleFlow: flow("muscle").flow,
     muscleUse: flow("muscle").oxygenUse,
     brainFlow: a.brainFlow,
@@ -141,8 +151,11 @@ export function timeline(id: Case, dose: number, rest = false) {
   for (let i = 1; i <= steps; i++) {
     if (!rest && id === "run" && i === steps / 2 + 1)
       applyAction(s, { kind: "environment", values: { exercise: 0 } });
+    const before = s.transport.oxygenAbsorbed;
     advance(s, interval);
-    frames.push(snapshot(s));
+    // Net gas transfer over the preceding interval, in mL/min. Use the
+    // steady resting estimate only for the initial sample with no history.
+    frames.push(snapshot(s, ((s.transport.oxygenAbsorbed - before) * 60) / interval));
   }
   return frames;
 }
@@ -153,6 +166,12 @@ export const readings = {
   breaths: ["Breathing", "/min", 0],
   tidal: ["Air per breath", "mL", 0],
   saturation: ["Oxygen saturation", "%", 1],
+  ventilation: ["Air breathed", "L/min", 1],
+  uptake: ["O₂ uptake", "mL/min", 0],
+  content: ["O₂ per litre", "mL/L", 0],
+  delivery: ["O₂ to muscle", "mL/min", 0],
+  carried: ["O₂ pumped", "mL/min", 0],
+  extraction: ["Used / delivered", "%", 0],
   oxygen: ["Oxygen used", "mL/min", 0],
   muscleFlow: ["Muscle flow", "L/min", 2],
   muscleUse: ["Muscle oxygen use", "mL/min", 0],
