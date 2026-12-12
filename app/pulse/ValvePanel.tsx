@@ -1,5 +1,6 @@
+import { ScanSearch } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { type Chamber, type HeartCycle, atPhase } from "../simulation/heart";
+import { type Chamber, type Valve, type HeartCycle, atPhase } from "../simulation/heart";
 import { valveFor } from "./chambers";
 import type { Clock } from "./Scene";
 import { rooms } from "./model";
@@ -10,11 +11,17 @@ export function ValvePanel({
   room,
   clock,
   seek,
+  available,
+  valve,
+  inspectValve,
 }: {
   cycle: HeartCycle;
   room: Chamber;
   clock: Clock;
   seek: (n: number) => void;
+  available: boolean;
+  valve: Valve | null;
+  inspectValve: (k: Valve) => void;
 }) {
   const [inlet, outlet] = valveFor(room),
     ref = useRef<HTMLDivElement>(null);
@@ -41,18 +48,40 @@ export function ValvePanel({
     <div className="valves" ref={ref}>
       <h3>{room[0] === "l" ? "Left" : "Right"} side · valve states</h3>
       {([inlet, outlet] as const).map((k, i) => (
-        <button key={k} disabled={midpoint(cycle, k) === null} onClick={() => seek(midpoint(cycle, k)!)}>
-          <span>
-            {k} valve<small>{i ? "Inspect ejection" : "Inspect filling"} ›</small>
-          </span>
-          <output />
-        </button>
+        <div className="gateRow" key={k} data-selected={valve === k}>
+          <button
+            className="gateSeek"
+            disabled={midpoint(cycle, k) === null}
+            onClick={() => seek(midpoint(cycle, k)!)}
+          >
+            <span>
+              {k} valve<small>{i ? "Inspect ejection" : "Inspect filling"} ›</small>
+            </span>
+            <output />
+          </button>
+          {available && (
+            <button
+              className="magnify"
+              title={"Enlarge " + k + " valve"}
+              aria-pressed={valve === k}
+              onClick={() => inspectValve(k)}
+            >
+              <ScanSearch size={19} />
+            </button>
+          )}
+        </div>
       ))}
       <div className="heading">
         <h3>{rooms[room].label}</h3>
         <output />
       </div>
-      <p>Choose a valve to pause while it’s open. The arrows show the direction of flow.</p>
+      <p>
+        {valve
+          ? "Press play for slow motion. The two pressures are shown in mmHg."
+          : available
+            ? "Pause on filling or ejection. Use the magnifier to see a valve up close."
+            : "Choose a valve to pause while it’s open."}
+      </p>
     </div>
   );
 }

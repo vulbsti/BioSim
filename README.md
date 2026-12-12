@@ -36,6 +36,8 @@ Open [/pulse/](http://localhost:3016/pulse/) after starting the dev server. Choo
 
 The activity presets are fictional steady states. Each drives the existing four-chamber solver. The coronary branch is a teaching example. It uses relative pump output as a demand proxy and a simple resistance limit for supply. The example assumes fourfold capacity when open and assigns 4% of fully dilated resistance to the adjustable segment. These choices are illustrative. The branch does not feed back into cardiac output. The shaded region is approximate, cells are enlarged, and no slider value is a clinical threshold. For the underlying concept see [Regulation of Coronary Blood Flow in Health and Ischemic Heart Disease](https://pmc.ncbi.nlm.nih.gov/articles/PMC5856234/).
 
+In **Chambers**, select a chamber and use the magnifier next to either valve. The [mitral close-up](http://localhost:3016/pulse/?case=run&dose=60&t=48#mitral) starts paused in an open interval. Press play to watch at one tenth speed. Compare the two pressures while scrubbing. **All chambers** returns at the same instant. Use `#tricuspid`, `#aortic` or `#pulmonary` to open the other valves. See the [American Heart Association overview](https://www.heart.org/en/health-topics/heart-valve-problems-and-disease/about-heart-valves) for the normal flow paths.
+
 Run `npm run test:pulse` for the model. With the dev server and Playwright Chromium available, use `BIOSIM_URL=http://localhost:3016/pulse/ npm run test:pulse:browser`. Use `BIOSIM_GL=swiftshader` for software rendering.
 
 ## What is on screen

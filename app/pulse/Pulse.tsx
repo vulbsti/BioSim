@@ -1,3 +1,5 @@
+import { ValvePressures } from "./ValvePressures";
+import { across, midpoint } from "./valveTiming";
 import { ValvePanel } from "./ValvePanel";
 import type { Snapshot } from "./model";
 import { useState, useEffect, useRef, useMemo, type RefObject } from "react";
@@ -14,7 +16,7 @@ import {
   Activity,
   ArrowRightLeft,
 } from "lucide-react";
-import { atPhase, type Chamber, type HeartCycle } from "../simulation/heart";
+import { atPhase, VALVES, type Chamber, type HeartCycle, type Valve } from "../simulation/heart";
 import { heartPhaseName } from "../physical/heart-motion";
 import {
   activities,
@@ -399,7 +401,18 @@ function About({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
           volume and pressure. The surface motion illustrates changing chamber volumes. Click any chamber to
           follow its curve. Chambers shows smoothed blood spaces, with illustrated twist and shortening around
           shared valve landmarks. Arrows indicate direction while each valve is open. They do not track
-          particles. The 2D fallback shows simplified shapes. The dark region on the heart is an illustrative
+          particles. Use the magnifier beside a valve to see the original atlas leaflets move between their
+          source shape and a Blender opening pose. A short transition inside each flow interval illustrates
+          motion. The pressure difference sets the valve state in this model. Pressures are rounded for
+          display. See the{" "}
+          <a
+            href="https://www.heart.org/en/health-topics/heart-valve-problems-and-disease/about-heart-valves"
+            target="_blank"
+            rel="noreferrer"
+          >
+            American Heart Association guide to valves
+          </a>
+          . The 2D fallback shows simplified shapes. The dark region on the heart is an illustrative
           territory.
         </p>
         <p>
@@ -443,19 +456,51 @@ const intro = {
     "This branch feeds the heart muscle. Watch blood cells move through the opening as you narrow it.",
   ],
 };
+const initialValve = VALVES.find((k) => location.hash === "#" + k);
 export default function Pulse() {
   const linked = new URLSearchParams(location.search).has("case");
   const [snapshot, bind] = useState<Snapshot>();
-  const [view, setView] = useState<View>(location.hash === "#chambers" ? "Chambers" : "Heart"),
+  const [view, setView] = useState<View>(
+      initialValve || location.hash === "#chambers" ? "Chambers" : "Heart",
+    ),
     [settings, setSettings] = useState<Settings>(linked ? { effort: 3, narrowing: 0 } : initial),
     [compare, toggle] = useState(false);
-  const [paused, setPaused] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches),
+  const [paused, setPaused] = useState(
+      () => !!initialValve || matchMedia("(prefers-reduced-motion: reduce)").matches,
+    ),
     [speed, setSpeed] = useState(1),
     [reset, setReset] = useState(0);
   const [cycles, setCycles] = useState<HeartCycle[]>([]),
     [failed, setFailed] = useState(false);
-  const [room, choose] = useState<Chamber>("lv");
+  const [room, choose] = useState<Chamber>(
+    initialValve === "pulmonary" || initialValve === "tricuspid" ? "rv" : "lv",
+  );
   const [step, setStep] = useState(0);
+  const [lens, enlarge] = useState<Valve | null>(null),
+    [available, setAvailable] = useState(false);
+  const valve = view === "Chambers" && available ? lens : null;
+  const cycle = cycles[settings.effort];
+  const opened = useRef(false);
+  useEffect(() => {
+    if (initialValve && available && cycle && !opened.current) {
+      opened.current = true;
+      if (view === "Chambers") inspectValve(initialValve);
+    }
+  }, [available, cycle]);
+  useEffect(() => {
+    if (!available) return;
+    const hash = valve ?? (view === "Chambers" ? "chambers" : "");
+    if (location.hash.slice(1) !== hash)
+      history.replaceState(null, "", location.pathname + location.search + (hash ? "#" + hash : ""));
+  }, [valve, view, available]);
+  function inspectValve(k: Valve) {
+    const t = midpoint(cycle, k);
+    if (t !== null) inspectPhase(t);
+    enlarge(k);
+    setSpeed(0.1);
+    if (matchMedia("(max-width:960px)").matches)
+      requestAnimationFrame(() => document.querySelector(".intro")?.scrollIntoView({ block: "start" }));
+  }
   function explore(n: number) {
     setStep(n);
     toggle(false);
@@ -475,7 +520,7 @@ export default function Pulse() {
       ),
     [settings, compare, snapshot],
   );
-  const cycle = cycles[settings.effort];
+
   useEffect(() => {
     const worker = new Worker(new URL("./cycles.worker.ts", import.meta.url), { type: "module" });
     worker.postMessage(location.search);
@@ -515,13 +560,14 @@ export default function Pulse() {
   function clear() {
     if (step) setView("Heart");
     choose("lv");
+    enlarge(null);
     update(linked ? { effort: 3, narrowing: 0 } : initial);
     Object.assign(clock, { phase: 0, travel: 0, breath: 0 });
     setSpeed(1);
     setReset((n) => n + 1);
   }
   return (
-    <div className="lab">
+    <div className={"lab pulseLab" + (valve ? " enlarged" : "")}>
       <header>
         <div className="brand">
           <img src={new URL("../../web/pulse/mark.svg", import.meta.url).href} alt="" />
@@ -533,6 +579,7 @@ export default function Pulse() {
               key={v}
               onClick={() => {
                 setStep(0);
+                enlarge(null);
                 setView(v);
               }}
               aria-pressed={v === view}
@@ -558,42 +605,61 @@ export default function Pulse() {
             <i />
             Circulation
           </div>
-          <h1>{intro[view][0]}</h1>
-          <p>{view === "Chambers" ? rooms[room].note : intro[view][1]}</p>
-          {view === "Chambers" && (
-            <div className="legend" aria-label="Choose a chamber">
-              {(Object.keys(rooms) as Chamber[]).map((id) => (
-                <button key={id} aria-pressed={room === id} onClick={() => choose(id)}>
-                  {rooms[id].label}
-                </button>
-              ))}
-            </div>
+          {valve ? (
+            <>
+              <h1>{valve[0].toUpperCase() + valve.slice(1)} valve</h1>
+              <p>
+                Blood flows from the {across[valve][2].toLowerCase()} to the {across[valve][3].toLowerCase()}{" "}
+                when pressure is higher upstream. Scrub the beat to see the leaflets meet.
+              </p>
+              <button className="valveBack" onClick={() => enlarge(null)}>
+                ← All chambers
+              </button>
+            </>
+          ) : (
+            <>
+              <h1>{intro[view][0]}</h1>
+              <p>{view === "Chambers" ? rooms[room].note : intro[view][1]}</p>
+              {view === "Chambers" && (
+                <div className="legend" aria-label="Choose a chamber">
+                  {(Object.keys(rooms) as Chamber[]).map((id) => (
+                    <button key={id} aria-pressed={room === id} onClick={() => choose(id)}>
+                      {rooms[id].label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
           )}
-          <div className="metrics">
-            <div>
-              <h3>
-                <HeartPulse size={17} />
-                Heart rate
-              </h3>
-              <b>{model.point.heartRate}</b> bpm
-            </div>
-            <div>
-              <h3>
-                <Droplets size={17} />
-                Blood pumped
-              </h3>
-              <b>{model.output.toFixed(1)}</b> L/min
-            </div>
-            {view === "Chest" && (
+          {valve && cycle ? (
+            <ValvePressures {...{ cycle, clock, valve }} />
+          ) : (
+            <div className="metrics">
               <div>
                 <h3>
-                  <Activity size={17} />
-                  Breathing
+                  <HeartPulse size={17} />
+                  Heart rate
                 </h3>
-                <b>{model.point.breaths}</b> /min
+                <b>{model.point.heartRate}</b> bpm
               </div>
-            )}
-          </div>
+              <div>
+                <h3>
+                  <Droplets size={17} />
+                  Blood pumped
+                </h3>
+                <b>{model.output.toFixed(1)}</b> L/min
+              </div>
+              {view === "Chest" && (
+                <div>
+                  <h3>
+                    <Activity size={17} />
+                    Breathing
+                  </h3>
+                  <b>{model.point.breaths}</b> /min
+                </div>
+              )}
+            </div>
+          )}
           {view === "Chambers" ? null : step === 0 ? (
             <button className="start" onClick={() => explore(1)}>
               <Play size={14} fill="currentColor" />
@@ -626,6 +692,8 @@ export default function Pulse() {
         </section>
         {cycle ? (
           <Scene
+            valve={valve}
+            available={setAvailable}
             room={room}
             choose={choose}
             model={model}
@@ -635,6 +703,7 @@ export default function Pulse() {
             reset={reset}
             change={(v) => {
               setStep(0);
+              enlarge(null);
               setView(v);
             }}
           />
@@ -647,7 +716,7 @@ export default function Pulse() {
           snapshot={snapshot}
           valves={
             view === "Chambers" && cycle ? (
-              <ValvePanel {...{ cycle, room, clock, seek: inspectPhase }} />
+              <ValvePanel {...{ cycle, room, clock, seek: inspectPhase, available, valve, inspectValve }} />
             ) : undefined
           }
           model={model}
@@ -657,6 +726,7 @@ export default function Pulse() {
           view={view}
           change={(v) => {
             setStep(0);
+            enlarge(null);
             setView(v);
           }}
           compare={compare}

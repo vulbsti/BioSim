@@ -1,3 +1,5 @@
+import { axes } from "./leaflets";
+
 import { Diagram } from "./Diagram";
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
@@ -6,10 +8,12 @@ import { Crosshair, Minus, Plus, ChevronRight, Rotate3D } from "lucide-react";
 import { anatomy } from "./anatomy";
 import { artery } from "./artery";
 import { type Circulation, type View } from "./model";
-import type { HeartCycle, Chamber } from "../simulation/heart";
+import type { HeartCycle, Chamber, Valve } from "../simulation/heart";
 
 export type Clock = { phase: number; travel: number; breath: number };
 type Props = {
+  valve: Valve | null;
+  available: (ready: boolean) => void;
   room: Chamber;
   choose: (id: Chamber) => void;
   view: View;
@@ -29,7 +33,10 @@ export function Scene(props: Props) {
     [retry, setRetry] = useState(0);
   current.current = props;
   useEffect(() => {
-    if (error) return;
+    if (error) {
+      current.current.available(false);
+      return;
+    }
     const el = canvas.current!,
       signal = new AbortController();
     let renderer: T.WebGLRenderer;
@@ -60,11 +67,46 @@ export function Scene(props: Props) {
     renderer.setPixelRatio(lite ? 1 : Math.min(Math.max(1.35, window.devicePixelRatio), 2));
     const home = new T.Vector3();
     let previous: View | undefined,
+      previousValve: Valve | null = null,
       reset = -1,
       original = 0,
       drag = false;
+    let body: Awaited<ReturnType<typeof anatomy>> | undefined,
+      loaded = false,
+      loadingChest = false,
+      chest = false,
+      hover = false;
     function frame(view: View) {
       const aspect = camera.aspect;
+      const valve = current.current.valve;
+      if (valve && body?.valves) {
+        const set = body.valves.sets.get(valve)!;
+        // Fit the two endpoint poses in camera space. A world-aligned box
+        // would pad the thin, obliquely oriented mitral leaflets excessively.
+        home.fromArray(axes[valve]).normalize();
+        const basis = new T.Matrix4().lookAt(home, new T.Vector3(), camera.up);
+        const inverse = basis.clone().transpose();
+        const box = new T.Box3(),
+          point = new T.Vector3();
+        for (const m of set.children as T.Mesh[]) {
+          for (const name of ["position", "opened"]) {
+            const attr = m.geometry.attributes[name];
+            for (let i = 0; i < attr.count; i++)
+              box.expandByPoint(point.fromBufferAttribute(attr, i).applyMatrix4(inverse));
+          }
+        }
+        const size = box.getSize(new T.Vector3());
+        const distance =
+          Math.max(size.y, size.x / aspect) / (1.6 * Math.tan((camera.fov * Math.PI) / 360)) + size.z / 2;
+        home.setLength(distance);
+        orbit.minDistance = distance * 0.4;
+        orbit.maxDistance = distance * 1.6;
+        box.getCenter(orbit.target).applyMatrix4(basis);
+        camera.position.copy(home).add(orbit.target);
+        original = distance;
+        orbit.update();
+        return;
+      }
       const distance =
         view === "Chambers"
           ? Math.max(283, 300 / aspect)
@@ -105,11 +147,6 @@ export function Scene(props: Props) {
       else camera.position.sub(orbit.target).multiplyScalar(factor).add(orbit.target);
       orbit.update();
     };
-    let body: Awaited<ReturnType<typeof anatomy>> | undefined,
-      loaded = false,
-      loadingChest = false,
-      chest = false,
-      hover = false;
     const button = pin.current!;
     button.onmouseenter = () => {
       hover = true;
@@ -130,6 +167,11 @@ export function Scene(props: Props) {
           return;
         }
         body = data;
+        if (body.valves) {
+          scene.add(body.valves.group);
+          body.valves.group.visible = false;
+        }
+        current.current.available(!!body.valves);
         scene.add(body.heart, body.ribs, body.cavities);
       })
       .catch(fail);
@@ -141,6 +183,7 @@ export function Scene(props: Props) {
       (e) => {
         if (
           !body ||
+          !!current.current.valve ||
           current.current.view !== "Chambers" ||
           Math.hypot(down.x - e.clientX, down.y - e.clientY) > 5
         )
@@ -173,9 +216,13 @@ export function Scene(props: Props) {
     orbit.addEventListener("change", () => (dirty = true));
     renderer.setAnimationLoop(() => {
       const { view, model, clock, cycle } = current.current;
-      const changed = previous !== view || reset !== current.current.reset;
+      const valve = current.current.valve;
+      const changed = previousValve !== valve || previous !== view || reset !== current.current.reset;
       if (changed) {
-        if (previous !== view && !matchMedia("(prefers-reduced-motion:reduce)").matches)
+        if (
+          (previous !== view || previousValve !== valve) &&
+          !matchMedia("(prefers-reduced-motion:reduce)").matches
+        )
           el.animate(
             [
               { opacity: 0.12, transform: "scale(.92)" },
@@ -185,6 +232,7 @@ export function Scene(props: Props) {
           );
         frame(view);
         previous = view;
+        previousValve = valve;
         reset = current.current.reset;
         dirty = true;
       }
@@ -228,10 +276,13 @@ export function Scene(props: Props) {
       dirty = false;
       tube.group.visible = isTube;
       if (body) {
-        body.heart.visible = !isTube;
+        body.heart.visible = !isTube && !valve;
         body.cavities.visible = false;
         body.ribs.visible = isChest;
-        if (!isTube)
+        if (body.valves) body.valves.group.visible = !!valve;
+        el.dataset.valve = valve ?? "";
+        if (valve && body.valves) el.dataset.swing = body.valves.update(valve, cycle, clock.phase).toFixed(4);
+        else if (!isTube)
           body.update(
             model,
             cycle,
@@ -286,7 +337,10 @@ export function Scene(props: Props) {
     );
   return (
     <div className={"scene " + props.view} data-ready={ready}>
-      <canvas ref={canvas} aria-label={"Rotatable 3D " + props.view.toLowerCase()} />
+      <canvas
+        ref={canvas}
+        aria-label={"Rotatable 3D " + (props.valve ? props.valve + " valve" : props.view.toLowerCase())}
+      />
       <button
         ref={pin}
         className="pin"
@@ -303,6 +357,7 @@ export function Scene(props: Props) {
           <ChevronRight size={13} />
         </span>
       </button>
+
       {!ready && !error && <div className="waiting">Loading anatomy…</div>}
 
       <div className="camera">

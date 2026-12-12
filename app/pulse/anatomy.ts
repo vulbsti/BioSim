@@ -1,3 +1,4 @@
+import { leaflets, rigData } from "./leaflets";
 import { cast, moveCast, markers } from "./chambers";
 import * as T from "three";
 import type { Atlas } from "../anatomy";
@@ -101,7 +102,11 @@ export async function anatomy(signal: AbortSignal) {
     if (!res.ok) throw Error(file);
     return res.json();
   };
-  const [atlas, lungs] = await Promise.all([catalogue("atlas"), catalogue("lung-surfaces")]);
+  const [atlas, lungs, rig] = await Promise.all([
+    catalogue("atlas"),
+    catalogue("lung-surfaces"),
+    rigData(signal).catch(() => null),
+  ]);
   const noise = new Uint8Array(256 * 256);
   let seed = 47;
   for (let i = 0; i < noise.length; i++) noise[i] = (seed = (seed * 16807) % 2147483647) % 256;
@@ -128,6 +133,7 @@ export async function anatomy(signal: AbortSignal) {
     depthWrite: false,
     blending: T.AdditiveBlending,
   });
+  const valves = rig ? leaflets(rig, grain) : null;
   const heart = new T.Group();
   const ribs = new T.Group();
   const cavities = new T.Group();
@@ -149,6 +155,7 @@ export async function anatomy(signal: AbortSignal) {
   const greatBlue = [2966, 3019, 2924, 3645, 3441];
   function type(id: string, name: string) {
     const i = Number(id.slice(2));
+    if (rig?.rig.parts[id]?.valve !== undefined) return 9;
     if (chambers[i]) return 8;
     if ([2428, 2438, 2439].includes(i)) return 0;
     if (greatRed.includes(i)) return 1;
@@ -189,7 +196,10 @@ export async function anatomy(signal: AbortSignal) {
           );
           g.setAttribute("kind", new T.BufferAttribute(new Float32Array(p.vertexCount).fill(k), 1));
           g.setIndex(new T.BufferAttribute(new Uint32Array(data, p.indices, p.indexCount), 1));
-          if (k === 8) {
+          if (k === 9) {
+            valves?.add(p.id, g);
+            g.dispose();
+          } else if (k === 8) {
             const id = chambers[Number(p.id.slice(2))];
             const m = cast(g, id, grain);
             g.dispose();
@@ -207,6 +217,7 @@ export async function anatomy(signal: AbortSignal) {
   await build(atlas, false);
   return {
     heart,
+    valves,
     ribs,
     cavities,
     blood,
@@ -234,6 +245,7 @@ export async function anatomy(signal: AbortSignal) {
       uniforms.highlight.value = hot ? 1 : 0.2 * pulse(phase, cycle);
     },
     dispose() {
+      valves?.dispose();
       ghost.dispose();
       arrows.dispose();
       for (const m of blood.values()) {

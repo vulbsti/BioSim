@@ -6,6 +6,13 @@ The new experience lives on main. Work in focused PRs from main. Keep simulate a
 
 A person should be able to change something, locate its effects on the body, inspect the mechanism at a useful scale and compare against the same moment without the change. Track anatomy, dynamics, visual review and remaining limits separately. A selectable mesh alone is anatomy coverage.
 
+## Valve motion · 12 December 2026
+
+- [x] All four valves now have a rotatable close-up. The 11 leaflet meshes use the existing atlas and the project's Blender opening poses. Fit the camera to both poses. Sample the pressures and valve state together. Move the timeline above the experiment controls on narrow screens.
+- [x] Open the largest flow window on selection, then play at 0.1× or scrub. The opening fraction depends on beat phase, including windows that cross the start of the beat. A smooth transition inside each opening lasts at most 40 ms on either end. This is an illustration of valve timing. The solver uses pressure differences and fixed resistances. Leaflet motion does not feed back into the solver.
+- [x] All 12 body and motion checks passed, including pressure direction and opening over all samples in the three activity presets. Browser coverage includes every valve open, closed and rewound, a mobile direct link and the return to the chambers. The standalone leaflet view requires WebGL and the motion assets.
+- Next visual check with a new viewer — can they predict when the aortic valve will open from the two pressure readings, then use the timeline to check their prediction?
+
 ## Meal, water and heat · 12 December 2026
 
 - [x] Open Body at `/` and `/body/`. Keep the full legacy scene at `/atlas/`. Only request geometry chunks containing a visible part. Show loading progress by uncompressed bytes.
@@ -29,13 +36,13 @@ A person should be able to change something, locate its effects on the body, ins
 - [x] Connect one instant of the body to an inspectable heartbeat.
 - [x] Exercise production builds on desktop and phone widths, with and without WebGL.
 
-Open `/body/`. Exercise starts eight minutes into a synthetic 40-minute run with a 20-minute recovery. Use the link under the comparison to move from lungs to heart, vessels and muscle. Each organ reads the same time. From Heart, inspect a beat and open Chambers. The Body link returns to the selected organ, time and dose. Other experiments cover a carbohydrate meal, water and heat.
+Open `/body/`. Exercise starts eight minutes into a synthetic 20-minute run followed by 20 minutes of recovery. Use the link under the comparison to move from lungs to heart, vessels and muscle. Each organ reads the same time. From Heart, inspect a beat and open Chambers. The Body link returns to the selected organ, time and dose. Other experiments cover a carbohydrate meal, water and heat.
 
 ### Coverage and limits
 
 | Area | Working now | What still needs work |
 | --- | --- | --- |
-| Circulation | Vessel paths, organ shares, selected beat, four valve states, relative pressure and volume changes, coronary example | Some connections are inferred. Direction markers are illustrative. Coronary narrowing stays local. No measured wall mechanics or moving valve leaflets in the new view. |
+| Circulation | Vessel paths, organ shares, selected beat, four valve states, relative pressure and volume changes, coronary example | Some connections are inferred. Direction markers are illustrative. Coronary narrowing stays local. Wall mechanics and valve shapes in motion need independent validation. |
 | Respiration and exercise | Breathing rate, tidal volume, demand and recovery, muscle flow and oxygen use | The enlarged exchange views are illustrative. Muscle geometry stays in the atlas pose. |
 | Digestion and endocrine response | Glucose, insulin, tagged meal carbohydrate remaining in stomach and gut and stored in liver and muscle | Add protein and fat to the journey. The current meal is carbohydrate alone. |
 | Urinary system and heat | Fluid balance, filtration, ADH, sweat, temperature and accumulation in the bladder | Add nephron transport and validate thermal response. The water comparison has no tracer that identifies individual water molecules. |
