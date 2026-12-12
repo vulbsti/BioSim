@@ -89,13 +89,13 @@ try {
   await click("Chambers");
   const valve = p.locator(".valves button output");
   await p.getByText("Inspect filling", { exact: false }).click();
-  await p.waitForSelector(".valves button:first-of-type output[data-open=true]");
+  await p.waitForSelector(".gateRow:nth-of-type(1) output[data-open=true]");
   assert.equal(await valve.last().innerText(), "Closed");
   const c = p.locator("canvas");
   await p.waitForTimeout(500);
   const fill = await c.screenshot();
   await p.getByText("Inspect ejection", { exact: false }).click();
-  await p.waitForSelector(".valves button:last-of-type output[data-open=true]");
+  await p.waitForSelector(".gateRow:nth-of-type(2) output[data-open=true]");
   assert.equal(await valve.first().innerText(), "Closed");
   await p.waitForTimeout(100);
   assert.ok(!fill.equals(await c.screenshot()));

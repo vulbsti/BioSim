@@ -1,7 +1,7 @@
 import * as T from "three";
 // Join the source's split normals before smoothing. Loop subdivision preserves
 // the shape of the cavity while giving the deformation a continuous surface.
-export function refine(source: T.BufferGeometry, levels = 2) {
+export function refine(source: T.BufferGeometry, levels = 2, displacementMetres?: Float32Array) {
   const attr = source.getAttribute("position"),
     ids = new Map<string, number>(),
     remap: number[] = [];
@@ -12,6 +12,12 @@ export function refine(source: T.BufferGeometry, levels = 2) {
       key = v.toArray().join(",");
     if (!ids.has(key)) {
       ids.set(key, points.length);
+      if (displacementMetres) {
+        const d = i * 3;
+        v.x += 1000 * displacementMetres[d];
+        v.y += 1000 * displacementMetres[d + 1];
+        v.z += 1000 * displacementMetres[d + 2];
+      }
       points.push(v);
     }
     remap.push(ids.get(key)!);

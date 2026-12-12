@@ -42,6 +42,28 @@ try {
   await matches(".readout", "Right atrium");
   await page.locator(".readout button").click();
   await page.locator(".readout").filter({ hasText: "mmHg" }).waitFor();
+  for (const valve of ["tricuspid", "pulmonary", "mitral", "aortic"]) {
+    if (valve === "mitral") await page.locator(".legend").getByText("Left ventricle").click();
+    await page.getByTitle("Enlarge " + valve + " valve").click();
+    await page.locator('canvas[data-valve="' + valve + '"][data-swing="1.0000"]').waitFor();
+    await page.locator(".gatePressure[data-open=true]").waitFor();
+    const time = await rail.inputValue();
+    const canvas = page.locator("canvas");
+    await page.waitForTimeout(500);
+    const open = await canvas.screenshot();
+    await page
+      .locator(".gateSeek")
+      .nth(valve === "mitral" || valve === "tricuspid" ? 1 : 0)
+      .click();
+    await page.locator(".gatePressure[data-open=false]").waitFor();
+    await page.locator('canvas[data-swing="0.0000"]').waitFor();
+    assert.ok(!open.equals(await canvas.screenshot()));
+    await rail.fill(time);
+    await page.locator(".gatePressure[data-open=true]").waitFor();
+    await page.locator('canvas[data-swing="1.0000"]').waitFor();
+    await page.locator(".valveBack").click();
+    await page.locator('canvas[data-valve=""]').waitFor();
+  }
   await click("Chest");
   await view("Chest");
   await page.locator("#narrow").fill("72");
@@ -63,6 +85,18 @@ try {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     }
   }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(url.split("#")[0] + "?case=run&dose=60&t=48#mitral");
+  await page.locator('canvas[data-valve=mitral][data-swing="1.0000"]').waitFor();
+  const model = await page.locator("canvas").boundingBox(),
+    bar = await rail.boundingBox();
+  assert.ok(model && bar && bar.y > model.y + model.height && bar.y + bar.height <= 844);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  await click("Play");
+  await page.locator(".gatePressure[data-open=false]").waitFor();
+  await click("Pause");
+  await page.locator(".valveBack").click();
+  assert.ok(page.url().endsWith("#chambers"));
   assert.deepEqual(errors, []);
   console.log("Walkthrough, scrub, chambers, comparison, reset and responsive views passed");
 } finally {

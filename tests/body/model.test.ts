@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { experiments, ids, steps, timeline, settings, readings, type Metric } from "../../app/body/model";
 import { lengths } from "../../app/pulse/chambers";
-import { midpoint, progress, openings } from "../../app/pulse/valveTiming";
+import { midpoint, progress, openings, swing, across } from "../../app/pulse/valveTiming";
 import { activities } from "../../app/pulse/model";
 import { CHAMBERS, VALVES, heartCycle } from "../../app/simulation/heart";
 
@@ -120,5 +120,25 @@ test("the thermal view compares cumulative losses, independent of rates", () => 
     assert.ok(hot[i].evaporated > cool[i].evaporated);
     assert.ok(hot[i].evaporated > hot[i - 1].evaporated);
     assert.ok(hot[i].urineTotal >= hot[i - 1].urineTotal);
+  }
+});
+
+test("leaflet movement matches the pressure gradient and every flow window", () => {
+  for (const point of activities) {
+    const cycle = heartCycle(point);
+    for (const valve of VALVES) {
+      const [up, down] = across[valve];
+      for (let i = 0; i < cycle.samples; i++) {
+        const aperture = swing(cycle, valve, (i + 0.5) / cycle.samples);
+        assert.ok(aperture >= 0 && aperture <= 1);
+        assert.equal(aperture > 0, !!cycle.open[valve][i]);
+        assert.equal(cycle.pressure[up][i] > cycle.pressure[down][i], !!cycle.open[valve][i]);
+      }
+      for (const { start, count } of openings(cycle.open[valve])) {
+        const t = ((start + count / 2) % cycle.samples) / cycle.samples;
+        assert.equal(swing(cycle, valve, t), 1);
+        assert.ok(Math.abs(swing(cycle, valve, t) - swing(cycle, valve, t + 1)) < 1e-8);
+      }
+    }
   }
 });
