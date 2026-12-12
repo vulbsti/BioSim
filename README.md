@@ -6,6 +6,16 @@ The goal is to start the body from what a person can measure about themselves (b
 
 Read [the vision, plan and verification gates](docs/VISION.md) before adding anything. Every change must pass both gates there: it visibly works as intended, and it serves the goal with nothing extra.
 
+## Whole-body preview on main
+
+Run `npm ci` and `npm run dev`, then open [Body](http://localhost:3016/body/). The original atlas remains at `/`. See [implementation progress, verification and gaps](docs/BUILD.md).
+
+Select **Exercise**, **Meal**, **Water** or **Heat**. Change the input and drag the curve to compare with the same adult at rest at the same time. Select a reading to graph it. Follow the links under the comparison or tap a body label. In the heart, choose **Inspect this heartbeat** and **Chambers** to pause during filling or ejection. Selecting Body takes you back to that moment.
+
+The body timeline uses the existing physiology engine. The heartbeat, breathing and enlarged vessel markers illustrate the instantaneous rates. **Freeze motion** stops these loops separately from timeline playback. The body and the single-beat laboratory use fictional inputs. No medical or personal data is needed.
+
+Run `npm run test:body` for numerical checks. For the interaction checks, use `BIOSIM_URL=http://localhost:3016/body/ npm run test:body:browser` with the server running and Playwright Chromium installed.
+
 ## Heart experiment preview
 
 Open [/pulse/](http://localhost:3016/pulse/) after starting the dev server. The original atlas stays at `/`. Choose **Try a narrowed artery** and follow the three steps. Rotate by dragging, select a chamber to change the trace, or drag the timeline to pause within one beat. Without WebGL the same settings drive a simplified 2D diagram.

@@ -1,3 +1,4 @@
+import { cast, moveCast, markers } from "./chambers";
 import * as T from "three";
 import type { Atlas } from "../anatomy";
 import { decodeModelResponse } from "../model-download";
@@ -131,7 +132,9 @@ export async function anatomy(signal: AbortSignal) {
   const ribs = new T.Group();
   const cavities = new T.Group();
   const chambers: Record<number, Chamber> = { 2422: "lv", 2423: "rv", 2424: "ra", 2425: "la" };
-  const blood = new Map<Chamber, T.Mesh<T.BufferGeometry, T.MeshPhongMaterial>>();
+  const blood = new Map<Chamber, ReturnType<typeof cast>>();
+  const arrows = markers();
+  cavities.add(arrows.group);
   const ghost = tissue.clone();
   ghost.uniforms = uniforms;
   ghost.transparent = true;
@@ -140,13 +143,8 @@ export async function anatomy(signal: AbortSignal) {
   ghost.side = T.FrontSide;
   ghost.fragmentShader = fragmentShader.replace(
     "gl_FragColor=vec4(c,1.);",
-    "gl_FragColor=vec4(c,.065+.18*edge);",
+    "gl_FragColor=vec4(c,.036+.115*edge);",
   );
-  const key = new T.DirectionalLight(0xfff1de, 2.3);
-  key.position.set(-3, 5, 4);
-  const rim = new T.DirectionalLight(0xffc1bb, 1.4);
-  rim.position.set(3, 1, -1);
-  cavities.add(key, rim, new T.AmbientLight(0xffffff, 0.62));
   const greatRed = [3413, 3411, 3417, 3483, 3479, 3427, 2925, 2933, 3020];
   const greatBlue = [2966, 3019, 2924, 3645, 3441];
   function type(id: string, name: string) {
@@ -193,19 +191,8 @@ export async function anatomy(signal: AbortSignal) {
           g.setIndex(new T.BufferAttribute(new Uint32Array(data, p.indices, p.indexCount), 1));
           if (k === 8) {
             const id = chambers[Number(p.id.slice(2))];
-            g.computeBoundingBox();
-            const center = g.boundingBox!.getCenter(new T.Vector3());
-            g.translate(-center.x, -center.y, -center.z);
-            const m = new T.Mesh(
-              g,
-              new T.MeshPhongMaterial({
-                color: id[0] === "l" ? 0xea5744 : 0x417eca,
-                shininess: 50,
-                specular: 0x60504a,
-                side: T.DoubleSide,
-              }),
-            );
-            m.position.copy(center);
+            const m = cast(g, id, grain);
+            g.dispose();
             blood.set(id, m);
             cavities.add(m);
           } else geometry.push(g);
@@ -235,15 +222,10 @@ export async function anatomy(signal: AbortSignal) {
     ) {
       cavities.visible = inside;
       (heart.children[0] as T.Mesh).material = inside ? ghost : tissue;
-      if (inside)
-        for (const [id, mesh] of blood) {
-          mesh.material.emissive.setHex(room === id ? (id[0] === "l" ? 0x84210a : 0x143973) : 0);
-          mesh.material.color.setHex(
-            id[0] === "l" ? (id === room ? 0xff6047 : 0xa3483c) : id === room ? 0x549afa : 0x335d9b,
-          );
-          mesh.scale.setScalar(Math.cbrt(atPhase(cycle.volume[id], phase) / cycle.summary.endDiastolic[id]));
-        }
-
+      if (inside) {
+        for (const [id, mesh] of blood) moveCast(mesh, id, cycle, phase, room === id);
+        arrows.update(cycle, phase);
+      }
       uniforms.squeeze.value = (1 - stroke(cycle, phase)) / 0.61;
       uniforms.atrium.value = 1 - atPhase(cycle.volume.la, phase) / cycle.summary.endDiastolic.la;
       uniforms.breath.value = (1 - Math.cos(breath * 2 * Math.PI)) * 0.5;
@@ -253,6 +235,7 @@ export async function anatomy(signal: AbortSignal) {
     },
     dispose() {
       ghost.dispose();
+      arrows.dispose();
       for (const m of blood.values()) {
         m.geometry.dispose();
         m.material.dispose();

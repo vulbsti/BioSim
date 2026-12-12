@@ -11,6 +11,12 @@ export default defineConfig({
   build: {
     outDir: path("./dist"),
     emptyOutDir: true,
-    rollupOptions: { input: { atlas: path("./web/index.html"), pulse: path("./web/pulse/index.html") } },
+    rollupOptions: {
+      input: {
+        body: path("./web/body/index.html"),
+        atlas: path("./web/index.html"),
+        pulse: path("./web/pulse/index.html"),
+      },
+    },
   },
 });

@@ -57,7 +57,7 @@ export function Scene(props: Props) {
     const gl = renderer.getContext(),
       ext = gl.getExtension("WEBGL_debug_renderer_info");
     const lite = ext && /software|swiftshader|llvmpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
-    renderer.setPixelRatio(lite ? 0.73 : Math.min(window.devicePixelRatio, 1.7));
+    renderer.setPixelRatio(lite ? 1 : Math.min(Math.max(1.35, window.devicePixelRatio), 2));
     const home = new T.Vector3();
     let previous: View | undefined,
       reset = -1,
@@ -66,22 +66,26 @@ export function Scene(props: Props) {
     function frame(view: View) {
       const aspect = camera.aspect;
       const distance =
-        view === "Heart" || view === "Chambers"
-          ? Math.max(385, 365 / aspect)
-          : view === "Chest"
-            ? Math.max(851, 727 / aspect)
-            : Math.max(13.6, 21.5 / aspect);
+        view === "Chambers"
+          ? Math.max(283, 300 / aspect)
+          : view === "Heart"
+            ? Math.max(385, 365 / aspect)
+            : view === "Chest"
+              ? Math.max(851, 727 / aspect)
+              : Math.max(13.6, 21.5 / aspect);
       const direction =
         view === "Heart" || view === "Chambers"
-          ? [view === "Chambers" ? 1.36 : 0.58, 0.16, 1]
+          ? view === "Chambers"
+            ? [0.75, 1.8, 0.85]
+            : [0.58, 0.16, 1]
           : view === "Chest"
             ? [0.1, 0.04, 1]
             : [0.74, 0.04, 1];
       home.set(...(direction as [number, number, number])).setLength(distance);
       orbit.minDistance = distance * 0.42;
       orbit.maxDistance = distance * 1.7;
-      camera.position.copy(home);
-      orbit.target.set(0, view === "Chest" ? -23 : 0, 0);
+      orbit.target.set(0, view === "Chest" ? -23 : view === "Chambers" ? -27 : 0, 0);
+      camera.position.copy(home).add(orbit.target);
       original = distance;
       orbit.update();
     }

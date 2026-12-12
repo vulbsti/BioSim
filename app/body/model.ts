@@ -1,0 +1,192 @@
+import { bedFlows } from "../physical/vessel-flow";
+import { advance, applyAction, createBody, sample } from "../simulation/engine";
+import type { BodyState, Organ } from "../simulation/types";
+
+export const experiments = {
+  run: {
+    name: "Exercise",
+    question: "Where does the blood go?",
+    note: "Work the muscles for 20 minutes, then follow the recovery. Compare the heart’s output with the share reaching skeletal muscles.",
+    control: "Effort",
+    unit: "%",
+    lo: 10,
+    hi: 90,
+    step: 10,
+    start: 60,
+    minutes: 40,
+    focus: "muscleFlow",
+  },
+  meal: {
+    name: "Meal",
+    question: "Where does sugar go?",
+    note: "Follow carbohydrate through the gut. Compare sugar entering the liver with the insulin signal and stored fuel.",
+    control: "Carbohydrate",
+    unit: "g",
+    lo: 15,
+    hi: 120,
+    step: 15,
+    start: 75,
+    minutes: 120,
+    focus: "glucose",
+  },
+  drink: {
+    name: "Water",
+    question: "Where does water go?",
+    note: "Watch water leave the stomach and enter circulation. Then compare urine production with the amount collected in the bladder.",
+    control: "Water",
+    unit: "mL",
+    lo: 100,
+    hi: 1000,
+    step: 50,
+    start: 600,
+    minutes: 120,
+    focus: "urine",
+  },
+  heat: {
+    name: "Heat",
+    question: "How does the body cool?",
+    note: "Change the air temperature. Track sweat loss, blood reaching the skin and the temperature deep inside the body.",
+    control: "Air temperature",
+    unit: "°C",
+    lo: 24,
+    hi: 40,
+    step: 1,
+    start: 36,
+    minutes: 60,
+    focus: "sweat",
+  },
+} as const;
+export type Case = keyof typeof experiments;
+export const ids = Object.keys(experiments) as Case[];
+export function settings(query: URLSearchParams) {
+  const id = ids.find((k) => k === query.get("case")) ?? "run",
+    p = experiments[id];
+  const raw = Number(query.get("dose")),
+    dose =
+      Number.isFinite(raw) && raw >= p.lo && raw <= p.hi
+        ? p.lo + p.step * Math.round((raw - p.lo) / p.step)
+        : p.start;
+  const t = Number(query.get("t"));
+  return {
+    id,
+    dose,
+    index: Math.min(steps, Math.max(0, Number.isFinite(t) && query.has("t") ? Math.round(t) : 48)),
+  };
+}
+export const steps = 240;
+export function snapshot(s: BodyState) {
+  const flow = (id: Organ) => s.flows.find((f) => f.id === id)!;
+  const a = sample(s);
+  return {
+    beds: bedFlows(s),
+    time: s.time,
+    heartRate: s.heartRate,
+    strokeVolume: s.strokeVolume,
+    map: s.map,
+    sympathetic: s.sympathetic,
+    breaths: s.respiratoryRate,
+    output: s.cardiacOutput,
+    tidal: s.tidalVolume,
+    saturation: s.saturation,
+    oxygen: s.oxygenConsumption,
+    muscleFlow: flow("muscle").flow,
+    muscleUse: flow("muscle").oxygenUse,
+    brainFlow: a.brainFlow,
+    skinFlow: flow("skin").flow,
+    kidneyFlow: flow("kidneys").flow,
+    gutFlow: flow("gut").flow,
+    heartFlow: flow("heart").flow,
+    glucose: a.glucose,
+    portal: a.portalGlucose,
+    insulin: s.hormones.insulin,
+    mealLiver: s.transport.mark.pools["hepatic glycogen"].glucose,
+    mealMuscle: s.transport.mark.pools["muscle glycogen"].glucose,
+    stored: s.glycogen,
+    muscleStore: s.muscleGlycogen,
+    stomach: s.stomach.carbs,
+    gut: s.gut.carbs,
+    water: s.stomach.water,
+    plasma: s.plasma,
+    adh: s.hormones.adh,
+    urine: s.urineRate,
+    bladder: s.bladder,
+    gfr: s.gfr,
+    sweat: s.sweatRate,
+    temp: s.coreTemperature,
+  };
+}
+export type Frame = ReturnType<typeof snapshot>;
+export function timeline(id: Case, dose: number, rest = false) {
+  const s = createBody(),
+    interval = (experiments[id].minutes * 60) / steps;
+  if (!rest) {
+    if (id === "meal" || id === "drink")
+      applyAction(s, {
+        kind: "meal",
+        meal: {
+          carbs: id === "meal" ? dose : 0,
+          protein: 0,
+          fat: 0,
+          sodium: 0,
+          water: id === "drink" ? dose : 0,
+        },
+      });
+    else
+      applyAction(s, {
+        kind: "environment",
+        values: id === "run" ? { exercise: dose / 100 } : { temperature: dose },
+      });
+  }
+  const frames = [snapshot(s)];
+  for (let i = 1; i <= steps; i++) {
+    if (!rest && id === "run" && i === steps / 2 + 1)
+      applyAction(s, { kind: "environment", values: { exercise: 0 } });
+    advance(s, interval);
+    frames.push(snapshot(s));
+  }
+  return frames;
+}
+export const readings = {
+  heartRate: ["Heart rate", "bpm", 0],
+  output: ["Blood pumped", "L/min", 1],
+  strokeVolume: ["Per beat", "mL", 0],
+  breaths: ["Breathing", "/min", 0],
+  tidal: ["Air per breath", "mL", 0],
+  saturation: ["Oxygen saturation", "%", 1],
+  oxygen: ["Oxygen used", "mL/min", 0],
+  muscleFlow: ["Muscle flow", "L/min", 2],
+  muscleUse: ["Muscle oxygen use", "mL/min", 0],
+  muscleStore: ["Muscle glycogen", "g", 1],
+  brainFlow: ["Brain flow", "L/min", 2],
+  skinFlow: ["Skin flow", "L/min", 2],
+  kidneyFlow: ["Kidney flow", "L/min", 2],
+  gutFlow: ["Gut flow", "L/min", 2],
+  heartFlow: ["Heart muscle flow", "L/min", 2],
+  glucose: ["Blood glucose", "mg/dL", 1],
+  portal: ["Portal glucose", "mg/dL", 1],
+  insulin: ["Insulin", "× baseline", 2],
+  mealLiver: ["From this meal", "g", 2],
+  mealMuscle: ["From this meal", "g", 2],
+  stored: ["Liver glycogen", "g", 1],
+  stomach: ["Carbs in stomach", "g", 1],
+  gut: ["Carbs in intestine", "g", 1],
+  water: ["Stomach water", "mL", 0],
+  plasma: ["Plasma volume", "mL", 0],
+  adh: ["Water signal (ADH)", "× baseline", 2],
+  urine: ["Urine production", "mL/min", 2],
+  bladder: ["Bladder volume", "mL", 0],
+  gfr: ["Filtration", "mL/min", 1],
+  sweat: ["Sweat rate", "mL/min", 1],
+  temp: ["Core temperature", "°C", 2],
+  map: ["Mean pressure", "mmHg", 0],
+} as const;
+export type Metric = keyof typeof readings;
+export const defaults: Record<Case, Metric[]> = {
+  run: ["muscleFlow", "output", "breaths"],
+  meal: ["glucose", "insulin", "stored"],
+  drink: ["urine", "water", "bladder"],
+  heat: ["sweat", "skinFlow", "temp"],
+};
+export type Series = { frames: Frame[]; reference: Frame[]; id: Case; dose: number };
+export const timeLabel = (s: number) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+export const display = (f: Frame, k: Metric) => f[k].toFixed(readings[k][2]);

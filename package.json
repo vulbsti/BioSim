@@ -10,6 +10,8 @@
     "build": "vite build",
     "build:vercel": "vite build",
     "check": "tsc --noEmit",
+    "test:body": "tsx --test tests/body/model.test.ts",
+    "test:body:browser": "tsx tests/body/browser.ts",
     "test:pulse": "tsx --test tests/pulse/flow.test.ts",
     "test:pulse:browser": "tsx tests/pulse/browser.ts",
     "test:physiology": "tsx --test tests/physiology.test.ts tests/timeline.test.ts",
