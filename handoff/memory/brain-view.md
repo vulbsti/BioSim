@@ -1,0 +1,8 @@
+---
+name: brain-view
+description: BioSim reset step 6 (3D brain view) status, branch, dev-server port, and the many-to-many parts/jobs design utkarsh asked for
+---
+
+Thread "3D brain view" (2026-10-27) built reset step 6 (branch claude/project-thread-00vg3q); MERGED into simulate as PR #12 on 2026-11-11, together with the speed work. History: brain approved by utkarsh 2026-10-29 apart from realism. Realism pass done 2026-10-30 (bfd2349: natural tissue colours, baked voxel AO app/brain/occlusion.ts, procedural grain/vessel shader app/brain/tissue-shader.ts, matte see-through ghosts); awaiting his look at http://192.168.88.8:3018 (uxserver worktree ~/Documents/proj/brain-view). Speed thread rebased it as branch claude/project-thread-wv17tv (AO in a worker, cached still layer); tell that thread before further BrainView commits.
+
+Feedback (utkarsh, 2026-10-27): one-area-one-function labelling is not science-accurate; parts have many functions and functions use many parts. So app/brain/regions.ts now has BRAIN_PARTS (anatomical names + plain gloss, coloured by lobe) and BRAIN_JOBS linking each job to parts as 'carries' or 'helps' (sources: Kandel, Purves, Blumenfeld). Apply the same many-to-many principle to any future function labelling (e.g. EEG step 8). Medulla flickers at sim heart rate. Old "Nerves" preset removed. Cord/nerves (step 7): Z-Anatomy approved, built in thread on branch claude/project-thread-dzv39y (ZA- ids); brainMeshes skips ZA- parts. Follow-up once that lands: a "Nerves leaving the brain" toggle showing ZA- trigeminal, facial, glossopharyngeal, vagus, accessory, hypoglossal and the cord stub (cranial nerves I-IV, VI, VIII are deliberately not in ZA-). Related: [[sim-asset-coupling-rule]].

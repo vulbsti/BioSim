@@ -1,0 +1,13 @@
+# Thread: "BioSim blood flow on uxserver" (thread transcript unavailable)
+- Thread id: cmsg_01NQhhK7tJKFcoiwzJXiuXF4F1yyDrdocjjG3Ta1gHphfK. Active 2026-10-04 → 10-07. It ran as a Remote Control session in ~/proj on utkarsh's laptop.
+- It no longer appears in the project's thread list, so it could not be exported. What is known comes from the project chat (00-project-chat.md) and memory:
+  - PR #2: blood flow along real vessel centerlines. It was followed by neck arteries (smooth curves, later replaced by CT-registered ones in PR #3), the portal vein calibre fix, and organ colouring by simulated glucose.
+  - Attached outputs: browser-blood-flow.png, centerlines-trunk-preview.jpg, neck-arteries-preview.jpg, glucose-after-meal.png. These were archived in the zip; see shared-folder/ARCHIVE_ZIP_LISTING.txt.
+  - Artifact "BioSim: what the body view shows vs what the simulation computes": https://claude.ai/code/artifact/23727e75-6b79-48ca-b8a5-c6d397c91372. It is not in the current artifact list, and may be deleted.
+  - Failures:
+    - Remote Control capacity refusals: the limit is per machine, and utkarsh's rule is to kill the oldest session and retry.
+    - Repeated permission prompt stalls.
+    - Full browser suite took 7–12 min on the laptop, so utkarsh thought it was stuck. This led to the rule that all heavy work runs on uxserver (2026-10-08).
+    - One test failed only when the whole suite ran together.
+  - The session was terminated on 10-07 to free a slot for the molecule thread.
+  - Open issues it left: beads drawn through organ tissue look like floating dots; Run barely changes the visuals.
