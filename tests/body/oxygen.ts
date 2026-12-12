@@ -1,0 +1,132 @@
+import { chromium, type Page } from "@playwright/test";
+import assert from "node:assert/strict";
+const url = process.env.BIOSIM_URL || "http://localhost:4173/body/";
+const browser = await chromium.launch({
+  args: ["--use-angle=" + (process.env.BIOSIM_GL || "gl-egl"), "--enable-unsafe-swiftshader"],
+});
+const errors: string[] = [];
+async function walk(p: Page, mobile: boolean) {
+  p.setDefaultTimeout(16000);
+  p.on("pageerror", (e) => errors.push(e.message));
+  p.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text().slice(0, 240));
+  });
+  p.on("response", (r) => {
+    if (r.status() >= 400) errors.push(r.url());
+  });
+  const press = async (name: string) => p.getByRole("button", { name, exact: true }).click();
+  const stage = async (n: number) => {
+    await p.locator('canvas[data-stage="' + n + '"]').waitFor();
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), p.viewportSize()!.width);
+    assert.equal(
+      await p.locator(".steps button[aria-pressed=true]").innerText(),
+      ["Breathe", "Exchange", "Pump", "Deliver", "Use", "Recover"][n],
+    );
+  };
+  const ready = async () => p.locator(".whole[data-updating=false]").waitFor();
+  const rail = p.getByLabel("Experiment time");
+  await p.goto(url);
+  await ready();
+  await press("Follow oxygen");
+  await stage(0);
+  await press("Enter an air sac");
+  await stage(1);
+  const c = p.locator(".bodyScene canvas");
+  // Compare decoded pixels. WebGL compositing can dither an isolated
+  // pixel in a static frame, changing the compressed PNG substantially.
+  async function difference(a: Buffer, b: Buffer) {
+    return p.evaluate(
+      async ([left, right]) => {
+        const [first, second] = await Promise.all(
+          [left, right].map(async (png) => {
+            const bytes = Uint8Array.from(atob(png), (char) => char.charCodeAt(0));
+            const bmp = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+            const canvas = new OffscreenCanvas(bmp.width, bmp.height);
+            const ctx = canvas.getContext("2d")!;
+            ctx.drawImage(bmp, 0, 0);
+            bmp.close();
+            return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+          }),
+        );
+        if (first.length !== second.length) throw Error("frame dimensions changed");
+        let changes = 0;
+        for (let i = 0; i < first.length; i += 4) {
+          if (Math.max(...[0, 1, 2].map((j) => Math.abs(first[i + j] - second[i + j]))) > 6) changes++;
+        }
+        return changes / (first.length / 4);
+      },
+      [a.toString("base64"), b.toString("base64")],
+    );
+  }
+  await p.waitForTimeout(600);
+  const before = await c.screenshot();
+  await p.waitForTimeout(310);
+  const playing = await difference(before, await c.screenshot());
+  assert.ok(playing > 0.003, "cells should move");
+  await press("Freeze motion");
+  await p.waitForTimeout(250);
+  const stopped = await c.screenshot();
+  await p.waitForTimeout(180);
+  const frozen = await difference(stopped, await c.screenshot());
+  console.log({ playing, frozen });
+  assert.ok(frozen < 0.0001, "motion freeze should hold the same frame");
+  await press("Resume motion");
+  if (mobile) await p.locator(".quick button").first().click();
+  const old = await p.locator(".measures b").first().innerText();
+  await p.locator("#dose").fill("40");
+  await ready();
+  assert.notEqual(old, await p.locator(".measures b").first().innerText());
+  if (mobile) await press("Hide controls");
+  await press("Follow to the heart");
+  await stage(2);
+  if (!mobile) {
+    await p.getByText("Inspect this heartbeat").click();
+    await p.waitForSelector("canvas[data-view=Heart]");
+    await press("Chambers");
+    await p.getByText("Inspect ejection", { exact: false }).click();
+    await p.getByRole("link", { name: "Body" }).click();
+    await stage(2);
+    assert.equal(await p.locator("#dose").inputValue(), "40");
+  }
+  await press("Follow the artery");
+  await stage(3);
+  await press("Enter the muscle");
+  await stage(4);
+  const use = Number((await p.locator(".measures b").first().innerText()).split(" ")[0]);
+  await press("See recovery");
+  await stage(5);
+  assert.ok(Number(await rail.inputValue()) > 120);
+  assert.ok(Number((await p.locator(".measures b").first().innerText()).split(" ")[0]) < use);
+  await press("Jump to exercise");
+  assert.ok(Number(await rail.inputValue()) < 120);
+  await press("Previous step");
+  await stage(4);
+  assert.equal(await rail.inputValue(), "48");
+  await press("Recover");
+  await press("Finish");
+  await p.locator('canvas[data-stage="-1"]').waitFor();
+  if (mobile) {
+    await p.locator(".quick button").first().click();
+    await press("Meal");
+    await ready();
+    await press("Follow this meal");
+    await p.locator("h1").filter({ hasText: "Stomach" }).waitFor();
+  }
+  console.log("Passed the complete oxygen journey at " + p.viewportSize()!.width + " px");
+  await p.close();
+}
+try {
+  await walk(await browser.newPage({ viewport: { width: 1366, height: 768 } }), false);
+  await walk(
+    await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+      deviceScaleFactor: 2,
+    }),
+    true,
+  );
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}

@@ -1,3 +1,6 @@
+import { micro } from "./micro";
+import { trails } from "./trails";
+import { gasLabel } from "./oxygen";
 import { useEffect, useRef, useState } from "react";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -19,6 +22,7 @@ type Props = {
   focus: Region | null;
   select: (id: Region | null) => void;
   moving: boolean;
+  stage: number;
 };
 const pins: [Region, number, number][] = [
   ["brain", 1, 7],
@@ -52,13 +56,17 @@ export function BodyView(props: Props) {
     const camera = new T.PerspectiveCamera(27, 1, 1, 11000),
       scene = new T.Scene(),
       orbit = new OrbitControls(camera, canvas);
-    renderer.setPixelRatio(Math.min(1.65, devicePixelRatio));
+    const tracks = trails();
+    const details = new Map<number, ReturnType<typeof micro>>();
+    scene.add(tracks.root);
+    renderer.setPixelRatio(Math.min(1.65, Math.max(1.12, devicePixelRatio)));
     orbit.enableDamping = true;
     orbit.enablePan = false;
     orbit.rotateSpeed = 0.68;
     let flow: ReturnType<typeof flowLayer> | undefined;
     let meshes: BodyMeshes | undefined,
       was: Region | null | undefined,
+      oldStage = -2,
       last = 0,
       phase = 0,
       resp = 0,
@@ -80,11 +88,28 @@ export function BodyView(props: Props) {
           center.y += 15;
         }
       }
+      const stage = live.current.stage;
+      if (stage === 1 || stage === 4) {
+        size = Math.max(stage === 1 ? 9.5 : 8.8, 11.75 / camera.aspect);
+        center.set(0, stage === 1 ? 0.47 : -0.4, 0);
+        camera.near = 0.1;
+      } else {
+        camera.near = 1;
+        if (stage === 3) {
+          size = Math.max(950, 590 / camera.aspect);
+          center.set(0, 1045, 0);
+        }
+        if (stage === 2) {
+          size = Math.max(182, 197 / camera.aspect);
+          center.set(18, 1320, 20);
+        }
+      }
+      camera.updateProjectionMatrix();
       distance = size / (2 * Math.tan((27 * Math.PI) / 360));
       orbit.minDistance = distance * 0.25;
       orbit.maxDistance = distance * 1.7;
       camera.position
-        .set(focus ? 0.32 : 0, 0.015, 1)
+        .set(stage === 2 ? 0.55 : stage >= 0 ? 0 : focus ? 0.32 : 0, 0.015, 1)
         .setLength(distance)
         .add(center);
       orbit.target.copy(center);
@@ -158,11 +183,28 @@ export function BodyView(props: Props) {
     let previous: Frame | undefined;
     const p = new T.Vector3();
     renderer.setAnimationLoop((now) => {
-      const { frame: f, rest, focus, moving } = live.current;
+      const { frame: f, rest, focus, moving, stage } = live.current;
       const dt = last ? Math.min(0.1, (now - last) * 0.001) : 0;
       last = now;
       if (!meshes) return;
-      if (was !== focus) {
+      if (was !== focus || oldStage !== stage) {
+        if (was !== undefined && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          canvas.animate(
+            [
+              { opacity: 0.18, transform: "scale(.94)" },
+              { opacity: 1, transform: "scale(1)" },
+            ],
+            { duration: 370, easing: "ease-out" },
+          );
+        }
+        if ((stage === 1 || stage === 4) && !details.has(stage)) {
+          const detail = micro(stage === 4);
+          scene.add(detail.group);
+          details.set(stage, detail);
+        }
+        for (const [n, d] of details) d.group.visible = n === stage;
+        oldStage = stage;
+        canvas.dataset.stage = String(stage);
         frame(focus);
         was = focus;
       }
@@ -172,16 +214,15 @@ export function BodyView(props: Props) {
         phase = (phase + (dt * f.heartRate) / 60) % 1;
         resp = (resp + (dt * f.breaths) / 60) % 1;
       }
-      paint(
-        meshes,
-        focus,
-        f,
-        rest,
-        Math.sin(Math.PI * Math.min(1, phase / 0.5)) ** 2,
-        (1 - Math.cos(Math.PI * 2 * resp)) / 2,
-      );
+      const breath = (1 - Math.cos(Math.PI * 2 * resp)) / 2;
+      const beat = Math.sin(Math.PI * Math.min(1, phase / 0.5)) ** 2;
+      tracks.update(stage, f, moving ? dt : 0, breath, beat);
+      if (stage === 1 || stage === 4) {
+        meshes.forEach((obj) => (obj.visible = false));
+        details.get(stage)!.update(f, moving ? dt : 0, breath);
+      } else paint(meshes, focus, f, rest, beat, breath, stage);
       if (flow) {
-        flow.points.visible = focus === null || focus === "vessels";
+        flow.points.visible = focus === null || (focus === "vessels" && stage !== 3);
         if (flow.points.visible)
           flow.draw(f, moving ? dt : 0, Math.sin(Math.PI * Math.min(1, phase / 0.5)) ** 2, !!focus);
         board.dataset.flow = String(flow.points.geometry.drawRange.count);
@@ -222,6 +263,8 @@ export function BodyView(props: Props) {
       observer.disconnect();
       orbit.dispose();
       flow?.dispose();
+      tracks.dispose();
+      details.forEach((d) => d.dispose());
       meshes?.forEach((m) => {
         m.geometry.dispose();
         m.material.dispose();
@@ -249,6 +292,16 @@ export function BodyView(props: Props) {
           )}
         </button>
       ))}
+      {state === "ready" && (props.stage === 1 || props.stage === 4) && (
+        <div className="microKey">
+          {gasLabel(props.stage).map((label) => (
+            <span key={label}>{label}</span>
+          ))}
+          <small>
+            Enlarged view · <b>●</b> Oxygen
+          </small>
+        </div>
+      )}
       {state === "loading" && <div className="waiting">Loading anatomy…</div>}
       {state === "error" ? (
         <div className="listOnly">

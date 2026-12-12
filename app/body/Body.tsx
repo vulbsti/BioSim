@@ -1,3 +1,4 @@
+import { journey, parseStage } from "./oxygen";
 import { metricsFor, nextStop, observation } from "./routes";
 import { useState, useEffect, useRef } from "react";
 import {
@@ -36,7 +37,8 @@ const icons = [Activity, Utensils, GlassWater, Sun],
   layerIcons = [PersonStanding, Network, BicepsFlexed, Bone];
 const params = new URLSearchParams(location.search),
   start = settings(params);
-const initialFocus = regions.find((k) => k === params.get("organ")) ?? null;
+const initialStage = start.id === "run" ? parseStage(params) : -1;
+const initialFocus = journey[initialStage]?.region ?? regions.find((k) => k === params.get("organ")) ?? null;
 function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: (n: number) => void }) {
   const a = data.frames.map((f) => f[k]),
     b = data.reference.map((f) => f[k]);
@@ -92,6 +94,21 @@ export default function Body() {
     [metric, pick] = useState<Metric | null>(null);
   const [play, run] = useState(false),
     [moving, animate] = useState(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [stage, setStage] = useState(initialStage);
+  const step = journey[stage];
+  const [expanded, expand] = useState(false);
+  const quick = useRef<HTMLDivElement>(null);
+  function toggleControls() {
+    expand(!expanded);
+    if (!expanded)
+      requestAnimationFrame(() =>
+        quick.current?.scrollIntoView({
+          block: "start",
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        }),
+      );
+  }
+  const [origin, remember] = useState(start.index);
   const latest = useRef(config);
   latest.current = config;
   const worker = useRef<Worker | null>(null),
@@ -122,6 +139,8 @@ export default function Body() {
     return () => clearTimeout(t);
   }, [play, pending, i]);
   function choose(r: Region | null) {
+    expand(false);
+    setStage(-1);
     select(r);
     pick(null);
   }
@@ -129,7 +148,32 @@ export default function Body() {
     move(n);
     run(false);
   }
-  const query = "case=" + id + "&dose=" + dose + "&t=" + i + (focus ? "&organ=" + focus : "");
+  function visit(n: number) {
+    run(false);
+    expand(false);
+    if (n < 0 || n >= journey.length) {
+      choose(null);
+      return;
+    }
+    if (stage < 0) remember(i);
+    if (n === 5 && stage !== 5) {
+      remember(i);
+      seek(123);
+    }
+    if (stage === 5 && n !== 5) seek(origin);
+    select(journey[n].region);
+    pick(null);
+    setStage(n);
+  }
+  const query =
+    "case=" +
+    id +
+    "&dose=" +
+    dose +
+    "&t=" +
+    i +
+    (focus ? "&organ=" + focus : "") +
+    (step ? "&oxygen=" + step.name.toLowerCase() : "");
   useEffect(() => {
     if (!play) history.replaceState(null, "", "?" + query);
   }, [query, play]);
@@ -144,7 +188,8 @@ export default function Body() {
         {error ? "Simulation unavailable. Reload to try again." : "Preparing a resting comparison…"}
       </div>
     );
-  const keys: Metric[] = focus && organs[focus][2].length ? metricsFor(id, focus) : defaults[id];
+  const keys: Metric[] =
+    step?.metrics ?? (focus && organs[focus][2].length ? metricsFor(id, focus) : defaults[id]);
   const next = nextStop(id, focus);
   const k = metric && keys.includes(metric) ? metric : keys[0],
     frame = data.frames[i],
@@ -154,28 +199,38 @@ export default function Body() {
     n = Number(delta.toFixed(desc[2]));
   const pulse = "/pulse/?" + query;
   return (
-    <div className="lab whole">
+    <div className={"lab whole" + (step ? " journey" : "")} data-updating={pending}>
       <header>
         <button className="brand" onClick={reset} title="Reset body">
           <img alt="" src={new URL("../../web/pulse/mark.svg", import.meta.url).href} />
           BioSim
         </button>
-        <nav aria-label="Body layers">
-          {layers.map((l, j) => {
-            const Icon = layerIcons[j],
-              r = ([null, "vessels", "muscle", "bones"] as const)[j];
-            return (
-              <button
-                key={l}
-                aria-pressed={j === 0 ? !["bones", "muscle", "vessels"].includes(focus ?? "") : focus === r}
-                onClick={() => choose(r)}
-              >
-                <Icon size={18} />
-                {l}
+        {step ? (
+          <nav className="steps" aria-label="Oxygen journey">
+            {journey.map((stop, n) => (
+              <button key={stop.name} aria-pressed={n === stage} onClick={() => visit(n)}>
+                {stop.name}
               </button>
-            );
-          })}
-        </nav>
+            ))}
+          </nav>
+        ) : (
+          <nav aria-label="Body layers">
+            {layers.map((l, j) => {
+              const Icon = layerIcons[j],
+                r = ([null, "vessels", "muscle", "bones"] as const)[j];
+              return (
+                <button
+                  key={l}
+                  aria-pressed={j === 0 ? !["bones", "muscle", "vessels"].includes(focus ?? "") : focus === r}
+                  onClick={() => choose(r)}
+                >
+                  <Icon size={18} />
+                  {l}
+                </button>
+              );
+            })}
+          </nav>
+        )}
         <div className="tools">
           <a href={pulse}>
             <HeartPulse size={17} />
@@ -200,8 +255,13 @@ export default function Body() {
               Body experiment
             </div>
           )}
-          <h1>{focus ? organs[focus][0] : p.question}</h1>
-          <p>{focus ? organs[focus][1] : p.note}</p>
+          {step && (
+            <div className="routeTitle">
+              Oxygen · {stage + 1} of {journey.length}
+            </div>
+          )}
+          <h1>{step?.heading ?? (focus ? organs[focus][0] : p.question)}</h1>
+          <p>{step?.note ?? (focus ? organs[focus][1] : p.note)}</p>
           <div aria-busy={pending} className="measures" aria-label="Choose a trace">
             {keys.map((m) => (
               <button key={m} aria-pressed={m === k} onClick={() => pick(m)}>
@@ -212,11 +272,36 @@ export default function Body() {
               </button>
             ))}
           </div>
+          {step && (
+            <div className="stepper">
+              <button onClick={() => visit(stage - 1)} aria-label="Previous step">
+                <ArrowLeft size={17} />
+              </button>
+              <button className="launch" onClick={() => visit(stage + 1)}>
+                {
+                  [
+                    "Enter an air sac",
+                    "Follow to the heart",
+                    "Follow the artery",
+                    "Enter the muscle",
+                    "See recovery",
+                    "Finish",
+                  ][stage]
+                }{" "}
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          )}
+          {stage === 5 && (
+            <button className="flip" onClick={() => seek(i <= 120 ? 123 : 112)}>
+              {i <= 120 ? "Jump to recovery" : "Jump to exercise"}
+            </button>
+          )}
           {focus === "heart" ? (
             <a className="into" href={pulse}>
               Inspect this heartbeat <ChevronRight size={15} />
             </a>
-          ) : (
+          ) : step ? null : (
             <select
               value={focus ?? ""}
               aria-label="Inspect an organ"
@@ -231,35 +316,69 @@ export default function Body() {
             </select>
           )}
         </section>
-        <BodyView id={data.id} frame={frame} rest={ref} moving={moving} focus={focus} select={choose} />
-        <aside className="experiment">
+        <BodyView
+          stage={stage}
+          id={data.id}
+          frame={frame}
+          rest={ref}
+          moving={moving}
+          focus={focus}
+          select={choose}
+        />
+        <div className="quick" ref={quick}>
+          <button aria-expanded={expanded} aria-controls="experiment" onClick={toggleControls}>
+            {expanded ? "Hide controls" : p.name + " · " + dose + " " + p.unit}
+          </button>
+          {step ? (
+            <button onClick={() => seek(i <= 120 ? 123 : 48)}>
+              {i <= 120 ? "Compare recovery" : "Compare exercise"}
+            </button>
+          ) : id === "run" && !focus ? (
+            <button className="launch" onClick={() => visit(0)}>
+              Follow oxygen <ChevronRight size={14} />
+            </button>
+          ) : (
+            <button
+              className="launch"
+              onClick={() => {
+                choose(next?.[0] ?? null);
+                pick(next?.[1] ?? null);
+              }}
+            >
+              {next?.[2] ?? "Whole body"}
+            </button>
+          )}
+        </div>
+        <aside id="experiment" className={"experiment" + (expanded ? " open" : "")}>
           <div className="part">
             <div className="heading">
-              <h2>Experiment</h2>
+              <h2>{step ? "Exercise" : "Experiment"}</h2>
               <button onClick={reset}>
                 <RotateCcw size={14} />
                 Reset
               </button>
             </div>
-            <div className="cases">
-              {ids.map((c, j) => {
-                const Icon = icons[j];
-                return (
-                  <button
-                    key={c}
-                    aria-pressed={c === id}
-                    onClick={() => {
-                      set({ id: c, dose: experiments[c].start, index: 48 });
-                      seek(48);
-                      choose(null);
-                    }}
-                  >
-                    <Icon size={18} />
-                    {experiments[c].name}
-                  </button>
-                );
-              })}
-            </div>
+            {!step && (
+              <div className="cases">
+                {ids.map((c, j) => {
+                  const Icon = icons[j];
+                  return (
+                    <button
+                      key={c}
+                      aria-pressed={c === id}
+                      onClick={() => {
+                        set({ id: c, dose: experiments[c].start, index: 48 });
+                        seek(48);
+                        choose(null);
+                      }}
+                    >
+                      <Icon size={18} />
+                      {experiments[c].name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <div className="narrow">
               <label htmlFor="dose">{p.control}</label>
               <output>
@@ -308,17 +427,38 @@ export default function Body() {
                 </div>
               </div>
             ))}
-            <p>{pending ? "Calculating both runs…" : observation(id, focus, frame, ref, dose)}</p>
-            <button
-              className="follow"
-              disabled={pending}
-              onClick={() => {
-                choose(next?.[0] ?? null);
-                pick(next?.[1] ?? null);
-              }}
-            >
-              {next?.[2] ?? "Return to the body"} <ChevronRight size={15} />
-            </button>
+            <p>
+              {pending
+                ? "Calculating both runs…"
+                : step
+                  ? step.explain(frame, ref)
+                  : observation(id, focus, frame, ref, dose)}
+            </p>
+            {step ? (
+              <div className="during">
+                <button aria-pressed={i <= 120} onClick={() => seek(48)}>
+                  Exercise
+                </button>
+                <button aria-pressed={i > 120} onClick={() => seek(123)}>
+                  Recovery
+                </button>
+              </div>
+            ) : id === "run" && !focus ? (
+              <button className="launch" onClick={() => visit(0)}>
+                Follow oxygen <ChevronRight size={16} />
+              </button>
+            ) : (
+              <button
+                className="follow"
+                disabled={pending}
+                onClick={() => {
+                  choose(next?.[0] ?? null);
+                  pick(next?.[1] ?? null);
+                }}
+              >
+                {next?.[2] ?? "Return to the body"} <ChevronRight size={15} />
+              </button>
+            )}
           </div>
         </aside>
       </main>
@@ -370,6 +510,28 @@ export default function Body() {
           <p>
             Exercise ends at 20 minutes. The meal is carbohydrate alone. Heat changes the air temperature for
             one hour. The water experiment starts with one drink.
+          </p>
+          <h3>Oxygen journey</h3>
+          <p>
+            Blue markers show an illustrative path through the body. The enlarged air sac and muscle fibre
+            views use representative shapes. Marker counts and travel times are illustrative. Oxygen uptake
+            averages the preceding time interval and starts at an estimated resting rate. Delivery uses blood
+            flow times arterial oxygen content. Use is the amount consumed by modelled muscle metabolism.
+          </p>
+          <p>
+            Background from NHLBI on{" "}
+            <a
+              href="https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+              target="_blank"
+              rel="noreferrer"
+            >
+              gas exchange
+            </a>{" "}
+            and{" "}
+            <a href="https://www.nhlbi.nih.gov/health/heart/blood-flow" target="_blank" rel="noreferrer">
+              heart flow
+            </a>
+            .
           </p>
           <p>
             This is an educational model of one fictional adult. It cannot predict individual outcomes. The

@@ -49,6 +49,7 @@ export function classify(p: Part, index: ReturnType<typeof createAnatomyIndex>):
 const vert = `
 uniform float beat,breath,fill,meal;
 uniform vec3 deform;
+attribute float lobe;
 varying vec3 N,E,P;
 void main(){
  vec3 p=position;P=p;
@@ -58,7 +59,9 @@ void main(){
  p.xz-=q.xz*beat*.104*w;p.y+=beat*8.*w;
  }
  if(deform.y>0.5){
- float w=1.-smoothstep(1200.,1430.,p.y);p.xz*=1.+.042*breath;p.y-=w*breath*18.;
+ float w=1.-smoothstep(1200.,1430.,p.y);
+ float expansion=breath*(1.+lobe*.054);
+ p.xz*=1.+(.024+.022*w)*expansion;p.y-=w*expansion*16.;
  }
  if(deform.z>1.5)p.y+=(p.y-1118.)*meal*.14;
  else if(deform.z>.5)p=vec3(0.,868.,-7.)+(p-vec3(0.,868.,-7.))*fill;
@@ -113,6 +116,10 @@ export async function loadBody(signal: AbortSignal) {
         );
         g.setIndex(new T.BufferAttribute(new Uint32Array(data, p.indices, p.indexCount), 1));
         g.scale(1000, 1000, 1000);
+        if (k === "lungs") {
+          const weight = /lower/i.test(p.name) ? 1 : /upper/i.test(p.name) ? -1 : 0;
+          g.setAttribute("lobe", new T.BufferAttribute(new Float32Array(p.vertexCount).fill(weight), 1));
+        }
         if (!bins.has(k)) bins.set(k, []);
         bins.get(k)!.push(["pancreas", "kidneys", "stomach", "bladder"].includes(k) ? refine(g, 1) : g);
       }
@@ -121,6 +128,8 @@ export async function loadBody(signal: AbortSignal) {
   const pieces = new Map<Piece, T.Mesh<T.BufferGeometry, T.ShaderMaterial>>();
   for (const [k, gs] of bins) {
     const g = mergeGeometries(gs);
+    if (k !== "lungs")
+      g.setAttribute("lobe", new T.BufferAttribute(new Float32Array(g.getAttribute("position").count), 1));
     g.computeBoundingSphere();
     const hex = k === "veins" ? "#4f92f5" : k === "airway" || k === "ureters" ? "#ebc69d" : colors[region(k)];
     const m = new T.ShaderMaterial({
@@ -153,6 +162,7 @@ export function paint(
   rest: Frame,
   beat: number,
   breath: number,
+  stage = -1,
 ) {
   const signals: Partial<Record<Region, number>> = {
     muscle: Math.log2(f.muscleFlow / rest.muscleFlow),
@@ -171,7 +181,7 @@ export function paint(
       m = obj.material,
       u = m.uniforms,
       active = focus === r;
-    const ghost = active
+    let ghost = active
       ? 0
       : focus
         ? 0
@@ -185,6 +195,19 @@ export function paint(
                 ? 0.85
                 : 0;
     obj.visible = active || (!focus && (r !== "muscle" || f.muscleFlow > rest.muscleFlow * 1.1));
+    if (stage === 2 && r === "vessels") {
+      obj.visible = true;
+      ghost = 0.21;
+    }
+    if (stage === 3 && r === "vessels") ghost = k === "veins" ? 0.44 : 0.65;
+    if (stage === 3 && r === "skin") {
+      obj.visible = true;
+      ghost = 0.45;
+    }
+    if (stage === 3 && r === "heart") {
+      obj.visible = true;
+      ghost = 0;
+    }
     if (!obj.visible) continue;
     m.transparent = !!ghost;
     m.depthWrite = !ghost;

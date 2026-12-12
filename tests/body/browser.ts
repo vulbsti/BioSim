@@ -24,7 +24,7 @@ try {
   const first = await canvas.screenshot();
   await click("Vessels");
   await heading("Blood vessels");
-  assert.notDeepEqual(first, await canvas.screenshot());
+  assert.ok(!first.equals(await canvas.screenshot()));
   await click("Organs");
   for (const r of regions) {
     await p.getByLabel("Inspect an organ").selectOption(r);
@@ -66,7 +66,7 @@ try {
   await p.waitForSelector(".valves button:last-of-type output[data-open=true]");
   assert.equal(await valve.first().innerText(), "Closed");
   await p.waitForTimeout(100);
-  assert.notDeepEqual(fill, await c.screenshot());
+  assert.ok(!fill.equals(await c.screenshot()));
   await p.getByRole("link", { name: "Body" }).click();
   await heading("Heart");
   assert.equal(await p.locator("#dose").inputValue(), "80");

@@ -77,3 +77,22 @@ test("every guided step has a selectable trace with a conserved meal label", () 
   for (const f of run) assert.ok(f.mealLiver + f.mealMuscle + f.stomach + f.gut <= 75.00001);
   assert.ok(run[120].mealLiver > 0 && run[120].mealMuscle > 0);
 });
+
+test("oxygen transport keeps up with sustained exercise and recovers", () => {
+  const run = timeline("run", 60);
+  for (const f of run) {
+    assert.ok(Math.abs(f.output * f.content - f.carried) < 1e-8);
+    assert.ok(Math.abs(f.muscleFlow * f.content - f.delivery) < 1e-8);
+    assert.ok(f.delivery <= f.carried && f.muscleUse >= 0);
+  }
+  const active = run[48],
+    rest = run[0],
+    recovered = run.at(-1)!;
+  assert.ok(
+    (active.muscleUse * 5) / 60 > (350 * active.content) / 1000,
+    "the old five-second step would empty the entire muscle bed",
+  );
+  assert.ok(active.muscleUse > rest.muscleUse * 10 && active.delivery > active.muscleUse);
+  assert.ok(Math.abs(active.uptake - active.oxygen) < active.oxygen * 0.03);
+  assert.ok(recovered.muscleUse < active.muscleUse * 0.15);
+});

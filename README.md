@@ -16,6 +16,14 @@ The body timeline uses the existing physiology engine. The heartbeat, breathing 
 
 Run `npm run test:body` for numerical checks. For the interaction checks, use `BIOSIM_URL=http://localhost:3016/body/ npm run test:body:browser` with the server running and Playwright Chromium installed.
 
+## Oxygen journey
+
+Choose **Follow oxygen** in Exercise. Visit the airways, an enlarged air sac, the heart, the route to a thigh and a muscle capillary. Switch to recovery or drag the curve across minute 20. The **Heart** link carries the selected time and effort into the single-beat view. **Body** returns to the same stop. On narrow screens tap the experiment and input value below the model for the controls.
+
+Oxygen uptake is the change in cumulative net lung transfer per minute over the preceding sample interval. At the initial instant the resting consumption estimate is used. Oxygen delivery to skeletal muscle equals muscle blood flow in L/min times arterial oxygen content in mL/L. The amount used comes from substrate oxidation. Their ratio is an instantaneous model comparison and can change quickly during a transition. The air sacs, capillary, fibres and highlighted paths are teaching illustrations. Particle counts and speeds are scaled for readability. See NHLBI on [lung gas exchange](https://www.nhlbi.nih.gov/health/lungs/respiratory-system) and [heart circulation](https://www.nhlbi.nih.gov/health/heart/blood-flow) for the underlying concepts.
+
+Run `BIOSIM_URL=http://localhost:3016/body/ npm run test:oxygen:browser` to exercise the desktop and phone paths. The check measures pixel changes during motion and after freezing.
+
 ## Heart experiment preview
 
 Open [/pulse/](http://localhost:3016/pulse/) after starting the dev server. The original atlas stays at `/`. Choose **Try a narrowed artery** and follow the three steps. Rotate by dragging, select a chamber to change the trace, or drag the timeline to pause within one beat. Without WebGL the same settings drive a simplified 2D diagram.
