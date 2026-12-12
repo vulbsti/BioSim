@@ -6,6 +6,14 @@ The goal is to start the body from what a person can measure about themselves (b
 
 Read [the vision, plan and verification gates](docs/VISION.md) before adding anything. Every change must pass both gates there: it visibly works as intended, and it serves the goal with nothing extra.
 
+## Heart experiment preview
+
+Open [/pulse/](http://localhost:3016/pulse/) after starting the dev server. The original atlas stays at `/`. Choose **Try a narrowed artery** and follow the three steps. Rotate by dragging, select a chamber to change the trace, or drag the timeline to pause within one beat. Without WebGL the same settings drive a simplified 2D diagram.
+
+The activity presets are fictional steady states. Each drives the existing four-chamber solver. The coronary branch is a teaching example. It uses relative pump output as a demand proxy and a simple resistance limit for supply. The example assumes fourfold capacity when open and assigns 4% of fully dilated resistance to the adjustable segment. These choices are illustrative. The branch does not feed back into cardiac output. The shaded region is approximate, cells are enlarged, and no slider value is a clinical threshold. For the underlying concept see [Regulation of Coronary Blood Flow in Health and Ischemic Heart Disease](https://pmc.ncbi.nlm.nih.gov/articles/PMC5856234/).
+
+Run `npm run test:pulse` for the model. With the dev server and Playwright Chromium available, use `BIOSIM_URL=http://localhost:3016/pulse/ npm run test:pulse:browser`. Use `BIOSIM_GL=swiftshader` for software rendering.
+
 ## What is on screen
 
 - **The body.** BodyParts3D adult anatomy, with heart chambers and valves driven by a four-chamber solver, breathing, gut motion, bladder filling, and blood beads that follow simulated organ flows.
