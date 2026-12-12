@@ -1,0 +1,633 @@
+import { useState, useEffect, useRef, useMemo, type RefObject } from "react";
+import {
+  ArrowUpRight,
+  Info,
+  X,
+  Pause,
+  Play,
+  RotateCcw,
+  HeartPulse,
+  Droplets,
+  ChevronRight,
+  Activity,
+  ArrowRightLeft,
+} from "lucide-react";
+import { atPhase, type Chamber, type HeartCycle } from "../simulation/heart";
+import { heartPhaseName } from "../physical/heart-motion";
+import {
+  activities,
+  circulation,
+  initial,
+  drift,
+  rooms,
+  type View,
+  type Settings,
+  type Circulation,
+} from "./model";
+import { Scene, type Clock } from "./Scene";
+
+function ScaleIcon({ name }: { name: View }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      {name === "Chest" ? (
+        <path d="M8 2v3L3 7l-1 5 3 1 1 8h12l1-8 3-1-1-5-5-2V2M7 9l5 1 5-1m-5 1v5" />
+      ) : name === "Chambers" ? (
+        <path d="M12 8C8 0 1 7 3 13s8 9 9 9 8-4 9-10-6-10-9-4Zm0 0v13M3 12q4 2 9 0t9 0" />
+      ) : name === "Heart" ? (
+        <path d="M9 6C4 5 2 10 4 15c2 4 10 7 14 6 4-1 2-11-2-13l1-4-3-1-1 4-1-5-4 1 1 3Zm1 2c1 3-2 4-2 7m3-5c3 1 3 4 5 6m-3-4 4-1" />
+      ) : (
+        <>
+          <ellipse cx="7" cy="16" rx="5.7" ry="4.5" transform="rotate(45 7 16)" />
+          <ellipse cx="7" cy="16" rx="2.8" ry="2" transform="rotate(45 7 16)" />
+          <path d="M3 12 13 2c5-2 11 5 8 9L11 20M10 10l4-4" />
+        </>
+      )}
+    </svg>
+  );
+}
+function Pose({ i }: { i: number }) {
+  return (
+    <svg
+      viewBox="0 0 32 34"
+      width="30"
+      height="32"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      fill="none"
+      strokeWidth="2.3"
+      aria-hidden="true"
+    >
+      <circle cx={[16, 18, 22][i]} cy="5" r="2.9" fill="currentColor" stroke="none" />
+      <path
+        d={
+          [
+            "M16 11v10m-6-2v-6q0-3 6-3t6 3v6M12 31l4-10 4 10",
+            "M9 19l1-6 6-3 5 6 4 1M16 10l-2 10-5 10m5-10 7 4 2 6",
+            "M8 12l6-3 5 2-6 8-4 6-7-2m11-4 8 2 6 8M19 11l4 6 6-4",
+          ][i]
+        }
+      />
+    </svg>
+  );
+}
+function Lumen({ radius }: { radius: number }) {
+  return (
+    <svg
+      className="lumen"
+      viewBox="0 0 52 52"
+      aria-label={Math.round(radius * 100) + " percent diameter remaining"}
+    >
+      <circle cx="26" cy="26" r="24" fill="#7b342e" stroke="#e87862" strokeWidth="1.5" />
+      <circle cx="26" cy="26" r="20.5" fill="#e1a45d" />
+      <circle cx="26" cy={6 + 20 * radius} r={20 * radius} fill="#251216" stroke="#ff8a72" strokeWidth="2" />
+    </svg>
+  );
+}
+
+function Experiment({
+  settings,
+  set,
+  model,
+  reset,
+  view,
+  change,
+  compare,
+  toggle,
+}: {
+  settings: Settings;
+  set: (s: Settings) => void;
+  model: Circulation;
+  reset: () => void;
+  view: View;
+  change: (v: View) => void;
+  compare: boolean;
+  toggle: () => void;
+}) {
+  const { demand, supply, capacity, met } = model;
+  const short = met < 0.9999;
+  const note = short
+    ? settings.effort === 0
+      ? "Even at rest, this opening limits the modelled supply. Widen it or compare with an open artery."
+      : "The muscle needs more blood than this narrowed branch can deliver. Watch the gap to the white mark."
+    : capacity < 3 && settings.effort === 0
+      ? "Enough blood gets through at rest. Try running to see how much extra flow is available."
+      : settings.effort > 0
+        ? "The heart needs more blood as it works harder. Try narrowing the artery to limit its supply."
+        : "Small vessels can open wider to supply more blood when the heart works harder.";
+  return (
+    <aside className="experiment">
+      <div className="part">
+        <div className="heading">
+          <h2>Experiment</h2>
+          <button title="Reset experiment" aria-label="Reset experiment" onClick={reset}>
+            <RotateCcw size={15} />
+            Reset
+          </button>
+        </div>
+        <h3>Activity</h3>
+        <div className="poses">
+          {activities.map((a, i) => (
+            <button
+              key={a.name}
+              aria-pressed={settings.effort === i}
+              onClick={() => set({ ...settings, effort: i })}
+            >
+              <Pose i={i} />
+              {a.name}
+            </button>
+          ))}
+        </div>
+        <div className="narrow">
+          <label htmlFor="narrow">Artery narrowing</label>
+          <output>{Math.round((1 - model.radius) * 100)}%</output>
+        </div>
+        <div className="rangeRow">
+          <Lumen radius={model.radius} />
+          <div>
+            <input
+              id="narrow"
+              type="range"
+              min="0"
+              max="80"
+              step="1"
+              value={Math.round((1 - model.radius) * 100)}
+              aria-valuetext={Math.round((1 - model.radius) * 100) + " percent diameter loss"}
+              onChange={(e) => {
+                if (view !== "Artery") change("Artery");
+                set({ ...settings, narrowing: Number(e.target.value) });
+              }}
+              style={{ backgroundSize: (1 - model.radius) * 125 + "% 100%" }}
+            />
+            <div className="ends">
+              <span>Open</span>
+              <span>Narrow</span>
+            </div>
+          </div>
+        </div>
+        {settings.narrowing > 0 ? (
+          <button className="link" onClick={toggle} aria-pressed={compare}>
+            <ArrowRightLeft size={15} />
+            {compare ? "Return to " + settings.narrowing + "% narrowing" : "Compare with open artery"}
+          </button>
+        ) : (
+          <button className="link" onClick={() => change(view === "Artery" ? "Heart" : "Artery")}>
+            {view === "Artery" ? "Back to heart" : "Look inside the artery"}
+            <ChevronRight size={15} />
+          </button>
+        )}
+      </div>
+      <div className={"part supply " + (short ? "short" : "")}>
+        <div className="heading">
+          <h3>Blood supply</h3>
+          <strong>{short ? Math.min(99, Math.round(100 * met)) + "% of need" : "Meets need"}</strong>
+        </div>
+        <div className="meter" title="Blood delivered (bar) and demand (white mark), relative to rest">
+          <div style={{ width: (supply / 4) * 100 + "%" }} />
+          <i style={{ left: (demand / 4) * 100 + "%" }} />
+        </div>
+        <div className="ends">
+          <span>Flow {supply.toFixed(1)}×</span>
+          <span>Need {demand.toFixed(1)}×</span>
+        </div>
+        <p aria-live="polite">
+          {compare ? "Same activity, with the artery fully open. Switch back to compare the supply." : note}
+        </p>
+      </div>
+    </aside>
+  );
+}
+
+function Wave({ data }: { data: Float32Array }) {
+  const max = Math.max(...data),
+    min = Math.min(...data);
+  const d = Array.from(
+    { length: data.length + 1 },
+    (_, i) =>
+      (i ? "L" : "M") +
+      ((1000 * i) / data.length).toFixed(1) +
+      " " +
+      (49 - (43 * (data[i % data.length] - min)) / (max - min)).toFixed(1),
+  ).join(" ");
+  return (
+    <svg className="wave" viewBox="0 0 1000 56" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="under" x1="0" x2="0" y1="0" y2="1">
+          <stop stopColor="currentColor" stopOpacity=".24" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={d + "V56H0Z"} fill="url(#under)" />
+      <path d={d} strokeWidth="2" vectorEffect="non-scaling-stroke" fill="none" stroke="currentColor" />
+    </svg>
+  );
+}
+function direction(trace: Float32Array, pos: number) {
+  const delta = atPhase(trace, pos + 0.015) - atPhase(trace, pos);
+  return Math.abs(delta) < 0.05 ? "Holding" : delta > 0 ? "Filling up" : "Emptying";
+}
+function Transport({
+  room,
+  clock,
+  cycle,
+  model,
+  speed,
+  setSpeed,
+  paused,
+  setPaused,
+}: {
+  room: Chamber;
+  clock: Clock;
+  cycle: HeartCycle;
+  model: Circulation;
+  speed: number;
+  setSpeed: (n: number) => void;
+  paused: boolean;
+  setPaused: (p: boolean) => void;
+}) {
+  const rail = useRef<HTMLInputElement>(null),
+    reading = useRef<HTMLElement>(null),
+    phaseName = useRef<HTMLSpanElement>(null);
+  const [volume, setVolume] = useState(true);
+  const trace = volume ? cycle.volume[room] : cycle.pressure[room];
+  const plot = useMemo(() => <Wave data={trace} />, [trace]);
+  useEffect(() => {
+    let last = performance.now(),
+      id = 0;
+    const draw = (now: number) => {
+      const dt = paused ? 0 : Math.min(0.12, (now - last) / 1000) * speed;
+      last = now;
+      const next = clock.phase + (dt * model.point.heartRate) / 60;
+      clock.travel += drift(clock.phase, next, cycle, model);
+      clock.phase = next % 1;
+      clock.breath = (clock.breath + (dt * model.point.breaths) / 60) % 1;
+
+      const pos = clock.phase;
+      if (rail.current) rail.current.value = String(Math.round(pos * 1000));
+      if (reading.current)
+        reading.current.textContent = Math.round(atPhase(trace, pos)) + (volume ? " mL" : " mmHg");
+      if (phaseName.current) {
+        const stage = heartPhaseName(cycle, pos);
+        phaseName.current.textContent =
+          room === "lv"
+            ? {
+                "Isovolumic contraction": "Building pressure",
+                Ejection: "Pumping out",
+                "Isovolumic relaxation": "Relaxing",
+                Filling: "Filling up",
+                "Atrial contraction": "Finishing the fill",
+              }[stage]
+            : direction(cycle.volume[room], pos);
+      }
+      id = requestAnimationFrame(draw);
+    };
+    draw(last);
+    return () => cancelAnimationFrame(id);
+  }, [paused, speed, clock, model, cycle, trace, volume, room]);
+  function pauseAt(v: number) {
+    setPaused(true);
+    const phase = Math.min(0.999, v / 1000);
+    clock.travel += drift(clock.phase, phase, cycle, model);
+    clock.breath =
+      (1 + clock.breath + ((phase - clock.phase) * model.point.breaths) / model.point.heartRate) % 1;
+    clock.phase = phase;
+  }
+  return (
+    <footer>
+      <div className="transport">
+        <button className="pause" title={paused ? "Play" : "Pause"} onClick={() => setPaused(!paused)}>
+          {paused ? <Play fill="currentColor" /> : <Pause fill="currentColor" />}
+        </button>
+        <div className="speeds">
+          {[0.1, 0.5, 1].map((n) => (
+            <button key={n} aria-pressed={n === speed} onClick={() => setSpeed(n)}>
+              {n}×
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="timeline">
+        <div className="plot">
+          {plot}
+          <input
+            type="range"
+            aria-label="Scrub one heartbeat"
+            min="0"
+            max="1000"
+            step="1"
+            ref={rail}
+            onPointerDown={() => setPaused(true)}
+            onChange={(e) => pauseAt(Number(e.target.value))}
+          />
+        </div>
+        <div className="ends">
+          <span>0 s</span>
+          <span>One heartbeat · drag to inspect</span>
+          <span>{(60 / model.point.heartRate).toFixed(2)} s</span>
+        </div>
+      </div>
+      <div className="readout">
+        <button title="Switch between volume and pressure" onClick={() => setVolume(!volume)}>
+          {rooms[room].label} <ArrowRightLeft size={12} />
+        </button>
+        <b ref={reading} />
+        <span ref={phaseName} />
+      </div>
+    </footer>
+  );
+}
+function About({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
+  return (
+    <dialog
+      ref={dialog}
+      onClick={(e) => {
+        if (e.target === dialog.current) dialog.current.close();
+      }}
+    >
+      <article>
+        <div className="heading">
+          <h2>How this works</h2>
+          <button autoFocus onClick={() => dialog.current?.close()} aria-label="Close">
+            <X />
+          </button>
+        </div>
+        <p>
+          Explore a fictional adult at three levels. Drag the anatomy to turn it. Switch to slow motion or
+          drag the curve to freeze the pump mid-beat. Press Space to play or pause.
+        </p>
+        <h3>Try the same artery at rest and on a run</h3>
+        <p>
+          Set narrowing to 60%. Start at rest, then run. The white line marks the heart muscle’s need. The bar
+          shows what one branch can deliver, in multiples of resting flow. Compare with the open artery at the
+          same effort.
+        </p>
+        <h3>What is simulated?</h3>
+        <p>
+          Three synthetic steady activity settings drive a four-chamber pressure and volume model. The line
+          follows the selected chamber, starting with the left ventricle. Click its label to switch between
+          volume and pressure. The surface motion illustrates changing chamber volumes. Click any chamber to
+          follow its curve. The Chambers view shows the blood spaces scaled by each chamber’s fraction full.
+          The dark region on the heart is an illustrative territory.
+        </p>
+        <p>
+          The artery is an enlarged example. Narrowing means loss of diameter. Flow can rise to four times
+          resting flow in the open example. A simplified resistance model caps delivery, while pump output
+          stands in for demand. Cells are enlarged and slowed. Their speed through a tight spot can rise even
+          as total delivery falls.
+        </p>
+        <p>
+          This is an educational model with illustrative constants. It cannot predict symptoms or diagnose
+          disease. Local supply does not feed back into the pump.{" "}
+          <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5856234/" target="_blank" rel="noreferrer">
+            Read about coronary flow reserve ↗
+          </a>
+        </p>
+        <p>
+          Reference anatomy adapted from BodyParts3D, © The Database Center for Life Science.{" "}
+          <a href="/ATTRIBUTION.md" target="_blank" rel="noreferrer">
+            Credits and licences ↗
+          </a>
+        </p>
+      </article>
+    </dialog>
+  );
+}
+const intro = {
+  Heart: [
+    "The heart",
+    "Each squeeze sends blood around the body. The heart muscle needs its own blood supply, too.",
+  ],
+  Chambers: [
+    "Inside the heart",
+    "Blue shows blood headed for the lungs. Red shows blood returning to the heart for its next trip around the body.",
+  ],
+  Chest: [
+    "The chest",
+    "The heart sits between the lungs. Watch the rhythm of a breath against the much faster heartbeat.",
+  ],
+  Artery: [
+    "Coronary artery",
+    "This branch feeds the heart muscle. Watch blood cells move through the opening as you narrow it.",
+  ],
+};
+export default function Pulse() {
+  const [view, setView] = useState<View>("Heart"),
+    [settings, setSettings] = useState<Settings>(initial),
+    [compare, toggle] = useState(false);
+  const [paused, setPaused] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches),
+    [speed, setSpeed] = useState(1),
+    [reset, setReset] = useState(0);
+  const [cycles, setCycles] = useState<HeartCycle[]>([]),
+    [failed, setFailed] = useState(false);
+  const [room, choose] = useState<Chamber>("lv");
+  const [step, setStep] = useState(0);
+  function explore(n: number) {
+    setStep(n);
+    toggle(false);
+    setPaused(matchMedia("(prefers-reduced-motion: reduce)").matches);
+    setSpeed(1);
+    setSettings({ effort: n === 1 ? 0 : 2, narrowing: n === 3 ? 0 : 60 });
+    setView(n !== 1 ? "Heart" : "Artery");
+    setReset((x) => x + 1);
+  }
+  const dialog = useRef<HTMLDialogElement>(null);
+  const clock = useRef<Clock>({ phase: 0, travel: 0, breath: 0 }).current;
+  const model = useMemo(
+    () => circulation(compare ? { ...settings, narrowing: 0 } : settings),
+    [settings, compare],
+  );
+  const cycle = cycles[settings.effort];
+  useEffect(() => {
+    const worker = new Worker(new URL("./cycles.worker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = ({ data }) =>
+      setCycles((old) => {
+        const next = old.slice();
+        next[data.i] = data.cycle;
+        return next;
+      });
+    worker.onerror = () => setFailed(true);
+    function key(e: KeyboardEvent) {
+      if (e.code === "Space" && !dialog.current?.open && e.target === document.body) {
+        e.preventDefault();
+        setPaused((p) => !p);
+      }
+    }
+    window.addEventListener("keydown", key);
+    return () => {
+      worker.terminate();
+      window.removeEventListener("keydown", key);
+    };
+  }, []);
+  function update(next: Settings) {
+    setStep(0);
+    toggle(false);
+    setSettings(next);
+  }
+  function clear() {
+    if (step) setView("Heart");
+    choose("lv");
+    update(initial);
+    Object.assign(clock, { phase: 0, travel: 0, breath: 0 });
+    setSpeed(1);
+    setReset((n) => n + 1);
+  }
+  return (
+    <div className="lab">
+      <header>
+        <div className="brand">
+          <img src={new URL("../../web/pulse/mark.svg", import.meta.url).href} alt="" />
+          BioSim
+        </div>
+        <nav aria-label="Scale">
+          {(["Chest", "Heart", "Chambers", "Artery"] as View[]).map((v) => (
+            <button
+              key={v}
+              onClick={() => {
+                setStep(0);
+                setView(v);
+              }}
+              aria-pressed={v === view}
+            >
+              <ScaleIcon name={v} />
+              {v}
+            </button>
+          ))}
+        </nav>
+        <div className="tools">
+          <a href="/">
+            Atlas <ArrowUpRight size={16} />
+          </a>
+          <button onClick={() => dialog.current?.showModal()} title="How this works">
+            <Info size={19} />
+            <span>Guide</span>
+          </button>
+        </div>
+      </header>
+      <main>
+        <section className={view === "Chambers" ? "intro inside" : "intro"}>
+          <div className="eyebrow">
+            <i />
+            Circulation
+          </div>
+          <h1>{intro[view][0]}</h1>
+          <p>{view === "Chambers" ? rooms[room].note : intro[view][1]}</p>
+          {view === "Chambers" && (
+            <div className="legend" aria-label="Choose a chamber">
+              {(Object.keys(rooms) as Chamber[]).map((id) => (
+                <button key={id} aria-pressed={room === id} onClick={() => choose(id)}>
+                  {rooms[id].label}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="metrics">
+            <div>
+              <h3>
+                <HeartPulse size={17} />
+                Heart rate
+              </h3>
+              <b>{model.point.heartRate}</b> bpm
+            </div>
+            <div>
+              <h3>
+                <Droplets size={17} />
+                Blood pumped
+              </h3>
+              <b>{model.output.toFixed(1)}</b> L/min
+            </div>
+            {view === "Chest" && (
+              <div>
+                <h3>
+                  <Activity size={17} />
+                  Breathing
+                </h3>
+                <b>{model.point.breaths}</b> /min
+              </div>
+            )}
+          </div>
+          {step === 0 ? (
+            <button className="start" onClick={() => explore(1)}>
+              <Play size={14} fill="currentColor" />
+              Try a narrowed artery
+            </button>
+          ) : (
+            <div className="path">
+              <div className="heading">
+                <small>Walkthrough {step} / 3</small>
+                <button aria-label="End walkthrough" onClick={clear}>
+                  <X size={16} />
+                </button>
+              </div>
+              <p>
+                {
+                  [
+                    "",
+                    "At rest, even this smaller opening lets enough blood through. What if you run?",
+                    "Demand rises. A patch on the heart darkens where the model shows a shortfall.",
+                    "Same run, open artery. The branch can now meet demand.",
+                  ][step]
+                }
+              </p>
+              <button className="link" onClick={() => (step < 3 ? explore(step + 1) : clear())}>
+                {["", "Start running", "Open the artery", "Finish"][step]}
+                <ChevronRight size={15} />
+              </button>
+            </div>
+          )}
+        </section>
+        {cycle ? (
+          <Scene
+            room={room}
+            choose={choose}
+            model={model}
+            view={view}
+            clock={clock}
+            cycle={cycle}
+            reset={reset}
+            change={(v) => {
+              setStep(0);
+              setView(v);
+            }}
+          />
+        ) : (
+          <div className="waiting">
+            {failed ? "Could not load the simulation. Reload to retry." : "Preparing a heartbeat…"}
+          </div>
+        )}
+        <Experiment
+          model={model}
+          settings={settings}
+          set={update}
+          reset={clear}
+          view={view}
+          change={(v) => {
+            setStep(0);
+            setView(v);
+          }}
+          compare={compare}
+          toggle={() => {
+            setStep(0);
+            toggle(!compare);
+          }}
+        />
+      </main>
+      {cycle && (
+        <Transport
+          room={view === "Chambers" ? room : "lv"}
+          {...{ clock, cycle, model, speed, setSpeed, paused, setPaused }}
+        />
+      )}
+      <About dialog={dialog} />
+    </div>
+  );
+}

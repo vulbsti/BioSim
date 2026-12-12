@@ -1,0 +1,321 @@
+import { Diagram } from "./Diagram";
+import { useEffect, useRef, useState } from "react";
+import * as T from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { Crosshair, Minus, Plus, ChevronRight, Rotate3D } from "lucide-react";
+import { anatomy } from "./anatomy";
+import { artery } from "./artery";
+import { type Circulation, type View } from "./model";
+import type { HeartCycle, Chamber } from "../simulation/heart";
+
+export type Clock = { phase: number; travel: number; breath: number };
+type Props = {
+  room: Chamber;
+  choose: (id: Chamber) => void;
+  view: View;
+  model: Circulation;
+  cycle: HeartCycle;
+  clock: Clock;
+  change: (view: View) => void;
+  reset: number;
+};
+export function Scene(props: Props) {
+  const canvas = useRef<HTMLCanvasElement>(null),
+    pin = useRef<HTMLButtonElement>(null);
+  const current = useRef(props),
+    zoom = useRef((factor: number) => {});
+  const [error, setError] = useState(false),
+    [ready, setReady] = useState(false),
+    [retry, setRetry] = useState(0);
+  current.current = props;
+  useEffect(() => {
+    if (error) return;
+    const el = canvas.current!,
+      signal = new AbortController();
+    let renderer: T.WebGLRenderer;
+    try {
+      renderer = new T.WebGLRenderer({
+        canvas: el,
+        alpha: true,
+        antialias: true,
+        powerPreference: "high-performance",
+      });
+    } catch {
+      setError(true);
+      return;
+    }
+    const scene = new T.Scene(),
+      camera = new T.PerspectiveCamera(29, 1, 0.1, 2500);
+    const orbit = new OrbitControls(camera, el);
+    orbit.enablePan = false;
+    orbit.enableDamping = true;
+    orbit.dampingFactor = 0.14;
+    orbit.rotateSpeed = 0.68;
+    orbit.zoomSpeed = 0.67;
+    const tube = artery();
+    scene.add(tube.group);
+    const gl = renderer.getContext(),
+      ext = gl.getExtension("WEBGL_debug_renderer_info");
+    const lite = ext && /software|swiftshader|llvmpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+    renderer.setPixelRatio(lite ? 0.73 : Math.min(window.devicePixelRatio, 1.7));
+    const home = new T.Vector3();
+    let previous: View | undefined,
+      reset = -1,
+      original = 0,
+      drag = false;
+    function frame(view: View) {
+      const aspect = camera.aspect;
+      const distance =
+        view === "Heart" || view === "Chambers"
+          ? Math.max(385, 365 / aspect)
+          : view === "Chest"
+            ? Math.max(851, 727 / aspect)
+            : Math.max(13.6, 21.5 / aspect);
+      const direction =
+        view === "Heart" || view === "Chambers"
+          ? [view === "Chambers" ? 1.36 : 0.58, 0.16, 1]
+          : view === "Chest"
+            ? [0.1, 0.04, 1]
+            : [0.74, 0.04, 1];
+      home.set(...(direction as [number, number, number])).setLength(distance);
+      orbit.minDistance = distance * 0.42;
+      orbit.maxDistance = distance * 1.7;
+      camera.position.copy(home);
+      orbit.target.set(0, view === "Chest" ? -23 : 0, 0);
+      original = distance;
+      orbit.update();
+    }
+    const resize = () => {
+      const w = Math.max(1, el.clientWidth),
+        h = Math.max(1, el.clientHeight);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      frame(current.current.view);
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(el);
+    resize();
+    zoom.current = (factor) => {
+      if (!factor) frame(current.current.view);
+      else camera.position.sub(orbit.target).multiplyScalar(factor).add(orbit.target);
+      orbit.update();
+    };
+    let body: Awaited<ReturnType<typeof anatomy>> | undefined,
+      loaded = false,
+      loadingChest = false,
+      chest = false,
+      hover = false;
+    const button = pin.current!;
+    button.onmouseenter = () => {
+      hover = true;
+      dirty = true;
+    };
+    button.onmouseleave = () => {
+      hover = false;
+      dirty = true;
+    };
+    const fail = () => {
+      if (!signal.signal.aborted) setError(true);
+    };
+    el.addEventListener("webglcontextlost", fail);
+    anatomy(signal.signal)
+      .then((data) => {
+        if (signal.signal.aborted) {
+          data.dispose();
+          return;
+        }
+        body = data;
+        scene.add(body.heart, body.ribs, body.cavities);
+      })
+      .catch(fail);
+    const ray = new T.Raycaster();
+    const down = new T.Vector2();
+    el.addEventListener("pointerdown", (e) => down.set(e.clientX, e.clientY), { signal: signal.signal });
+    el.addEventListener(
+      "pointerup",
+      (e) => {
+        if (
+          !body ||
+          current.current.view !== "Chambers" ||
+          Math.hypot(down.x - e.clientX, down.y - e.clientY) > 5
+        )
+          return;
+        const rect = el.getBoundingClientRect();
+        ray.setFromCamera(
+          new T.Vector2(
+            (2 * (e.clientX - rect.left)) / rect.width - 1,
+            1 - (2 * (e.clientY - rect.top)) / rect.height,
+          ),
+          camera,
+        );
+        const first = ray.intersectObjects([...body.blood.values()])[0];
+        for (const [id, m] of body.blood) if (first?.object === m) current.current.choose(id);
+      },
+      { signal: signal.signal },
+    );
+    const point = new T.Vector3();
+    orbit.addEventListener("start", () => {
+      drag = true;
+      dirty = true;
+    });
+    orbit.addEventListener("end", () => {
+      drag = false;
+      dirty = true;
+    });
+    let last = -1,
+      lastDistance = 0,
+      dirty = true;
+    orbit.addEventListener("change", () => (dirty = true));
+    renderer.setAnimationLoop(() => {
+      const { view, model, clock, cycle } = current.current;
+      const changed = previous !== view || reset !== current.current.reset;
+      if (changed) {
+        if (previous !== view && !matchMedia("(prefers-reduced-motion:reduce)").matches)
+          el.animate(
+            [
+              { opacity: 0.12, transform: "scale(.92)" },
+              { opacity: 1, transform: "scale(1)" },
+            ],
+            { duration: 450, easing: "ease-out" },
+          );
+        frame(view);
+        previous = view;
+        reset = current.current.reset;
+        dirty = true;
+      }
+      orbit.update();
+      const isTube = view === "Artery",
+        isChest = view === "Chest";
+      if (body && isChest && !loadingChest) {
+        loadingChest = true;
+        body
+          .loadChest()
+          .then(() => {
+            chest = true;
+            dirty = true;
+          })
+          .catch(fail);
+      }
+      const visible = isTube || (!!body && (!isChest || chest));
+      if (visible !== loaded) {
+        loaded = visible;
+        setReady(visible);
+        dirty = true;
+      }
+      if (!loaded) {
+        button.hidden = true;
+        return;
+      }
+      const distance = orbit.getDistance();
+      if (
+        last === clock.phase &&
+        !dirty &&
+        lastDistance === distance &&
+        !hover &&
+        !drag &&
+        el.dataset.case === model.point.name + "-" + model.radius + current.current.room
+      )
+        return;
+      el.dataset.case = model.point.name + "-" + model.radius + current.current.room;
+      el.dataset.view = view;
+      last = clock.phase;
+      lastDistance = distance;
+      dirty = false;
+      tube.group.visible = isTube;
+      if (body) {
+        body.heart.visible = !isTube;
+        body.cavities.visible = false;
+        body.ribs.visible = isChest;
+        if (!isTube)
+          body.update(
+            model,
+            cycle,
+            clock.phase,
+            clock.breath,
+            hover,
+            view === "Chambers",
+            current.current.room,
+          );
+      }
+      if (isTube) tube.update(model, clock.travel);
+      camera.updateMatrixWorld();
+      if (isChest) point.set(14, -26, 45);
+      else point.set(34, -36, 41);
+      point.project(camera);
+      const angle = camera.position.clone().normalize().dot(home.clone().normalize());
+      button.hidden =
+        view === "Chambers" || isTube || angle < 0.89 || distance < original * 0.73 || point.x > 0.62 || drag;
+      button.style.left = (point.x + 1) * 50 + "%";
+      button.style.top = (1 - point.y) * 50 + "%";
+      renderer.render(scene, camera);
+    });
+    return () => {
+      signal.abort();
+      renderer.setAnimationLoop(null);
+      el.removeEventListener("webglcontextlost", fail);
+      observer.disconnect();
+      orbit.dispose();
+      body?.dispose();
+      tube.dispose();
+      renderer.dispose();
+    };
+  }, [retry, error]);
+  if (error)
+    return (
+      <div className={"scene " + props.view} data-ready="diagram">
+        <Diagram {...props} />
+        <div className="camera">
+          <span>2D diagram</span>
+          <button
+            className="retry"
+            onClick={() => {
+              setReady(false);
+              setError(false);
+              setRetry((n) => n + 1);
+            }}
+          >
+            Retry 3D
+          </button>
+        </div>
+      </div>
+    );
+  return (
+    <div className={"scene " + props.view} data-ready={ready}>
+      <canvas ref={canvas} aria-label={"Rotatable 3D " + props.view.toLowerCase()} />
+      <button
+        ref={pin}
+        className="pin"
+        hidden={!ready || props.view === "Artery" || props.view === "Chambers"}
+        onClick={() => props.change(props.view === "Chest" ? "Heart" : "Artery")}
+      >
+        <i />
+        <span>
+          {props.view === "Chest"
+            ? "Heart"
+            : props.model.radius < 1
+              ? Math.round(100 * (1 - props.model.radius)) + "% narrower"
+              : "Coronary artery"}
+          <ChevronRight size={13} />
+        </span>
+      </button>
+      {!ready && !error && <div className="waiting">Loading anatomy…</div>}
+
+      <div className="camera">
+        <span>
+          <Rotate3D size={17} />
+          Drag to rotate
+        </span>
+        <button title="Zoom out" onClick={() => zoom.current(1.18)}>
+          <Minus />
+        </button>
+        <button title="Reset camera" onClick={() => zoom.current(0)}>
+          <Crosshair />
+        </button>
+        <button title="Zoom in" onClick={() => zoom.current(0.85)}>
+          <Plus />
+        </button>
+      </div>
+    </div>
+  );
+}
