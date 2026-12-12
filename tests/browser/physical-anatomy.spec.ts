@@ -5,7 +5,7 @@ test('anatomical pixels move, pause freezes them, and breathing has live air tra
  // Full-suite software-renderer captures measured 25.7s and 37.9s; the isolated test took 113s.
  test.setTimeout(240000);
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
- await page.goto('/');const scene=page.getByTestId('physical-scene');await expect(scene).toHaveAttribute('data-ready','true',{timeout:75000});
+ await page.goto('/atlas/');const scene=page.getByTestId('physical-scene');await expect(scene).toHaveAttribute('data-ready','true',{timeout:75000});
  await page.getByRole('button',{name:'Watch breathing',exact:true}).click();
  // The body fills the window.
  const box=(await scene.boundingBox())!,size=page.viewportSize()!;expect(box.width).toBeGreaterThan(size.width*.98);expect(box.height).toBeGreaterThan(size.height*.98);
@@ -19,7 +19,7 @@ test('anatomical pixels move, pause freezes them, and breathing has live air tra
 
 test('meal input starts swallowing and digestion, then portal absorption appears',async({page})=>{
  // Leave margin for the same software-renderer load after the preceding browser suites.
- test.setTimeout(240000);await page.goto('/');const scene=page.getByTestId('physical-scene');await expect(scene).toHaveAttribute('data-ready','true',{timeout:75000});
+ test.setTimeout(240000);await page.goto('/atlas/');const scene=page.getByTestId('physical-scene');await expect(scene).toHaveAttribute('data-ready','true',{timeout:75000});
  await page.getByRole('button',{name:'Watch digestion',exact:true}).click();await expect(scene).toHaveAttribute('data-food-tracers','0');await expect(scene).toHaveAttribute('data-portal-tracers','0');
  await page.getByRole('button',{name:'Eat it',exact:true}).click();
  await expect.poll(async()=>Number(await scene.getAttribute('data-food-tracers'))).toBeGreaterThan(0);
@@ -34,7 +34,7 @@ test('meal input starts swallowing and digestion, then portal absorption appears
 });
 
 test('blood beads ride the vessel graph at simulated flow, and exercise speeds the leg artery',async({page})=>{
- test.setTimeout(240000);await page.goto('/');const scene=page.getByTestId('physical-scene');await expect(scene).toHaveAttribute('data-ready','true',{timeout:75000});
+ test.setTimeout(240000);await page.goto('/atlas/');const scene=page.getByTestId('physical-scene');await expect(scene).toHaveAttribute('data-ready','true',{timeout:75000});
  await page.getByRole('button',{name:'Watch the heart and circulation',exact:true}).click();const read=async(name:string)=>Number(await scene.getAttribute(name));
  await expect.poll(()=>read('data-blood-tracers'),{timeout:30000}).toBeGreaterThan(1000);expect(await read('data-vessel-segments')).toBeGreaterThan(3000);
  // Every systemic bed, the brain included, is supplied through the aortic root.
@@ -47,7 +47,7 @@ test('blood beads ride the vessel graph at simulated flow, and exercise speeds t
 });
 
 test('running the simulation changes the body: stores fill, and a meal colours blood and organs by glucose',async({page})=>{
- test.setTimeout(240000);await page.goto('/');const scene=page.getByTestId('physical-scene');await expect(scene).toHaveAttribute('data-ready','true',{timeout:75000});
+ test.setTimeout(240000);await page.goto('/atlas/');const scene=page.getByTestId('physical-scene');await expect(scene).toHaveAttribute('data-ready','true',{timeout:75000});
  const read=async(name:string)=>Number(await scene.getAttribute(name)),callouts=page.locator('.physical-callouts');
  const hour=async(shown:string)=>{await page.getByRole('button',{name:'Advance one hour'}).click();await expect(page.getByLabel('Elapsed simulation time',{exact:true})).toHaveText(shown,{timeout:30000});};
  await expect(callouts).toContainText('BLADDER');await expect(callouts).toContainText('0 mL');const glycogen=await read('data-glycogen');
@@ -73,7 +73,7 @@ test('running the simulation changes the body: stores fill, and a meal colours b
 });
 
 test('the meal route runs from stomach to thigh muscle along real vessels, with the meal counted at each station',async({page})=>{
- test.setTimeout(240000);await page.goto('/');const scene=page.getByTestId('physical-scene');await expect(scene).toHaveAttribute('data-ready','true',{timeout:90000});
+ test.setTimeout(240000);await page.goto('/atlas/');const scene=page.getByTestId('physical-scene');await expect(scene).toHaveAttribute('data-ready','true',{timeout:90000});
  const number=async(name:string)=>Number(await scene.getAttribute(name));
  // About two metres of path over a dozen named vessels.
  expect(await number('data-route-length')).toBeGreaterThan(1.5);expect(await number('data-route-length')).toBeLessThan(4);expect(await number('data-route-vessels')).toBeGreaterThan(10);
@@ -92,7 +92,7 @@ test('the meal route runs from stomach to thigh muscle along real vessels, with 
  await expect.poll(()=>number('data-blood-tracers'),{timeout:30000}).toBeGreaterThan(everywhere/2);await expect(scene.locator('.physical-callouts')).toBeVisible();
 });
 test('hormones: quiet at rest; after a meal the pancreas pulses, insulin dots crowd the portal vein, and muscle and liver light up',async({page})=>{
- test.setTimeout(240000);await page.goto('/');const scene=page.getByTestId('physical-scene');await expect(scene).toHaveAttribute('data-ready','true',{timeout:90000});
+ test.setTimeout(240000);await page.goto('/atlas/');const scene=page.getByTestId('physical-scene');await expect(scene).toHaveAttribute('data-ready','true',{timeout:90000});
  const number=async(name:string)=>Number(await scene.getAttribute(name));
  await page.getByRole('button',{name:'Organs',exact:true}).click();await page.getByRole('button',{name:'Belly',exact:true}).click();
  await page.getByLabel('Colour the body by').selectOption('hormones');await expect(scene).toHaveAttribute('data-lens','hormones');
@@ -119,7 +119,7 @@ test('hormones: quiet at rest; after a meal the pancreas pulses, insulin dots cr
 });
 test('each heart chamber follows its simulated volume through the phases of the beat',async({page})=>{
  // Samples a live animation under software rendering, so the limits are generous for a loaded machine.
- test.setTimeout(300000);await page.goto('/');const scene=page.getByTestId('physical-scene');await expect(scene).toHaveAttribute('data-ready','true',{timeout:90000});
+ test.setTimeout(300000);await page.goto('/atlas/');const scene=page.getByTestId('physical-scene');await expect(scene).toHaveAttribute('data-ready','true',{timeout:90000});
  const number=async(name:string)=>Number(await scene.getAttribute(name));
  // The solved beat matches the resting body state and sits in textbook ranges.
  expect(await number('data-heart-ef')).toBeGreaterThan(.5);expect(await number('data-heart-ef')).toBeLessThan(.7);expect(await number('data-heart-lv-edv')).toBeGreaterThan(100);expect(await number('data-heart-systolic')).toBeGreaterThan(100);expect(await number('data-heart-diastolic')).toBeLessThan(85);
@@ -137,7 +137,7 @@ test('each heart chamber follows its simulated volume through the phases of the 
  await page.getByLabel('Search physical anatomy').fill('cardiac conduction system');await page.locator('.physical-results').getByRole('button').first().click();await expect(scene).toHaveAttribute('data-visible-parts','10');
 });
 test('reduced motion, thyroid isolation and section controls work on a phone',async({page})=>{
- test.setTimeout(120000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});await page.goto('/');
+ test.setTimeout(120000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});await page.goto('/atlas/');
  const scene=page.getByTestId('physical-scene');await expect(scene).toHaveAttribute('data-ready','true',{timeout:75000});await expect(scene).toHaveAttribute('data-motion','paused');
  await page.getByLabel('Search physical anatomy').fill('thyroid gland');
  await page.locator('.physical-results').getByRole('button',{name:'thyroid gland',exact:true}).click();await expect(scene).toHaveAttribute('data-visible-parts','3');
@@ -146,5 +146,5 @@ test('reduced motion, thyroid isolation and section controls work on a phone',as
 });
 
 test('catalogue failure produces a visible error instead of an endless loading state',async({page})=>{
- await page.route('**/models/expansion.json',r=>r.fulfill({status:503,body:'Unavailable'}));await page.goto('/');await expect(page.locator('.physical-load-error')).toContainText('catalogue could not be loaded');
+ await page.route('**/models/expansion.json',r=>r.fulfill({status:503,body:'Unavailable'}));await page.goto('/atlas/');await expect(page.locator('.physical-load-error')).toContainText('catalogue could not be loaded');
 });

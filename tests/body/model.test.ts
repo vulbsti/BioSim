@@ -1,3 +1,4 @@
+import { balance } from "../../app/body/balance";
 import { metricsFor, routes } from "../../app/body/routes";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -95,4 +96,29 @@ test("oxygen transport keeps up with sustained exercise and recovers", () => {
   assert.ok(active.muscleUse > rest.muscleUse * 10 && active.delivery > active.muscleUse);
   assert.ok(Math.abs(active.uptake - active.oxygen) < active.oxygen * 0.03);
   assert.ok(recovered.muscleUse < active.muscleUse * 0.15);
+});
+
+test("the displayed shares account for the input and filtration at every instant", () => {
+  for (const id of ["meal", "drink"] as const)
+    for (const dose of [experiments[id].lo, experiments[id].hi]) {
+      const frames = timeline(id, dose);
+      for (const f of frames) {
+        const sum = balance(id, null, f).reduce((a, [k]) => a + f[k], 0);
+        assert.ok(Math.abs(sum - dose) < 1e-6);
+        if (id === "drink") {
+          assert.ok(f.reclaimed > 0 && Math.abs(f.reclaimed + f.urine - f.gfr) < 1e-8);
+          assert.ok(Math.abs(f.bladder - f.urineTotal) < 1e-8);
+        } else assert.ok(f.mealStored + 1e-8 >= f.mealLiver + f.mealMuscle);
+      }
+    }
+});
+test("the thermal view compares cumulative losses, independent of rates", () => {
+  const cool = timeline("heat", 24),
+    hot = timeline("heat", 40);
+  assert.equal(hot[0].evaporated, 0);
+  for (let i = 1; i < hot.length; i++) {
+    assert.ok(hot[i].evaporated > cool[i].evaporated);
+    assert.ok(hot[i].evaporated > hot[i - 1].evaporated);
+    assert.ok(hot[i].urineTotal >= hot[i - 1].urineTotal);
+  }
 });

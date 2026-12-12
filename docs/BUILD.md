@@ -6,6 +6,14 @@ The new experience lives on main. Work in focused PRs from main. Keep simulate a
 
 A person should be able to change something, locate its effects on the body, inspect the mechanism at a useful scale and compare against the same moment without the change. Track anatomy, dynamics, visual review and remaining limits separately. A selectable mesh alone is anatomy coverage.
 
+## Meal, water and heat · 12 December 2026
+
+- [x] Open Body at `/` and `/body/`. Keep the full legacy scene at `/atlas/`. Only request geometry chunks containing a visible part. Show loading progress by uncompressed bytes.
+- [x] Track carbohydrate from the original meal across the digestive tract, blood and tissue, reserves, fuel used and excretion. Select a share to change the timeline. The liver label shows tagged glycogen. The whole-organ reading includes existing reserves.
+- [x] Track a drink to absorption. Keep urine production separate. Show both ureters, the bladder and the filtration split. Reabsorption here is filtration minus urine flow. The ureter paths use mesh cross sections. Digestive paths are schematic.
+- [x] Show the air setting as surface color, sweat rate as motion and cumulative water lost as a selectable breakdown. This simple control model has very little skin-flow change in the 36 °C preset. It does not estimate local skin temperatures.
+- [x] Production Chromium opened the new home page, visited the original atlas via Guide, followed the water and meal routes, switched traces, checked dose changes, and checked the meal layout down to 350 px. Reviewed desktop and mobile views. All 11 body tests, 38 anatomy tests, 18 physiology and timeline tests and 4 coronary tests passed. Conservation checks cover all 241 samples at both ends of the meal and drink controls.
+
 ## Oxygen and exercise · verified implementation
 
 - [x] Six connected stops from a breath to a working muscle and recovery. Track ventilation, net uptake, pump output, delivery and use with units. Motion includes lobe-weighted expansion, enlarged cutaways and an illustrative thigh route.
@@ -29,8 +37,8 @@ Open `/body/`. Exercise starts eight minutes into a synthetic 40-minute run with
 | --- | --- | --- |
 | Circulation | Vessel paths, organ shares, selected beat, four valve states, relative pressure and volume changes, coronary example | Some connections are inferred. Direction markers are illustrative. Coronary narrowing stays local. No measured wall mechanics or moving valve leaflets in the new view. |
 | Respiration and exercise | Breathing rate, tidal volume, demand and recovery, muscle flow and oxygen use | The enlarged exchange views are illustrative. Muscle geometry stays in the atlas pose. |
-| Digestion and endocrine response | Glucose, insulin, tagged meal carbohydrate remaining in stomach and gut and stored in liver and muscle | Show the actual journey and split the meal into other nutrients. The current meal is carbohydrate alone. |
-| Urinary system and heat | Fluid balance, filtration, ADH, sweat, temperature and accumulation in the bladder | Show nephron transport and sweat loss on the surface. The water comparison has no tracer that identifies individual water molecules. |
+| Digestion and endocrine response | Glucose, insulin, tagged meal carbohydrate remaining in stomach and gut and stored in liver and muscle | Add protein and fat to the journey. The current meal is carbohydrate alone. |
+| Urinary system and heat | Fluid balance, filtration, ADH, sweat, temperature and accumulation in the bladder | Add nephron transport and validate thermal response. The water comparison has no tracer that identifies individual water molecules. |
 | Brain, skeleton and soft tissues | Brain perfusion, rotatable organ and body layers | No neural activity, biomechanics, or tissue-level simulation in this experience. |
 
 ### Verification checkpoint
@@ -44,9 +52,9 @@ Open `/body/`. Exercise starts eight minutes into a synthetic 40-minute run with
 ## Next investigations
 
 1. Review oxygen tracking with a new viewer and check usability on physical phones.
-2. Follow a meal from stomach to intestine, portal vein, liver, pancreas and muscle. Show how much is still in transit, stored and used. Inspect insulin and repeat with a different response.
-3. Track water from absorption through plasma, filtration, reabsorption and bladder storage. Explain why two flows can differ.
-4. Connect heat, sweating, skin flow and fluid loss. Follow autonomic and endocrine feedback. Separate aggregate brain perfusion from neural activity.
+2. Add mixed meals and compare two insulin responses at equal carbohydrate intake.
+3. Inspect individual nephron segments when a segment-level model is available.
+4. Validate sweating, skin flow and core temperature against an external reference. Follow autonomic and endocrine feedback. Separate aggregate brain perfusion from neural activity.
 5. Extend anatomy and models for movement, bone and joints, sensory pathways, peripheral nerves, lymph and immunity, reproduction and population variation. Document missing assets and unsupported mechanisms before enabling controls.
 
 For each pass, update these checks, the latest verification, known gaps and the next action. Keep synthetic assumptions visible in the product. Review images, motion, interaction and comprehension in addition to numerical tests.

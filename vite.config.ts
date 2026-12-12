@@ -14,7 +14,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         body: path("./web/body/index.html"),
-        atlas: path("./web/index.html"),
+        home: path("./web/index.html"),
+        atlas: path("./web/atlas/index.html"),
         pulse: path("./web/pulse/index.html"),
       },
     },

@@ -1,3 +1,4 @@
+import { mealFate } from "../physical/body-lens";
 import { concentration } from "../simulation/transport";
 import { bedFlows } from "../physical/vessel-flow";
 import { advance, applyAction, createBody, sample } from "../simulation/engine";
@@ -20,7 +21,7 @@ export const experiments = {
   meal: {
     name: "Meal",
     question: "Where does sugar go?",
-    note: "Follow carbohydrate through the gut. Compare sugar entering the liver with the insulin signal and stored fuel.",
+    note: "Follow the gold trail to the intestine and liver. Select a share below the model to trace its change over time.",
     control: "Carbohydrate",
     unit: "g",
     lo: 15,
@@ -33,7 +34,7 @@ export const experiments = {
   drink: {
     name: "Water",
     question: "Where does water go?",
-    note: "Watch water leave the stomach and enter circulation. Then compare urine production with the amount collected in the bladder.",
+    note: "Blue shows the drink entering the gut. Once absorbed, it mixes with body water. Gold follows urine to the bladder.",
     control: "Water",
     unit: "mL",
     lo: 100,
@@ -46,7 +47,7 @@ export const experiments = {
   heat: {
     name: "Heat",
     question: "How does the body cool?",
-    note: "Change the air temperature. Track sweat loss, blood reaching the skin and the temperature deep inside the body.",
+    note: "Change the air temperature. Color shows the air temperature. Blue drops show sweat leaving the surface.",
     control: "Air temperature",
     unit: "°C",
     lo: 24,
@@ -78,12 +79,14 @@ export const steps = 240;
 export function snapshot(s: BodyState, uptake = s.oxygenConsumption) {
   const flow = (id: Organ) => s.flows.find((f) => f.id === id)!;
   const a = sample(s);
+  const fate = s.transport.mark.eaten.glucose > 0 ? mealFate(s).glucose : undefined;
   const content = concentration(s.transport.compartments.arterial, "oxygen") * 1000;
   const delivery = flow("muscle").flow * content;
 
   return {
     beds: bedFlows(s),
     time: s.time,
+    air: s.inputs.temperature,
     heartRate: s.heartRate,
     strokeVolume: s.strokeVolume,
     map: s.map,
@@ -113,9 +116,20 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption) {
     mealMuscle: s.transport.mark.pools["muscle glycogen"].glucose,
     stored: s.glycogen,
     muscleStore: s.muscleGlycogen,
+    mealDigest: s.stomach.carbs + s.gut.carbs,
+    mealCirculating: fate ? fate.blood + fate.tissues : 0,
+    mealStored: fate?.stored ?? 0,
+    mealUsed: fate?.burned ?? 0,
+    mealLost: fate?.excreted ?? 0,
+    absorption: s.digestionRates.carbs,
     stomach: s.stomach.carbs,
     gut: s.gut.carbs,
     water: s.stomach.water,
+    intestinalWater: s.gut.water,
+    absorbed: Math.max(0, s.waterIn - s.stomach.water - s.gut.water),
+    reclaimed: s.gfr - s.urineRate,
+    evaporated: s.insensibleLoss,
+    urineTotal: s.urineTotal,
     plasma: s.plasma,
     adh: s.hormones.adh,
     urine: s.urineRate,
@@ -187,6 +201,17 @@ export const readings = {
   mealLiver: ["From this meal", "g", 2],
   mealMuscle: ["From this meal", "g", 2],
   stored: ["Liver glycogen", "g", 1],
+  mealDigest: ["Still digesting", "g", 1],
+  mealCirculating: ["Blood + tissues", "g", 1],
+  mealStored: ["Stored from meal", "g", 1],
+  mealUsed: ["Used from meal", "g", 1],
+  mealLost: ["Excreted", "g", 2],
+  absorption: ["Absorption", "g/min", 2],
+  intestinalWater: ["Intestine water", "mL", 0],
+  absorbed: ["Water absorbed", "mL", 0],
+  reclaimed: ["Reabsorbed", "mL/min", 2],
+  evaporated: ["Sweat + vapor", "mL", 1],
+  urineTotal: ["Urine made", "mL", 1],
   stomach: ["Carbs in stomach", "g", 1],
   gut: ["Carbs in intestine", "g", 1],
   water: ["Stomach water", "mL", 0],
