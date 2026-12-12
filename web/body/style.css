@@ -744,3 +744,142 @@
     font-size: 10px;
   }
 }
+
+.whole .bodyScene.accounting canvas {
+  height: calc(100% - 136px);
+}
+.whole .accounting .camera {
+  bottom: 101px;
+}
+.balance {
+  position: absolute;
+  bottom: 7px;
+  width: min(88%, 446px);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.balance .sum,
+.balance .shares,
+.balance .stack {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.balance .sum {
+  height: 28px;
+  color: #e5edf6;
+}
+.balance .sum button {
+  font-size: 12px;
+  color: var(--pale);
+  padding: 6px 2px;
+}
+.balance .stack {
+  background: #354150;
+  overflow: hidden;
+  border-radius: 4px;
+  height: 6px;
+  margin: 4px 0 5px;
+  justify-content: flex-start;
+}
+.balance .stack i {
+  height: 100%;
+}
+.balance .shares {
+  gap: 2px;
+}
+.shares button {
+  display: grid;
+  text-align: left;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1.45;
+  justify-items: start;
+  padding: 4px 6px;
+  border-radius: 7px;
+  flex: auto;
+}
+.shares button:hover,
+.shares button[aria-pressed="true"] {
+  background: #ffffff17;
+  box-shadow: inset 0 0 0 1px #b3d8ff35;
+}
+.shares span {
+  display: flex;
+  align-items: center;
+  color: #bdcddc;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.shares span i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+.shares b {
+  color: white;
+}
+@media (max-width: 1100px) {
+  .balance {
+    width: 96%;
+  }
+  .shares button {
+    padding: 4px;
+  }
+}
+@media (max-width: 710px) {
+  .whole .bodyScene.accounting canvas {
+    height: calc(100% - 115px);
+  }
+  .whole .accounting .camera {
+    bottom: 81px;
+  }
+  .balance {
+    bottom: 0;
+    width: min(98%, 430px);
+  }
+  .balance .sum {
+    height: 22px;
+    font-size: 11px;
+  }
+  .balance .stack {
+    height: 5px;
+  }
+  .shares span {
+    font-size: 10px;
+  }
+  .shares button {
+    font-size: 11px;
+    padding: 3px;
+  }
+}
+
+.whole .timeline .ends button {
+  font-size: inherit;
+  color: var(--pale);
+  position: relative;
+}
+.whole .timeline .ends button::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+.sampleDot {
+  width: 9px;
+  height: 9px;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 100%;
+  background: currentColor;
+  border: 2px solid white;
+  pointer-events: none;
+  z-index: 1;
+}
+.accounting canvas {
+  mask-image: linear-gradient(transparent, #000 8%, #000 91%, transparent);
+}
+.bodyScene[data-state="error"] .listOnly {
+  max-height: 100%;
+  overflow: auto;
+}

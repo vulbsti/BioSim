@@ -1,3 +1,4 @@
+import { balance } from "./balance";
 import { journey, parseStage } from "./oxygen";
 import { metricsFor, nextStop, observation } from "./routes";
 import { useState, useEffect, useRef } from "react";
@@ -46,6 +47,11 @@ function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: 
     hi = Math.max(...a, ...b),
     pad = Math.max((hi - lo) * 0.1, Math.abs(hi) * 0.002, 0.001);
   const y = (n: number) => 54 - (50 * (n - lo + pad)) / (hi - lo + 2 * pad);
+  const low = Math.min(...a),
+    high = Math.max(...a);
+  // A decreasing signal is often most interesting at its minimum.
+  const rising = high - a[0] >= a[0] - low;
+  const extreme = a.indexOf(rising ? high : low);
   const line = (v: number[]) =>
     v.map((x, j) => (j ? "L" : "M") + (j * 1000) / steps + " " + y(x).toFixed(2)).join("");
   return (
@@ -67,10 +73,13 @@ function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: 
           <path d={line(b)} stroke="#93adbb" strokeWidth="1.8" strokeDasharray="6 5" fill="none" />
           <path d={line(a)} stroke="currentColor" strokeWidth="2.4" fill="none" />
         </svg>
+        <i className="sampleDot" style={{ left: (100 * i) / steps + "%", top: (y(a[i]) * 100) / 58 + "%" }} />
         <input
           type="range"
           aria-label="Experiment time"
-          aria-valuetext={timeLabel(data.frames[i].time)}
+          aria-valuetext={
+            timeLabel(data.frames[i].time) + " · " + display(data.frames[i], k) + " " + readings[k][1]
+          }
           min={0}
           max={steps}
           value={i}
@@ -79,7 +88,15 @@ function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: 
       </div>
       <div className="ends">
         <span>0 min</span>
-        <span>{data.id === "run" ? "20 min · recovery starts" : "Drag to inspect"}</span>
+        {data.id === "run" ? (
+          <button onClick={() => seek(120)}>20 min · recovery starts</button>
+        ) : display(data.frames[extreme], k) !== display(data.frames[0], k) ? (
+          <button onClick={() => seek(extreme)}>
+            Jump to {rising ? "high" : "low"} · {display(data.frames[extreme], k)} {readings[k][1]}
+          </button>
+        ) : (
+          <span>Drag to inspect</span>
+        )}
         <span>{experiments[data.id].minutes} min</span>
       </div>
     </div>
@@ -191,7 +208,8 @@ export default function Body() {
   const keys: Metric[] =
     step?.metrics ?? (focus && organs[focus][2].length ? metricsFor(id, focus) : defaults[id]);
   const next = nextStop(id, focus);
-  const k = metric && keys.includes(metric) ? metric : keys[0],
+  const shares = balance(id, focus, data.frames[i]);
+  const k = metric && (keys.includes(metric) || shares.some(([key]) => metric === key)) ? metric : keys[0],
     frame = data.frames[i],
     ref = data.reference[i],
     desc = readings[k];
@@ -261,7 +279,16 @@ export default function Body() {
             </div>
           )}
           <h1>{step?.heading ?? (focus ? organs[focus][0] : p.question)}</h1>
-          <p>{step?.note ?? (focus ? organs[focus][1] : p.note)}</p>
+          <p>
+            {step?.note ??
+              (id === "drink" && focus === "gut"
+                ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
+                : id === "drink" && focus === "kidneys"
+                  ? "Most of the filtered fluid returns to the blood. Compare the reabsorbed flow with what leaves as urine."
+                  : focus
+                    ? organs[focus][1]
+                    : p.note)}
+          </p>
           <div aria-busy={pending} className="measures" aria-label="Choose a trace">
             {keys.map((m) => (
               <button key={m} aria-pressed={m === k} onClick={() => pick(m)}>
@@ -318,6 +345,9 @@ export default function Body() {
         </section>
         <BodyView
           stage={stage}
+          shares={shares}
+          metric={k}
+          trace={pick}
           id={data.id}
           frame={frame}
           rest={ref}
@@ -511,6 +541,18 @@ export default function Body() {
             Exercise ends at 20 minutes. The meal is carbohydrate alone. Heat changes the air temperature for
             one hour. The water experiment starts with one drink.
           </p>
+          <h3>Tracking food and water</h3>
+          <p>
+            The meal bar accounts for the original carbohydrate. Digesting combines stomach and intestine. In
+            body counts sugar in blood and tissues outside storage. Stored includes reserves such as glycogen.
+            Used counts fuel consumed by the model. Totals can differ slightly due to rounding.
+          </p>
+          <p>
+            In Water, the absorbed share includes all water that has crossed into plasma so far. The separate
+            gold paths carry urine from both kidneys. In Heat, the total includes sweat, other vapor and urine
+            made since the start. Surface color represents the selected air temperature uniformly. Paths and
+            drops illustrate direction and relative rates.
+          </p>
           <h3>Oxygen journey</h3>
           <p>
             Blue markers show an illustrative path through the body. The enlarged air sac and muscle fibre
@@ -536,7 +578,7 @@ export default function Body() {
           <p>
             This is an educational model of one fictional adult. It cannot predict individual outcomes. The
             skeleton is anatomical context. BodyParts3D © The Database Center for Life Science.{" "}
-            <a href="/ATTRIBUTION.md">Credits</a> · <a href="/">Original atlas</a>
+            <a href="/ATTRIBUTION.md">Credits</a> · <a href="/atlas/">Original atlas</a>
           </p>
         </article>
       </dialog>

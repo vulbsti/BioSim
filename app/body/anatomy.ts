@@ -6,7 +6,7 @@ import { createAnatomyIndex } from "../physical/anatomy-view";
 import { decodeModelResponse } from "../model-download";
 import { type Region } from "./organs";
 import { refine } from "../pulse/refine";
-import type { Frame } from "./model";
+import type { Frame, Case } from "./model";
 
 const colors: Record<Region, string> = {
   brain: "#efa895",
@@ -89,22 +89,31 @@ void main(){
  c=mix(c,vec3(.18,.36,.75),max(0.,-signal)*.56);
  gl_FragColor=vec4(c,1.);
 }`;
-export async function loadBody(signal: AbortSignal) {
+export async function loadBody(signal: AbortSignal, progress?: (n: number) => void) {
   const a = await loadAtlas(signal),
     index = createAnatomyIndex(a);
   const bins = new Map<Piece, T.BufferGeometry[]>();
+  // A replacement can leave a whole source chunk unused. Classify once
+  // before downloading and count only the chunks this view actually uses.
+  const chunks = a.chunks.map((ch) => ({ ch, parts: [] as [Part, Piece][] }));
+  for (const part of a.parts) {
+    const key = classify(part, index);
+    if (key) chunks[part.chunk].parts.push([part, key]);
+  }
+  const needed = chunks.filter(({ parts }) => parts.length);
+  const bytes = needed.reduce((sum, { ch }) => sum + ch.bytes, 0);
+  let done = 0;
   await Promise.all(
-    a.chunks.map(async (ch, i) => {
+    needed.map(async ({ ch, parts }) => {
       const zipped = !!ch.gzip && typeof DecompressionStream !== "undefined";
       const data = await decodeModelResponse(
         await fetch(zipped ? ch.gzip! : ch.url, { signal }),
         ch.bytes,
         zipped,
       );
-      for (const p of a.parts) {
-        if (p.chunk !== i) continue;
-        const k = classify(p, index);
-        if (!k) continue;
+      done += ch.bytes;
+      if (!signal.aborted) progress?.(Math.round((done * 100) / bytes));
+      for (const [p, k] of parts) {
         const g = new T.BufferGeometry();
         g.setAttribute(
           "position",
@@ -163,6 +172,8 @@ export function paint(
   beat: number,
   breath: number,
   stage = -1,
+  id: Case = "run",
+  detail = false,
 ) {
   const signals: Partial<Record<Region, number>> = {
     muscle: Math.log2(f.muscleFlow / rest.muscleFlow),
@@ -208,6 +219,23 @@ export function paint(
       obj.visible = true;
       ghost = 0;
     }
+    if (focus === "kidneys" && r === "bladder") {
+      obj.visible = true;
+      ghost = 0.76;
+    }
+    if (detail) {
+      const important =
+        id === "meal" ? ["stomach", "gut", "liver", "pancreas"] : ["kidneys", "bladder", "stomach"];
+      obj.visible = important.includes(r) || r === "bones" || r === "skin" || (id === "drink" && r === "gut");
+      ghost = important.includes(r) ? 0 : r === "skin" ? 0.46 : r === "gut" ? 0.18 : 0.095;
+    }
+    if (id === "heat" && (!focus || focus === "skin")) {
+      if (r === "skin") {
+        ghost = 0.93;
+        const t = Math.min(1, Math.max(0, (f.air - 24) / 16));
+        u.base.value.setRGB(0.29 + 0.71 * t, 0.64 - 0.38 * t, 0.93 - 0.82 * t);
+      } else if (obj.visible) ghost = r === "bones" ? 0.22 : r === "vessels" ? 0.34 : 0.23;
+    } else if (r === "skin") u.base.value.set(colors.skin).convertLinearToSRGB();
     if (!obj.visible) continue;
     m.transparent = !!ghost;
     m.depthWrite = !ghost;

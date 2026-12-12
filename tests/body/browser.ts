@@ -17,7 +17,7 @@ try {
   const click = (name: string) => p.getByRole("button", { name, exact: true }).first().click();
   const ready = () => p.waitForSelector(".comparison[aria-busy=false]");
   const heading = async (text: string) => p.locator("h1").filter({ hasText: text }).waitFor();
-  await p.goto(url);
+  await p.goto(new URL("/", url).href);
   await p.waitForFunction(() => Number(document.querySelector(".bodyScene")?.getAttribute("data-flow")) > 0);
   await click("Freeze motion");
   const canvas = p.locator(".bodyScene canvas");
@@ -36,8 +36,40 @@ try {
     await ready();
     assert.equal(await p.locator(".bar span").first().innerText(), name);
   }
+  await click("Water");
+  await ready();
+  await p.locator(".shares button").last().click();
+  assert.equal(await p.locator(".readout b").innerText(), "Water absorbed");
+  await click("Full body");
+  await click("Zoom to organs");
+  for (const title of ["Stomach", "Intestine", "Blood vessels", "Kidneys", "Bladder"]) {
+    await p.locator(".follow").click();
+    await heading(title);
+    if (title === "Kidneys") {
+      await p.locator(".shares button").first().click();
+      assert.equal(await p.locator(".readout b").innerText(), "Reabsorbed");
+    }
+  }
+  await click("Heat");
+  await ready();
+  const loss = await p.locator(".balance .sum b").innerText();
+  await p.locator("#dose").fill("26");
+  await ready();
+  assert.notEqual(await p.locator(".balance .sum b").innerText(), loss);
   await click("Meal");
   await ready();
+  await p.locator(".timeline .ends button").click();
+  assert.notEqual(await p.getByLabel("Experiment time").inputValue(), "48");
+  await p.getByLabel("Experiment time").fill("48");
+  await p.locator(".shares button").nth(2).click();
+  assert.equal(await p.locator(".readout b").innerText(), "Stored from meal");
+  for (const width of [961, 710, 390, 350]) {
+    await p.setViewportSize({ width, height: 844 });
+    await p.waitForTimeout(150);
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
+    assert.ok(await p.locator(".shares").evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+  }
+  await p.setViewportSize({ width: 1366, height: 768 });
   for (const title of ["Stomach", "Intestine", "Liver", "Pancreas", "Muscles"]) {
     await p.locator(".follow").click();
     await heading(title);
@@ -82,6 +114,9 @@ try {
   await p.waitForTimeout(430);
   await click("Pause timeline");
   assert.ok(Number(await p.getByLabel("Experiment time").inputValue()) > 92);
+  await click("Guide");
+  await p.getByRole("link", { name: "Original atlas" }).click();
+  await p.locator('[data-testid="physical-scene"][data-ready="true"]').waitFor({ timeout: 60000 });
   assert.deepEqual(errors, []);
   console.log(
     "Body scenarios, all regions, flow, heart handoff, valves, time, and responsive layout passed.",

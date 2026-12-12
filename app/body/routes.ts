@@ -17,6 +17,7 @@ export const routes: Record<Case, Stop[]> = {
   ],
   drink: [
     ["stomach", "water", "Follow the water"],
+    ["gut", "absorbed", "Check absorption"],
     ["vessels", "plasma", "Check blood plasma"],
     ["kidneys", "urine", "Compare kidney flows"],
     ["bladder", "bladder", "See what collects"],
@@ -31,6 +32,11 @@ export function metricsFor(id: Case, r: Region): Metric[] {
   if (id === "meal" && r === "liver") return ["portal", "mealLiver", "stored"];
   if (id === "meal" && r === "muscle") return ["mealMuscle", "muscleStore", "glucose"];
   if ((id === "drink" || id === "heat") && r === "vessels") return ["plasma", "kidneyFlow", "skinFlow"];
+  if (id === "drink" && r === "stomach") return ["water", "intestinalWater", "absorbed"];
+  if (id === "drink" && r === "gut") return ["absorbed", "intestinalWater", "plasma"];
+  if (id === "drink" && r === "kidneys") return ["urine", "gfr", "reclaimed"];
+  if (id === "meal" && r === "gut") return ["gut", "absorption", "portal"];
+  if (id === "heat" && r === "skin") return ["sweat", "evaporated", "skinFlow"];
   return organs[r][2];
 }
 export function nextStop(id: Case, focus: Region | null) {
@@ -79,7 +85,16 @@ export function observation(id: Case, focus: Region | null, f: Frame, rest: Fram
       return ((100 * f.urine) / f.gfr).toFixed(1) + "% of the fluid filtered each minute leaves as urine.";
     if (focus === "bladder")
       return "The bladder also collects urine without the drink. Compare the two totals.";
-    return Math.round(f.water) + " mL of the " + dose + " mL drink is still in the stomach.";
+    if (focus === "stomach")
+      return Math.round(f.water) + " mL of the " + dose + " mL drink is still in the stomach.";
+    return (
+      Math.round(f.absorbed) +
+      " mL has entered circulation so far. The model loses track of individual water molecules here."
+    );
+  }
+  if (focus === "skin" || !focus) {
+    const extra = f.evaporated - rest.evaporated;
+    return "Sweat and vapor account for " + extra.toFixed(1) + " mL more water loss than at rest so far.";
   }
   return (
     "Sweat rate is " +

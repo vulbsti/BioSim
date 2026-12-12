@@ -1,3 +1,5 @@
+import { transfers } from "./transfers";
+import type { Share } from "./balance";
 import { micro } from "./micro";
 import { trails } from "./trails";
 import { gasLabel } from "./oxygen";
@@ -11,8 +13,8 @@ import { type Frame, type Case, type Metric, display, readings } from "./model";
 import { flowLayer } from "./flow";
 const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
   run: { heart: "heartRate", muscle: "muscleFlow", lungs: "breaths" },
-  meal: { stomach: "stomach", gut: "gut", liver: "stored" },
-  drink: { stomach: "water", kidneys: "urine", bladder: "bladder" },
+  meal: { stomach: "stomach", gut: "gut", liver: "mealLiver", pancreas: "insulin" },
+  drink: { stomach: "water", gut: "intestinalWater", kidneys: "urine", bladder: "bladder" },
   heat: { heart: "heartRate", skin: "sweat", kidneys: "urine" },
 };
 type Props = {
@@ -23,6 +25,9 @@ type Props = {
   select: (id: Region | null) => void;
   moving: boolean;
   stage: number;
+  shares: Share[];
+  metric: Metric;
+  trace: (m: Metric) => void;
 };
 const pins: [Region, number, number][] = [
   ["brain", 1, 7],
@@ -34,14 +39,33 @@ const pins: [Region, number, number][] = [
   ["gut", 1, 42],
   ["bladder", -1, 49],
   ["muscle", 1, 61],
+  ["pancreas", -1, 45],
+  ["skin", 1, 63],
 ];
+const placement: Partial<Record<Case, Partial<Record<Region, number>>>> = {
+  meal: { liver: 17, stomach: 24, pancreas: 40, gut: 59 },
+  drink: { stomach: 16, kidneys: 33, gut: 48, bladder: 68 },
+  heat: { heart: 22, kidneys: 37, skin: 53 },
+};
 export function BodyView(props: Props) {
   const ref = useRef<HTMLCanvasElement>(null),
     root = useRef<HTMLDivElement>(null),
     zoom = useRef((n: number) => {}),
-    live = useRef(props);
-  live.current = props;
-  const [state, set] = useState("loading");
+    live = useRef({ ...props, detail: false });
+  const [wide, showAll] = useState<Case | null>(null);
+  const detail = !props.focus && wide !== props.id && (props.id === "meal" || props.id === "drink");
+  live.current = { ...props, detail };
+  const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
+  const showBar = props.shares.length > 0;
+  const heading = props.focus
+    ? "Kidney filtration"
+    : props.id === "meal"
+      ? "This meal"
+      : props.id === "drink"
+        ? "This drink"
+        : "Water lost";
+  const [state, set] = useState("loading"),
+    [percent, progress] = useState(0);
   useEffect(() => {
     const canvas = ref.current!,
       board = root.current!,
@@ -64,6 +88,9 @@ export function BodyView(props: Props) {
     orbit.enablePan = false;
     orbit.rotateSpeed = 0.68;
     let flow: ReturnType<typeof flowLayer> | undefined;
+    let effects: ReturnType<typeof transfers> | undefined,
+      oldCase: Case | undefined,
+      wasDetail = false;
     let meshes: BodyMeshes | undefined,
       was: Region | null | undefined,
       oldStage = -2,
@@ -79,7 +106,8 @@ export function BodyView(props: Props) {
       let size = Math.max(1890, 1040 / camera.aspect);
       if (focus && meshes) {
         const box = new T.Box3();
-        for (const [k, m] of meshes) if (region(k) === focus) box.expandByObject(m);
+        for (const [k, m] of meshes)
+          if (region(k) === focus || (focus === "kidneys" && k === "bladder")) box.expandByObject(m);
         box.getCenter(center);
         const v = box.getSize(new T.Vector3());
         size = Math.max(v.y, v.x / camera.aspect, v.z) * 1.34;
@@ -87,6 +115,10 @@ export function BodyView(props: Props) {
           size *= 1.7;
           center.y += 15;
         }
+      }
+      if (live.current.detail) {
+        center.set(0, 1053, 10);
+        size = Math.max(555, 490 / camera.aspect);
       }
       const stage = live.current.stage;
       if (stage === 1 || stage === 4) {
@@ -166,7 +198,7 @@ export function BodyView(props: Props) {
       .catch(() => {
         board.dataset.flow = "unavailable";
       });
-    loadBody(ctl.signal)
+    loadBody(ctl.signal, progress)
       .then((data) => {
         if (ctl.signal.aborted) {
           data.forEach((m) => {
@@ -175,6 +207,8 @@ export function BodyView(props: Props) {
           });
           return;
         }
+        effects = transfers(data);
+        scene.add(effects.root);
         meshes = data;
         for (const m of data.values()) scene.add(m);
         set("ready");
@@ -183,11 +217,13 @@ export function BodyView(props: Props) {
     let previous: Frame | undefined;
     const p = new T.Vector3();
     renderer.setAnimationLoop((now) => {
-      const { frame: f, rest, focus, moving, stage } = live.current;
+      const { frame: f, rest, focus, moving, stage, id, detail } = live.current;
       const dt = last ? Math.min(0.1, (now - last) * 0.001) : 0;
       last = now;
       if (!meshes) return;
-      if (was !== focus || oldStage !== stage) {
+      if (was !== focus || oldStage !== stage || oldCase !== id || detail !== wasDetail) {
+        oldCase = id;
+        wasDetail = detail;
         if (was !== undefined && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
           canvas.animate(
             [
@@ -220,9 +256,11 @@ export function BodyView(props: Props) {
       if (stage === 1 || stage === 4) {
         meshes.forEach((obj) => (obj.visible = false));
         details.get(stage)!.update(f, moving ? dt : 0, breath);
-      } else paint(meshes, focus, f, rest, beat, breath, stage);
+      } else paint(meshes, focus, f, rest, beat, breath, stage, id, detail);
+      effects?.update(id, focus, f, moving ? dt : 0);
       if (flow) {
-        flow.points.visible = focus === null || (focus === "vessels" && stage !== 3);
+        flow.points.visible =
+          (focus === null && !detail && id !== "heat") || (focus === "vessels" && stage !== 3);
         if (flow.points.visible)
           flow.draw(f, moving ? dt : 0, Math.sin(Math.PI * Math.min(1, phase / 0.5)) ** 2, !!focus);
         board.dataset.flow = String(flow.points.geometry.drawRange.count);
@@ -230,12 +268,19 @@ export function BodyView(props: Props) {
       renderer.render(scene, camera);
       if (dirty) {
         arr.forEach((button, i) => {
-          const [k, dir, y] = pins[i],
+          const [k, dir, baseY] = pins[i],
+            y = detail || id === "heat" ? placement[id]?.[k] : i < 9 ? baseY : undefined,
             mesh = meshes!.get(k);
           button.hidden =
-            !!focus || !mesh || camera.position.z < distance * 0.82 || orbit.getDistance() > distance * 1.1;
-          if (button.hidden || !mesh) return;
+            y === undefined ||
+            !!focus ||
+            !mesh ||
+            camera.position.z < distance * 0.82 ||
+            orbit.getDistance() > distance * 1.1;
+          if (button.hidden || !mesh || y === undefined) return;
           p.copy(mesh.geometry.boundingSphere!.center);
+          if (k === "skin") p.set(112, 719, 51);
+          if (k === "pancreas") p.set(-25, 1111, 22);
           if (k === "lungs") p.x = -70;
           if (k === "liver") p.x = -71;
           if (k === "kidneys") p.x = -62;
@@ -248,7 +293,7 @@ export function BodyView(props: Props) {
           const left = w / 2 + dir * Math.min(w * 0.31, h * 0.265),
             ty = (y * h) / 100;
           button.style.left = left + "px";
-          button.style.top = ty + "px";
+          button.style.top = ty + canvas.offsetTop + "px";
           const line = button.firstElementChild as HTMLElement;
           line.style.width = Math.hypot(x - left, top - ty) + "px";
           line.style.transform = "rotate(" + Math.atan2(top - ty, x - left) + "rad)";
@@ -264,6 +309,7 @@ export function BodyView(props: Props) {
       orbit.dispose();
       flow?.dispose();
       tracks.dispose();
+      effects?.dispose();
       details.forEach((d) => d.dispose());
       meshes?.forEach((m) => {
         m.geometry.dispose();
@@ -273,7 +319,11 @@ export function BodyView(props: Props) {
     };
   }, []);
   return (
-    <div className="bodyScene" ref={root} data-state={state}>
+    <div
+      className={"bodyScene" + (showBar && state !== "error" ? " accounting" : "")}
+      ref={root}
+      data-state={state}
+    >
       <canvas ref={ref} aria-label="Rotate and explore the body" />
       {pins.map(([k, dir]) => (
         <button
@@ -302,9 +352,51 @@ export function BodyView(props: Props) {
           </small>
         </div>
       )}
-      {state === "loading" && <div className="waiting">Loading anatomy…</div>}
+      {state !== "loading" && showBar && (
+        <div className="balance">
+          <div className="sum">
+            <b>
+              {heading} · {total.toFixed(props.focus ? 1 : 0)} {readings[props.shares[0][0]][1]}
+            </b>
+            {state === "ready" && !props.focus && props.id !== "heat" && (
+              <button onClick={() => showAll(detail ? props.id : null)}>
+                {detail ? "Full body" : "Zoom to organs"}
+              </button>
+            )}
+          </div>
+          <div className="stack">
+            {props.shares.map(([key, , color]) => (
+              <i
+                key={key}
+                style={{
+                  width: total ? (100 * props.frame[key]) / total + "%" : "0",
+                  backgroundColor: color,
+                }}
+              />
+            ))}
+          </div>
+          <div className="shares">
+            {props.shares.map(([key, name, color]) => (
+              <button key={key} aria-pressed={props.metric === key} onClick={() => props.trace(key)}>
+                <span>
+                  <i style={{ backgroundColor: color }} />
+                  {name}
+                </span>
+                <b>
+                  {display(props.frame, key)} {readings[key][1]}
+                </b>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {state === "loading" && (
+        <div className="waiting" role="status">
+          Loading anatomy · {percent}%
+        </div>
+      )}
       {state === "error" ? (
-        <div className="listOnly">
+        <div className="listOnly" style={{ paddingBottom: showBar ? 100 : 16 }}>
           <p>3D unavailable. Explore organ readings below.</p>
           {regions.map((k) => (
             <button key={k} onClick={() => props.select(k)}>

@@ -8,13 +8,19 @@ Read [the vision, plan and verification gates](docs/VISION.md) before adding any
 
 ## Whole-body preview on main
 
-Run `npm ci` and `npm run dev`, then open [Body](http://localhost:3016/body/). The original atlas remains at `/`. See [implementation progress, verification and gaps](docs/BUILD.md).
+Run `npm ci` and `npm run dev`, then open [Body](http://localhost:3016/body/). The same view opens at `/`. The original atlas is at [Atlas](http://localhost:3016/atlas/). See [implementation progress, verification and gaps](docs/BUILD.md).
 
 Select **Exercise**, **Meal**, **Water** or **Heat**. Change the input and drag the curve to compare with the same adult at rest at the same time. Select a reading to graph it. Follow the links under the comparison or tap a body label. In the heart, choose **Inspect this heartbeat** and **Chambers** to pause during filling or ejection. Selecting Body takes you back to that moment.
 
 The body timeline uses the existing physiology engine. The heartbeat, breathing and enlarged vessel markers illustrate the instantaneous rates. **Freeze motion** stops these loops separately from timeline playback. The body and the single-beat laboratory use fictional inputs. No medical or personal data is needed.
 
 Run `npm run test:body` for numerical checks. For the interaction checks, use `BIOSIM_URL=http://localhost:3016/body/ npm run test:body:browser` with the server running and Playwright Chromium installed.
+
+## Meal, water and heat
+
+Try [a meal after 90 minutes](http://localhost:3016/body/?case=meal&dose=75&t=180). Select **Stored** in the breakdown to see reserves built from that meal. Compare this with **Liver glycogen**, which also includes pre-existing reserves. The bars use the engine’s nutrient tags. Values are rounded for display.
+
+In [Water](http://localhost:3016/body/?case=drink&dose=600&t=48), blue shows the stomach-to-intestine route and gold shows urine transport. Absorbed water mixes into the body pool. Open **Kidneys** to compare filtration, reabsorption and urine production. In [Heat](http://localhost:3016/body/?case=heat&dose=36&t=192), surface tint encodes the air setting and droplets illustrate sweat rate. The breakdown adds up cumulative water losses. The timeline shortcut jumps to the largest rise or fall from the first reading.
 
 ## Oxygen journey
 
@@ -26,7 +32,7 @@ Run `BIOSIM_URL=http://localhost:3016/body/ npm run test:oxygen:browser` to exer
 
 ## Heart experiment preview
 
-Open [/pulse/](http://localhost:3016/pulse/) after starting the dev server. The original atlas stays at `/`. Choose **Try a narrowed artery** and follow the three steps. Rotate by dragging, select a chamber to change the trace, or drag the timeline to pause within one beat. Without WebGL the same settings drive a simplified 2D diagram.
+Open [/pulse/](http://localhost:3016/pulse/) after starting the dev server. Choose **Try a narrowed artery** and follow the three steps. Rotate by dragging, select a chamber to change the trace, or drag the timeline to pause within one beat. Without WebGL the same settings drive a simplified 2D diagram.
 
 The activity presets are fictional steady states. Each drives the existing four-chamber solver. The coronary branch is a teaching example. It uses relative pump output as a demand proxy and a simple resistance limit for supply. The example assumes fourfold capacity when open and assigns 4% of fully dilated resistance to the adjustable segment. These choices are illustrative. The branch does not feed back into cardiac output. The shaded region is approximate, cells are enlarged, and no slider value is a clinical threshold. For the underlying concept see [Regulation of Coronary Blood Flow in Health and Ischemic Heart Disease](https://pmc.ncbi.nlm.nih.gov/articles/PMC5856234/).
 

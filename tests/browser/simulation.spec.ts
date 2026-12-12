@@ -8,7 +8,7 @@ const clock = (page: import("@playwright/test").Page) => page.getByLabel("Elapse
 test("one screen: the body fills the window and only plain controls float over it", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/");
+  await page.goto("/atlas/");
   const box = (await page.locator(".physical-stage").boundingBox())!,
     size = page.viewportSize()!;
   expect(box.width).toBeGreaterThan(size.width * 0.98);
@@ -24,7 +24,7 @@ test("one screen: the body fills the window and only plain controls float over i
 });
 
 test("eating, skipping ahead and the chart are connected to the body", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/atlas/");
   await page.getByRole("button", { name: "Watch blood sugar" }).click();
   await expect(page.locator(".organ-card h3")).toHaveText("Liver");
   const sugar = async () => Number((await page.getByRole("button", { name: "Watch blood sugar" }).textContent())!.match(/(\d+)/)![1]);
@@ -43,7 +43,7 @@ test("eating, skipping ahead and the chart are connected to the body", async ({ 
 });
 
 test("a situation plays by itself, and exercise speeds the heart", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/atlas/");
   const heart = async () => Number((await page.getByRole("button", { name: "Watch the heart and circulation" }).textContent())!.match(/(\d+)/)![1]);
   const resting = await heart();
   await page.getByLabel("Exercise", { exact: true }).fill("0.6");
@@ -59,7 +59,7 @@ test("a situation plays by itself, and exercise speeds the heart", async ({ page
 });
 
 test("about explains what this is in plain words", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/atlas/");
   await page.getByRole("button", { name: "About this simulation" }).click();
   await expect(page.getByRole("dialog")).toContainText("not a diagnosis");
   await page.getByRole("button", { name: "Close about" }).click();

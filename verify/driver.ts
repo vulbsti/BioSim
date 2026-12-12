@@ -10,7 +10,7 @@ const clock = (page: Page) => page.getByLabel('Elapsed simulation time', {exact:
 const seconds = (t: string) => t.split(':').map(Number).reduce((a, x) => a * 60 + x, 0);
 
 export async function open(page: Page) {
-  await page.goto('/');
+  await page.goto('/atlas/');
   await expect(page.locator(SCENE)).toHaveAttribute('data-ready', 'true', {timeout: 180000});
   await pause(page);
   await setMotion(page, false);

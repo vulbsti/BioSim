@@ -5,7 +5,7 @@ test('the brain opens from the body, its areas are named in plain words, and cho
  // On a GPU this takes about 10 s; on a software renderer loading the whole body first takes minutes.
  test.setTimeout(480000);
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
- await page.goto('/');await expect(page.getByTestId('physical-scene')).toHaveAttribute('data-ready','true',{timeout:75000});
+ await page.goto('/atlas/');await expect(page.getByTestId('physical-scene')).toHaveAttribute('data-ready','true',{timeout:75000});
  await page.getByRole('button',{name:'Brain',exact:true}).click();
  const scene=page.getByTestId('brain-scene');await expect(scene).toHaveAttribute('data-ready','true',{timeout:75000});
  expect(Number(await scene.getAttribute('data-regions'))).toBeGreaterThanOrEqual(25);

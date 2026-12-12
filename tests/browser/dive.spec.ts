@@ -5,7 +5,7 @@ test('a vessel can be dived into, down to molecules at true counts that follow t
  // Software-rendered anatomy needs the same margin as the other physical scene tests.
  test.setTimeout(240000);
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
- await page.goto('/');const scene=page.getByTestId('physical-scene');await expect(scene).toHaveAttribute('data-ready','true',{timeout:75000});
+ await page.goto('/atlas/');const scene=page.getByTestId('physical-scene');await expect(scene).toHaveAttribute('data-ready','true',{timeout:75000});
  await expect(scene).toHaveAttribute('data-dive-species','47',{timeout:30000});
  await page.getByRole('button',{name:'Watch the heart and circulation',exact:true}).click();
  await expect.poll(async()=>Number(await scene.getAttribute('data-tracers')),{timeout:20000}).toBeGreaterThan(1000);
