@@ -8,9 +8,18 @@ export const activities = [
 ] as const;
 export type Settings = { effort: number; narrowing: number };
 export const initial: Settings = { effort: 0, narrowing: 0 };
-export function circulation({ effort, narrowing }: Settings) {
-  const point = activities[effort];
-  const output = (point.heartRate * point.strokeVolume) / 1000;
+export type Snapshot = {
+  name: string;
+  heartRate: number;
+  strokeVolume: number;
+  map: number;
+  sympathetic: number;
+  breaths: number;
+  output: number;
+};
+export function circulation({ effort, narrowing }: Settings, snapshot?: Snapshot) {
+  const point = snapshot ?? activities[effort] ?? activities[0];
+  const output = snapshot?.output ?? (point.heartRate * point.strokeVolume) / 1000;
   // Illustrative demand proxy. Resistances at full dilation: 96% downstream,
   // 4% in the segment. At fixed pressure drop, its resistance scales as r^-4.
   const demand = output / 5.04;

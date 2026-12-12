@@ -1,3 +1,5 @@
+import { ValvePanel } from "./ValvePanel";
+import type { Snapshot } from "./model";
 import { useState, useEffect, useRef, useMemo, type RefObject } from "react";
 import {
   ArrowUpRight,
@@ -96,6 +98,8 @@ function Lumen({ radius }: { radius: number }) {
 }
 
 function Experiment({
+  snapshot,
+  valves,
   settings,
   set,
   model,
@@ -105,6 +109,8 @@ function Experiment({
   compare,
   toggle,
 }: {
+  snapshot?: Snapshot;
+  valves?: React.ReactNode;
   settings: Settings;
   set: (s: Settings) => void;
   model: Circulation;
@@ -148,62 +154,77 @@ function Experiment({
             </button>
           ))}
         </div>
-        <div className="narrow">
-          <label htmlFor="narrow">Artery narrowing</label>
-          <output>{Math.round((1 - model.radius) * 100)}%</output>
-        </div>
-        <div className="rangeRow">
-          <Lumen radius={model.radius} />
-          <div>
-            <input
-              id="narrow"
-              type="range"
-              min="0"
-              max="80"
-              step="1"
-              value={Math.round((1 - model.radius) * 100)}
-              aria-valuetext={Math.round((1 - model.radius) * 100) + " percent diameter loss"}
-              onChange={(e) => {
-                if (view !== "Artery") change("Artery");
-                set({ ...settings, narrowing: Number(e.target.value) });
-              }}
-              style={{ backgroundSize: (1 - model.radius) * 125 + "% 100%" }}
-            />
-            <div className="ends">
-              <span>Open</span>
-              <span>Narrow</span>
-            </div>
-          </div>
-        </div>
-        {settings.narrowing > 0 ? (
-          <button className="link" onClick={toggle} aria-pressed={compare}>
-            <ArrowRightLeft size={15} />
-            {compare ? "Return to " + settings.narrowing + "% narrowing" : "Compare with open artery"}
-          </button>
-        ) : (
-          <button className="link" onClick={() => change(view === "Artery" ? "Heart" : "Artery")}>
-            {view === "Artery" ? "Back to heart" : "Look inside the artery"}
-            <ChevronRight size={15} />
+        {snapshot && (
+          <button
+            className="snapshot"
+            aria-pressed={settings.effort === 3}
+            onClick={() => set({ ...settings, effort: 3 })}
+          >
+            Body · {snapshot.name}
           </button>
         )}
+        {valves ?? (
+          <>
+            <div className="narrow">
+              <label htmlFor="narrow">Artery narrowing</label>
+              <output>{Math.round((1 - model.radius) * 100)}%</output>
+            </div>
+            <div className="rangeRow">
+              <Lumen radius={model.radius} />
+              <div>
+                <input
+                  id="narrow"
+                  type="range"
+                  min="0"
+                  max="80"
+                  step="1"
+                  value={Math.round((1 - model.radius) * 100)}
+                  aria-valuetext={Math.round((1 - model.radius) * 100) + " percent diameter loss"}
+                  onChange={(e) => {
+                    if (view !== "Artery") change("Artery");
+                    set({ ...settings, narrowing: Number(e.target.value) });
+                  }}
+                  style={{ backgroundSize: (1 - model.radius) * 125 + "% 100%" }}
+                />
+                <div className="ends">
+                  <span>Open</span>
+                  <span>Narrow</span>
+                </div>
+              </div>
+            </div>
+            {settings.narrowing > 0 ? (
+              <button className="link" onClick={toggle} aria-pressed={compare}>
+                <ArrowRightLeft size={15} />
+                {compare ? "Return to " + settings.narrowing + "% narrowing" : "Compare with open artery"}
+              </button>
+            ) : (
+              <button className="link" onClick={() => change(view === "Artery" ? "Heart" : "Artery")}>
+                {view === "Artery" ? "Back to heart" : "Look inside the artery"}
+                <ChevronRight size={15} />
+              </button>
+            )}
+          </>
+        )}
       </div>
-      <div className={"part supply " + (short ? "short" : "")}>
-        <div className="heading">
-          <h3>Blood supply</h3>
-          <strong>{short ? Math.min(99, Math.round(100 * met)) + "% of need" : "Meets need"}</strong>
+      {!valves && (
+        <div className={"part supply " + (short ? "short" : "")}>
+          <div className="heading">
+            <h3>Blood supply</h3>
+            <strong>{short ? Math.min(99, Math.round(100 * met)) + "% of need" : "Meets need"}</strong>
+          </div>
+          <div className="meter" title="Blood delivered (bar) and demand (white mark), relative to rest">
+            <div style={{ width: (supply / 4) * 100 + "%" }} />
+            <i style={{ left: (demand / 4) * 100 + "%" }} />
+          </div>
+          <div className="ends">
+            <span>Flow {supply.toFixed(1)}×</span>
+            <span>Need {demand.toFixed(1)}×</span>
+          </div>
+          <p aria-live="polite">
+            {compare ? "Same activity, with the artery fully open. Switch back to compare the supply." : note}
+          </p>
         </div>
-        <div className="meter" title="Blood delivered (bar) and demand (white mark), relative to rest">
-          <div style={{ width: (supply / 4) * 100 + "%" }} />
-          <i style={{ left: (demand / 4) * 100 + "%" }} />
-        </div>
-        <div className="ends">
-          <span>Flow {supply.toFixed(1)}×</span>
-          <span>Need {demand.toFixed(1)}×</span>
-        </div>
-        <p aria-live="polite">
-          {compare ? "Same activity, with the artery fully open. Switch back to compare the supply." : note}
-        </p>
-      </div>
+      )}
     </aside>
   );
 }
@@ -376,8 +397,10 @@ function About({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
           Three synthetic steady activity settings drive a four-chamber pressure and volume model. The line
           follows the selected chamber, starting with the left ventricle. Click its label to switch between
           volume and pressure. The surface motion illustrates changing chamber volumes. Click any chamber to
-          follow its curve. The Chambers view shows the blood spaces scaled by each chamber’s fraction full.
-          The dark region on the heart is an illustrative territory.
+          follow its curve. Chambers shows smoothed blood spaces, with illustrated twist and shortening around
+          shared valve landmarks. Arrows indicate direction while each valve is open. They do not track
+          particles. The 2D fallback shows simplified shapes. The dark region on the heart is an illustrative
+          territory.
         </p>
         <p>
           The artery is an enlarged example. Narrowing means loss of diameter. Flow can rise to four times
@@ -421,8 +444,10 @@ const intro = {
   ],
 };
 export default function Pulse() {
-  const [view, setView] = useState<View>("Heart"),
-    [settings, setSettings] = useState<Settings>(initial),
+  const linked = new URLSearchParams(location.search).has("case");
+  const [snapshot, bind] = useState<Snapshot>();
+  const [view, setView] = useState<View>(location.hash === "#chambers" ? "Chambers" : "Heart"),
+    [settings, setSettings] = useState<Settings>(linked ? { effort: 3, narrowing: 0 } : initial),
     [compare, toggle] = useState(false);
   const [paused, setPaused] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches),
     [speed, setSpeed] = useState(1),
@@ -443,18 +468,25 @@ export default function Pulse() {
   const dialog = useRef<HTMLDialogElement>(null);
   const clock = useRef<Clock>({ phase: 0, travel: 0, breath: 0 }).current;
   const model = useMemo(
-    () => circulation(compare ? { ...settings, narrowing: 0 } : settings),
-    [settings, compare],
+    () =>
+      circulation(
+        compare ? { ...settings, narrowing: 0 } : settings,
+        settings.effort === 3 ? snapshot : undefined,
+      ),
+    [settings, compare, snapshot],
   );
   const cycle = cycles[settings.effort];
   useEffect(() => {
     const worker = new Worker(new URL("./cycles.worker.ts", import.meta.url), { type: "module" });
-    worker.onmessage = ({ data }) =>
+    worker.postMessage(location.search);
+    worker.onmessage = ({ data }) => {
+      if (data.point) bind(data.point);
       setCycles((old) => {
         const next = old.slice();
         next[data.i] = data.cycle;
         return next;
       });
+    };
     worker.onerror = () => setFailed(true);
     function key(e: KeyboardEvent) {
       if (e.code === "Space" && !dialog.current?.open && e.target === document.body) {
@@ -468,6 +500,13 @@ export default function Pulse() {
       window.removeEventListener("keydown", key);
     };
   }, []);
+  function inspectPhase(phase: number) {
+    setPaused(true);
+    clock.travel += drift(clock.phase, phase, cycle, model);
+    clock.breath =
+      (1 + clock.breath + ((phase - clock.phase) * model.point.breaths) / model.point.heartRate) % 1;
+    clock.phase = phase;
+  }
   function update(next: Settings) {
     setStep(0);
     toggle(false);
@@ -476,7 +515,7 @@ export default function Pulse() {
   function clear() {
     if (step) setView("Heart");
     choose("lv");
-    update(initial);
+    update(linked ? { effort: 3, narrowing: 0 } : initial);
     Object.assign(clock, { phase: 0, travel: 0, breath: 0 });
     setSpeed(1);
     setReset((n) => n + 1);
@@ -504,8 +543,8 @@ export default function Pulse() {
           ))}
         </nav>
         <div className="tools">
-          <a href="/">
-            Atlas <ArrowUpRight size={16} />
+          <a href={"/body/" + location.search}>
+            Body <ArrowUpRight size={16} />
           </a>
           <button onClick={() => dialog.current?.showModal()} title="How this works">
             <Info size={19} />
@@ -555,7 +594,7 @@ export default function Pulse() {
               </div>
             )}
           </div>
-          {step === 0 ? (
+          {view === "Chambers" ? null : step === 0 ? (
             <button className="start" onClick={() => explore(1)}>
               <Play size={14} fill="currentColor" />
               Try a narrowed artery
@@ -605,6 +644,12 @@ export default function Pulse() {
           </div>
         )}
         <Experiment
+          snapshot={snapshot}
+          valves={
+            view === "Chambers" && cycle ? (
+              <ValvePanel {...{ cycle, room, clock, seek: inspectPhase }} />
+            ) : undefined
+          }
           model={model}
           settings={settings}
           set={update}
