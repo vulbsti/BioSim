@@ -7,7 +7,7 @@ export type Stop = {
   region: Region;
   note: string;
   metrics: Metric[];
-  explain: (f: Frame, ref: Frame) => string;
+  explain: (f: Frame, ref: Frame, label: string) => string;
 };
 export const journey: Stop[] = [
   {
@@ -68,12 +68,14 @@ export const journey: Stop[] = [
     region: "muscle",
     note: "Oxygen leaves the capillary and enters nearby muscle fibres. Cells use it to release energy from fuel. The blood carries the remaining oxygen away.",
     metrics: ["muscleUse", "delivery", "extraction"],
-    explain: (f, r) =>
+    explain: (f, r, label) =>
       "Muscles use " +
       display(f, "muscleUse") +
       " mL of oxygen per minute here, compared with " +
       display(r, "muscleUse") +
-      " at rest. The dots illustrate transfer.",
+      " for " +
+      label +
+      ". The dots illustrate transfer.",
   },
   {
     name: "Recover",
@@ -81,12 +83,14 @@ export const journey: Stop[] = [
     region: "muscle",
     note: "Exercise stops at minute 20. Scrub across the boundary. Muscle demand drops quickly while breathing and heart rate take longer to settle.",
     metrics: ["muscleUse", "breaths", "heartRate"],
-    explain: (f, r) =>
+    explain: (f, r, label) =>
       f.time <= 1200
         ? "Still exercising. Move the time marker just past 20 minutes."
         : "Heart rate is " +
           display(f, "heartRate") +
-          " bpm. The matched resting run is at " +
+          " bpm. " +
+          label +
+          " is at " +
           display(r, "heartRate") +
           " bpm.",
   },

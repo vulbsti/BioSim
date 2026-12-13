@@ -6,6 +6,16 @@ The new experience lives on main. Work in focused PRs from main. Keep simulate a
 
 A person should be able to change something, locate its effects on the body, inspect the mechanism at a useful scale and compare against the same moment without the change. Track anatomy, dynamics, visual review and remaining limits separately. A selectable mesh alone is anatomy coverage.
 
+## Guided comparisons · 13 December 2026
+
+The immediate goal is a visitor who can change a condition and explain the result using the body. Pause additional anatomy work.
+
+- **Exercise** shows muscle oxygen use, pulse, breathing and muscle flow at the same time. Use the shortcut at 20:30 to see muscle use fall while pulse is still above rest. Lighter effort holds the old effort as the reference.
+- **Meal** compares the same carbohydrate dose with a walk or with half insulin sensitivity. In the default simulation the glucose difference with walking is −17.0 mg/dL at minute 30 and −0.1 at minute 50. A difference during activity need not last. The model sets effort directly and does not model gait or sustained training effects.
+- **Water** compares two drink sizes. The gut tracks the dose to absorption. Kidney output draws from the mixed body water pool. ADH is a relative signal. Reading changes highlight the associated body label. Its tick and the timeline use the same comparison. Activity tint retains the resting reference.
+- The Guide links to sources for the mechanisms. The curves come from the existing simulation. The new tests check timing, direction, meal accounting, URL state and a trip from the walk into the heartbeat and back. TypeScript, Vite, 88 tests and the three Chromium walkthroughs passed. Checked the phone layout again after moving the organ picker. The shared bundle still triggers a size warning.
+- **Next check** — Have someone unfamiliar with BioSim try the walk. Can they explain when the curves split and whether the gap persists? Can they find a smaller drink on a phone? Physical phone speed and independent comprehension are open. Avoid further feature work until we see where someone gets stuck.
+
 ## Whole-body inspection · 13 December 2026
 
 The anatomy pass covers all 13 current Body views. Pause further asset work until a specific usability issue calls for it.

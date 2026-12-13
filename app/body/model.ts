@@ -140,8 +140,18 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption) {
   };
 }
 export type Frame = ReturnType<typeof snapshot>;
-export function timeline(id: Case, dose: number, rest = false) {
-  const s = createBody(),
+// Numeric comparison = keep the previous dose fixed as the dashed line.
+export type Trial = number | "walk" | "sensitivity" | null;
+export function parseTrial(id: Case, query: URLSearchParams): Trial {
+  const value = query.get("compare");
+  if (id === "meal" && (value === "walk" || value === "sensitivity")) return value;
+  const n = Number(value),
+    p = experiments[id];
+  return (id === "drink" || id === "run") && n >= p.lo && n <= p.hi && (n - p.lo) % p.step === 0 ? n : null;
+}
+export function timeline(id: Case, dose: number, rest = false, trial: Trial = null) {
+  const meal = !rest && id === "meal";
+  const s = createBody(meal && trial === "sensitivity" ? { insulinSensitivity: 0.5 } : {}),
     interval = (experiments[id].minutes * 60) / steps;
   if (!rest) {
     if (id === "meal" || id === "drink")
@@ -165,6 +175,12 @@ export function timeline(id: Case, dose: number, rest = false) {
   for (let i = 1; i <= steps; i++) {
     if (!rest && id === "run" && i === steps / 2 + 1)
       applyAction(s, { kind: "environment", values: { exercise: 0 } });
+    if (meal && trial === "walk") {
+      // Apply the change after the sample at the boundary, as for the run.
+      const minute = ((i - 1) * interval) / 60;
+      if (minute === 20 || minute === 40)
+        applyAction(s, { kind: "environment", values: { exercise: minute === 20 ? 0.25 : 0 } });
+    }
     const before = s.transport.oxygenAbsorbed;
     advance(s, interval);
     // Net gas transfer over the preceding interval, in mL/min. Use the
@@ -226,11 +242,21 @@ export const readings = {
 } as const;
 export type Metric = keyof typeof readings;
 export const defaults: Record<Case, Metric[]> = {
-  run: ["muscleFlow", "output", "breaths"],
-  meal: ["glucose", "insulin", "stored"],
-  drink: ["urine", "water", "bladder"],
+  run: ["muscleUse", "heartRate", "breaths", "muscleFlow"],
+  meal: ["absorption", "glucose", "insulin", "mealLiver"],
+  drink: ["absorbed", "adh", "urine", "bladder"],
   heat: ["sweat", "skinFlow", "temp"],
 };
-export type Series = { frames: Frame[]; reference: Frame[]; id: Case; dose: number };
+export type TrialInput = { id: Case; dose: number; trial: Trial };
+export type Series = TrialInput & { frames: Frame[]; reference: Frame[]; resting: Frame[] };
+export function simulate(input: TrialInput, resting = timeline(input.id, input.dose, true)): Series {
+  const { id, dose, trial } = input;
+  return {
+    ...input,
+    resting,
+    frames: timeline(id, dose, false, trial),
+    reference: trial === null ? resting : timeline(id, typeof trial === "number" ? trial : dose),
+  };
+}
 export const timeLabel = (s: number) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 export const display = (f: Frame, k: Metric) => f[k].toFixed(readings[k][2]);

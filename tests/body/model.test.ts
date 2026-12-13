@@ -2,7 +2,17 @@ import { balance } from "../../app/body/balance";
 import { metricsFor, routes } from "../../app/body/routes";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { experiments, ids, steps, timeline, settings, readings, type Metric } from "../../app/body/model";
+import {
+  experiments,
+  ids,
+  steps,
+  timeline,
+  simulate,
+  parseTrial,
+  settings,
+  readings,
+  type Metric,
+} from "../../app/body/model";
 import { lengths } from "../../app/pulse/chambers";
 import { midpoint, progress, openings, swing, across } from "../../app/pulse/valveTiming";
 import { activities } from "../../app/pulse/model";
@@ -140,5 +150,55 @@ test("leaflet movement matches the pressure gradient and every flow window", () 
         assert.ok(Math.abs(swing(cycle, valve, t) - swing(cycle, valve, t + 1)) < 1e-8);
       }
     }
+  }
+});
+
+test("only the selected comparison is applied when an experiment is reopened", () => {
+  assert.equal(parseTrial("meal", new URLSearchParams("compare=walk")), "walk");
+  assert.equal(parseTrial("drink", new URLSearchParams("compare=walk")), null);
+  assert.equal(parseTrial("run", new URLSearchParams("compare=600")), null);
+  assert.equal(parseTrial("drink", new URLSearchParams("compare=655")), null);
+  assert.equal(parseTrial("drink", new URLSearchParams("compare=600")), 600);
+});
+
+test("the same meal diverges during the walk, with more tagged fuel used", () => {
+  const { frames, reference } = simulate({ id: "meal", dose: 75, trial: "walk" });
+  assert.deepEqual(frames.slice(0, 41), reference.slice(0, 41));
+  assert.ok(frames[41].heartRate > reference[41].heartRate);
+  assert.ok(frames[60].glucose < reference[60].glucose);
+  assert.ok(frames[60].mealUsed > reference[60].mealUsed);
+  assert.ok(frames[81].muscleUse < frames[80].muscleUse);
+  assert.ok(
+    Math.abs(frames[100].glucose - reference[100].glucose) <
+      Math.abs(frames[60].glucose - reference[60].glucose),
+  );
+  for (const f of frames)
+    assert.ok(
+      Math.abs(f.mealDigest + f.mealStored + f.mealUsed + f.mealCirculating + f.mealLost - 75) < 0.0001,
+    );
+});
+test("lower sensitivity changes storage while the insulin signal responds", () => {
+  const { frames, reference } = simulate({ id: "meal", dose: 75, trial: "sensitivity" });
+  const a = frames[120],
+    b = reference[120];
+  assert.equal(frames[0].mealDigest, reference[0].mealDigest);
+  assert.ok(a.glucose > b.glucose && a.insulin > b.insulin && a.mealStored < b.mealStored);
+  assert.ok(b.glucose > reference[240].glucose);
+});
+test("a smaller drink changes absorption, the water signal and urine at the same time", () => {
+  const { frames, reference, resting } = simulate({ id: "drink", dose: 300, trial: 600 });
+  const a = frames[90],
+    b = reference[90];
+  assert.equal(a.time, b.time);
+  assert.ok(a.absorbed < b.absorbed && a.adh > b.adh && a.urine < b.urine && a.bladder < b.bladder);
+  assert.ok(resting[90].bladder > 0 && resting[90].bladder < a.bladder);
+});
+test("muscle oxygen use falls before heart rate fully recovers for both efforts", () => {
+  const { frames, reference, resting } = simulate({ id: "run", dose: 30, trial: 60 });
+  for (const k of ["muscleFlow", "muscleUse", "heartRate", "breaths"] as const)
+    assert.ok(resting[48][k] < frames[48][k] && frames[48][k] < reference[48][k]);
+  for (const f of [frames, reference]) {
+    assert.ok(f[123].muscleUse < 0.25 * f[120].muscleUse);
+    assert.ok(f[120].heartRate > f[123].heartRate && f[123].heartRate > resting[123].heartRate + 5);
   }
 });
