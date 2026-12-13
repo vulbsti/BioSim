@@ -1,3 +1,135 @@
+# BioSim · Build plan and current checkpoint
+
+Read the [experience and quality principles](VISION.md) first. Use this page to resume work. It owns the current sequence, coverage and evidence. Earlier entries below the log divider describe past decisions. Their “next” items and pauses have expired.
+
+## Resume here · 13 December 2026
+
+**Current state.** The application baseline is [PR 22](https://github.com/vulbsti/BioSim/pull/22) on main. It has a synthetic whole body, anatomical layers, organ surfaces and selected connections, a separate heartbeat inspector, an oxygen journey, four experiments and matched comparisons. The living interiors described below are a design target. No system has passed the new end-to-end bar. This checkpoint changes documentation only.
+
+**Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
+
+**Next visible work.** Start the shared inspection behavior in Muscles. Use the same behavior for a lung branch to prove it generalizes. In parallel planning, specify the stomach–intestine boundary and gather licensed references for the first cutaway. These are entry points into one program of work. Keep the other routes on this board. Avoid waiting for an entire framework or finishing one organ to microscopic detail before connecting it.
+
+**Known failures to reproduce.**
+
+- Select a muscle today and the viewer reframes and isolates it. The requested default keeps the camera and neighboring anatomy. See [selection and framing](../app/body/BodyView.tsx) and [geometry visibility](../app/body/anatomy.ts).
+- In Meal at minute 24 with 75 g carbohydrate, Stomach → Connections → full reveal leaves surrounding structures and no visible meal. In the inspected build the model still held 48.1 g in the stomach. The shell fades. There is no open cavity.
+- At minute 45, comparing 15 g with 120 g changed the insulin and portal readings. Frozen render comparisons found identical pancreas interiors and identical liver interiors with overlays hidden. Recheck after changes. The gold path represents carbohydrate. Full body can omit the pancreas label even with insulin selected.
+- The atlas supplies 101 pieces under 23 airway names. [Grouping](../app/body/explore.ts) and [picking](../app/body/BodyView.tsx) collapse them into Airways. They are not 101 independently simulated branches.
+- Heart → Chambers shows [blood-space casts](../app/pulse/chambers.ts) and a screen wipe. The [valve package](heart-package-provenance.json) is useful source material. The assembled moving inner wall is missing.
+- Heat is the reference for immediacy. [Droplets](../app/body/transfers.ts) originate at the skin and respond to sweat rate. Keep this quality while improving the underlying science. Skin color currently encodes the air setting.
+
+## How a session resumes
+
+1. Read this checkpoint and the relevant row below. Check the worktree, actual main revision, uncommitted changes, open PRs and the deployed build before trusting an old status. Respect existing work.
+2. Pick the smallest visible change that advances a shared interaction or a route. State the user question, predicted on-screen difference and counterexample before coding. Identify the current owner of each input and any missing evidence.
+3. Build and integrate in the existing viewer. Keep a reproducible short route or synthetic link. Before switching context or after each meaningful milestone, update the checkpoint while the work is fresh. Do not rely on chat history surviving.
+4. On interruption, record the partial state and exact next action in the active worktree. On completion, update the coverage row and log the PR, evidence and remaining limits. Keep the checkpoint short. Store large captures outside the repository. Never publish private data, network addresses or local handoffs.
+
+Copy this block over the current checkpoint when work changes hands. Keep unfinished work visible even if nothing was merged.
+
+```text
+As of / app revision / branch or PR / deployed revision if known
+User question and active route
+Working on screen / partial or uncommitted work and paths
+Verified by command, input pair, view and observation
+Still assumed, missing or blocked
+Next concrete edit and how to tell it worked
+```
+
+## Build sequence
+
+The order here is about dependencies. Several organs can move forward together once their shared boundary is clear. Each pass ends in a working scene on the body.
+
+| Pass | Work to integrate | Completion evidence |
+|---|---|---|
+| 1 · Experience structure | Select in place, surrounding fade, details, optional close-up, reveal, scale and return. Separate camera position from selected identity. Keep clock, comparison and path in one place. | Select two adjacent muscles, then two named airways. Neither selection moves the camera. Enter and return at the same angle and time. Touch, search and keyboard agree. |
+| 2 · Parts and boundaries | Inventory current models, missing structures and licenses. For each connected route, define the exchanged quantity, unit, time basis and owner. Choose representative synthetic input pairs. | A stomach outlet and intestinal inlet agree on what crossed. A lung route and heart view agree on the body instant. Sketch the next consumer before authoring a detailed asset. |
+| 3 · Working interiors | Build three contrasting kinds of scene side by side as needed. A cavity with contents, a branching transport network and an exchanging tissue surface. Prototype motion and picking on simple geometry, then author the detailed tissue. | A meal mixes and exits, an airway reaches an air sac, and a wall visibly transfers material. Each has a reversible depth transition and an effect visible from outside. |
+| 4 · Connected systems | Join the routes below, including their return paths, existing comparisons and failure states. Replace schematic placeholders where they obscure the process. Reuse an existing connection instead of creating another simulation for each view. | Follow a meal to storage, oxygen to working muscle, and water to its outputs. Replay each from an intermediate organ and in reverse navigation order. |
+| 5 · Broader coverage | Extend the same rules to uncovered systems, functional abnormalities, longer time scales and more prepared input types. Check the earlier routes as new systems join. | A coverage entry names every supported claim and its limits. Missing observations stay unknown. A new system has a visible consequence elsewhere. |
+
+**Always integrate early.** Author and test a part in isolation when helpful, then place it in the live body before polishing it. Do not create a separate app per organ. Input handling, provenance, phone performance and visual review apply in every pass.
+
+## Coverage and work to build
+
+Each row starts with current assets or model behavior. The remaining columns describe the target. Track the stages **anatomy → motion → inspection → connected response → reviewed** separately. Advance only the stages with evidence. A good exterior does not mark an interior complete.
+
+| System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
+|---|---|---|
+| Whole body · 13 views, layers, labels, partial vessel network | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
+| Movement · selectable muscles and bones, aggregate muscle use | In-place muscle selection, origins and insertions, joint action, fibres and capillary exchange. Add bone cortex, marrow and moving joints where supported. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
+| Mouth, esophagus and stomach · connections, food and water totals, simplified emptying | Swallowing path, junctions, layered stomach wall, folds, glands, fluid, meal texture, mixing waves and outlet. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Add acidity and composition before quantitative claims. |
+| Small intestine · four gut regions including colon, aggregate absorption | Continuous passage, folds, villi, local blood and lymph routes. Show movement along the passage and transport across it separately. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
+| Colon and microbiome · gross anatomy | Distinct lumen, contents, water recovery and representative communities. Add substrate and fermentation behavior only with sources and a named model. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
+| Pancreas, liver and biliary system · vessels, ducts, insulin and tagged stores | Separate gland secretion into blood from digestive secretion through ducts. Show endocrine islets, portal inflow, liver tissue and glycogen storage. Add gallbladder and bile paths. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
+| Lungs · lobes, combined airway and vessel groups, representative air sac | Preserve airway identities, inspect named branches in place, connect distal passages to an expanding alveolar surface and its capillary bed. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
+| Heart · external mesh, beat solver, valve poses, blood-space comparison | Build a coherent cut through wall and septum. Integrate valve leaflets, cords and supporting muscle with the contracting cavity and moving blood. Retain volume comparison as an optional view. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
+| Vessels and blood · graph, flow markers, coronary teaching example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
+| Kidneys and bladder · aggregate filtration, urine rate, ureters and bladder filling | Cortex, medulla, representative nephron, filter and collecting system. Show recovery to blood and residual flow into bladder. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
+| Skin and temperature · skin layers and sweat droplets | Cut through skin to gland, duct and surface. Connect capillary response, sweat formation and evaporation. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
+| Brain, nerves and senses · brain anatomy and aggregate perfusion | Preserve regional identity, add supported cord and peripheral paths, sensory input and target response. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
+| Remaining systems · incomplete or unverified | Audit endocrine glands, adipose tissue, marrow and iron handling, lymphatic and immune organs, reproduction, sex and age variation, eyes and ears. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
+
+## One body, many working parts
+
+```text
+prepared observations + synthetic assumptions + events
+              ↓
+      one simulated timeline   ←   comparison with one deliberate change
+              ↓
+  organ state and transfers at the selected instant
+       ↙              ↓                ↘
+ whole body      open organ      representative tissue
+```
+
+Start from the current [engine](../app/simulation/engine.ts), [transport](../app/simulation/transport.ts), [endocrine model](../app/simulation/endocrine.ts), [Body snapshots](../app/body/model.ts) and [worker](../app/body/series.worker.ts). The renderer reads state. It does not independently decide how much food leaves or how much blood is pumped. New physiology belongs in the model. Add only the quantities a scene needs. Extend the existing [heartbeat handoff](../app/pulse/cycles.worker.ts) and [microscopic scenes](../app/body/micro.ts) where useful.
+
+### The minimum agreement for each part
+
+Write these answers beside the first implementation or in its PR. Use ordinary typed data and existing tests until multiple working scenes demonstrate the need for shared machinery.
+
+- **Identity and place.** Stable organ and part IDs, parent, side, coordinate frame, inlet and outlet, relation to the next structure, selectable surfaces and scale.
+- **Prepared inputs.** Quantity, units, timestamp or interval, region if known, source kind, uncertainty, and role as observation, initial condition, model parameter or event. Separate a direct measurement from an upstream estimate. Reject incompatible units. Preserve missing values and gaps. Offer clearly labelled assumptions for fictional runs.
+- **State and transfer.** What it holds, what crosses each boundary and what changes locally. Name the owner of the calculation. Distinguish amount from rate, concentration from mass and a signal from the material it affects. Reconcile losses, storage, sources and sinks when replaying or changing step size.
+- **Rendering.** Which state drives shape, motion, contents, material and response? Which effects are illustrative? Specify resting behavior, a meaningful contrast, a negative control and an accessible fallback.
+- **Investigation.** What can be clicked, what it does, what is happening now, where to follow it and how to return. Keep local magnification, slow motion and anatomical uncertainty visible.
+- **Evidence.** Link anatomical and physiology references, mesh provenance, license, transformation and rebuild instructions. State assumptions and what data would be needed to improve them. A reference for a mechanism does not validate the numbers.
+
+**Worked boundary.** For a single 75 g carbohydrate meal with no later inputs, compute the stomach outflow over a sample interval from the model’s transferred amount or the loss of stomach contents. The intestine receives that same amount. Its net change also subtracts absorption. The visible outflow should follow the transfer rate, while remaining food follows the amount. A full motion loop at a paused time cannot add material. Existing snapshots give carbohydrate mass, not meal volume, pH or a detailed food composition. Keep texture and fill illustrative until supported. The [digestive system reference](https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works) distinguishes mechanical mixing, digestive juices and absorption.
+
+**Worked comparison.** Run the same 75 g meal at usual and half model sensitivity. At 60 minutes on the baseline, the relative insulin signal was 2.73 and 3.52 respectively. Meal carbohydrate stored was 12.66 g and 10.13 g. Reproduce the direction with a stronger signal and less stored material visible at the destination. These are synthetic observations from a particular revision, never physiological targets. Keep a measured insulin result separate from this model multiplier.
+
+### Production sequence for each asset
+
+1. Gather anatomical references and check rights. Identify what can be reused, what needs reconstruction and what can only be representative. Check for a missing inner surface before increasing polygon count.
+2. Fit simple geometry in atlas coordinates. Verify side, proportions, attachments, continuity and camera clearance. Keep part IDs and picking ranges through mesh merging. Test selection before detailed modelling.
+3. Author interior and exterior together. Include cut edges, wall thickness, lumen, working structures and contents where relevant. Review several angles, a full-open view and the transition between scales. Check for gaps, floating anatomy and clipping during motion.
+4. Connect movement to state. Inspect slow motion and extremes, including empty and inactive states. Use restrained lighting, wetness and texture at the scale where they matter. Preserve the current organ’s position when switching detail.
+5. Load high detail on demand. Check first usable frame, interaction delay, sustained motion, repeated entry and memory release on desktop and phone. Keep a lower-detail view available. Record any unsupported device or missing asset.
+
+## Review before claiming a route works
+
+| Investigation | Observable pass | Failure to catch |
+|---|---|---|
+| Select a thigh muscle, switch to a neighbor, enter and return | Same camera on both selections. Surroundings fade. Attachments, name and function remain understandable. Back restores the pose. | Automatic close-up, invisible neighbors or a whole-body reading labelled as local. |
+| Open a stomach at 0, 24 and 120 minutes. Compare a smaller meal and a water-only run. | Contents, consistency where supported, work at the wall and handoff change coherently. The far wall remains visible. | Empty shell, uniform tint or the same food animation for water. |
+| Follow a meal through absorption and storage | Material crosses the wall, reaches the destination and visibly changes storage. Compare the same meal with walking and reduced sensitivity separately. | A signal follows a digestive duct, the downstream organ vanishes or every run shows the same tissue response. |
+| Pick an airway, inspect exchange, enter the heart and return | Identify the branch, see a representative exchange surface, preserve time and return to the same selection. Check filling and ejection against the existing curves. | Treating a whole-lung number as local flow, or a solid blood cast as the chamber wall. |
+| Compare drinks and heat | See the conserving signal, kidney response, bladder change and sweat output in context. | Following a particular water molecule after mixing or confusing sweat with urine. |
+| Supply missing, indirect and localized observations | Show uncertainty. Only supported anatomy changes. A what-if never overwrites the original. | Drawing plaque from LDL alone or weakening a wall from a symptom. |
+
+Use the applicable [test commands](../package.json) and [verification tools](../verify/README.md). Check which surface each test actually exercises. Run the relevant Body, Pulse and oxygen walkthroughs on the rendered build. Capture matched views and a short motion sequence on the review server. Inspect without labels, then check the exact driving values. Include a narrow touch viewport, reduced motion and a physical device when available. Record independent comprehension separately from developer review. A screenshot difference alone cannot prove the right thing moved.
+
+**Stop rule.** Once the intended action and its consequence are visible, coherent across views, scientifically bounded and usable, move to the next connection. Reopen polish for a documented failure. Keep unresolved gaps on this board.
+
+---
+
+## Implementation history
+
+<details>
+<summary>Earlier delivery notes, verification and former next steps</summary>
+
 # BioSim implementation log
 
 The new experience lives on main. Work in focused PRs from main. Keep simulate as the original reference. The analyser and Body State document are separate. The simulator should also work with a synthetic adult.
@@ -100,3 +232,5 @@ Open `/body/`. Exercise starts eight minutes into a synthetic 20-minute run foll
 5. Extend anatomy and models for movement, bone and joints, sensory pathways, peripheral nerves, lymph and immunity, reproduction and population variation. Document missing assets and unsupported mechanisms before enabling controls.
 
 For each pass, update these checks, the latest verification, known gaps and the next action. Keep synthetic assumptions visible in the product. Review images, motion, interaction and comprehension in addition to numerical tests.
+
+</details>

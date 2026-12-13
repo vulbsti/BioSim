@@ -1,3 +1,79 @@
+# BioSim · The experience we are building
+
+**A person should be able to move through a living body, watch a process unfold, touch the structure responsible and follow the consequences into another organ.** A prepared set of observations can change the body they explore. When those observations are missing, a fictional body should still be worth exploring.
+
+This is the design target, adopted 13 December 2026. See the [build plan and current checkpoint](BUILD.md) for what actually works. The October review below is historical. Its importer priorities, measurement mappings and delivery order are superseded.
+
+## What a visitor should experience
+
+Watch someone eat. Start outside the body. You can see a swallow descend, the stomach receive the meal and the first changes downstream. There is enough surrounding anatomy to understand where everything is. Select the stomach. It stays exactly where it was. Nearby tissue fades. Now choose **Enter**.
+
+Move a slider. First the near wall opens, then you see the thickness of the wall, the folds on its far side and the food moving between them. Go closer until the lining fills your field of view. Look along the cavity toward the outlet. Watch a contraction push the contents ahead, mix them back and send a small portion onward. The meal looks different as time passes. There is still a wall behind the contents when the slider is fully open.
+
+Tap the lining. Learn which glands release acid and enzymes. See secretion at the surface and mixing in the cavity. A local enlargement can show what a gland does. A person should be able to distinguish squeezing, chemical breakdown and emptying. The artistic challenge is to make the process legible even though acid itself is invisible. Use labelled explanatory color sparingly. Food does not simply dissolve on contact.
+
+Follow the portion into the small intestine. Look down the passage, then across a fold. Watch material move along the passage and absorbed nutrients move across the wall. Enter a representative villus and follow the sugar into blood bound for the liver. Return outside and see where the meal has gone. Inspect the pancreas and then a muscle. Change only insulin sensitivity. Can you see why a stronger signal can coexist with less storage?
+
+This journey is an example of a general capability. Someone may begin at the muscle, select an artery halfway through exercise or inspect a resting lung without following a lesson. A route suggests what to explore next. It never locks the camera or dictates the order.
+
+## The interaction agreement
+
+| Action | Expected result |
+|---|---|
+| Tap a visible part, its label or its search result | Select it **in place**. Preserve camera, framing, scale, time and the part’s anatomical transform. Keep the target clear and the surrounding structures translucent enough to see its position and attachments. A drag rotates without selecting. |
+| Tap a different part | Transfer focus directly. Neighbors remain pickable. Provide a name list for small or occluded targets and the same actions by keyboard and touch. |
+| Inspect the selection | A compact panel answers “What is this?”, “What does it do?”, “What is happening now?” and “What connects here?”. Show the reason for a change, the scope of each number and an optional source. Leave space for the structure. |
+| Choose Enter or Close-up | Move the camera deliberately. Keep orientation cues, a route back and the same simulation. A close-up is optional. A tap alone never flies the camera across the body. |
+| Move the depth slider | Change how much tissue is open, independently of zoom, time and the input. Keep a cut edge, a far surface and the contents. Give the slider meaningful landmarks for this organ. A pure transparency control is labelled Fade. |
+| Explore inside | Orbit outside, look along a passage or around a cavity, select a branch, valve, fold or working region. Offer a stable guided viewpoint on touch devices and a reset if lost. Avoid forced travel and motion sickness. |
+| Enter a microscopic view | Anchor the transition to the selected site. Show the change in scale. Mark a representative sample clearly. Retain the route back to that exact site. |
+| Tap the selected part again or clear | Restore surrounding visibility. Back steps out one level and restores the previous camera, depth and selection. Preserve any deliberate change to time or conditions. Resetting an experiment is separate. |
+| Change time or compare | Every scale reflects the chosen instant. Preserve focus and viewpoint. Hold other inputs constant and identify both runs. Make it possible to revisit the same moment from a link using synthetic state only. |
+
+**Reference interaction.** Rotate to a side view of the thigh. Select one muscle. You should still recognize the hip, knee and neighboring muscles through the fade. You can see where the muscle runs and learn its action. Selecting its neighbor transfers emphasis in the same pose. Only an explicit close-up moves you. A whole-body muscle reading never masquerades as this individual muscle’s activity.
+
+## How to make it feel alive
+
+- **Outside, show relationships.** Keep the body coherent at rest. During an experiment, emphasize the few sources, destinations and connecting routes that explain the change. Keep quieter systems present. Selecting insulin should keep the pancreas, liver and muscle discoverable at body scale.
+- **At the organ, show work.** Anchor motion to tissue. Sweat starts on skin. A valve moves at its attachment. A wall changes the contents beside it. Let form, weight, wetness, tissue response, lighting and timing carry the explanation before labels appear.
+- **Inside, show transformation.** For each process identify what arrives, the surface or structure that acts, what changes, what leaves or accumulates, and where the effect appears next. A line or a moving marker can clarify direction. It cannot be the only evidence of insulin action, digestion or gas exchange.
+- **Preserve scale and time.** A heartbeat, a meal and long-term artery changes run on different timescales. Explain slow motion and representative cycles. A paused experiment may show a repeating beat or breath at the chosen rate. Freeze must hold it still. A loop cannot consume the same meal twice or advance the simulated state.
+- **Require a reason for detail.** Detail earns its cost through orientation, believability or understanding. Save the most expensive geometry and effects for the view in which they become visible. Reuse interactions across organs, vary the physical behavior.
+- **Expose the limits.** A structure may support anatomy before local physiology. Say what can be inspected. Distinguish a local response from an organ-wide average. Avoid invented local values, gratuitous particles and moving every organ in response to every input.
+
+## What an input can legitimately change
+
+BioSim starts **after** the upstream system has prepared inputs. Keep analysis, report parsing, account connections and the Body State document outside this build. Develop against synthetic examples. The following is a design boundary for future inputs, not a claim of current support.
+
+Keep two questions separate. **Where did this information come from?** It may be measured, estimated upstream, assumed for a fictional body or deliberately changed in a what-if. **What does the viewer see?** It may be a reported finding, a model output, a visual encoding of that output or a representative illustration. A measured starting value never makes all downstream animation measured.
+
+| Prepared information | Useful effect in BioSim | Limit on the claim |
+|---|---|---|
+| Heart rate, breathing rate, a glucose series or a timestamped event | Set the relevant rate, compare a measured trace with the model or place an event on the clock, according to its declared role. | Preserve units, time, gaps and scope. A glucose rise alone cannot specify exactly what was eaten. |
+| Insulin and glucose with timing and meal context | Show the observations. A separately supplied estimate or what-if can vary tissue sensitivity and compare uptake and storage. | An insulin concentration and an insulin sensitivity parameter are different quantities. The current insulin signal is relative to baseline. [MedlinePlus on insulin testing](https://medlineplus.gov/lab-tests/insulin-in-blood-test/) |
+| LDL cholesterol | Show the observation and explain long-term plaque risk. Offer an explicitly hypothetical arterial cutaway. | A lab value cannot locate plaque or specify narrowing. Change a particular artery only from a localized finding or an explicit scenario. [NHLBI on cholesterol](https://www.nhlbi.nih.gov/health/blood-cholesterol/diagnosis) and [artery assessment](https://www.nhlbi.nih.gov/health/atherosclerosis/diagnosis) |
+| Ferritin | Provide iron-storage context alongside relevant observations and uncertainty. | Inflammation can also affect ferritin. Do not convert one result directly into blood oxygen capacity, tissue color or visible organ damage. [MedlinePlus on ferritin](https://medlineplus.gov/lab-tests/ferritin-blood-test/) |
+| Reflux symptoms, acid exposure, or an observed lining abnormality | Keep symptoms as context. A timed acidity observation can inform exposure. A localized finding can inform a lining view to the documented extent. | Separate reflux, sphincter function and tissue injury. A symptom cannot establish a weak esophageal wall. [NIDDK on mechanisms](https://www.niddk.nih.gov/health-information/digestive-diseases/acid-reflux-ger-gerd-adults/symptoms-causes) and [what tests show](https://www.niddk.nih.gov/health-information/digestive-diseases/acid-reflux-ger-gerd-adults/diagnosis) |
+| Imaging, a structured anatomical finding or a hypothetical lesion | Constrain only the described region, side, extent and time. Distinguish a registered shape from a representative reconstruction. | A finding with no geometry gives no exact patient-specific shape. Unknown location stays unknown. |
+
+A visitor can always ask **Why am I seeing this?** Show the relevant observation or assumption, how it affects the model, what the visual encodes, and what remains unknown. When evidence is thin, offer an explicitly fictional comparison. Keep it separate from the supplied observations.
+
+## The quality bar
+
+1. **Recognition.** At the working distance and on rotation, can the visitor recognize the organ, its orientation and its attachments? Does the cut surface look like continuous tissue?
+2. **Action.** Hide numbers and text. Can a visitor point to the structure doing work and say what changed? Compare early and late frames and watch the motion between them.
+3. **Consequence.** At the same time and camera angle, change a meaningful input. The predicted difference must appear in the right location and order. An unrelated input should leave the mechanism alone.
+4. **Agency.** Select in place, inspect, enter, follow, scrub and return. Can someone do this without instructions, a lost viewpoint or a reset?
+5. **Honesty.** Is the anatomy sourced, the visual driven by a named quantity and the uncertainty visible? Can a reviewer tell where the simulation ends and illustration begins?
+6. **Usability.** Does it remain readable and responsive on a phone? Is there a usable fallback while detail loads or if it fails? Check motion, occlusion, tiny targets and reduced motion.
+
+The [build plan](BUILD.md) translates these questions into implementation work and evidence. Keep this page stable. Change it when a product decision changes.
+
+---
+
+<details>
+<summary>Historical October review, superseded proposals and original verification gates</summary>
+
 # BioSim reset: review, vision, plan and verification
 
 20 October 2026. Reviewed against `simulate` at 032b4de (PR 8 merged). The local knee-jerk commit 50838d3 is not on GitHub and was judged from your screenshots only.
@@ -169,7 +245,7 @@ Two gates. Every change must pass both before it merges. They are run by whoever
 > *Expected on screen:* sugar dots leave the gut within 10 min; portal vein glows before the arteries; pancreas pulses within 5 min of glucose rising; muscle and liver tint rises; glucose curve peaks 30 to 60 min after, back near baseline by 2 to 3 h.
 > *Evidence:* screenshots at 0, 15, 45, 120 min, plus the curve.
 
-The check passes only if a person looking at the four screenshots, without reading numbers, can say what happened in the right order. Screenshots are taken by a browser script on uxserver so they repeat exactly.
+The check passes only if a person looking at the four screenshots, without reading numbers, can say what happened in the right order. Screenshots are taken by a browser script on the review server so they repeat exactly.
 
 **A2. Rest is quiet, change is loud.** For every visual, a pair of screenshots: at rest, and under the strongest normal input. If the two look the same to the eye, the visual is decoration and fails. (This would have failed the hormone lens and the conduction glow.)
 
@@ -218,6 +294,8 @@ Standing budgets, checked on every PR:
 
 ## 8. How to look at the cleanup
 
-Branch `claude/project-thread-iyxw9i`, draft PR against `simulate`, served from its own worktree on uxserver at http://192.168.88.8:3017 (port 3016 is showing the knee-jerk work). Nothing is merged into `simulate` until you say so.
+At the time of the review, the cleanup branch was a draft against `simulate` with its own preview. The original preview address is omitted.
 
 The cleanup removes about 171,000 lines across 340 files (mostly validation receipts, pilot code, docs and unused components) and adds about 1,800.
+
+</details>
