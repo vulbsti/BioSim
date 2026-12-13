@@ -1,10 +1,10 @@
 # BioSim
 
-A rough, moving picture of what is happening inside a body: blood, oxygen, food and a few hormones flowing between organs, and the organs responding. The 3D body is the whole screen; you try something (a meal, a glass of water, exercise) and watch it travel.
+Explore a living body from the outside down to the tissue doing the work. Follow a process across organs, change a condition and see what happens next. The goal is to make the mechanism visible to someone without a physiology background.
 
-The goal is to start the body from what a person can measure about themselves (blood tests, a glucose sensor, a fitness band, later EEG and gut microbiome reports), so they can see and understand what is probably happening inside them. It is an illustration, not a diagnosis.
+**Start here.** Read [the experience and quality principles](docs/VISION.md) for the target and [the build plan and checkpoint](docs/BUILD.md) for current coverage, decisions and the next useful work. The preview below describes what is available now. Deep interiors and in-place selection across all systems are planned.
 
-Read [the vision, plan and verification gates](docs/VISION.md) before adding anything. Every change must pass both gates there: it visibly works as intended, and it serves the goal with nothing extra.
+BioSim uses synthetic experiments today. A separate upstream system can eventually supply prepared observations and estimates. Distinguish what was observed, what the model computes and what an illustration represents. This is an educational simulation.
 
 ## Whole-body preview on main
 
@@ -52,7 +52,7 @@ In **Chambers**, select a chamber and use the magnifier next to either valve. Th
 
 Run `npm run test:pulse` for the model. With the dev server and Playwright Chromium available, use `BIOSIM_URL=http://localhost:3016/pulse/ npm run test:pulse:browser`. Use `BIOSIM_GL=swiftshader` for software rendering.
 
-## What is on screen
+## Original atlas features
 
 - **The body.** BodyParts3D adult anatomy, with heart chambers and valves driven by a four-chamber solver, breathing, gut motion, bladder filling, and blood beads that follow simulated organ flows.
 - **Colour by.** Tint blood and organs by blood flow, sugar, oxygen, carbon dioxide, protein, fat, one meal, or hormones, each compared with rest.
@@ -62,7 +62,7 @@ Run `npm run test:pulse` for the model. With the dev server and Playwright Chrom
 - **Over time:** a chart, and look back to any earlier moment of the run.
 - **Look inside the blood:** double-click a vessel to see cells and molecules at their true sizes.
 
-The engine is a lumped, mass-conserving model: blood and tissue compartments for each organ, five transported substances, digestion, breathing, circulation, kidneys and a set of hormones. It runs in a Web Worker at one-second steps. See [the model notes](docs/PHYSIOLOGY_MODEL.md) and [anatomy and animation notes](docs/PHYSICAL_ANATOMY.md).
+The engine is a lumped, mass-conserving model: blood and tissue compartments for each organ, five transported substances, digestion, breathing, circulation, kidneys and a set of hormones. The Body worker advances in steps of up to five seconds, or one second during exercise. See [the model notes](docs/PHYSIOLOGY_MODEL.md) and [anatomy and animation notes](docs/PHYSICAL_ANATOMY.md).
 
 ## Run locally
 

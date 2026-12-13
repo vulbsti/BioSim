@@ -1,3 +1,13 @@
+<!-- For simulator work, see docs/VISION.md and the current checkpoint in docs/BUILD.md. Mark out-of-scope checks N/A and state what remains unverified. -->
+
+## Investigation
+
+Which process can someone follow now? Which input changes it, where is the consequence visible and what remains illustrative?
+
+- [ ] Selection keeps spatial context. Enter and Back preserve the experiment.
+- [ ] Compared matched views and motion. Checked the effect on a connected structure.
+- [ ] Updated the build checkpoint with the latest evidence, gaps and next action.
+
 ## What changes on screen
 
 <!-- One or two sentences a non-medical person would understand. -->

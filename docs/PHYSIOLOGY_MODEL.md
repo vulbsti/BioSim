@@ -4,7 +4,7 @@ A lumped, mass-conserving model of an adult body, built to drive what the 3D bod
 
 ## What one step does
 
-The model advances in fixed one-second steps (rates inside are per minute), in a Web Worker.
+The Body worker advances by up to five seconds per step, or one second during exercise. Rates inside are per minute. See [the engine](../app/simulation/engine.ts) and [the Body timeline](../app/body/model.ts).
 
 ```
 inputs (exercise, sleep, stress, air, temperature) and meals
@@ -14,7 +14,7 @@ inputs (exercise, sleep, stress, air, temperature) and meals
   → blood and tissue transport of glucose, amino acids, fat, oxygen and CO₂
   → liver and muscle glycogen, fat stores, oxidation limited by oxygen and fuel
   → kidneys, water between plasma, interstitium and cells, heat
-  → 30-second samples for the chart
+  → 240 intervals per Body experiment (10 s for exercise, 15 s for heat, 30 s for food or water)
 ```
 
 Simulated time 0 is 08:00 (`CLOCK_START_HOUR`), so a run has a time of day: cortisol peaks in the morning and melatonin rises in the dark hours.
@@ -43,7 +43,7 @@ Each hormone's level is relative: 1 is resting arterial blood. Every blood compa
 
 ## Personal baseline
 
-`createBody(params)` takes a `PersonalBaseline`, multipliers on a typical adult set from a person's data: insulin sensitivity, beta-cell response, metabolic rate, kidney clearance, oxygen carrying, resting heart rate (bpm) and autonomic tone (-1 vagal to +1 sympathetic). All default to typical.
+`createBody(params)` takes a `PersonalBaseline`, parameters relative to a typical adult: insulin sensitivity, beta-cell response, metabolic rate, kidney clearance, oxygen carrying, resting heart rate (bpm) and autonomic tone (-1 vagal to +1 sympathetic). All default to typical. These are model parameters. The current experiments use synthetic values. See the [experience principles](VISION.md) for how future observations may inform a simulation.
 
 ## Known gaps
 
