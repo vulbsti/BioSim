@@ -1,6 +1,15 @@
 import * as T from "three";
 
-export const surfaces = ["heart", "brain", "liver"] as const;
+export const surfaces = [
+  "heart",
+  "brain",
+  "liver",
+  "kidneys",
+  "pancreas",
+  "stomach",
+  "bladder",
+  "gut",
+] as const;
 export type Surface = (typeof surfaces)[number];
 
 // BSF1 stores first-use vertices in atlas space at 20 µm quantization.
@@ -47,20 +56,46 @@ export function decodeSurface(buffer: ArrayBuffer) {
   g.computeBoundingSphere();
   return g;
 }
+async function asset(name: Surface | "layers", signal: AbortSignal) {
+  const r = await fetch("/models/surfaces/" + name + ".bin.gz", { signal });
+  if (!r.ok) throw new Error("Missing surface");
+  const buffer = await r.arrayBuffer();
+  const signature = new Uint8Array(buffer);
+  if (signature[0] !== 31 || signature[1] !== 139) return buffer;
+  return new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
+
+export function decodeLayers(buffer: ArrayBuffer) {
+  const view = new DataView(buffer),
+    layers = new Map<string, Uint8Array>();
+  if (view.byteLength < 4 || view.getUint32(0) !== 0x414f3031) throw Error("Invalid shading data");
+  const decoder = new TextDecoder();
+  for (let pos = 4; pos < view.byteLength;) {
+    const len = view.getUint8(pos),
+      count = view.getUint32(pos + 1, true);
+    pos += 5;
+    if (!len || !count || pos + len + count > buffer.byteLength) throw Error("Invalid shading range");
+    const id = decoder.decode(new Uint8Array(buffer, pos, len));
+    if (layers.has(id)) throw Error("Duplicate shading ID");
+    pos += len;
+    layers.set(id, new Uint8Array(buffer, pos, count));
+    pos += count;
+  }
+  return layers;
+}
+
+export async function loadLayers(signal: AbortSignal) {
+  try {
+    return decodeLayers(await asset("layers", signal));
+  } catch (error) {
+    if (!signal.aborted) console.warn("Using unshaded source layers", error);
+    return new Map<string, Uint8Array>();
+  }
+}
+
 export async function loadSurface(name: Surface, signal: AbortSignal) {
   try {
-    const r = await fetch("/models/surfaces/" + name + ".bin.gz", { signal });
-    if (!r.ok) throw new Error("Missing surface");
-    const buffer = await r.arrayBuffer();
-    const signature = new Uint8Array(buffer);
-    const zipped = signature[0] === 31 && signature[1] === 139;
-    return decodeSurface(
-      zipped
-        ? await new Response(
-            new Blob([buffer]).stream().pipeThrough(new DecompressionStream("gzip")),
-          ).arrayBuffer()
-        : buffer,
-    );
+    return decodeSurface(await asset(name, signal));
   } catch (error) {
     if (!signal.aborted) console.warn("Using the original " + name + " atlas surface", error);
     return null;

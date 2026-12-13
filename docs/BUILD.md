@@ -6,6 +6,17 @@ The new experience lives on main. Work in focused PRs from main. Keep simulate a
 
 A person should be able to change something, locate its effects on the body, inspect the mechanism at a useful scale and compare against the same moment without the change. Track anatomy, dynamics, visual review and remaining limits separately. A selectable mesh alone is anatomy coverage.
 
+## Whole-body inspection · 13 December 2026
+
+The anatomy pass covers all 13 current Body views. Pause further asset work until a specific usability issue calls for it.
+
+- Five new surfaces cover kidneys, bladder, stomach, pancreas and intestine. The five original lung lobes, muscles, skeleton and skin use per-vertex shading. Rebuild with the Blender command below followed by `-- kidneys bladder stomach pancreas gut layers`.
+- Inside and Connections expose available branches. Sections separates four intestinal regions. Explore lets you pick or search 1,761 atlas parts across muscles, bones and vessels. Locate puts the part back in the body. Expand keeps the timeline visible. The URL retains the chosen structure.
+- TypeScript, Vite, 83 checks and the Body, Pulse and oxygen Chromium walkthroughs passed. Also verified moving and frozen frames, bladder change on scrubbing, direct muscle selection, reload and the expanded timeline at 350–1366 px. Vite still warns about the shared chunk. Viewport emulation leaves physical phone performance open.
+- The synthetic physiology model is unchanged. Organ readings do not measure individual parts. Motion and shading are illustrative, some vessel ends are truncated and the airway and lobe sources have approximate alignment. The atlas does not provide a complete set of facial muscles.
+
+**Next decision** — Can a new visitor change effort, compare muscle blood flow with rest and explain recovery after minute 20 without guidance? Watch where they hesitate. Check whether they distinguish timeline playback from the repeating heartbeat. Address those findings before adding more anatomy or experiments.
+
 ## Organ surfaces and chamber comparison · 13 December 2026
 
 - [x] Heart, liver and brain have dedicated display meshes. Body and Pulse share the heart, including the coronary network, trimmed great vessels, pigment, shading and a common deformation function. Body drives the beat from rate. Pulse drives contraction from its volume curve. They do not share a live beat phase.

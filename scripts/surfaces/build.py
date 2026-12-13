@@ -192,7 +192,88 @@ def build(name, groups):
     (output / (name+".bin.gz")).write_bytes(gzip.compress(data, compresslevel=9, mtime=0))
 
 
+def rounded(ids, steps=2):
+    obj = extract(ids)
+    modify(obj, "SUBSURF", levels=steps)
+    return obj
+
+
+def kidneys():
+    for i in (3145, 3147):
+        yield 10, rounded([i])
+
+
+def bladder():
+    yield 11, rounded([3149], 3)
+
+
+def stomach():
+    yield 12, rounded([2564])
+
+
+def pancreas():
+    # Preserve the irregular contours instead of smoothing out every notch.
+    yield 13, shell([1895], .67, 5, 35000)
+
+
+def gut():
+    # Join adjacent source pieces within each section, but preserve the
+    # boundaries needed to explore the sections separately.
+    yield 14, shell([2573], .92, 8, 6800)
+    yield 15, shell(range(2606, 2629), .98, 9, 30100)
+    yield 16, shell([i for i in range(2574, 2606) if i != 2599], .98, 9, 35000)
+    yield 17, shell([2565, 2566, 2567, 2571, 2572, 2599], 1.07, 9, 39500)
+
+
+def shade():
+    # Keep the full original resolution of large layers. Store only their
+    # per-vertex occlusion in source order with an ID and vertex count.
+    lungs = json.loads((root / "lung-surfaces.json").read_text())
+    groups = [(lungs, lungs["parts"])]
+    for systems in (("muscular",), ("skeletal", "connective")):
+        selected = [p for p in atlas["parts"] if p["system"] in systems]
+        groups.append((atlas, selected))
+    groups.append((atlas, [parts[2810]]))
+    data = bytearray(b"AO01")
+    for source, items in groups:
+        vertices, triangles, normals = [], [], []
+        for p in items:
+            src = chunk(p["chunk"]) if source is atlas else Path("public" + source["chunks"][p["chunk"]]["url"]).read_bytes()
+            start = len(vertices)
+            for j in range(p["vertexCount"]):
+                vertices.append(Vector(struct.unpack_from("<fff", src, p["positions"] + j*12))*1000)
+                normals.append(Vector(struct.unpack_from("<hhh", src, p["normals"] + j*6)).normalized())
+            for j in range(p["indexCount"]//3):
+                tri = struct.unpack_from("<III", src, p["indices"]+j*12)
+                triangles.append(tuple(start+x for x in tri))
+        print("Occlusion", items[0]["name"], len(vertices), flush=True)
+        bvh = BVHTree.FromPolygons(vertices, triangles, all_triangles=True)
+        rays = []
+        for i in range(16):
+            r, a = math.sqrt((i+.5)/16), i*2.39996323
+            rays.append(Vector((r*math.cos(a), r*math.sin(a), math.sqrt(1-r*r))))
+        cursor = 0
+        for p in items:
+            ident = p["id"].encode("ascii")
+            data.extend(struct.pack("<BI", len(ident), p["vertexCount"]))
+            data.extend(ident)
+            for j in range(p["vertexCount"]):
+                n = normals[cursor]
+                origin = vertices[cursor] + .18*n
+                orient = n.to_track_quat("Z", "Y")
+                occlusion = 0
+                for ray in rays:
+                    hit = bvh.ray_cast(origin, orient @ ray, 16)[3]
+                    if hit is not None:
+                        occlusion += 1-hit/16
+                data.append(round(255*occlusion/len(rays)))
+                cursor += 1
+    (output / "layers.bin.gz").write_bytes(gzip.compress(data, compresslevel=9, mtime=0))
+
+
 selected = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
-for factory in (heart, liver, brain):
+for factory in (heart, liver, brain, kidneys, bladder, stomach, pancreas, gut):
     if not selected or factory.__name__ in selected:
         build(factory.__name__, factory())
+if not selected or "layers" in selected:
+    shade()

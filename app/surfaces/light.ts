@@ -65,6 +65,14 @@ vec3 pigment(float k){
  if(k<4.5)return vec3(.37,.17,.19);
  if(k<6.5)return vec3(.91,.655,.53);
  if(k<8.5)return vec3(.78,.496,.389);
- return vec3(.54,.235,.165);
+ if(k<9.5)return vec3(.54,.235,.165);
+ if(k<10.5)return vec3(.555,.196,.152);
+ if(k<11.5)return vec3(.79,.47,.335);
+ if(k<12.5)return vec3(.745,.353,.269);
+ if(k<13.5)return vec3(.858,.575,.331);
+ if(k<14.5)return vec3(.823,.484,.319);
+ if(k<15.5)return vec3(.793,.371,.297);
+ if(k<16.5)return vec3(.724,.345,.286);
+ return vec3(.69,.407,.328);
 }
 `;

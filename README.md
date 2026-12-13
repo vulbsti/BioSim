@@ -12,9 +12,11 @@ Run `npm ci` and `npm run dev`, then open [Body](http://localhost:3016/body/). T
 
 Select **Exercise**, **Meal**, **Water** or **Heat**. Change the input and drag the curve to compare with the same adult at rest at the same time. Select a reading to graph it. Follow the links under the comparison or tap a body label. In the heart, choose **Inspect this heartbeat** and **Chambers** to pause during filling or ejection. Selecting Body takes you back to that moment.
 
-Open the heart, brain or liver and switch between **Surface** and **Activity** to see how the simulated reading compares with rest. **Inside** lets you isolate the brain and liver structures by tapping them or their names. In the heart, pause and drag the slider from **Blood spaces** to **Heart wall** to compare both at the same point in the beat.
+Open an organ and switch between **Surface** and **Activity** to see how the simulated reading compares with rest. **Inside** lets you isolate the brain and liver structures by tapping them or their names. In the heart, pause and drag the slider from **Blood spaces** to **Heart wall** to compare both at the same point in the beat.
 
 The body timeline uses the existing physiology engine. The heartbeat, breathing and enlarged vessel markers illustrate the instantaneous rates. **Freeze motion** stops these loops separately from timeline playback. The body and the single-beat laboratory use fictional inputs. No medical or personal data is needed.
+
+Try [lung branches](http://localhost:3016/body/?case=run&organ=lungs&view=inside) or [intestinal sections](http://localhost:3016/body/?case=meal&organ=gut&view=inside). In Muscles, Bones and Vessels, tap a part or use **Explore** to search. **Locate** shows its position in the body. Use **Expand anatomy** beside the zoom controls to keep the timeline and hide the panels.
 
 Run `npm run test:body` for numerical checks. For the interaction checks, use `BIOSIM_URL=http://localhost:3016/body/ npm run test:body:browser` with the server running and Playwright Chromium installed.
 

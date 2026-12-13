@@ -17,7 +17,7 @@ BodyParts3D represents an adult male reference anatomy based on TARO MRI and ana
 
 ## Display surfaces from BodyParts3D 4.0
 
-The three compressed models in `models/surfaces` adapt the 4.0 atlas credited above. BioSim joins and smooths selected parts, trims the vessels around the heart, preserves separate coronary branches, reduces the triangle counts and bakes contact shading. The pigment mask near the coronaries is a visualization choice. The browser adds illustrative color, texture and motion. See `scripts/surfaces/build.py` for the source IDs and transformations.
+The eight display meshes in `models/surfaces` adapt the 4.0 atlas credited above. BioSim joins and smooths selected parts, trims the vessels around the heart, preserves separate coronary branches, reduces the triangle counts and bakes contact shading. The pigment mask near the coronaries is a visualization choice. The digestive and urinary surfaces use subdivision or voxel remeshing. The browser adds illustrative color, texture and motion. It smooths individual structures on demand. The muscle, skeletal, connective and skin records in `layers.bin.gz` are per-vertex shading derived from these 4.0 meshes. See `scripts/surfaces/build.py` for the source IDs and transformations.
 
 ## Additive 4.3 reference geometry
 
@@ -38,7 +38,7 @@ BodyParts3D, Copyright © 2008 The Database Center for Life Science. STL convers
 - Source and credits: https://github.com/Kevin-Mattheus-Moerman/BodyParts3D
 - Pinned source revision: `f0eeb6e843380cfe6b83797cf8c3e1af74de5e61`
 - License terms: https://creativecommons.org/licenses/by-sa/2.1/jp/
-- Packaged derivatives: `models/lung-surfaces.json`, `lung-surfaces.bin`, `lung-surfaces.bin.gz`.
+- Packaged derivatives: `models/lung-surfaces.json`, `lung-surfaces.bin`, `lung-surfaces.bin.gz`. The five lung records in `models/surfaces/layers.bin.gz` contain per-vertex contact shadows baked from these lobes and retain the same CC BY-SA 2.1 Japan license.
 
 Five lobe surfaces (FMA7333, FMA7337, FMA7370, FMA7371, FMA7383) retain all 204,408 source triangles. Adaptations: same unit/axis/translation conversion, welded vertices, recalculated and quantized normals, binary packing, display colors, and illustrative breathing deformation. No registration warp was applied. These older lung surfaces are approximately aligned overlays; they do not establish exact correspondence with the 4.0 airways. Pinned URLs, hashes, bounds, and a cross-version trachea comparison are recorded in `docs/lung-surface-provenance.json`.
 
