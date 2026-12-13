@@ -70,3 +70,32 @@ export type Region = keyof typeof organs;
 export const regions = Object.keys(organs) as Region[];
 export const layers = ["Organs", "Vessels", "Muscles", "Bones"] as const;
 export type Layer = (typeof layers)[number];
+export function studyText(focus: Region | null, view: string) {
+  if (!focus || !view || view === "activity") return;
+  switch (focus) {
+    case "lungs":
+      return view === "diaphragm"
+        ? "Watch the dome descend as the lungs expand. Compare the size of each breath at rest and during a run."
+        : "Follow the airway branches in gold. The blue arteries approach the lungs from the heart. The red veins return toward it.";
+    case "kidneys":
+      return view === "drainage"
+        ? "Trace the two ureters down to the bladder. Open Activity to see the model’s urine production along this path."
+        : "Separate the vessels from the ureters. Compare the filtration rate with the much smaller flow that leaves as urine.";
+    case "bladder":
+      return "The two ureters enter from above. The urethra leaves below. Switch to Activity and scrub the water experiment to see the bladder fill.";
+    case "stomach":
+      return "Follow the esophagus down to the stomach and the green duodenum beyond it. Choose a vessel to see how it curves around the stomach.";
+    case "gut":
+      return "Trace the duodenum, jejunum and ileum in order, then find the large intestine around them. The readings combine the sections.";
+    case "pancreas":
+      return "The gold branches show the duct system. The insulin trace follows a signal in the blood. It does not measure flow through those ducts.";
+    case "skin":
+      return "Switch between muscles, bones and blood vessels under the same surface. Drag the slider to see how close they lie to the skin.";
+    case "muscle":
+    case "bones":
+    case "vessels":
+      return view === "inside"
+        ? "Tap a structure to see it up close, or filter the list by name. Try Locate to see where it sits in the body."
+        : "Choose Locate to place this part in the body. Readings describe the wider simulation, not this individual piece.";
+  }
+}

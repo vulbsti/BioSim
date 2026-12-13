@@ -32,7 +32,7 @@ import {
   ids,
   defaults,
 } from "./model";
-import { regions, organs, type Region, layers } from "./organs";
+import { studyText, regions, organs, type Region, layers } from "./organs";
 import { BodyView } from "./BodyView";
 const icons = [Activity, Utensils, GlassWater, Sun],
   layerIcons = [PersonStanding, Network, BicepsFlexed, Bone];
@@ -111,6 +111,7 @@ export default function Body() {
     [metric, pick] = useState<Metric | null>(null);
   const [play, run] = useState(false),
     [moving, animate] = useState(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [view, study] = useState(initialFocus && initialStage < 0 ? (params.get("view") ?? "") : "");
   const [stage, setStage] = useState(initialStage);
   const step = journey[stage];
   const [expanded, expand] = useState(false);
@@ -158,6 +159,7 @@ export default function Body() {
   function choose(r: Region | null) {
     expand(false);
     setStage(-1);
+    study("");
     select(r);
     pick(null);
   }
@@ -181,6 +183,7 @@ export default function Body() {
     select(journey[n].region);
     pick(null);
     setStage(n);
+    study("");
   }
   const query =
     "case=" +
@@ -192,8 +195,9 @@ export default function Body() {
     (focus ? "&organ=" + focus : "") +
     (step ? "&oxygen=" + step.name.toLowerCase() : "");
   useEffect(() => {
-    if (!play) history.replaceState(null, "", "?" + query);
-  }, [query, play]);
+    if (!play)
+      history.replaceState(null, "", "?" + query + (view ? "&view=" + encodeURIComponent(view) : ""));
+  }, [query, play, view]);
   const reset = () => {
     set({ id: "run", dose: 60, index: 48 });
     choose(null);
@@ -281,6 +285,7 @@ export default function Body() {
           <h1>{step?.heading ?? (focus ? organs[focus][0] : p.question)}</h1>
           <p>
             {step?.note ??
+              studyText(focus, view) ??
               (id === "drink" && focus === "gut"
                 ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
                 : id === "drink" && focus === "kidneys"
@@ -344,6 +349,8 @@ export default function Body() {
           )}
         </section>
         <BodyView
+          view={view}
+          study={study}
           pulse={pulse}
           stage={stage}
           shares={shares}
@@ -544,10 +551,20 @@ export default function Body() {
           </p>
           <h3>Exploring anatomy</h3>
           <p>
-            Open the heart, liver or brain to compare Surface with Activity. Warm or cool tint shows an
-            increase or decrease against the resting run. Inside reveals selected structures. Tap a structure
-            or its name to isolate it, then tap again to restore the others. Inside the heart opens the beat
-            inspector.
+            Surface shows anatomy. Activity adds the selected experiment’s signal. A multiple compares the
+            reading with rest at the same time. The stomach shows contents directly. In Heat, skin color
+            follows the air setting and droplets follow sweat rate.
+          </p>
+          <p>
+            Open Inside, Connections or Sections. Tap a structure or its name to isolate it, then tap again to
+            restore its surroundings. Use the slider to fade the outer surface. The heart opens a single beat.
+            In Muscles, Bones and Vessels, tap a part or open Explore to search. Locate shows its position in
+            the body. The numbers still refer to the wider system.
+          </p>
+          <p>
+            Expand the model with the arrows beside Zoom in. Press Escape to restore the panels. Copy the
+            address to return to the same organ, experiment, time and structure. Camera angles and
+            transparency reset when you reopen it.
           </p>
           <p>
             The outer surfaces are smoothed from atlas parts. Shading, fat distribution and deformation are

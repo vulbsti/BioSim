@@ -1,4 +1,4 @@
-import { loadSurface, surfaces, type Surface } from "../surfaces/data";
+import { loadLayers, loadSurface, surfaces, type Surface } from "../surfaces/data";
 import { lighting, motion } from "../surfaces/light";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -7,6 +7,20 @@ import type { Part } from "../anatomy";
 import { createAnatomyIndex } from "../physical/anatomy-view";
 import { decodeModelResponse } from "../model-download";
 import { type Region } from "./organs";
+import {
+  interior,
+  region,
+  connections,
+  sections,
+  activity,
+  catalog,
+  direction,
+  isLayer,
+  type Lens,
+  type Interior,
+  type Piece,
+  type Detail,
+} from "./explore";
 import { refine } from "../pulse/refine";
 import type { Frame, Case } from "./model";
 
@@ -25,25 +39,6 @@ const colors: Record<Region, string> = {
   bones: "#d5c7ac",
   vessels: "#f75043",
 };
-export const interior = {
-  portal: ["liver", "#59d8ce", "Portal vein"],
-  hepatic: ["liver", "#7599f7", "Hepatic veins"],
-  ducts: ["liver", "#ffc75f", "Bile ducts"],
-  supply: ["liver", "#f6755a", "Hepatic artery"],
-  ventricles: ["brain", "#70c6ff", "Ventricles"],
-  hippocampi: ["brain", "#ffac65", "Hippocampi"],
-  callosum: ["brain", "#e4cdab", "Corpus callosum"],
-} as const;
-export type Interior = keyof typeof interior;
-export type Lens = "Surface" | "Activity" | "Inside";
-export type Piece = Region | Interior | "veins" | "airway" | "ureters";
-function isInner(k: Piece): k is Interior {
-  return k in interior;
-}
-export function region(k: Piece): Region {
-  if (isInner(k)) return interior[k][0];
-  return k === "veins" ? "vessels" : k === "airway" ? "lungs" : k === "ureters" ? "kidneys" : k;
-}
 export function classify(p: Part, index: ReturnType<typeof createAnatomyIndex>): Piece | undefined {
   const { name: n, id } = p;
   if (id.startsWith("BP3D3-")) return "lungs";
@@ -82,14 +77,28 @@ ${motion}
 attribute float kind,contact,fat;
 varying vec3 detail;
 #endif
-uniform float beat,breath,fill,meal;
+uniform float beat,breath,fill,meal,travel;
 uniform vec3 deform;
 attribute float lobe;
+#ifdef SHADED
+ attribute float contact;
+ varying float ao;
+#endif
+#ifdef MUSCLE
+ attribute vec3 axis;
+ varying vec3 along;
+#endif
 varying vec3 N,E,P;
 void main(){
  vec3 p=position;P=p;vec3 n=normal;
  #ifdef SURFACE
  detail=vec3(kind,contact,fat);
+ #endif
+ #ifdef SHADED
+ ao=contact;
+ #endif
+ #ifdef MUSCLE
+ along=axis;
  #endif
  if(deform.x>0.5){
  vec3 origin=vec3(20.,1332.,22.);
@@ -97,11 +106,26 @@ void main(){
  }
  if(deform.y>0.5){
  float w=1.-smoothstep(1200.,1430.,p.y);
+ // The diaphragm's outer attachments move less than its dome.
+ if(deform.y>1.5)w=smoothstep(1070.,1235.,p.y);
  float expansion=breath*(1.+lobe*.054);
- p.xz*=1.+(.024+.022*w)*expansion;p.y-=w*expansion*16.;
+ p.xz*=1.+(.014+.032*w)*expansion*(1.-smoothstep(1370.,1450.,p.y));p.y-=w*expansion*16.;
  }
- if(deform.z>1.5)p.y+=(p.y-1118.)*meal*.14;
- else if(deform.z>.5)p=vec3(0.,868.,-7.)+(p-vec3(0.,868.,-7.))*fill;
+ if(deform.z>2.5){
+ // A shallow, illustrative contraction. The solver has no local wall forces.
+ float wave=sin(travel*1.8+.063*p.y+.034*p.x);
+ p+=n*(.75*wave*meal);
+ }else if(deform.z>1.5){
+ float body=smoothstep(-12.,60.,p.x);
+ float wave=pow(.5+.5*sin(.096*p.x+.014*p.y+travel),4.);
+ p+=n*body*meal*(6.-2.9*wave);
+ p.y-=body*meal*7.;
+ }else if(deform.z>.5){
+ // Preserve the neck of the bladder while the dome expands.
+ float dome=smoothstep(868.,901.,p.y);
+ p.xz=vec2(0.,-7.)+(p.xz-vec2(0.,-7.))*(1.+(fill-1.)*dome*.63);
+ p.y+=(p.y-868.)*(fill-1.)*1.45;
+ }
  vec4 mv=modelViewMatrix*vec4(p,1.);
  gl_Position=projectionMatrix*mv;
  N=normalMatrix*n;E=-mv.xyz;
@@ -111,37 +135,73 @@ ${lighting}
 #ifdef SURFACE
 varying vec3 detail;
 #endif
+#ifdef SHADED
+ varying float ao;
+#endif
+#ifdef MUSCLE
+ varying vec3 along;
+#endif
 uniform float coat;
 uniform vec3 base;
-uniform float ghost,signal,beat;
+uniform float ghost,signal,beat,shell,context;
 varying vec3 N,E,P;
 void main(){
  vec3 n=normalize(N),v=normalize(E);
  float edge=pow(1.-clamp(dot(n,v),0.,1.),2.);
- if(ghost>0.){
+ if(ghost>0.&&shell<0.){
  gl_FragColor=vec4(base+vec3(.35,.045,0.)*max(0.,signal),ghost*(.09+.63*edge));return;
  }
  #ifdef SURFACE
- vec3 c=illuminate(P,E,N,pigment(detail.x),coat,detail.y,detail.z,detail.x);
+ vec3 color=pigment(detail.x);
+ if(abs(detail.x-13.)<.4){
+   float grain=field(.48*P+field(.17*P)*.52);
+   color*=.916+.106*smoothstep(.22,.76,grain);
+ }
+ vec3 c=illuminate(P,E,N,color,coat,detail.y,detail.z,detail.x);
  #else
- vec3 c=illuminate(P,E,N,base,coat,0.,0.,-1.);
+ vec3 color=base;
+ float shadow=0.;
+ #ifdef SHADED
+ shadow=ao;
+ #endif
+ #ifdef MUSCLE
+ vec3 axis=normalize(along);
+ vec3 transverse=P-axis*dot(P,axis);
+ float fibres=field(transverse*.92+P*.024);
+ float bundles=field(transverse*.26+P*.014);
+ color=mix(color,vec3(.87,.65,.51),.39*smoothstep(.5,.92,bundles));
+ color*=.82+.21*fibres+.15*bundles;
+ #endif
+ #ifdef BONE
+ color=mix(color,vec3(.64,.435,.282),.36*field(.095*P)+.22*shadow);
+ #endif
+ #ifdef LUNG
+ float stipple=field(P*.67);
+ float patches=field(.125*P+.7*stipple);
+ color=mix(vec3(.61,.272,.267),vec3(.87,.507,.44),.34+.42*patches);
+ color*=.954+.09*stipple;
+ #endif
+ vec3 c=illuminate(P,E,N,color,coat,shadow,0.,-1.);
  #endif
  float activity=abs(signal);
  c=mix(c,signal>0.?vec3(1.,.39,.18):vec3(.18,.46,.97),activity*(.2+.25*edge+.08*beat));
- gl_FragColor=vec4(c,1.);
+ gl_FragColor=vec4(mix(c,vec3(.3,.76,.96),context),shell<0.?1.:clamp(shell*(.54+1.35*edge)+.43*shell*shell,0.,1.));
 }`;
 export async function loadBody(signal: AbortSignal, progress?: (n: number) => void) {
-  const [a, display] = await Promise.all([
+  const [a, display, shadows] = await Promise.all([
       loadAtlas(signal),
       Promise.all(surfaces.map((k) => loadSurface(k, signal))),
+      loadLayers(signal),
     ]),
     replacements = new Map<Surface, T.BufferGeometry | null>(surfaces.map((k, i) => [k, display[i]])),
     index = createAnatomyIndex(a);
   const bins = new Map<Piece, T.BufferGeometry[]>();
+  const sources = new Map<Piece, Part[]>();
   // A replacement can leave a whole source chunk unused. Classify once
   // before downloading and count only the chunks this view actually uses.
   const chunks = a.chunks.map((ch) => ({ ch, parts: [] as [Part, Piece][] }));
   for (const part of a.parts) {
+    for (const extra of connections(part)) chunks[part.chunk].parts.push([part, extra]);
     let key = classify(part, index);
     if (part.id === "FJ1742" && replacements.get("brain")) key = "brain";
     if (key && replacements.get(key as Surface)) key = innerPart(part, key);
@@ -176,16 +236,47 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
           const weight = /lower/i.test(p.name) ? 1 : /upper/i.test(p.name) ? -1 : 0;
           g.setAttribute("lobe", new T.BufferAttribute(new Float32Array(p.vertexCount).fill(weight), 1));
         }
+        if (k === "muscle" || k === "bones" || k === "lungs" || k === "skin") {
+          const ao = shadows.get(p.id);
+          g.setAttribute(
+            "contact",
+            new T.BufferAttribute(ao?.length === p.vertexCount ? ao : new Uint8Array(p.vertexCount), 1, true),
+          );
+        }
+        if (k === "muscle") g.setAttribute("axis", direction(g));
+        if (isLayer(region(k))) {
+          if (!sources.has(k)) sources.set(k, []);
+          sources.get(k)!.push(p);
+        }
         if (!bins.has(k)) bins.set(k, []);
         bins.get(k)!.push(["pancreas", "kidneys", "stomach", "bladder"].includes(k) ? refine(g, 1) : g);
       }
     }),
   );
   for (const [k, g] of replacements) if (g) bins.set(k, [g]);
+  // Reference the same vertices for the section view. Each section has
+  // its own triangles so picking, hiding, and depth testing agree.
+  const gut = replacements.get("gut");
+  if (gut) {
+    const kind = gut.getAttribute("kind");
+    for (const [i, name] of sections.entries()) {
+      const g = new T.BufferGeometry();
+      g.setAttribute("position", gut.getAttribute("position"));
+      g.setAttribute("normal", gut.getAttribute("normal"));
+      g.setIndex(
+        new T.BufferAttribute(
+          (gut.index!.array as Uint16Array).filter((j) => kind.getX(j) === 14 + i),
+          1,
+        ),
+      );
+      bins.set(name, [g]);
+    }
+  }
   const pieces = new Map<Piece, T.Mesh<T.BufferGeometry, T.ShaderMaterial>>();
   for (const [k, gs] of bins) {
     const special = !!replacements.get(k as Surface);
     const g = gs.length === 1 ? gs[0] : mergeGeometries(gs);
+    if (sources.has(k)) g.userData.details = catalog(sources.get(k)!, k);
     if (k !== "lungs")
       g.setAttribute("lobe", new T.BufferAttribute(new Float32Array(g.getAttribute("position").count), 1));
     g.computeBoundingSphere();
@@ -198,7 +289,14 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
             ? "#ebc69d"
             : colors[region(k)];
     const m = new T.ShaderMaterial({
-      defines: special ? { SURFACE: 1 } : {},
+      defines: special
+        ? { SURFACE: 1 }
+        : {
+            ...(g.hasAttribute("contact") ? { SHADED: 1 } : {}),
+            ...(k === "muscle" ? { MUSCLE: 1 } : {}),
+            ...(k === "bones" ? { BONE: 1 } : {}),
+            ...(k === "lungs" ? { LUNG: 1 } : {}),
+          },
       side: k === "heart" ? T.DoubleSide : T.FrontSide,
       vertexShader: vert,
       fragmentShader: frag,
@@ -219,13 +317,24 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         },
         base: { value: new T.Color(hex).convertLinearToSRGB() },
         ghost: { value: 0 },
+        shell: { value: -1 },
+        context: { value: 0 },
         signal: { value: 0 },
         beat: { value: 0 },
         breath: { value: 0 },
         fill: { value: 1 },
         meal: { value: 0 },
+        travel: { value: 0 },
         deform: {
-          value: new T.Vector3(+(k === "heart"), +(k === "lungs"), k === "stomach" ? 2 : +(k === "bladder")),
+          value: new T.Vector3(
+            +(k === "heart"),
+            k === "diaphragm" ? 2 : +(region(k) === "lungs"),
+            region(k) === "gut"
+              ? 3
+              : k === "stomach" || k === "gastricA" || k === "gastricV"
+                ? 2
+                : +(k === "bladder"),
+          ),
         },
       },
     });
@@ -249,19 +358,10 @@ export function paint(
   lens: Lens = "Activity",
   reveal = 75,
   isolate: Interior | null = null,
+  selection: Detail | null = null,
+  travel = 0,
+  locate = false,
 ) {
-  const signals: Partial<Record<Region, number>> = {
-    muscle: Math.log2(f.muscleFlow / rest.muscleFlow),
-    brain: Math.log2(f.brainFlow / rest.brainFlow),
-    skin: Math.log2(f.skinFlow / rest.skinFlow),
-    heart: Math.log2(f.output / rest.output),
-    kidneys: Math.log2(f.urine / rest.urine),
-    pancreas: Math.log2(f.insulin / rest.insulin),
-    liver: Math.log2(f.portal / rest.portal),
-    gut: f.gut / 30,
-    stomach: f.stomach / 75 + f.water / 600,
-    lungs: Math.log2(f.breaths / rest.breaths),
-  };
   for (const [k, obj] of pieces) {
     const r = region(k),
       m = obj.material,
@@ -294,7 +394,7 @@ export function paint(
       obj.visible = true;
       ghost = 0;
     }
-    if (focus === "kidneys" && r === "bladder") {
+    if (focus === "kidneys" && r === "bladder" && lens === "Activity") {
       obj.visible = true;
       ghost = 0.76;
     }
@@ -311,21 +411,79 @@ export function paint(
         u.base.value.setRGB(0.29 + 0.71 * t, 0.64 - 0.38 * t, 0.93 - 0.82 * t);
       } else if (obj.visible) ghost = r === "bones" ? 0.22 : r === "vessels" ? 0.34 : 0.23;
     } else if (r === "skin") u.base.value.set(colors.skin).convertLinearToSRGB();
-    if (k in interior) {
-      obj.visible = active && lens === "Inside" && (!isolate || isolate === k);
+    const inside = lens === "Inside";
+    if (isLayer(r)) {
+      const crop = inside && active && selection;
+      if (crop) obj.visible = selection.key === k;
+      obj.geometry.setDrawRange(crop ? crop.start : 0, crop ? crop.count : Infinity);
+      if (inside && focus === "skin") {
+        const target = isolate === "underBones" ? "bones" : isolate === "underVessels" ? "vessels" : "muscle";
+        obj.visible = r === target;
+        ghost = 0;
+      }
+    }
+    // The atlas supplies only a few cranial muscles. Show the skeleton
+    // underneath to give those and the limb attachments spatial context.
+    if (focus === "muscle" && r === "bones" && !selection && stage < 0) {
+      obj.visible = true;
       ghost = 0;
-    } else if (active && lens === "Inside") {
-      ghost = 0.02 + 0.72 * (1 - reveal / 100);
+    }
+    if (k === "ureters" && focus === "kidneys") obj.visible = lens === "Activity";
+    if (k === "airway" && inside && focus === "lungs") obj.visible = false;
+    let shell = -1;
+    if (k in interior) {
+      const external =
+        k === "renalA" ||
+        k === "renalV" ||
+        k === "gastricA" ||
+        k === "gastricV" ||
+        k === "pancreaticA" ||
+        k === "pancreaticV";
+      obj.visible = active && stage < 0 && (inside ? !isolate || isolate === k : external);
+      ghost = 0;
+      if (k === "diaphragm" && !isolate) {
+        ghost = 1;
+        shell = 0.48;
+      }
+    } else if (active && inside && !isLayer(r)) {
+      ghost = 1;
+      shell = 1 - reveal / 100;
+      if (r === "gut" && !isolate) obj.visible = false;
+    }
+    if (k === "bladder" && focus === "kidneys" && inside && (!isolate || isolate === "drainage")) {
+      obj.visible = true;
+      ghost = 1;
+      shell = 0.57;
+    }
+    if (k === "kidneys" && focus === "bladder" && inside && (!isolate || isolate === "inflow")) {
+      obj.visible = true;
+      ghost = 1;
+      shell = 0.56;
+    }
+    if (locate && k === "skin") {
+      obj.visible = true;
+      ghost = 0.64;
+    }
+    if (locate && k === "bones" && focus !== "bones") {
+      obj.visible = true;
+      ghost = 0.17;
     }
     if (!obj.visible) continue;
+    u.shell.value = shell;
+    u.context.value = locate && active ? 0.6 : 0;
     m.transparent = !!ghost;
     m.depthWrite = !ghost;
-    m.blending = ghost ? T.AdditiveBlending : T.NormalBlending;
+    m.blending = ghost && shell < 0 ? T.AdditiveBlending : T.NormalBlending;
     u.ghost.value = ghost;
-    u.signal.value = lens !== "Activity" || k in interior ? 0 : Math.max(-1, Math.min(1, signals[r] ?? 0));
+    u.signal.value =
+      lens !== "Activity" || k in interior ? 0 : Math.max(-1, Math.min(1, activity(r, id, f, rest)));
     u.beat.value = beat;
     u.breath.value = breath * Math.min(2, f.tidal / 500);
     u.fill.value = 0.7 + Math.min(1.1, Math.cbrt(f.bladder / 600));
-    u.meal.value = Math.min(1, f.stomach / 75 + f.water / 600);
+    u.travel.value = travel;
+    u.meal.value = Math.min(
+      1,
+      r === "gut" ? f.gut / 30 + f.intestinalWater / 300 : f.stomach / 75 + f.water / 600,
+    );
   }
 }

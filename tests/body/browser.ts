@@ -31,6 +31,56 @@ try {
     await heading(organs[r][0]);
     await click("Whole body");
   }
+  for (const [organ, mode, count] of [
+    ["lungs", "Inside", 4],
+    ["kidneys", "Inside", 3],
+    ["pancreas", "Inside", 3],
+    ["stomach", "Connections", 4],
+    ["bladder", "Connections", 2],
+    ["gut", "Sections", 4],
+    ["skin", "Layers", 3],
+  ] as const) {
+    await p.getByLabel("Inspect an organ").selectOption(organ);
+    await click(mode);
+    await p.locator('canvas[data-lens="Inside"]').waitFor();
+    const toggles = p.locator(".xray button");
+    assert.equal(await toggles.count(), count, organ);
+    for (const button of await toggles.all()) {
+      await button.click();
+      assert.equal(await button.getAttribute("aria-pressed"), "true", await button.innerText());
+    }
+    await click("Activity");
+    await p.locator('canvas[data-lens="Activity"]').waitFor();
+    assert.doesNotMatch(await p.locator(".tintKey").innerText(), /NaN|Infinity/);
+    await click("Whole body");
+  }
+  for (const [organ, keyword, part] of [
+    ["bones", "femur", "FJ3259"],
+    ["muscle", "pectoralis", "FJ1464"],
+    ["vessels", "aorta", "FJ3411"],
+  ]) {
+    await p.getByLabel("Inspect an organ").selectOption(organ);
+    await click("Explore");
+    await p.getByLabel("Filter structures").fill(keyword);
+    const picker = p.getByLabel("Inspect one structure");
+    assert.ok((await picker.locator("option").count()) < 30);
+    await picker.selectOption(part);
+    await p.locator('canvas[data-part="' + part + '"]').waitFor();
+    assert.equal(new URL(p.url()).searchParams.get("view"), part);
+    await click("Expand anatomy");
+    await p.locator(".maximized").waitFor();
+    assert.ok(await p.getByLabel("Experiment time").isVisible());
+    await click("Locate");
+    await p.locator('canvas[data-extent="locator"]').waitFor();
+    await p.locator(".locator").waitFor();
+    await click("Close-up");
+    await p.keyboard.press("Escape");
+    await p.locator(".maximized").waitFor({ state: "hidden" });
+    assert.equal(await picker.inputValue(), part);
+    await click("Show all");
+    await p.locator('canvas[data-part=""]').waitFor();
+    await click("Whole body");
+  }
   // Compare paused frames. Neither a moving heartbeat nor an in-progress
   // transition should be able to mask a stale or empty structure.
   for (const organ of ["liver", "brain"]) {
@@ -153,6 +203,10 @@ try {
   await click("Guide");
   await p.getByRole("link", { name: "Original atlas" }).click();
   await p.locator('[data-testid="physical-scene"][data-ready="true"]').waitFor({ timeout: 60000 });
+  await p.goto(new URL("?case=run&organ=bones&view=FJ3259&t=92&dose=80", url).href);
+  await p.locator('canvas[data-part="FJ3259"]').waitFor();
+  assert.equal(await p.getByLabel("Inspect one structure").inputValue(), "FJ3259");
+  assert.equal(await p.getByLabel("Experiment time").inputValue(), "92");
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

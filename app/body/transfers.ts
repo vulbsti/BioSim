@@ -114,14 +114,14 @@ export function transfers(meshes: BodyMeshes) {
   let elapsed = 0;
   return {
     root,
-    update(id: Case, focus: Region | null, f: Frame, dt: number) {
+    update(id: Case, focus: Region | null, f: Frame, dt: number, active: boolean) {
       const meal = id === "meal" && !focus,
         water = id === "drink" && !focus;
       digest(meal ? f.stomach / 75 : 0, dt);
       absorb(meal ? f.absorption / 0.8 : 0, dt);
       sip(water ? f.water / 600 : 0, dt);
-      for (const draw of drain) draw(water || (id === "drink" && focus === "kidneys") ? f.urine / 8 : 0, dt);
-      drops.visible = id === "heat" && (!focus || focus === "skin");
+      for (const draw of drain) draw(water || (active && focus === "kidneys") ? f.urine / 8 : 0, dt);
+      drops.visible = id === "heat" && (!focus || (active && focus === "skin"));
       if (!drops.visible) return;
       elapsed = (elapsed + dt * 0.6) % 1;
       drops.count = Math.min(n, Math.round(f.sweat * 52));

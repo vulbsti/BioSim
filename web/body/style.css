@@ -998,3 +998,170 @@
     font-size: 11px;
   }
 }
+.whole .study.accounting canvas {
+  height: calc(100% - 187px);
+}
+.whole .accounting .tintKey {
+  bottom: 141px;
+}
+.partPick {
+  position: absolute;
+  bottom: 55px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(94%, 420px);
+  gap: 10px;
+}
+.partPick select {
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 24px;
+  background: #101b28;
+  color: #edf2f7;
+  border: 1px solid #87a5bf50;
+  font-size: 13px;
+  font-family: inherit;
+  padding: 10px 14px;
+  text-overflow: ellipsis;
+}
+.partPick button {
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--pale);
+  padding: 10px;
+}
+.xray .hint {
+  display: block;
+  text-align: center;
+  color: var(--muted);
+  margin-top: 5px;
+}
+@media (max-width: 710px) {
+  .whole .study.accounting canvas {
+    height: calc(100% - 162px);
+  }
+  .whole .accounting .tintKey {
+    bottom: 115px;
+  }
+  .partPick {
+    bottom: 44px;
+    gap: 5px;
+  }
+  .partPick select {
+    font-size: 12px;
+  }
+  .partPick button {
+    font-size: 12px;
+    padding: 7px;
+  }
+}
+.partPick input[type="search"] {
+  width: 36%;
+  flex-shrink: 0;
+  border: 1px solid #87a5bf50;
+  padding: 10px 12px;
+  border-radius: 24px;
+  background: #101b28;
+  color: #edf2f7;
+  font: inherit;
+  font-size: 13px;
+}
+.partPick input::placeholder {
+  color: #acbdcd;
+}
+.partPick select {
+  flex: 1;
+  width: 0;
+}
+.partPick button {
+  padding-inline: 4px;
+}
+@media (max-width: 710px) {
+  .partPick {
+    width: 99%;
+  }
+  .partPick input[type="search"] {
+    padding: 10px;
+    font-size: 12px;
+  }
+}
+
+.locator {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  border: 1.5px solid #9dfae9;
+  box-shadow:
+    0 0 0 5px #7bddce22,
+    0 0 15px #63e6e1a6;
+}
+
+/* Keep the timeline and viewport controls in the enlarged view. */
+.whole main:has(.maximized) > :is(.experiment, .quick, .intro) {
+  display: none;
+}
+.whole .bodyScene.maximized {
+  position: absolute;
+  inset: 41px var(--edge) 0;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+}
+.whole:has(.maximized) {
+  display: grid;
+  height: 100svh;
+  min-height: 590px;
+  grid-template-rows: auto minmax(400px, 1fr) auto;
+}
+.whole:has(.maximized) header {
+  min-height: 68px;
+}
+.whole:has(.maximized) footer {
+  min-height: 92px;
+}
+.spot {
+  position: absolute;
+  top: -39px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  justify-content: center;
+  width: 100%;
+  font-size: 13px;
+  color: var(--muted);
+}
+.spot b {
+  color: #f4f7fa;
+  font-weight: 600;
+  margin-left: 3px;
+  white-space: nowrap;
+}
+.spot select {
+  color: var(--pale);
+  font: inherit;
+  border: 1px solid var(--rule);
+  background: #161e28;
+  border-radius: 24px;
+  padding: 6px 12px;
+}
+@media (max-width: 710px) {
+  .spot {
+    font-size: 11px;
+    gap: 10px;
+  }
+  .spot select {
+    max-width: 40%;
+    padding: 6px 8px;
+  }
+  .whole:has(.maximized) main {
+    padding: 0;
+  }
+  .whole .bodyScene.maximized {
+    min-height: 0;
+  }
+}

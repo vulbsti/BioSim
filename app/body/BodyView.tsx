@@ -3,20 +3,25 @@ import type { Share } from "./balance";
 import { micro } from "./micro";
 import { trails } from "./trails";
 import { gasLabel } from "./oxygen";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { Minus, Plus, Crosshair, Rotate3D } from "lucide-react";
+import { Minus, Plus, Crosshair, Rotate3D, Maximize2, Minimize2 } from "lucide-react";
+import { loadBody, paint, type BodyMeshes } from "./anatomy";
 import {
+  closeUp,
   interior,
   type Lens,
   type Interior,
-  loadBody,
-  paint,
   region,
-  type BodyMeshes,
   type Piece,
-} from "./anatomy";
+  activityKey,
+  detailsFor,
+  picked,
+  isLayer,
+  studyLabels,
+  type Detail,
+} from "./explore";
 import { organs, regions, type Region } from "./organs";
 import { type Frame, type Case, type Metric, display, readings } from "./model";
 import { flowLayer } from "./flow";
@@ -28,6 +33,8 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
 };
 type Props = {
   pulse: string;
+  view: string;
+  study: (mode: string) => void;
   id: Case;
   frame: Frame;
   rest: Frame;
@@ -57,33 +64,97 @@ const placement: Partial<Record<Case, Partial<Record<Region, number>>>> = {
   drink: { stomach: 16, kidneys: 33, gut: 48, bladder: 68 },
   heat: { heart: 22, kidneys: 37, skin: 53 },
 };
-const comparison = { heart: "output", liver: "portal", brain: "brainFlow" } as const;
+function extent(r: Region | null, lens: Lens, isolated: Interior | null) {
+  if (
+    r === "kidneys" &&
+    (lens === "Activity" || (lens === "Inside" && (!isolated || isolated === "drainage")))
+  )
+    return "urinary";
+  if (lens === "Inside" && r === "bladder") return isolated === "outlet" ? "outlet" : "bladder";
+  if (lens === "Inside" && r === "stomach")
+    return !isolated || isolated === "esophagus" ? "esophagus" : "stomach";
+  if (lens === "Inside" && r === "lungs" && (!isolated || isolated === "diaphragm")) return "chest";
+  return "surface";
+}
+
 export function BodyView(props: Props) {
-  const [available, setAvailable] = useState<Region[]>([]);
-  const [choice, pickLens] = useState<Lens>("Surface"),
-    [reveal, setReveal] = useState(75),
-    [isolated, isolate] = useState<Interior | null>(null);
-  const organ =
-    props.stage < 0 && (props.focus === "brain" || props.focus === "heart" || props.focus === "liver")
-      ? props.focus
-      : null;
-  const lens = organ ? choice : "Activity";
-  const active = organ ? comparison[organ] : null;
-  const inside = organ && lens === "Inside";
+  const [available, setAvailable] = useState<Set<Piece>>(new Set()),
+    [parts, setParts] = useState<Detail[]>([]),
+    [overview, locatePart] = useState(false),
+    [maximized, maximize] = useState(false),
+    [filter, setFilter] = useState(""),
+    [reveal, setReveal] = useState(75);
+  const organ = props.stage < 0 ? props.focus : null;
+  const layer = isLayer(organ);
+  const { view, study } = props;
+  const active = organ ? activityKey(organ, props.id) : null;
+  const keys = (Object.keys(interior) as Interior[]).filter(
+    (k) => interior[k][0] === organ && (available.has(k) || organ === "skin"),
+  );
+  const options = useMemo(
+    () => (layer ? parts.filter((p) => region(p.key) === organ) : []),
+    [parts, layer, organ],
+  );
+  const selection = options.find((p) => p.id === view) ?? null;
+  const isolated = keys.find((k) => k === view) ?? null;
+  const inside = !!(selection || isolated || (view === "inside" && (layer || keys.length > 0)));
+  const lens: Lens = !organ || (view === "activity" && active) ? "Activity" : inside ? "Inside" : "Surface";
+  const menu = useMemo(() => {
+    if (!inside) return null;
+    const query = filter.trim().toLowerCase();
+    const matches = options.filter(
+      (p) => p === selection || (p.name + " " + p.id).toLowerCase().includes(query),
+    );
+    return (
+      <>
+        <option value="">
+          {query ? matches.length + " matches" : "Choose a part (" + options.length + ")"}
+        </option>
+        {matches.map((entry) => (
+          <option key={entry.id} value={entry.id}>
+            {entry.name} · {entry.id}
+          </option>
+        ))}
+      </>
+    );
+  }, [options, inside, filter, selection]);
+  const locate = !!selection && overview;
+  const zone = locate ? "locator" : extent(organ, lens, isolated);
+  const tint =
+    active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
+      ? display(props.frame, active) + " " + readings[active][1]
+      : active
+        ? (props.frame[active] / props.rest[active]).toFixed(2) + "× rest"
+        : "";
   useEffect(() => {
-    pickLens("Surface");
-    isolate(null);
+    locatePart(false);
+    setFilter("");
+  }, [selection, inside]);
+  useEffect(() => {
     setReveal(75);
   }, [organ]);
+  useEffect(() => {
+    if (!maximized) return;
+    if (props.stage >= 0) {
+      maximize(false);
+      return;
+    }
+    function close(e: KeyboardEvent) {
+      if (e.key === "Escape") maximize(false);
+    }
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [maximized, props.stage]);
+  const marker = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLCanvasElement>(null),
     root = useRef<HTMLDivElement>(null),
     zoom = useRef((n: number) => {}),
-    live = useRef({ ...props, detail: false, lens, reveal, isolated });
+    live = useRef({ ...props, detail: false, lens, reveal, isolated, selection, zone });
   const [wide, showAll] = useState<Case | null>(null);
   const detail = !props.focus && wide !== props.id && (props.id === "meal" || props.id === "drink");
-  live.current = { ...props, detail, lens, reveal, isolated };
+  live.current = { ...props, detail, lens, reveal, isolated, selection, zone };
   const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
-  const showBar = props.shares.length > 0;
+  const showBar = props.shares.length > 0 && !inside;
   const heading = props.focus
     ? "Kidney filtration"
     : props.id === "meal"
@@ -124,8 +195,10 @@ export function BodyView(props: Props) {
       last = 0,
       phase = 0,
       resp = 0,
+      travel = 0,
       distance = 0,
       dirty = true;
+    let enlarged: T.Mesh | undefined;
     const center = new T.Vector3(),
       arr = Array.from(board.querySelectorAll<HTMLButtonElement>(".tag"));
     function frame(focus: Region | null, keepView = false) {
@@ -137,14 +210,31 @@ export function BodyView(props: Props) {
       let size = Math.max(1890, 1040 / camera.aspect);
       if (focus && meshes) {
         const box = new T.Box3();
-        for (const [k, m] of meshes)
-          if (region(k) === focus || (focus === "kidneys" && k === "bladder")) box.expandByObject(m);
+        const { selection, zone } = live.current;
+        if (zone === "locator") box.expandByObject(meshes.get("skin")!);
+        else if (selection) box.copy(selection.bounds);
+        else {
+          const include: Piece[] = [focus];
+          if (focus === "lungs") include.push("airway");
+          if (focus === "muscle" && live.current.stage < 0) include.push("bones");
+          if (focus === "vessels") include.push("veins");
+          if (zone === "urinary") include.push("ureters", "bladder");
+          if (zone === "chest") include.push("diaphragm");
+          if (zone === "bladder") include.push("kidneys", "inflow", "outlet");
+          if (zone === "outlet") include.push("outlet");
+          if (zone === "esophagus") include.push("esophagus", "exit");
+          if (zone === "stomach") include.push("exit");
+          for (const key of include) {
+            const m = meshes.get(key);
+            if (m) box.expandByObject(m);
+          }
+        }
         box.getCenter(center);
         const v = box.getSize(new T.Vector3());
-        size = Math.max(v.y, v.x / camera.aspect, v.z) * 1.34;
-        if (focus === "bladder") {
-          size *= 1.7;
-          center.y += 15;
+        size = Math.max(v.y, v.x / camera.aspect, v.z, 12) * (selection ? 1.48 : 1.34);
+        if (focus === "bladder" && zone === "surface") {
+          size *= 1.33;
+          center.y += 8;
         }
       }
       if (live.current.detail) {
@@ -218,7 +308,7 @@ export function BodyView(props: Props) {
       (e) => {
         if (
           !meshes ||
-          (live.current.focus && live.current.lens !== "Inside") ||
+          (live.current.focus && live.current.lens !== "Inside" && !isLayer(live.current.focus)) ||
           Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5
         )
           return;
@@ -230,10 +320,23 @@ export function BodyView(props: Props) {
         const hit = ray.intersectObjects(
           [...meshes.values()].filter((m) => m.visible && !m.material.transparent),
         )[0];
+        if (isLayer(live.current.focus) && live.current.stage < 0) {
+          if (live.current.selection) {
+            live.current.study("inside");
+            return;
+          }
+          if (hit) {
+            const item = picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1);
+            if (item && region(item.key) === live.current.focus) {
+              live.current.study(item.id);
+            }
+          }
+          return;
+        }
+        if (live.current.focus === "skin") return;
         if (live.current.lens === "Inside") {
           const key = hit?.object.name;
-          if (key && key in interior) isolate((prev) => (prev === key ? null : (key as Interior)));
-          else isolate(null);
+          live.current.study(key && key in interior && key !== live.current.isolated ? key : "inside");
         } else if (hit) live.current.select(region(hit.object.name as Piece));
       },
       { signal: ctl.signal },
@@ -267,8 +370,11 @@ export function BodyView(props: Props) {
         scene.add(effects.root);
         meshes = data;
         for (const m of data.values()) scene.add(m);
-        setAvailable(
-          (["brain", "heart", "liver"] as const).filter((k) => data.get(k)?.geometry.hasAttribute("contact")),
+        setAvailable(new Set(data.keys()));
+        setParts(
+          [...data.values()]
+            .flatMap((m) => detailsFor(m.geometry))
+            .sort((a, b) => a.name.localeCompare(b.name)),
         );
         set("ready");
       })
@@ -276,14 +382,51 @@ export function BodyView(props: Props) {
     let previous: Frame | undefined,
       oldLens: Lens | undefined,
       oldReveal = -1,
+      oldSelection: Detail | null = null,
+      oldZone = "",
       oldIsolate: Interior | null = null;
     const p = new T.Vector3();
     renderer.setAnimationLoop((now) => {
-      const { frame: f, rest, focus, moving, stage, id, detail, lens, reveal, isolated } = live.current;
+      const {
+        frame: f,
+        rest,
+        focus,
+        moving,
+        stage,
+        id,
+        detail,
+        lens,
+        reveal,
+        isolated,
+        selection,
+        zone,
+      } = live.current;
       const dt = last ? Math.min(0.1, (now - last) * 0.001) : 0;
       last = now;
       if (!meshes) return;
-      if (was !== focus || oldStage !== stage || oldCase !== id || detail !== wasDetail) {
+      if (
+        was !== focus ||
+        oldStage !== stage ||
+        oldCase !== id ||
+        detail !== wasDetail ||
+        oldSelection !== selection ||
+        oldZone !== zone
+      ) {
+        const sameOrgan = !!focus && focus === was && stage === oldStage && oldSelection === selection;
+        if (oldSelection !== selection || oldZone !== zone) {
+          if (enlarged) {
+            scene.remove(enlarged);
+            enlarged.geometry.dispose();
+            enlarged = undefined;
+          }
+          if (selection && zone !== "locator") {
+            const source = meshes.get(selection.key)!;
+            enlarged = new T.Mesh(closeUp(source.geometry, selection), source.material);
+            scene.add(enlarged);
+          }
+        }
+        oldSelection = selection;
+        oldZone = zone;
         oldCase = id;
         wasDetail = detail;
         if (was !== undefined && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -303,7 +446,7 @@ export function BodyView(props: Props) {
         for (const [n, d] of details) d.group.visible = n === stage;
         oldStage = stage;
         canvas.dataset.stage = String(stage);
-        frame(focus);
+        frame(focus, sameOrgan);
         was = focus;
       }
       orbit.update();
@@ -320,8 +463,11 @@ export function BodyView(props: Props) {
       oldReveal = reveal;
       oldIsolate = isolated;
       canvas.dataset.lens = lens;
+      canvas.dataset.part = selection?.id ?? "";
+      canvas.dataset.extent = zone;
       if (moving) {
         phase = (phase + (dt * f.heartRate) / 60) % 1;
+        travel += dt;
         resp = (resp + (dt * f.breaths) / 60) % 1;
       }
       const breath = (1 - Math.cos(Math.PI * 2 * resp)) / 2;
@@ -330,16 +476,40 @@ export function BodyView(props: Props) {
       if (stage === 1 || stage === 4) {
         meshes.forEach((obj) => (obj.visible = false));
         details.get(stage)!.update(f, moving ? dt : 0, breath);
-      } else paint(meshes, focus, f, rest, beat, breath, stage, id, detail, lens, reveal, isolated);
-      effects?.update(id, focus, f, moving ? dt : 0);
+      } else
+        paint(
+          meshes,
+          focus,
+          f,
+          rest,
+          beat,
+          breath,
+          stage,
+          id,
+          detail,
+          lens,
+          reveal,
+          isolated,
+          selection,
+          travel,
+          zone === "locator",
+        );
+      effects?.update(id, focus, f, moving ? dt : 0, lens === "Activity");
       if (flow) {
         flow.points.visible =
-          (focus === null && !detail && id !== "heat") || (focus === "vessels" && stage !== 3);
+          (focus === null && !detail && id !== "heat") ||
+          (focus === "vessels" && stage !== 3 && lens === "Activity");
         if (flow.points.visible)
           flow.draw(f, moving ? dt : 0, Math.sin(Math.PI * Math.min(1, phase / 0.5)) ** 2, !!focus);
         board.dataset.flow = String(flow.points.geometry.drawRange.count);
       }
+      if (enlarged && selection) meshes.get(selection.key)!.visible = false;
       renderer.render(scene, camera);
+      if (marker.current && selection && zone === "locator") {
+        selection.bounds.getCenter(p).project(camera);
+        marker.current.style.left = canvas.offsetLeft + ((p.x + 1) * canvas.clientWidth) / 2 + "px";
+        marker.current.style.top = canvas.offsetTop + ((1 - p.y) * canvas.clientHeight) / 2 + "px";
+      }
       if (dirty) {
         arr.forEach((button, i) => {
           const [k, dir, baseY] = pins[i],
@@ -381,6 +551,7 @@ export function BodyView(props: Props) {
       renderer.setAnimationLoop(null);
       observer.disconnect();
       orbit.dispose();
+      enlarged?.geometry.dispose();
       flow?.dispose();
       tracks.dispose();
       effects?.dispose();
@@ -396,6 +567,7 @@ export function BodyView(props: Props) {
     <div
       className={
         "bodyScene" +
+        (maximized && state === "ready" ? " maximized" : "") +
         (organ ? " study" : "") +
         (inside ? " opened" : "") +
         (showBar && state !== "error" ? " accounting" : "")
@@ -403,59 +575,116 @@ export function BodyView(props: Props) {
       ref={root}
       data-state={state}
     >
+      {maximized && state === "ready" && (
+        <div className="spot">
+          <select
+            aria-label="Change anatomy"
+            value={props.focus ?? ""}
+            onChange={(e) => props.select((e.target.value as Region) || null)}
+          >
+            <option value="">Whole body</option>
+            {regions.map((r) => (
+              <option key={r} value={r}>
+                {organs[r][0]}
+              </option>
+            ))}
+          </select>
+          <span>
+            {readings[props.metric][0]}{" "}
+            <b>
+              {display(props.frame, props.metric)} {readings[props.metric][1]}
+            </b>
+          </span>
+        </div>
+      )}
       {state === "ready" && organ && (
         <>
           <div className="lenses" role="group" aria-label="Display mode">
-            {(["Surface", "Activity"] as const).map((name) => (
-              <button key={name} aria-pressed={choice === name} onClick={() => pickLens(name)}>
-                {name}
-              </button>
-            ))}
+            {(["Surface", "Activity"] as const)
+              .filter((name) => name === "Surface" || active)
+              .map((name) => (
+                <button
+                  key={name}
+                  aria-pressed={lens === name}
+                  onClick={() => study(name === "Surface" ? "" : "activity")}
+                >
+                  {name}
+                </button>
+              ))}
             {organ === "heart" ? (
               <a href={props.pulse + "#chambers"}>Inside ↗</a>
             ) : (
-              available.includes(organ) && (
-                <button aria-pressed={inside === true} onClick={() => pickLens("Inside")}>
-                  Inside
+              (layer || keys.length > 0) && (
+                <button aria-pressed={inside === true} onClick={() => study("inside")}>
+                  {studyLabels[organ] ?? "Inside"}
                 </button>
               )
             )}
           </div>
-          {inside && (
+          {inside && layer && (
+            <div className="partPick">
+              {!selection && (
+                <input
+                  type="search"
+                  aria-label="Filter structures"
+                  placeholder="Find by name"
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                />
+              )}
+              <select
+                aria-label="Inspect one structure"
+                value={selection?.id ?? ""}
+                onChange={(e) => study(e.target.value || "inside")}
+              >
+                {menu}
+              </select>
+              {selection && (
+                <>
+                  <button onClick={() => locatePart(!locate)}>{locate ? "Close-up" : "Locate"}</button>
+                  <button onClick={() => study("inside")}>Show all</button>
+                </>
+              )}
+            </div>
+          )}
+          {inside && !layer && (
             <div className="xray" role="group" aria-label="Isolate a structure">
               <div>
-                {(Object.keys(interior) as Interior[])
-                  .filter((key) => interior[key][0] === organ)
-                  .map((key) => (
-                    <button
-                      key={key}
-                      aria-pressed={key === isolated}
-                      onClick={() => isolate(key === isolated ? null : key)}
-                    >
-                      <i style={{ background: interior[key][1] }} />
-                      {interior[key][2]}
-                    </button>
-                  ))}
+                {keys.map((key) => (
+                  <button
+                    key={key}
+                    aria-pressed={key === (organ === "skin" && !isolated ? "underMuscle" : isolated)}
+                    onClick={() => study(key === isolated && organ !== "skin" ? "inside" : key)}
+                  >
+                    <i style={{ background: interior[key][1] }} />
+                    {interior[key][2]}
+                  </button>
+                ))}
               </div>
-              <label>
-                Show interior
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  value={reveal}
-                  onChange={(e) => setReveal(+e.target.value)}
-                />
-              </label>
+              {organ === "gut" && !isolated ? (
+                <span className="hint">Select a section to see its position</span>
+              ) : (
+                <label>
+                  {organ === "gut" ? "Fade surroundings" : "Show interior"}
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={reveal}
+                    onChange={(e) => setReveal(+e.target.value)}
+                  />
+                </label>
+              )}
             </div>
           )}
           {lens === "Activity" && active && (
             <div className="tintKey">
-              {readings[active][0]} · {(props.frame[active] / props.rest[active]).toFixed(2)}× rest
+              {readings[active][0]} · {tint}
             </div>
           )}
         </>
       )}
+      {locate && <div ref={marker} className="locator" aria-hidden="true" />}
       <canvas ref={ref} aria-label="Rotate and explore the body" />
       {pins.map(([k, dir]) => (
         <button
@@ -551,6 +780,14 @@ export function BodyView(props: Props) {
           <button title="Zoom in" onClick={() => zoom.current(0.82)}>
             <Plus />
           </button>
+          {props.stage < 0 && state === "ready" && (
+            <button
+              title={maximized ? "Restore panels" : "Expand anatomy"}
+              onClick={() => maximize(!maximized)}
+            >
+              {maximized ? <Minimize2 /> : <Maximize2 />}
+            </button>
+          )}
         </div>
       )}
     </div>
