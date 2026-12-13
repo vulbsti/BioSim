@@ -288,7 +288,7 @@ function Transport({
     let last = performance.now(),
       id = 0;
     const draw = (now: number) => {
-      const dt = paused ? 0 : Math.min(0.12, (now - last) / 1000) * speed;
+      const dt = paused ? 0 : Math.max(0, Math.min(0.12, (now - last) / 1000)) * speed;
       last = now;
       const next = clock.phase + (dt * model.point.heartRate) / 60;
       clock.travel += drift(clock.phase, next, cycle, model);
@@ -312,7 +312,10 @@ function Transport({
               }[stage]
             : direction(cycle.volume[room], pos);
       }
+      // Advance the beat once, then sample the surfaces, valves and
+      // numbers together. Independent animation loops can differ by a frame.
       id = requestAnimationFrame(draw);
+      clock.listeners.forEach((render) => render());
     };
     draw(last);
     return () => cancelAnimationFrame(id);
@@ -399,12 +402,13 @@ function About({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
           Three synthetic steady activity settings drive a four-chamber pressure and volume model. The line
           follows the selected chamber, starting with the left ventricle. Click its label to switch between
           volume and pressure. The surface motion illustrates changing chamber volumes. Click any chamber to
-          follow its curve. Chambers shows smoothed blood spaces, with illustrated twist and shortening around
-          shared valve landmarks. Arrows indicate direction while each valve is open. They do not track
-          particles. Use the magnifier beside a valve to see the original atlas leaflets move between their
-          source shape and a Blender opening pose. A short transition inside each flow interval illustrates
-          motion. The pressure difference sets the valve state in this model. Pressures are rounded for
-          display. See the{" "}
+          follow its curve. The slider compares the outer wall with the colored blood spaces at the same
+          moment. Drag it to compare the two views side by side. Return the slider to Blood spaces to see flow
+          arrows. The chambers have illustrated twist and shortening around shared valve landmarks. Arrows
+          indicate direction while each valve is open. They do not track particles. Use the magnifier beside a
+          valve to see the original atlas leaflets move between their source shape and a Blender opening pose.
+          A short transition inside each flow interval illustrates motion. The pressure difference sets the
+          valve state in this model. Pressures are rounded for display. See the{" "}
           <a
             href="https://www.heart.org/en/health-topics/heart-valve-problems-and-disease/about-heart-valves"
             target="_blank"
@@ -511,7 +515,7 @@ export default function Pulse() {
     setReset((x) => x + 1);
   }
   const dialog = useRef<HTMLDialogElement>(null);
-  const clock = useRef<Clock>({ phase: 0, travel: 0, breath: 0 }).current;
+  const clock = useRef<Clock>({ phase: 0, travel: 0, breath: 0, listeners: new Set() }).current;
   const model = useMemo(
     () =>
       circulation(

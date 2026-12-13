@@ -38,6 +38,35 @@ try {
   assert.equal(t, "340");
   await click("Chambers");
   await view("Chambers");
+  const wall = page.getByLabel("Reveal heart wall");
+  const scene = page.locator("canvas");
+  await page.waitForTimeout(520);
+  const exposed = await scene.screenshot();
+  await wall.fill("50");
+  await page.locator('canvas[data-wall="50"]').waitFor();
+  const split = await scene.screenshot();
+  await wall.fill("100");
+  await page.locator('canvas[data-wall="100"]').waitFor();
+  const exterior = await scene.screenshot();
+  assert.ok(!split.equals(exposed) && !split.equals(exterior) && !exposed.equals(exterior));
+  assert.equal(await rail.inputValue(), t);
+  await wall.fill("0");
+  await page.locator('canvas[data-wall="0"]').waitFor();
+  await click("Play");
+  const samples = await page.evaluate(async () => {
+    const values = [];
+    for (let frame = 0; frame < 30; frame++) {
+      await new Promise(requestAnimationFrame);
+      values.push([
+        document.querySelector(".valves .heading output")!.textContent,
+        document.querySelector(".readout b")!.textContent,
+      ]);
+    }
+    return values;
+  });
+  assert.ok(new Set(samples.map(([volume]) => volume)).size > 1);
+  for (const [volume, readout] of samples) assert.equal(volume, readout);
+  await click("Pause");
   await page.locator(".legend").getByText("Right atrium").click();
   await matches(".readout", "Right atrium");
   await page.locator(".readout button").click();

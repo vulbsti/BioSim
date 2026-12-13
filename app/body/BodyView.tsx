@@ -7,7 +7,16 @@ import { useEffect, useRef, useState } from "react";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Minus, Plus, Crosshair, Rotate3D } from "lucide-react";
-import { loadBody, paint, region, type BodyMeshes, type Piece } from "./anatomy";
+import {
+  interior,
+  type Lens,
+  type Interior,
+  loadBody,
+  paint,
+  region,
+  type BodyMeshes,
+  type Piece,
+} from "./anatomy";
 import { organs, regions, type Region } from "./organs";
 import { type Frame, type Case, type Metric, display, readings } from "./model";
 import { flowLayer } from "./flow";
@@ -18,6 +27,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
   heat: { heart: "heartRate", skin: "sweat", kidneys: "urine" },
 };
 type Props = {
+  pulse: string;
   id: Case;
   frame: Frame;
   rest: Frame;
@@ -47,14 +57,31 @@ const placement: Partial<Record<Case, Partial<Record<Region, number>>>> = {
   drink: { stomach: 16, kidneys: 33, gut: 48, bladder: 68 },
   heat: { heart: 22, kidneys: 37, skin: 53 },
 };
+const comparison = { heart: "output", liver: "portal", brain: "brainFlow" } as const;
 export function BodyView(props: Props) {
+  const [available, setAvailable] = useState<Region[]>([]);
+  const [choice, pickLens] = useState<Lens>("Surface"),
+    [reveal, setReveal] = useState(75),
+    [isolated, isolate] = useState<Interior | null>(null);
+  const organ =
+    props.stage < 0 && (props.focus === "brain" || props.focus === "heart" || props.focus === "liver")
+      ? props.focus
+      : null;
+  const lens = organ ? choice : "Activity";
+  const active = organ ? comparison[organ] : null;
+  const inside = organ && lens === "Inside";
+  useEffect(() => {
+    pickLens("Surface");
+    isolate(null);
+    setReveal(75);
+  }, [organ]);
   const ref = useRef<HTMLCanvasElement>(null),
     root = useRef<HTMLDivElement>(null),
     zoom = useRef((n: number) => {}),
-    live = useRef({ ...props, detail: false });
+    live = useRef({ ...props, detail: false, lens, reveal, isolated });
   const [wide, showAll] = useState<Case | null>(null);
   const detail = !props.focus && wide !== props.id && (props.id === "meal" || props.id === "drink");
-  live.current = { ...props, detail };
+  live.current = { ...props, detail, lens, reveal, isolated };
   const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
   const showBar = props.shares.length > 0;
   const heading = props.focus
@@ -101,7 +128,11 @@ export function BodyView(props: Props) {
       dirty = true;
     const center = new T.Vector3(),
       arr = Array.from(board.querySelectorAll<HTMLButtonElement>(".tag"));
-    function frame(focus: Region | null) {
+    function frame(focus: Region | null, keepView = false) {
+      // When the inspector opens, the available height changes. Fit to
+      // that space without losing the viewer's angle or relative zoom.
+      const relative =
+        keepView && distance > 0 ? camera.position.clone().sub(center).divideScalar(distance) : null;
       center.set(0, 855, 0);
       let size = Math.max(1890, 1040 / camera.aspect);
       if (focus && meshes) {
@@ -132,18 +163,34 @@ export function BodyView(props: Props) {
           center.set(0, 1045, 0);
         }
         if (stage === 2) {
-          size = Math.max(182, 197 / camera.aspect);
-          center.set(18, 1320, 20);
+          size = Math.max(208, 222 / camera.aspect);
+          center.set(18, 1328, 20);
         }
       }
       camera.updateProjectionMatrix();
       distance = size / (2 * Math.tan((27 * Math.PI) / 360));
       orbit.minDistance = distance * 0.25;
       orbit.maxDistance = distance * 1.7;
-      camera.position
-        .set(stage === 2 ? 0.55 : stage >= 0 ? 0 : focus ? 0.32 : 0, 0.015, 1)
-        .setLength(distance)
-        .add(center);
+      if (relative) camera.position.copy(relative).multiplyScalar(distance).add(center);
+      else
+        camera.position
+          .set(
+            stage === 2
+              ? 0.55
+              : stage >= 0
+                ? 0
+                : focus === "brain"
+                  ? 1.9
+                  : focus === "heart"
+                    ? 0.58
+                    : focus
+                      ? 0.32
+                      : 0,
+            focus === "brain" ? 0.89 : focus === "heart" ? 0.16 : 0.015,
+            1,
+          )
+          .setLength(distance)
+          .add(center);
       orbit.target.copy(center);
       orbit.update();
       dirty = true;
@@ -154,7 +201,7 @@ export function BodyView(props: Props) {
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      frame(live.current.focus);
+      frame(live.current.focus, true);
     });
     observer.observe(canvas);
     zoom.current = (n) => {
@@ -169,7 +216,12 @@ export function BodyView(props: Props) {
     canvas.addEventListener(
       "pointerup",
       (e) => {
-        if (!meshes || live.current.focus || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
+        if (
+          !meshes ||
+          (live.current.focus && live.current.lens !== "Inside") ||
+          Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5
+        )
+          return;
         const b = canvas.getBoundingClientRect();
         ray.setFromCamera(
           new T.Vector2(((e.clientX - b.left) * 2) / b.width - 1, 1 - ((e.clientY - b.top) * 2) / b.height),
@@ -178,7 +230,11 @@ export function BodyView(props: Props) {
         const hit = ray.intersectObjects(
           [...meshes.values()].filter((m) => m.visible && !m.material.transparent),
         )[0];
-        if (hit) live.current.select(region(hit.object.name as Piece));
+        if (live.current.lens === "Inside") {
+          const key = hit?.object.name;
+          if (key && key in interior) isolate((prev) => (prev === key ? null : (key as Interior)));
+          else isolate(null);
+        } else if (hit) live.current.select(region(hit.object.name as Piece));
       },
       { signal: ctl.signal },
     );
@@ -211,13 +267,19 @@ export function BodyView(props: Props) {
         scene.add(effects.root);
         meshes = data;
         for (const m of data.values()) scene.add(m);
+        setAvailable(
+          (["brain", "heart", "liver"] as const).filter((k) => data.get(k)?.geometry.hasAttribute("contact")),
+        );
         set("ready");
       })
       .catch(fail);
-    let previous: Frame | undefined;
+    let previous: Frame | undefined,
+      oldLens: Lens | undefined,
+      oldReveal = -1,
+      oldIsolate: Interior | null = null;
     const p = new T.Vector3();
     renderer.setAnimationLoop((now) => {
-      const { frame: f, rest, focus, moving, stage, id, detail } = live.current;
+      const { frame: f, rest, focus, moving, stage, id, detail, lens, reveal, isolated } = live.current;
       const dt = last ? Math.min(0.1, (now - last) * 0.001) : 0;
       last = now;
       if (!meshes) return;
@@ -245,7 +307,19 @@ export function BodyView(props: Props) {
         was = focus;
       }
       orbit.update();
-      if (!moving && !dirty && previous === f) return;
+      if (
+        !moving &&
+        !dirty &&
+        previous === f &&
+        lens === oldLens &&
+        reveal === oldReveal &&
+        isolated === oldIsolate
+      )
+        return;
+      oldLens = lens;
+      oldReveal = reveal;
+      oldIsolate = isolated;
+      canvas.dataset.lens = lens;
       if (moving) {
         phase = (phase + (dt * f.heartRate) / 60) % 1;
         resp = (resp + (dt * f.breaths) / 60) % 1;
@@ -256,7 +330,7 @@ export function BodyView(props: Props) {
       if (stage === 1 || stage === 4) {
         meshes.forEach((obj) => (obj.visible = false));
         details.get(stage)!.update(f, moving ? dt : 0, breath);
-      } else paint(meshes, focus, f, rest, beat, breath, stage, id, detail);
+      } else paint(meshes, focus, f, rest, beat, breath, stage, id, detail, lens, reveal, isolated);
       effects?.update(id, focus, f, moving ? dt : 0);
       if (flow) {
         flow.points.visible =
@@ -320,10 +394,68 @@ export function BodyView(props: Props) {
   }, []);
   return (
     <div
-      className={"bodyScene" + (showBar && state !== "error" ? " accounting" : "")}
+      className={
+        "bodyScene" +
+        (organ ? " study" : "") +
+        (inside ? " opened" : "") +
+        (showBar && state !== "error" ? " accounting" : "")
+      }
       ref={root}
       data-state={state}
     >
+      {state === "ready" && organ && (
+        <>
+          <div className="lenses" role="group" aria-label="Display mode">
+            {(["Surface", "Activity"] as const).map((name) => (
+              <button key={name} aria-pressed={choice === name} onClick={() => pickLens(name)}>
+                {name}
+              </button>
+            ))}
+            {organ === "heart" ? (
+              <a href={props.pulse + "#chambers"}>Inside ↗</a>
+            ) : (
+              available.includes(organ) && (
+                <button aria-pressed={inside === true} onClick={() => pickLens("Inside")}>
+                  Inside
+                </button>
+              )
+            )}
+          </div>
+          {inside && (
+            <div className="xray" role="group" aria-label="Isolate a structure">
+              <div>
+                {(Object.keys(interior) as Interior[])
+                  .filter((key) => interior[key][0] === organ)
+                  .map((key) => (
+                    <button
+                      key={key}
+                      aria-pressed={key === isolated}
+                      onClick={() => isolate(key === isolated ? null : key)}
+                    >
+                      <i style={{ background: interior[key][1] }} />
+                      {interior[key][2]}
+                    </button>
+                  ))}
+              </div>
+              <label>
+                Show interior
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={reveal}
+                  onChange={(e) => setReveal(+e.target.value)}
+                />
+              </label>
+            </div>
+          )}
+          {lens === "Activity" && active && (
+            <div className="tintKey">
+              {readings[active][0]} · {(props.frame[active] / props.rest[active]).toFixed(2)}× rest
+            </div>
+          )}
+        </>
+      )}
       <canvas ref={ref} aria-label="Rotate and explore the body" />
       {pins.map(([k, dir]) => (
         <button

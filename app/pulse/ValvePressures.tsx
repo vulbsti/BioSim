@@ -8,8 +8,7 @@ export function ValvePressures({ cycle, clock, valve }: { cycle: HeartCycle; clo
   useEffect(() => {
     const box = ref.current!;
     const readings = box.querySelectorAll("b");
-    let id = 0,
-      last = -1;
+    let last = -1;
     function draw() {
       const i = Math.floor(clock.phase * cycle.samples) % cycle.samples;
       if (i !== last) {
@@ -20,10 +19,11 @@ export function ValvePressures({ cycle, clock, valve }: { cycle: HeartCycle; clo
         readings[2].textContent = cycle.pressure[down][i].toFixed(1);
         box.dataset.open = String(open);
       }
-      id = requestAnimationFrame(draw);
     }
-    draw();
-    return () => cancelAnimationFrame(id);
+    clock.listeners.add(draw);
+    return () => {
+      clock.listeners.delete(draw);
+    };
   }, [clock, cycle, valve, up, down]);
   return (
     <div className="gatePressure" ref={ref}>

@@ -22,15 +22,13 @@ export function Diagram({
   useEffect(() => {
     const g = ref.current!.getContext("2d")!;
     const tube = passage(model.radius);
-    let id = 0,
-      last = -1;
+    let last = -1;
     const line = (path: string, color: string, width: number) => {
       g.strokeStyle = color;
       g.lineWidth = width;
       g.stroke(new Path2D(path));
     };
     function draw() {
-      id = requestAnimationFrame(draw);
       if (last === clock.phase) return;
       last = clock.phase;
       g.clearRect(0, 0, 1000, 900);
@@ -126,8 +124,10 @@ export function Diagram({
       }
       g.restore();
     }
-    draw();
-    return () => cancelAnimationFrame(id);
+    clock.listeners.add(draw);
+    return () => {
+      clock.listeners.delete(draw);
+    };
   }, [clock, cycle, view, room, model]);
   return (
     <canvas

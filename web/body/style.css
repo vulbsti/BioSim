@@ -883,3 +883,118 @@
   max-height: 100%;
   overflow: auto;
 }
+.whole .study canvas {
+  top: 44px;
+  height: calc(100% - 90px);
+}
+.whole .study.opened canvas {
+  height: calc(100% - 161px);
+}
+.lenses,
+.xray,
+.tintKey {
+  position: absolute;
+  z-index: 1;
+}
+.lenses {
+  top: 6px;
+  border: 1px solid var(--rule);
+  border-radius: 32px;
+  background: #0c151eaa;
+  padding: 3px;
+  display: flex;
+}
+.lenses button,
+.lenses a {
+  display: flex;
+  align-items: center;
+  color: #afc2d5;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 14px;
+  border-radius: 30px;
+}
+.lenses [aria-pressed="true"] {
+  color: #fff;
+  background: #314154;
+}
+.lenses button:hover,
+.lenses a:hover {
+  color: var(--pale);
+}
+.xray {
+  width: min(100%, 480px);
+  bottom: 51px;
+  font-size: 12px;
+}
+.xray div,
+.xray label {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.xray button {
+  font-size: 12px;
+  border: 1px solid transparent;
+  gap: 5px;
+  padding: 6px 7px;
+  border-radius: 20px;
+}
+.xray button i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.xray button[aria-pressed="true"],
+.xray button:hover {
+  border-color: #91bacc80;
+  background: #ffffff0f;
+}
+.xray label {
+  gap: 12px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.xray input {
+  width: 44%;
+  height: 5px;
+  background: #455367;
+}
+.tintKey {
+  bottom: 49px;
+  font-size: 12px;
+  pointer-events: none;
+  background: #0d131cdf;
+  color: #e7f1ff;
+  padding: 4px 12px;
+  border-radius: 18px;
+}
+@media (max-width: 710px) {
+  .lenses button,
+  .lenses a {
+    font-size: 12px;
+    padding: 6px 12px;
+  }
+  .whole .study canvas {
+    height: calc(100% - 87px);
+  }
+  .whole .study.opened canvas {
+    height: calc(100% - 169px);
+  }
+  .xray {
+    bottom: 40px;
+  }
+  .xray button {
+    font-size: 11px;
+    padding: 5px 4px;
+  }
+  .xray div {
+    gap: 0;
+  }
+  .tintKey {
+    bottom: 34px;
+    font-size: 11px;
+  }
+}
