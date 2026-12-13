@@ -1,12 +1,12 @@
 import { heartCycle } from "../simulation/heart";
 import { activities } from "./model";
-import { settings, timeline, experiments, timeLabel } from "../body/model";
+import { settings, parseTrial, timeline, experiments, timeLabel } from "../body/model";
 
 self.onmessage = ({ data }: MessageEvent<string>) => {
   const query = new URLSearchParams(data);
   if (query.has("case")) {
     const { id, dose, index } = settings(query);
-    const f = timeline(id, dose)[index];
+    const f = timeline(id, dose, false, parseTrial(id, query))[index];
     const point = {
       output: f.output,
       name: experiments[id].name + " · " + timeLabel(f.time),

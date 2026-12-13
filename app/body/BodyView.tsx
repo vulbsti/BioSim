@@ -1,3 +1,4 @@
+import { links } from "./explanation";
 import { transfers } from "./transfers";
 import type { Share } from "./balance";
 import { micro } from "./micro";
@@ -23,7 +24,7 @@ import {
   type Detail,
 } from "./explore";
 import { organs, regions, type Region } from "./organs";
-import { type Frame, type Case, type Metric, display, readings } from "./model";
+import { type Series, type Frame, type Case, type Metric, display, readings } from "./model";
 import { flowLayer } from "./flow";
 const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
   run: { heart: "heartRate", muscle: "muscleFlow", lungs: "breaths" },
@@ -38,6 +39,8 @@ type Props = {
   id: Case;
   frame: Frame;
   rest: Frame;
+  series: Series;
+  reference: Frame;
   focus: Region | null;
   select: (id: Region | null) => void;
   moving: boolean;
@@ -84,6 +87,14 @@ export function BodyView(props: Props) {
     [maximized, maximize] = useState(false),
     [filter, setFilter] = useState(""),
     [reveal, setReveal] = useState(75);
+  const levels = useMemo(() => {
+    const rows = [...props.series.frames, ...props.series.reference];
+    const keys = new Set([...Object.values(highlights[props.id]), props.metric]);
+    const max: Partial<Record<Metric, number>> = {};
+    for (const key of keys) max[key] = Math.max(0.001, ...rows.map((f) => f[key]));
+    return max;
+  }, [props.series, props.id, props.metric]);
+  const marked = links[props.metric]?.[0];
   const organ = props.stage < 0 ? props.focus : null;
   const layer = isLayer(organ);
   const { view, study } = props;
@@ -686,23 +697,36 @@ export function BodyView(props: Props) {
       )}
       {locate && <div ref={marker} className="locator" aria-hidden="true" />}
       <canvas ref={ref} aria-label="Rotate and explore the body" />
-      {pins.map(([k, dir]) => (
-        <button
-          key={k}
-          aria-label={organs[k][0]}
-          className={"tag " + (dir < 0 ? "left" : "right")}
-          hidden
-          onClick={() => props.select(k)}
-        >
-          <i />
-          {organs[k][0]}
-          {highlights[props.id][k] && (
-            <small>
-              {display(props.frame, highlights[props.id][k]!)} {readings[highlights[props.id][k]!][1]}
-            </small>
-          )}
-        </button>
-      ))}
+      {pins.map(([k, dir]) => {
+        const m = k === marked ? props.metric : highlights[props.id][k];
+        return (
+          <button
+            key={k}
+            aria-label={organs[k][0]}
+            className={"tag " + (dir < 0 ? "left" : "right") + (k === marked ? " marked" : "")}
+            hidden
+            onClick={() => props.select(k)}
+          >
+            <i />
+            {organs[k][0]}
+            {m && (
+              <>
+                <small>
+                  {m === "glucose"
+                    ? "Senses sugar"
+                    : m === "adh"
+                      ? "ADH " + display(props.frame, m) + "×"
+                      : display(props.frame, m) + " " + (m === "insulin" ? "×" : readings[m][1])}
+                </small>
+                <span className="level" aria-hidden="true">
+                  <span style={{ width: (100 * props.frame[m]) / levels[m]! + "%" }} />
+                  <b style={{ left: (100 * props.reference[m]) / levels[m]! + "%" }} />
+                </span>
+              </>
+            )}
+          </button>
+        );
+      })}
       {state === "ready" && (props.stage === 1 || props.stage === 4) && (
         <div className="microKey">
           {gasLabel(props.stage).map((label) => (

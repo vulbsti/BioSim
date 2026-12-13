@@ -1,0 +1,183 @@
+import { display, type Metric, type Frame, type Series, type Case, type Trial } from "./model";
+import type { Region } from "./organs";
+
+// These are linked readings at one instant. They can change together.
+export const links: Partial<Record<Metric, [Region, string]>> = {
+  muscleUse: ["muscle", "O₂ used"],
+  heartRate: ["heart", "Pulse"],
+  breaths: ["lungs", "Breaths"],
+  muscleFlow: ["muscle", "Blood flow"],
+  absorption: ["gut", "Absorbing"],
+  glucose: ["pancreas", "Glucose"],
+  insulin: ["pancreas", "Insulin"],
+  mealLiver: ["liver", "In liver"],
+  absorbed: ["gut", "Absorbed"],
+  adh: ["kidneys", "ADH"],
+  urine: ["kidneys", "Urine"],
+  bladder: ["bladder", "Bladder"],
+};
+export function comparison({ trial, dose, id }: Series) {
+  if (typeof trial === "number") {
+    const unit = id === "run" ? "%" : " mL";
+    return [dose + unit, trial + unit];
+  }
+  if (trial === "walk") return ["Meal + walk", "Meal only"];
+  if (trial === "sensitivity") return ["Half sensitivity", "Usual sensitivity"];
+  return [{ run: "Exercise", drink: "Water", meal: "Meal", heat: "Heat" }[id], "Rest"];
+}
+export function phase(id: Case, trial: Trial, f: Frame) {
+  switch (id) {
+    case "run":
+      return f.time === 0 ? "Start" : f.time > 1200 ? "Recovery" : "Exercising";
+    case "drink":
+      return "One drink";
+    case "meal":
+      return trial === "walk"
+        ? f.time <= 1200
+          ? "Before walk"
+          : f.time <= 2400
+            ? "Walking"
+            : "After walk"
+        : trial === "sensitivity"
+          ? "Half sensitivity"
+          : "After eating";
+    case "heat":
+      return "Heat";
+  }
+}
+export function question(data: Series, f: Frame) {
+  if (data.trial === "walk") return "What if I walk after eating?";
+  if (data.trial === "sensitivity") return "What if insulin has less effect?";
+  if (data.id === "run" && f.time > 1200) return "Why does recovery take time?";
+  if (typeof data.trial === "number")
+    return data.id === "run" ? "What changes with effort?" : "Does drink size matter?";
+}
+export function explain(data: Series, i: number, k: Metric) {
+  const f = data.frames[i],
+    r = data.reference[i];
+  const pair = (key: Metric) => display(f, key) + " vs " + display(r, key);
+  const share = (a: Frame) => Math.round((100 * a.muscleFlow) / a.output) + "%";
+  if (data.id === "run") {
+    if (f.time === 0)
+      return "Start both runs together. Working muscles will need oxygen. Watch how the heart and lungs respond.";
+    if (f.time > 1200)
+      return "Effort stopped at 20 min. Muscle oxygen use fell quickly. The heart slows more gradually as nerve and hormone signals settle.";
+    if (k === "heartRate")
+      return (
+        "Each beat moves blood. At " +
+        display(f, "heartRate") +
+        " beats a minute the heart pumps " +
+        display(f, "output") +
+        " litres per minute."
+      );
+    if (k === "breaths")
+      return (
+        "Faster, deeper breaths bring in oxygen. The lungs move " +
+        pair("ventilation") +
+        " litres of air each minute."
+      );
+    if (k === "muscleUse")
+      return "Working muscles use oxygen to release energy from fuel. Follow oxygen into a muscle fibre to see the exchange.";
+    return (
+      "Working muscles need oxygen. The heart pumps blood to supply them. Muscles get " +
+      share(f) +
+      " here versus " +
+      share(r) +
+      " " +
+      (data.trial ? "in the other run." : "at rest.")
+    );
+  }
+  if (data.id === "meal") {
+    if (k === "absorption")
+      return "The intestine passes sugar into blood bound for the liver. Absorption is how many grams cross each minute.";
+    if (k === "insulin")
+      return "The pancreas responds to blood sugar with insulin. This signal helps muscle and liver store fuel.";
+    if (k === "mealLiver")
+      return "The liver stores sugar as glycogen. This reading counts only the part of this meal still stored there.";
+    if (k === "mealUsed")
+      return "This is fuel used from the meal so far. Muscles can also draw on stores they had before eating.";
+    if (k === "mealStored")
+      return "This counts reserves built from this meal across the body. Compare the liver’s share by selecting In liver.";
+    if (k === "mealCirculating")
+      return "This counts sugar from the meal in blood and tissues outside storage. Blood glucose also includes sugar from other sources.";
+    if (k === "mealDigest")
+      return "These grams are still in the stomach and intestine. Watch the bar shift as sugar enters the blood.";
+    if (data.trial === "walk")
+      return f.time <= 1200
+        ? "Both runs have the same meal. The walk starts at 20 minutes and ends at 40. Watch where the curves split."
+        : f.time <= 2400
+          ? "Walking muscles use more fuel. The body has used " +
+            pair("mealUsed") +
+            " g from this meal so far. The walk ends at 40 min."
+          : "The walk ended at 40 min. Sugar can still enter from the gut. Watch how the gap between the curves changes.";
+    if (data.trial === "sensitivity")
+      return "The model halves tissues’ response to insulin. Compare the signal with how much sugar gets stored.";
+    return "Sugar enters the blood from the gut. As blood sugar rises, the pancreas releases insulin to help store fuel.";
+  }
+  if (data.id === "drink") {
+    if (k === "absorbed")
+      return "Water crosses from the intestine into the blood. From here it mixes with body water and we lose track of individual drops.";
+    if (k === "water" || k === "intestinalWater")
+      return "The drink moves from stomach to intestine before absorption. Select Absorbed to see how much has crossed into blood.";
+    if (k === "bladder")
+      return "The bladder collects all urine, including water already in the body. Its volume can keep rising as urine production slows.";
+    if (typeof data.trial === "number" && (k === "adh" || k === "urine"))
+      return (
+        "ADH tells the kidneys to save water. The signal is " +
+        pair("adh") +
+        " times baseline. Compare how much leaves as urine."
+      );
+    if (k === "adh")
+      return "ADH tells the kidneys to save water. With a weaker signal, less of the filtered water returns to the blood.";
+    return "As water enters the blood, the signal to save it (ADH) can fall. The kidneys then let more water leave as urine.";
+  }
+}
+export function insight(data: Series, i: number, k: Metric) {
+  const f = data.frames[i],
+    r = data.reference[i];
+  if (data.id === "run") {
+    if (f.time > 1200)
+      return (
+        "Since stopping, pulse went from " +
+        display(data.frames[120], "heartRate") +
+        " to " +
+        display(f, "heartRate") +
+        " bpm. Muscle oxygen use is now " +
+        display(f, "muscleUse") +
+        " mL/min."
+      );
+    if (f.time === 0) return "Both start at the same resting pulse. Press play to begin.";
+    return (
+      "The heart pumps " +
+      display(f, "output") +
+      " L/min. Of that, " +
+      display(f, "muscleFlow") +
+      " L/min reaches skeletal muscle."
+    );
+  }
+  if (data.id === "meal") {
+    if (data.trial === "sensitivity" || k === "insulin")
+      return (
+        "The body has stored " +
+        display(f, "mealStored") +
+        " g from this meal versus " +
+        display(r, "mealStored") +
+        " g."
+      );
+    if (data.trial === "walk")
+      return "Only the solid line includes a 20-minute walk. The shaded band marks it on the timeline.";
+    return (
+      display(f, "mealDigest") +
+      " g of the original " +
+      data.dose +
+      " g is still in the stomach and intestine."
+    );
+  }
+  if (data.id === "drink")
+    return (
+      display(f, "absorbed") +
+      " mL absorbed. The bladder holds " +
+      display(f, "bladder") +
+      " mL from all sources."
+    );
+}

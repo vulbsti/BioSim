@@ -1,3 +1,5 @@
+import { links, phase, comparison, explain, question, insight } from "./explanation";
+import { Trend } from "./Trend";
 import { balance } from "./balance";
 import { journey, parseStage } from "./oxygen";
 import { metricsFor, nextStop, observation } from "./routes";
@@ -22,6 +24,8 @@ import {
 } from "lucide-react";
 import {
   type Series,
+  type Trial,
+  parseTrial,
   type Metric,
   experiments,
   settings,
@@ -38,6 +42,7 @@ const icons = [Activity, Utensils, GlassWater, Sun],
   layerIcons = [PersonStanding, Network, BicepsFlexed, Bone];
 const params = new URLSearchParams(location.search),
   start = settings(params);
+const initialTrial = parseTrial(start.id, params);
 const initialStage = start.id === "run" ? parseStage(params) : -1;
 const initialFocus = journey[initialStage]?.region ?? regions.find((k) => k === params.get("organ")) ?? null;
 function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: (n: number) => void }) {
@@ -69,6 +74,9 @@ function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: 
               <stop offset="1" stopColor="currentColor" stopOpacity="0" />
             </linearGradient>
           </defs>
+          {data.trial === "walk" && (
+            <rect x={1000 / 6} width={1000 / 6} height="58" fill="#75e3cf" opacity=".17" />
+          )}
           <path d={line(a) + "V58H0Z"} fill="url(#wash)" />
           <path d={line(b)} stroke="#93adbb" strokeWidth="1.8" strokeDasharray="6 5" fill="none" />
           <path d={line(a)} stroke="currentColor" strokeWidth="2.4" fill="none" />
@@ -89,7 +97,13 @@ function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: 
       <div className="ends">
         <span>0 min</span>
         {data.id === "run" ? (
-          <button onClick={() => seek(120)}>20 min · recovery starts</button>
+          <button onClick={() => seek(i <= 120 ? 123 : 48)}>
+            {i <= 120 ? "See recovery · 20:30" : "Back to exercise · 8:00"}
+          </button>
+        ) : data.trial === "walk" ? (
+          <button onClick={() => seek(i <= 40 ? 60 : i <= 80 ? 100 : 40)}>
+            {i <= 40 ? "Walking · 30 min" : i <= 80 ? "After walk · 50 min" : "Before walk · 20 min"}
+          </button>
         ) : display(data.frames[extreme], k) !== display(data.frames[0], k) ? (
           <button onClick={() => seek(extreme)}>
             Jump to {rising ? "high" : "low"} · {display(data.frames[extreme], k)} {readings[k][1]}
@@ -103,12 +117,13 @@ function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: 
   );
 }
 export default function Body() {
-  const [config, set] = useState(start),
+  const [config, set] = useState({ ...start, trial: initialTrial }),
     [data, load] = useState<Series>(),
     [error, fail] = useState(false);
   const [i, move] = useState(start.index),
     [focus, select] = useState<Region | null>(initialFocus),
-    [metric, pick] = useState<Metric | null>(null);
+    [metric, pick] = useState<Metric | null>(params.get("trace") as Metric | null);
+  const [wholeMetric, saveMetric] = useState<Metric | null>(params.get("trace") as Metric | null);
   const [play, run] = useState(false),
     [moving, animate] = useState(!matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [view, study] = useState(initialFocus && initialStage < 0 ? (params.get("view") ?? "") : "");
@@ -131,22 +146,27 @@ export default function Body() {
   latest.current = config;
   const worker = useRef<Worker | null>(null),
     dialog = useRef<HTMLDialogElement>(null);
-  const { id, dose } = config,
+  const { id, dose, trial } = config,
     p = experiments[id];
   useEffect(() => {
     const w = new Worker(new URL("./series.worker.ts", import.meta.url), { type: "module" });
     worker.current = w;
     w.onmessage = (e) => {
-      if (e.data.id === latest.current.id && e.data.dose === latest.current.dose) load(e.data);
+      if (
+        e.data.id === latest.current.id &&
+        e.data.dose === latest.current.dose &&
+        e.data.trial === latest.current.trial
+      )
+        load(e.data);
     };
     w.onerror = () => fail(true);
     return () => w.terminate();
   }, []);
   useEffect(() => {
-    const timer = setTimeout(() => worker.current?.postMessage({ id, dose }), 90);
+    const timer = setTimeout(() => worker.current?.postMessage({ id, dose, trial }), 90);
     return () => clearTimeout(timer);
-  }, [id, dose]);
-  const pending = !data || data.id !== id || data.dose !== dose;
+  }, [id, dose, trial]);
+  const pending = !data || data.id !== id || data.dose !== dose || data.trial !== trial;
   useEffect(() => {
     if (!play || pending) return;
     if (i === steps) {
@@ -161,7 +181,32 @@ export default function Body() {
     setStage(-1);
     study("");
     select(r);
+    pick(r ? (wholeMetric && links[wholeMetric]?.[0] === r ? wholeMetric : null) : wholeMetric);
+  }
+  function trace(m: Metric) {
+    pick(m);
+    if (!focus) saveMetric(m);
+  }
+  function startCase(id: typeof config.id) {
+    set({ id, dose: experiments[id].start, index: 48, trial: null });
+    seek(48);
+    choose(null);
+    saveMetric(null);
     pick(null);
+  }
+  function compare(next: Trial) {
+    choose(null);
+    const previous = typeof trial === "number" ? trial : dose;
+    const smaller = Math.max(p.lo, p.step * Math.round(dose / 2 / p.step));
+    const changed = smaller === dose ? p.start : smaller;
+    set({ ...config, trial: next, dose: typeof next === "number" ? changed : previous });
+    pick(null);
+    saveMetric(null);
+    if (next === "walk") seek(60);
+    else if (next === "sensitivity") seek(120);
+    else if (typeof next === "number") seek(id === "run" ? 48 : 90);
+    else run(false);
+    if (matchMedia("(max-width:710px)").matches) window.scrollTo(0, 0);
   }
   function seek(n: number) {
     move(n);
@@ -192,17 +237,15 @@ export default function Body() {
     dose +
     "&t=" +
     i +
+    (trial !== null ? "&compare=" + trial : "") +
+    (wholeMetric && Object.hasOwn(readings, wholeMetric) ? "&trace=" + wholeMetric : "") +
     (focus ? "&organ=" + focus : "") +
     (step ? "&oxygen=" + step.name.toLowerCase() : "");
   useEffect(() => {
     if (!play)
       history.replaceState(null, "", "?" + query + (view ? "&view=" + encodeURIComponent(view) : ""));
   }, [query, play, view]);
-  const reset = () => {
-    set({ id: "run", dose: 60, index: 48 });
-    choose(null);
-    seek(48);
-  };
+  const reset = () => startCase("run");
   if (error || !data)
     return (
       <div className="waiting">
@@ -213,11 +256,18 @@ export default function Body() {
     step?.metrics ?? (focus && organs[focus][2].length ? metricsFor(id, focus) : defaults[id]);
   const next = nextStop(id, focus);
   const shares = balance(id, focus, data.frames[i]);
-  const k = metric && (keys.includes(metric) || shares.some(([key]) => metric === key)) ? metric : keys[0],
+  const linked = !focus && id !== "heat";
+  const labels = comparison(data);
+  const k =
+      metric && (keys.includes(metric) || shares.some(([key]) => metric === key))
+        ? metric
+        : linked
+          ? p.focus
+          : keys[0],
     frame = data.frames[i],
     ref = data.reference[i],
     desc = readings[k];
-  const delta = frame[k] - ref[k],
+  const delta = Number(display(frame, k)) - Number(display(ref, k)),
     n = Number(delta.toFixed(desc[2]));
   const pulse = "/pulse/?" + query;
   return (
@@ -274,7 +324,7 @@ export default function Body() {
           ) : (
             <div className="eyebrow">
               <i />
-              Body experiment
+              Synthetic body · {phase(data.id, data.trial, frame)}
             </div>
           )}
           {step && (
@@ -282,28 +332,54 @@ export default function Body() {
               Oxygen · {stage + 1} of {journey.length}
             </div>
           )}
-          <h1>{step?.heading ?? (focus ? organs[focus][0] : p.question)}</h1>
+          <h1>
+            {step?.heading ??
+              (focus ? organs[focus][0] : pending ? p.question : (question(data, frame) ?? p.question))}
+          </h1>
           <p>
             {step?.note ??
               studyText(focus, view) ??
+              (id === "meal" && focus === "muscle"
+                ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
+                : undefined) ??
               (id === "drink" && focus === "gut"
                 ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
                 : id === "drink" && focus === "kidneys"
                   ? "Most of the filtered fluid returns to the blood. Compare the reabsorbed flow with what leaves as urine."
                   : focus
                     ? organs[focus][1]
-                    : p.note)}
+                    : pending
+                      ? "Updating the body and comparison…"
+                      : (explain(data, i, k) ?? p.note))}
           </p>
-          <div aria-busy={pending} className="measures" aria-label="Choose a trace">
+          <div
+            aria-busy={pending}
+            className={"measures" + (linked ? " linked" : "")}
+            aria-label="Choose a trace"
+          >
             {keys.map((m) => (
-              <button key={m} aria-pressed={m === k} onClick={() => pick(m)}>
-                <span>{readings[m][0]}</span>
+              <button key={m} aria-pressed={m === k} onClick={() => trace(m)} title={readings[m][0]}>
+                <span>{linked ? links[m]?.[1] : readings[m][0]}</span>
+                {linked && <Trend data={data} k={m} i={i} />}
                 <b>
-                  {display(frame, m)} <small>{readings[m][1]}</small>
+                  {display(frame, m)}{" "}
+                  <small>{linked && readings[m][1] === "× baseline" ? "×" : readings[m][1]}</small>
                 </b>
               </button>
             ))}
           </div>
+          {linked && (
+            <div className="mobileCompare">
+              {pending ? (
+                "Updating…"
+              ) : (
+                <>
+                  {phase(id, trial, frame)} · {desc[0]} <b>{display(frame, k)}</b> vs {display(ref, k)}{" "}
+                  {desc[1]} ({labels[1]})
+                </>
+              )}
+            </div>
+          )}
           {step && (
             <div className="stepper">
               <button onClick={() => visit(stage - 1)} aria-label="Previous step">
@@ -355,17 +431,19 @@ export default function Body() {
           stage={stage}
           shares={shares}
           metric={k}
-          trace={pick}
+          trace={trace}
           id={data.id}
           frame={frame}
-          rest={ref}
+          series={data}
+          reference={ref}
+          rest={data.resting[i]}
           moving={moving}
           focus={focus}
           select={choose}
         />
         <div className="quick" ref={quick}>
           <button aria-expanded={expanded} aria-controls="experiment" onClick={toggleControls}>
-            {expanded ? "Hide controls" : p.name + " · " + dose + " " + p.unit}
+            {expanded ? "Hide controls" : p.name + " · " + dose + " " + p.unit + " ▾"}
           </button>
           {step ? (
             <button onClick={() => seek(i <= 120 ? 123 : 48)}>
@@ -405,9 +483,7 @@ export default function Body() {
                       key={c}
                       aria-pressed={c === id}
                       onClick={() => {
-                        set({ id: c, dose: experiments[c].start, index: 48 });
-                        seek(48);
-                        choose(null);
+                        startCase(c);
                       }}
                     >
                       <Icon size={18} />
@@ -444,6 +520,30 @@ export default function Body() {
                 {p.hi} {p.unit}
               </span>
             </div>
+            {!step && id !== "heat" && (
+              <div className="try">
+                {trial !== null ? (
+                  <button onClick={() => compare(null)}>
+                    Undo · {typeof trial === "number" ? "back to " + trial + " " + p.unit : "meal only"}
+                  </button>
+                ) : id === "meal" ? (
+                  <>
+                    <button onClick={() => compare("walk")}>Add a walk</button>
+                    <button onClick={() => compare("sensitivity")}>Weaker insulin action</button>
+                  </>
+                ) : (
+                  <button onClick={() => compare(dose)}>
+                    {id === "run"
+                      ? dose <= p.lo
+                        ? "Try harder effort"
+                        : "Try lighter effort"
+                      : dose <= p.lo
+                        ? "Try a larger drink"
+                        : "Try a smaller drink"}
+                  </button>
+                )}
+              </div>
+            )}
           </div>
           <div className="part comparison" aria-busy={pending}>
             <div className="heading">
@@ -455,7 +555,7 @@ export default function Body() {
             {([frame, ref] as const).map((f, j) => (
               <div className="bar" key={j}>
                 <div className="ends">
-                  <span>{j ? "Rest" : experiments[data.id].name}</span>
+                  <span>{labels[j]}</span>
                   <span>
                     {display(f, k)} {desc[1]}
                   </span>
@@ -469,8 +569,9 @@ export default function Body() {
               {pending
                 ? "Calculating both runs…"
                 : step
-                  ? step.explain(frame, ref)
-                  : observation(id, focus, frame, ref, dose)}
+                  ? step.explain(frame, ref, labels[1])
+                  : ((!focus ? insight(data, i, k) : undefined) ??
+                    observation(id, focus, frame, data.resting[i], dose))}
             </p>
             {step ? (
               <div className="during">
@@ -514,13 +615,13 @@ export default function Body() {
           </button>
           <div>
             <b>{timeLabel(frame.time)}</b>
-            <small>min / sec</small>
+            <small>{play ? "Playing" : "Paused"} · m:s</small>
           </div>
         </div>
         <Plot data={data} k={k} i={i} seek={seek} />
         <div className="readout">
           <b>{desc[0]}</b>
-          <span>– – Resting trace</span>
+          <span>– – {labels[1]}</span>
           <button onClick={() => animate(!moving)}>{moving ? "Freeze motion" : "Resume motion"}</button>
         </div>
       </footer>
@@ -537,7 +638,7 @@ export default function Body() {
             an organ. Select any reading to draw its curve. Follow the links below the comparison to move
             between organs without changing the time. In Meal, “From this meal” counts only carbohydrate
             currently stored as glycogen in that organ from this particular meal. The dashed line repeats the
-            same time span without the intervention.
+            same time span at rest until you choose a comparison.
           </p>
           <p>
             Breathing and heartbeat illustrate the rates at the selected time, even when the timeline is
@@ -548,6 +649,75 @@ export default function Body() {
           <p>
             Exercise ends at 20 minutes. The meal is carbohydrate alone. Heat changes the air temperature for
             one hour. The water experiment starts with one drink.
+          </p>
+          <h3>What changes in a comparison?</h3>
+          <p>
+            Choose a reading to light its label on the body. Each small curve has its own scale. The dot
+            follows the same time on every curve. Under each organ label a bar fills toward that reading’s
+            maximum across the two runs. Its white tick marks the comparison at this instant. The dashed line
+            and lower bar show the comparison. Try a different effort or drink to keep the old amount fixed
+            while you adjust the slider. Activity colors still compare with rest.
+          </p>
+          <p>
+            Add a walk models 25% effort from minute 20 to 40. Weaker insulin action halves tissue
+            sensitivity. Both compare with the same amount of carbohydrate without the change. The insulin and
+            ADH readings are multiples of a starting signal. The model cannot predict a person’s response.
+          </p>
+          <h3>What supports these explanations?</h3>
+          <p>
+            The numbers and timing come from the simulation. These references explain the underlying
+            mechanisms. They do not validate the curves.
+          </p>
+          <p>
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4818249/" target="_blank" rel="noreferrer">
+              Breathing during exercise
+            </a>{" "}
+            ·{" "}
+            <a
+              href="https://www.heart.org/en/health-topics/high-blood-pressure/the-facts-about-high-blood-pressure/all-about-heart-rate-pulse/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Pulse and recovery
+            </a>
+          </p>
+          <p>
+            <a
+              href="https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Digestion
+            </a>{" "}
+            ·{" "}
+            <a
+              href="https://diabetes.org/health-wellness/fitness/blood-glucose-and-exercise"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Exercise and glucose
+            </a>{" "}
+            ·{" "}
+            <a
+              href="https://www.niddk.nih.gov/health-information/diabetes/overview/what-is-diabetes/prediabetes-insulin-resistance"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Insulin sensitivity
+            </a>
+          </p>
+          <p>
+            <a href="https://medlineplus.gov/genetics/gene/avp/" target="_blank" rel="noreferrer">
+              ADH and water balance
+            </a>{" "}
+            ·{" "}
+            <a
+              href="https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Kidney filtration
+            </a>
           </p>
           <h3>Exploring anatomy</h3>
           <p>

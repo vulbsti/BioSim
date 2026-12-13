@@ -10,7 +10,15 @@ Read [the vision, plan and verification gates](docs/VISION.md) before adding any
 
 Run `npm ci` and `npm run dev`, then open [Body](http://localhost:3016/body/). The same view opens at `/`. The original atlas is at [Atlas](http://localhost:3016/atlas/). See [implementation progress, verification and gaps](docs/BUILD.md).
 
-Select **Exercise**, **Meal**, **Water** or **Heat**. Change the input and drag the curve to compare with the same adult at rest at the same time. Select a reading to graph it. Follow the links under the comparison or tap a body label. In the heart, choose **Inspect this heartbeat** and **Chambers** to pause during filling or ejection. Selecting Body takes you back to that moment.
+Select **Exercise**, **Meal**, **Water** or **Heat**. Tap a reading to highlight the organ and draw the curve. The white tick under its label, the dashed line and the lower comparison bar show the other run at the same time. The small curves have independent scales. On phones, tap the experiment name below the model to change it. Follow the links under the comparison or tap a body label. In the heart, choose **Inspect this heartbeat** and **Chambers** to pause during filling or ejection. Selecting Body takes you back to that moment.
+
+Try these comparisons with one fictional adult.
+
+- [Exercise and recovery](http://localhost:3016/body/?case=run&dose=30&compare=60&t=123&trace=heartRate) compares two effort levels. Tap the time below the chart to switch between exercise and recovery. Compare the pulse with muscle oxygen use.
+- [Walking after a meal](http://localhost:3016/body/?case=meal&dose=75&compare=walk&t=60) adds 25% effort from minute 20 to 40 to the same carbohydrate meal. The band shows when. Jump to minute 50 to see whether the difference lasts. [Weaker insulin action](http://localhost:3016/body/?case=meal&dose=75&compare=sensitivity&t=120) halves the model’s insulin sensitivity instead. Check how much carbohydrate gets stored.
+- [A smaller drink](http://localhost:3016/body/?case=drink&dose=300&compare=600&t=90&trace=adh) holds the original volume fixed while you adjust the new one. Compare the signal to conserve water (ADH) with urine production. Bladder volume counts water from all sources.
+
+The Guide links the mechanisms to background reading. Exact numbers, timing, effort and sensitivity are simulation choices. No measured data was used to fit these comparisons.
 
 Open an organ and switch between **Surface** and **Activity** to see how the simulated reading compares with rest. **Inside** lets you isolate the brain and liver structures by tapping them or their names. In the heart, pause and drag the slider from **Blood spaces** to **Heart wall** to compare both at the same point in the beat.
 

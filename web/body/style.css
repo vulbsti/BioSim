@@ -1165,3 +1165,202 @@
     min-height: 0;
   }
 }
+/* Link a reading, its organ and the corresponding point on every curve. */
+.linked button {
+  display: grid;
+  grid-template-columns: 28% minmax(0, 1fr) 34%;
+  gap: 6px;
+}
+.linked button b {
+  justify-self: end;
+}
+.linked svg {
+  width: 100%;
+  max-width: 88px;
+  overflow: visible;
+  color: #79d9cb;
+  justify-self: center;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.linked button[aria-pressed="true"] svg {
+  color: var(--accent);
+}
+.tag.marked {
+  color: #fff;
+}
+.tag.marked i {
+  height: 2px;
+  background: #80e3d4;
+}
+.tag.marked i:after {
+  box-shadow:
+    0 0 0 6px #72eddf55,
+    0 0 0 12px #72eddf18,
+    0 0 18px #72eddf;
+  background: #aafdf0;
+}
+.tag.marked small {
+  color: #86efdb;
+}
+.try {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+.try button {
+  flex: auto;
+  font-size: 12px;
+  color: #99ebe1;
+  border: 1px solid #87ead638;
+  border-radius: 10px;
+  padding: 9px 3px;
+  background: #80f4e408;
+}
+.try button:hover {
+  background: #80f4e41e;
+}
+.mobileCompare {
+  display: none;
+}
+@media (min-width: 961px) {
+  .whole .intro:has(.linked) h1 {
+    font-size: clamp(31px, 2.7vw, 47px);
+  }
+  .whole .intro:has(.linked) p {
+    min-height: 6.45em;
+  }
+  .linked {
+    margin: 12px 0 16px;
+  }
+}
+@media (min-width: 961px) and (max-height: 790px) {
+  .whole .cases button {
+    padding: 8px 0;
+  }
+  .whole .part {
+    padding-block: 12px;
+  }
+  .whole .intro:has(.linked) p {
+    line-height: 1.48;
+    min-height: 5.95em;
+  }
+  .linked button {
+    min-height: 43px;
+    padding-block: 6px;
+  }
+}
+@media (max-width: 960px) {
+  .whole .linked {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .linked button {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-start;
+  }
+  .linked svg {
+    height: 20px;
+    max-width: 100%;
+  }
+}
+@media (max-width: 710px) {
+  .whole .intro:has(.linked) select {
+    position: absolute;
+    bottom: 1px;
+    right: 0;
+    width: 112px;
+    font-size: 10px;
+    padding: 6px 2px 6px 8px;
+    z-index: 2;
+  }
+  .whole .intro:has(.linked) p {
+    min-height: 4.35em;
+  }
+  .whole .linked {
+    margin: 5px 0;
+  }
+  .whole .linked button {
+    padding: 5px 4px;
+    gap: 3px;
+  }
+  .whole .linked button b {
+    font-size: 13px;
+  }
+  .whole .linked button small {
+    font-size: 8px;
+  }
+  .mobileCompare {
+    display: block;
+    min-height: 32px;
+    padding-right: 118px;
+    color: #b4c5d7;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .mobileCompare b {
+    color: var(--pale);
+  }
+  .whole main:has(.linked) .bodyScene {
+    height: clamp(320px, calc(100svh - 505px), 535px);
+    min-height: 320px;
+  }
+  .whole .transport small {
+    white-space: nowrap;
+  }
+}
+
+.level {
+  height: 3px;
+  width: 55px;
+  background: #50647691;
+  display: block;
+  position: relative;
+  margin-top: 4px;
+}
+.tag.left .level {
+  margin-left: auto;
+}
+.level span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.marked .level span {
+  background: #86efdb;
+}
+.level b {
+  position: absolute;
+  top: -2px;
+  height: 7px;
+  width: 1px;
+  background: #f6faff;
+}
+@media (min-width: 961px) and (max-width: 1220px) {
+  .whole .linked button {
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+  .whole .linked button b {
+    font-size: 15px;
+  }
+  .whole .linked button small {
+    font-size: 9px;
+  }
+  .whole .intro:has(.linked) .eyebrow {
+    font-size: 10px;
+    letter-spacing: 0.11em;
+  }
+}
+@media (max-width: 710px) {
+  .level {
+    width: 43px;
+    margin-top: 3px;
+  }
+  .whole .tag {
+    padding-inline: 4px;
+  }
+}
