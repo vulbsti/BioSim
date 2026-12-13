@@ -31,6 +31,42 @@ try {
     await heading(organs[r][0]);
     await click("Whole body");
   }
+  // Compare paused frames. Neither a moving heartbeat nor an in-progress
+  // transition should be able to mask a stale or empty structure.
+  for (const organ of ["liver", "brain"]) {
+    await p.getByLabel("Inspect an organ").selectOption(organ);
+    await p.locator('canvas[data-lens="Surface"]').waitFor();
+    await click("Inside");
+    await p.locator('canvas[data-lens="Inside"]').waitFor();
+    await p.waitForTimeout(550);
+    const show = p.getByLabel("Show interior");
+    await show.fill("0");
+    const shell = await canvas.screenshot();
+    await show.fill("100");
+    const all = await canvas.screenshot();
+    assert.ok(!shell.equals(all));
+    const toggles = p.locator(".xray button");
+    const seen = [all];
+    assert.equal(await toggles.count(), organ === "liver" ? 4 : 3);
+    for (const entry of await toggles.all()) {
+      await entry.click();
+      assert.equal(await entry.getAttribute("aria-pressed"), "true");
+      const next = await canvas.screenshot();
+      assert.ok(!seen.some((previous) => previous.equals(next)), await entry.innerText());
+      seen.push(next);
+    }
+    await toggles.last().click();
+    assert.equal(await p.locator('.xray button[aria-pressed="true"]').count(), 0);
+    await click("Activity");
+    await p.locator('canvas[data-lens="Activity"]').waitFor();
+    assert.match(await p.locator(".tintKey").innerText(), /\d+\.\d+× rest/);
+    await click("Surface");
+    await p.locator('canvas[data-lens="Surface"]').waitFor();
+    await click("Whole body");
+  }
+  await click("Heart");
+  assert.match((await p.locator(".lenses a").getAttribute("href")) ?? "", /pulse\/.*#chambers$/);
+  await click("Whole body");
   for (const name of ["Heat", "Water", "Meal", "Exercise"]) {
     await click(name);
     await ready();
@@ -117,9 +153,19 @@ try {
   await click("Guide");
   await p.getByRole("link", { name: "Original atlas" }).click();
   await p.locator('[data-testid="physical-scene"][data-ready="true"]').waitFor({ timeout: 60000 });
+  // Simulate a proxy returning HTML instead of the compressed brain.
+  await p.route("**/models/surfaces/brain.bin.gz", (route) =>
+    route.fulfill({ status: 200, body: "<html/>" }),
+  );
+  await p.goto(new URL("?case=run&organ=brain", url).href);
+  await p.locator(".bodyScene[data-state=ready]").waitFor();
+  await heading("Brain");
+  assert.equal(await p.locator(".lenses button").count(), 2);
+  await click("Activity");
+  await p.locator('canvas[data-lens="Activity"]').waitFor();
   assert.deepEqual(errors, []);
   console.log(
-    "Body scenarios, all regions, flow, heart handoff, valves, time, and responsive layout passed.",
+    "Body scenarios, surface modes, interiors, asset fallback, all regions, flow, heart handoff, valves, time, and responsive layout passed.",
   );
 } finally {
   await browser.close();

@@ -17,7 +17,7 @@ export function lengths(id: Chamber, fill: number) {
   const long = fill ** (id[1] === "v" ? 0.21 : 0.38);
   return { long, radial: Math.sqrt(fill / long) };
 }
-export function cast(source: T.BufferGeometry, id: Chamber, grain: T.Texture) {
+export function cast(source: T.BufferGeometry, id: Chamber, grain: T.Texture, reveal: { value: number }) {
   const g = refine(source),
     isLeft = id[0] === "l",
     axis = isLeft ? left : right,
@@ -28,6 +28,7 @@ export function cast(source: T.BufferGeometry, id: Chamber, grain: T.Texture) {
   const material = new T.ShaderMaterial({
     uniforms: {
       grain: { value: grain },
+      reveal,
       sideTint: { value: +isLeft },
       selected: { value: 0 },
       turn: { value: 0 },
@@ -49,10 +50,11 @@ export function cast(source: T.BufferGeometry, id: Chamber, grain: T.Texture) {
  }`,
     fragmentShader: `
  uniform sampler2D grain;
- uniform float selected,sideTint;
+ uniform float selected,sideTint,reveal;
  varying vec3 pos,norm,eye;
  float noise(vec2 uv){return texture2D(grain,uv/256.).r;}
  void main(){
+ if(gl_FragCoord.x<reveal)discard;
  vec3 v=normalize(eye),n=normalize(norm);
  vec2 uv=vec2(pos.x+.53*pos.y,pos.z-.31*pos.y);
  float coarse=noise(uv*.24)*.65+noise(pos.yz*.43)*.35;
@@ -62,11 +64,11 @@ export function cast(source: T.BufferGeometry, id: Chamber, grain: T.Texture) {
  float d=max(0.,(dot(n,key)+.28)/1.28);
  float edge=pow(1.-max(0.,dot(n,v)),2.);
  float gloss=pow(max(0.,dot(normalize(n+vec3(rough-.5,stria-.5,0.)*.105),normalize(key+v))),55.);
- vec3 base=mix(vec3(.075,.32,.68),vec3(.79,.125,.105),sideTint);
- vec3 rim=mix(vec3(.34,.8,1.),vec3(1.,.53,.28),sideTint);
- vec3 c=base*(.39+.62*d+.54*rough)+rim*(.07+.55*edge+.18*d*d);
+ vec3 base=mix(vec3(.068,.29,.56),vec3(.65,.12,.105),sideTint);
+ vec3 rim=mix(vec3(.32,.68,.91),vec3(.92,.42,.28),sideTint);
+ vec3 c=base*(.34+.63*d+.46*rough)+rim*(.03+.38*edge+.085*d*d);
  c*=.76+.24*selected;
- c+=rim*selected*(.085+.33*edge)+vec3(.9,.94,1.)*gloss*.55;
+ c+=rim*selected*(.065+.31*edge)+vec3(.9,.94,1.)*gloss*.32;
  gl_FragColor=vec4(c,1.);
  }`,
   });

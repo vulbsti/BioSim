@@ -6,6 +6,20 @@ The new experience lives on main. Work in focused PRs from main. Keep simulate a
 
 A person should be able to change something, locate its effects on the body, inspect the mechanism at a useful scale and compare against the same moment without the change. Track anatomy, dynamics, visual review and remaining limits separately. A selectable mesh alone is anatomy coverage.
 
+## Organ surfaces and chamber comparison · 13 December 2026
+
+- [x] Heart, liver and brain have dedicated display meshes. Body and Pulse share the heart, including the coronary network, trimmed great vessels, pigment, shading and a common deformation function. Body drives the beat from rate. Pulse drives contraction from its volume curve. They do not share a live beat phase.
+- [x] In Body, Surface shows the resting colors. Activity tints the surface by the log ratio of cardiac output, portal glucose or brain flow to the reference run. The label gives the ratio itself. This represents one reading for the organ. It cannot localize activity within the tissue.
+- [x] Inside reveals four liver groups and three brain groups. Rotate, adjust transparency, tap a structure or its name to isolate it and tap again to restore the others. In Chambers, stop on filling or ejection. Drag the slider to compare blood spaces and wall at that angle and beat phase. This is a split-screen comparison. The blood casts are illustrative, and wall thickness cannot be measured here. Direction arrows appear at the Blood spaces end.
+- [x] In Pulse, draw the surface, valve states, pressures, fallback diagram and volume reading from the same animation callback. The previous separate callbacks could show two different chamber volumes on one frame.
+- [x] Reviewed the default and rotated surfaces, including the underside of the liver, and checked direct picks on the portal vein and ventricles. The cortex still has broad folds, the small vessel ends are simplified and the chamber interiors lack detailed lining. A real device check and independent anatomical review remain open.
+
+**Rebuild** from the project root with Blender 5.2 using `blender -b --factory-startup -t 5 --python-exit-code 1 -P scripts/surfaces/build.py`. Append `-- brain` to rebuild one model. The script reads the bundled BodyParts3D 4.0 data. It remeshes liver segments together, builds the cerebral hemispheres separately, smooths the heart walls and retains coronary branches. It bakes contact shadows and a pigment mask based on distance from coronary branches. These are display adaptations. They add no measured anatomy. The three web assets total about 1.6 MiB compressed. A missing or damaged asset falls back to its original atlas geometry. The original hierarchy is unchanged.
+
+**Verification** — TypeScript and production build passed. All 16 Body, 4 coronary, 38 anatomy and 18 physiology checks passed. Production Chromium walked the Body, Pulse and oxygen paths, including a 390 px viewport. Checked frozen interior selection, corrupt asset fallback, comparison endpoints and matching chamber volume across 30 moving frames. With WebGL disabled, the diagram changed when scrubbed and both volume labels agreed. Vite still warns about the shared JavaScript chunk.
+
+**Next visual pass** — compare the lungs and kidneys from front, back and underside. Check where airways and vessels enter before adding more surface detail. Review tidal motion at rest and during exercise. For the rest of the body, the shared lighting is in place and organ-specific geometry work remains.
+
 ## Valve motion · 12 December 2026
 
 - [x] All four valves now have a rotatable close-up. The 11 leaflet meshes use the existing atlas and the project's Blender opening poses. Fit the camera to both poses. Sample the pressures and valve state together. Move the timeline above the experiment controls on narrow screens.

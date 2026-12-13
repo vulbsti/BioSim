@@ -15,7 +15,7 @@ export function flowLayer(graph: VesselGraph) {
     vertexColors: true,
     size: 2.4,
     sizeAttenuation: false,
-    opacity: 0.85,
+    opacity: 0.65,
     transparent: true,
     depthTest: false,
     depthWrite: false,
@@ -46,7 +46,7 @@ export function flowLayer(graph: VesselGraph) {
       );
       geometry.setDrawRange(0, n);
       position.needsUpdate = color.needsUpdate = true;
-      material.size = full ? 3 : 2.4;
+      material.size = full ? 2.2 : 1.6;
     },
     dispose() {
       geometry.dispose();

@@ -10,7 +10,7 @@ import { artery } from "./artery";
 import { type Circulation, type View } from "./model";
 import type { HeartCycle, Chamber, Valve } from "../simulation/heart";
 
-export type Clock = { phase: number; travel: number; breath: number };
+export type Clock = { phase: number; travel: number; breath: number; listeners: Set<() => void> };
 type Props = {
   valve: Valve | null;
   available: (ready: boolean) => void;
@@ -26,6 +26,7 @@ type Props = {
 export function Scene(props: Props) {
   const canvas = useRef<HTMLCanvasElement>(null),
     pin = useRef<HTMLButtonElement>(null);
+  const wall = useRef(0);
   const current = useRef(props),
     zoom = useRef((factor: number) => {});
   const [error, setError] = useState(false),
@@ -109,7 +110,7 @@ export function Scene(props: Props) {
       }
       const distance =
         view === "Chambers"
-          ? Math.max(283, 300 / aspect)
+          ? Math.max(338, 339 / aspect)
           : view === "Heart"
             ? Math.max(385, 365 / aspect)
             : view === "Chest"
@@ -126,11 +127,12 @@ export function Scene(props: Props) {
       home.set(...(direction as [number, number, number])).setLength(distance);
       orbit.minDistance = distance * 0.42;
       orbit.maxDistance = distance * 1.7;
-      orbit.target.set(0, view === "Chest" ? -23 : view === "Chambers" ? -27 : 0, 0);
+      orbit.target.set(0, view === "Chest" ? -23 : view === "Chambers" ? -9 : 0, 0);
       camera.position.copy(home).add(orbit.target);
       original = distance;
       orbit.update();
     }
+    let lastWall = -1;
     const resize = () => {
       const w = Math.max(1, el.clientWidth),
         h = Math.max(1, el.clientHeight);
@@ -138,6 +140,7 @@ export function Scene(props: Props) {
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       frame(current.current.view);
+      lastWall = -1;
     };
     const observer = new ResizeObserver(resize);
     observer.observe(el);
@@ -197,6 +200,7 @@ export function Scene(props: Props) {
           camera,
         );
         const first = ray.intersectObjects([...body.blood.values()])[0];
+        if (!first || (e.clientX - rect.left) / rect.width < wall.current / 100) return;
         for (const [id, m] of body.blood) if (first?.object === m) current.current.choose(id);
       },
       { signal: signal.signal },
@@ -214,11 +218,12 @@ export function Scene(props: Props) {
       lastDistance = 0,
       dirty = true;
     orbit.addEventListener("change", () => (dirty = true));
-    renderer.setAnimationLoop(() => {
+    const draw = () => {
       const { view, model, clock, cycle } = current.current;
       const valve = current.current.valve;
       const changed = previousValve !== valve || previous !== view || reset !== current.current.reset;
       if (changed) {
+        if (view !== "Chambers" || valve || reset !== current.current.reset) wall.current = 0;
         if (
           (previous !== view || previousValve !== valve) &&
           !matchMedia("(prefers-reduced-motion:reduce)").matches
@@ -262,6 +267,7 @@ export function Scene(props: Props) {
       const distance = orbit.getDistance();
       if (
         last === clock.phase &&
+        lastWall === wall.current &&
         !dirty &&
         lastDistance === distance &&
         !hover &&
@@ -272,6 +278,8 @@ export function Scene(props: Props) {
       el.dataset.case = model.point.name + "-" + model.radius + current.current.room;
       el.dataset.view = view;
       last = clock.phase;
+      lastWall = wall.current;
+      el.dataset.wall = String(lastWall);
       lastDistance = distance;
       dirty = false;
       tube.group.visible = isTube;
@@ -291,6 +299,8 @@ export function Scene(props: Props) {
             hover,
             view === "Chambers",
             current.current.room,
+            wall.current,
+            el.width,
           );
       }
       if (isTube) tube.update(model, clock.travel);
@@ -304,10 +314,12 @@ export function Scene(props: Props) {
       button.style.left = (point.x + 1) * 50 + "%";
       button.style.top = (1 - point.y) * 50 + "%";
       renderer.render(scene, camera);
-    });
+    };
+    const listeners = current.current.clock.listeners;
+    listeners.add(draw);
     return () => {
       signal.abort();
-      renderer.setAnimationLoop(null);
+      listeners.delete(draw);
       el.removeEventListener("webglcontextlost", fail);
       observer.disconnect();
       orbit.dispose();
@@ -358,6 +370,22 @@ export function Scene(props: Props) {
         </span>
       </button>
 
+      {ready && props.view === "Chambers" && !props.valve && (
+        <label className="wallCompare" key={props.reset}>
+          Blood spaces
+          <input
+            type="range"
+            aria-label="Reveal heart wall"
+            min="0"
+            max="100"
+            defaultValue="0"
+            onChange={(e) => {
+              wall.current = +e.target.value;
+            }}
+          />
+          Heart wall
+        </label>
+      )}
       {!ready && !error && <div className="waiting">Loading anatomy…</div>}
 
       <div className="camera">

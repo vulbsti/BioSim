@@ -27,7 +27,6 @@ export function ValvePanel({
     ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const nodes = ref.current!.querySelectorAll("output");
-    let id = 0;
     function draw() {
       const i = Math.floor(clock.phase * cycle.samples) % cycle.samples;
       [inlet, outlet].forEach((k, j) => {
@@ -39,10 +38,11 @@ export function ValvePanel({
       });
       const value = Math.round(atPhase(cycle.volume[room], clock.phase));
       nodes[2].textContent = value + " mL";
-      id = requestAnimationFrame(draw);
     }
-    draw();
-    return () => cancelAnimationFrame(id);
+    clock.listeners.add(draw);
+    return () => {
+      clock.listeners.delete(draw);
+    };
   }, [room, inlet, outlet, cycle, clock]);
   return (
     <div className="valves" ref={ref}>

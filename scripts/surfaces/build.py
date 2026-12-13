@@ -1,0 +1,198 @@
+"""Generate compact display surfaces from the bundled BodyParts3D atlas.
+
+Run from the project root with Blender 5.2 in background mode. Geometry is
+in atlas millimetres. These outer surfaces never replace the source atlas
+or its region labels. No physiological parameters are derived from them.
+"""
+import gzip
+import json
+import math
+import struct
+import sys
+from functools import lru_cache
+from pathlib import Path
+
+import bmesh
+import bpy
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+root = Path("public/models")
+atlas = json.loads((root / "atlas.json").read_text())
+parts = {int(p["id"][2:]): p for p in atlas["parts"] if p["id"][2:].isdigit()}
+output = root / "surfaces"
+output.mkdir(exist_ok=True)
+
+
+@lru_cache(None)
+def chunk(i):
+    return Path("public" + atlas["chunks"][i]["url"]).read_bytes()
+
+
+def extract(ids):
+    vertices, faces = [], []
+    for i in ids:
+        p = parts[i]
+        src = chunk(p["chunk"])
+        base = len(vertices)
+        for j in range(p["vertexCount"]):
+            point = struct.unpack_from("<fff", src, p["positions"] + j * 12)
+            vertices.append(tuple(x * 1000 for x in point))
+        for j in range(p["indexCount"] // 3):
+            tri = struct.unpack_from("<III", src, p["indices"] + j * 12)
+            faces.append(tuple(base + x for x in tri))
+    mesh = bpy.data.meshes.new("Atlas")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+    obj = bpy.data.objects.new("Atlas", mesh)
+    bpy.context.collection.objects.link(obj)
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=.001)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(mesh)
+    bm.free()
+    return obj
+
+
+def modify(obj, name, **options):
+    mod = obj.modifiers.new(name, name)
+    for key, value in options.items():
+        setattr(mod, key, value)
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+
+
+def shell(ids, voxel, iterations, triangles):
+    obj = extract(ids)
+    obj.data.remesh_voxel_size = voxel
+    obj.data.use_remesh_preserve_volume = True
+    bpy.ops.object.voxel_remesh()
+    modify(obj, "SMOOTH", factor=.78, iterations=iterations)
+    obj.data.calc_loop_triangles()
+    ratio = triangles / len(obj.data.loop_triangles)
+    if ratio < 1:
+        modify(obj, "DECIMATE", ratio=ratio, use_collapse_triangulate=True)
+    return obj
+
+
+def vessel(ids):
+    obj = shell(ids, .65, 8, 9200)
+    # Open the great vessels outside the heart, with a small wall at each rim.
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    for axis, limit, sign in [(1, 1405, 1), (1, 1254, -1), (0, -43, -1), (0, 63, 1)]:
+        plane, normal = Vector(), Vector()
+        plane[axis], normal[axis] = limit, sign
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:],
+                               plane_co=plane, plane_no=normal, clear_outer=True)
+    bm.to_mesh(obj.data)
+    bm.free()
+    modify(obj, "SOLIDIFY", thickness=.78, offset=-1)
+    return obj
+
+
+def heart():
+    wall = extract([2428, 2438, 2439])
+    modify(wall, "SUBSURF", levels=1)
+    modify(wall, "DECIMATE", ratio=.48, use_collapse_triangulate=True)
+    yield 0, wall
+    yield 1, vessel([3413, 3411, 3417, 3483, 3479, 3427, 2925, 2933, 3020])
+    yield 2, vessel([2966, 3019, 2924, 3645, 3441])
+    # Preserve the original foreground branch used by the coronary experiment.
+    ids = [i for i in range(2632, 2738) if i in parts]
+    for vein in [False, True]:
+        group = [i for i in ids if any(w in parts[i]["name"].lower() for w in ("vein", "sinus")) == vein]
+        yield 4 if vein else 3, extract(group)
+    yield 5, extract([2631])
+
+
+def brain():
+    # Remesh each side independently to preserve the midline. Keep the
+    # cerebellum and stem separate from the overlying cortex.
+    for side, white in (("Left", 1758), ("Right", 1806)):
+        ids = [i for i, p in parts.items() if 1732 <= i <= 1842 and
+               (side.lower() in p["name"].lower() or i == (1793 if side == "Left" else 1794)) and
+               any(s in p["name"] for s in ("gyrus", "lobule", "occipital lobe", "insula"))]
+        cortex = shell(ids + [white], .72, 11, 48800)
+        # Round the flat faces inherited from the segmented atlas after
+        # retopology, while keeping the sulci and the two sides separate.
+        modify(cortex, "SMOOTH", factor=.54, iterations=4)
+        yield 6, cortex
+    yield 7, shell([1781, 1830], .93, 7, 14000)
+    yield 8, shell([1769, 1770, 1775, 1817, 1822, 1831], 1, 7, 6500)
+
+
+def liver():
+    ids = [i for i, p in parts.items() if p["name"].startswith("Hepatovenous segment")
+           or p["name"] == "Caudate lobe of liver"]
+    yield 9, shell(ids, 1.25, 15, 47000)
+
+
+def build(name, groups):
+    coords, normals, kinds, triangles = [], [], [], []
+    for kind, obj in groups:
+        m = obj.data
+        m.update()
+        m.calc_loop_triangles()
+        base = len(coords)
+        coords.extend(v.co.copy() for v in m.vertices)
+        normals.extend(v.normal.copy() for v in m.vertices)
+        kinds.extend([kind] * len(m.vertices))
+        triangles.extend(tuple(base + i for i in t.vertices) for t in m.loop_triangles)
+    print(name, len(coords), len(triangles), flush=True)
+    bvh = BVHTree.FromPolygons(coords, triangles, all_triangles=True)
+    if name == "heart":
+        tree = BVHTree.FromPolygons(coords, [t for t in triangles if kinds[t[0]] in (3, 4, 5)], all_triangles=True)
+    # Short cosine-weighted rays estimate the contact shadows in folds.
+    rays = []
+    for i in range(24):
+        r, a = math.sqrt((i + .5) / 24), i * 2.39996323
+        rays.append(Vector((r * math.cos(a), r * math.sin(a), math.sqrt(1 - r*r))))
+    records = []
+    for p, n, kind in zip(coords, normals, kinds):
+        offset = p + .12 * n
+        orientation = n.to_track_quat("Z", "Y")
+        shadow = 0
+        for direction in rays:
+            hit = bvh.ray_cast(offset, orientation @ direction, 13)[3]
+            if hit is not None:
+                shadow += 1 - hit / 13
+        fat = 0
+        if kind == 0:
+            distance = tree.find_nearest(p, 10)[3]
+            if distance is not None:
+                fat = (1 - distance / 10)**1.7
+        records.append((round(50*p.x), round(50*(p.y-1200)), round(50*p.z),
+                        kind, round(255*shadow/len(rays)), round(255*fat)))
+    # First-use vertex order, delta-coded coordinates and triangle indices.
+    # Keep the stream small enough to ship only a browser-ready derivative.
+    order = {}
+    indices = []
+    for tri in triangles:
+        for i in tri:
+            indices.append(order.setdefault(i, len(order)))
+    assert len(order) < 65536
+    data = bytearray(struct.pack("<4sII", b"BSF1", len(order), len(indices)))
+    for j in range(6):
+        last = 0
+        for i in order:
+            v = records[i][j]
+            if j < 3:
+                data.extend(struct.pack("<H", (v - last) & 65535))
+                last = v
+            else:
+                data.append(v)
+    last = 0
+    for i in indices:
+        data.extend(struct.pack("<H", (i-last) & 65535))
+        last = i
+    (output / (name+".bin.gz")).write_bytes(gzip.compress(data, compresslevel=9, mtime=0))
+
+
+selected = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
+for factory in (heart, liver, brain):
+    if not selected or factory.__name__ in selected:
+        build(factory.__name__, factory())

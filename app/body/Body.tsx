@@ -344,6 +344,7 @@ export default function Body() {
           )}
         </section>
         <BodyView
+          pulse={pulse}
           stage={stage}
           shares={shares}
           metric={k}
@@ -540,6 +541,18 @@ export default function Body() {
           <p>
             Exercise ends at 20 minutes. The meal is carbohydrate alone. Heat changes the air temperature for
             one hour. The water experiment starts with one drink.
+          </p>
+          <h3>Exploring anatomy</h3>
+          <p>
+            Open the heart, liver or brain to compare Surface with Activity. Warm or cool tint shows an
+            increase or decrease against the resting run. Inside reveals selected structures. Tap a structure
+            or its name to isolate it, then tap again to restore the others. Inside the heart opens the beat
+            inspector.
+          </p>
+          <p>
+            The outer surfaces are smoothed from atlas parts. Shading, fat distribution and deformation are
+            illustrations. The brain view shows anatomy and aggregate blood flow only. The liver branches
+            share the original atlas coordinates. This viewer is not a clinical scan.
           </p>
           <h3>Tracking food and water</h3>
           <p>

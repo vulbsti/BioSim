@@ -1303,3 +1303,39 @@ dialog a {
     height: 89%;
   }
 }
+
+.scene.Chambers:has(.wallCompare) canvas {
+  top: 43px;
+  height: calc(93% - 43px);
+}
+.wallCompare {
+  position: absolute;
+  top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border-radius: 24px;
+  padding: 4px 14px;
+  background: #111a25eb;
+  border: 1px solid #ffffff20;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.wallCompare input[type="range"] {
+  width: clamp(76px, 11vw, 148px);
+  height: 26px;
+  background: linear-gradient(#526275, #526275) center / 100% 4px no-repeat;
+}
+@media (max-width: 710px) {
+  .wallCompare {
+    font-size: 11px;
+    top: 0;
+    gap: 8px;
+    padding: 1px 10px;
+  }
+  .pulseLab .scene.Chambers:has(.wallCompare) canvas {
+    top: 30px;
+    height: calc(89% - 30px);
+  }
+}

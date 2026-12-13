@@ -15,6 +15,10 @@ Source OBJ comments mention an older CC BY-SA 2.1 Japan license. The official cu
 
 BodyParts3D represents an adult male reference anatomy based on TARO MRI and anatomical illustration refinements. It is not a complete model of every possible human anatomical structure or variation. This interface is educational and is not a clinical tool.
 
+## Display surfaces from BodyParts3D 4.0
+
+The three compressed models in `models/surfaces` adapt the 4.0 atlas credited above. BioSim joins and smooths selected parts, trims the vessels around the heart, preserves separate coronary branches, reduces the triangle counts and bakes contact shading. The pigment mask near the coronaries is a visualization choice. The browser adds illustrative color, texture and motion. See `scripts/surfaces/build.py` for the source IDs and transformations.
+
 ## Additive 4.3 reference geometry
 
 BodyParts3D, Copyright © 2008 The Database Center for Life Science, licensed under Creative Commons Attribution-ShareAlike 2.1 Japan, as carried by the Anatomography source. The archive's current CC BY 4.0 license is linked above; this additive package retains the source's share-alike terms.
