@@ -10,6 +10,7 @@ export type InteriorScene = {
     target: string,
     opening: number,
     elapsed?: number,
+    delayed?: boolean,
   ) => void;
   dispose: () => void;
   pick: (ray: T.Raycaster) => string | undefined;

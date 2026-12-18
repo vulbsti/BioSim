@@ -1,5 +1,6 @@
 import { display, type Metric, type Frame, type Case } from "./model";
 import { bladderStudy, kidneyStudy, nephronStudy } from "./water";
+import { swallowStudy } from "./swallow";
 import { glandStudy } from "./glandStudy";
 import { sweatStudy } from "./sweat";
 import { metabolicStudy } from "./metabolism";
@@ -8,6 +9,7 @@ import type { Region } from "./organs";
 export type StudyKind =
   | "air-sac"
   | "fibres"
+  | "swallow"
   | "cutaway"
   | "antrum"
   | "gland"
@@ -62,6 +64,8 @@ export function targetAddress(d: Study, target: string) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = ""] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "stomach" && name === "swallow" && (id === "meal" || id === "drink"))
+    return swallowStudy(id === "drink", parent, target);
   if (focus === "stomach" && name === "gland") return glandStudy(id, mixed, parent, target);
   if (focus === "stomach" && name === "antrum") {
     const cut = gastricStudy(id, parent, target, mixed);
@@ -191,7 +195,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean):
     {
       id: "entry",
       name: "Inlet",
-      note: "The esophagus delivers swallowed material to the stomach. This experiment starts just after it arrives.",
+      note: "Muscle in the esophagus pushes each mouthful down to this inlet. Open Swallow to replay one bite or sip before the clock starts.",
     },
     {
       id: "muscle",

@@ -1,4 +1,5 @@
 import { links, phase, comparison, explain, question, insight } from "./explanation";
+import { SwallowCompare, SwallowPlayer, SwallowStatus, useSwallow } from "./SwallowPlayer";
 import { Trend } from "./Trend";
 import { additions, recipeFor } from "./recipe";
 import { balance, tracing, routeReadings } from "./balance";
@@ -42,7 +43,7 @@ import {
 import { studyText, regions, organs, type Region, layers } from "./organs";
 import { BodyView } from "./BodyView";
 import { isLayer, type Detail } from "./explore";
-import { studyFor } from "./depth";
+import { address, studyFor } from "./depth";
 import { functionOf, whatIsSelected } from "./inspect";
 const icons = [Activity, Utensils, GlassWater, Sun],
   layerIcons = [PersonStanding, Network, BicepsFlexed, Bone];
@@ -278,6 +279,13 @@ export default function Body() {
     setStage(n);
     study("");
   }
+  const swallowing =
+    focus === "stomach" &&
+    (id === "meal" || id === "drink") &&
+    view.split("~")[0] === "swallow" &&
+    !preview &&
+    !step;
+  const replay = useSwallow(swallowing, params, moving);
   const query =
     "case=" +
     id +
@@ -291,11 +299,12 @@ export default function Body() {
     (wholeMetric && Object.hasOwn(readings, wholeMetric) ? "&trace=" + wholeMetric : "") +
     (focus ? "&organ=" + focus : "") +
     (preview ? "&scope=body" : "") +
+    replay.query +
     (step ? "&oxygen=" + step.name.toLowerCase() : "");
   useEffect(() => {
-    if (!play)
+    if (!play && !(swallowing && replay.playing))
       history.replaceState(null, "", "?" + query + (view ? "&view=" + encodeURIComponent(view) : ""));
-  }, [query, play, view]);
+  }, [query, play, view, replay.playing]);
   const reset = () => startCase("run");
   if (error || !data)
     return (
@@ -316,7 +325,21 @@ export default function Body() {
         : defaults[id]);
   const following = mixed && depth?.kind === "gland" ? "Protein" : mixed ? nutrient : "Carbs";
   const next = nextStop(id, focus, following);
+  function startSwallow(parent: string) {
+    run(false);
+    expand(false);
+    if (!focus || preview) choose("stomach");
+    replay.start();
+    study(address("swallow", parent));
+  }
   function follow() {
+    if (swallowing) {
+      study("cutaway");
+      seek(0);
+      pick(id === "drink" ? "water" : "stomach");
+      expand(false);
+      return;
+    }
     choose(next?.[0] ?? null);
     if (id === "heat" && next?.[0] === "skin") study("sweat");
     if (next?.[0] === "stomach") study("cutaway");
@@ -430,19 +453,21 @@ export default function Body() {
           )}
           {depth && (
             <div className="partOrigin">
-              {depth.kind === "reservoir"
-                ? "Bladder · illustrated section"
-                : depth.kind === "kidney"
-                  ? "Left kidney · illustrated section"
-                  : depth.kind === "gland"
-                    ? "Stomach body · representative gland"
-                    : depth.kind === "antrum"
-                      ? "Stomach · looking toward the outlet"
-                      : depth.kind === "cutaway"
-                        ? "Stomach · Cutaway"
-                        : depth.kind === "passage" || depth.kind === "tunnel"
-                          ? "Small intestine · representative segment"
-                          : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
+              {depth.kind === "swallow"
+                ? "Before minute zero · illustrative"
+                : depth.kind === "reservoir"
+                  ? "Bladder · illustrated section"
+                  : depth.kind === "kidney"
+                    ? "Left kidney · illustrated section"
+                    : depth.kind === "gland"
+                      ? "Stomach body · representative gland"
+                      : depth.kind === "antrum"
+                        ? "Stomach · looking toward the outlet"
+                        : depth.kind === "cutaway"
+                          ? "Stomach · Cutaway"
+                          : depth.kind === "passage" || depth.kind === "tunnel"
+                            ? "Small intestine · representative segment"
+                            : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -478,7 +503,7 @@ export default function Body() {
                           ? "Updating the body and comparison…"
                           : (explain(data, i, k) ?? p.note)))}
           </p>
-          {(depth || currentPart) && (
+          {!swallowing && (depth || currentPart) && (
             <div className="readingScope">
               {depth
                 ? depth.scope
@@ -495,22 +520,26 @@ export default function Body() {
               Enter {organs[focus][0].toLowerCase()} <ChevronRight size={16} />
             </button>
           )}
-          <div
-            aria-busy={pending}
-            className={"measures" + (linked ? " linked" : "")}
-            aria-label="Choose a trace"
-          >
-            {keys.map((m) => (
-              <button key={m} aria-pressed={m === k} onClick={() => trace(m)} title={readingName(m)}>
-                <span>{linked ? (links[m]?.[1] ?? readingName(m)) : readingName(m)}</span>
-                {linked && <Trend data={data} k={m} i={i} />}
-                <b>
-                  {intervalMetric(m) && frame.time === 0 ? "—" : display(frame, m)}{" "}
-                  <small>{linked && readings[m][1] === "× baseline" ? "×" : readings[m][1]}</small>
-                </b>
-              </button>
-            ))}
-          </div>
+          {swallowing ? (
+            <SwallowStatus s={replay} />
+          ) : (
+            <div
+              aria-busy={pending}
+              className={"measures" + (linked ? " linked" : "")}
+              aria-label="Choose a trace"
+            >
+              {keys.map((m) => (
+                <button key={m} aria-pressed={m === k} onClick={() => trace(m)} title={readingName(m)}>
+                  <span>{linked ? (links[m]?.[1] ?? readingName(m)) : readingName(m)}</span>
+                  {linked && <Trend data={data} k={m} i={i} />}
+                  <b>
+                    {intervalMetric(m) && frame.time === 0 ? "—" : display(frame, m)}{" "}
+                    <small>{linked && readings[m][1] === "× baseline" ? "×" : readings[m][1]}</small>
+                  </b>
+                </button>
+              ))}
+            </div>
+          )}
           {linked && (
             <div className="mobileCompare">
               {pending ? (
@@ -568,9 +597,15 @@ export default function Body() {
           )}
         </section>
         <BodyView
+          startSwallow={startSwallow}
+          swallow={swallowing ? replay : undefined}
           depth={depth}
           view={view}
           study={(next) => {
+            if (swallowing && next === "body") {
+              choose(null);
+              return;
+            }
             if (next.startsWith("villus") && next.endsWith("~lymph") && id === "meal") pick("lymphFat");
             study(next);
           }}
@@ -620,7 +655,7 @@ export default function Body() {
               : undefined
           }
           rest={data.resting[i]}
-          moving={moving}
+          moving={swallowing ? replay.playing : moving}
           focus={preview ? null : focus}
           preview={preview ? focus : null}
           inspect={inspect}
@@ -644,7 +679,7 @@ export default function Body() {
             </button>
           ) : (
             <button className="launch" onClick={follow}>
-              {next?.[2] ?? "Whole body"}
+              {swallowing ? "Stomach · 0:00" : (next?.[2] ?? "Whole body")}
             </button>
           )}
         </div>
@@ -729,7 +764,7 @@ export default function Body() {
                 </button>
               </div>
             )}
-            {!step && id !== "heat" && (
+            {!step && !swallowing && id !== "heat" && (
               <div className="try">
                 {trial !== null ? (
                   <button onClick={() => compare(null)}>
@@ -759,86 +794,94 @@ export default function Body() {
               </div>
             )}
           </div>
-          <div className="part comparison" aria-busy={pending}>
-            <div className="heading">
-              <h3>{readingName(k)}</h3>
-              <strong>
+          {swallowing ? (
+            <SwallowCompare s={replay} open={follow} />
+          ) : (
+            <div className="part comparison" aria-busy={pending}>
+              <div className="heading">
+                <h3>{readingName(k)}</h3>
+                <strong>
+                  {pending
+                    ? "Updating…"
+                    : noInterval
+                      ? "—"
+                      : (n > 0 ? "+" : "") + n.toFixed(desc[2]) + " " + desc[1]}
+                </strong>
+              </div>
+              {([frame, ref] as const).map((f, j) => (
+                <div className="bar" key={j}>
+                  <div className="ends">
+                    <span>{labels[j]}</span>
+                    <span>
+                      {noInterval ? "—" : display(f, k)} {desc[1]}
+                    </span>
+                  </div>
+                  <div>
+                    <i style={{ width: (100 * f[k]) / Math.max(0.001, frame[k], ref[k]) + "%" }} />
+                  </div>
+                </div>
+              ))}
+              <p>
                 {pending
-                  ? "Updating…"
-                  : noInterval
-                    ? "—"
-                    : (n > 0 ? "+" : "") + n.toFixed(desc[2]) + " " + desc[1]}
-              </strong>
+                  ? "Calculating both runs…"
+                  : depth
+                    ? depth.reading(frame)
+                    : step
+                      ? step.explain(frame, ref, labels[1])
+                      : ((!focus ? insight(data, i, k) : undefined) ??
+                        observation(id, focus, frame, data.resting[i], dose))}
+              </p>
+              {step ? (
+                <div className="during">
+                  <button aria-pressed={i <= 120} onClick={() => seek(48)}>
+                    Exercise
+                  </button>
+                  <button aria-pressed={i > 120} onClick={() => seek(123)}>
+                    Recovery
+                  </button>
+                </div>
+              ) : id === "run" && !focus ? (
+                <button className="launch" onClick={() => visit(0)}>
+                  Follow oxygen <ChevronRight size={16} />
+                </button>
+              ) : (
+                <button className="follow" disabled={pending} onClick={follow}>
+                  {next?.[2] ?? "Return to the body"} <ChevronRight size={15} />
+                </button>
+              )}
             </div>
-            {([frame, ref] as const).map((f, j) => (
-              <div className="bar" key={j}>
-                <div className="ends">
-                  <span>{labels[j]}</span>
-                  <span>
-                    {noInterval ? "—" : display(f, k)} {desc[1]}
-                  </span>
-                </div>
-                <div>
-                  <i style={{ width: (100 * f[k]) / Math.max(0.001, frame[k], ref[k]) + "%" }} />
-                </div>
-              </div>
-            ))}
-            <p>
-              {pending
-                ? "Calculating both runs…"
-                : depth
-                  ? depth.reading(frame)
-                  : step
-                    ? step.explain(frame, ref, labels[1])
-                    : ((!focus ? insight(data, i, k) : undefined) ??
-                      observation(id, focus, frame, data.resting[i], dose))}
-            </p>
-            {step ? (
-              <div className="during">
-                <button aria-pressed={i <= 120} onClick={() => seek(48)}>
-                  Exercise
-                </button>
-                <button aria-pressed={i > 120} onClick={() => seek(123)}>
-                  Recovery
-                </button>
-              </div>
-            ) : id === "run" && !focus ? (
-              <button className="launch" onClick={() => visit(0)}>
-                Follow oxygen <ChevronRight size={16} />
-              </button>
-            ) : (
-              <button className="follow" disabled={pending} onClick={follow}>
-                {next?.[2] ?? "Return to the body"} <ChevronRight size={15} />
-              </button>
-            )}
-          </div>
+          )}
         </aside>
       </main>
-      <footer>
-        <div className="transport">
-          <button
-            className="pause"
-            title={play ? "Pause timeline" : "Play timeline"}
-            onClick={() => {
-              if (i === steps) move(0);
-              run(!play);
-            }}
-          >
-            {play ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
-          </button>
-          <div>
-            <b>{timeLabel(frame.time)}</b>
-            <small>{play ? "Playing" : "Paused"} · m:s</small>
+      {swallowing ? (
+        <SwallowPlayer s={replay} />
+      ) : (
+        <footer>
+          <div className="transport">
+            <button
+              className="pause"
+              title={play ? "Pause timeline" : "Play timeline"}
+              onClick={() => {
+                if (i === steps) move(0);
+                run(!play);
+              }}
+            >
+              {play ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
+            </button>
+            <div>
+              <b>{timeLabel(frame.time)}</b>
+              <small>{play ? "Playing" : "Paused"} · m:s</small>
+            </div>
           </div>
-        </div>
-        <Plot data={data} k={k} i={i} seek={seek} />
-        <div className="readout">
-          <b>{readingName(k)}</b>
-          <strong>{noInterval ? "—" : display(frame, k) + " " + desc[1]}</strong>
-          <span>– – {labels[1]}</span>
-          <button onClick={() => animate(!moving)}>{moving ? "Freeze motion" : "Resume motion"}</button>
-        </div>
-      </footer>
+          <Plot data={data} k={k} i={i} seek={seek} />
+          <div className="readout">
+            <b>{readingName(k)}</b>
+            <strong>{noInterval ? "—" : display(frame, k) + " " + desc[1]}</strong>
+            <span>– – {labels[1]}</span>
+            <button onClick={() => animate(!moving)}>{moving ? "Freeze motion" : "Resume motion"}</button>
+          </div>
+        </footer>
+      )}
       <dialog ref={dialog}>
         <article>
           <div className="heading">
@@ -1075,6 +1118,20 @@ export default function Body() {
             only. See{" "}
             <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4956471/" target="_blank" rel="noreferrer">
               intestinal absorption
+            </a>
+            .
+          </p>
+          <p>
+            In Meal and Water, choose Swallow to replay one representative mouthful. Scrub in seconds. Route,
+            Mouth and Entry change the view, while the shortcuts under the slider move time. Compare usual and
+            late opening at 8.3 seconds. The late opening is fictional. The body clock begins with the entire
+            dose in the stomach. Returning from a replay preserves the experiment. See{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2597750/" target="_blank" rel="noreferrer">
+              swallowing
+            </a>{" "}
+            and{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3889860/" target="_blank" rel="noreferrer">
+              the upper and lower sphincters
             </a>
             .
           </p>

@@ -219,8 +219,25 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   const sources = new Map<Piece, Part[]>();
   // A replacement can leave a whole source chunk unused. Classify once
   // before downloading and count only the chunks this view actually uses.
-  const chunks = a.chunks.map((ch) => ({ ch, parts: [] as [Part, Piece][] }));
+  // Retain the small atlas pieces used only in close views. They share
+  // the chunk request with the body and never become a layer of their own.
+  const structures = new Map<string, T.BufferGeometry>();
+  const oral = new Set([
+    "FJ2761",
+    "FJ2814",
+    "FJ2770",
+    "FJ2440",
+    "FJ2808",
+    "FJ2772",
+    "FJ3289",
+    "FJ3375",
+    "FJ2752",
+    "FJ2754",
+    "FJ2759",
+  ]);
+  const chunks = a.chunks.map((ch) => ({ ch, parts: [] as [Part, Piece | null][] }));
   for (const part of a.parts) {
+    if (oral.has(part.id) || /^Right .*tooth$/.test(part.name)) chunks[part.chunk].parts.push([part, null]);
     for (const extra of connections(part)) chunks[part.chunk].parts.push([part, extra]);
     let key = classify(part, index);
     if (part.id === "FJ1742" && replacements.get("brain")) key = "brain";
@@ -252,6 +269,10 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         );
         g.setIndex(new T.BufferAttribute(new Uint32Array(data, p.indices, p.indexCount), 1));
         g.scale(1000, 1000, 1000);
+        if (k === null) {
+          structures.set(p.id, g);
+          continue;
+        }
         if (k === "lungs") {
           const weight = /lower/i.test(p.name) ? 1 : /upper/i.test(p.name) ? -1 : 0;
           g.setAttribute("lobe", new T.BufferAttribute(new Float32Array(p.vertexCount).fill(weight), 1));
@@ -363,7 +384,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     mesh.name = k;
     pieces.set(k, mesh);
   }
-  return pieces;
+  return Object.assign(pieces, { structures });
 }
 export type BodyMeshes = Awaited<ReturnType<typeof loadBody>>;
 export function paint(
