@@ -2906,6 +2906,61 @@ try {
     await heading("Right upper");
     assert.equal(await p.getByRole("slider", { name: "Calcium response" }).inputValue(), "35");
   }
+  {
+    const trial =
+      "case=run&dose=60&t=48&organ=parathyroids&view=parathyroid~~upper-right&pose=0.0924516,0.0566639,0.9941036,0,0,0&angle=upper-right&cut=100&phase=0.35";
+    await p.setViewportSize({ width: 320, height: 736 });
+    await p.goto(url + "?" + trial);
+    await ready();
+    const part = p.locator("canvas[data-target=upper-right][data-extent=upper-right]");
+    await part.waitFor();
+    const check = async (width: number, height: number, min: number) => {
+      await p.setViewportSize({ width, height });
+      await p.waitForTimeout(400);
+      const rects = await p.evaluate(() => {
+        const canvas = document.querySelector(".bodyScene canvas")!.getBoundingClientRect();
+        const overlaps = [".depthTop", ".sites", ".opening", ".camera", "footer"].filter((q) => {
+          const r = document.querySelector(q)!.getBoundingClientRect();
+          return (
+            Math.min(canvas.right, r.right) > Math.max(canvas.left, r.left) + 1 &&
+            Math.min(canvas.bottom, r.bottom) > Math.max(canvas.top, r.top) + 1
+          );
+        });
+        return {
+          w: document.documentElement.scrollWidth,
+          h: canvas.height,
+          overlaps,
+          rail: document.querySelector(".localRail")!.getBoundingClientRect().bottom,
+        };
+      });
+      assert.equal(rects.w, width);
+      assert.deepEqual(rects.overlaps, []);
+      assert.ok(rects.h >= min, JSON.stringify(rects));
+      assert.ok(rects.rail <= height + 2, JSON.stringify(rects));
+      assert.equal(await p.getByRole("slider", { name: "Calcium response" }).inputValue(), "35");
+      assert.ok(await part.isVisible());
+    };
+    await check(320, 568, 175);
+    await check(320, 736, 222);
+    await click("Hold PTH");
+    await check(390, 844, 300);
+    await check(844, 390, 170);
+    await p.getByRole("button", { name: /All steps/ }).click();
+    await p.locator(".stepList li button").nth(3).click();
+    await click("Right upper");
+    await check(844, 390, 170);
+    await p.getByTitle("Expand anatomy").click();
+    await check(844, 390, 248);
+    await check(640, 360, 215);
+    await check(375, 812, 340);
+    await p.getByTitle("Restore panels").click();
+    await check(375, 812, 274);
+    await click("Allow PTH");
+    await p.getByRole("button", { name: /All steps/ }).click();
+    await p.locator(".stepList li button").nth(1).click();
+    assert.equal(await p.getByRole("slider", { name: "Calcium response" }).inputValue(), "13");
+    await p.setViewportSize({ width: 1366, height: 768 });
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -1789,7 +1789,7 @@ export default function Body() {
               close={() => {
                 if (depth.target) study(targetAddress(depth, depth.target));
                 expand(false);
-                if (matchMedia("(max-width:710px)").matches) window.scrollTo(0, 0);
+                if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
               }}
             />
           ) : (

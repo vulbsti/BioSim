@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Follow one patch of bone](https://github.com/vulbsti/BioSim/pull/115) over 150 illustrated days. Inside the breastbone choose Struts → Bone surface. Stop at Remove bone, inspect the sealed space, then compare the end of each refill. Dashes mark the starting surface.
+**Current work.** [Mobile inspection and replay](https://github.com/vulbsti/BioSim/pull/116) gives the scene the space left by the actual controls. Choose a gland on a phone, compare PTH, rotate sideways, expand, then restore the controls. The organ, selected structure and paused moment should persist.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Improve the phone experience. Make more of the living tissue visible, keep inspection targets reachable and fit the replay, step and comparison without overlapping. Verify short screens, long part names, landscape and expanded views. Then reassess core meal, heart and whole-body routes before further coverage.
+**Next visible work.** Follow a mixed meal across the whole body, exterior, cut and passage at matched times. Check where the material first becomes recognizable and whether the working surface and transfer survive the transition. Review chamber motion and blood flow in the same way. Use these journeys to choose what will most improve usefulness before adding isolated examples.
 
 **Open observations from the December 13 baseline.**
 
@@ -54,7 +54,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 
 | System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
 |---|---|---|
-| Whole body · 21 regions, 18 locations, nine visual starting points, live Paths across four experiments, searchable activities, layers, labels, saved framing across jumps, previous and next visits, selection-linked readings, supply and return on a partial vessel network and simultaneous tissue samples for insulin, water conservation and oxygen transport | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
+| Whole body · 21 regions, 18 locations, nine visual starting points, adaptive phone replay controls, live Paths across four experiments, searchable activities, layers, labels, saved framing across jumps, previous and next visits, selection-linked readings, supply and return on a partial vessel network and simultaneous tissue samples for insulin, water conservation and oxygen transport | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · muscle and bone selection, one trabecular remodeling cycle with a refill comparison, opening fibre with nuclei, myofibrils and mitochondria, cristae, complex IV, ATP synthase, capillary transfer, aggregate muscle use, slower recovery of muscle blood flow than demand, ATP and calcium in a sarcomere, filament overlap at the seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact, marrow detail and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · 28 teeth, jaw movement, grinding, saliva, starch cleavage, tongue collection, a tracked bite or sip, airway closure, moving esophagus, lower sphincter section, reflux and clearance, pH probe and local lining finding, delayed inlet and a fitted water surface, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · fitted first bend, opening pylorus, papilla, duct entry, cutaway, travel along moving folds and a view across the contact surface, fat dispersal and cleavage, folds, opening villus, goblet cells, surface maltase, sodium-coupled glucose entry, peptide transport and cleavage inside the lining, capillaries, aggregate absorption and fat transport through a lacteal | Review the illustrated duct join and transport at the bend. Check movement and absorption across different segments before assigning regional measurements. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · More room for inspection on phones · [PR 116](https://github.com/vulbsti/BioSim/pull/116)
+
+- Local replays now measure the actual rows of controls. Use a larger tissue canvas, a bigger touch target for the opening slider and a comparison next to the clock. In portrait, a selected structure’s description takes the place of the step summary. In a short landscape window, the replay sits beside the tissue. Expand to put the controls at the side and keep time below. Choosing a step brings the picture back into view.
+- Reviewed direct links and rotation with mobile Chromium emulation. At 320 × 736 the matched gland canvas grows from 137 to 224 pixels high. At 390 × 844 it measures 362 on first load and after rotating back. At 844 × 390 expanded, it grows from 154 to 276. Checked a three-row intestinal carrier, vestibular view, brain and neck labels and bone. Added tests for overlap with the canvas, horizontal overflow and keeping the active part and minute. Very short screens can still require scrolling to read the explanation. No physical handset test.
+- The separate production snapshot at PR 114 passed the Body, WebGL fallback, Pulse and complete desktop and phone oxygen journeys. PR 115 passed 129 Body tests and the bone walkthrough. This change reran the targeted production browser journey and typecheck.
 
 ### 19 December · A surface can stay changed · [PR 115](https://github.com/vulbsti/BioSim/pull/115)
 
