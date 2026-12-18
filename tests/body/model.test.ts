@@ -206,6 +206,34 @@ test("lower sensitivity changes storage while the insulin signal responds", () =
   assert.ok(a.glucose > b.glucose && a.insulin > b.insulin && a.mealStored < b.mealStored);
   assert.ok(b.glucose > reference[240].glucose);
 });
+test("each stomach transfer enters the gut and each wall transfer leaves it exactly once", () => {
+  for (const [id, dose, trial] of [
+    ["meal", 75, null],
+    ["meal", 15, "walk"],
+    ["meal", 120, "sensitivity"],
+    ["drink", 600, null],
+  ] as const) {
+    const frames = timeline(id, dose, false, trial);
+    assert.equal(frames[0].emptying + frames[0].drinkOutflow, 0);
+    let throughWall = 0;
+    for (let i = 1; i < frames.length; i++) {
+      const f = frames[i],
+        p = frames[i - 1],
+        dt = (f.time - p.time) / 60;
+      for (const rate of [f.emptying, f.absorption, f.drinkOutflow, f.waterUptake]) assert.ok(rate >= 0);
+      assert.ok(Math.abs(p.stomach - f.stomach - dt * f.emptying) < 1e-9);
+      assert.ok(Math.abs(p.water - f.water - dt * f.drinkOutflow) < 1e-9);
+      assert.ok(Math.abs(f.gut - p.gut - dt * (f.emptying - f.absorption)) < 1e-9);
+      assert.ok(
+        Math.abs(f.intestinalWater - p.intestinalWater - dt * (f.drinkOutflow - f.waterUptake)) < 1e-9,
+      );
+      throughWall += (f.absorption + f.waterUptake) * dt;
+      assert.ok(Math.abs(throughWall + f.mealDigest + f.water + f.intestinalWater - dose) < 1e-7);
+      if (id === "drink") assert.equal(f.emptying + f.stomach + f.gut + f.absorption, 0);
+      else assert.equal(f.drinkOutflow + f.waterUptake, 0);
+    }
+  }
+});
 test("a smaller drink changes absorption, the water signal and urine at the same time", () => {
   const { frames, reference, resting } = simulate({ id: "drink", dose: 300, trial: 600 });
   const a = frames[90],

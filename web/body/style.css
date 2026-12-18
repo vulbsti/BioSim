@@ -1543,3 +1543,55 @@
     padding: 6px 8px;
   }
 }
+.whole .study.cavity canvas {
+  height: calc(100% - 183px);
+}
+.cavity .sites {
+  bottom: 90px;
+  gap: 5px;
+  max-width: 100%;
+}
+.cavity .sites button {
+  padding: 8px 9px;
+}
+.opening {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  bottom: 53px;
+  color: #b6c5d7;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 12px;
+  width: min(92%, 370px);
+  z-index: 2;
+}
+.opening input {
+  flex: 1;
+  min-width: 0;
+  height: 6px;
+  background: #546476;
+}
+@media (max-width: 1190px) and (min-width: 961px) {
+  .whole .study.cavity canvas {
+    height: calc(100% - 219px);
+  }
+}
+@media (max-width: 710px) {
+  .whole .study.cavity canvas {
+    height: calc(100% - 186px);
+  }
+  .opening {
+    bottom: 44px;
+    width: 84%;
+  }
+  .cavity .sites {
+    bottom: 70px;
+    gap: 4px;
+  }
+  .cavity .sites button {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+}

@@ -2,6 +2,8 @@ import { address, entry, targetAddress, type Study, type StudyKind } from "./dep
 import { links } from "./explanation";
 import { transfers } from "./transfers";
 import type { Share } from "./balance";
+import { stomachScene } from "./gastric";
+import type { InteriorScene } from "./tissue";
 import { micro } from "./micro";
 import { trails } from "./trails";
 import { gasLabel } from "./oxygen";
@@ -104,6 +106,7 @@ export function BodyView(props: Props) {
     [closeId, setClose] = useState(""),
     [maximized, maximize] = useState(false),
     [filter, setFilter] = useState(""),
+    [opening, cut] = useState(100),
     [reveal, setReveal] = useState(75);
   const levels = useMemo(() => {
     const rows = [...props.series.frames, ...props.series.reference];
@@ -170,6 +173,7 @@ export function BodyView(props: Props) {
     setFilter("");
   }, [selection, inside]);
   useEffect(() => {
+    cut(100);
     setReveal(75);
   }, [organ]);
   useEffect(() => {
@@ -188,10 +192,10 @@ export function BodyView(props: Props) {
   const ref = useRef<HTMLCanvasElement>(null),
     root = useRef<HTMLDivElement>(null),
     zoom = useRef((n: number) => {}),
-    live = useRef({ ...props, detail: false, lens, reveal, isolated, selection, zone });
+    live = useRef({ ...props, detail: false, lens, reveal, isolated, selection, zone, opening });
   const [wide, showAll] = useState<Case | null>(null);
   const detail = !props.focus && wide !== props.id && (props.id === "meal" || props.id === "drink");
-  live.current = { ...props, detail, lens, reveal, isolated, selection, zone };
+  live.current = { ...props, detail, lens, reveal, isolated, selection, zone, opening };
   const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
   const showBar = props.shares.length > 0 && !inside;
   const heading = props.focus
@@ -218,7 +222,7 @@ export function BodyView(props: Props) {
       scene = new T.Scene(),
       orbit = new OrbitControls(camera, canvas);
     const tracks = trails();
-    const details = new Map<StudyKind, ReturnType<typeof micro>>();
+    const details = new Map<StudyKind, InteriorScene>();
     scene.add(tracks.root);
     renderer.setPixelRatio(Math.min(1.65, Math.max(1.12, devicePixelRatio)));
     orbit.enableDamping = true;
@@ -296,7 +300,11 @@ export function BodyView(props: Props) {
       }
       const stage = live.current.stage;
       const mode = live.current.depth?.kind;
-      if (stage === 1 || stage === 4 || mode) {
+      if (mode === "cutaway") {
+        size = Math.max(171, 209 / camera.aspect);
+        center.set(0, 0, 0);
+        camera.near = 0.45;
+      } else if (stage === 1 || stage === 4 || mode) {
         const sac = stage === 1 || mode === "air-sac";
         size = Math.max(sac ? 8.7 : 8.1, 11.5 / camera.aspect);
         center.set(0, sac ? 0.47 : -0.4, 0);
@@ -480,6 +488,7 @@ export function BodyView(props: Props) {
     let previous: Frame | undefined,
       oldLens: Lens | undefined,
       oldReveal = -1,
+      oldOpening = -1,
       oldSelection: Detail | null = null,
       oldZone = "",
       oldDepth: StudyKind | undefined,
@@ -580,7 +589,7 @@ export function BodyView(props: Props) {
           );
         }
         if (mode && !details.has(mode)) {
-          const specimen = micro(mode === "fibres");
+          const specimen = mode === "cutaway" ? stomachScene() : micro(mode === "fibres");
           scene.add(specimen.group);
           details.set(mode, specimen);
         }
@@ -600,6 +609,7 @@ export function BodyView(props: Props) {
         previous === f &&
         lens === oldLens &&
         reveal === oldReveal &&
+        live.current.opening === oldOpening &&
         oldPreview === live.current.preview &&
         target === oldTarget &&
         isolated === oldIsolate
@@ -610,6 +620,7 @@ export function BodyView(props: Props) {
       canvas.dataset.target = target;
       oldLens = lens;
       oldReveal = reveal;
+      oldOpening = live.current.opening;
       oldIsolate = isolated;
       oldPreview = live.current.preview;
       canvas.dataset.lens = lens;
@@ -628,7 +639,7 @@ export function BodyView(props: Props) {
       if (enlarged) enlarged.visible = !mode;
       if (mode) {
         meshes.forEach((obj) => (obj.visible = false));
-        details.get(mode)!.update(f, moving ? dt : 0, breath, target);
+        details.get(mode)!.update(f, moving ? dt : 0, breath, target, live.current.opening / 100);
       } else
         paint(
           meshes,
@@ -732,7 +743,11 @@ export function BodyView(props: Props) {
         "bodyScene" +
         (maximized && state === "ready" ? " maximized" : "") +
         (organ ? " study" : "") +
-        (depth ? " depthStudy" : inside || layer ? " opened" : "") +
+        (depth
+          ? " depthStudy" + (depth.kind === "cutaway" ? " cavity" : "")
+          : inside || layer
+            ? " opened"
+            : "") +
         (organ === "lungs" && inside && !depth ? " airways" : "") +
         (layer ? " layer" : "") +
         (isolated === "bronchi" ? " branches" : "") +
@@ -774,8 +789,22 @@ export function BodyView(props: Props) {
             <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
               ‹ {depth.back}
             </button>
-            <span>Enlarged · representative</span>
+            <span>{depth.kind === "cutaway" ? "Illustrated section" : "Enlarged · representative"}</span>
           </div>
+          {depth.kind === "cutaway" && (
+            <label className="opening">
+              <span>Closed</span>
+              <input
+                type="range"
+                aria-label="Open stomach wall"
+                value={opening}
+                min={0}
+                max={100}
+                onChange={(e) => cut(Number(e.target.value))}
+              />
+              <span>Open</span>
+            </label>
+          )}
           <div className="sites" role="group" aria-label="Inspect the tissue">
             {depth.sites.map((s) => (
               <button

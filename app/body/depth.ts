@@ -1,7 +1,7 @@
 import { display, type Metric, type Frame, type Case } from "./model";
 import type { Region } from "./organs";
 
-export type StudyKind = "air-sac" | "fibres";
+export type StudyKind = "air-sac" | "fibres" | "cutaway";
 export type Site = { id: string; name: string; note: string; color?: string };
 export type Study = {
   kind: StudyKind;
@@ -16,6 +16,7 @@ export type Study = {
   reading: (f: Frame) => string;
 };
 export function entry(focus: Region | null): [StudyKind, string] | undefined {
+  if (focus === "stomach") return ["cutaway", "Cutaway"];
   if (focus === "lungs") return ["air-sac", "Air sac"];
   if (focus === "muscle") return ["fibres", "Fibres"];
 }
@@ -30,6 +31,7 @@ export function studyFor(focus: Region | null, view: string, id: Case): Study | 
   const [name, parent = "", target = ""] = view.split("~");
   const option = entry(focus);
   if (!option || name !== option[0]) return null;
+  if (option[0] === "cutaway") return gastricStudy(id, parent, target);
   const kind = option[0],
     muscle = kind === "fibres";
   const sites: Site[] = [
@@ -103,5 +105,77 @@ export function studyFor(focus: Region | null, view: string, id: Case): Study | 
             " mL/min of oxygen entered blood and " +
             display(f, "clearance") +
             " mL/min of CO₂ entered the air sacs.",
+  };
+}
+function gastricStudy(id: Case, parent: string, target: string): Study {
+  const water = id === "drink",
+    meal = id === "meal",
+    empty = !water && !meal;
+  const sites: Site[] = [
+    {
+      id: "entry",
+      name: "Inlet",
+      note: "The esophagus delivers swallowed material to the stomach. This experiment starts just after it arrives.",
+    },
+    {
+      id: "muscle",
+      name: "Wall",
+      note: "A wave of muscle contraction travels toward the outlet. It mixes the contents and pushes some back when the outlet narrows.",
+    },
+    {
+      id: "lining",
+      name: "Folds",
+      note: "Folds called rugae let the lining unfold as the stomach fills. Mucus helps protect the surface from gastric juice.",
+    },
+    {
+      id: "juice",
+      name: "Gastric juice",
+      color: "#ffdf9a",
+      note: "Glands in the lining release gastric juice, including acid. The beads are enlarged. We do not model acidity or a secretion rate.",
+    },
+    {
+      id: "gate",
+      name: "Outlet",
+      note: "The muscular ring at the outlet is the pylorus. The opening lets small amounts through to the duodenum, the first part of the small intestine.",
+    },
+    {
+      id: "duodenum",
+      name: "Duodenum",
+      note: "This first stretch of small intestine receives the same material that leaves the stomach. It mixes with digestive juices here.",
+    },
+  ];
+  if (!empty)
+    sites.splice(4, 0, {
+      id: "meal",
+      name: "Contents",
+      color: water ? "#60def1" : "#ffaf5c",
+      note: water
+        ? "Liquid leaves the stomach for the intestine. Watch the water level fall as you scrub forward."
+        : "Muscle contractions break the meal into smaller pieces and mix it with fluid. The model tracks carbohydrate mass. Texture and fill are illustrative.",
+    });
+  const site = sites.find((s) => s.id === target);
+  return {
+    kind: "cutaway",
+    parent,
+    target: site?.id ?? "",
+    sites,
+    title: site?.name ?? "Stomach",
+    note:
+      site?.note ??
+      (empty
+        ? "No food or drink was added in this experiment. Choose Meal or Water to see contents."
+        : water
+          ? "Follow water through the narrowing outlet. Drag the timeline to see the pool drain."
+          : "Watch the wall squeeze the meal toward the outlet. Drag time forward to see how much remains."),
+    metrics: water ? ["water", "drinkOutflow", "intestinalWater"] : ["stomach", "emptying", "gut"],
+    scope: "Stomach & intestine",
+    back: "Back to stomach",
+    reading: (f) =>
+      empty
+        ? "The motion illustrates the anatomy. This run has no simulated meal."
+        : f.time === 0
+          ? "The entire input is in the stomach. Advance time to measure the first transfer."
+          : (water ? display(f, "drinkOutflow") + " mL" : display(f, "emptying") + " g of carbohydrate") +
+            " per minute passed through the outlet over the last interval.",
   };
 }

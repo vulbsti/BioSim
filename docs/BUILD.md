@@ -4,15 +4,14 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Selection](https://github.com/vulbsti/BioSim/pull/24) and [representative tissue](https://github.com/vulbsti/BioSim/pull/25) connect the body to in-place inspection of parts, a selected airway to gas exchange and a muscle to its blood supply. Both tissue views support direct inspection and return. The prototypes still need independent review. No system has passed the full end-to-end bar.
+**Current work.** [In-place selection](https://github.com/vulbsti/BioSim/pull/24) and [air-sac and muscle exchange](https://github.com/vulbsti/BioSim/pull/25) now extend to the [stomach cutaway](https://github.com/vulbsti/BioSim/pull/26). Follow a meal or water to open the stomach. Scrub time, change the dose or close the wall. The anatomical Connections view is still available. Renders and tests are developer evidence. Independent comprehension and real-device review remain open.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open the stomach at minute 24. Drive outflow and intestinal inlet from one transfer. Show a layered rim, folded living wall, contents and downstream movement. Keep the tissue controls, shared experiment, reversible navigation and whole-body context.
+**Next visible work.** Continue an outgoing portion into the small intestine. Show transit along the passage separately from absorption across the wall, with a way to inspect villi and their blood supply. Carry the same meal or water rate, time and trial between organs. Then connect portal delivery, pancreas and liver.
 
 **Open observations from the December 13 baseline.**
 
-- In Meal at minute 24 with 75 g carbohydrate, Stomach → Connections → full reveal leaves surrounding structures and no visible meal. In the inspected build the model still held 48.1 g in the stomach. The shell fades. There is no open cavity.
 - At minute 45, comparing 15 g with 120 g changed the insulin and portal readings. Frozen render comparisons found identical pancreas interiors and identical liver interiors with overlays hidden. Recheck after changes. The gold path represents carbohydrate.
 - Heart → Chambers shows [blood-space casts](../app/pulse/chambers.ts) and a screen wipe. The [valve package](heart-package-provenance.json) is useful source material. The assembled moving inner wall is missing.
 - Heat is the reference for immediacy. [Droplets](../app/body/transfers.ts) originate at the skin and respond to sweat rate. Keep this quality while improving the underlying science. Skin color currently encodes the air setting.
@@ -57,7 +56,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 |---|---|---|
 | Whole body · 13 views, layers, labels, partial vessel network | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · in-place muscle and bone selection, representative fibres, aggregate muscle use | Origins and insertions, joint action and recruitment. Add bone cortex, marrow and moving joints where supported. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
-| Mouth, esophagus and stomach · connections, food and water totals, simplified emptying | Swallowing path, junctions, layered stomach wall, folds, glands, fluid, meal texture, mixing waves and outlet. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Add acidity and composition before quantitative claims. |
+| Mouth, esophagus and stomach · interactive layered cutaway, illustrative folds, meal, fluid, secretions, mixing waves and model-driven emptying | Swallowing path, junctions, gland microanatomy and chemistry. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Add acidity and composition before quantitative claims. |
 | Small intestine · four gut regions including colon, aggregate absorption | Continuous passage, folds, villi, local blood and lymph routes. Show movement along the passage and transport across it separately. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Colon and microbiome · gross anatomy | Distinct lumen, contents, water recovery and representative communities. Add substrate and fermentation behavior only with sources and a named model. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
 | Pancreas, liver and biliary system · vessels, ducts, insulin and tagged stores | Separate gland secretion into blood from digestive secretion through ducts. Show endocrine islets, portal inflow, liver tissue and glycogen storage. Add gallbladder and bile paths. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
@@ -124,6 +123,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### Stomach and boundary · [PR 26](https://github.com/vulbsti/BioSim/pull/26)
+
+- Use `/body/?case=meal&dose=75&t=48&organ=stomach&view=cutaway`. In this model at 24 minutes, 48.1 g of carbohydrate remains in the stomach, 1.24 g/min left it over the preceding interval, and 18.8 g is in the intestine. [Body frames](../app/body/model.ts) compute outflow and absorption from the losses in the two inventories after the single starting input. The full-body path also reads that rate. Checked every interval in the 75 g, 15 g walking, 120 g lower sensitivity and 600 mL examples.
+- [Cutaway geometry](../app/body/gastric.ts) is a generated teaching model. Paired contours approximate an oblique section through the inlet and pylorus of the bundled BodyParts3D surface, near atlas position (38, 1177, 38) mm with normal (−0.1, 0.54, 0.835). The short extensions, thicknesses, folds and outlet are authored. No scan-derived internal structure is implied. [OpenStax](https://openstax.org/books/anatomy-and-physiology-2e/pages/23-4-the-stomach) and the [gastric motor function review](https://pmc.ncbi.nlm.nih.gov/articles/PMC10078602/) inform the mechanism.
+- Compared the open and closed section, the same 75 g meal at 0, 24 and 120 min, and water without solid food. The near wall retracts while the back and cut edge remain. The animated view reached about 60 fps at 1366 × 768 on the review browser after caching fold coordinates. The speed, fill, texture, secretion beads and meal breakup are illustrations. There is no simulated pH, full food chemistry, microbial population or swallow yet.
 
 ### Air sac and muscle · [PR 25](https://github.com/vulbsti/BioSim/pull/25)
 
