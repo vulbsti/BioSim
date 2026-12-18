@@ -4322,33 +4322,6 @@
   .heldBody b {
     font-size: 11px;
   }
-  .whole.localScene:not(:has(.maximized)) .bodyScene {
-    min-height: 295px;
-    height: clamp(305px, 100svh - 467px, 490px);
-  }
-  .whole.localScene .study.depthStudy canvas {
-    height: calc(100% - 156px);
-  }
-  .whole.localScene .sites {
-    bottom: 42px;
-  }
-  .whole.localScene:not(:has(.maximized)) .bodyScene.cavity {
-    height: clamp(355px, 100svh - 432px, 506px);
-  }
-  .whole.localScene .study.depthStudy.cavity canvas {
-    height: calc(100% - 188px);
-  }
-  .whole.localScene .cavity .sites {
-    bottom: 73px;
-  }
-  @media (max-width: 345px) {
-    .whole.localScene .study.depthStudy.cavity canvas {
-      height: calc(100% - 218px);
-    }
-  }
-  .whole.localScene .sites button {
-    padding: 6px 8px;
-  }
   .whole.localScene .stepList ol {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5500,12 +5473,6 @@
     display: none;
   }
 }
-@media (max-width: 358px) {
-  .whole.localScene .bodyScene:has(.turnTools) canvas {
-    top: 76px;
-    height: calc(100% - 238px);
-  }
-}
 
 .sensorShort {
   display: none;
@@ -5660,5 +5627,330 @@
   .whole .calciumNow span {
     display: flex;
     justify-content: space-between;
+  }
+}
+
+/* Size a replay from its actual rows. The annotation controls can wrap
+   while a shallow cut, an extra action or a long part name is visible. */
+@media (max-width: 710px), (max-width: 960px) and (max-height: 520px) {
+  .whole.localScene .bodyScene.study.depthStudy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(224px, 1fr) auto auto auto;
+    justify-items: center;
+    align-items: center;
+  }
+  .whole.localScene .bodyScene.study.depthStudy:not(.maximized) {
+    height: clamp(397px, 100svh - 338px, 575px);
+    min-height: min-content;
+    padding-top: 3px;
+    margin-bottom: 2px;
+  }
+  .whole.localScene .bodyScene.study.depthStudy > :is(.depthTop, .sites, .opening, .camera) {
+    position: relative;
+    inset: auto;
+    grid-column: 1;
+    max-width: 100%;
+  }
+  .whole.localScene .bodyScene.study.depthStudy > .depthTop {
+    grid-row: 1;
+    min-height: 36px;
+  }
+  .whole.localScene .bodyScene.study.depthStudy > canvas {
+    /* The renderer resizes the drawing buffer. Keeping it outside
+     intrinsic row sizing prevents the loading frame sizing the next one. */
+    grid-area: 2/1/3/2;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  .whole.localScene .bodyScene.study.depthStudy > .sites {
+    grid-row: 3;
+    min-width: 0;
+    padding-block: 4px 0;
+  }
+  .whole.localScene .bodyScene.study.depthStudy > .sites button {
+    min-height: 32px;
+    padding: 6px 7px;
+  }
+  .whole.localScene .bodyScene.study.depthStudy > .opening {
+    grid-row: 4;
+    min-height: 33px;
+  }
+  .whole.localScene .bodyScene.study.depthStudy > .camera {
+    grid-row: 5;
+    margin: 0;
+  }
+  .whole.localScene .bodyScene.study.depthStudy > .opening input {
+    height: 30px;
+    background: linear-gradient(#546476, #546476) center / 100% 6px no-repeat;
+  }
+  .whole.localScene .bodyScene.study.depthStudy > .depthTop button {
+    min-height: 32px;
+  }
+}
+@media (max-width: 550px) and (max-height: 659px) {
+  .whole.localScene .bodyScene.study.depthStudy:not(.maximized) {
+    height: clamp(329px, 100svh - 212px, 397px);
+    grid-template-rows: auto minmax(177px, 1fr) auto auto auto;
+  }
+}
+@media (max-width: 710px) {
+  .whole.localScene:not(:has(.maximized)) .quick {
+    order: -1;
+    margin-block: 4px 7px;
+  }
+  .whole.localScene:has(.intro.selectedNote):not(:has(.maximized)) .currentStep {
+    display: none;
+  }
+  .whole.localScene:has(.maximized) .currentStep {
+    display: none;
+  }
+  .whole.localScene .bodyScene.study.depthStudy.maximized {
+    grid-template-rows: auto minmax(169px, 1fr) auto auto auto;
+  }
+}
+/* When a phone turns sideways, trade the stacked bars for a side rail.
+   In expanded view keep the canvas and time rail together on screen. */
+@media (min-width: 551px) and (max-width: 960px) and (max-height: 520px) {
+  .whole.localScene:has(.maximized) {
+    height: 100svh;
+    min-height: 310px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .whole.localScene:has(.maximized) header,
+  .whole.localScene:has(.maximized) .currentStep {
+    display: none;
+  }
+  .whole.localScene:has(.maximized) main {
+    padding: 0;
+  }
+  .whole.localScene .bodyScene.study.depthStudy.maximized {
+    grid-template-columns: minmax(0, 1fr) clamp(215px, 35vw, 314px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: 12px;
+    inset: 6px var(--edge);
+  }
+  .whole.localScene .bodyScene.study.depthStudy.maximized .spot {
+    display: none;
+  }
+  .whole.localScene .bodyScene.study.depthStudy.maximized > canvas {
+    grid-area: 1/1/3/2;
+  }
+  .whole.localScene .bodyScene.study.depthStudy.maximized > .camera {
+    grid-row: 3;
+  }
+  .whole.localScene .bodyScene.study.depthStudy.maximized > .depthTop {
+    grid-area: 1/2;
+  }
+  .whole.localScene .bodyScene.study.depthStudy.maximized > .sites {
+    grid-area: 2/2;
+    align-self: center;
+    max-height: 100%;
+    overflow-y: auto;
+    gap: 4px;
+  }
+  .whole.localScene .bodyScene.study.depthStudy.maximized > .opening {
+    grid-area: 3/2;
+    width: 100%;
+  }
+  .whole.localScene:has(.maximized) footer.scenePlayer {
+    min-height: 0;
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 4px 0;
+    gap: 4px 14px;
+  }
+  .whole.localScene:has(.maximized) .localRail {
+    height: 26px;
+  }
+  .whole.localScene:has(.maximized) .localTrack > div:first-child {
+    font-size: 11px;
+  }
+  .whole.localScene:has(.maximized) .thyroidNow {
+    display: flex;
+    gap: 10px;
+    grid-column: 1/-1;
+    justify-content: space-between;
+    padding: 0;
+    font-size: 11px;
+  }
+}
+@media (min-width: 551px) and (max-width: 960px) and (max-height: 520px) {
+  .whole.localScene:not(:has(.maximized)) {
+    display: grid;
+    grid-template-areas: "nav nav" "picture actions" "picture clock" "inputs inputs" "notes notes";
+    grid-template-rows: var(--nav-height) auto 1fr auto auto;
+    grid-template-columns: minmax(0, 1fr) calc(37vw + var(--edge));
+    row-gap: 0;
+    --nav-height: 58px;
+  }
+  .whole.localScene:not(:has(.maximized)) header {
+    grid-area: nav;
+    height: var(--nav-height);
+    min-height: 0;
+  }
+  .whole.localScene .bodyScene.study.depthStudy:not(.maximized) {
+    grid-area: picture;
+    height: calc(100svh - var(--nav-height) - 6px);
+    grid-template-rows: auto minmax(160px, 1fr) auto auto auto;
+    margin-block: 0;
+    margin-right: 12px;
+  }
+  .whole.localScene .bodyScene.study.depthStudy > .depthTop {
+    gap: 4px;
+    font-size: 11px;
+  }
+  .whole.localScene .bodyScene.study.depthStudy > .depthTop button {
+    padding: 6px;
+    font-size: 11px;
+  }
+  .whole.localScene:not(:has(.maximized)) .quick {
+    grid-area: actions;
+    margin: 6px var(--edge) 6px 0;
+    display: flex;
+    gap: 6px;
+  }
+  .whole.localScene .quick button {
+    padding: 8px 5px;
+    flex: 1;
+    font-size: 12px;
+    border-radius: 22px;
+    border: 1px solid #ffffff21;
+  }
+  .whole.localScene:not(:has(.maximized)) footer.scenePlayer {
+    grid-area: clock;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    align-self: start;
+    min-height: 0;
+    gap: 6px 8px;
+    padding: 6px 0;
+    margin-left: 0;
+  }
+  .whole.localScene .currentStep {
+    grid-column: 1/-1;
+    border: none;
+    padding: 0;
+  }
+  .whole.localScene .currentStep strong {
+    font-size: 13px;
+  }
+  .whole.localScene .currentStep p {
+    font-size: 12px;
+    line-height: 1.35;
+    display: block;
+  }
+  .whole.localScene .localKeys {
+    gap: 4px;
+  }
+  .whole.localScene .localKeys button {
+    width: 33px;
+    height: 33px;
+  }
+  .whole.localScene .localTrack > div:first-child,
+  .whole.localScene .localTrack > div:first-child span {
+    font-size: 11px;
+  }
+  .whole.localScene .localRail {
+    height: 30px;
+  }
+  .whole.localScene:not(:has(.maximized)) .experiment {
+    grid-area: inputs;
+    display: none;
+    margin: 5px var(--edge);
+    width: auto;
+  }
+  .whole.localScene:not(:has(.maximized)) .experiment.open {
+    display: block;
+  }
+  .whole.localScene .experiment .follow {
+    display: none;
+  }
+  .whole.localScene:not(:has(.maximized)) .intro.selectedNote,
+  .whole.localScene:not(:has(.maximized)) .intro {
+    grid-area: notes;
+    display: block;
+  }
+  .whole.localScene:not(:has(.maximized)) .intro.selectedNote > * {
+    margin-inline: 0;
+  }
+  .whole.localScene .thyroidNow {
+    display: flex;
+    justify-content: space-between;
+    grid-column: 1/-1;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+  .whole.localScene:not(:has(.maximized)) .calciumNow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .whole.localScene:not(:has(.maximized)) .currentStep {
+    display: block;
+  }
+  .whole.localScene .stepList ol {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px;
+  }
+  .whole.localScene .stepList li button {
+    font-size: 12px;
+    padding: 6px;
+    line-height: 1.3;
+    gap: 6px;
+  }
+  .whole.localScene .stepList li:after {
+    display: none;
+  }
+}
+@media (min-width: 551px) and (max-width: 710px) and (max-height: 520px) {
+  .whole.localScene:not(:has(.maximized)) {
+    --nav-height: 54px;
+  }
+  .whole.localScene header {
+    align-items: center;
+    padding: 0;
+  }
+  .whole.localScene header nav {
+    position: static;
+    transform: none;
+    width: auto;
+    gap: 2px;
+  }
+  .whole.localScene header nav button {
+    padding: 7px 5px;
+    font-size: 11px;
+  }
+  .whole.localScene header nav svg {
+    display: none;
+  }
+  .whole.localScene header .home,
+  .whole.localScene header .tools {
+    gap: 4px;
+  }
+  .whole.localScene header .brand,
+  .whole.localScene header .seePath,
+  .whole.localScene header .tools a {
+    font-size: 0;
+    gap: 0;
+  }
+  .whole.localScene header .brand img {
+    width: 25px;
+  }
+  .whole.localScene header .seePath {
+    padding-inline: 8px;
+  }
+  .whole.localScene:has(.intro.selectedNote):not(:has(.maximized)) .currentStep {
+    display: block;
+  }
+  .whole.localScene .localTrack > div:first-child span {
+    display: none;
+  }
+  .whole.localScene .bodyScene .camera > span {
+    display: none;
   }
 }
