@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Across the stomach outlet](https://github.com/vulbsti/BioSim/pull/120) shows the moving bend in the body, with both sides of the ring magnified. Select a circle or the anatomy, then choose its name to travel.
+**Current work.** [A stable phone viewport](https://github.com/vulbsti/BioSim/pull/121) keeps a replay at the same size with or without view history. The shared spleen crossing now restores the same camera on narrow screens.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the shared view of the spleen slit. A full browser run on #119 found that the first camera distance differed on reload. Reproduce with 61% open spleen, Red pulp, a saved view, Stiffer and 42% crossing. Then make the transfer discoverable on the body, carry the gastric pulse along the first bowel segment and review the beating chambers.
+**Next visible work.** Make Emptying discoverable from the body. Show which part of the small bowel receives a pulse and where the contents mix. Check that water, a full meal and zero transfer remain distinguishable. Then review the beating chambers in Pulse.
 
 **Open observations from the December 13 baseline.**
 
@@ -125,6 +125,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Reopen a cell on a phone · [PR 121](https://github.com/vulbsti/BioSim/pull/121)
+
+- The #119 full browser walkthrough found that a linked red cell crossing looked smaller after a reload. At 350 × 640 the drawing area changed from 284 to 292 pixels tall. The recent-view controls take 38 pixels, while the camera row alone took 30. Reserve the same space with no history.
+- Checked the saved spleen section and the held, stiff red cell at 42%. Before and after dimensions and poses agree at 350 × 640 and 390 × 844. The slit canvas stayed 284 and 393 pixels tall respectively. Retained the pose assertion and added a height check. The full walkthrough is being repeated on this revision.
 
 ### 19 December · Both sides of the ring · [PR 120](https://github.com/vulbsti/BioSim/pull/120)
 
