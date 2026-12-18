@@ -1,3 +1,4 @@
+import { Explore } from "./ActivityFinder";
 import { useReflex, ReflexPlayer, ReflexStatus, ReflexCompare } from "./ReflexPlayer";
 import { KneePlayer, KneeCompare, KneeStatus, useKnee } from "./KneePlayer";
 import { atSample } from "./colonStudy";
@@ -499,6 +500,13 @@ export default function Body() {
   const noInterval = intervalMetric(k) && i === 0;
   const delta = Number(display(frame, k)) - Number(display(ref, k)),
     n = Number(delta.toFixed(desc[2]));
+  const pauseClocks = () => {
+    run(false);
+    if (swallowing) replay.seek(replay.frame);
+    if (involuntary) tap.seek(tap.f.time);
+    else if (leg) knee.seek(knee.f.flexion);
+    if (later) passage.seek(passage.minute);
+  };
   const pulse = "/pulse/?" + query + (view ? "&view=" + encodeURIComponent(view) : "");
   const currentPart =
     !step && focus && !preview && part && (part.id === view || part.pieces?.some((p) => p.id === view))
@@ -549,10 +557,23 @@ export default function Body() {
   return (
     <div className={"lab whole" + (step ? " journey" : "")} data-updating={pending}>
       <header>
-        <button className="brand" onClick={reset} title="Reset body">
-          <img alt="" src={new URL("../../web/pulse/mark.svg", import.meta.url).href} />
-          BioSim
-        </button>
+        <div className="home">
+          <button className="brand" onClick={reset} title="Reset body">
+            <img alt="" src={new URL("../../web/pulse/mark.svg", import.meta.url).href} />
+            BioSim
+          </button>
+          <Explore
+            id={id}
+            clock={timeLabel(frame.time)}
+            pause={pauseClocks}
+            pulse={pulse}
+            enter={(d) => {
+              if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+              choose(d.region);
+              study(d.view);
+            }}
+          />
+        </div>
         {step ? (
           <nav className="steps" aria-label="Oxygen journey">
             {journey.map((stop, n) => (
@@ -586,13 +607,7 @@ export default function Body() {
           </a>
           <Inputs
             series={data}
-            pause={() => {
-              run(false);
-              if (swallowing) replay.seek(replay.frame);
-              if (involuntary) tap.seek(tap.f.time);
-              else if (leg) knee.seek(knee.f.flexion);
-              if (later) passage.seek(passage.minute);
-            }}
+            pause={pauseClocks}
             change={(next) => {
               compare(next);
               if (!focus) {
@@ -1290,9 +1305,10 @@ export default function Body() {
           <p>
             Open Inside, Connections or Sections. Tap a structure or its name to highlight it in place, then
             tap again to restore its surroundings. Use the slider to fade the outer surface. The heart opens a
-            single beat. In Muscles, Bones and Vessels, tap a part or search in Explore. In Lungs, choose
-            Inside and tap an airway or find one by name. Close-up moves to the selected part. Back to
-            position restores the previous view. The numbers still refer to the wider system.
+            single beat. In Muscles, Bones and Vessels, tap a part or search in Parts. Explore in the header
+            finds activities throughout the body. In Lungs, choose Inside and tap an airway or find one by
+            name. Close-up moves to the selected part. Back to position restores the previous view. The
+            numbers still refer to the wider system.
           </p>
           <p>
             Read about the{" "}
