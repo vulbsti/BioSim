@@ -98,6 +98,8 @@ In [Water](http://localhost:3016/body/?case=drink&dose=600&t=48), blue shows the
 
 Follow **Paths → Salt** in Water or Heat. In [the sweat gland](http://localhost:3016/body/?case=heat&dose=36&t=192&organ=skin&view=sweat), choose **At the pore → Salt**. Compare the drying rim with runoff. Try **See salt control → Hold kidney response → At the kidneys**. Look at sodium lost in sweat and urine. With [a drink](http://localhost:3016/body/?case=drink&dose=600&t=120&organ=kidneys&view=nephron~adrenal!!salt~duct), compare sodium per liter with sodium per minute as you change the amount of water. The kidneys can make more dilute urine.
 
+At the duct choose [Salt pump](http://localhost:3016/body/?case=heat&dose=36&t=192&organ=kidneys&view=principal~nephron!kidney!duct). Follow three gold sodium ions through a channel in one face of the cell toward the pump on its opposite face. Choose **Pump → Bind potassium → Withhold ATP**. Compare the gold and purple ions with ATP restored. On a phone open **All steps** to choose a moment.
+
 In [Heat](http://localhost:3016/body/?case=heat&dose=36&t=192), skin color responds to skin blood flow. Open the [sweat gland](http://localhost:3016/body/?case=heat&dose=36&t=192&organ=skin&view=sweat). Compare 75% and 25% evaporation at the same air temperature. Trace the secretory coil, duct and pore. A fine mist represents invisible vapor. Liquid that runs off still costs body water. The breakdown separates these losses. These are fictional fractions of sweat evaporated. The model does not measure humidity or predict safe heat exposure. The timeline shortcut jumps to the largest rise or fall from the first reading.
 
 ## Oxygen journey

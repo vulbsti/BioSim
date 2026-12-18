@@ -2082,3 +2082,55 @@ test("Starting at the SA node and entering the pump keep the same ventricular vo
     }
   }
 });
+import { principalScene, pumpAt } from "../../app/body/principal";
+import transportModels from "../../app/body/principal.json" with { type: "json" };
+test("Human pump shows three sodium sites before exchange and two potassium sites on return", () => {
+  const channel = transportModels.channel.map((s) => s.reduce((a, r) => a + r.trace.length, 0));
+  assert.deepEqual(channel, [439, 479, 443]);
+  assert.equal(
+    transportModels.pump.reduce((n, r) => n + r.trace[0].length, 0),
+    1302,
+  );
+  const first = pumpAt(0),
+    bound = pumpAt(0.423),
+    back = pumpAt(0.769),
+    last = pumpAt(1),
+    stalled = pumpAt(1, true);
+  assert.equal(first.na.length, 3);
+  assert.equal(first.k.length, 2);
+  assert.ok(first.na.every((p) => p.x < -9) && first.k.every((p) => p.x > 13));
+  assert.ok(bound.na.every((p) => Math.abs(8.2 - p.x) < 0.35));
+  assert.ok(back.na.every((p) => p.x > 13) && back.k.every((p) => Math.abs(8.2 - p.x) < 0.43));
+  assert.ok(last.na.every((p) => p.x > 13) && last.k.every((p) => p.x < 2));
+  assert.equal(stalled.bind, 0);
+  assert.equal(stalled.e2, 0);
+  assert.deepEqual(stalled.na, bound.na);
+  assert.deepEqual(stalled.k, first.k);
+  for (let i = 0; i <= 100; i++) {
+    const q = pumpAt(i / 100);
+    assert.ok(q.e2 >= 0 && q.unbound >= 0 && q.unbound + q.e2 <= 1.0001);
+    for (const p of [...q.na, ...q.k]) assert.ok(Number.isFinite(p.lengthSq()));
+  }
+});
+test("The clipped pump exposes a bound sodium ion for selection, with ATP withheld in this replay alone", () => {
+  const f = timeline("heat", 36)[192],
+    original = f.saltUrine;
+  const normal = studyFor("kidneys", "principal~nephron!kidney!duct", "heat")!;
+  const held = studyFor("kidneys", "principal~nephron!kidney!duct~~locked", "heat")!;
+  assert.ok(held.blocked);
+  assert.equal(studyFor("kidneys", targetAddress(held, "sodium"), "heat")?.blocked, true);
+  assert.equal(stepsOf(normal).length, 6);
+  assert.equal(stepsOf(held).length, 3);
+  const s = principalScene();
+  const ray = (p: T.Vector3) => new T.Raycaster(p.clone().setZ(21), new T.Vector3(0, 0, -1));
+  const site = pumpAt(0.423).na[0];
+  s.update(f, 0, 0, "", 1, 1, false, held);
+  s.group.updateMatrixWorld();
+  assert.equal(s.pick(ray(site)), "sodium");
+  s.update(f, 0, 0, "", 1, 1, false, normal);
+  s.group.updateMatrixWorld();
+  assert.notEqual(s.pick(ray(site)), "sodium");
+  assert.equal(s.pick(ray(pumpAt(1).k[0])), "potassium");
+  assert.equal(f.saltUrine, original);
+  s.dispose();
+});

@@ -5310,3 +5310,22 @@
     );
   }
 }
+.cellFace {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  color: #bed3e4;
+  pointer-events: none;
+  text-transform: uppercase;
+  letter-spacing: 0.085em;
+  font-size: 11px;
+  font-weight: 600;
+  text-shadow: 0 1px 5px #000;
+}
+.cellFace[data-principal-side="1.2"] {
+  color: #a2edda;
+}
+@media (max-width: 710px) {
+  .cellFace {
+    font-size: 10px;
+  }
+}

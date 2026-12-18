@@ -560,6 +560,12 @@ const salt: Path = {
       measure: "Sodium to urine",
       metric: "kidneySodium",
     },
+    {
+      region: "kidneys",
+      view: "principal~nephron!kidney!duct",
+      name: "Open one pump",
+      measure: "One transport cycle",
+    },
   ],
 };
 const cooling: Path = {

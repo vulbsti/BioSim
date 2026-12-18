@@ -24,6 +24,7 @@ import { legScene } from "./knee";
 import { floraScene } from "./mucus";
 import { colonScene } from "./colon";
 import { bendScene } from "./bend";
+import { principalScene } from "./principal";
 import { pept1Scene } from "./pept1";
 import { proteaseScene } from "./trypsin";
 import { mixingScene } from "./duodenum";
@@ -91,6 +92,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   bend: bendScene,
   biliary: biliaryScene,
   mixing: mixingScene,
+  principal: principalScene,
   pept1: pept1Scene,
   proteolysis: proteaseScene,
   lymph: lymphScene,

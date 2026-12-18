@@ -1,6 +1,7 @@
 import { rhythmStudy } from "./rhythm";
 import { chromaffinStudy } from "./chromaffinStudy";
 import { bendStudy } from "./bendStudy";
+import { principalStudy } from "./principalStudy";
 import { peptideStudy } from "./pept1Study";
 import { proteinCuts } from "./peptides";
 import { refluxStudy } from "./refluxStudy";
@@ -65,6 +66,7 @@ export type StudyKind =
   | "joint"
   | "colon"
   | "flora"
+  | "principal"
   | "pept1"
   | "proteolysis"
   | "mixing"
@@ -106,6 +108,7 @@ export type StudyKind =
 // of which structure has been picked in the view.
 export const locationCaptions: Partial<Record<StudyKind, string>> = {
   uptake: "Muscle membrane · illustrated cycle",
+  principal: "Collecting duct · one pump",
   pept1: "Peptide · one crossing",
   proteolysis: "Duodenum · enlarged chain",
   mixing: "Duodenum · magnified cycle",
@@ -231,7 +234,7 @@ export function receptorAddress(d: Study, off: boolean, target = d.target) {
   return variant(d, off ? "unbound" : "", off && target === "water" ? "" : target);
 }
 export function targetAddress(d: Study, target: string) {
-  if (d.kind === "pept1" || d.kind === "chromaffin")
+  if (d.kind === "principal" || d.kind === "pept1" || d.kind === "chromaffin")
     return variant(d, d.blocked ? "locked" : "", d.target === target ? "" : target);
   if (d.esophagus) return variant(d, d.esophagus.kind, d.target === target ? "" : target);
   if (d.kind === "v2") return receptorAddress(d, !!d.blocked, d.target === target ? "" : target);
@@ -364,6 +367,7 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
   )
     return metabolicStudy(name, id, parent, target);
   if (focus === "kidneys" && name === "v2") return vasopressinStudy(parent, target, sample === "unbound");
+  if (focus === "kidneys" && name === "principal") return principalStudy(parent, target, sample === "locked");
   if (focus === "kidneys" && name === "pore") return poreStudy(parent, target, sample === "flat");
   if (focus === "kidneys" && name === "collecting") return collectingStudy(parent, target);
   if (focus === "kidneys" && name === "nephron") return nephronStudy(parent, target);
