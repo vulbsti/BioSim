@@ -1,3 +1,4 @@
+import { opticIds } from "./visualStudy";
 import { rightLegIds } from "./movement";
 import { loadLayers, loadSurface, surfaces, type Surface } from "../surfaces/data";
 import { abdominalSignal, transportLight } from "./abdominal";
@@ -225,6 +226,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   const structures = new Map<string, T.BufferGeometry>();
   const retained = new Set([
     ...rightLegIds,
+    ...opticIds,
     // Bile storage, extrahepatic ducts and the first bend of the intestine.
     "FJ2817",
     "FJ1896",

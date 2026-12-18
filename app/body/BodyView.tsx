@@ -42,6 +42,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
 type Props = {
   depth: Study | null;
   selectionInfo?: { title: string; note: string; scope?: string };
+  light?: ReturnType<typeof import("./PupilPlayer").usePupils>;
   reflex?: ReturnType<typeof import("./ReflexPlayer").useReflex>;
   knee?: ReturnType<typeof import("./KneePlayer").useKnee>;
   colon?: ReturnType<typeof import("./ColonPlayer").useColon>;
@@ -423,6 +424,10 @@ export function BodyView(props: Props) {
         size = Math.max(145, 282 / camera.aspect);
         center.set(3, 4, 0);
         camera.near = 0.25;
+      } else if (mode === "eyes" || mode === "optic") {
+        size = mode === "eyes" ? Math.max(66, 111 / camera.aspect) : Math.max(138, 105 / camera.aspect);
+        center.set(0, mode === "eyes" ? 0 : -2, 0);
+        camera.near = 0.1;
       } else if (mode === "joint") {
         size = Math.max(196, 262 / camera.aspect);
         center.set(0, -2, 0);
@@ -699,6 +704,7 @@ export function BodyView(props: Props) {
       oldDrop = -1,
       oldMouthful = -1,
       oldColon: Study["colon"],
+      oldLight: Study["light"],
       oldKnee: Study["knee"],
       oldDelay = false,
       oldSelection: Detail | null = null,
@@ -844,6 +850,7 @@ export function BodyView(props: Props) {
         (swallow?.frame ?? -1) === oldMouthful &&
         (swallow?.late ?? false) === oldDelay &&
         depth?.colon === oldColon &&
+        depth?.light === oldLight &&
         depth?.knee === oldKnee &&
         oldPreview === live.current.preview &&
         target === oldTarget &&
@@ -862,6 +869,7 @@ export function BodyView(props: Props) {
       oldMouthful = swallow?.frame ?? -1;
       oldDelay = swallow?.late ?? false;
       oldColon = depth?.colon;
+      oldLight = depth?.light;
       oldKnee = depth?.knee;
       oldIsolate = isolated;
       oldPreview = live.current.preview;
@@ -1009,23 +1017,25 @@ export function BodyView(props: Props) {
         "bodyScene" +
         (maximized && state === "ready" ? " maximized" : "") +
         (organ ? " study" : "") +
-        (depth?.kind === "spinal"
-          ? " spinalView"
-          : depth?.kind === "flora"
-            ? " floraView"
-            : depth?.kind === "colon"
-              ? " colView"
-              : depth?.kind === "antrum"
-                ? " inPassage inStomach"
-                : depth?.kind === "tunnel"
-                  ? " inPassage"
-                  : depth?.kind === "villus"
-                    ? " villous"
-                    : depth?.kind === "adipose"
-                      ? " cellular fatCells"
-                      : cellular
-                        ? " cellular"
-                        : "") +
+        (props.light
+          ? " spinalView lightStudy"
+          : depth?.kind === "spinal"
+            ? " spinalView"
+            : depth?.kind === "flora"
+              ? " floraView"
+              : depth?.kind === "colon"
+                ? " colView"
+                : depth?.kind === "antrum"
+                  ? " inPassage inStomach"
+                  : depth?.kind === "tunnel"
+                    ? " inPassage"
+                    : depth?.kind === "villus"
+                      ? " villous"
+                      : depth?.kind === "adipose"
+                        ? " cellular fatCells"
+                        : cellular
+                          ? " cellular"
+                          : "") +
         (depth
           ? " depthStudy" +
             (depth.opening || depth.kind === "antrum" || depth.kind === "mixing" ? " cavity" : "") +
@@ -1092,9 +1102,51 @@ export function BodyView(props: Props) {
         <>
           <div className="depthTop">
             <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
-              ‹ {props.reflex ? "Knee" : props.knee ? depth.back.replace("Back to ", "") : depth.back}
+              ‹{" "}
+              {props.light
+                ? "Brain"
+                : props.reflex
+                  ? "Knee"
+                  : props.knee
+                    ? depth.back.replace("Back to ", "")
+                    : depth.back}
             </button>
-            {props.reflex ? (
+            {props.light ? (
+              <>
+                <button
+                  className="depthBack"
+                  onClick={() => study(address(depth.kind === "eyes" ? "optic" : "eyes", depth.parent))}
+                >
+                  {depth.kind === "eyes" ? "Circuit" : "Pupils"}
+                </button>
+                <button
+                  className="depthBack"
+                  onClick={() => props.light?.point(props.light.f.lit === "left" ? "right" : "left")}
+                  title="Switch the illuminated eye"
+                >
+                  {props.light.f.lit === "right" ? "Right light" : "Left light"}
+                </button>
+                <button
+                  className="depthBack"
+                  onClick={() =>
+                    props.light?.compare(
+                      props.light.f.block === "none"
+                        ? "input"
+                        : props.light.f.block === "input"
+                          ? "return"
+                          : "none",
+                    )
+                  }
+                  title="Change the pathway on the right side"
+                >
+                  {props.light.f.block === "none"
+                    ? "Intact"
+                    : props.light.f.block === "input"
+                      ? "No input"
+                      : "No return"}
+                </button>
+              </>
+            ) : props.reflex ? (
               <>
                 <button
                   className="depthBack"

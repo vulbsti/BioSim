@@ -2837,3 +2837,37 @@
     width: 21px;
   }
 }
+.whole .lightStudy .depthTop .depthBack {
+  white-space: nowrap;
+}
+.whole .eyeCompare .try {
+  display: flex;
+  gap: 4px;
+}
+.whole .eyeCompare .try button {
+  flex: 1;
+  white-space: nowrap;
+  padding: 9px 3px;
+}
+@media (max-width: 480px) {
+  .whole .lightStudy .depthTop {
+    gap: 4px;
+  }
+  .whole .lightStudy .depthTop .depthBack {
+    padding: 7px 8px;
+    font-size: 11px;
+  }
+  .whole .pupilTime .swallowRail button {
+    font-size: 9px;
+    padding-inline: 1px;
+  }
+  .whole .pupilTime .transport {
+    width: 90px;
+  }
+}
+@media (max-width: 360px) {
+  .whole .lightStudy .depthTop .depthBack {
+    font-size: 10px;
+    padding-inline: 6px;
+  }
+}

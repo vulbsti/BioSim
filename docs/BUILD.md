@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Explore](https://github.com/vulbsti/BioSim/pull/51) puts illustrated system filters, activity search and prepared examples above the body. **This experiment** keeps the current time and settings. **Parts** searches the current layer. The [knee reflex](https://github.com/vulbsti/BioSim/pull/50) connects the leg to a spinal circuit.
+**Current work.** [Pupil reflex](https://github.com/vulbsti/BioSim/pull/52) connects one illuminated eye to both irises. Use [Explore](https://github.com/vulbsti/BioSim/pull/51) → Senses or Brain → Pupils. Inspect the orbital muscles and compare the input and return paths on the right.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Connect the eyes to the brain. Light one eye and follow the response of both pupils, compare interruptions of input and return, and expose the relevant structures without conflating a sensory event with aggregate perfusion. Then inspect the optical path inside an eye.
+**Next visible work.** Step inside the right eye at the selected pupil size. Open the side wall, follow a bundle through the cornea and lens, change the distance and show a focused or blurred retinal image. Then inspect sound reaching the inner ear.
 
 **Open observations from the December 13 baseline.**
 
@@ -66,7 +66,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Vessels and blood · graph, portal and mesenteric activity, hemoglobin input, molecular sites, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
-| Brain, nerves and senses · brain anatomy, aggregate perfusion and one spinal stretch circuit | Preserve regional identity and connect sensory input to a visible target response. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
+| Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils and light reflex | Add intraocular focus, sound transduction and coordinated movement. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
 | Remaining systems · incomplete or unverified | Audit endocrine glands, marrow and iron handling, lymphatic and immune organs, reproduction, sex and age variation, eyes and ears. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
 ## One body, many working parts
@@ -124,6 +124,14 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### A shared response to light · [PR 52](https://github.com/vulbsti/BioSim/pull/52)
+
+One illustrated light pulse. In the front view, the person’s right is on the viewer’s left. **Circuit** shows the atlas retinas, optic nerves, chiasm, optic tracts, midbrain and ciliary ganglia from above. Smaller terminal branches and relays are reconstructed. Compare **Intact**, **No input** and **No return** at 1.45 s. With the right input interrupted, light on the right reaches neither motor output. Light on the left still narrows both pupils. Interrupting the right return spares only left constriction, whichever side is lit.
+
+Sources cover the [two-sided connection](https://www.ncbi.nlm.nih.gov/books/NBK553169/), [response timing](https://pmc.ncbi.nlm.nih.gov/articles/PMC6634360/) and [eye anatomy](https://www.nei.nih.gov/eye-health-information/healthy-vision/how-eyes-work). A 250 ms lag, 5.4 → 2.7 mm change and staged colours represent a single illustrative pulse. These are independent of the experiment’s brain perfusion. Scrub time and verify the visible iris root and opening separately. The same ray hits the dark aperture in dim light and the coloured iris after constriction.
+
+Rendering the orbits exposed an issue in shared triangle subdivision. Eleven vertices across five structures landed outside their source bounds, including a lip and both halves of the midbrain. Open or branching edges now preserve endpoints and use midpoints. Rechecked all 128 retained pieces with zero out-of-bounds results. Checked translation invariance and the heart and body suites. Scope is mesh integrity, not clinical registration. Phone review at 350 px verified the signal switch, iris change, selection, circuit and return.
 
 ### Find an activity · [PR 51](https://github.com/vulbsti/BioSim/pull/51)
 

@@ -1,3 +1,4 @@
+import { visualStudy } from "./visualStudy";
 import { reflexStudy } from "./reflexStudy";
 import { kneeStudy } from "./movement";
 import { colonStudy, floraStudy } from "./colonStudy";
@@ -14,6 +15,8 @@ import { metabolicStudy } from "./metabolism";
 import type { Region } from "./organs";
 
 export type StudyKind =
+  | "eyes"
+  | "optic"
   | "tap"
   | "spinal"
   | "knee"
@@ -54,6 +57,7 @@ export type Study = {
   back: string;
   opening?: string;
   sample?: BloodSample;
+  light?: import("../simulation/lightResponse").LightResponse;
   reflex?: import("../simulation/stretchReflex").Reflex;
   knee?: import("../simulation/knee").KneePose;
   colon?: import("../simulation/colon").ColonState;
@@ -65,6 +69,7 @@ export function siteTrace(d: Study | null) {
   return trace && d?.metrics.includes(trace) ? trace : undefined;
 }
 export function entry(focus: Region | null): [StudyKind, string] | undefined {
+  if (focus === "brain") return ["eyes", "Pupils"];
   if (focus === "vessels") return ["hemoglobin", "Hemoglobin"];
   if (focus === "skin") return ["sweat", "Gland"];
   if (focus === "bladder") return ["reservoir", "Filling"];
@@ -100,6 +105,8 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "brain" && (name === "eyes" || name === "optic"))
+    return visualStudy(name === "optic", parent, target);
   if ((focus === "muscle" || focus === "bones") && (name === "tap" || name === "spinal"))
     return reflexStudy(name === "spinal", parent, target);
   if ((focus === "muscle" || focus === "bones") && (name === "knee" || name === "joint"))

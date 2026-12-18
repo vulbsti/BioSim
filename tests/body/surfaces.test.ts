@@ -1,4 +1,6 @@
 import * as T from "three";
+import { refine } from "../../app/pulse/refine";
+import { opticIds } from "../../app/body/visualStudy";
 import { legScene } from "../../app/body/knee";
 import { kneeStudy, rightLegIds } from "../../app/body/movement";
 import { kneeAt, flexionLimit } from "../../app/simulation/knee";
@@ -158,6 +160,18 @@ test("the assembled body retains every selectable range, group and connection", 
   for (const mesh of [gutVeins, portal]) mesh.geometry.computeBoundingBox();
   assert.ok(gutVeins.geometry.boundingBox!.max.y > portal.geometry.boundingBox!.min.y);
   const rest = snapshot(createBody());
+  for (const id of [...opticIds, "FJ2814"]) {
+    const src = body.structures.get(id)!;
+    assert.ok(src, id);
+    const res = refine(src, 1);
+    src.computeBoundingBox();
+    res.computeBoundingBox();
+    assert.ok(
+      src.boundingBox!.clone().expandByScalar(0.001).containsBox(res.boundingBox!),
+      id + " grew a spike",
+    );
+    res.dispose();
+  }
   for (const id of rightLegIds) assert.ok(body.structures.get(id), id);
   const leg = legScene(body),
     movement = kneeStudy(true, false, "FJ1433", "patella");
@@ -226,4 +240,31 @@ test("A prescribed bend keeps the ligament span, while cuff torque depends on th
     assert.deepEqual({ ...k, cuff: 0, moment: 0 }, kneeAt(bend));
   }
   assert.ok(Math.abs(kneeAt(60, true).moment * 2 - kneeAt(0, true).moment) < 1e-8);
+});
+test("A distant open boundary or branching edge stays in place after subdivision", () => {
+  const geo = new T.BufferGeometry().setFromPoints(
+    [
+      [0, 0, 0],
+      [0, 4, 0],
+      [4, 2, 0],
+      [2, 0, 3],
+      [-1, 1, 0],
+    ].map(([x, y, z]) => new T.Vector3(x, y, z)),
+  );
+  for (const idx of [
+    [0, 1, 2],
+    [0, 1, 2, 1, 0, 3, 0, 1, 4],
+  ]) {
+    geo.setIndex(idx);
+    const a = refine(geo, 2),
+      b = refine(geo.clone().translate(-109, 1630, 38), 2).translate(109, -1630, -38);
+    const p = a.getAttribute("position"),
+      q = b.getAttribute("position");
+    for (let i = 0; i < p.count; i++) {
+      assert.ok(
+        new T.Vector3().fromBufferAttribute(p, i).distanceTo(new T.Vector3().fromBufferAttribute(q, i)) <
+          0.001,
+      );
+    }
+  }
 });
