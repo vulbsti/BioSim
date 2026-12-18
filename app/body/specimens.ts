@@ -1,3 +1,4 @@
+import { pacemakerScene } from "./pacemaker";
 import { chromaffinCell } from "./chromaffin";
 import { brushScene } from "./brush";
 import { amylaseScene } from "./amylase";
@@ -65,6 +66,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   bronchiole: bronchioleScene,
   pituitary: pituitaryScene,
   chromaffin: chromaffinCell,
+  rhythm: pacemakerScene,
   adrenal: adrenalScene,
   splenic: spleenScene,
   slit: filtrationScene,
@@ -127,6 +129,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
 const anatomical = new Set<StudyKind>([
   "eyes",
   "optic",
+  "rhythm",
   "adrenal",
   "splenic",
   "marrow",

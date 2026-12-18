@@ -88,7 +88,8 @@ const initialFocus = journey[initialStage]?.region ?? regions.find((k) => k === 
 const returnOrbit = beatOrbit(params);
 const markedView = readView(params);
 const resumeBeat =
-  initialFocus === "heart" && (initialStage === 2 || params.get("view")?.split("~")[0] === "activity")
+  initialFocus === "heart" &&
+  (initialStage === 2 || ["activity", "rhythm"].includes(params.get("view")?.split("~")[0] ?? ""))
     ? beatAt(params)
     : undefined;
 function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: (n: number) => void }) {
@@ -535,6 +536,7 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function backTo(next: string) {
+    if (depth?.kind === "rhythm" && next.startsWith("chromaffin")) select("adrenals");
     if (next.split("~")[0] === "bend" && focus === "stomach") select("gut");
     if (depth?.kind === "bend" && ["cutaway", "antrum"].includes(next.split("~")[0])) select("stomach");
     if (
@@ -551,6 +553,12 @@ export default function Body() {
     study(next);
   }
   function follow() {
+    if (depth?.kind === "rhythm") {
+      study(depth.parent.startsWith("activity") ? depth.parent : "activity");
+      pick("heartRate");
+      expand(false);
+      return;
+    }
     if (depth?.kind === "bend") {
       if (depth.target === "papilla" || depth.target === "pancreas" || depth.target === "bile") {
         study(address("biliary", view, depth.target === "papilla" ? "outlet" : depth.target));
@@ -604,7 +612,7 @@ export default function Body() {
       }
       clip?.pause();
       select("heart");
-      study("activity");
+      study(address("rhythm", view));
       pick("heartRate");
       expand(false);
       return;
@@ -894,76 +902,78 @@ export default function Body() {
           ? "Whole body"
           : undefined);
   const locateAction =
-    depth?.kind === "chromaffin"
-      ? depth.blocked
-        ? "Restore calcium"
-        : "At the heart"
-      : depth?.kind === "adrenal"
-        ? depth.metrics.includes("aldo")
-          ? "At the kidneys"
+    depth?.kind === "rhythm"
+      ? "See the pump"
+      : depth?.kind === "chromaffin"
+        ? depth.blocked
+          ? "Restore calcium"
           : "At the heart"
-        : landmarkView && !preview && focus === "adrenals"
-          ? "Open gland"
-          : depth?.kind === "bend"
-            ? ["bile", "pancreas", "papilla"].includes(depth.target)
-              ? "Trace the ducts"
-              : "Continue to folds"
-            : depth?.kind === "pept1"
-              ? depth.blocked
-                ? "Release the pair"
-                : "See the villus"
-              : depth?.kind === "proteolysis"
-                ? "Reach the lining"
-                : depth?.kind === "reflux"
-                  ? "Stomach entry"
-                  : depth?.kind === "v2"
-                    ? "Inside AQP2"
-                    : depth?.kind === "collecting" &&
-                        (depth.target === "gate" || depth.target === "cell" || depth.target === "return")
+        : depth?.kind === "adrenal"
+          ? depth.metrics.includes("aldo")
+            ? "At the kidneys"
+            : "At the heart"
+          : landmarkView && !preview && focus === "adrenals"
+            ? "Open gland"
+            : depth?.kind === "bend"
+              ? ["bile", "pancreas", "papilla"].includes(depth.target)
+                ? "Trace the ducts"
+                : "Continue to folds"
+              : depth?.kind === "pept1"
+                ? depth.blocked
+                  ? "Release the pair"
+                  : "See the villus"
+                : depth?.kind === "proteolysis"
+                  ? "Reach the lining"
+                  : depth?.kind === "reflux"
+                    ? "Stomach entry"
+                    : depth?.kind === "v2"
                       ? "Inside AQP2"
-                      : depth?.kind === "nephron" && (depth.target === "gate" || depth.target === "duct")
-                        ? "Open collecting duct"
-                        : depth?.kind === "pituitary"
-                          ? "At the kidneys"
-                          : depth?.kind === "amylase"
-                            ? "Later in the intestine"
-                            : depth?.kind === "brush"
-                              ? depth.blocked
-                                ? "Restore sodium"
-                                : "See the villus"
-                              : depth?.kind === "pan-amylase"
+                      : depth?.kind === "collecting" &&
+                          (depth.target === "gate" || depth.target === "cell" || depth.target === "return")
+                        ? "Inside AQP2"
+                        : depth?.kind === "nephron" && (depth.target === "gate" || depth.target === "duct")
+                          ? "Open collecting duct"
+                          : depth?.kind === "pituitary"
+                            ? "At the kidneys"
+                            : depth?.kind === "amylase"
+                              ? "Later in the intestine"
+                              : depth?.kind === "brush"
                                 ? depth.blocked
-                                  ? "Restore the cut"
-                                  : "Follow maltose"
-                                : depth?.kind === "chew"
-                                  ? "Swallow this bite"
-                                  : depth?.kind === "heme"
-                                    ? "Carry oxygen"
-                                    : depth?.kind === "island"
-                                      ? "Make heme"
-                                      : depth?.kind === "marrow"
-                                        ? "Inside marrow"
-                                        : depth?.kind === "iron-export"
-                                          ? depth.blocked
-                                            ? "Try free gate"
-                                            : "To red marrow"
-                                          : depth?.kind === "clearance"
-                                            ? "Trace iron export"
-                                            : depth?.kind === "slit"
-                                              ? "Iron recycling"
-                                              : depth?.kind === "splenic"
-                                                ? "Follow a red cell"
-                                                : landmarkView
-                                                  ? preview
-                                                    ? "Whole body"
-                                                    : focus === "pituitary"
-                                                      ? "ADH release"
-                                                      : focus === "spleen"
-                                                        ? "Open section"
-                                                        : focus === "gallbladder"
-                                                          ? "See bile flow"
-                                                          : "Locate in body"
-                                                  : undefined;
+                                  ? "Restore sodium"
+                                  : "See the villus"
+                                : depth?.kind === "pan-amylase"
+                                  ? depth.blocked
+                                    ? "Restore the cut"
+                                    : "Follow maltose"
+                                  : depth?.kind === "chew"
+                                    ? "Swallow this bite"
+                                    : depth?.kind === "heme"
+                                      ? "Carry oxygen"
+                                      : depth?.kind === "island"
+                                        ? "Make heme"
+                                        : depth?.kind === "marrow"
+                                          ? "Inside marrow"
+                                          : depth?.kind === "iron-export"
+                                            ? depth.blocked
+                                              ? "Try free gate"
+                                              : "To red marrow"
+                                            : depth?.kind === "clearance"
+                                              ? "Trace iron export"
+                                              : depth?.kind === "slit"
+                                                ? "Iron recycling"
+                                                : depth?.kind === "splenic"
+                                                  ? "Follow a red cell"
+                                                  : landmarkView
+                                                    ? preview
+                                                      ? "Whole body"
+                                                      : focus === "pituitary"
+                                                        ? "ADH release"
+                                                        : focus === "spleen"
+                                                          ? "Open section"
+                                                          : focus === "gallbladder"
+                                                            ? "See bile flow"
+                                                            : "Locate in body"
+                                                    : undefined;
   const backInQuick =
     !!focus && !entered && !swallowing && !step && !fatAction && (!next || depth?.kind === "adipose");
   return (
@@ -971,12 +981,17 @@ export default function Body() {
       className={"lab whole" + (step ? " journey" : "") + (clip ? " localScene" : "")}
       data-updating={pending}
       onClickCapture={(e) => {
-        if (!pumping || !bookmark.current || !(e.target instanceof Element)) return;
+        if ((!pumping && depth?.kind !== "rhythm") || !bookmark.current || !(e.target instanceof Element))
+          return;
         const anchor = e.target.closest("a");
         if (!anchor || anchor.pathname !== "/pulse/") return;
         const url = new URL(anchor.href);
         const values = new URLSearchParams(bookmark.current());
         values.forEach((value, k) => url.searchParams.set(k, value));
+        if (depth?.kind === "rhythm" && values.has("orbit")) {
+          url.searchParams.set("pose", values.get("orbit")!);
+          url.searchParams.set("still", "1");
+        }
         anchor.href = url.href;
       }}
     >

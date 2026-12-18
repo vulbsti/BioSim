@@ -2058,3 +2058,25 @@ test("One nerve can reach a chromaffin cell without opening its granule", () => 
   assert.ok(visibleAt(steps[5].at, normal));
   scene.dispose();
 });
+
+import { atEvent, moments, sinceFiring, pumpPhase, eventAt, rhythmAt } from "../../app/body/rhythm";
+import { pumpReading as pumpVolume } from "../../app/body/beat";
+test("Starting at the SA node and entering the pump keep the same ventricular volume and time", () => {
+  const data = timeline("run", 60);
+  for (const f of [data[0], data[48], data[123]]) {
+    const bpm = Math.round(f.heartRate),
+      cycle = heartCycle({ ...f, heartRate: bpm });
+    for (let i = 0; i < moments.length; i++) {
+      const t = atEvent(i, bpm);
+      assert.equal(eventAt(t, bpm), i);
+      assert.ok(t >= 0 && t < 1);
+      const phase = pumpPhase(t, bpm);
+      const r = rhythmAt(cycle, phase);
+      assert.ok(Math.abs(sinceFiring(phase, bpm) - t) < 1e-10);
+      assert.equal(r.ms, Math.round((t * 60000) / bpm));
+      const pump = pumpVolume(cycle, phase, "lv");
+      assert.equal(Math.round(pump.value), r.left);
+      if (i === 6) assert.equal(pump.state, "Ejection");
+    }
+  }
+});

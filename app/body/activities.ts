@@ -89,6 +89,15 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Blood",
+    title: "Where a heartbeat starts",
+    region: "heart",
+    view: "rhythm~activity",
+    preset: "exercise",
+    words:
+      "pacemaker adrenaline conduction sinus atrial AV node Purkinje impulse electrical rhythm pulse exercise",
+  },
+  {
+    subject: "Blood",
     title: "Where adrenaline starts",
     region: "adrenals",
     view: "adrenal",

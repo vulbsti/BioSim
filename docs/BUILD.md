@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Adrenaline secretion](https://github.com/vulbsti/BioSim/pull/97) connects the nerve in the medulla to a single chromaffin cell. Magnify Release. Compare step five with and without calcium, then go back to the same cut through the gland.
+**Current work.** [Where the heartbeat starts](https://github.com/vulbsti/BioSim/pull/98) connects the adrenal cell and the pump. In Heart → Pacemaker use the event selector to see the electrical change, then choose See the pump at the same phase.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Show where a heartbeat starts, how it reaches the muscle, and how much of the change in heart rate comes from circulating adrenaline in this model. Connect the salt signal to the kidney. Review discovery and the return journey between organs.
+**Next visible work.** Compare the same effort with steady and responsive adrenal release across the whole experiment. Link the second adrenal signal, aldosterone, to sodium handling. Then make returning from an investigation consistent across systems.
 
 **Open observations from the December 13 baseline.**
 
@@ -62,7 +62,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Colon and microbiome · atlas, opened wall, sample transit, water recovery, fibre fermentation, crypts, goblet cells, mucus, representative microbes, product uptake and storage in the rectum | Review the link between the open segment and atlas. Show regional rates only with support. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
 | Pancreas, liver and biliary system · ducts, gallbladder, lipase activity, amylase, trypsin and the intestinal protease response, islet secretion, portal insulin and glucose, arterial insulin, receptor binding, muscle GLUT4 delivery and tagged liver and muscle storage | Review duct and lining alignment, enzyme and product scale. Review enzyme activation and pancreatic drive. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
 | Lungs · five lobes, diaphragm, 23 named airway groups, illustrated extensions, scrubbed breath, airway narrowing, mucus and cilia, arterial and venous flow highlights, selectable air sac in the oxygen journey, blood load and saturation | Review vessel ends, intermediate branching and airway wall scale. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
-| Heart · moving section, valve poses and supports, phase-gated currents, blood spaces, reversible pulmonary return and ejection | Review leaflet contact, wall alignment and motion at vessel junctions. Complete small-vessel connections and review motion at the aortic root. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
+| Heart · sinus node, AV delay, conducting network on chamber walls, timed activation and contraction, moving section, valve poses and supports, phase-gated currents, blood spaces, reversible pulmonary return and ejection | Review leaflet contact, wall alignment and motion at vessel junctions. Complete small-vessel connections and review motion at the aortic root. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
 | Vessels and blood · six regional traces on actual vessel walls, portal and mesenteric activity, systemic flow to the thighs and back, paired muscle samples, oxygen balance, hemoglobin input, molecular sites, heme formation, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · section, representative filter and tubule, opening collecting duct with channel redistribution and water return, ADH binding to V2 and vesicle fusion, four aquaporin pores in 4NEF, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · What starts a beat? · [PR 98](https://github.com/vulbsti/BioSim/pull/98)
+
+- Enter Pacemaker from the heart, follow a chromaffin cell or search for the sinus node. View the [activation front](../app/body/pacemaker.ts) across the walls or look through to the [fitted conduction system](../app/body/conduction.ts). Choose the sinus node, atria, AV node, bundle of His, Purkinje fibres, lower chambers or neighboring vessels. Switch to the pump with the same ventricular volume and phase.
+- The [electrical sequence](../app/body/rhythm.ts) is illustrated around the existing mechanical activation clock. The [wall and vessels](../public/ATTRIBUTION.md#where-a-heartbeat-starts) are atlas anatomy. The short fibres use surface paths on the cavity meshes. The model has no individual electrophysiology, measured ECG or arrhythmia inference.
+- Checked the full heart and both magnifications at 1366 and 390 px. The selected part stays in place. Picking uses the deformed geometry at that instant, while rendering shares the Pulse shader. Checked held frame, LV volume and phase through a round trip at 60% exercise. Unit checks also cover rest and recovery.
 
 ### 19 December · One nerve impulse · [PR 97](https://github.com/vulbsti/BioSim/pull/97)
 
