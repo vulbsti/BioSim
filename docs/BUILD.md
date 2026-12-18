@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Exercise recovery](https://github.com/vulbsti/BioSim/pull/94) now keeps muscle vessels open as the pump slows. Use Exercise → See recovery and drag back to 20:00. This corrects a false pressure spike before showing pressure-sensitive adrenal signals.
+**Current work.** [Cross-checking the mixed meal](https://github.com/vulbsti/BioSim/pull/95) after the new protein processing step. At one hour 3.87 g of fat are in lymph in the usual run and 2.36 g with half lipase.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open an adrenal gland above a kidney. Separate the rapid signal to the heart during exercise from the slower change in salt handling. Compare release with circulation and follow the effect in the receiving tissue.
+**Next visible work.** Open the left adrenal gland. Show where the fast and slow signals originate and how long the blood level can stay high after secretion falls.
 
 **Open observations from the December 13 baseline.**
 
@@ -125,6 +125,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Mixed-meal cross-check · [PR 95](https://github.com/vulbsti/BioSim/pull/95)
+
+- The full walkthrough caught an outdated reading in the fat route. Ran the same meal and half-lipase control at the parent of PR 91, PR 91 and PR 94. [More intestinal protein](PHYSIOLOGY_MODEL.md#mixed-meal-coupling) increases the shared digestive drive. The changed values start at 0.5.8. Exercise recovery leaves them unchanged.
+- All six cases reconcile to 18 g at one hour. Check the named lymph reading, its zero without dietary fat, the value after reload and the reserve in mg in the browser. The model balance tests still check each interval independently.
 
 ### 19 December · After effort stops · [PR 94](https://github.com/vulbsti/BioSim/pull/94)
 

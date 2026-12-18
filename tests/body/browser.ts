@@ -984,20 +984,20 @@ try {
   await ready();
   await click("Follow into lymph");
   await p.locator("canvas[data-target=lymph]").waitFor();
-  assert.match(await p.locator(".measures").innerText(), /3\.58/);
+  assert.equal(parseFloat(await p.locator('button[title="Fat in lymph"] b').innerText()), 3.87);
   const positionAtLymph = await canvas.getAttribute("data-camera");
   await p.locator(".recipe").click();
   await ready();
   assert.equal(await canvas.getAttribute("data-camera"), positionAtLymph);
   assert.equal(await canvas.getAttribute("data-target"), "lymph");
   assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
-  assert.match(await p.locator(".measures").innerText(), /0\.00/);
+  assert.equal(parseFloat(await p.locator('button[title="Fat in lymph"] b').innerText()), 0);
   await p.locator(".recipe").click();
   await ready();
   await p.reload();
   await ready();
   await p.locator("canvas[data-target=lymph]").waitFor();
-  assert.match(await p.locator(".measures").innerText(), /3\.58/);
+  assert.equal(parseFloat(await p.locator('button[title="Fat in lymph"] b').innerText()), 3.87);
   await click("Follow into blood");
   await p.locator('canvas[data-tissue="lymph"]').waitFor();
   await click("Junction view");
@@ -1009,7 +1009,7 @@ try {
   await p.locator('canvas[data-tissue="adipose"]').waitFor();
   await click("Droplet");
   await p.locator('canvas[data-target="reserve"]').waitFor();
-  assert.match(await p.locator(".measures").innerText(), /8\.8/);
+  assert.equal(parseFloat(await p.locator('button[title="Stored so far"] b').innerText()), 9.1);
   assert.equal(await p.locator(".readout b").innerText(), "Stored so far");
   await p.setViewportSize({ width: 350, height: 660 });
   await p.evaluate(() => window.scrollTo(0, 0));
@@ -1080,7 +1080,7 @@ try {
   await click("Follow into lymph");
   await p.locator("canvas[data-target=lymph]").waitFor();
   assert.ok(
-    Math.abs(parseFloat(await p.locator('button[title="Fat in lymph"] b').innerText()) - 2.145) < 0.01,
+    Math.abs(parseFloat(await p.locator('button[title="Fat in lymph"] b').innerText()) - 2.359) < 0.01,
   );
   assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   await p.getByLabel("Inspect an organ").selectOption("gut");
