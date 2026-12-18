@@ -1,3 +1,4 @@
+import { refluxStudy } from "./refluxStudy";
 import { brushStudy } from "./brushStudy";
 import { starchStudy } from "./starchStudy";
 import { chewStudy } from "./chewStudy";
@@ -67,6 +68,7 @@ export type StudyKind =
   | "synthase"
   | "crista"
   | "sarcomere"
+  | "reflux"
   | "swallow"
   | "amylase"
   | "brush"
@@ -107,6 +109,7 @@ export type Study = {
   sample?: BloodSample;
   branch?: import("../simulation/smallAirway").Airway;
   lumen?: boolean;
+  esophagus?: import("../simulation/reflux").EsophagealInput;
   ear?: import("../simulation/hearing").Hearing;
   optics?: import("../simulation/focus").Optics;
   light?: import("../simulation/lightResponse").LightResponse;
@@ -149,7 +152,7 @@ export function motorAddress(d: Study, flat: boolean, target = d.target) {
   const path = address(d.kind, d.parent, target);
   return flat ? path + (target ? "~flat" : "~~flat") : path;
 }
-function variant(d: Study, switchTo: string, target: string) {
+export function variant(d: Study, switchTo: string, target: string) {
   const path = address(d.kind, d.parent, target);
   if (!switchTo) return path;
   return path + (target ? "~" : d.parent ? "~~" : "~~~") + switchTo;
@@ -170,6 +173,7 @@ export function receptorAddress(d: Study, off: boolean, target = d.target) {
   return variant(d, off ? "unbound" : "", off && target === "water" ? "" : target);
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.esophagus) return variant(d, d.esophagus.kind, d.target === target ? "" : target);
   if (d.kind === "v2") return receptorAddress(d, !!d.blocked, d.target === target ? "" : target);
   if (d.kind === "brush") return sodiumAddress(d, !!d.blocked, d.target === target ? "" : target);
   if (d.kind === "amylase" || d.kind === "pan-amylase")
@@ -245,6 +249,8 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
   if ((focus === "gut" || focus === "pancreas") && name === "pan-amylase" && id === "meal")
     return starchStudy(true, parent, target, sample === "inactive");
   if (focus === "stomach" && name === "chew" && id === "meal") return chewStudy(parent, target);
+  if (focus === "stomach" && name === "reflux" && (id === "meal" || id === "drink"))
+    return refluxStudy(parent, target, id === "drink", sample);
   if (focus === "stomach" && name === "swallow" && (id === "meal" || id === "drink"))
     return swallowStudy(id === "drink", parent, target);
   if (focus === "stomach" && name === "gland") return glandStudy(id, mixed, parent, target);

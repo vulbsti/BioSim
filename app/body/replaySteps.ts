@@ -1,9 +1,11 @@
+import { refluxSteps } from "./refluxStudy";
 import type { Study } from "./depth";
 
 // Boundaries and useful still frames are fractions of an illustrated
 // replay. The experiment clock and the scale of a particular clip differ.
 export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
+  if (d.kind === "reflux") return refluxSteps(d);
   if (d.kind === "v2")
     return d.blocked
       ? [
