@@ -104,7 +104,11 @@ export function beatAt(params: URLSearchParams) {
 }
 export function beatOrbit(params: URLSearchParams) {
   if (beatAt(params) === undefined) return;
-  const v = params.get("orbit")?.split(",").map(Number);
+  return cameraOrbit(params.get("orbit"));
+}
+export function cameraOrbit(value: string | null) {
+  if (!value || value.split(",").some((n) => !n.trim())) return;
+  const v = value.split(",").map(Number);
   if (!v || v.length !== 6 || v.some((x) => !Number.isFinite(x) || Math.abs(x) > 6)) return;
   const distance = Math.hypot(v[0] - v[3], v[1] - v[4], v[2] - v[5]);
   return distance > 0.2 && distance < 2 ? v : undefined;

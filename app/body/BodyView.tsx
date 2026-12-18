@@ -1,3 +1,5 @@
+import { viewLink, type ViewMark } from "./viewLink";
+import { ViewLinkButton } from "./ViewLinkButton";
 import type { SceneClock } from "./SceneReplay";
 import { pullLabel, repeatSeconds } from "./contraction";
 import { Heartbeat, readBeat, useCycle } from "./Heartbeat";
@@ -67,6 +69,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
   heat: { heart: "heartRate", skin: "sweat", kidneys: "urine" },
 };
 type Props = {
+  share: { mark?: ViewMark; query: string; pause: () => void };
   bookmark: { current: (() => string) | null };
   resumeBeat?: number;
   returnOrbit?: number[];
@@ -153,13 +156,19 @@ function extent(r: Region | null, lens: Lens) {
 }
 
 export function BodyView(props: Props) {
+  const mark = props.share.mark;
+  const resumePhase = (kind: StudyKind, fallback: number) =>
+    props.depth?.kind === kind ? (mark?.moment ?? fallback) : fallback;
+  const savedClose = useRef(mark?.zone === "close");
   const [available, setAvailable] = useState<Set<Piece>>(new Set()),
     [parts, setParts] = useState<Detail[]>([]),
     [closeId, setClose] = useState(""),
-    [maximized, maximize] = useState(false),
+    [maximized, maximize] = useState(!!mark?.expanded),
     [filter, setFilter] = useState(""),
-    [openings, setOpenings] = useState<Partial<Record<StudyKind, number>>>({}),
-    [reveal, setReveal] = useState(75);
+    [openings, setOpenings] = useState<Partial<Record<StudyKind, number>>>(() =>
+      props.depth && mark?.cut !== undefined ? { [props.depth.kind]: mark.cut } : {},
+    ),
+    [reveal, setReveal] = useState(mark?.fade ?? 75);
   const portion = tracing(props.frame, props.metric);
   const markers: Partial<Record<Region, Metric>> = bloodInput(props.series.trial)
     ? { lungs: "content", heart: "carried", muscle: "delivery" }
@@ -224,7 +233,7 @@ export function BodyView(props: Props) {
       : selection?.key === "bronchi"
         ? "bronchi"
         : (keys.find((k) => k === view) ?? null);
-  const close = !!selection && closeId === selection.id;
+  const close = !!selection && (savedClose.current || closeId === selection.id);
   const partPicker = layer || isolated === "bronchi";
   useEffect(() => props.onPart(selection), [props.onPart, selection]);
   const inside = !breathing && !!(selection || isolated || (view === "inside" && (layer || keys.length > 0)));
@@ -258,14 +267,18 @@ export function BodyView(props: Props) {
       </>
     );
   }, [options, inside, filter, selection]);
-  const [zoomAt, lookAt] = useState("route");
-  const [swallowCut, setSwallowCut] = useState(86);
+  const [zoomAt, lookAt] = useState(mark?.zone === "oral" || mark?.zone === "entrance" ? mark.zone : "route");
+  const [swallowCut, setSwallowCut] = useState(depth?.kind === "swallow" ? (mark?.cut ?? 86) : 86);
   const swallowing = depth?.kind === "swallow";
   const replayReady = props.swallow?.setReady;
-  const [neck, setNeck] = useState(false);
+  const [neck, setNeck] = useState(mark?.zone === "junction");
   const monitoring = !!props.watch?.active;
-  const [sampleZoom, setSampleZoom] = useState("cycle");
-  const [tubeView, setTube] = useState("section");
+  const [sampleZoom, setSampleZoom] = useState(
+    mark?.zone === "transport" || mark?.zone === "binding" ? mark.zone : "cycle",
+  );
+  const [tubeView, setTube] = useState(
+    mark?.zone === "lining" || mark?.zone === "bore" ? mark.zone : "section",
+  );
   const strip = useRef<HTMLDivElement>(null);
   const airway = depth?.kind === "bronchiole";
   const zone = carrying
@@ -300,13 +313,24 @@ export function BodyView(props: Props) {
         ? (props.frame[active] / props.rest[active]).toFixed(2) + "× rest"
         : "";
   useEffect(() => {
-    setClose("");
+    if (selection && savedClose.current) {
+      savedClose.current = false;
+      setClose(selection.id);
+    } else setClose("");
     setFilter("");
   }, [selection, inside]);
+  // A nested trip can change organs without leaving the open tissue.
+  // Keep each cut until the experiment changes or we return outside.
   useEffect(() => {
-    setOpenings({});
-    setReveal(75);
-    setNeck(false);
+    if (!depth) setOpenings({});
+  }, [!!depth, props.id]);
+  const formerOrgan = useRef(organ);
+  useEffect(() => {
+    if (formerOrgan.current !== organ) {
+      setReveal(75);
+      setNeck(false);
+    }
+    formerOrgan.current = organ;
   }, [organ]);
   useEffect(() => {
     if (!maximized) return;
@@ -315,7 +339,7 @@ export function BodyView(props: Props) {
       return;
     }
     function close(e: KeyboardEvent) {
-      if (e.key === "Escape") maximize(false);
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) maximize(false);
     }
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
@@ -324,23 +348,23 @@ export function BodyView(props: Props) {
   const passed = props.clip;
   const band = depth?.kind === "sarcomere";
   const pulling = band && !props.knee;
-  const contraction = useRef(0.18);
+  const contraction = useRef(resumePhase("sarcomere", 0.18));
   const mixMoment = depth?.kind === "mixing" ? mixStep(depth.target, props.frame) : undefined;
-  const deliveryAt = useRef(0.27);
+  const deliveryAt = useRef(resumePhase("uptake", 0.27));
   const delivery = depth?.kind === "uptake";
   const dropBar = useRef<HTMLInputElement>(null),
     dropLabel = useRef<HTMLSpanElement>(null),
-    dropAt = useRef(0.36);
+    dropAt = useRef(resumePhase("mixing", 0.36));
   const approach = useRef<HTMLInputElement>(null),
     travelTo = useRef((percent: number) => {});
   const respiratoryBar = useRef<HTMLDivElement>(null),
-    airPhase = useRef(0.16);
+    airPhase = useRef(breathing || airway ? (mark?.moment ?? 0.16) : 0.16);
   const marker = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLCanvasElement>(null),
     root = useRef<HTMLDivElement>(null),
     zoom = useRef((n: number) => {}),
     live = useRef({ ...props, detail: false, lens, reveal, isolated, selection, zone, opening });
-  const [wide, showAll] = useState<Case | null>(null);
+  const [wide, showAll] = useState<Case | null>(mark?.wide ? props.id : null);
   const detail =
     !props.focus &&
     !monitoring &&
@@ -428,6 +452,7 @@ export function BodyView(props: Props) {
       target: orbit.target.clone().sub(center).divideScalar(distance),
     });
     let initialOrbit = props.resumeBeat !== undefined ? props.returnOrbit : undefined;
+    let initialView = mark;
     props.bookmark.current = () => {
       const v = pose();
       return (
@@ -444,6 +469,7 @@ export function BodyView(props: Props) {
       parentPose: Pose | undefined;
     const microViews = new Map<string, Pose>();
     const depthViews = new Map<StudyKind, Pose>();
+    let previousStudy: Study | null | undefined;
     const restore = (saved: Pose) => {
       camera.position.copy(saved.position).multiplyScalar(distance).add(center);
       orbit.target.copy(saved.target).multiplyScalar(distance).add(center);
@@ -457,6 +483,14 @@ export function BodyView(props: Props) {
       // When the inspector opens, the available height changes. Fit to
       // that space without losing the viewer's angle or relative zoom.
       const relative = keepView && distance > 0 ? pose() : null;
+      // A drag can leave a small angular velocity after the controls stop
+      // emitting changes. Consume it on the outgoing fitted view, after
+      // capturing that pose. It must not turn the next specimen as well.
+      if (distance > 0) {
+        orbit.enableDamping = false;
+        orbit.update();
+        orbit.enableDamping = true;
+      }
       center.set(0, 855, 0);
       let size = Math.max(1890, 1040 / camera.aspect);
       if (focus && meshes) {
@@ -1122,8 +1156,13 @@ export function BodyView(props: Props) {
       ) {
         const sameOrgan = focus === was && stage === oldStage && detail === wasDetail;
         const reframe = !sameOrgan || zone !== oldZone || oldDepth !== mode;
-        if (depth && oldDepth && sameOrgan && oldDepth !== mode) depthViews.set(oldDepth, pose());
-        if (!sameOrgan || !mode) depthViews.clear();
+        const linked =
+          oldDepth &&
+          mode &&
+          (previousStudy?.parent.split("~")[0] === mode || depth?.parent.split("~")[0] === oldDepth);
+        if (oldDepth && mode && (sameOrgan || linked) && oldDepth !== mode) depthViews.set(oldDepth, pose());
+        if (!mode || (!sameOrgan && !linked)) depthViews.clear();
+        previousStudy = depth;
         if (depth && !oldDepth && sameOrgan) parentPose = pose();
         if (was === null && focus && oldStage < 0 && distance > 0) bodyPose = pose();
         if (zone === "close" && oldZone !== "close" && sameOrgan) returnPose = pose();
@@ -1224,6 +1263,11 @@ export function BodyView(props: Props) {
         canvas.dataset.stage = String(stage);
         if (reframe) frame(focus, !mode && !nowRoute && !wasRoute && sameOrgan && zone !== "close" && !back);
         if (back) restore(back);
+        if (initialView && initialView.zone === zone) {
+          const v = initialView.pose;
+          restore({ position: new T.Vector3().fromArray(v), target: new T.Vector3().fromArray(v, 3) });
+          initialView = undefined;
+        } else if (initialView && initialView.zone !== "close") initialView = undefined;
         was = focus;
       }
       orbit.update();
@@ -2728,6 +2772,37 @@ export function BodyView(props: Props) {
           <button title="Zoom in" onClick={() => zoom.current(0.82)}>
             <Plus />
           </button>
+          {state === "ready" && (
+            <ViewLinkButton
+              capture={() => {
+                const local = new URLSearchParams(props.bookmark.current?.());
+                const pose = local.get("orbit")!.split(",").map(Number);
+                const url = new URL("/body/?" + props.share.query, location.origin);
+                if (pumping) url.searchParams.set("beat", String(beatPhase.current));
+                const phase = delivery
+                  ? deliveryAt.current
+                  : pulling
+                    ? contraction.current
+                    : depth?.kind === "mixing"
+                      ? dropAt.current
+                      : breathing || airway
+                        ? airPhase.current
+                        : undefined;
+                const moment = props.clip?.current ?? phase;
+                props.share.pause();
+                return viewLink(url.href, {
+                  pose,
+                  zone,
+                  cut: depth?.opening ? live.current.opening : undefined,
+                  fade: reveal,
+                  moment,
+                  wide: wide === props.id,
+                  expanded: maximized,
+                  frozen: !props.moving || phase !== undefined,
+                });
+              }}
+            />
+          )}
           {(props.stage < 0 || depth) && state === "ready" && (
             <button
               title={maximized ? "Restore panels" : "Expand anatomy"}

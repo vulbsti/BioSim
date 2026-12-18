@@ -1467,3 +1467,37 @@ test("The first examples cover every system with distinct, reachable tissue view
   assert.deepEqual(new Set(scenes.map((s) => s.subject)), new Set(subjects));
   assert.equal(new Set(destinations.map((d) => sampleFor(d).href)).size, destinations.length);
 });
+import { readView, viewLink } from "../../app/body/viewLink";
+test("A shared view preserves the current angle and exact zeroes but rejects invalid coordinates", () => {
+  const p = {
+    pose: [-0.7, 0.23, 0.64, 0.03, 0, 0],
+    zone: "lining",
+    cut: 0,
+    fade: 0,
+    moment: 0,
+    wide: false,
+    expanded: true,
+    frozen: true,
+  };
+  const link = new URL(
+    viewLink("http://localhost/body/?case=run&dose=30&t=77&view=bronchiole~inside&narrow=40", p),
+  );
+  assert.deepEqual(readView(link.searchParams), p);
+  assert.equal(link.searchParams.get("narrow"), "40");
+  const invalid = new URLSearchParams("pose=0,0,1,0,0,0&phase=2&cut=-1&fade=NaN");
+  const mark = readView(invalid)!;
+  assert.equal(mark.cut, undefined);
+  assert.equal(mark.moment, undefined);
+  assert.equal(mark.fade, undefined);
+  for (const value of [
+    "1,2,3",
+    "0,0,0,0,0,0",
+    "0,0,1,0,,0",
+    "99,0,1,0,0,0",
+    "Infinity,0,1,0,0,0",
+    "0,0,5,0,0,0",
+  ]) {
+    invalid.set("pose", value);
+    assert.equal(readView(invalid), undefined);
+  }
+});

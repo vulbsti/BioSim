@@ -10,6 +10,8 @@ BioSim uses synthetic experiments today. A separate upstream system can eventual
 
 Run `npm ci` and `npm run dev`, then open [Body](http://localhost:3016/body/). The same view opens at `/`. The original atlas is at [Atlas](http://localhost:3016/atlas/). See [implementation progress, verification and gaps](docs/BUILD.md).
 
+Use **Link to this view** beside the camera buttons to save an angle, a partial cut or a pause in a local replay. Open the copied URL on another screen to resume at that structure. The angle adapts to its screen and continuous tissue motion may restart.
+
 Choose **Explore** or press `/` to find an activity by organ or process. Try **red cell**, **kick**, **sugar** or **microbes**. **Examples** shows nine illustrated starting points across seven systems, followed by the remaining activities. Each opens a fictional case at a useful moment. Use the browser’s Back button to return. **This experiment** jumps into a scene with the current settings and time. Some mechanisms can be quiet in that experiment. Try the prepared example to see them active.
 
 To find an organ in your current experiment, choose **Explore → Locate**. Type **adrenal** or [locate the pair](http://localhost:3016/body/?case=run&dose=60&t=48&organ=adrenals&scope=body). Choose **Enter adrenal glands** to see the kidneys underneath and **Isolate** to hide them. The new surfaces include the [gallbladder and the ducts it drains into](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gallbladder&view=biliary~~reservoir).
