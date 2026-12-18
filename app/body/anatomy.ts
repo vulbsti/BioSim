@@ -356,6 +356,19 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     "FJ1822", // skull and pons in the balance reflex
     "FJ1760",
     "FJ1808", // left and right hypothalamus, adjacent to FJ1796
+    "FJ1742",
+    "FJ1830",
+    "FJ1831",
+    "FJ3176",
+    "FJ3177",
+    "FJ3161",
+    "FJ3164",
+    "FJ3167",
+    "FJ3170",
+    "FJ3172",
+    "FJ1682",
+    "RECON-ICA-R",
+    "FJ3564", // sagittal landmarks and right carotid segments
     // Bile storage, extrahepatic ducts and the first bend of the intestine.
     "FJ2817",
     "FJ1896",

@@ -1,3 +1,4 @@
+import { axisStudy } from "./thyroidAxisStudy";
 import { thyrocyteStudy } from "./thyrocyteStudy";
 import { follicleStudy } from "./follicleStudy";
 import { thyroidStudy } from "./thyroidStudy";
@@ -59,6 +60,7 @@ export type StudyKind =
   | "thyroid"
   | "follicle"
   | "thyrocyte"
+  | "thyroid-axis"
   | "splenic"
   | "slit"
   | "clearance"
@@ -156,6 +158,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   chromaffin: "Adrenal medulla · enlarged cell",
   thyroid: "Thyroid · model over 56 days",
   follicle: "Follicle · 95 micrometres",
+  "thyroid-axis": "Head and neck · 56 days",
   thyrocyte: "One thyroid cell · enlarged",
   adrenal: "Left adrenal · illustrated layers",
   splenic: "Spleen · illustrated section",
@@ -302,10 +305,14 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
     const at = clock ? Math.min(1, Number(clock[2]) / 1e6) : 0.375;
     return thyrocyteStudy(prev, target, clock?.[1] === "held", at, d.thyroid!);
   }
-  if (focus === "thyroid" && name === "follicle") {
+  if (focus === "thyroid" && (name === "follicle" || name === "thyroid-axis")) {
     const gland = studyFor("thyroid", parent.split("~")[0] === "thyroid" ? parent : "thyroid", id)!;
     const mode = sample === "steady" ? "steady" : "reduced";
-    return follicleStudy(variant(gland, mode === "steady" ? "steady" : "", gland.target), target, mode);
+    return (name === "follicle" ? follicleStudy : axisStudy)(
+      variant(gland, mode === "steady" ? "steady" : "", gland.target),
+      target,
+      mode,
+    );
   }
   if (focus === "thyroid" && name === "thyroid")
     return thyroidStudy(parent, target, sample === "steady" ? "steady" : "reduced");

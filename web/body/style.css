@@ -5565,3 +5565,82 @@
     font-weight: 650;
   }
 }
+
+.whole .axisSource {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  text-align: left;
+  transform: translateY(-50%);
+  color: #d6baff;
+  border: 1px solid color-mix(in srgb, currentColor 33%, transparent);
+  border-radius: 11px;
+  background: #101927e8;
+  padding: 6px 10px;
+  font-size: 13px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.whole .axisSource[hidden] {
+  display: none;
+}
+.whole .axisSource span {
+  color: #eef4ff;
+}
+.whole .axisSource i {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.75;
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+.whole .axisSource i::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  top: -2px;
+  background: currentColor;
+  border-radius: 50%;
+  width: 5px;
+  height: 5px;
+}
+.whole .axisSource[data-site="artery"] {
+  color: #70e1d5;
+}
+.whole .axisSource[data-site="thyroid"] {
+  color: #ffbd72;
+}
+.whole .axisSource:hover,
+.whole .axisSource[aria-pressed="true"] {
+  background: #243346;
+  border-color: currentColor;
+}
+@media (max-width: 710px) {
+  .whole .axisSource {
+    padding: 3px 5px;
+    font-size: 10.75px;
+    border-radius: 7px;
+  }
+  .whole .depthTop.axisTools {
+    gap: 4px;
+  }
+  .whole .depthTop.axisTools .depthBack {
+    padding-inline: 6px;
+  }
+  .whole .depthTop.axisTools select {
+    width: 95px;
+  }
+}
+@media (max-width: 370px) {
+  .whole .depthTop.axisTools select {
+    width: 85px;
+    padding-inline: 3px;
+    font-size: 10px;
+  }
+  .whole .depthTop.axisTools .depthBack {
+    font-size: 10px;
+  }
+}

@@ -221,6 +221,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Fuel",
+    title: "Where does TSH come from?",
+    region: "thyroid",
+    view: "thyroid-axis~thyroid",
+    preset: "thyroid",
+    words: "brain hypothalamus hypothalamic pituitary axis neck portal blood feedback TRH TSH T4",
+  },
+  {
+    subject: "Fuel",
     title: "Inside a thyroid follicle",
     region: "thyroid",
     view: "follicle~thyroid!!follicles",

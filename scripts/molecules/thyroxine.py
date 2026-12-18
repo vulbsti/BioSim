@@ -60,4 +60,3 @@ def hormone():
 
 if __name__ == "__main__":
     print(json.dumps(hormone(), separators=(",", ":")))
-

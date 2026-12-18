@@ -20,8 +20,7 @@ function surface(color: number, scale: number) {
   m.vertexColors = false;
   return m;
 }
-export function pituitaryScene(meshes?: BodyMeshes): InteriorScene {
-  const scene = diorama();
+export function pituitaryCut(scene: ReturnType<typeof diorama>, meshes: BodyMeshes) {
   const plane = new T.Plane(v3(-1, 0, 0), -10);
   const shells: T.Mesh[] = [],
     edges: T.Mesh[] = [],
@@ -44,12 +43,13 @@ export function pituitaryScene(meshes?: BodyMeshes): InteriorScene {
   const brain = flat("brain", atlas("FJ1760"), 0xce9e7f, 0xab7367);
   const gland = flat("front", sagittal(meshes!.get("pituitary")!.geometry), 0xb64e49, 0xac463d);
   const other = scene.add("brain", new T.Mesh(atlas("FJ1808"), surface(0xbe907c, 7.6)));
-  const model = neurohypophysis(scene, brain, gland, plane);
-  exposed.push(...model.parts);
-  let time = 0;
   return {
-    group: scene.group,
-    pick(ray) {
+    brain,
+    gland,
+    plane,
+    exposed,
+    open,
+    pick(ray: T.Raycaster) {
       const hit = ray
         .intersectObjects([...shells, ...edges, other, ...exposed], false)
         .find(({ object, point }) => {
@@ -61,6 +61,17 @@ export function pituitaryScene(meshes?: BodyMeshes): InteriorScene {
         });
       return hit?.object.name;
     },
+  };
+}
+export function pituitaryScene(meshes?: BodyMeshes): InteriorScene {
+  const scene = diorama();
+  const { brain, gland, plane, exposed, open, pick } = pituitaryCut(scene, meshes!);
+  const model = neurohypophysis(scene, brain, gland, plane);
+  exposed.push(...model.parts);
+  let time = 0;
+  return {
+    group: scene.group,
+    pick,
     update(f, dt, _breath, target, opening) {
       for (const slide of open) slide(opening);
       const state = signalState(f);

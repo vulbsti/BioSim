@@ -2714,6 +2714,52 @@ try {
     await p.locator("canvas[data-extent=cell-edge][data-target=cell][data-thyroid=steady]").waitFor();
     assert.equal(await p.getByRole("slider", { name: "Thyroid feedback" }).inputValue(), "50");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=thyroid&view=thyroid");
+    await ready();
+    const steps = p.locator(".stepList li button");
+    await steps.nth(3).click();
+    await click("TSH source");
+    const view = p.locator("canvas[data-tissue=thyroid-axis]");
+    await view.waitFor();
+    const readings = p.locator(".axisSource b");
+    assert.deepEqual(await readings.allTextContents(), ["TSH 2.75×", "Free T4 0.74×", "Release 0.73×"]);
+    const angle = await view.getAttribute("data-camera");
+    await click("Inspect blood");
+    await heading("Blood");
+    await click("Inspect pituitary");
+    await heading("TSH cells");
+    assert.equal(await view.getAttribute("data-camera"), angle);
+    await click("Pituitary section");
+    await p.locator("canvas[data-extent=portal-bed]").waitFor();
+    await click("Portal vessels");
+    await heading("Portal vessels");
+    await p.getByRole("combobox", { name: "Feedback view" }).selectOption("tsh-cell");
+    await steps.nth(4).click();
+    await click("Usual capacity");
+    await p.locator("canvas[data-extent=tsh-cell][data-thyroid=steady]").waitFor();
+    await click("Back to gland");
+    await p.locator("canvas[data-tissue=thyroid][data-thyroid=steady]").waitFor();
+    assert.equal(await p.getByRole("slider", { name: "Thyroid feedback" }).inputValue(), "50");
+    await p.goto(url + "?case=drink&dose=600&t=24&organ=pituitary&view=pituitary");
+    await ready();
+    await click("Front lobe");
+    await click("TSH source");
+    await view.waitFor();
+    await click("Back to gland");
+    await p.locator("canvas[data-tissue=thyroid]").waitFor();
+    await click("Back to thyroid");
+    await p.locator("canvas[data-tissue=pituitary][data-target=front]").waitFor();
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=thyroid&view=thyroid-axis~thyroid&pose=-0.3863005,0.0276587,0.9219582,0,0,0&angle=head-neck&cut=100&phase=0.375",
+    );
+    await ready();
+    await p.getByRole("button", { name: "Inspect pituitary" }).waitFor({ timeout: 15000 });
+    await p.getByRole("button", { name: "Inspect thyroid" }).waitFor({ timeout: 15000 });
+    await p.getByRole("button", { name: "Inspect blood" }).waitFor({ timeout: 15000 });
+    assert.equal(await p.getByRole("slider", { name: "Thyroid feedback" }).inputValue(), "38");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
