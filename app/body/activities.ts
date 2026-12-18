@@ -18,6 +18,7 @@ const run = "case=run&dose=60&t=48";
 const meal = "case=meal&dose=75&food=mixed";
 const water = "case=drink&dose=600&t=120";
 const examples = {
+  focus: ["Near target · 25 cm", run + "&light=0&object=near&lens=0"],
   eyes: ["Light pulse · 1.4 s", run + "&light=1400"],
   optic: ["Light pulse · 0.5 s", run + "&light=500"],
   exercise: ["Exercise · 8 min", run],
@@ -103,6 +104,14 @@ export const destinations: Destination[] = [
     view: "eyes",
     preset: "eyes",
     words: "irises iris pupil pupils retina cornea vision light reflex sight socket",
+  },
+  {
+    subject: "Senses",
+    title: "Bring an image into focus",
+    region: "brain",
+    view: "focus~eyes",
+    preset: "focus",
+    words: "vision eye pupil retina lens light blur cornea inside cutaway accommodation",
   },
   {
     subject: "Senses",

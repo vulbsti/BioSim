@@ -690,3 +690,50 @@ test("The right iris actually changes aperture while the sclera and iris root st
   assert.equal(inspect(1500, "input"), "pupil");
   s.dispose();
 });
+import { focusAt, lensX, corneaX, pupilX, retinaX, nearPower, farPower } from "../../app/simulation/focus";
+import { opticalScene } from "../../app/body/optics";
+test("Lens and target independently determine retinal blur, and the light bundle fits the pupil", () => {
+  assert.ok(nearPower > farPower);
+  for (const diameter of [2.7, 5.4]) {
+    for (const near of [false, true]) {
+      let last = Infinity;
+      for (let j = 0; j <= 100; j++) {
+        const v = focusAt(near, near ? j : 100 - j, diameter);
+        assert.ok(Math.abs(v.height(pupilX) - diameter / 2) < 0.0001);
+        assert.ok(Math.abs(v.height(lensX - 0.0001) - v.height(lensX + 0.0001)) < 0.0002);
+        assert.ok(Math.abs(v.height(corneaX - 0.0001) - v.height(corneaX + 0.0001)) < 0.0002);
+        assert.ok(v.blur < last);
+        last = v.blur;
+        if (j === 100) {
+          assert.ok(v.blur < 0.00001);
+          assert.ok(Math.abs(v.focus - retinaX) < 0.00001);
+        } else assert.ok(near ? v.focus > retinaX : v.focus < retinaX);
+      }
+    }
+  }
+  assert.equal(focusAt(true, 0, 5.4).blur, 2 * focusAt(true, 0, 2.7).blur);
+});
+test("Opening the globe exposes its interior and accommodation thickens the visible lens", () => {
+  const scene = opticalScene(),
+    view = studyFor("brain", "focus", "run")!;
+  const lens = scene.group.getObjectsByProperty("name", "lens") as T.Mesh[];
+  function sample(percentage: number, cut: number) {
+    view.optics = focusAt(true, percentage, 5.4);
+    scene.update({} as Parameters<typeof scene.update>[0], 0, 0, "", cut, 0, false, view);
+    scene.group.updateMatrixWorld(true);
+    const volume = new T.Box3();
+    for (const side of lens) {
+      side.geometry.computeBoundingBox();
+      volume.union(side.geometry.boundingBox!);
+    }
+    const picked = scene.pick(new T.Raycaster(new T.Vector3(lensX - 0.4, 0.2, 60), new T.Vector3(0, 0, -1)));
+    return { width: volume.getSize(new T.Vector3()).x, picked };
+  }
+  assert.equal(sample(0, 0).picked, "shell");
+  const flat = sample(0, 1),
+    thick = sample(100, 1);
+  assert.equal(flat.picked, "lens");
+  assert.equal(thick.picked, "lens");
+  assert.ok(Math.abs(thick.width - flat.width - 0.74) < 0.001);
+  scene.dispose();
+});
