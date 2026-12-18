@@ -2274,3 +2274,54 @@ test("The same instant bows the centre of the cupula in opposite directions with
   assert.equal(right.parent, parent);
   scene.dispose();
 });
+import { vestibularScene } from "../../app/body/vestibularCell";
+import { vestibularAt, nerveMarks } from "../../app/simulation/headTurn";
+
+test("An inhibitory bend slows the vestibular nerve while the paired ear becomes more active", () => {
+  const marks = (left: boolean) => nerveMarks(readTurn(), left).filter((t) => t > 0.22 && t < 0.48);
+  assert.ok(marks(true).length > 5);
+  assert.ok(marks(false).length <= 1);
+  assert.deepEqual(nerveMarks(readTurn(), true), nerveMarks(readTurn("right-half"), false));
+  for (let j = 1; j < 100; j++) {
+    const t = j / 100,
+      condition = readTurn();
+    const a = vestibularAt(t, condition, true),
+      b = vestibularAt(t, condition, false);
+    assert.equal(a.bend, -b.bend);
+    assert.equal(a.activity + b.activity, 1);
+    assert.ok(Math.abs(a.phase + b.phase - 28 * t) < 1e-8);
+    const rate =
+      (vestibularAt(t + 0.00001, condition, true).phase - vestibularAt(t - 0.00001, condition, true).phase) /
+      0.00002;
+    assert.ok(Math.abs(rate - 28 * a.activity) < 1e-5);
+    assert.deepEqual(a, vestibularAt(t, readTurn("half"), true));
+  }
+  const scene = vestibularScene(),
+    frame = timeline("run", 60)[48];
+  const shaft = scene.group.getObjectByName("tall") as T.InstancedMesh;
+  const d = studyFor(
+    "brain",
+    address("ampulla", address("canals", "balance~eyes~left~half", "cupula")),
+    "run",
+  )!;
+  function sample(study: typeof d, t: number) {
+    scene.update(frame, 0, 0, "", 1, t, false, study);
+    const m = new T.Matrix4();
+    shaft.getMatrixAt(0, m);
+    return { base: new T.Vector3().setFromMatrixPosition(m), tip: new T.Vector3(0, 1, 0).applyMatrix4(m) };
+  }
+  const neutral = sample(d, 0),
+    left = sample(d, 0.35);
+  const other = studyFor("brain", turnAddress(d, d.turn!, false, "tall"), "run")!;
+  const right = sample(other, 0.35);
+  for (const p of [left, right]) {
+    assert.ok(p.base.distanceTo(neutral.base) < 1e-6);
+    assert.ok(Math.abs(p.tip.distanceTo(p.base) - neutral.tip.distanceTo(neutral.base)) < 1e-4);
+  }
+  assert.ok(right.tip.x < neutral.tip.x && left.tip.x > neutral.tip.x);
+  const canal = studyFor("brain", other.parent, "run")!;
+  assert.equal(canal.target, "cupula");
+  assert.equal(canal.earLeft, false);
+  assert.equal(canal.parent, "balance~eyes~left~half");
+  scene.dispose();
+});

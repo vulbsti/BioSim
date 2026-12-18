@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Open a semicircular canal](https://github.com/vulbsti/BioSim/pull/107) from Brain → Balance → Canals. Pause at 35% and choose At the sensor → Cupula → Compare ears. Watch the gold partition bow the other way and return to the same head turn.
+**Current work.** [Inside the balance sensor](https://github.com/vulbsti/BioSim/pull/108) connects the deflection of the cupula, receptor bundles, release to a nerve and the response at the eyes. Choose Canals → Hair cells. At 35%, alternate the traces under Hair tips, then under Release.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the gold cupula into the sensory ridge. Tie bundle deflection, the nerve contact and a paired signal comparison to the same instant. Keep the button labels and the selected ear readable on a phone.
+**Next visible work.** Open the thyroid at its actual position in front of the airway. Inspect the lobes, connecting tissue and neighbors. Move into a representative follicle to connect storage, hormone release and slower pituitary feedback. Keep single lab observations distinct from estimates of how a gland responds.
 
 **Open observations from the December 13 baseline.**
 
@@ -66,7 +66,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Vessels and blood · six regional traces on actual vessel walls, portal and mesenteric activity, systemic flow to the thighs and back, paired muscle samples, oxygen balance, hemoglobin input, molecular sites, heme formation, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · section, representative filter and tubule, opening collecting duct with channel redistribution and water return, ADH binding to V2 and vesicle fusion, four aquaporin pores in 4NEF, whole-kidney sodium loss with delayed aldosterone response, ENaC and ATP-driven sodium exchange in a principal cell, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor, runoff and salt residue at a magnified pore | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
-| Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells, ribbon synapse, a horizontal vestibulo-ocular reflex, opening semicircular canals and an anchored cupula | Open the sensory ridge. Review the illustrated branch paths. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
+| Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells, ribbon synapse, a horizontal vestibulo-ocular reflex, opening semicircular canals, an anchored cupula, a vestibular hair cell and paired sensory signals | Review the alignment of the two inner ears. Review the illustrated branch paths. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
 | Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, section through the hypothalamus and pituitary, release and circulation of ADH, a section through the left adrenal gland with adrenaline, aldosterone and cortisol, nerve stimulation and secretion from a chromaffin cell, moving splenic section, red cell passage, clearance, iron export, an opened breastbone, red cell formation, iron incorporation into heme and entry into blood | Build endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
 | Remaining systems · incomplete or unverified | The bundled pelvic atlas includes testes and prostate. No uterus, ovaries or uterine tubes were identified in the current manifests. Audit the missing references, sex and age variation, translation and gravity sensing. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · What does that bend do to a sensory cell? · [PR 108](https://github.com/vulbsti/BioSim/pull/108)
+
+- The central receptor is an illustrated type II cell. Inspect its bundle, kinocilium, links, channels, base and nerve ending. Compare the left and right traces by tapping them, then follow the signal back to the head. The bundles face the same way in both samples. Both use the horizontal canal signal that drives the head scene.
+- [Bundle structure](https://pmc.ncbi.nlm.nih.gov/articles/PMC6314077/), [transduction and sensory synapses](https://pmc.ncbi.nlm.nih.gov/articles/PMC6104706/) and [canal mechanics](https://pmc.ncbi.nlm.nih.gov/articles/PMC6520623/) guide the sequence. The trace uses a few illustrative impulses, with spacing set by integrated relative activity. Cell geometry, gate size, release symbols and spacing do not estimate patient measurements.
+- Checked both bend directions, fixed roots, shaft lengths, integrated rate and a halved eye response as a control. Production browser checks cover the cell, tips, release, same phase on return and the fallback brain menu. The earlier long browser run reached an obsolete four-button assertion after Balance was added. Corrected the expected menu and restarted on a fixed production build. Reviewed the sensor at 375 and 393 px and reopened a saved Hair tips link.
 
 ### 19 December · What moves inside a canal? · [PR 107](https://github.com/vulbsti/BioSim/pull/107)
 

@@ -45,3 +45,34 @@ export function turnAt(time: number, condition: Turn = readTurn()) {
 }
 export const angleLabel = (a: number) =>
   Math.abs(a) < 0.05 ? "0°" : Math.abs(a).toFixed(1).replace(/\.0$/, "") + "° " + (a > 0 ? "left" : "right");
+
+// Drive the illustrative sensory cell from the same pair of opposed
+// signals as the head view. The integral of 16 u² (1-u)² between the
+// start and end of the half-span turn is 4/15. This keeps schematic
+// impulse spacing continuous and makes the replay reversible on seek.
+export function vestibularAt(time: number, turn: Turn, earLeft: boolean) {
+  const v = turnAt(time, turn);
+  const side = earLeft ? 1 : -1;
+  const activity = earLeft ? v.left : v.right;
+  const bend = side * v.stimulus;
+  const phase = 14 * (progress(time, 0, 1) + (side * 0.92 * (v.head / 18) * 4) / 15);
+  return { bend, activity, phase };
+}
+
+// Both traces span the whole replay. Marks show relative spacing,
+// without claiming a measured frequency or individual spike times.
+export function nerveMarks(turn: Turn, earLeft: boolean) {
+  const marks: number[] = [];
+  const end = vestibularAt(1, turn, earLeft).phase;
+  for (let n = 0.5; n < end; n++) {
+    let low = 0,
+      high = 1;
+    for (let i = 0; i < 16; i++) {
+      const mid = (low + high) / 2;
+      if (vestibularAt(mid, turn, earLeft).phase < n) low = mid;
+      else high = mid;
+    }
+    marks.push((low + high) / 2);
+  }
+  return marks;
+}
