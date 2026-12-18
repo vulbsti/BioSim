@@ -1,12 +1,12 @@
+import { intestinalWall } from "./intestinalWall";
+import { intestinalContents } from "./intestinalContents";
 import { foodLoad } from "./recipe";
 import * as T from "three";
 import {
-  v3,
   sheet,
   tissue,
   diorama,
   noise,
-  smooth,
   bump,
   pi,
   sin,
@@ -61,6 +61,16 @@ export function instancedEnd(m: T.InstancedMesh, n: number) {
   m.boundingSphere = null;
 }
 
+export interface IntestinalRow {
+  x: number;
+  y: number;
+  z: number;
+  u: number;
+  i: number;
+  pool: number;
+  r: number;
+  wave: number;
+}
 const rows = 208,
   cols = 100;
 // A representative passage. Folds and individual finger-like projections
@@ -74,21 +84,16 @@ export function intestineScene(tunnel = false): InteriorScene {
     outer = sheet(rows, 56),
     rims = [sheet(rows, 14), sheet(rows, 14)];
   const ends = [sheet(12, cols), sheet(12, cols)];
-  const warm = tissue(0xf28464, "mucosa", 0.37),
+  const warm = tissue(0xe06f5c, "mucosa", 0.38),
     serosa = tissue(0xc85d50, "muscle", 0.45);
   const edge = tissue(0xfeb18d, "edge", 0.43);
   add("folds", new T.Mesh(inner.g, warm), body);
   add("wall", new T.Mesh(outer.g, serosa), body);
   for (const g of [...rims, ...ends]) add("wall", new T.Mesh(g.g, edge), body);
-  const tuft = tissue(0xf98a6a, "fluid", 0.55);
-  const pile = add("villi", new T.InstancedMesh(villusShape(), tuft, 3000), body);
-  for (let i = 0; i < pile.count; i++)
-    pile.setColorAt(i, new T.Color().setScalar(0.56 + 0.48 * noise(3 + i)));
-
   const mush = sheet(rows, 32),
     surface = sheet(rows, 26),
     section = sheet(rows, 12);
-  const meal = tissue(0xb85a20, "chyme", 0.27),
+  const meal = tissue(0xc38a3b, "chyme", 0.28, 1.86, 0.086),
     drink = tissue(0x469db6, "fluid", 0.15);
   drink.transparent = !tunnel;
   drink.opacity = tunnel ? 1 : 0.7;
@@ -96,12 +101,7 @@ export function intestineScene(tunnel = false): InteriorScene {
   const waterMeshes = [mush, surface, section].map((g) => add("contents", new T.Mesh(g.g, drink), body));
   const mealMeshes = [mush, surface, section].map((g) => add("contents", new T.Mesh(g.g, meal), body));
   const cell = new T.SphereGeometry(1, 12, 9);
-  const pieces = add(
-    "contents",
-    new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), tissue(0xf8c078, "morsel", 0.42, 4), 170),
-    body,
-  );
-  const bubbles = add("contents", new T.InstancedMesh(cell, tissue(0xccf4ff, "fluid", 0.16), 115), body);
+  const contents = intestinalContents(base, body, surface);
   // A chain of collecting vessels under the lining. A thin cut edge exposes
   // where the absorbed material goes instead of drawing a path over the organ.
   const blood = tissue(0x9a2634, "vessel", 0.36);
@@ -109,19 +109,8 @@ export function intestineScene(tunnel = false): InteriorScene {
   const veins = [sheet(rows, 13), sheet(rows, 11)];
   add("blood", new T.Mesh(veins[0].g, blood), body);
   add("blood", new T.Mesh(veins[1].g, fine), body);
-  const flux = add(
-    "uptake",
-    new T.InstancedMesh(
-      cell,
-      new T.MeshStandardMaterial({ color: 0xffda66, emissive: 0xff9b20, emissiveIntensity: 0.45 }),
-      184,
-    ),
-    body,
-  );
   const streaks = add("blood", new T.InstancedMesh(cell, tissue(0xf2794f, "vessel", 0.24), 34), body);
-  const obj = new T.Object3D(),
-    axis = v3(0, 1, 0),
-    up = v3();
+  const obj = new T.Object3D();
   const contour = Array.from({ length: rows + 1 }, (_, i) => {
     const u = i / rows,
       x = (u - 0.5) * 205;
@@ -137,6 +126,7 @@ export function intestineScene(tunnel = false): InteriorScene {
     };
   });
   type Row = (typeof contour)[number];
+  const lining = intestinalWall(base, body, inner, contour, tunnel);
   function ridge(u: number, a: number) {
     const choose = sin(a * 4 + u * 14) + 0.5 * sin(7 * a - 32 * u);
     const g = (17 * u + 0.142 * choose + 0.14 * sin(38 * u) + 0.042 * cos(11 * a + 78 * u)) * pi;
@@ -186,22 +176,6 @@ export function intestineScene(tunnel = false): InteriorScene {
     }
     for (const g of [inner, outer, ...rims, ...ends]) g.finish();
     previousAngle = open;
-    let p = 0;
-    for (let i = 0; i < rows; i += 2) {
-      const s = contour[i];
-      for (let j = 0; j < 28; j++) {
-        const a = angle((j + 0.22 + 0.55 * noise(p)) / 28, 1);
-        const x = (noise(p * 5 + 15) - 0.5) * 1.33;
-        const d = mask(a, s) + 0.22;
-        obj.position.set(s.x + x, s.y + d * cos(a), s.z - d * sin(a));
-        obj.quaternion.setFromUnitVectors(axis, up.set(0.31 * sin(p + 6 * s.u), -cos(a), sin(a)).normalize());
-        const r = 0.66 + 0.37 * noise(p + 101);
-        obj.scale.set(r, 1.15 + 0.98 * noise(p + 83), r);
-        obj.updateMatrix();
-        pile.setMatrixAt(p++, obj.matrix);
-      }
-    }
-    instancedEnd(pile, p);
   }
   function bloodVessels(time: number) {
     // Keep the communicating vessels attached to the underside of each fold.
@@ -231,10 +205,7 @@ export function intestineScene(tunnel = false): InteriorScene {
   function fluid(load: ReturnType<typeof intestinalState>, time: number, open: number) {
     for (const m of mealMeshes) m.visible = load.visible && !load.water;
     for (const m of waterMeshes) m.visible = load.visible && load.water;
-    if (!load.visible) {
-      for (const m of [pieces, bubbles, flux]) instancedEnd(m, 0);
-      return;
-    }
+    if (!load.visible) return;
     for (const s of contour) {
       const r = s.r - 3.27;
       const level =
@@ -272,40 +243,6 @@ export function intestineScene(tunnel = false): InteriorScene {
       }
     }
     for (const g of [mush, surface, section]) g.finish();
-    const n = Math.floor((load.water ? 85 : 152) * load.load);
-    for (let i = 0; i < n; i++) {
-      const u = (noise(i + 0.5) + time * (0.073 + 0.04 * load.source) + 0.011 * sin(3 * time + i * 81)) % 1;
-      const s = contour[Math.round(u * rows)];
-      const size = (0.4 + 1.03 * noise(273 + i)) * (load.water ? 0.71 : 1) * sat(28 * min(u, 1 - u));
-      const z = (noise(8 * i + 0.1) - 0.95) * 0.66 * sqrt(max(0, 2 * s.r * s.pool - s.pool * s.pool));
-      obj.position.set((u - 0.5) * 205, s.y - s.r + 3.42 + s.pool + 0.41 * sin(i + time * 8), s.z + z);
-      obj.rotation.set(i * 0.4 + time, i * 5, sin(time * 2 + 23 * i));
-      obj.scale.set(size, size * (load.water ? 1 : 0.68), size);
-      obj.updateMatrix();
-      (load.water ? bubbles : pieces).setMatrixAt(i, obj.matrix);
-    }
-    instancedEnd(pieces, load.water ? 0 : n);
-    instancedEnd(bubbles, load.water ? n : 0);
-    // Mark absorption where the pool meets the lining. Pulse down the
-    // wall into its vascular bed. The combined flux is for the entire gut.
-    const mat = flux.material as T.MeshStandardMaterial;
-    mat.color.set(load.water ? 0x6ee9ff : 0xffd765);
-    mat.emissive.set(load.water ? 0x1899ff : 0xff9b20);
-    let k = 0;
-    const count = Math.round(load.flux * 46);
-    for (let i = 0; i < count; i++) {
-      const v = (0.7 * time + noise(i + 7)) % 1;
-      const s = contour[8 + Math.floor(noise(i + 58) * (rows - 16))];
-      const z = 1.4 + 1.22 * sin(18 * i);
-      const y = s.y - s.r + max(4, s.pool + 1.6) * (1 - v) - 1.1 * v;
-      const radius = 0.72 * sin(pi * v) ** 0.45;
-      obj.position.set(s.x + 0.5 * sin(v * pi * 2 + i), y, s.z + z);
-      obj.rotation.set(0, 0, 0.09 * sin(v * 6));
-      obj.scale.set(radius * 0.87, radius * 2.1, radius);
-      obj.updateMatrix();
-      flux.setMatrixAt(k++, obj.matrix);
-    }
-    instancedEnd(flux, k);
   }
   let time = 0,
     prev: Frame | undefined,
@@ -330,12 +267,14 @@ export function intestineScene(tunnel = false): InteriorScene {
     perimeter(open);
     bloodVessels(time);
     fluid(state, time, open);
+    contents(f, state, time);
+    lining(f, state, time, open);
   }
   if (tunnel) {
     body.rotation.set(0, pi / 2, 0);
     for (const obj of group.children) if (obj instanceof T.Light) obj.intensity *= 0.46;
-    const light = new T.PointLight(0xffd8b2, 295, 146, 1.8);
-    light.position.set(-4, 5, 46);
+    const light = new T.PointLight(0xffd8bb, 490, 142, 1.85);
+    light.position.set(2, 6, 42);
     group.add(light);
   } else body.rotation.set(0.22, -0.13, -0.12);
   return { group, update, pick, dispose };

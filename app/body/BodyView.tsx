@@ -306,6 +306,7 @@ export function BodyView(props: Props) {
   const [vasZoom, seeVas] = useState(
     mark?.zone === "v2-pocket" || mark?.zone === "fusion" ? mark.zone : "two-sides",
   );
+  const [atLining, seeLining] = useState(mark?.zone === "gut-lining");
   const [insideJunction, setInsideJunction] = useState(mark?.zone === "down-inlet");
   const [cellSpot, seeCellSpot] = useState(
     mark?.zone === "nerve-tip" || mark?.zone === "granule-pore" ? mark.zone : "adrenal-cell",
@@ -334,67 +335,72 @@ export function BodyView(props: Props) {
   );
   const strip = useRef<HTMLDivElement>(null);
   const airway = depth?.kind === "bronchiole";
-  const zone = conduction
-    ? signalFocus
-    : depth?.kind === "chromaffin"
-      ? cellSpot
-      : depth?.kind === "sweat"
-        ? atPore
-          ? "sweat-pore"
-          : "sweat-gland"
-        : depth?.kind === "adrenal"
-          ? adrView
-          : depth?.kind === "bend"
-            ? bendView
-            : depth?.kind === "principal"
-              ? cellSide
-              : depth?.kind === "pept1"
-                ? peptideView
-                : depth?.kind === "reflux"
-                  ? insideJunction
-                    ? "down-inlet"
-                    : "inlet-cut"
-                  : depth?.kind === "v2"
-                    ? vasZoom
-                    : depth?.kind === "pore"
-                      ? poreView
-                      : depth?.kind === "collecting"
-                        ? acrossDuct
-                          ? "across"
-                          : "duct"
-                        : depth?.kind === "pituitary"
-                          ? lobeClose
-                            ? "lobe"
-                            : "signal"
-                          : carrying
-                            ? "delivery"
-                            : pumping
-                              ? "pump"
-                              : airway
-                                ? tubeView
-                                : breathing
-                                  ? "breath"
-                                  : depth?.kind === "brush"
-                                    ? brushZoom
-                                    : depth?.kind === "uptake"
-                                      ? sampleZoom
-                                      : monitoring
-                                        ? waterResponse
-                                          ? "adh"
-                                          : "insulin"
-                                        : swallowing
-                                          ? zoomAt
-                                          : depth?.kind === "hair"
-                                            ? (props.sound?.detail ?? "patch")
-                                            : depth?.kind === "lymph"
-                                              ? neck
-                                                ? "junction"
-                                                : "chest"
-                                              : close
-                                                ? "close"
-                                                : nearRoute
-                                                  ? "route:" + bed
-                                                  : extent(organ, lens);
+  const zone =
+    depth?.kind === "tunnel"
+      ? atLining
+        ? "gut-lining"
+        : "gut-passage"
+      : conduction
+        ? signalFocus
+        : depth?.kind === "chromaffin"
+          ? cellSpot
+          : depth?.kind === "sweat"
+            ? atPore
+              ? "sweat-pore"
+              : "sweat-gland"
+            : depth?.kind === "adrenal"
+              ? adrView
+              : depth?.kind === "bend"
+                ? bendView
+                : depth?.kind === "principal"
+                  ? cellSide
+                  : depth?.kind === "pept1"
+                    ? peptideView
+                    : depth?.kind === "reflux"
+                      ? insideJunction
+                        ? "down-inlet"
+                        : "inlet-cut"
+                      : depth?.kind === "v2"
+                        ? vasZoom
+                        : depth?.kind === "pore"
+                          ? poreView
+                          : depth?.kind === "collecting"
+                            ? acrossDuct
+                              ? "across"
+                              : "duct"
+                            : depth?.kind === "pituitary"
+                              ? lobeClose
+                                ? "lobe"
+                                : "signal"
+                              : carrying
+                                ? "delivery"
+                                : pumping
+                                  ? "pump"
+                                  : airway
+                                    ? tubeView
+                                    : breathing
+                                      ? "breath"
+                                      : depth?.kind === "brush"
+                                        ? brushZoom
+                                        : depth?.kind === "uptake"
+                                          ? sampleZoom
+                                          : monitoring
+                                            ? waterResponse
+                                              ? "adh"
+                                              : "insulin"
+                                            : swallowing
+                                              ? zoomAt
+                                              : depth?.kind === "hair"
+                                                ? (props.sound?.detail ?? "patch")
+                                                : depth?.kind === "lymph"
+                                                  ? neck
+                                                    ? "junction"
+                                                    : "chest"
+                                                  : close
+                                                    ? "close"
+                                                    : nearRoute
+                                                      ? "route:" + bed
+                                                      : extent(organ, lens);
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -423,6 +429,7 @@ export function BodyView(props: Props) {
     lookAt("route");
     setSampleZoom("cycle");
     seeVas("two-sides");
+    seeLining(false);
     setInsideJunction(false);
     seeCellSpot("adrenal-cell");
     magnifySkin(false);
@@ -660,14 +667,28 @@ export function BodyView(props: Props) {
       const mode = live.current.depth?.kind;
       const downAirway = mode === "bronchiole" && live.current.zone === "bore";
       const insideInlet = mode === "reflux" && live.current.zone === "down-inlet";
-      const inStomach = mode === "antrum" || downAirway || insideInlet;
-      camera.fov = mode === "tunnel" || inStomach ? 72 : 27;
-      orbit.enablePan = !inStomach;
-      orbit.zoomToCursor = !inStomach;
-      orbit.minAzimuthAngle = inStomach ? -0.29 : -Infinity;
-      orbit.maxAzimuthAngle = inStomach ? 0.29 : Infinity;
-      orbit.minPolarAngle = inStomach ? Math.PI / 2 - 0.18 : 0;
-      orbit.maxPolarAngle = inStomach ? Math.PI / 2 + 0.115 : Math.PI;
+      const inBowel = mode === "tunnel",
+        atWall = inBowel && live.current.zone === "gut-lining";
+      const inPassage = mode === "antrum" || downAirway || insideInlet || inBowel;
+      camera.fov = atWall ? 52 : inPassage ? 72 : 27;
+      orbit.enablePan = !inPassage;
+      orbit.zoomToCursor = !inPassage;
+      orbit.minAzimuthAngle = atWall ? 0.83 : inBowel ? -0.155 : inPassage ? -0.29 : -Infinity;
+      orbit.maxAzimuthAngle = atWall ? 1.27 : inBowel ? 0.155 : inPassage ? 0.29 : Infinity;
+      orbit.minPolarAngle = atWall
+        ? 0.68
+        : inBowel
+          ? Math.PI / 2 - 0.118
+          : inPassage
+            ? Math.PI / 2 - 0.18
+            : 0;
+      orbit.maxPolarAngle = atWall
+        ? 1.067
+        : inBowel
+          ? Math.PI / 2 + 0.005
+          : inPassage
+            ? Math.PI / 2 + 0.115
+            : Math.PI;
       if (mode === "reflux") {
         camera.near = 0.08;
         if (insideInlet) {
@@ -899,10 +920,13 @@ export function BodyView(props: Props) {
         size =
           mode === "passage"
             ? Math.max(139, 254 / camera.aspect)
-            : mode === "tunnel"
-              ? 132
+            : inBowel
+              ? atWall
+                ? 19.5
+                : 117
               : Math.max(132, 154 / camera.aspect);
-        center.set(0, mode === "passage" ? -3 : 0, 0);
+        if (atWall) center.set(-21, -7.15, 34);
+        else center.set(0, mode === "passage" ? -3 : inBowel ? 4.8 : 0, 0);
         camera.near = 0.15;
       } else if (mode === "reservoir") {
         center.set(0, 0, 0);
@@ -979,7 +1003,7 @@ export function BodyView(props: Props) {
         size = Math.max(127, 110 / camera.aspect);
         center.set(0, -1, 0);
         camera.near = 0.2;
-      } else if (inStomach) {
+      } else if (inPassage) {
         size = 130;
         center.set(0, 2.8, 0);
         camera.near = 0.14;
@@ -1031,10 +1055,12 @@ export function BodyView(props: Props) {
       }
       camera.updateProjectionMatrix();
       distance = size / (2 * Math.tan((camera.fov * Math.PI) / 360));
-      orbit.minDistance = distance * (insideInlet ? 0.945 : 0.25);
-      orbit.maxDistance = distance * (inStomach ? 1 : mode === "tunnel" ? 1.09 : 1.7);
+      orbit.minDistance = distance * (insideInlet ? 0.945 : atWall ? 0.78 : 0.25);
+      orbit.maxDistance = distance * (inPassage ? 1 : 1.7);
       orbit.target.copy(center);
       if (relative) restore(relative);
+      else if (atWall) camera.position.set(0.89, 0.71, 0.49).setLength(distance).add(center);
+      else if (inBowel) camera.position.set(0, 0.05, 1).setLength(distance).add(center);
       else if (mode === "reflux")
         camera.position
           .set(
@@ -2078,6 +2104,7 @@ export function BodyView(props: Props) {
             depth.kind === "rhythm" ||
             depth.opening ||
             depth.kind === "antrum" ||
+            (depth.kind === "tunnel" && !atLining) ||
             protein ||
             depth.kind === "mixing"
               ? " cavity"
@@ -2765,6 +2792,11 @@ export function BodyView(props: Props) {
                 >
                   {depth.kind === "passage" ? "Step inside" : "Cutaway"}
                 </button>
+                {depth.kind === "tunnel" && (
+                  <button className="depthBack" onClick={() => seeLining((v) => !v)}>
+                    {atLining ? "Along folds" : "At the lining"}
+                  </button>
+                )}
                 <button className="depthBack" onClick={() => study(address("villus", props.view))}>
                   One villus
                 </button>
@@ -3106,19 +3138,21 @@ export function BodyView(props: Props) {
               </span>
             </div>
           )}
-          {depth.kind === "antrum" && (
+          {(depth.kind === "antrum" || (depth.kind === "tunnel" && !atLining)) && (
             <label className="opening">
-              <span>Folds</span>
+              <span>{depth.kind === "tunnel" ? "Near" : "Folds"}</span>
               <input
                 ref={approach}
-                aria-label="Approach the stomach outlet"
+                aria-label={
+                  depth.kind === "tunnel" ? "Travel inside intestine" : "Approach the stomach outlet"
+                }
                 type="range"
                 defaultValue={0}
                 min={0}
                 max={100}
                 onChange={(e) => travelTo.current(Number(e.target.value))}
               />
-              <span>Outlet</span>
+              <span>{depth.kind === "tunnel" ? "Far" : "Outlet"}</span>
             </label>
           )}
           {depth.opening && !(depth.esophagus && insideJunction) && (
@@ -3638,7 +3672,7 @@ export function BodyView(props: Props) {
           />
           <span>
             <Rotate3D size={16} />
-            {depth?.kind === "antrum" ? "Drag to look around" : "Drag to rotate"}
+            {depth?.kind === "antrum" || depth?.kind === "tunnel" ? "Drag to look around" : "Drag to rotate"}
           </span>
           <button title="Zoom out" onClick={() => zoom.current(1.2)}>
             <Minus />

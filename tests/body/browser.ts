@@ -2443,6 +2443,40 @@ try {
     await ready();
     assert.equal(await here.count(), 0);
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel");
+    await ready();
+    const canvas = p.locator("canvas[data-tissue=tunnel]");
+    const angle = () => canvas.getAttribute("data-camera");
+    await canvas.waitFor();
+    const travel = p.getByRole("slider", { name: "Travel inside intestine" });
+    const start = await angle();
+    await travel.focus();
+    await p.keyboard.press("End");
+    await p.waitForTimeout(520);
+    const near = await angle();
+    assert.notEqual(near, start);
+    assert.equal(await travel.inputValue(), "100");
+    await click("At the lining");
+    await p.waitForTimeout(540);
+    const lining = await angle();
+    assert.notEqual(lining, near);
+    await click("Uptake");
+    await heading("Uptake");
+    await p.locator("canvas[data-target=uptake]").waitFor();
+    assert.match(await p.locator(".measures").innerText(), /Protein uptake/);
+    assert.equal(await angle(), lining);
+    await click("One villus");
+    await p.locator("canvas[data-tissue=villus]").waitFor();
+    await click("Back inside");
+    await p.locator("canvas[data-tissue=tunnel][data-target=uptake]").waitFor();
+    await p.waitForTimeout(480);
+    assert.equal(await angle(), lining);
+    await click("Along folds");
+    await p.waitForTimeout(520);
+    assert.equal(await angle(), near);
+    assert.equal(await travel.inputValue(), "100");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
