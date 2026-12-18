@@ -56,6 +56,7 @@ import {
   ids,
   defaults,
 } from "./model";
+import { isLandmark, locations, nearby } from "./landmarks";
 import { studyText, regions, organs, type Region, layers } from "./organs";
 import { BodyView } from "./BodyView";
 import { isLayer, type Detail } from "./explore";
@@ -199,8 +200,8 @@ export default function Body() {
   const [part, setPart] = useState<Detail | null>(null);
   const [preview, previewAt] = useState(initialStage < 0 && !!initialFocus && params.get("scope") === "body");
   const [entered, rememberEntry] = useState(false);
-  function inspect(r: Region) {
-    if (preview && focus === r) {
+  function inspect(r: Region, locating = false) {
+    if (preview && focus === r && !locating) {
       choose(null);
       return;
     }
@@ -447,7 +448,8 @@ export default function Body() {
                   ? metricsFor(id, focus)
                   : defaults[id]);
   const following = mixed && depth?.kind === "gland" ? "Protein" : mixed ? nutrient : "Carbs";
-  const next = nextStop(id, focus, following);
+  const landmarkView = isLandmark(focus) && !depth && !step;
+  const next = landmarkView ? undefined : nextStop(id, focus, following);
   const fatPath =
     depth?.kind === "lymph"
       ? "adipose"
@@ -474,6 +476,12 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function follow() {
+    if (landmarkView) {
+      if (preview) choose(null);
+      else if (focus === "gallbladder") study(address("biliary", view, "reservoir"));
+      else inspect(focus, true);
+      return;
+    }
     if ((leg || sight || hearing) && depth) {
       study(depth.parent);
       expand(false);
@@ -604,7 +612,7 @@ export default function Body() {
     : pumping
       ? pumpName(view.split("~")[1])
       : whatIsSelected(focus, displayView);
-  const inspecting = !!(depth?.target || currentPart || localInfo || preview);
+  const inspecting = !!(depth?.target || currentPart || localInfo || preview || landmarkView);
   const title =
     (atStop ? step?.heading : depth?.title) ??
     currentPart?.name ??
@@ -656,6 +664,7 @@ export default function Body() {
                   : (explain(data, i, k) ?? p.note)));
   const readingScope =
     depth?.scope ??
+    (landmarkView ? "Entire experiment" : undefined) ??
     (focus === "muscle"
       ? "All skeletal muscles"
       : focus === "lungs"
@@ -663,6 +672,13 @@ export default function Body() {
         : currentPart
           ? "Whole body"
           : undefined);
+  const locateAction = landmarkView
+    ? preview
+      ? "Whole body"
+      : focus === "gallbladder"
+        ? "See bile flow"
+        : "Locate in body"
+    : undefined;
   const backInQuick =
     !!focus && !entered && !swallowing && !step && !fatAction && (!next || depth?.kind === "adipose");
   return (
@@ -690,6 +706,11 @@ export default function Body() {
             clock={timeLabel(frame.time)}
             pause={pauseClocks}
             pulse={pulse}
+            locate={(r) => {
+              if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+              if (watch) setWatch(false);
+              inspect(r, true);
+            }}
             enter={(d) => {
               if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
               choose(d.region);
@@ -845,12 +866,23 @@ export default function Body() {
           {!swallowing && !later && !leg && !sight && !hearing && (depth || currentPart) && (
             <div className="readingScope">{readingScope} · current readings</div>
           )}
+          {landmarkView && <div className="readingScope">Anatomy · {locations[focus][1]}</div>}
           {preview && focus && (
             <button className="enterOrgan" onClick={enter}>
               Enter {organs[focus][0].toLowerCase()} <ChevronRight size={16} />
             </button>
           )}
-          {hearing ? (
+          {landmarkView ? (
+            <section className="around">
+              <span>Find nearby</span>
+              {nearby[focus].map((other) => (
+                <button key={other} onClick={() => inspect(other, true)}>
+                  {organs[other][0]}
+                  <ChevronRight size={14} />
+                </button>
+              ))}
+            </section>
+          ) : hearing ? (
             <EarStatus s={sound} />
           ) : focusing ? (
             <FocusStatus s={lens} />
@@ -1115,29 +1147,30 @@ export default function Body() {
             </button>
           ) : (
             <button className="launch" onClick={follow}>
-              {hearing
-                ? sound.micro
-                  ? "Back to cochlea"
-                  : depth?.kind === "cochlea"
-                    ? "Back to ear"
-                    : "Back to brain"
-                : focusing
-                  ? "Back to pupils"
-                  : sight
-                    ? "Back to brain"
-                    : involuntary
-                      ? "Back to knee"
-                      : leg
-                        ? focus === "bones"
-                          ? "Back to bones"
-                          : "Back to muscles"
-                        : later
-                          ? "Back to meal"
-                          : swallowing
-                            ? "Stomach · 0:00"
-                            : (fatAction ??
-                              (depth?.kind === "adipose" ? undefined : next?.[2]) ??
-                              "Whole body")}
+              {locateAction ??
+                (hearing
+                  ? sound.micro
+                    ? "Back to cochlea"
+                    : depth?.kind === "cochlea"
+                      ? "Back to ear"
+                      : "Back to brain"
+                  : focusing
+                    ? "Back to pupils"
+                    : sight
+                      ? "Back to brain"
+                      : involuntary
+                        ? "Back to knee"
+                        : leg
+                          ? focus === "bones"
+                            ? "Back to bones"
+                            : "Back to muscles"
+                          : later
+                            ? "Back to meal"
+                            : swallowing
+                              ? "Stomach · 0:00"
+                              : (fatAction ??
+                                (depth?.kind === "adipose" ? undefined : next?.[2]) ??
+                                "Whole body"))}
             </button>
           )}
         </div>
@@ -1346,7 +1379,9 @@ export default function Body() {
                     : step
                       ? step.explain(frame, ref, labels[1])
                       : ((!focus ? insight(data, i, k) : undefined) ??
-                        observation(id, focus, frame, data.resting[i], dose))}
+                        (landmarkView
+                          ? "The graph follows the current experiment. This surface shows anatomy."
+                          : observation(id, focus, frame, data.resting[i], dose)))}
               </p>
               {step ? (
                 <div className="during">
@@ -1367,7 +1402,10 @@ export default function Body() {
                 </button>
               ) : (
                 <button className="follow" disabled={pending} onClick={follow}>
-                  {fatAction ?? (depth?.kind === "adipose" ? undefined : next?.[2]) ?? "Return to the body"}{" "}
+                  {locateAction ??
+                    fatAction ??
+                    (depth?.kind === "adipose" ? undefined : next?.[2]) ??
+                    "Return to the body"}{" "}
                   <ChevronRight size={15} />
                 </button>
               )}

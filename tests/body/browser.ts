@@ -266,6 +266,42 @@ try {
     assert.equal(await canvas.getAttribute("data-camera"), pos);
   }
   await click("Organs");
+  await p.locator('canvas[data-lens="Activity"]').waitFor();
+  // Locate a small gland without flying to it. Entering and
+  // hiding the kidney context must be separate actions.
+  {
+    const location = p.locator(".bodyScene canvas");
+    const here = await location.getAttribute("data-camera");
+    await click("Explore");
+    await click("Locate");
+    const field = p.getByLabel("Search activities");
+    await field.fill("adrenal");
+    await p.locator(".locationRow").waitFor();
+    await field.press("Enter");
+    await p.locator('canvas[data-preview="adrenals"]').waitFor();
+    await p.locator(".glandPin").waitFor();
+    assert.equal(await location.getAttribute("data-camera"), here);
+    const time = await p.getByLabel("Experiment time").inputValue();
+    await click("Enter adrenal glands");
+    await p.locator('canvas[data-preview=""][data-lens=Surface]').waitFor();
+    const close = await location.getAttribute("data-camera");
+    assert.notEqual(here, close);
+    await click("Isolate");
+    await p.locator("canvas[data-target=solo]").waitFor();
+    assert.equal(await location.getAttribute("data-camera"), close);
+    await click("In context");
+    await click("Back to body");
+    await p.locator('canvas[data-preview="adrenals"]').waitFor();
+    assert.equal(await location.getAttribute("data-camera"), here);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), time);
+    await click("Whole body");
+    await p.getByLabel("Inspect an organ").selectOption("gallbladder");
+    await click("Secretions");
+    await p.locator("canvas[data-tissue=biliary]").waitFor();
+    await click("Back to gallbladder");
+    await p.locator("canvas[data-lens=Surface]").waitFor();
+    await click("Whole body");
+  }
   for (const r of regions) {
     await p.getByLabel("Inspect an organ").selectOption(r);
     await heading(organs[r][0]);

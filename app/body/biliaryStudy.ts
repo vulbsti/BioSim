@@ -58,7 +58,9 @@ export function biliaryStudy(origin: Region, mixed: boolean, parent: string, tar
         ? "Back to gut"
         : origin === "liver"
           ? "Back to liver"
-          : "Back to pancreas",
+          : origin === "gallbladder"
+            ? "Back to gallbladder"
+            : "Back to pancreas",
     title: site?.name ?? "Two fluids meet food",
     note:
       site?.note ??

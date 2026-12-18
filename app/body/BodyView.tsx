@@ -53,6 +53,7 @@ import {
   studyLabels,
   type Detail,
 } from "./explore";
+import { isLandmark, landmarks } from "./landmarks";
 import { organs, regions, type Region } from "./organs";
 import { type Series, type Frame, type Case, type Metric, display, readings } from "./model";
 import { flowLayer, regionsOfFlow, traceRegion, flowVolume, flowView, routeWindow } from "./flow";
@@ -335,7 +336,15 @@ export function BodyView(props: Props) {
     live = useRef({ ...props, detail: false, lens, reveal, isolated, selection, zone, opening });
   const [wide, showAll] = useState<Case | null>(null);
   const detail =
-    !props.focus && !monitoring && wide !== props.id && (props.id === "meal" || props.id === "drink");
+    !props.focus &&
+    !monitoring &&
+    !isLandmark(props.preview) &&
+    props.preview !== "brain" &&
+    props.preview !== "lungs" &&
+    props.preview !== "heart" &&
+    props.preview !== "skin" &&
+    wide !== props.id &&
+    (props.id === "meal" || props.id === "drink");
   live.current = {
     ...props,
     detail,
@@ -470,6 +479,8 @@ export function BodyView(props: Props) {
         size =
           Math.max(v.y, v.x / camera.aspect, v.z, 12) *
           (zone === "close" ? 1.27 : isLayer(focus) ? 1.09 : focus === "lungs" ? 1.14 : 1.34);
+        if (isLandmark(focus))
+          size = Math.max(size, landmarks[focus].span, (landmarks[focus].span * 0.86) / camera.aspect);
         if (focus === "bladder" && zone === "surface") {
           size *= 1.33;
           center.y += 8;
@@ -1046,13 +1057,15 @@ export function BodyView(props: Props) {
       const depth = live.current.depth;
       const mode = depth?.kind;
       const target =
-        focus === "vessels" && !mode && lens === "Activity" && zone !== "delivery"
-          ? traceRegion(live.current.view)
-          : zone === "delivery"
-            ? (stationKey(live.current.view.split("~")[1]) ?? "")
-            : zone === "pump"
-              ? (pumpKey(live.current.view.split("~")[1]) ?? "")
-              : (depth?.target ?? "");
+        isLandmark(focus) && !mode
+          ? live.current.view
+          : focus === "vessels" && !mode && lens === "Activity" && zone !== "delivery"
+            ? traceRegion(live.current.view)
+            : zone === "delivery"
+              ? (stationKey(live.current.view.split("~")[1]) ?? "")
+              : zone === "pump"
+                ? (pumpKey(live.current.view.split("~")[1]) ?? "")
+                : (depth?.target ?? "");
       if (
         was !== focus ||
         oldStage !== stage ||
@@ -1224,6 +1237,7 @@ export function BodyView(props: Props) {
       oldLight = depth?.light;
       oldKnee = depth?.knee;
       oldIsolate = isolated;
+      if (oldPreview !== live.current.preview) dirty = true;
       oldPreview = live.current.preview;
       canvas.dataset.lens = lens;
       canvas.dataset.part = selection?.id ?? "";
@@ -1354,6 +1368,7 @@ export function BodyView(props: Props) {
           zone === "insulin",
           cycle,
           trace ? route : undefined,
+          live.current.view === "solo",
         );
       effects?.update(id, focus, f, moving ? dt : 0, lens === "Activity");
       if ((trace || overview) && vessels && !flow) flow = flowLayer(vessels, meshes);
@@ -1398,9 +1413,17 @@ export function BodyView(props: Props) {
           return q;
         });
       }
-      if (marker.current && selection && zone !== "close") {
-        p.copy(anchor);
-        if (selection.key === "bronchi") respiratoryPose(p, breath * Math.min(2, f.tidal / 500));
+      const where = live.current.preview;
+      const reference = where ? meshes.get(where) : undefined;
+      if (marker.current && (selection || reference) && zone !== "close") {
+        if (reference && where) {
+          p.copy(reference.geometry.boundingSphere!.center);
+          if (where === "adrenals") p.set(51, 1165, -26);
+          if (where === "parathyroids") p.set(16, 1486, 2);
+          if (where === "kidneys") p.set(-62, 1104, -24);
+          if (where === "lungs") p.x = -70;
+        } else p.copy(anchor);
+        if (selection?.key === "bronchi") respiratoryPose(p, breath * Math.min(2, f.tidal / 500));
         p.project(camera);
         marker.current.hidden = Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) > 1;
         marker.current.style.left = canvas.offsetLeft + ((p.x + 1) * canvas.clientWidth) / 2 + "px";
@@ -1420,6 +1443,7 @@ export function BodyView(props: Props) {
             mesh = meshes!.get(k);
           button.hidden =
             zone === "insulin" ||
+            isLandmark(live.current.preview) ||
             y === undefined ||
             !!focus ||
             !mesh ||
@@ -2177,17 +2201,28 @@ export function BodyView(props: Props) {
             role="group"
             aria-label="Display mode"
           >
-            {(["Surface", "Activity"] as const)
-              .filter((name) => name === "Surface" || active)
-              .map((name) => (
-                <button
-                  key={name}
-                  aria-pressed={!carrying && lens === name}
-                  onClick={() => study(name === "Surface" ? "" : "activity")}
-                >
-                  {name}
+            {isLandmark(organ) ? (
+              <>
+                <button aria-pressed={view !== "solo"} onClick={() => study("")}>
+                  In context
                 </button>
-              ))}
+                <button aria-pressed={view === "solo"} onClick={() => study("solo")}>
+                  Isolate
+                </button>
+              </>
+            ) : (
+              (["Surface", "Activity"] as const)
+                .filter((name) => name === "Surface" || active)
+                .map((name) => (
+                  <button
+                    key={name}
+                    aria-pressed={!carrying && lens === name}
+                    onClick={() => study(name === "Surface" ? "" : "activity")}
+                  >
+                    {name}
+                  </button>
+                ))
+            )}
             {organ === "heart" ? (
               <a href={props.pulse + "#chambers"}>Inside ↗</a>
             ) : (
@@ -2202,7 +2237,7 @@ export function BodyView(props: Props) {
                 Swallow
               </button>
             )}
-            {(organ === "gut" || organ === "pancreas" || organ === "liver") && (
+            {(organ === "gut" || organ === "pancreas" || organ === "liver" || organ === "gallbladder") && (
               <button className="depthEntry" onClick={() => study(address("biliary", view))}>
                 Secretions
               </button>
@@ -2382,7 +2417,9 @@ export function BodyView(props: Props) {
           }}
         />
       )}
-      {selection && !depth && !close && <div ref={marker} className="locator" aria-hidden="true" />}
+      {(selection || isLandmark(props.preview)) && !depth && !close && (
+        <div ref={marker} className={props.preview ? "locator glandPin" : "locator"} aria-hidden="true" />
+      )}
 
       <canvas ref={ref} aria-label="Rotate and explore the body" />
       {props.watch && !organ && state === "ready" && (

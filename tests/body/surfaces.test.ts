@@ -1,3 +1,8 @@
+import { landmarks, extraOrgans, locationsList } from "../../app/body/landmarks";
+import { findLocations } from "../../app/body/Locations";
+import { type Piece } from "../../app/body/explore";
+import { studyFor } from "../../app/body/depth";
+import outline from "../../app/body/locations.json" with { type: "json" };
 import { flowVolume, flowLayer, traceRegion } from "../../app/body/flow";
 import { legBlood, deliveryIds } from "../../app/body/trails";
 import { heartReturn, thoraxIds } from "../../app/body/pump";
@@ -128,6 +133,56 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  {
+    const f = snapshot(createBody());
+    for (const key of extraOrgans) {
+      const target = body.get(key)!;
+      assert.ok(target.geometry.getAttribute("position").count > 500, key);
+      paint(body, key, f, f, 0, 0, -1, "run", false, "Surface");
+      const before = new T.Box3().setFromObject(target);
+      assert.ok(target.visible && !target.material.transparent);
+      const neighbors = landmarks[key].neighbors.map((k) => body.get(k as Piece)!);
+      assert.ok(
+        neighbors.every((n) => n.visible && n.material.transparent),
+        key,
+      );
+      paint(
+        body,
+        key,
+        f,
+        f,
+        0,
+        0,
+        -1,
+        "run",
+        false,
+        "Surface",
+        75,
+        null,
+        null,
+        0,
+        false,
+        null,
+        false,
+        undefined,
+        undefined,
+        true,
+      );
+      assert.ok(!neighbors.some((n) => n.visible));
+      assert.ok(new T.Box3().setFromObject(target).equals(before));
+      paint(body, null, f, f, 0, 0, -1, "run", false, "Activity", 75, null, null, 0, false, key);
+      assert.ok(target.visible && !target.material.transparent);
+      assert.ok(body.get("brain")!.material.transparent);
+    }
+    assert.equal(findLocations("adrenal")[0], "adrenals");
+    assert.equal(findLocations("parathyroid")[0], "parathyroids");
+    assert.equal(findLocations("thyroid")[0], "thyroid");
+    assert.equal(findLocations("melatonin")[0], "pineal");
+    for (const k of locationsList) assert.ok(outline[k].startsWith("M"), k);
+    const bile = studyFor("gallbladder", "biliary~~reservoir", "meal", true);
+    assert.equal(bile?.target, "reservoir");
+    assert.equal(bile?.back, "Back to gallbladder");
+  }
   for (const key of Object.keys(interior) as (keyof typeof interior)[]) {
     if (!key.startsWith("under")) assert.ok(body.get(key)?.geometry.index?.count, key);
   }
