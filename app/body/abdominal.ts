@@ -50,7 +50,8 @@ export function abdominalSignal(v: Vector4, k: Piece, id: Case, f: Frame, watch 
 }
 
 export const transportLight = `
-uniform vec4 transfer;
+uniform vec4 transfer, stomachWave;
+varying float squeeze;
 uniform float travel;
 vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha, vec3 normal){
  float role=transfer.x,amount=transfer.y,rate=transfer.z;
@@ -86,10 +87,10 @@ vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha, vec3 n
     float level=1117.+103.*sqrt(amount)+2.1*wave+3.*ripple;
     float wet=(1.-smoothstep(level-2.,level+2.,p.y))*smoothstep(0.,.016,amount);
     float foam=1.-smoothstep(.4,2.4,abs(level-p.y));
-    float outlet=(1.-smoothstep(-18.,50.,p.x))*rate*(.62+.38*sin(.15*p.x+2.9*t));
+    float outlet=(1.-smoothstep(-18.,44.,p.x))*min(1.,rate*2.2)*stomachWave.z;
     float tint=max(wet,outlet);
     vec3 liquid=food*(.52+.29*ripple+(water?.12:.46)*smoothstep(.58,.86,ripple))+.049*wave;
-    return mix(c,liquid+c*.17+foam*.34, .84*tint*(1.-edge*.78));
+    return mix(c,liquid+c*.17+foam*.34, .84*tint*(1.-edge*.78))*(1.-1.47*squeeze);
  }
  if(role<2.5){
     // Leave the surrounding colon quieter and translucent over the pancreas.

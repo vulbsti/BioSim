@@ -5992,3 +5992,95 @@
     padding-inline: 6px;
   }
 }
+/* The wall slider controls space. The second row seeks one repeated squeeze. */
+.gastricCycle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  position: absolute;
+  bottom: 38px;
+  width: min(93%, 376px);
+  gap: 14px;
+}
+.gastricCycle button {
+  font-size: 11.5px;
+  color: #b8c7d7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 23px;
+}
+.gastricCycle .wavePlay {
+  gap: 6px;
+  color: var(--pale);
+  border: 1px solid #95ebd742;
+  background: #14232d;
+  padding: 7px 10px;
+  border-radius: 22px;
+  white-space: nowrap;
+}
+.waveRoute {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  min-width: 0;
+  row-gap: 0;
+}
+.waveRoute button[aria-pressed="true"] {
+  color: #95ebd7;
+  font-weight: 700;
+}
+.waveRoute button:hover,
+.wavePlay:hover {
+  color: #fff;
+}
+.waveRoute input {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+  height: 16px;
+  background: linear-gradient(90deg, #60a6b2 46%, #bb9464 46% 79%, #9a675c 79%) center/100% 4px no-repeat;
+}
+@media (min-width: 961px), (min-width: 711px) and (min-height: 521px) {
+  .whole .gastricPanel.study.cavity > canvas {
+    height: calc(100% - 222px);
+  }
+  .whole .gastricPanel > .sites {
+    bottom: 125px;
+  }
+  .whole .gastricPanel > .opening {
+    bottom: 91px;
+  }
+}
+@media (max-width: 710px), (max-width: 960px) and (max-height: 520px) {
+  .whole .bodyScene.study.gastricPanel {
+    grid-template-rows: auto minmax(220px, 1fr) auto auto auto auto;
+  }
+  .whole .bodyScene.study.gastricPanel > .gastricCycle {
+    position: relative;
+    inset: auto;
+    grid-column: 1;
+    grid-row: 5;
+    gap: 6px;
+    margin-bottom: 3px;
+  }
+  .whole .bodyScene.study.gastricPanel > .camera {
+    grid-row: 6;
+  }
+  .gastricCycle .waveRoute button {
+    min-height: 25px;
+    font-size: 11px;
+    padding: 2px;
+  }
+  .gastricCycle .waveRoute input {
+    height: 21px;
+  }
+}
+@media (max-width: 550px) and (max-height: 659px) {
+  .whole .bodyScene.study.gastricPanel:not(.maximized) {
+    grid-template-rows: auto minmax(175px, 1fr) auto auto auto auto;
+  }
+}

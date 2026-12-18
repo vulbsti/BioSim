@@ -1,5 +1,5 @@
 import * as T from "three";
-import { gastricState, gastricMotion } from "./gastric";
+import { gastricState, gastricMotion, gatePulse, pulseSpan } from "./gastric";
 import {
   v3,
   sheet,
@@ -74,9 +74,8 @@ function wall(s: Ring, a: number, p: T.Vector3, delta = 0) {
 function poolHeight(s: Ring, u: number, load: Load, m: Motion) {
   const surface = 0.88 - 0.7 * load.fill;
   const tide = sin(m.phase * TAU - 0.1 * s.z);
-  const pulse = bump(sin(pi * (m.phase - 0.675 + s.z * 0.0107)) / 0.4);
-  const stream =
-    load.out > 0 ? min(1.0, (0.38 + 0.62 * sqrt(load.out)) * (load.water ? 0.27 + 0.73 * pulse : pulse)) : 0;
+  const pulse = gatePulse(m.phase, -s.z);
+  const stream = load.out > 0 ? min(1.0, (0.38 + 0.62 * sqrt(load.out)) * pulse) : 0;
   const wave =
     0.11 * s.wave +
     0.04 * tide +
@@ -212,7 +211,7 @@ export function gastricVista(): InteriorScene {
   const rivulets = add("juice", new T.InstancedMesh(sphere, light, 22 * 22));
   const drops = add("juice", new T.InstancedMesh(sphere, tissue(0xffebcb, "fluid", 0.13), 22));
   const wetness = add("juice", new T.InstancedMesh(sphere, tissue(0x943c30, "fluid", 0.4), 22));
-  function secrete(load: Load, m: Motion, t: number, f: Frame) {
+  function secrete(load: Load, m: Motion, f: Frame) {
     let trails = 0,
       n = 0;
     // The stream hugs the local fold on both sides of the passage.
@@ -223,7 +222,7 @@ export function gastricVista(): InteriorScene {
       const z0 = 31 + 47 * noise(j * 11 + 18);
       const s = section(z0, m),
         a0 = right ? origin : pi - origin;
-      const progress = (t * 0.32 + noise(304 + j)) % 1;
+      const progress = (m.phase * 2 + noise(304 + j)) % 1;
       wall(s, a0, obj.position, 0.14);
       obj.rotation.set(0.2, a0, -0.2);
       obj.scale.set(0.46, 0.36, 0.52);
@@ -286,7 +285,7 @@ export function gastricVista(): InteriorScene {
       if (!clear && load.out > 0)
         for (let j = 0; j < 36; j++) {
           const u = (m.phase + 0.5 - 0.67 + 0.12 * (noise(8 + j) - 0.5) + 1) % 1;
-          const z = 72 * (0.5 - u);
+          const z = pulseSpan * (0.5 - u);
           const s = section(z, m);
           const v = 0.79 * (noise(62 + j) - 0.5);
           surface(s, v, load, m, obj.position);
@@ -318,7 +317,7 @@ export function gastricVista(): InteriorScene {
       m = gastricMotion(load, time);
     shape(load, m);
     churn(load, m);
-    secrete(load, m, time, f);
+    secrete(load, m, f);
   }
   return { group, update, dispose, pick };
 }

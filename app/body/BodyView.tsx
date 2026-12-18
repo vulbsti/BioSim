@@ -1,3 +1,5 @@
+import { GastricCycle, locateSqueeze } from "./GastricCycle";
+import { squeezeSeconds } from "./gastric";
 import { parathyroids } from "./calciumStudy";
 import { ThyroidSites } from "./ThyroidSites";
 import { InspectionHistory, type Visits } from "./InspectionHistory";
@@ -126,6 +128,7 @@ type Props = {
   reference: Frame;
   acid?: { higher: boolean; change: (higher: boolean) => void; pending: boolean };
   freeze: () => void;
+  toggleMotion: () => void;
   clip?: SceneClock;
   digestion: { mixed: boolean; half: boolean; action: (half: boolean) => void; pending: boolean };
   sensitivity?: { half: boolean; change: (half: boolean) => void; pending: boolean };
@@ -307,6 +310,10 @@ export function BodyView(props: Props) {
   // Surface and Cutaway use opposite sides of the same moving sheet.
   // Activity and Connections retain the registered, in-body atlas.
   const stomachSurface = organ === "stomach" && !depth && lens === "Surface";
+  const gastricPanel =
+    stomachSurface || depth?.kind === "cutaway" || depth?.kind === "antrum" || depth?.kind === "bend";
+  const gastricBar = useRef<HTMLDivElement>(null);
+  const gastricTime = useRef(gastricPanel && mark?.moment !== undefined ? mark.moment * squeezeSeconds : 0);
   const enterWall = (target: string, n = 0) => {
     setOpenings((prev) => ({ ...prev, cutaway: n }));
     study(address("cutaway", props.view, target));
@@ -496,6 +503,7 @@ export function BodyView(props: Props) {
     if (formerExperiment.current === props.experiment) return;
     formerExperiment.current = props.experiment;
     setOpenings({});
+    gastricTime.current = 0;
     setFades({});
     setNeck(false);
     setClose("");
@@ -1659,6 +1667,7 @@ export function BodyView(props: Props) {
       oldReveal = -1,
       oldOpening = -1,
       oldDrop = -1,
+      lastWave = -1,
       oldMouthful = -1,
       oldBranch: Study["branch"],
       oldColon: Study["colon"],
@@ -1884,6 +1893,7 @@ export function BodyView(props: Props) {
         live.current.opening === oldOpening &&
         (!replay ||
           (replay.current === oldDrop && oldHeld === !!depth?.held && oldBlocked === !!depth?.blocked)) &&
+        lastWave === gastricTime.current &&
         (mode !== "sarcomere" || contraction.current === oldDrop) &&
         (mode !== "mixing" || dropAt.current === oldDrop) &&
         (mode !== "proteolysis" || peptideAt.current === oldDrop) &&
@@ -1958,8 +1968,11 @@ export function BodyView(props: Props) {
       if (moving) {
         phase = (phase + (dt * f.heartRate) / 60) % 1;
         travel += dt;
+        gastricTime.current += dt;
         airPhase.current = (airPhase.current + (dt * f.breaths) / 60) % 1;
       }
+      lastWave = gastricTime.current;
+      if (gastricBar.current) locateSqueeze(gastricBar.current, lastWave);
       if (
         replay ||
         mode === "proteolysis" ||
@@ -2091,13 +2104,15 @@ export function BodyView(props: Props) {
               ? beatPhase.current
               : replay || mode === "sarcomere"
                 ? oldDrop
-                : mode === "uptake"
-                  ? oldDrop * deliverySeconds
-                  : mode === "proteolysis" || mode === "mixing"
-                    ? oldDrop * mixingSeconds
-                    : swallow
-                      ? swallow.frame / 30
-                      : travel,
+                : mode === "cutaway" || mode === "bend" || mode === "antrum"
+                  ? lastWave
+                  : mode === "uptake"
+                    ? oldDrop * deliverySeconds
+                    : mode === "proteolysis" || mode === "mixing"
+                      ? oldDrop * mixingSeconds
+                      : swallow
+                        ? swallow.frame / 30
+                        : travel,
             swallow?.late,
             mode === "rhythm" && depth
               ? { ...depth, pulse: beatCycle.current ?? undefined }
@@ -2132,6 +2147,7 @@ export function BodyView(props: Props) {
           live.current.view === "solo",
           zone === "adh",
           zone === "oxygen",
+          lastWave,
         );
       effects?.update(id, focus, f, moving ? dt : 0, lens === "Activity");
       if ((trace || overview) && vessels && !flow) flow = flowLayer(vessels, meshes);
@@ -2366,11 +2382,7 @@ export function BodyView(props: Props) {
             : "") +
         (organ || depth ? " study" : "") +
         (stomachSurface ? " cavity" : "") +
-        (stomachSurface || depth?.kind === "cutaway" || depth?.kind === "antrum" || depth?.kind === "bend"
-          ? " gastricPanel fittedRows"
-          : props.clip && depth
-            ? " fittedRows"
-            : "") +
+        (gastricPanel ? " gastricPanel fittedRows" : props.clip && depth ? " fittedRows" : "") +
         (props.sound
           ? " spinalView soundView cavity" + (props.sound.micro ? " hairView" : "")
           : props.lensControl
@@ -3923,6 +3935,18 @@ export function BodyView(props: Props) {
           </div>
         </>
       )}
+      {state === "ready" && gastricPanel && (
+        <GastricCycle
+          bar={gastricBar}
+          playing={props.moving}
+          toggle={props.toggleMotion}
+          seek={(percent) => {
+            live.current.moving = false;
+            props.freeze();
+            gastricTime.current = (percent / 100) * squeezeSeconds;
+          }}
+        />
+      )}
       {state === "ready" && (stomachSurface || depth?.kind === "cutaway") && (
         <label className="opening">
           <span>Closed</span>
@@ -4460,18 +4484,21 @@ export function BodyView(props: Props) {
                 const pose = local.get("orbit")!.split(",").map(Number);
                 const url = new URL("/body/?" + props.share.query, location.origin);
                 if (pumping || conduction) url.searchParams.set("beat", String(beatPhase.current));
-                const phase = delivery
-                  ? deliveryAt.current
-                  : pulling
-                    ? contraction.current
-                    : protein
-                      ? peptideAt.current
-                      : depth?.kind === "mixing"
-                        ? dropAt.current
-                        : breathing || airway || zone === "oxygen"
-                          ? airPhase.current
-                          : undefined;
+                const phase = gastricPanel
+                  ? (gastricTime.current / squeezeSeconds) % 1
+                  : delivery
+                    ? deliveryAt.current
+                    : pulling
+                      ? contraction.current
+                      : protein
+                        ? peptideAt.current
+                        : depth?.kind === "mixing"
+                          ? dropAt.current
+                          : breathing || airway || zone === "oxygen"
+                            ? airPhase.current
+                            : undefined;
                 const moment = props.clip?.current ?? phase;
+                if (gastricPanel) props.freeze();
                 props.share.pause();
                 return viewLink(url.href, {
                   pose,

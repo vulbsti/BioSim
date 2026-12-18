@@ -1694,6 +1694,7 @@ export default function Body() {
               : undefined
           }
           rest={data.resting[i]}
+          toggleMotion={() => animate(!moving)}
           moving={
             hearing
               ? sound.playing
@@ -2711,11 +2712,13 @@ export default function Body() {
             .
           </p>
           <p>
-            Open Stomach → Cutaway. The slider opens the wall. The clock changes the amount present. Motion is
-            accelerated. Choose Step inside and move from Folds to Outlet. The passage is straightened so you
-            can look toward the pylorus. The same wave drives the two views. More solid pieces roll back as
-            smaller fragments pass. The folds, pieces, fill level and beads of gastric juice illustrate
-            mixing. No meal volume, gastric disease or microbial state is inferred. Read about{" "}
+            Choose Stomach. The first slider opens the wall. One wave shows a single accelerated contraction.
+            Stop on Squeeze, Open or Close. That holds the experiment clock too. Step inside and move from
+            Folds to Outlet. The passage is straightened so you can see the pylorus. Past the outlet shows the
+            same pulse reaching the first bend. The chart tracks minutes, independent of the repeated motion.
+            The amount crossing comes from the previous interval. More solid pieces roll back as smaller
+            fragments pass. The folds, pieces, fill level and beads of gastric juice illustrate mixing. No
+            meal volume, gastric disease or microbial state is inferred. Read about{" "}
             <a
               href="https://openstax.org/books/anatomy-and-physiology-2e/pages/23-4-the-stomach"
               target="_blank"

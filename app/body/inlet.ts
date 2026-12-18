@@ -1,6 +1,6 @@
 import * as T from "three";
 import { v3, smooth, bump, sat, sin, cos, pi } from "./tissue";
-import { gastricState, gastricMotion } from "./gastric";
+import { gastricState, gastricMotion, gatePulse, pulseSpan } from "./gastric";
 import { intestinalState } from "./intestine";
 import type { Frame } from "./model";
 import type { Point } from "./ducts";
@@ -68,9 +68,8 @@ export function passing(r: Ring, a: Inlet) {
   const d = r.s - pylorusAt;
   const { motion: m, load } = a;
   const pinch = bump((d + 11 * (14 - m.wave)) / 9) * smooth(-33, -9, d) * smooth(4, -2, d);
-  const turn = m.phase - d / 83;
-  const local = turn - Math.floor(turn);
-  const pulse = smooth(0.46, 0.68, local) * smooth(0.91, 0.77, local);
+  const turn = m.phase - d / pulseSpan;
+  const pulse = gatePulse(m.phase, d);
   const ripple = 0.5 + 0.5 * cos(2 * pi * (turn - 0.42));
   const end = smooth(3, 21, d) * (1 - bump((r.s - papillaAt) / 7));
   const contraction = end * (0.046 * sin(d * 0.27 + 3 * m.phase * pi * 2) + 0.19 * ripple ** 4);

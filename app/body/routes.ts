@@ -33,7 +33,8 @@ export function metricsFor(id: Case, r: Region): Metric[] {
   if (id === "meal" && r === "liver") return ["portal", "mealLiver", "stored"];
   if (id === "meal" && r === "muscle") return ["mealMuscle", "muscleStore", "glucose"];
   if ((id === "drink" || id === "heat") && r === "vessels") return ["plasma", "kidneyFlow", "skinFlow"];
-  if (id === "drink" && r === "stomach") return ["water", "intestinalWater", "absorbed"];
+  if (id === "drink" && r === "stomach") return ["water", "drinkOutflow", "intestinalWater", "absorbed"];
+  if (id === "meal" && r === "stomach") return ["stomach", "emptying", "gut"];
   if (id === "drink" && r === "gut") return ["absorbed", "intestinalWater", "plasma"];
   if (id === "drink" && r === "kidneys") return ["urine", "gfr", "adh"];
   if (id === "meal" && r === "gut") return ["gut", "absorption", "portal"];
