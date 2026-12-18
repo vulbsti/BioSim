@@ -6,6 +6,7 @@ import { airwaySurface, type Breath } from "./breathing";
 import { opticIds } from "./visualStudy";
 import { rightLegIds } from "./movement";
 import { loadLayers, loadSurface, surfaces, type Surface } from "../surfaces/data";
+import { bowelCoordinates, gutVertex } from "./gutWaves";
 import { abdominalSignal, transportLight } from "./abdominal";
 import { lighting, motion } from "../surfaces/light";
 import * as T from "three";
@@ -111,6 +112,7 @@ attribute float lobe;
  varying vec3 along;
 #endif
 varying vec3 N,E,P;
+${gutVertex}
 void main(){
  vec3 p=position;P=p;vec3 n=normal;
  squeeze=0.;
@@ -142,9 +144,9 @@ void main(){
  p.xz*=1.+(.014+.032*w)*expansion*(1.-smoothstep(1370.,1450.,p.y));p.y-=w*expansion*16.;
  }
  if(deform.z>2.5){
- // A shallow, illustrative contraction. The solver has no local wall forces.
- float wave=sin(travel*1.8+.063*p.y+.034*p.x);
- p+=n*(.75*wave*meal);
+ #ifdef BOWEL
+ alongGut(p,n);
+ #endif
  }else if(deform.z>1.5){
  // Approximate position along the oblique bend of FJ2564. The wave
  // index and amplitude match the section. Keep the two joins quiet.
@@ -513,6 +515,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   // its own triangles so picking, hiding, and depth testing agree.
   const gut = replacements.get("gut");
   if (gut) {
+    gut.setAttribute("bowelArc", bowelCoordinates(gut));
     const kind = gut.getAttribute("kind");
     for (const [i, name] of sections.entries()) {
       const g = new T.BufferGeometry();
@@ -547,7 +550,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
               : colors[region(k) as keyof typeof colors];
     const m = new T.ShaderMaterial({
       defines: special
-        ? { SURFACE: 1 }
+        ? { SURFACE: 1, ...(k === "gut" ? { BOWEL: 1 } : {}) }
         : {
             ...(g.hasAttribute("contact") ? { SHADED: 1 } : {}),
             ...(isLandmark(k) ? { ORGAN: 1 } : {}),
@@ -973,7 +976,8 @@ export function paint(
     u.breath.value = breath * Math.min(2, f.tidal / 500);
     u.fill.value = 0.7 + Math.min(1.1, Math.cbrt(f.bladder / 600));
     if (r === "stomach") u.stomachWave.value.set(pump.wave, pump.strength, pump.gate, reservoir.fill);
-    u.travel.value = r === "stomach" ? gastricTime : travel;
+    if (k === "gut") u.stomachWave.value.set(0, 0, reservoir.out, 0);
+    u.travel.value = r === "stomach" || r === "gut" ? gastricTime : travel;
     u.meal.value = Math.min(
       1,
       r === "gut" ? f.gut / 30 + f.intestinalWater / 300 : f.stomach / 75 + f.water / 600,

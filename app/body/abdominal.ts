@@ -50,6 +50,9 @@ export function abdominalSignal(v: Vector4, k: Piece, id: Case, f: Frame, watch 
 }
 
 export const transportLight = `
+#ifdef BOWEL
+varying vec3 motility;
+#endif
 uniform vec4 transfer, stomachWave;
 varying float squeeze;
 uniform float travel;
@@ -89,7 +92,9 @@ vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha, vec3 n
     float foam=1.-smoothstep(.4,2.4,abs(level-p.y));
     float outlet=(1.-smoothstep(-18.,44.,p.x))*min(1.,rate*2.2)*stomachWave.z;
     float tint=max(wet,outlet);
-    vec3 liquid=food*(.52+.29*ripple+(water?.12:.46)*smoothstep(.58,.86,ripple))+.049*wave;
+    float grain=field(.48*p+vec3(.5*t,.24*t,0.)+.69*sin(p*.27));
+    float island=smoothstep(.48,.77,ripple+.24*(grain-.5));
+    vec3 liquid=food*(.52+.23*ripple+(water?.12:.32)*island+.11*grain)*(.57+.64*c.r)+.039*wave;
     return mix(c,liquid+c*.17+foam*.34, .84*tint*(1.-edge*.78))*(1.-1.47*squeeze);
  }
  if(role<2.5){
@@ -99,11 +104,22 @@ vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha, vec3 n
        alpha=(.74+.25*edge)*(1.-.86*over)*(water?.32:1.);
        return c*.82;
     }
-    float wave=cos(travel*2.28+.095*p.y+sin(.076*p.x)+.013*p.z);
-    float mixLevel=.2+.8*smoothstep(-.92,.86,wave);
-    float wet=clamp(sqrt(amount)*mixLevel+rate*.15,0.,1.);
-    alpha=water?.32+.4*wet:.77+.16*edge;
-    return mix(c,food*(.58+.49*field(.114*p+vec3(0.,travel,0.)))+.1*c,wet*.93*(1.-.59*edge));
+    #ifdef BOWEL
+    float pulse=motility.x;
+    float pinch=motility.y;
+    float amountHere=motility.z*sqrt(amount);
+    float wet=smoothstep(.11,.79,pulse+.062*amountHere);
+    float swirl=field(.14*p+vec3(.43*travel,.22*travel,0.)+.74*sin(.21*p));
+    float fleck=smoothstep(.51,.82,swirl+.24*(field(.41*p+swirl)-.5));
+    vec3 inner=water?food:vec3(1.,.63,.16);
+    vec3 core=inner*(.59+.18*swirl+.25*fleck)*(.58+.54*c.r)+.24*c;
+    float sheen=pow(max(0.,dot(normal,normalize(vec3(-.21,.27,.81)))),38.);
+    vec3 surface=c*(1.-.39*pinch)+.12*sheen;
+    alpha=water?.27+.55*wet:.83+.15*edge;
+    return mix(surface,core,wet*(.88-.52*edge))*(1.-.36*pinch);
+    #else
+    return c;
+    #endif
  }
  if(role<3.5){
     float granules=field(.122*p);

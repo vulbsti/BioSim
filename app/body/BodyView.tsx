@@ -109,6 +109,7 @@ type Props = {
   colon?: ReturnType<typeof import("./ColonPlayer").useColon>;
   swallow?: ReturnType<typeof import("./SwallowPlayer").useSwallow>;
   startSwallow: (parent: string) => void;
+  seeEmptying: () => void;
   preview: Region | null;
   inspect: (id: Region) => void;
   onPart: (part: Detail | null) => void;
@@ -4462,6 +4463,11 @@ export function BodyView(props: Props) {
             {state === "ready" && !props.focus && (props.id === "meal" || props.id === "drink") && (
               <button className="replayBite" onClick={() => props.startSwallow("body")}>
                 Swallow
+              </button>
+            )}
+            {state === "ready" && !props.focus && (props.id === "meal" || props.id === "drink") && (
+              <button className="replayBite" onClick={props.seeEmptying}>
+                Emptying
               </button>
             )}
             {state === "ready" && !props.focus && props.id !== "heat" && !props.watch && (

@@ -3172,6 +3172,21 @@ try {
       assert.equal(await cv.getAttribute("data-camera"), camera);
     }
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=90");
+    await ready();
+    await click("Protein");
+    await click("Emptying");
+    await heading("What gets through?");
+    await p.locator("[data-loupe=antrum]").filter({ hasText: "10.2 g protein" }).waitFor();
+    await p.locator("[data-loupe=bend]").filter({ hasText: "9.8 g protein" }).waitFor();
+    await click("The outlet opens");
+    const clock = p.getByLabel("Experiment time");
+    assert.equal(await clock.inputValue(), "90");
+    await click("Whole body");
+    await p.getByRole("button", { name: /Protein · 24 g/, pressed: true }).waitFor();
+    assert.equal(await clock.inputValue(), "90");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

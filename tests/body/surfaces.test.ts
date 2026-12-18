@@ -862,3 +862,33 @@ test("A distant open boundary or branching edge stays in place after subdivision
     }
   }
 });
+
+import { bowelCoordinates } from "../../app/body/gutWaves";
+import { crossSection, pylorusAt } from "../../app/body/inlet";
+import { pulseSpan } from "../../app/body/gastric";
+
+test("The first pulse follows the fitted bend. All small bowel sections carry mixing but the colon stays separate.", () => {
+  const g = decodeSurface(asset("gut"));
+  const arc = bowelCoordinates(g),
+    kind = g.getAttribute("kind");
+  for (let i = 0; i < arc.count; i++) {
+    const strength = Math.hypot(arc.getX(i), arc.getY(i));
+    assert.ok(strength <= 1.00001);
+    if (kind.getX(i) === 17) assert.equal(strength, 0);
+    else assert.ok(strength > 0);
+  }
+  const guide = new T.BufferGeometry();
+  const points = Array.from(
+    { length: 5 },
+    (_, i) => crossSection((pylorusAt + (pulseSpan * i) / 4) / crossSection(1).s).p,
+  );
+  guide.setFromPoints(points);
+  guide.setAttribute("kind", new T.BufferAttribute(new Uint8Array(points.length).fill(14), 1));
+  const signal = bowelCoordinates(guide);
+  for (let i = 0; i < points.length; i++) {
+    const expect = (i * Math.PI) / 2;
+    assert.ok(signal.getX(i) * Math.cos(expect) + signal.getY(i) * Math.sin(expect) > 0.9);
+  }
+  guide.dispose();
+  g.dispose();
+});
