@@ -1,4 +1,5 @@
-import { choices, samples, prepare, sampleId, type SampleId } from "../simulation/prepared";
+import { coronarySupply } from "../simulation/coronary";
+import { coronaryFinding, choices, samples, prepare, sampleId, type SampleId } from "../simulation/prepared";
 import { oxygenFraction, oxygenPressure, referenceHemoglobin } from "../simulation/transport";
 import { activePepsin } from "../simulation/gastricProtein";
 import { sweatFate, usualEvaporation, reducedEvaporation } from "../simulation/thermal";
@@ -81,7 +82,7 @@ export function settings(query: URLSearchParams) {
   };
 }
 export const steps = 240;
-export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance = 0) {
+export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance = 0, localLoss = 0) {
   const flow = (id: Organ) => s.flows.find((f) => f.id === id)!;
   const a = sample(s);
   const nutrients = s.transport.mark.eaten.glucose > 0 ? mealFate(s) : undefined;
@@ -111,6 +112,7 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance =
     sympathetic: s.sympathetic,
     breaths: s.respiratoryRate,
     output: s.cardiacOutput,
+    branchSupply: 100 * coronarySupply(s.cardiacOutput, localLoss).met,
     tidal: s.tidalVolume,
     saturation: s.saturation,
     hemoglobin: referenceHemoglobin * s.params.oxygenCarrying,
@@ -258,7 +260,8 @@ export function timeline(
             : { temperature: dose, evaporation: trial === "runoff" ? reducedEvaporation : usualEvaporation },
       });
   }
-  const frames = [snapshot(s)];
+  const localLoss = id === "run" ? (coronaryFinding(key)?.loss ?? 0) : 0;
+  const frames = [snapshot(s, undefined, 0, localLoss)];
   for (let i = 1; i <= steps; i++) {
     if (!rest && id === "run" && i === steps / 2 + 1)
       applyAction(s, { kind: "environment", values: { exercise: 0 } });
@@ -277,6 +280,7 @@ export function timeline(
       s,
       ((s.transport.oxygenAbsorbed - before) * 60) / interval,
       ((s.transport.co2Exhaled - carbonBefore) * 60) / interval,
+      localLoss,
     );
     const last = frames[i - 1];
     // Each experiment has one input at t=0. Loss from the stomach is
@@ -303,6 +307,7 @@ export function timeline(
 }
 export const readings = {
   heartRate: ["Heart rate", "bpm", 0],
+  branchSupply: ["Branch supply", "% of need", 0],
   output: ["Blood pumped", "L/min", 1],
   strokeVolume: ["Per beat", "mL", 0],
   breaths: ["Breathing", "/min", 0],

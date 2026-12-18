@@ -422,6 +422,7 @@ input[type="range"] {
   touch-action: none;
   padding: 0;
 }
+.branchQuick input,
 .rangeRow input {
   background:
     linear-gradient(var(--accent), var(--accent)) no-repeat,
@@ -1631,5 +1632,61 @@ dialog a {
   .pulseLab .scene.Artery {
     left: calc(var(--left) + var(--edge) + 16px);
     right: calc(var(--panel) + var(--edge) + 16px);
+  }
+}
+.finding {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border-left: 2px solid #d98a68;
+  padding: 2px 0 2px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #c0cdda;
+  margin-top: 12px;
+}
+.finding b {
+  font-weight: 600;
+  color: #f3d4c0;
+}
+.finding button {
+  color: var(--pale);
+  align-self: flex-start;
+}
+
+.branchQuick {
+  display: none;
+}
+@media (max-width: 710px) {
+  .pulseLab .branchQuick {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    margin: 4px var(--edge) 12px;
+    gap: 5px 16px;
+    align-items: center;
+  }
+  .branchQuick label,
+  .branchQuick small,
+  .branchQuick button {
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .branchQuick label {
+    color: var(--pale);
+  }
+  .branchQuick small {
+    color: var(--green);
+    text-align: right;
+  }
+  .branchQuick button {
+    min-height: 33px;
+    padding-inline: 9px;
+    background: #15232e;
+    border: 1px solid #304354;
+    border-radius: 20px;
+  }
+  .branchQuick input[type="range"] {
+    margin: 0;
+    width: 100%;
   }
 }

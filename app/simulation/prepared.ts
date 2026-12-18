@@ -5,6 +5,13 @@ import { referenceHemoglobin } from "./transport";
 // supply a prepared observation or model parameter with the same metadata.
 // A missing observation is never imputed here. The solver supplies defaults.
 const fields = {
+  ldl: { unit: "mg/dL", scope: "Blood", label: "LDL cholesterol", role: "context" },
+  coronary: {
+    unit: "% diameter loss",
+    scope: "One coronary segment",
+    label: "Local narrowing",
+    role: "imaging",
+  },
   hemoglobin: { unit: "g/dL", scope: "Whole blood", label: "Hemoglobin", role: "observation" },
   ferritin: { unit: "ng/mL", scope: "Serum", label: "Ferritin", role: "context" },
   insulin: { unit: "µIU/mL", scope: "Serum", label: "Insulin", role: "context" },
@@ -43,6 +50,7 @@ export function prepare(rows: readonly PreparedValue[]) {
     seen.add(key);
     if (value === null) continue;
     if (!Number.isFinite(value) || value < 0) throw Error("Invalid baseline number");
+    if (key === "coronary" && value > 80) throw Error("Outside the supported coronary range");
     if (key === "hemoglobin") params.oxygenCarrying = value / referenceHemoglobin;
     if (key === "filtration") params.kidneyClearance = value;
     if (key === "sensitivity") params.insulinSensitivity = value;
@@ -69,6 +77,26 @@ export const samples = {
     pair: ["Ferritin only", "Reference"],
     url: "https://medlineplus.gov/lab-tests/ferritin-blood-test/",
     link: "Ferritin test",
+  },
+  ldl: {
+    title: "Cholesterol without imaging",
+    label: "LDL alone",
+    rows: [synthetic("ldl", 175), synthetic("coronary", null)],
+    detail:
+      "LDL informs risk. The position and extent of narrowing are unknown. Both runs use an open branch for comparison.",
+    pair: ["LDL only", "Reference"],
+    url: "https://www.nhlbi.nih.gov/health/blood-cholesterol/diagnosis",
+    link: "Cholesterol testing",
+  },
+  scan: {
+    title: "The same LDL with a scan",
+    label: "Add a scan",
+    rows: [synthetic("ldl", 175), synthetic("coronary", 60)],
+    detail:
+      "The fictional scan reports a 60% diameter loss in one branch. Only that finding changes its opening. Compare the supply with an assumed open branch. The plaque shape and tissue served are illustrated.",
+    pair: ["60% narrower", "Open branch"],
+    url: "https://www.nhlbi.nih.gov/health/atherosclerosis/diagnosis",
+    link: "Imaging and blood tests",
   },
   sensitivity: {
     label: "Weaker insulin action",
@@ -97,7 +125,7 @@ export function sampleId(value: unknown): SampleId | undefined {
 }
 export function choices(id: string): SampleId[] {
   return id === "run"
-    ? ["hemoglobin", "ferritin"]
+    ? ["hemoglobin", "ferritin", "ldl", "scan"]
     : id === "meal"
       ? ["sensitivity"]
       : id === "drink"
@@ -105,3 +133,11 @@ export function choices(id: string): SampleId[] {
         : [];
 }
 export const bloodInput = (t: unknown) => t === "hemoglobin" || t === "ferritin";
+
+export const arteryInput = (t: unknown): t is "scan" | "ldl" => t === "scan" || t === "ldl";
+export function coronaryFinding(t: unknown) {
+  if (!arteryInput(t)) return null;
+  const source = samples[t].rows;
+  const value = (key: Key) => source.find((r) => r.key === key)?.value ?? null;
+  return { loss: value("coronary"), ldl: value("ldl") };
+}

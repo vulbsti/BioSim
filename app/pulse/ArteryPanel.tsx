@@ -51,7 +51,7 @@ export function ArteryPanel({
         </div>
       </div>
       <small className="speedNote">
-        Mean speed vs the wider inlet at the same flow. Cells enlarged in this what-if.
+        Mean speed vs the wider inlet at the same flow. Cells and wall layers enlarged.
       </small>
     </>
   );

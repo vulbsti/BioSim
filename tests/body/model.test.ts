@@ -408,7 +408,7 @@ test("A further meal adds intact protein and preserves previously split amounts"
   assert.ok(body.gastric.short <= body.stomach.protein);
   assert.ok(Math.abs(proteinResidual(body)) < 1e-6);
 });
-import { samples, prepare } from "../../app/simulation/prepared";
+import { samples, prepare, coronaryFinding } from "../../app/simulation/prepared";
 import { oxygenContent, oxygenPressure } from "../../app/simulation/transport";
 import { bloodLoad } from "../../app/body/micro";
 test("Prepared data distinguish an observation, context, missing data and an upstream estimate", () => {
@@ -459,4 +459,25 @@ test("A prepared kidney estimate changes filtration from the start and storage d
   assert.equal(frames[0].bladder, reference[0].bladder);
   assert.ok(frames[120].gfr < reference[120].gfr);
   assert.ok(frames[120].bladder < reference[120].bladder);
+});
+
+test("LDL does not place a lesion. A fictional scan only changes the supply of the reported branch", () => {
+  const input = { id: "run" as const, dose: 60 };
+  const ldl = simulate({ ...input, trial: "ldl" });
+  assert.deepEqual(ldl.frames, ldl.reference);
+  assert.deepEqual(coronaryFinding("ldl"), { ldl: 175, loss: null });
+  assert.deepEqual(coronaryFinding("scan"), { ldl: 175, loss: 60 });
+  assert.equal(coronaryFinding("ferritin"), null);
+  assert.throws(() => prepare([{ ...samples.scan.rows[1], value: 110 }]));
+  assert.equal(parseTrial("meal", new URLSearchParams("compare=scan")), null);
+  const scan = timeline("run", 60, false, "scan");
+  for (const [i, f] of scan.entries()) {
+    const { branchSupply, ...body } = f;
+    const { branchSupply: open, ...same } = ldl.frames[i];
+    assert.ok(branchSupply <= open);
+    assert.deepEqual(body, same);
+  }
+  assert.equal(scan[0].branchSupply, 100);
+  assert.equal(Math.round(scan[48].branchSupply), 64);
+  assert.equal(scan[240].branchSupply, 100);
 });

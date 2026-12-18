@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Coronary artery](https://github.com/vulbsti/BioSim/pull/43) now opens in three views. Select the blood or any wall layer. The local example changes available supply for the selected activity. [Inspection in Body](https://github.com/vulbsti/BioSim/pull/42) suggests a reading and shows part details near the phone clock.
+**Current work.** [LDL and a local scan](https://github.com/vulbsti/BioSim/pull/44) now link a whole-body supply trace to [the coronary wall](https://github.com/vulbsti/BioSim/pull/43). The compact phone slider keeps the local change beside the vessel. All lab and scan examples are fictional.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Compare a fictional LDL reading with the same reading plus a localized scan finding. Keep assumed shape, reported diameter loss and local what-if separate. Continue with digestive ducts, colon, nerves and movement.
+**Next visible work.** Trace the gallbladder, liver and pancreatic ducts to the duodenum. Show the difference between dispersing and breaking down fat, and track the smaller products through the intestinal wall to lymph. Then extend the colon, nerves and movement.
 
 **Open observations from the December 13 baseline.**
 
@@ -63,7 +63,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Pancreas, liver and biliary system · vessels, ducts, islet secretion, portal glucose and tagged liver and muscle storage | Connect the microscopic views to visible anatomy at organ scale. Distinguish digestive secretion through ducts. Add gallbladder and bile paths. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
 | Lungs · lobes, 23 named airway groups, vessel groups, representative air sac, blood load and saturation | Branch to enlarged air sac and capillary implemented. Improve the intermediate bronchioles, local airflow and return from heart. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
 | Heart · moving section, valve poses and supports, phase-gated currents, blood-space comparison | Verify clips and leaflet contact through a beat. Connect the outflows to continuous arterial routes. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
-| Vessels and blood · graph, portal and mesenteric activity, hemoglobin input, molecular sites, oxygen per litre, layered coronary wall, section and lumen view | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
+| Vessels and blood · graph, portal and mesenteric activity, hemoglobin input, molecular sites, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · brain anatomy and aggregate perfusion | Preserve regional identity, add supported cord and peripheral paths, sensory input and target response. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
@@ -124,6 +124,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · A lab result and a scan answer different questions · [PR 44](https://github.com/vulbsti/BioSim/pull/44)
+
+- Start at `/body/?case=run&dose=60&t=48&compare=ldl`. **Add scan** keeps the same 175 mg/dL fictional LDL. The scan supplies one 60% local narrowing. **Open artery** carries the time into Pulse. A manual override is marked as a what-if. Restore the scan or go back to Body to recover the original example.
+- No scan means unknown anatomy with an explicit open assumption. Scan and comparison have identical systemic snapshots. They differ in one [local supply](../app/simulation/coronary.ts) readout. In this example it meets demand at rest, covers 64% of need after eight minutes and recovers as demand falls. [Assumptions and sources](PHYSIOLOGY_MODEL.md#local-coronary-example).
+- Verified the TypeScript check, 52 Body and eight Pulse tests, production walks, and a 350 px phone comparison. The branch and supplied tissue remain illustrative. The local change has no feedback on the pump.
 
 ### 18 December · Open a coronary artery · [PR 43](https://github.com/vulbsti/BioSim/pull/43)
 

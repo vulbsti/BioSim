@@ -190,6 +190,19 @@ try {
   await click("Pause");
   await page.locator(".valveBack").click();
   assert.ok(page.url().endsWith("#chambers"));
+  await page.goto(url.split("#")[0] + "?case=run&dose=60&t=48&compare=ldl#artery");
+  await view("Artery");
+  await matches(".finding", "No scan");
+  await matches("output", "^0%");
+  assert.ok(await page.getByRole("button", { name: "Plaque", exact: true }).isDisabled());
+  await page.locator("#narrow").fill("60");
+  await matches(".finding", "what-if");
+  await click("Open fully");
+  await matches(".branchQuick label", "Assumed");
+  await click("Restore 60%");
+  await matches(".branchQuick label", "What-if");
+  await click("Restore assumption");
+  await matches("output", "^0%");
   assert.deepEqual(errors, []);
   console.log("Walkthrough, scrub, chambers, comparison, reset and responsive views passed");
 } finally {

@@ -2309,3 +2309,8 @@
   display: block;
   color: var(--green);
 }
+.whole a.launch {
+  text-decoration: none;
+  align-items: center;
+  justify-content: center;
+}

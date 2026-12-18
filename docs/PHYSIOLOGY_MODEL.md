@@ -37,6 +37,12 @@ The [input adapter](../app/simulation/prepared.ts) accepts the supplied baseline
 
 [Ferritin](https://medlineplus.gov/lab-tests/ferritin-blood-test/) remains context when hemoglobin is missing. The example uses a stated default of 15 g/dL in the absence of an observation. Neither ferritin nor a serum insulin result is mapped to a model multiplier. Tissue sensitivity and filtration are separate estimates. The model has no red cell count, distribution of hemoglobin across cells, iron balance or anatomical finding.
 
+### Local coronary example
+
+The two examples share a fictional blood LDL of 175 mg/dL. With no local observation, an open teaching branch is an explicit assumption. In the second example a separate fictional scan supplies 60% diameter loss in that branch. The reported diameter drives a circular lumen. The deposit's composition, shape and location on the heart remain illustrative. See [NHLBI on cholesterol testing](https://www.nhlbi.nih.gov/health/blood-cholesterol/diagnosis) and [imaging of narrowed arteries](https://www.nhlbi.nih.gov/health/atherosclerosis/diagnosis).
+
+[Branch supply](../app/simulation/coronary.ts) reads instantaneous total pump output. Relative need is output divided by a reference 5.04 L/min. A segment with radius fraction r accounts for 4% of the assumed open, maximally dilated resistance. The rest stays fixed. Capacity is 4 / (0.96 + 0.04 / r⁴) in multiples of resting flow. The displayed percentage is the smaller of capacity and need divided by need. Changing the artery in Pulse overrides the drawing until restored. No edits flow back to the input or into the full circulation. No attempt is made to predict symptoms or actual perfusion.
+
 ## Hormones
 
 Nine hormones, the ones a person's measurements can speak to and that drive something in the model:

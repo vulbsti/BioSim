@@ -77,7 +77,7 @@ export function Inputs({
           </p>
           {options.length > 0 ? (
             <p>
-              {id === "run" ? "Compare lower hemoglobin or ferritin alone. " : "Choose a baseline example. "}
+              {id === "run" ? "Try a blood result alone or add a scan. " : "Choose a baseline example. "}
               This replaces the comparison at the same dose and time.
             </p>
           ) : (
