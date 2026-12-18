@@ -2386,6 +2386,63 @@ try {
     assert.equal(await cut.inputValue(), "100");
     assert.notEqual(await scene.getAttribute("data-camera"), full);
   }
+  {
+    await p.goto(url + "?case=heat&dose=36&t=192&organ=skin&view=sweat");
+    await ready();
+    const view = p.locator(".bodyScene canvas");
+    await p.locator("canvas[data-tissue=sweat]").waitFor();
+    const here = p.getByRole("group", { name: "Recent views" });
+    assert.equal(await here.count(), 0);
+    await click("At the pore");
+    await p.getByLabel("Open the skin").fill("72");
+    await click("Salt");
+    await p.locator("canvas[data-extent=sweat-pore][data-target=salt]").waitFor();
+    const pore = await view.getAttribute("data-camera");
+    await click("See salt control");
+    await p.locator("canvas[data-tissue=adrenal][data-target=salt]").waitFor();
+    assert.equal(await p.getByRole("button", { name: "One cell", exact: true }).count(), 0);
+    await click("At the kidneys");
+    await p.locator("canvas[data-tissue=nephron][data-target=duct]").waitFor();
+    await click("Hold kidney response");
+    await ready();
+    await p.getByLabel("Experiment time").fill("221");
+    const previous = p.getByRole("button", { name: "Previous view", exact: true });
+    const next = p.getByRole("button", { name: "Next view", exact: true });
+    await previous.click();
+    await p.locator("canvas[data-tissue=adrenal][data-target=salt]").waitFor();
+    assert.match((await previous.getAttribute("title"))!, /Skin · Salt/);
+    await previous.click();
+    await p.locator("canvas[data-tissue=sweat][data-target=salt]").waitFor();
+    assert.equal(await view.getAttribute("data-camera"), pore);
+    assert.equal(await p.getByLabel("Open the skin").inputValue(), "72");
+    assert.ok(await previous.isDisabled());
+    await click("Gland");
+    await next.click();
+    await next.click();
+    await p.locator("canvas[data-tissue=nephron][data-target=duct]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "221");
+    assert.match(p.url(), /compare=aldosterone/);
+    await previous.click();
+    await click("Muscles");
+    await p.locator("canvas[data-tissue='']").waitFor();
+    assert.ok(await next.isDisabled());
+    const part = p.getByLabel("Inspect one structure");
+    await part.selectOption("FJ1433");
+    await part.selectOption("FJ1434");
+    await click("Close-up");
+    await p.locator("canvas[data-part=FJ1434][data-extent=close]").waitFor();
+    await p.getByTitle("Zoom in").click();
+    await p.waitForTimeout(410);
+    const close = await view.getAttribute("data-camera");
+    await previous.click();
+    await p.locator("canvas[data-tissue=adrenal][data-target=salt]").waitFor();
+    await next.click();
+    await p.locator("canvas[data-part=FJ1434][data-extent=close]").waitFor();
+    assert.equal(await view.getAttribute("data-camera"), close);
+    await click("Reset");
+    await ready();
+    assert.equal(await here.count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
