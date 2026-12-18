@@ -1,3 +1,5 @@
+import { thyroidAxis } from "../../app/body/thyroidAxis";
+import { portalPaths } from "../../app/body/anteriorPituitary";
 import { pacemakerScene } from "../../app/body/pacemaker";
 import { thyroidScene } from "../../app/body/thyroid";
 import { adrenalScene } from "../../app/body/adrenal";
@@ -160,6 +162,41 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.ok(active.has("axon") && active.has("terminal") && active.has("blood"));
     pit.dispose();
     g.dispose();
+  }
+  {
+    const view = thyroidAxis(body),
+      frame = snapshot(createBody());
+    const ray = (x: number, y: number) => new T.Raycaster(new T.Vector3(x, y, 70), new T.Vector3(0, 0, -1));
+    view.update(frame, 0, 0, "", 1, 0.375);
+    view.group.updateMatrixWorld(true);
+    const neck = view.group.getObjectByName("thyroid")!;
+    const extent = new T.Box3().setFromObject(neck);
+    assert.ok(extent.min.y < -162 && extent.max.y > -120);
+    assert.equal(view.group.getObjectsByProperty("name", "artery").length, 3);
+    view.group.traverseVisible((o) => {
+      if (o instanceof T.InstancedMesh)
+        assert.ok(o.count <= o.instanceMatrix.count, o.name + " " + o.count + "/" + o.instanceMatrix.count);
+    });
+    const [x, y] = portalPaths[0][6];
+    assert.equal(view.pick(ray(x, y)), "portal");
+    assert.equal(view.pick(ray(-4.27, -7.41)), "signal");
+    const cells = view.group.getObjectByName("signal") as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+    const response = cells.material.emissiveIntensity;
+    view.update(
+      frame,
+      0,
+      0,
+      "front",
+      1,
+      0.375,
+      false,
+      studyFor("thyroid", "thyroid-axis~thyroid~~steady", "run")!,
+    );
+    assert.ok(response > cells.material.emissiveIntensity);
+    assert.ok(cells.material.opacity < 0.2);
+    view.update(frame, 0, 0, "", 0, 0.375);
+    assert.equal(view.pick(ray(-4.27, -7.41)), "front");
+    view.dispose();
   }
 
   {

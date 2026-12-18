@@ -564,6 +564,8 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function backTo(next: string) {
+    if (depth?.kind === "pituitary" && next.split("~")[0] === "thyroid-axis") select("thyroid");
+    if (depth?.kind === "thyroid" && next.split("~")[0] === "pituitary") select("pituitary");
     if (depth?.kind === "adrenal" && next.startsWith("sweat")) select("skin");
     if (depth?.kind === "nephron" && next.startsWith("adrenal")) select("adrenals");
     if (depth?.kind === "rhythm" && next.startsWith("chromaffin")) select("adrenals");
@@ -1306,7 +1308,9 @@ export default function Body() {
             <div className="heldBody">
               <span>Local replay</span>
               <b>
-                {p.name} paused at {timeLabel(frame.time)}
+                {depth?.kind === "thyrocyte"
+                  ? "Thyroid paused on day " + Math.floor(56 * depth.releaseDay!)
+                  : p.name + " paused at " + timeLabel(frame.time)}
               </b>
             </div>
           ) : landmarkView ? (
@@ -1558,6 +1562,7 @@ export default function Body() {
                 "thyroid",
                 "follicle",
                 "thyrocyte",
+                "thyroid-axis",
                 "chromaffin",
                 "brush",
                 "v2",

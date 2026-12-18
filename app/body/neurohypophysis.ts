@@ -4,7 +4,7 @@ import { scatter, smallBall, spot, type Section } from "./cells";
 import { v3, noise, tissue, sin, cos, pi } from "./tissue";
 import type { signalState } from "./vasopressin";
 
-function contains(loop: T.Vector2[], x: number, y: number) {
+export function contains(loop: T.Vector2[], x: number, y: number) {
   let yes = false;
   for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
     const a = loop[i],
@@ -13,7 +13,7 @@ function contains(loop: T.Vector2[], x: number, y: number) {
   }
   return yes;
 }
-const back = (x: number, y: number) => y >= -5.55 || x > -2.6 + 0.048 * (y + 10) ** 2;
+export const back = (x: number, y: number) => y >= -5.55 || x > -2.6 + 0.048 * (y + 10) ** 2;
 function bundle(paths: T.BufferGeometry[]) {
   const g = mergeGeometries(paths);
   for (const source of paths) source.dispose();
