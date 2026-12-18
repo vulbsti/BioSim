@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Pupil reflex](https://github.com/vulbsti/BioSim/pull/52) connects one illuminated eye to both irises. Use [Explore](https://github.com/vulbsti/BioSim/pull/51) → Senses or Brain → Pupils. Inspect the orbital muscles and compare the input and return paths on the right.
+**Current work.** [Inside the right eye](https://github.com/vulbsti/BioSim/pull/53) uses the opening from the [light response](https://github.com/vulbsti/BioSim/pull/52). Change the target distance or the shape of the lens and follow the light onto the retina.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Step inside the right eye at the selected pupil size. Open the side wall, follow a bundle through the cornea and lens, change the distance and show a focused or blurred retinal image. Then inspect sound reaching the inner ear.
+**Next visible work.** Build hearing from the eardrum through the bones to the cochlea. Show why a change in pitch moves the response along the spiral. Use the registered OpenEar ZETA geometry where available. Then magnify the sensory cells at that location.
 
 **Open observations from the December 13 baseline.**
 
@@ -66,7 +66,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Vessels and blood · graph, portal and mesenteric activity, hemoglobin input, molecular sites, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
-| Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils and light reflex | Add intraocular focus, sound transduction and coordinated movement. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
+| Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex and intraocular focus | Add sound transduction and coordinated movement. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
 | Remaining systems · incomplete or unverified | Audit endocrine glands, marrow and iron handling, lymphatic and immune organs, reproduction, sex and age variation, eyes and ears. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
 ## One body, many working parts
@@ -124,6 +124,14 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### Change focus inside the eye · [PR 53](https://github.com/vulbsti/BioSim/pull/53)
+
+Pupils → Inside holds the right aperture and the light clock. The side opens through the sclera, choroid and retina. Select the lens and move from flatter to rounder. The ring contracts and the lens thickens. Move the target to Far. A near setting now bends the bundle too much. The pattern blurs again. Return to the same iris, pulse, brain site and body case.
+
+The [cornea and adjustable lens](https://www.ncbi.nlm.nih.gov/books/NBK11079/) are represented by two fixed ideal planes in a [simplified optical model](https://ophthalmic.hyperguides.com/Tutorials/clinical/optics/tutorial.asp). See [parameters](../app/simulation/focus.ts). The drawing uses representative tissue and a single axial point. The pattern approximates geometric defocus on a 1 mm field. Matching focus yields zero geometric blur in this model. This excludes diffraction, aberration, head motion, convergence and the usual coupled change in pupil size for a near target.
+
+With a 5.4 mm aperture and the 25 cm target, the distant setting gave about 430 µm of blur, falling to zero as the lens rounded. With the same lens and the far target it rose to 426 µm. Tested all 101 lens positions at both pupil sizes, a pick through the moving cut, lens thickness and restoration of the selected iris on a 350 px device.
 
 ### A shared response to light · [PR 52](https://github.com/vulbsti/BioSim/pull/52)
 
