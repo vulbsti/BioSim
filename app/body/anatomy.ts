@@ -1,3 +1,4 @@
+import { airwaySurface, type Breath } from "./breathing";
 import { opticIds } from "./visualStudy";
 import { rightLegIds } from "./movement";
 import { loadLayers, loadSurface, surfaces, type Surface } from "../surfaces/data";
@@ -76,6 +77,10 @@ function innerPart(p: Part, k: Piece): Interior | undefined {
 }
 const vert = `
 ${motion}
+#ifdef BRONCHUS
+ attribute float airPath;
+ varying float airwayTravel;
+#endif
 #ifdef SURFACE
 attribute float kind,contact,fat;
 varying vec3 detail;
@@ -94,6 +99,9 @@ attribute float lobe;
 varying vec3 N,E,P;
 void main(){
  vec3 p=position;P=p;vec3 n=normal;
+ #ifdef BRONCHUS
+ airwayTravel=airPath;
+ #endif
  #ifdef SURFACE
  detail=vec3(kind,contact,fat);
  #endif
@@ -136,6 +144,10 @@ void main(){
 const frag = `
 ${lighting}
 ${transportLight}
+uniform vec3 air;
+#ifdef BRONCHUS
+ varying float airwayTravel;
+#endif
 #ifdef SURFACE
 varying vec3 detail;
 #endif
@@ -209,7 +221,32 @@ void main(){
  #endif
  vec3 c=illuminate(P,E,N,color,coat,shadow,0.,-1.);
  #endif
- float activity=transfer.x>.5?0.:abs(signal);
+
+ #ifdef BRONCHUS
+ if(air.x>0.){
+  // Moving highlights stay on the atlas wall. Their speed encodes
+  // direction and phase only, never a per-branch velocity estimate.
+  float speed=min(1.,.76*abs(air.z));
+  float along=airwayTravel*.098-air.y*15.+field(.21*P)*.56;
+  float crest=pow(.5+.5*cos(along),3.);
+  float fringe=pow(.5+.5*cos(2.*along+.56),8.);
+  vec3 fresh=air.z>0.?vec3(.13,.78,1.):vec3(1.,.68,.28);
+  c=mix(c,c*vec3(.56,.77,.92)+vec3(.09,.09,.05),.75);
+  c=mix(c,fresh*(.48+.62*length(c)),.38*sqrt(speed));
+  c+=fresh*(crest*.75+.13*fringe)*(.065+speed*.8)*(1.-.42*edge);
+ }
+ #endif
+ #ifdef DIAPHRAGM
+ if(air.x>0.){
+  float t=field(vec3(atan(P.z,P.x)*32.,P.y*.035,length(P.xz)*.05));
+  t*=.52+.58*field(vec3(atan(P.z,P.x)*116.,P.y*.075,length(P.xz)*.06));
+  c=mix(c,vec3(.73,.31,.24)*(.32+length(c)*.55),.85)*(.58+.71*t);
+  float tendon=1.-smoothstep(26.,81.,length(P.xz));
+  c=mix(c,vec3(.94,.69,.52)*length(c),.86*tendon);
+  c+=vec3(.12,.05,.01)*air.y*(.52+t*.48);
+ }
+ #endif
+ float activity=transfer.x>.5||air.x>0.?0.:abs(signal);
  c=mix(c,signal>0.?vec3(1.,.39,.18):vec3(.18,.46,.97),activity*(.2+.25*edge+.08*beat));
  float alpha=shell<0.?1.:clamp(shell*(.54+1.35*edge)+.43*shell*shell,0.,1.);
  float kind=-1.;
@@ -217,6 +254,9 @@ void main(){
  kind=detail.x;
  #endif
  c=paintTransfer(c,P,edge,kind,alpha,n);
+ #ifdef LUNG
+ if(air.x>0.){c=mix(c,vec3(.31,.65,.78),.29*air.y); alpha*=.78+.28*edge;}
+ #endif
  gl_FragColor=vec4(mix(c,vec3(.26,.94,.84)*(.65+.6*length(c)),context),alpha);
 }`;
 export async function loadBody(signal: AbortSignal, progress?: (n: number) => void) {
@@ -320,7 +360,26 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
           );
         }
         if (k === "muscle") g.setAttribute("axis", direction(g));
-        if (isLayer(region(k)) || k === "bronchi") {
+        if (k === "bronchi") {
+          const branch = airwaySurface(g, p.id);
+          if (!sources.has(k)) sources.set(k, []);
+          branch.computeBoundingBox();
+          const { min, max } = branch.boundingBox!;
+          sources
+            .get(k)!
+            .push({
+              ...p,
+              indexCount: branch.index!.count,
+              bounds: [
+                min.clone().multiplyScalar(0.001).toArray(),
+                max.clone().multiplyScalar(0.001).toArray(),
+              ],
+            });
+          if (!bins.has(k)) bins.set(k, []);
+          bins.get(k)!.push(branch);
+          continue;
+        }
+        if (isLayer(region(k))) {
           if (!sources.has(k)) sources.set(k, []);
           sources.get(k)!.push(p);
         }
@@ -372,11 +431,14 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
             ...(k === "muscle" ? { MUSCLE: 1 } : {}),
             ...(k === "bones" ? { BONE: 1 } : {}),
             ...(k === "lungs" ? { LUNG: 1 } : {}),
+            ...(k === "bronchi" ? { BRONCHUS: 1 } : {}),
+            ...(k === "diaphragm" ? { DIAPHRAGM: 1 } : {}),
           },
       side: k === "heart" ? T.DoubleSide : T.FrontSide,
       vertexShader: vert,
       fragmentShader: frag,
       uniforms: {
+        air: { value: new T.Vector3() },
         coat: {
           value:
             k === "bones"
@@ -440,7 +502,9 @@ export function paint(
   close = false,
   preview: Region | null = null,
   insulinView = false,
+  ventilation?: Breath,
 ) {
+  const breathing = stage === 0 || (focus === "lungs" && lens === "Activity" && stage < 0);
   const abdomen = stage < 0 && (id === "meal" || id === "drink") && lens === "Activity";
   const overview = abdomen && !focus && !preview;
   for (const [k, obj] of pieces) {
@@ -587,6 +651,24 @@ export function paint(
         shell = 0.69;
       } else if (k === "skin") ghost = 0.54;
     }
+    if (breathing) {
+      if (k === "airway") obj.visible = false;
+      if (k === "lungs") {
+        ghost = 1;
+        shell = 0.36;
+        obj.renderOrder = 2;
+      }
+      if (k === "bronchi" || k === "diaphragm") {
+        obj.visible = true;
+        ghost = 0;
+        shell = -1;
+        if (k === "diaphragm" && !isolate) {
+          ghost = 1;
+          shell = 0.61;
+          obj.renderOrder = 1;
+        }
+      }
+    }
     let dim = false;
     // Keep the venous inlet in the context of the bowel it drains.
     if (focus === "liver" && lens !== "Surface" && ["duodenum", "jejunum", "ileum", "pancreas"].includes(k)) {
@@ -600,6 +682,7 @@ export function paint(
       } else dim = true;
     }
     if (inside && isolate && focus !== "skin" && k in interior && isolate !== k) dim = true;
+    if (breathing && isolate === "diaphragm" && k !== "diaphragm") dim = true;
     if (selection) {
       if (close) obj.visible = false;
       else if (obj.visible) dim = true;
@@ -612,6 +695,7 @@ export function paint(
     if (abdomen && (!preview || r === preview) && !dim)
       abdominalSignal(u.transfer.value, k, id, f, insulinView && !preview);
     else u.transfer.value.set(0, 0, 0, 0);
+    u.air.value.set(breathing ? 1 : 0, breath, ventilation?.flow ?? 0);
     u.shell.value = shell;
     u.context.value = dim ? -1 : preview === r || isolate === k ? 0.16 : 0;
     m.transparent = !!ghost;

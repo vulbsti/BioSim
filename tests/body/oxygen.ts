@@ -29,6 +29,30 @@ async function walk(p: Page, mobile: boolean) {
   await ready();
   await press("Follow oxygen");
   await stage(0);
+  {
+    const air = p.locator(".bodyScene canvas"),
+      bar = p.getByLabel("Scrub one breath");
+    const picker = p.getByLabel("Inspect breathing structure");
+    const base = await air.getAttribute("data-camera");
+    await bar.fill("21");
+    await p.locator('.airControl[data-direction="in"][data-phase="0.21"]').waitFor();
+    const half = await p.locator(".airControl output").textContent();
+    assert.equal(half, "496 mL");
+    await bar.fill("71");
+    await p.locator('.airControl[data-direction="out"][data-phase="0.71"]').waitFor();
+    assert.equal(half, await p.locator(".airControl output").textContent());
+    await picker.selectOption("FJ2458");
+    await p.locator('canvas[data-part="FJ2458"]').waitFor();
+    await p.getByRole("heading", { name: "Right posterior segmental bronchial tree" }).waitFor();
+    assert.equal(await air.getAttribute("data-camera"), base);
+    const at = await rail.inputValue();
+    await picker.selectOption("diaphragm");
+    await p.locator("h1").filter({ hasText: "Diaphragm" }).waitFor();
+    assert.equal(await air.getAttribute("data-camera"), base);
+    assert.equal(await rail.inputValue(), at);
+    await picker.selectOption("");
+    await press("Resume motion");
+  }
   await press("Enter an air sac");
   await stage(1);
   const c = p.locator(".bodyScene canvas");

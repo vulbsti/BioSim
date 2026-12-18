@@ -1,3 +1,4 @@
+import { breathAt, respiratoryHits, respiratoryPose } from "../../app/body/breathing";
 import * as T from "three";
 import { refine } from "../../app/pulse/refine";
 import { opticIds } from "../../app/body/visualStudy";
@@ -92,6 +93,29 @@ test("contact maps match the source vertex order for all five lobes and the body
   assert.throws(() => decodeLayers(buffer.slice(0, -1)), /Invalid shading range/);
 });
 
+test("The displayed flow reverses and one inspiration adds exactly one tidal volume", () => {
+  for (const tidal of [392, 992]) {
+    const f = { tidal, breaths: 23 };
+    const inhale = breathAt(f, 0.21),
+      exhale = breathAt(f, 0.71);
+    assert.ok(inhale.flow > 0 && exhale.flow < 0);
+    assert.ok(Math.abs(inhale.air - exhale.air) < 1e-7);
+    assert.equal(breathAt(f, 0.42).air, tidal);
+    assert.equal(breathAt(f, 1).air, 0);
+    let incoming = 0,
+      outgoing = 0;
+    for (let n = 0; n < 1000; n++) {
+      const change = (breathAt(f, (n + 0.5) / 1000).flow * 60) / f.breaths;
+      if (change >= 0) incoming += change;
+      else outgoing -= change;
+    }
+    assert.ok(Math.abs(tidal - incoming) < 0.01 && Math.abs(tidal - outgoing) < 0.01);
+  }
+  const dome = new T.Vector3(23, 1260, 42);
+  assert.ok(respiratoryPose(dome.clone(), 1, true).y < dome.y - 15);
+  const origin = new T.Vector3(0, 1070, 0);
+  assert.equal(respiratoryPose(origin.clone(), 1, true).y, origin.y);
+});
 test("the assembled body retains every selectable range, group and connection", async (t) => {
   t.mock.method(globalThis, "fetch", async (url: string) => {
     assert.ok(url.startsWith("/models/"));
@@ -129,6 +153,43 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.ok(copy.getAttribute("normal").array.every(Number.isFinite));
     copy.dispose();
   }
+  const br = body.get("bronchi")!;
+  const f = snapshot(createBody());
+  const cycle = breathAt(f, 0.42);
+  paint(
+    body,
+    "lungs",
+    f,
+    f,
+    0,
+    cycle.full,
+    0,
+    "run",
+    false,
+    "Activity",
+    75,
+    null,
+    null,
+    0,
+    false,
+    null,
+    false,
+    cycle,
+  );
+  assert.ok(br.visible && body.get("diaphragm")!.visible);
+  assert.equal(body.get("airway")!.visible, false);
+  assert.ok(br.geometry.attributes.airPath.array.every(Number.isFinite));
+  const offset = parts.find((p) => p.id === "FJ2458")!;
+  // Last triangles of this segment belong to a fitted branch tip.
+  const vertex = br.geometry.index!.getX(offset.start + offset.count - 1);
+  const pos = new T.Vector3().fromBufferAttribute(br.geometry.attributes.position, vertex);
+  respiratoryPose(pos, br.material.uniforms.breath.value);
+  const ray = new T.Raycaster(pos.clone().add(new T.Vector3(0, 0, 400)), new T.Vector3(0, 0, -1));
+  const hit = respiratoryHits(ray, [br], 0.004);
+  assert.ok(hit.length > 0);
+  assert.equal(br.material.uniforms.air.value.x, 1);
+  paint(body, "lungs", f, f, 0, 0, -1, "run", false, "Surface");
+  assert.ok(!br.visible);
   const ids = new Set<string>();
   for (const k of ["muscle", "bones", "vessels", "veins"] as const) {
     const g = body.get(k)!.geometry;

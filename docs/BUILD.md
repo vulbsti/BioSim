@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Muscle membrane](https://github.com/vulbsti/BioSim/pull/57) follows a meal into an individual delivery of glucose transporters. Move between the whole-body insulin comparison, storage and the membrane at the same minute.
+**Current work.** [One breath](https://github.com/vulbsti/BioSim/pull/58) moves air along the named airway tree in Lungs → Activity and the oxygen journey. The diaphragm, airway, lobe and air-volume reading share the same phase. Picking follows the moving mesh.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Revisit the oxygen journey, especially the independent blue trails over airways, the heart and the thigh. Show air and blood moving through credible structures, expose each handoff and verify the route back to the heart. Audit the rest of the outer body and extend missing systems.
+**Next visible work.** Look down a smaller airway. Show why a narrower opening changes the air reaching an expandable region and how mucus moves on the lining. Then address pulmonary return, pump, delivery to muscle and the rest of the outer body.
 
 **Open observations from the December 13 baseline.**
 
@@ -61,7 +61,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Lymph and fat · lacteal, illustrated thoracic duct, atlas veins, capillary and fat cells | Review the widened route, junction anatomy and timing. Extend to identified depots only with support. | Tagged meal uptake and intestinal lymph inventory → return to blood, transfer and fat reserve. Separate meal fat from the existing droplet. |
 | Colon and microbiome · atlas, opened wall, sample transit, water recovery, fibre fermentation, crypts, goblet cells, mucus, representative microbes, product uptake and storage in the rectum | Review the link between the open segment and atlas. Show regional rates only with support. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
 | Pancreas, liver and biliary system · ducts, gallbladder, lipase activity, islet secretion, portal insulin and glucose, arterial insulin, receptor binding, muscle GLUT4 delivery and tagged liver and muscle storage | Review duct and lining alignment, enzyme and product scale. Extend to pancreatic protein and starch digestion. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
-| Lungs · lobes, 23 named airway groups, vessel groups, representative air sac, blood load and saturation | Branch to enlarged air sac and capillary implemented. Improve the intermediate bronchioles, local airflow and return from heart. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
+| Lungs · five lobes, diaphragm, 23 named airway groups, illustrated extensions, scrubbed breath, vessel groups, representative air sac, blood load and saturation | Branch to enlarged air sac and capillary implemented. Improve the intermediate bronchioles, local airflow and return from heart. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
 | Heart · moving section, valve poses and supports, phase-gated currents, blood-space comparison | Verify clips and leaflet contact through a beat. Connect the outflows to continuous arterial routes. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
 | Vessels and blood · graph, portal and mesenteric activity, hemoglobin input, molecular sites, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
@@ -124,6 +124,14 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### One breath in the anatomical tree · [PR 58](https://github.com/vulbsti/BioSim/pull/58)
+
+Exercise → Follow oxygen → Breathe, or Lungs → Activity. The diaphragm descends as the lungs expand. Airway wall highlights run into the branches on inspiration and back on expiration. The old six independent lines and their beads are gone from this stage. Select a branch or the diaphragm on the canvas or in the list. Selecting a tip identifies its parent tree. The raycast and location marker follow the animated pose.
+
+The respiratory controller supplies rate and tidal volume. The [within-breath illustration](../app/body/breathing.ts) uses a half cosine for each part of the cycle with 42% of the time for inhalation. The mL reading shows added air since end expiration. The two flow integrals give the same volume. At minute 8 of the 60% exercise example the breath adds 992 mL. Scrubbing to 21% and 71% gives 496 mL in opposite directions. Airway color and diaphragm movement illustrate direction and effort. The model makes no branch velocity, local ventilation or residual volume measurement. See [NHLBI on breathing](https://www.nhlbi.nih.gov/health/lungs/breathing-benefits).
+
+[Fine branches](../scripts/surfaces/airways.py) use 63 roots, 1,524 tapered extensions and seeded partitions of the five reference lobe volumes. [Volume-filling models](https://pmc.ncbi.nlm.nih.gov/articles/PMC5157997/) inform the approach. The tips are illustrative. The two atlas releases differ, junctions are approximate and this is a small fraction of a bronchial tree. See [credits and scope](../public/ATTRIBUTION.md). Verified regeneration, anatomical grouping, flow integration and moving selections. Reviewed frames on desktop and phone layouts. Pump and Deliver still use the older schematic routes.
 
 ### From insulin to sugar transport · [PR 57](https://github.com/vulbsti/BioSim/pull/57)
 

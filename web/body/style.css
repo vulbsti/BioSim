@@ -3302,3 +3302,109 @@
     padding-inline: 5px;
   }
 }
+.whole .bodyScene.breathView canvas {
+  top: 6px;
+  height: calc(100% - 100px);
+}
+.whole .bodyScene.breathView.study canvas {
+  top: 44px;
+  height: calc(100% - 140px);
+}
+.airControl {
+  --tone: #88e9fa;
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  bottom: 43px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(97%, 530px);
+  z-index: 4;
+}
+.airControl[data-direction="out"] {
+  --tone: #ffb56b;
+}
+.airControl label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 12px;
+  flex: 1;
+  min-width: 0;
+  color: var(--tone);
+}
+.airControl strong {
+  width: 68px;
+  flex: none;
+  text-align: right;
+}
+.airControl input {
+  flex: 1;
+  min-width: 42px;
+  accent-color: var(--tone);
+}
+.whole .airControl output {
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  width: 62px;
+  flex: none;
+  color: #dceffe;
+  font-variant-numeric: tabular-nums;
+}
+.whole .airControl select {
+  color: #e1f0fa;
+  background: #14202b;
+  border-radius: 18px;
+  border: 1px solid #476375;
+  font: inherit;
+  font-size: 12px;
+  max-width: 36%;
+  padding: 7px 8px;
+}
+@media (max-width: 620px), (min-width: 961px) and (max-width: 1160px) {
+  .airControl {
+    gap: 4px;
+  }
+  .airControl label {
+    gap: 5px;
+    font-size: 11px;
+  }
+  .airControl strong {
+    width: 60px;
+  }
+  .whole .airControl output {
+    width: 51px;
+  }
+  .whole .airControl select {
+    max-width: 32%;
+    font-size: 11px;
+    min-width: 80px;
+  }
+}
+
+.airControl small {
+  position: absolute;
+  left: 2%;
+  bottom: calc(100% + 8px);
+  font-size: 11px;
+  color: #a7bccb;
+}
+.airControl input[type="range"] {
+  height: 6px;
+  cursor: ew-resize;
+  background: linear-gradient(to right, #376f89 42%, #745546 42%);
+  border-radius: 6px;
+}
+.whole .airControl input[type="range"]::-webkit-slider-thumb {
+  background: var(--tone);
+}
+@media (max-width: 620px), (min-width: 961px) and (max-width: 1160px) {
+  .airControl small {
+    font-size: 9px;
+    left: 0;
+    bottom: 100%;
+  }
+}

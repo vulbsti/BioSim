@@ -14,7 +14,7 @@ export const journey: Stop[] = [
     name: "Breathe",
     heading: "Air reaches the lungs",
     region: "lungs",
-    note: "Follow the blue oxygen markers down the branching airways. Each breath brings fresh air to tiny sacs at the ends of those branches.",
+    note: "The diaphragm moves down as air flows in. Follow blue into the branches and amber back out. Scrub one breath or tap a branch.",
     metrics: ["ventilation", "tidal", "breaths"],
     explain: (f) =>
       display(f, "breaths") +

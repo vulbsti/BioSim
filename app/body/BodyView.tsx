@@ -1,3 +1,5 @@
+import { BreathControls, breathingView, updateBreath } from "./Breath";
+import { breathAt, respiratoryHits, respiratoryPose } from "./breathing";
 import { deliverySeconds, deliveryStage, recruitment } from "./recruitment";
 import { mealWindows } from "./mealWindows";
 import { InsulinControls, InsulinWindows, type WatchInsulin } from "./Insulin";
@@ -156,6 +158,8 @@ export function BodyView(props: Props) {
   const cellular = depth && ["islet", "lobule", "reserve", "uptake"].includes(depth.kind);
   const view = depth?.parent ?? props.view,
     deeper = entry(organ);
+  const breathing = props.stage === 0 || (organ === "lungs" && !depth && view.split("~")[0] === "activity");
+  const airTarget = breathing ? (view.split("~")[1] ?? "") : "";
   const active = organ ? activityKey(organ, props.id) : null;
   const keys = (Object.keys(interior) as Interior[]).filter(
     (k) => interior[k][0] === organ && (available.has(k) || organ === "skin"),
@@ -164,19 +168,24 @@ export function BodyView(props: Props) {
     () =>
       layer
         ? parts.filter((p) => region(p.key) === organ)
-        : organ === "lungs"
+        : organ === "lungs" || breathing
           ? groupBranches(parts.filter((p) => p.key === "bronchi"))
           : [],
-    [parts, layer, organ],
+    [parts, layer, organ, breathing],
   );
-  const selection = selectedPart(options, view);
+  const selection = selectedPart(options, breathing ? airTarget : view);
   const isolated: Interior | null =
-    selection?.key === "bronchi" ? "bronchi" : (keys.find((k) => k === view) ?? null);
+    airTarget === "diaphragm"
+      ? "diaphragm"
+      : selection?.key === "bronchi"
+        ? "bronchi"
+        : (keys.find((k) => k === view) ?? null);
   const close = !!selection && closeId === selection.id;
   const partPicker = layer || isolated === "bronchi";
   useEffect(() => props.onPart(selection), [props.onPart, selection]);
-  const inside = !!(selection || isolated || (view === "inside" && (layer || keys.length > 0)));
-  const lens: Lens = !organ || (view === "activity" && active) ? "Activity" : inside ? "Inside" : "Surface";
+  const inside = !breathing && !!(selection || isolated || (view === "inside" && (layer || keys.length > 0)));
+  const lens: Lens =
+    breathing || !organ || (view === "activity" && active) ? "Activity" : inside ? "Inside" : "Surface";
   const menu = useMemo(() => {
     if (!inside) return null;
     const query = filter.trim().toLowerCase();
@@ -203,8 +212,9 @@ export function BodyView(props: Props) {
   const [neck, setNeck] = useState(false);
   const monitoring = !!props.watch?.active;
   const [sampleZoom, setSampleZoom] = useState("cycle");
-  const zone =
-    depth?.kind === "uptake"
+  const zone = breathing
+    ? "breath"
+    : depth?.kind === "uptake"
       ? sampleZoom
       : monitoring
         ? "insulin"
@@ -254,6 +264,8 @@ export function BodyView(props: Props) {
     dropAt = useRef(0.36);
   const approach = useRef<HTMLInputElement>(null),
     travelTo = useRef((percent: number) => {});
+  const respiratoryBar = useRef<HTMLDivElement>(null),
+    airPhase = useRef(0.16);
   const marker = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLCanvasElement>(null),
     root = useRef<HTMLDivElement>(null),
@@ -319,7 +331,7 @@ export function BodyView(props: Props) {
       oldStage = -2,
       last = 0,
       phase = 0,
-      resp = 0,
+      oldResp = -1,
       travel = 0,
       distance = 0,
       dirty = true;
@@ -377,6 +389,10 @@ export function BodyView(props: Props) {
           size *= 1.33;
           center.y += 8;
         }
+      }
+      if (live.current.zone === "breath") {
+        center.set(0, 1270, 0);
+        size = Math.max(446, 330 / camera.aspect);
       }
       if (live.current.zone === "insulin") {
         center.set(0, 992, 2);
@@ -673,7 +689,7 @@ export function BodyView(props: Props) {
           !meshes ||
           dragged ||
           pointer !== e.pointerId ||
-          stage >= 0 ||
+          stage > 0 ||
           (zone === "close" && !live.current.depth) ||
           e.button !== 0 ||
           Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5
@@ -691,7 +707,7 @@ export function BodyView(props: Props) {
           else if (d.target) study(targetAddress(d, d.target));
           return;
         }
-        if (focus && lens !== "Inside" && !isLayer(focus)) return;
+        if (focus && lens !== "Inside" && !isLayer(focus) && zone !== "breath") return;
         const candidates = [...meshes.values()].filter((m) => {
           if (!m.visible) return false;
           const key = m.name as Piece;
@@ -703,7 +719,14 @@ export function BodyView(props: Props) {
             !(key in interior)
           );
         });
-        const hits = ray.intersectObjects(candidates);
+        const hits =
+          focus === "lungs"
+            ? respiratoryHits(
+                ray,
+                candidates,
+                ((e.pointerType === "touch" ? 8 : 3) * 2 * Math.tan((camera.fov * Math.PI) / 360)) / b.height,
+              )
+            : ray.intersectObjects(candidates);
         // The transverse colon is faded over the pancreas. A tap on the
         // exposed tissue should reach it through that layer. In Water the
         // intestinal wall also recedes to show the kidneys and bladder.
@@ -728,6 +751,18 @@ export function BodyView(props: Props) {
         const key = hit.object.name as Piece;
         if (!focus) {
           live.current.inspect(region(key));
+          return;
+        }
+        if (zone === "breath") {
+          const item = picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1);
+          const next = item
+            ? selection?.pieces?.includes(item)
+              ? ""
+              : item.id
+            : isolated === key
+              ? ""
+              : key;
+          study(breathingView(next));
           return;
         }
         if (isLayer(focus) || key === "bronchi") {
@@ -936,6 +971,7 @@ export function BodyView(props: Props) {
         !moving &&
         !dirty &&
         previous === f &&
+        oldResp === airPhase.current &&
         lens === oldLens &&
         reveal === oldReveal &&
         live.current.opening === oldOpening &&
@@ -979,7 +1015,7 @@ export function BodyView(props: Props) {
       if (moving) {
         phase = (phase + (dt * f.heartRate) / 60) % 1;
         travel += dt;
-        resp = (resp + (dt * f.breaths) / 60) % 1;
+        airPhase.current = (airPhase.current + (dt * f.breaths) / 60) % 1;
       }
       if (mode === "mixing" || mode === "uptake") {
         const at = mode === "uptake" ? deliveryAt : dropAt;
@@ -996,9 +1032,12 @@ export function BodyView(props: Props) {
         if (dropLabel.current && dropLabel.current.textContent !== label)
           dropLabel.current.textContent = label;
       }
-      const breath = (1 - Math.cos(Math.PI * 2 * resp)) / 2;
+      oldResp = airPhase.current;
+      const cycle = breathAt(f, oldResp),
+        breath = cycle.full;
+      if (zone === "breath") updateBreath(respiratoryBar.current, cycle);
       const beat = Math.sin(Math.PI * Math.min(1, phase / 0.5)) ** 2;
-      tracks.update(stage, f, moving ? dt : 0, breath, beat);
+      tracks.update(stage, f, moving ? dt : 0, beat);
       if (enlarged) enlarged.visible = !mode;
       if (mode) {
         meshes.forEach((obj) => (obj.visible = false));
@@ -1039,6 +1078,7 @@ export function BodyView(props: Props) {
           zone === "close",
           live.current.preview,
           zone === "insulin",
+          cycle,
         );
       effects?.update(id, focus, f, moving ? dt : 0, lens === "Activity");
       if (flow) {
@@ -1049,7 +1089,10 @@ export function BodyView(props: Props) {
           flow.draw(f, moving ? dt : 0, Math.sin(Math.PI * Math.min(1, phase / 0.5)) ** 2, !!focus);
         board.dataset.flow = String(flow.points.geometry.drawRange.count);
       }
-      if (enlarged) enlarged.material.uniforms.breath.value = breath * Math.min(2, f.tidal / 500);
+      if (enlarged) {
+        enlarged.material.uniforms.breath.value = breath * Math.min(2, f.tidal / 500);
+        enlarged.material.uniforms.air.value.set(zone === "breath" ? 1 : 0, breath, cycle.flow);
+      }
       renderer.render(scene, camera);
       if (zone === "insulin") {
         loupes ??= mealWindows(renderer, canvas);
@@ -1065,7 +1108,9 @@ export function BodyView(props: Props) {
         });
       }
       if (marker.current && selection && zone !== "close") {
-        p.copy(anchor).project(camera);
+        p.copy(anchor);
+        if (selection.key === "bronchi") respiratoryPose(p, breath * Math.min(2, f.tidal / 500));
+        p.project(camera);
         marker.current.hidden = Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) > 1;
         marker.current.style.left = canvas.offsetLeft + ((p.x + 1) * canvas.clientWidth) / 2 + "px";
         marker.current.style.top = canvas.offsetTop + ((1 - p.y) * canvas.clientHeight) / 2 + "px";
@@ -1177,6 +1222,7 @@ export function BodyView(props: Props) {
         (isolated === "bronchi" ? " branches" : "") +
         (showBar && state !== "error" ? " accounting" : "") +
         (props.watch && !organ ? " mealStage" : "") +
+        (breathing ? " breathView" : "") +
         (monitoring ? " compareInsulin" : "")
       }
       ref={root}
@@ -1814,12 +1860,25 @@ export function BodyView(props: Props) {
               )}
             </div>
           )}
-          {lens === "Activity" && active && (
+          {!breathing && lens === "Activity" && active && (
             <div className="tintKey">
               {readings[active][0]} · {tint}
             </div>
           )}
         </>
+      )}
+      {breathing && state === "ready" && (
+        <BreathControls
+          panel={respiratoryBar}
+          target={selection?.id ?? (airTarget === "diaphragm" ? "diaphragm" : "")}
+          parts={options}
+          onChoose={(id) => study(breathingView(id))}
+          onInput={(phase) => {
+            live.current.moving = false;
+            props.freeze();
+            airPhase.current = phase;
+          }}
+        />
       )}
       {selection && !depth && !close && <div ref={marker} className="locator" aria-hidden="true" />}
 
