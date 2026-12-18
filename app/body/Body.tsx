@@ -101,7 +101,19 @@ const resumeBeat =
   (initialStage === 2 || ["activity", "rhythm"].includes(params.get("view")?.split("~")[0] ?? ""))
     ? beatAt(params)
     : undefined;
-function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: (n: number) => void }) {
+function Plot({
+  data,
+  k,
+  i,
+  seek,
+  mouthful,
+}: {
+  data: Series;
+  k: Metric;
+  i: number;
+  seek: (n: number) => void;
+  mouthful?: boolean;
+}) {
   const offset = intervalMetric(k) ? 1 : 0;
   const a = data.frames.slice(offset).map((f) => f[k]),
     b = data.reference.slice(offset).map((f) => f[k]);
@@ -171,6 +183,10 @@ function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: 
         {data.id === "run" ? (
           <button onClick={() => seek(i <= 120 ? 123 : 48)}>
             {i <= 120 ? "See recovery · 20:30" : "Back to exercise · 8:00"}
+          </button>
+        ) : mouthful ? (
+          <button onClick={() => seek(i < 24 ? 24 : i < 90 ? 90 : 2)}>
+            {i < 24 ? "Mixing · 12 min" : i < 90 ? "Later · 45 min" : "Early · 1 min"}
           </button>
         ) : data.trial === "walk" ? (
           <button onClick={() => seek(i <= 40 ? 60 : i <= 80 ? 100 : 40)}>
@@ -2117,7 +2133,18 @@ export default function Body() {
               <small>{play ? "Playing" : "Paused"} · m:s</small>
             </div>
           </div>
-          <Plot data={data} k={k} i={i} seek={seek} />
+          <Plot
+            data={data}
+            k={k}
+            i={i}
+            seek={seek}
+            mouthful={
+              id === "meal" &&
+              focus === "stomach" &&
+              !preview &&
+              (!view || view === "surface" || depth?.kind === "cutaway" || depth?.kind === "antrum")
+            }
+          />
           <div className="readout">
             <b>{readingName(k)}</b>
             <strong>{noInterval ? "—" : display(frame, k) + " " + desc[1]}</strong>
@@ -2717,8 +2744,11 @@ export default function Body() {
             Folds to Outlet. The passage is straightened so you can see the pylorus. Past the outlet shows the
             same pulse reaching the first bend. The chart tracks minutes, independent of the repeated motion.
             The amount crossing comes from the previous interval. More solid pieces roll back as smaller
-            fragments pass. The folds, pieces, fill level and beads of gastric juice illustrate mixing. No
-            meal volume, gastric disease or microbial state is inferred. Read about{" "}
+            fragments pass. The folds, pieces, fill level and beads of gastric juice illustrate mixing.
+            Compare the same squeeze at 1, 12 and 45 minutes. The chewed bread-like pieces and oil streaks are
+            examples. Their texture changes with mixing and time. Counts and fragment sizes are illustrative.
+            The model tracks nutrient mass separately from the animation. No meal volume, gastric disease or
+            microbial state is inferred. Read about{" "}
             <a
               href="https://openstax.org/books/anatomy-and-physiology-2e/pages/23-4-the-stomach"
               target="_blank"
@@ -2733,6 +2763,10 @@ export default function Body() {
             and{" "}
             <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6986382/" target="_blank" rel="noreferrer">
               mixing and sieving
+            </a>
+            , and{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8539055/" target="_blank" rel="noreferrer">
+              the appearance of swallowed mouthfuls
             </a>
             .
           </p>
