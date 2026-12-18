@@ -593,8 +593,9 @@ export function paint(
   supply?: import("./flow").FlowRegion,
   alone = false,
   waterResponse = false,
+  oxygenResponse = false,
 ) {
-  const breathing = stage === 0 || (focus === "lungs" && lens === "Activity" && stage < 0);
+  const breathing = oxygenResponse || stage === 0 || (focus === "lungs" && lens === "Activity" && stage < 0);
   const abdomen = stage < 0 && (id === "meal" || id === "drink") && lens === "Activity";
   const overview = abdomen && !focus && !preview;
   for (const [k, obj] of pieces) {
@@ -733,6 +734,34 @@ export function paint(
         shell = k === "heart" ? 0.54 : k === "brain" ? 0.28 : 0.18;
       }
     }
+    if (oxygenResponse && !focus) {
+      // Keep both ends of the route visible at once. Thigh vessels and
+      // active muscle surfaces use the same rendering as the delivery step.
+      obj.visible = [
+        "lungs",
+        "heart",
+        "vessels",
+        "veins",
+        "muscle",
+        "bones",
+        "skin",
+        "pulmonaryA",
+        "pulmonaryV",
+      ].includes(k);
+      ghost =
+        k === "heart"
+          ? 0
+          : k === "skin"
+            ? 0.52
+            : k === "muscle"
+              ? 0.089
+              : k === "bones"
+                ? 0.115
+                : k === "pulmonaryA" || k === "pulmonaryV"
+                  ? 0.54
+                  : 0.12;
+      obj.renderOrder = k === "heart" ? 1 : 0;
+    }
     if (insulinView && !focus) {
       if (["pancreaticV", "portal", "mesenteric", "hepatic", "vessels", "veins"].includes(k)) {
         obj.visible = true;
@@ -790,6 +819,7 @@ export function paint(
         ghost = 0;
       } else dim = true;
     }
+    if (oxygenResponse && preview && k in interior && region(k) !== preview) dim = true;
     if (waterResponse && preview && k === "renalA" && preview !== "kidneys") dim = true;
     if (inside && isolate && focus !== "skin" && k in interior && isolate !== k) dim = true;
     if (breathing && isolate === "diaphragm" && k !== "diaphragm") dim = true;

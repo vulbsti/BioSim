@@ -1,12 +1,12 @@
 import { ArrowUpRight } from "lucide-react";
-import { windows, waterWindows } from "./mealWindows";
+import { windows, waterWindows, oxygenWindows } from "./mealWindows";
 import type { Region } from "./organs";
 import { display, type Frame, type Metric } from "./model";
 export type WatchResponse = {
   active: boolean;
-  signal: "insulin" | "adh";
+  signal: "insulin" | "adh" | "oxygen";
   switch: (show: boolean) => void;
-  open: (organ: "pancreas" | "muscle" | "pituitary" | "kidneys" | "bladder") => void;
+  open: (organ: "pancreas" | "muscle" | "pituitary" | "kidneys" | "bladder" | "lungs" | "vessels") => void;
 };
 export function changeAgainstUsual(value: number, base: number) {
   if (Math.abs(value - base) < 0.005) return "Same as usual";
@@ -28,7 +28,8 @@ export function ResponseWindows({
   watch: WatchResponse;
 }) {
   const water = watch.signal === "adh";
-  const items = water ? waterWindows : windows;
+  const oxygen = watch.signal === "oxygen";
+  const items = oxygen ? oxygenWindows : water ? waterWindows : windows;
   return (
     <>
       {items.map(({ key, name }, i) => (
@@ -47,13 +48,17 @@ export function ResponseWindows({
           <button
             className="insideGlass"
             aria-label={
-              water
+              oxygen
                 ? i
-                  ? "Enter collecting duct"
-                  : "Enter pituitary"
-                : i
-                  ? "Enter muscle storage"
-                  : "Enter pancreatic islet"
+                  ? "Enter muscle fibre"
+                  : "Enter air sac"
+                : water
+                  ? i
+                    ? "Enter collecting duct"
+                    : "Enter pituitary"
+                  : i
+                    ? "Enter muscle storage"
+                    : "Enter pancreatic islet"
             }
             onClick={() => watch.open(key)}
           >
@@ -62,19 +67,39 @@ export function ResponseWindows({
               <ArrowUpRight size={13} />
             </span>
             <b>
-              {water
+              {oxygen
                 ? i
-                  ? display(frame, "urine") + " mL/min"
-                  : display(frame, "adhRelease") + "× release"
-                : i
-                  ? display(frame, "mealMuscle") + " g stored"
-                  : display(frame, "release") + "× release"}
+                  ? display(frame, "muscleOutlet") + " mL/L out"
+                  : display(frame, "content") + " mL/L in arteries"
+                : water
+                  ? i
+                    ? display(frame, "urine") + " mL/min"
+                    : display(frame, "adhRelease") + "× release"
+                  : i
+                    ? display(frame, "mealMuscle") + " g stored"
+                    : display(frame, "release") + "× release"}
             </b>
+            {oxygen && (
+              <span className="loadBar" aria-hidden="true">
+                <em style={{ width: Math.min(100, (i ? frame.muscleOutlet : frame.content) / 2.2) + "%" }} />
+                {reference && (
+                  <i
+                    style={{
+                      left: Math.min(100, (i ? reference.muscleOutlet : reference.content) / 2.2) + "%",
+                    }}
+                  />
+                )}
+              </span>
+            )}
             {reference && (
               <small>
-                {i
-                  ? changeAgainstUsual(frame.mealMuscle, reference.mealMuscle)
-                  : changeAgainstUsual(frame.release, reference.release)}
+                {oxygen
+                  ? i
+                    ? changeAgainstUsual(frame.muscleOutlet, reference.muscleOutlet)
+                    : changeAgainstUsual(frame.content, reference.content)
+                  : i
+                    ? changeAgainstUsual(frame.mealMuscle, reference.mealMuscle)
+                    : changeAgainstUsual(frame.release, reference.release)}
               </small>
             )}
           </button>
@@ -205,4 +230,76 @@ export function regulationNote(f: Frame, metric: Metric) {
   if (f.adh > 1.18)
     return "More ADH in blood helps the kidneys hold on to water. Look for blue channels across the duct wall, then check how slowly the bladder fills.";
   return "The pituitary releases ADH into blood. The kidneys respond by saving water. Compare the green endings on the left with the blue water channels on the right as time passes.";
+}
+export const oxygenTrace = [
+  ["content", "Arteries", " mL/L", "Oxygen per litre of arterial blood now"],
+  ["muscleFlow", "Blood flow", " L/min", "Blood going to all skeletal muscle"],
+  ["delivery", "O₂ arriving", " mL/min", "Arterial oxygen per litre times blood flow"],
+  ["muscleUse", "O₂ used", " mL/min", "Oxygen used by all skeletal muscle"],
+] as const;
+export function oxygenNote(f: Frame) {
+  const time = f.passage ? " over the last " + f.passage.seconds + " s" : " at the start";
+  return (
+    "Blue pairs enter blood in the air sac and leave it at muscle. Blood leaving skeletal muscle carried " +
+    display(f, "muscleOutlet") +
+    " mL of oxygen per litre" +
+    time +
+    "."
+  );
+}
+export function oxygenExplanation(f: Frame, ref?: Frame) {
+  if (ref)
+    return (
+      "Muscles use " +
+      display(f, "extraction") +
+      "% of the oxygen delivered, against " +
+      display(ref, "extraction") +
+      "% at the usual hemoglobin level. The white marks show the usual oxygen per litre."
+    );
+  if (f.time > 1200 && f.time < 1320)
+    return "Demand has fallen. Blood flow stays high for a while, so more oxygen travels back in the veins.";
+  return (
+    display(f, "content") +
+    " mL/L of oxygen × " +
+    display(f, "muscleFlow") +
+    " L/min of blood delivers about " +
+    display(f, "delivery") +
+    " mL/min to skeletal muscle."
+  );
+}
+export function OxygenControls({
+  frame,
+  trace,
+  metric,
+  open,
+}: {
+  frame: Frame;
+  metric: Metric;
+  trace: (m: Metric) => void;
+  open: () => void;
+}) {
+  return (
+    <div className="liveReadings">
+      <button className="inspectBladder" onClick={open}>
+        See blood route <ArrowUpRight size={13} />
+      </button>
+      <div className="comparisonChain" role="group" aria-label="Oxygen delivery">
+        {oxygenTrace.map(([key, label, unit, title]) => (
+          <button
+            key={key}
+            aria-label={"Graph " + label.toLowerCase()}
+            title={title}
+            aria-pressed={metric === key}
+            onClick={() => trace(key)}
+          >
+            <span>{label}</span>
+            <b>
+              {display(frame, key)}
+              {unit}
+            </b>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }

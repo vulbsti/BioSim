@@ -1798,7 +1798,7 @@ test("Process paths only visit supported views in the current experiment", () =>
         for (const stop of path.stops) {
           const { view, region } = stop;
           if (!region) {
-            assert.ok(view === "" || view === (id === "meal" ? "insulin" : "adh"));
+            assert.ok(view === "" || view === (id === "run" ? "oxygen" : id === "meal" ? "insulin" : "adh"));
             continue;
           }
           if (view === "activity" || view === "delivery") continue;

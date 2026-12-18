@@ -9,6 +9,24 @@ export const windows = [
   { key: "pancreas", kind: "islet", point: [-25, 1111, 22], scale: 119, name: "Pancreas" },
   { key: "muscle", kind: "reserve", point: [75, 665, 34], scale: 129, name: "Muscle" },
 ] as const;
+export const oxygenWindows = [
+  {
+    key: "lungs",
+    kind: "air-sac",
+    point: [-69, 1378, -27],
+    scale: 6.55,
+    offset: [0, 0.14, 0],
+    name: "Air sac",
+  },
+  {
+    key: "muscle",
+    kind: "fibres",
+    point: [104, 681, 34],
+    scale: 6.96,
+    offset: [0, 0.29, 0],
+    name: "Working muscle",
+  },
+] as const;
 export const waterWindows = [
   {
     key: "pituitary",
@@ -73,6 +91,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       }[],
       get: (key: Key) => InteriorScene,
       blood = false,
+      breath = 0,
     ) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
@@ -137,7 +156,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           lens.position.copy(item.axis).setLength(range).add(item.center);
           lens.lookAt(item.center);
         } else {
-          detail.update(f, dt, 0, "", 1);
+          detail.update(f, dt, breath, "", 1);
           const [x, y, z] = item.offset ?? [0, 0, 0];
           lens.position.set(x, y, z + range);
           lens.quaternion.identity();

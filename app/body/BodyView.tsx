@@ -15,8 +15,14 @@ import { BreathControls, breathingView, updateBreath } from "./Breath";
 import { breathAt, respiratoryHits, respiratoryPose } from "./breathing";
 import { deliverySeconds, deliveryStage, recruitment } from "./recruitment";
 import { followSwallow, swallowWindows } from "./swallowScene";
-import { mealWindows, windows, waterWindows } from "./mealWindows";
-import { InsulinControls, ResponseWindows, WaterControls, type WatchResponse } from "./Insulin";
+import { mealWindows, windows, waterWindows, oxygenWindows } from "./mealWindows";
+import {
+  InsulinControls,
+  ResponseWindows,
+  WaterControls,
+  OxygenControls,
+  type WatchResponse,
+} from "./Insulin";
 import { Pitch } from "./Sound";
 import { TargetDistance } from "./FocusPanel";
 import { inRightLeg } from "./movement";
@@ -299,6 +305,7 @@ export function BodyView(props: Props) {
   const replayReady = props.swallow?.setReady;
   const [neck, setNeck] = useState(mark?.zone === "junction");
   const monitoring = !!props.watch?.active;
+  const oxygenResponse = props.watch?.signal === "oxygen";
   const waterResponse = props.watch?.signal === "adh";
   const [sampleZoom, setSampleZoom] = useState(
     mark?.zone === "transport" || mark?.zone === "binding" ? mark.zone : "cycle",
@@ -385,9 +392,11 @@ export function BodyView(props: Props) {
                                         : depth?.kind === "uptake"
                                           ? sampleZoom
                                           : monitoring
-                                            ? waterResponse
-                                              ? "adh"
-                                              : "insulin"
+                                            ? oxygenResponse
+                                              ? "oxygen"
+                                              : waterResponse
+                                                ? "adh"
+                                                : "insulin"
                                             : swallowing
                                               ? zoomAt
                                               : depth?.kind === "hair"
@@ -475,7 +484,7 @@ export function BodyView(props: Props) {
   const approach = useRef<HTMLInputElement>(null),
     travelTo = useRef((percent: number) => {});
   const respiratoryBar = useRef<HTMLDivElement>(null),
-    airPhase = useRef(breathing || airway ? (mark?.moment ?? 0.16) : 0.16);
+    airPhase = useRef(breathing || airway || (monitoring && oxygenResponse) ? (mark?.moment ?? 0.16) : 0.16);
   const marker = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLCanvasElement>(null),
     root = useRef<HTMLDivElement>(null),
@@ -654,6 +663,10 @@ export function BodyView(props: Props) {
       if (live.current.zone === "adh") {
         center.set(0, 1230, 2);
         size = Math.max(1085, 882 / camera.aspect);
+      }
+      if (live.current.zone === "oxygen") {
+        center.set(0, 992, 2);
+        size = Math.max(1044, 1088 / camera.aspect);
       }
       if (live.current.zone === "insulin") {
         center.set(0, 992, 2);
@@ -1286,7 +1299,7 @@ export function BodyView(props: Props) {
           if (!m.visible) return false;
           const key = m.name as Piece;
           if (isLayer(focus)) return region(key) === focus;
-          if (zone === "insulin" && key === "muscle") return true;
+          if ((zone === "insulin" || zone === "oxygen") && key === "muscle") return true;
           if (focus) return key in interior && region(key) === focus;
           return (
             !["bones", "muscle", "skin", "veins", "vessels", "airway", "ureters"].includes(key) &&
@@ -1305,10 +1318,12 @@ export function BodyView(props: Props) {
         // exposed tissue should reach it through that layer. In Water the
         // intestinal wall also recedes to show the kidneys and bladder.
         const through =
-          !focus && (zone === "insulin" || zone === "adh" || !live.current.preview) && lens === "Activity"
+          !focus &&
+          (zone === "oxygen" || zone === "insulin" || zone === "adh" || !live.current.preview) &&
+          lens === "Activity"
             ? hits.find((h) => {
                 if (zone === "adh") return ["pituitary", "kidneys", "bladder"].includes(h.object.name);
-                if (zone === "insulin" && h.object.name === "muscle")
+                if ((zone === "insulin" || zone === "oxygen") && h.object.name === "muscle")
                   return h.point.y < 887 || Math.abs(h.point.x) > 183;
                 if (h.object.name !== "gut") return true;
                 if (zone === "insulin" && h.object.name === "gut") return false;
@@ -1808,14 +1823,15 @@ export function BodyView(props: Props) {
       }
       if (pump) pump.group.visible = !!(pumping && beatCycle.current);
       const carrying = zone === "delivery";
-      if (carrying && vessels) {
+      const oxygenRoute = zone === "oxygen" && !live.current.preview;
+      if ((carrying || oxygenRoute) && vessels) {
         if (!tracks) {
           tracks = legBlood(meshes.structures, vessels);
           scene.add(tracks.group);
         }
         tracks.update(f, moving ? dt : 0, beat, stationKey(target));
       }
-      if (tracks) tracks.group.visible = carrying;
+      if (tracks) tracks.group.visible = carrying || oxygenRoute;
       if (enlarged) enlarged.visible = !mode;
       const trace = !mode && !carrying && focus === "vessels" && lens === "Activity";
       const overview =
@@ -1824,6 +1840,7 @@ export function BodyView(props: Props) {
         !live.current.preview &&
         !detail &&
         stage < 0 &&
+        zone !== "oxygen" &&
         zone !== "insulin" &&
         zone !== "adh";
       const route = trace ? traceRegion(live.current.view) : "all";
@@ -1881,6 +1898,7 @@ export function BodyView(props: Props) {
           trace ? route : undefined,
           live.current.view === "solo",
           zone === "adh",
+          zone === "oxygen",
         );
       effects?.update(id, focus, f, moving ? dt : 0, lens === "Activity");
       if ((trace || overview) && vessels && !flow) flow = flowLayer(vessels, meshes);
@@ -1952,7 +1970,7 @@ export function BodyView(props: Props) {
           true,
         );
       }
-      if (zone === "insulin" || zone === "adh") {
+      if (zone === "insulin" || zone === "adh" || zone === "oxygen") {
         loupes ??= mealWindows(renderer, canvas);
         loupes.draw(
           camera,
@@ -1960,7 +1978,7 @@ export function BodyView(props: Props) {
           f,
           moving ? dt : 0,
           live.current.preview,
-          zone === "adh" ? waterWindows : windows,
+          zone === "oxygen" ? oxygenWindows : zone === "adh" ? waterWindows : windows,
           (kind) => {
             let q = details.get(kind);
             if (!q) {
@@ -1971,6 +1989,8 @@ export function BodyView(props: Props) {
             }
             return q;
           },
+          false,
+          breath,
         );
       }
       const where = live.current.preview;
@@ -2002,6 +2022,7 @@ export function BodyView(props: Props) {
                     : undefined,
             mesh = meshes!.get(k);
           button.hidden =
+            zone === "oxygen" ||
             zone === "insulin" ||
             zone === "adh" ||
             isLandmark(live.current.preview) ||
@@ -2124,6 +2145,7 @@ export function BodyView(props: Props) {
         (isolated === "bronchi" ? " branches" : "") +
         (showBar && state !== "error" ? " accounting" : "") +
         (props.watch && !organ ? " mealStage" : "") +
+        (oxygenResponse && !organ && !monitoring ? " exerciseWide" : "") +
         (airway ? " airwayPatch cellular" : "") +
         (carrying ? " carrying" : "") +
         (breathing ? " breathView" : pumping ? " breathView pumpView" : "") +
@@ -3485,8 +3507,12 @@ export function BodyView(props: Props) {
       )}
       {props.watch && !organ && state === "ready" && (
         <>
-          <div className="mealSwitch" role="group" aria-label={waterResponse ? "Water view" : "Meal view"}>
-            {props.id !== "heat" && (
+          <div
+            className="mealSwitch"
+            role="group"
+            aria-label={oxygenResponse ? "Exercise view" : waterResponse ? "Water view" : "Meal view"}
+          >
+            {props.id !== "heat" && !oxygenResponse && (
               <button
                 onClick={() => {
                   showAll(null);
@@ -3498,7 +3524,7 @@ export function BodyView(props: Props) {
               </button>
             )}
             <button onClick={() => props.watch?.switch(true)} aria-pressed={monitoring}>
-              {waterResponse ? "ADH response" : "Insulin response"}
+              {oxygenResponse ? "Oxygen transfer" : waterResponse ? "ADH response" : "Insulin response"}
             </button>
             <button
               onClick={() => {
@@ -3513,13 +3539,25 @@ export function BodyView(props: Props) {
           {monitoring && (
             <>
               <ResponseWindows
-                reference={props.series.trial === "sensitivity" ? props.reference : undefined}
+                reference={
+                  props.series.trial === "sensitivity" ||
+                  (oxygenResponse && props.series.trial === "hemoglobin")
+                    ? props.reference
+                    : undefined
+                }
                 preview={props.preview}
                 watch={props.watch}
                 frame={props.frame}
                 inspect={props.inspect}
               />
-              {waterResponse ? (
+              {oxygenResponse ? (
+                <OxygenControls
+                  frame={props.frame}
+                  trace={props.trace}
+                  metric={props.metric}
+                  open={() => props.watch?.open("vessels")}
+                />
+              ) : waterResponse ? (
                 <WaterControls
                   frame={props.frame}
                   trace={props.trace}
@@ -3698,7 +3736,7 @@ export function BodyView(props: Props) {
                       ? peptideAt.current
                       : depth?.kind === "mixing"
                         ? dropAt.current
-                        : breathing || airway
+                        : breathing || airway || zone === "oxygen"
                           ? airPhase.current
                           : undefined;
                 const moment = props.clip?.current ?? phase;

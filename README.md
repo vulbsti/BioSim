@@ -106,6 +106,8 @@ In [Heat](http://localhost:3016/body/?case=heat&dose=36&t=192), skin color respo
 
 ## Oxygen journey
 
+[See the air sac and muscle together](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen). Tap a circle to locate its source, or its caption to enter the tissue. **See blood route** takes you to the vessels in the thighs. Compare **Less hemoglobin** and jump to **20:30**. How much oxygen remains in blood leaving muscle? The two scales beside the body are representative. The readings cover arterial blood and all skeletal muscle.
+
 [Open the spleen](http://localhost:3016/body/?case=run&dose=60&t=48&organ=spleen&view=splenic). Drag the cut and select **Arteries**, **White pulp**, **Red pulp** or **Veins**. The outer shape follows the anatomical reference. The internal section illustrates blood filtration and immune tissue. [Follow one red cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=spleen&view=slit~splenic!!red) and drag the replay halfway. Compare **Flexible** and **Stiffer** at the same slit. [Recycle iron](http://localhost:3016/body/?case=run&dose=60&t=48&organ=spleen&view=clearance) opens a separate cell already marked for removal. Select **Heme** and choose **Show step**. [Trace iron export](http://localhost:3016/body/?case=run&dose=60&t=48&organ=spleen&view=iron-export) to the end and switch **With hepcidin** on. Check the second binding site on the blue carrier.
 
 [Open the breastbone](http://localhost:3016/body/?case=run&dose=60&t=48&organ=bones&view=marrow~inside) from **Bones → Marrow** or choose **To red marrow** after iron export. Slide the cut along the bone. Select a vessel, a support or the tissue between them. Return to the same carrier with **Back to iron export**.
