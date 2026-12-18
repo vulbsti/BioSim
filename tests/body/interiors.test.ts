@@ -2134,3 +2134,35 @@ test("The clipped pump exposes a bound sodium ion for selection, with ATP withhe
   assert.equal(f.saltUrine, original);
   s.dispose();
 });
+test("Moving intestinal surface carries distinct contents and only shows active crossings", () => {
+  const meal = timeline("meal", 75, false, null, "mixed");
+  const gut = intestineScene(true);
+  const selected = studyFor("gut", "tunnel~~uptake", "meal", true)!;
+  assert.ok(
+    ["absorption", "proteinUptake", "fatUptake"].every((key) => selected.metrics.some((m) => m === key)),
+  );
+  const water = timeline("drink", 600)[48];
+  const active = (frame: typeof water, seconds = 0.043) => {
+    gut.update(frame, seconds, 0, "", 1);
+    const forms: string[] = [];
+    gut.group.traverseVisible((obj) => {
+      if (!(obj instanceof T.InstancedMesh) || !obj.userData.form) return;
+      assert.ok(obj.count > 0 && obj.count <= obj.instanceMatrix.count);
+      assert.ok(obj.instanceMatrix.array.slice(0, 16 * obj.count).every(Number.isFinite));
+      forms.push(obj.userData.form);
+    });
+    return forms.sort();
+  };
+  assert.deepEqual(active(meal[0]), []);
+  assert.deepEqual(active(meal[48]), ["amino", "crumb", "fibre", "fine", "lipid", "oil", "sugar"]);
+  assert.deepEqual(active({ ...meal[48], absorption: 0, proteinUptake: 0, fatUptake: 0 }), [
+    "crumb",
+    "fibre",
+    "fine",
+    "oil",
+  ]);
+  assert.deepEqual(active(timeline("meal", 15)[48]), ["crumb", "sugar"]);
+  assert.deepEqual(active(water), ["bubbles", "water"]);
+  assert.deepEqual(active(meal[0]), []);
+  gut.dispose();
+});

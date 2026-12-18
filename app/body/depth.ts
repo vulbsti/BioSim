@@ -645,7 +645,9 @@ function gutStudy(
       note: water
         ? "Water crosses the intestinal wall and joins body water. You cannot trace a particular sip once it mixes."
         : mixed
-          ? "Gold rings represent glucose and peach shapes represent amino acids entering blood. Pale fat packages enter the central lymph vessel."
+          ? villus
+            ? "Gold rings represent glucose and peach shapes represent amino acids entering blood. Pale fat packages enter the central lymph vessel."
+            : "Gold rings mark glucose, peach shapes mark amino acids and cream shapes mark fat products. Inspect One villus to see their routes."
           : "Gold marks sugar moving through the lining into the tiny blood vessels. This rate covers the entire intestine.",
     },
     {
@@ -672,7 +674,7 @@ function gutStudy(
         : villus
           ? "Slide the cut closed to see the lining. Open it to follow what enters the vessels. Select Brush border to look closer."
           : inside
-            ? "Look along the folds. Drag to turn, zoom to travel and choose One villus for the next scale."
+            ? "Move along the folds or look closer at the lining. Select Uptake, then open One villus to follow the transfer."
             : "The contents travel along the passage. Watch the lining take some up into blood, then enter the passage or inspect one villus."),
     back:
       villus && parent.startsWith("brush")
@@ -691,7 +693,7 @@ function gutStudy(
         : water
           ? ["drinkOutflow", "intestinalWater", "waterUptake"]
           : mixed
-            ? villus
+            ? villus || site?.id === "uptake" || site?.id === "blood"
               ? ["absorption", "proteinUptake", "fatUptake", "lymphFat"]
               : ["gut", "gutProtein", "gutFat", "fatUptake"]
             : ["emptying", "gut", "absorption"],
@@ -702,14 +704,19 @@ function gutStudy(
           ? "The initial input is still in the stomach. Advance the timeline to see it arrive."
           : villus && site?.id === "lymph" && !mixed
             ? "No added fat. This route is quiet."
-            : mixed
-              ? display(f, "fatUptake") +
-                " g of fat per minute is entering lymph. There are " +
-                display(f, "lymphFat") +
-                " g in this compartment now."
-              : (water ? display(f, "drinkOutflow") + " mL/min" : display(f, "emptying") + " g/min") +
-                " arrived from the stomach. " +
-                (water ? display(f, "waterUptake") + " mL/min" : display(f, "absorption") + " g/min") +
-                " crossed the intestinal wall.",
+            : mixed && (site?.id === "uptake" || site?.id === "blood")
+              ? display(f, "absorption") +
+                " g/min of carbohydrate and " +
+                display(f, "proteinUptake") +
+                " g/min of protein products are entering blood."
+              : mixed
+                ? display(f, "fatUptake") +
+                  " g of fat per minute is entering lymph. There are " +
+                  display(f, "lymphFat") +
+                  " g in this compartment now."
+                : (water ? display(f, "drinkOutflow") + " mL/min" : display(f, "emptying") + " g/min") +
+                  " arrived from the stomach. " +
+                  (water ? display(f, "waterUptake") + " mL/min" : display(f, "absorption") + " g/min") +
+                  " crossed the intestinal wall.",
   };
 }
