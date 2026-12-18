@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Protein digestion](https://github.com/vulbsti/BioSim/pull/91) separates pancreatic cuts from intestinal uptake. Choose Paths → Protein → Cut a peptide and compare usual with half enzyme activity at minute 24 and minute 120.
+**Current work.** [Peptide transport](https://github.com/vulbsti/BioSim/pull/92) follows a bonded pair through a carrier to the enzyme that separates it. Use Paths → Protein or Reach the lining from trypsin.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Enter the lining with a dipeptide. Keep it joined through the transporter, then show processing in the cell. Next tie the duodenum to the physical inlet and advance endocrine feedback.
+**Next visible work.** Join the stomach outlet to the physical duodenum. Open the bend around the pancreas, follow the arrival of a portion and inspect where the secretions meet it. Then advance endocrine feedback.
 
 **Open observations from the December 13 baseline.**
 
@@ -57,7 +57,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Whole body · 21 regions, 18 locations, nine visual starting points, live Paths across four experiments, searchable activities, layers, labels, selection-linked readings, supply and return on a partial vessel network and simultaneous islet and muscle samples or pituitary and duct samples | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · muscle and bone selection, opening fibre with nuclei, myofibrils and mitochondria, cristae, complex IV, ATP synthase, capillary transfer, aggregate muscle use, ATP and calcium in a sarcomere, filament overlap at the seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact, marrow detail and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · 28 teeth, jaw movement, grinding, saliva, starch cleavage, tongue collection, a tracked bite or sip, airway closure, moving esophagus, lower sphincter section, reflux and clearance, pH probe and local lining finding, delayed inlet and a fitted water surface, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
-| Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, opening villus, goblet cells, surface maltase, sodium-coupled glucose entry, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
+| Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, opening villus, goblet cells, surface maltase, sodium-coupled glucose entry, peptide transport and cleavage inside the lining, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Lymph and fat · lacteal, illustrated thoracic duct, atlas veins, capillary and fat cells | Review the widened route, junction anatomy and timing. Extend to identified depots only with support. | Tagged meal uptake and intestinal lymph inventory → return to blood, transfer and fat reserve. Separate meal fat from the existing droplet. |
 | Colon and microbiome · atlas, opened wall, sample transit, water recovery, fibre fermentation, crypts, goblet cells, mucus, representative microbes, product uptake and storage in the rectum | Review the link between the open segment and atlas. Show regional rates only with support. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
 | Pancreas, liver and biliary system · ducts, gallbladder, lipase activity, amylase, trypsin and the intestinal protease response, islet secretion, portal insulin and glucose, arterial insulin, receptor binding, muscle GLUT4 delivery and tagged liver and muscle storage | Review duct and lining alignment, enzyme and product scale. Review enzyme activation and pancreatic drive. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · A pair crosses together · [PR 92](https://github.com/vulbsti/BioSim/pull/92)
+
+- Enter PepT1 from the protein path, the lining or trypsin. Magnify the pocket and release. At 77%, hold the carrier closed to keep the peptide away from the enzyme below. Unlock it and continue until the bond breaks inside the cell. The membrane cut leaves the peptidase intact.
+- [Reference data](../public/ATTRIBUTION.md#one-dipeptide-at-the-intestinal-lining) support the first three shapes and bound pair. Inward movement, proton trajectory, release and intracellular enzyme are illustrations. This is one example of absorption. The lock has no effect on total uptake.
+- Checked the three aligned traces, side of release, bond order, closed control and selection in place. The browser walk checks return from the release view through trypsin and back to the villus at the same meal minute and comparison.
 
 ### 19 December · Protein digestion before uptake · [PR 91](https://github.com/vulbsti/BioSim/pull/91)
 

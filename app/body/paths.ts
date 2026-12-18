@@ -132,6 +132,7 @@ const protein: Path = {
       measure: "Ready for uptake",
       metric: "proteinReady",
     },
+    { region: "gut", view: "pept1~proteolysis!passage", name: "Cross as a pair", measure: "One lining cell" },
     {
       region: "gut",
       view: "villus~passage~uptake",

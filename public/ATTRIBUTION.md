@@ -155,3 +155,10 @@ The [renal signaling overview](https://pmc.ncbi.nlm.nih.gov/articles/PMC5243240/
 [Human trypsin 1TRN](https://www.rcsb.org/structure/1TRN) supplies the enzyme backbone and selected site atoms. To orient a short synthetic chain in the groove, [protease.py](../scripts/molecules/protease.py) aligns the trypsin in [2RA3](https://www.rcsb.org/structure/2RA3) with 1TRN and samples five positions on the bound inhibitor loop, retaining the lysine side chain. Both structures are distributed by wwPDB under CC0. Run the command in the script header with Python and NumPy. Cached downloads are verified in [iron.py](../scripts/molecules/iron.py).
 
 The visualized substrate is an illustrative peptide. The inhibitor and engineered enzyme from 2RA3 are absent from the reaction. The turnover, new ends, secondary encounters, envelope, colors and other simplifications are illustrations. Most side chains, individual intermediate states and hydrogens are omitted. [PDB-101 on trypsin](https://pdb101.rcsb.org/motm/046) describes selectivity and catalysis.
+
+### One dipeptide at the intestinal lining
+
+The human PepT1 display uses [7PN1](https://www.rcsb.org/structure/7PN1), [7PMX](https://www.rcsb.org/structure/7PMX) and [7PMW](https://www.rcsb.org/structure/7PMW) from the wwPDB under CC0. [pept1.py](../scripts/molecules/pept1.py) verifies downloads through [iron.py](../scripts/molecules/iron.py), aligns the three states with [amylase.py](../scripts/molecules/amylase.py) and samples 460 common backbone positions plus selected atoms of the bound Ala–Phe pair. Run the command in the script header with Python and NumPy.
+
+The traces omit the projecting extracellular domain, unresolved stretches and transporter side chains. The inward swing, proton marker and path, release trajectory, intracellular peptidase, cleavage and relative sizes are illustrations. See the [structure paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC8565842/) and [digestive physiology](https://pmc.ncbi.nlm.nih.gov/articles/PMC7176170/) for the distinction between peptide entry and breakdown inside a cell.
+

@@ -50,4 +50,3 @@ def coordinates():
 
 if __name__ == "__main__":
     print(json.dumps(coordinates(), separators=(",", ":")))
-

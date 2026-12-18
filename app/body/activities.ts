@@ -283,6 +283,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
+    title: "Carry a peptide through the lining",
+    region: "gut",
+    view: "pept1~villus!passage!uptake",
+    preset: "meal",
+    words: "PepT1 proton amino acid dipeptide absorption protein villus transporter alanine phenylalanine",
+  },
+  {
+    subject: "Digestion",
     title: "Cut protein in the intestine",
     region: "gut",
     view: "proteolysis~passage",
@@ -580,6 +588,7 @@ export function sampleFor(d: Destination) {
 }
 export function available(d: Destination, id: Case) {
   if (
+    d.view.startsWith("pept1") ||
     d.view.startsWith("proteolysis") ||
     d.view.startsWith("brush") ||
     d.view === "chew" ||
