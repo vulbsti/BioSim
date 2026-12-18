@@ -52,6 +52,18 @@ export function colonStudy(parent: string, target: string): Study {
 }
 export function atSample(d: Study, f: ColonState) {
   d.colon = f;
+  if (d.kind === "flora") {
+    if (["fibre", "fuel", ""].includes(d.target)) {
+      if (!f.withFibre)
+        d.note =
+          "These microbes are still here. With no tagged fibre to break down, you won’t see products from this sample. Try adding fibre.";
+      else if (!f.fibre)
+        d.note = f.filled
+          ? "The sample has passed. To see microbes turn fibre into fuel, rewind to hour 6."
+          : "The sample has not arrived. Jump to hour 6.";
+    }
+    return;
+  }
   if (f.passed > 0.9999) {
     const rectum = {
       id: "pouch",
@@ -82,4 +94,65 @@ export function atSample(d: Study, f: ColonState) {
   else if (!f.breakdown && d.target === "gas")
     d.note =
       "The sample has left the colon. The model stops tracking fermentation here. Rewind to 6 hours for gas bubbles.";
+}
+const patch: Site[] = [
+  {
+    id: "flora",
+    name: "Microbes",
+    color: "#3cdaca",
+    note: "These enlarged neighbours live on the lumen side of the mucus barrier. Some can use parts of the meal that our own enzymes cannot break down.",
+  },
+  {
+    id: "fibre",
+    name: "Fibre",
+    color: "#ecaf4e",
+    note: "Gold strands represent fermentable fibre. Microbes use the fragments. Watch the bundle shrink over hours, then remove the fibre.",
+  },
+  {
+    id: "fuel",
+    name: "Butyrate",
+    color: "#ffe59c",
+    note: "Butyrate is one of the short-chain fatty acids microbes make. Follow the short gold chains across the mucus. Lining cells can use them for energy.",
+  },
+  {
+    id: "mucus",
+    name: "Mucus",
+    color: "#96dcd8",
+    note: "Dense inner mucus separates the lining from most microbes. Small dissolved molecules can pass through. The outer mucus is looser.",
+  },
+  {
+    id: "goblet",
+    name: "Goblet cells",
+    color: "#b4ead4",
+    note: "Goblet cells release mucins. These molecules take up water and form a protective gel. Look for pale sacs releasing their contents.",
+  },
+  {
+    id: "crypt",
+    name: "Crypts",
+    color: "#d58278",
+    note: "These openings lead into glands that extend down into the tissue. The colonic surface has no finger-like villi.",
+  },
+  {
+    id: "cells",
+    name: "Lining",
+    color: "#c0766c",
+    note: "Colonocytes absorb salts, water and microbial products. The glow shows where the illustrated butyrate enters these cells.",
+  },
+];
+export function floraStudy(parent: string, target: string): Study {
+  const site = patch.find((s) => s.id === target);
+  return {
+    kind: "flora",
+    parent: parent || "colon",
+    target: site?.id ?? "",
+    sites: patch,
+    back: "Colon",
+    title: site?.name ?? "How fibre feeds the lining",
+    note:
+      site?.note ??
+      "Look for microbes around the gold strands. Short chains of butyrate cross the pale mucus layer to reach the cells below. Switch fibre off to see which activity depends on it.",
+    scope: "Colon · magnified",
+    metrics: ["gut"],
+    reading: () => "",
+  };
 }
