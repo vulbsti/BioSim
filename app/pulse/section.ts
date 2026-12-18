@@ -1,0 +1,168 @@
+import * as T from "three";
+import { lighting, motion } from "../surfaces/light";
+import { CHAMBERS, VALVES, atPhase, type Chamber, type HeartCycle, type Valve } from "../simulation/heart";
+
+// Best-fit plane through the centres of the four source cavities. The
+// offset is in the same local millimetres used by the heart renderer.
+export const fourChamberNormal = new T.Vector3(0.259, 0.905, 0.338).normalize();
+export const cutAt = (wall: number) => -23 + wall * (0.67 + (0.48 * wall) / 100);
+// The inflow valves and the two outflow valves lie at different depths.
+export function viewForValve(k: Valve) {
+  return k === "aortic" ? 23 : k === "pulmonary" ? 38 : 7;
+}
+export function contraction(cycle: HeartCycle, phase: number, id: "lv" | "rv") {
+  const fill = atPhase(cycle.volume[id], phase) / cycle.summary.endDiastolic[id];
+  return 1 - Math.pow(Math.min(1, Math.max(0.18, fill)), 0.395);
+}
+
+export const parts = [null, "wall", "supports", ...CHAMBERS, ...VALVES] as const;
+export type HeartPart = (typeof parts)[number];
+export const partId = (part: HeartPart) => parts.indexOf(part);
+export const pickGLSL = `
+ uniform float focus,picking;
+ vec4 idColor(float key){return vec4(key/255.,0.,0.,1.);}
+ float emphasis(float key){return focus<.5||abs(focus-key)<.1?1.:.17;}
+`;
+
+// The wall, its cut face, supporting structures and flow share this motion.
+// Pull the inner wall radially toward each chamber's long axis. Keep the
+// valve ring and outer epicardium anchored to the shared twist. This is a
+// display deformation, not a reconstruction of myocardial strain.
+export const sectionMotion = `
+uniform vec2 shortening;
+vec3 narrow(vec3 q,vec3 axis,float fraction){
+ float along=dot(q,axis);
+ vec3 radial=q-along*axis;
+ float influence=smoothstep(-3.,18.,along)*(1.-smoothstep(15.,34.,length(radial)));
+ return radial*(influence*fraction);
+}
+void deform(inout vec3 p,inout vec3 n,float squeeze,float atrium){
+ vec3 l=narrow(p-vec3(8.,-27.,-18.),normalize(vec3(29.,-24.,32.)),shortening.x);
+ vec3 r=narrow(p-vec3(-20.,-29.,10.),normalize(vec3(32.,-16.,31.)),shortening.y);
+ p-=mix(r,l,smoothstep(-10.,10.,p.x-p.z));
+ contract(p,n,squeeze,atrium);
+}
+`;
+export const cutGLSL = `
+uniform float plane;
+uniform vec3 planeNormal;
+float acrossCut(vec3 p){return dot(p,planeNormal)-plane;}
+`;
+export const chamberCenters: Record<Chamber, T.Vector3> = {
+  la: new T.Vector3(-6.183, -14.518, -33.525),
+  lv: new T.Vector3(22.797, -38.784, -1.65),
+  ra: new T.Vector3(-36.515, -20.49, -4.942),
+  rv: new T.Vector3(-4.358, -36.889, 25.756),
+};
+export const papillary = new Map<number, Chamber>([
+  [2418, "lv"],
+  [2429, "lv"],
+  [2419, "rv"],
+  [2430, "rv"],
+  [2437, "rv"],
+]);
+
+// Count intersections with the moving, clipped wall in the stencil buffer.
+// The resulting cut face has the actual outline of muscle and septum. The
+// openings in the anatomical wall stay open, including when viewed obliquely.
+export function cutSurface(uniforms: Record<string, T.IUniform>) {
+  const group = new T.Group();
+  const side = (back: boolean) => {
+    const op = back ? T.IncrementWrapStencilOp : T.DecrementWrapStencilOp;
+    return new T.ShaderMaterial({
+      side: back ? T.BackSide : T.FrontSide,
+      depthWrite: false,
+      depthTest: false,
+      colorWrite: false,
+      stencilWrite: true,
+      stencilFunc: T.AlwaysStencilFunc,
+      stencilZPass: op,
+      stencilZFail: op,
+      stencilFail: op,
+      uniforms,
+      vertexShader: `
+      ${motion}
+      ${sectionMotion}
+      uniform float squeeze,atrium;
+      attribute float kind;
+      varying vec3 local;
+      varying float materialKind;
+      void main(){
+        vec3 p=position,n=normal;
+        deform(p,n,squeeze,atrium);
+        local=p;
+        materialKind=kind;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+      fragmentShader: `
+      ${cutGLSL}
+      varying vec3 local;
+      varying float materialKind;
+      void main(){
+        if(materialKind>.5||acrossCut(local)>0.)discard;
+        gl_FragColor=vec4(0.);
+      }`,
+    });
+  };
+  const behind = side(true),
+    ahead = side(false);
+  const section = new T.ShaderMaterial({
+    uniforms,
+    stencilWrite: true,
+    stencilRef: 0,
+    stencilFunc: T.NotEqualStencilFunc,
+    stencilZPass: T.ReplaceStencilOp,
+    stencilFail: T.ReplaceStencilOp,
+    stencilZFail: T.ReplaceStencilOp,
+    vertexShader: `
+       varying vec3 pos,eye,N;
+       void main(){
+          pos=(modelMatrix*vec4(position,1.)).xyz;
+          vec4 mv=modelViewMatrix*vec4(position,1.);
+          eye=-mv.xyz;
+          N=normalMatrix*normal;
+          gl_Position=projectionMatrix*mv;
+       }
+     `,
+    fragmentShader: `
+       ${lighting}
+       ${pickGLSL}
+       uniform float squeeze;
+       varying vec3 pos,eye,N;
+       void main(){
+         if(picking>.5){gl_FragColor=idColor(1.);return;}
+         vec3 p=pos;
+         p.y-=squeeze*9.*(1.-smoothstep(-47.,22.,p.y));
+         float strands=field(p*.76);
+         float fieldA=field(p*.13+.24*strands);
+         float marbling=field(p*2.25+fieldA*.3);
+         float twist=sin(length(p.xz+vec2(5.,-12.)) * 3.81+fieldA*5.+strands);
+         float d=.82+.22*strands+.21*marbling+.075*twist;
+         vec3 pigment=mix(vec3(.54,.135,.12),vec3(.93,.42,.26),.75*fieldA+.25*marbling);
+         vec3 col=illuminate(p,eye,N,pigment,.37,0.,0.,-1.);
+         gl_FragColor=vec4(col*d+vec3(.11,.033,.021),emphasis(1.));
+       }
+     `,
+  });
+  const face = new T.Mesh(new T.PlaneGeometry(265, 265), section);
+  face.renderOrder = -10;
+  face.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), fourChamberNormal);
+  group.add(face);
+  function include(g: T.BufferGeometry) {
+    for (const m of [behind, ahead]) {
+      const copy = new T.Mesh(g, m);
+      copy.renderOrder = m === behind ? -12 : -11;
+      group.add(copy);
+    }
+  }
+  function update(height: number) {
+    face.position.copy(fourChamberNormal).multiplyScalar(height);
+  }
+  function dispose() {
+    face.geometry.dispose();
+    section.dispose();
+    behind.dispose();
+    ahead.dispose();
+  }
+  return { group, include, update, dispose, material: section };
+}

@@ -17,7 +17,7 @@ export function lengths(id: Chamber, fill: number) {
   const long = fill ** (id[1] === "v" ? 0.21 : 0.38);
   return { long, radial: Math.sqrt(fill / long) };
 }
-export function cast(source: T.BufferGeometry, id: Chamber, grain: T.Texture, reveal: { value: number }) {
+export function cast(source: T.BufferGeometry, id: Chamber, grain: T.Texture) {
   const g = refine(source),
     isLeft = id[0] === "l",
     axis = isLeft ? left : right,
@@ -28,7 +28,6 @@ export function cast(source: T.BufferGeometry, id: Chamber, grain: T.Texture, re
   const material = new T.ShaderMaterial({
     uniforms: {
       grain: { value: grain },
-      reveal,
       sideTint: { value: +isLeft },
       selected: { value: 0 },
       turn: { value: 0 },
@@ -50,11 +49,10 @@ export function cast(source: T.BufferGeometry, id: Chamber, grain: T.Texture, re
  }`,
     fragmentShader: `
  uniform sampler2D grain;
- uniform float selected,sideTint,reveal;
+ uniform float selected,sideTint;
  varying vec3 pos,norm,eye;
  float noise(vec2 uv){return texture2D(grain,uv/256.).r;}
  void main(){
- if(gl_FragCoord.x<reveal)discard;
  vec3 v=normalize(eye),n=normalize(norm);
  vec2 uv=vec2(pos.x+.53*pos.y,pos.z-.31*pos.y);
  float coarse=noise(uv*.24)*.65+noise(pos.yz*.43)*.35;

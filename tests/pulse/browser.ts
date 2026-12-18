@@ -41,7 +41,23 @@ try {
   const wall = page.getByLabel("Reveal heart wall");
   const scene = page.locator("canvas");
   await page.waitForTimeout(520);
+  const camera = await scene.getAttribute("data-camera");
+  await page.locator(".heartParts").getByText("Supports").click();
+  await page.locator('canvas[data-focus="supports"]').waitFor();
+  await matches(".intro h1", "Papillary muscles");
+  const selected = await scene.screenshot();
+  await click("Clear heart selection");
+  await page.locator('canvas[data-focus=""]').waitFor();
   const exposed = await scene.screenshot();
+  assert.ok(!selected.equals(exposed));
+  await click("Blood volumes");
+  await page.locator('canvas[data-mode="volumes"]').waitFor();
+  assert.equal(await page.locator(".heartParts").count(), 0);
+  assert.ok(!exposed.equals(await scene.screenshot()));
+  await click("Back to section");
+  await page.locator('canvas[data-mode="cut"]').waitFor();
+  assert.equal(await rail.inputValue(), t);
+  assert.equal(await scene.getAttribute("data-camera"), camera);
   await wall.fill("50");
   await page.locator('canvas[data-wall="50"]').waitFor();
   const split = await scene.screenshot();
@@ -73,10 +89,19 @@ try {
   await page.locator(".readout").filter({ hasText: "mmHg" }).waitFor();
   for (const valve of ["tricuspid", "pulmonary", "mitral", "aortic"]) {
     if (valve === "mitral") await page.locator(".legend").getByText("Left ventricle").click();
+    const gate = valve === "mitral" || valve === "tricuspid" ? 0 : 1;
+    await page.locator(".gateSeek").nth(gate).click();
+    const cut = String(gate ? (valve === "aortic" ? 23 : 38) : 7);
+    await page.locator('canvas[data-wall="' + cut + '"]').waitFor();
+    const savedPhase = await rail.inputValue();
+    await page.getByTitle("Zoom in").click();
+    await page.waitForTimeout(210);
+    const previousCamera = await scene.getAttribute("data-camera");
     await page.getByTitle("Enlarge " + valve + " valve").click();
     await page.locator('canvas[data-valve="' + valve + '"][data-swing="1.0000"]').waitFor();
     await page.locator(".gatePressure[data-open=true]").waitFor();
     const time = await rail.inputValue();
+    assert.equal(time, savedPhase);
     const canvas = page.locator("canvas");
     await page.waitForTimeout(500);
     const open = await canvas.screenshot();
@@ -92,6 +117,9 @@ try {
     await page.locator('canvas[data-swing="1.0000"]').waitFor();
     await page.locator(".valveBack").click();
     await page.locator('canvas[data-valve=""]').waitFor();
+    assert.equal(await scene.getAttribute("data-camera"), previousCamera);
+    assert.equal(await wall.inputValue(), cut);
+    await page.getByTitle("Reset camera").click();
   }
   await click("Chest");
   await view("Chest");

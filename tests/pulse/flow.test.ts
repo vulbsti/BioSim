@@ -45,3 +45,50 @@ test("one full heartbeat transports the same volume whether played or scrubbed",
     assert.ok(Math.abs(step(0, 1) - (1.65 * model.supply * 60) / model.point.heartRate) < 1e-8);
   }
 });
+import { VALVES } from "../../app/simulation/heart";
+import { viewForValve, cutAt, contraction, parts, partId } from "../../app/pulse/section";
+import { midpoint } from "../../app/pulse/valveTiming";
+import { valveFlow } from "../../app/pulse/streams";
+
+test("the section travels monotonically through filling valves, outlets and outer surface", () => {
+  for (let i = 1; i <= 100; i++) assert.ok(cutAt(i) > cutAt(i - 1));
+  for (const [key, depth] of [
+    ["mitral", -28],
+    ["tricuspid", -29],
+    ["aortic", -8],
+    ["pulmonary", 9],
+  ] as const) {
+    const level = cutAt(viewForValve(key));
+    assert.ok(level > depth && level < depth + 15);
+    assert.equal(parts[partId(key)], key);
+  }
+  assert.ok(cutAt(100) > 88);
+});
+
+test("each visible current follows its own forward pressure interval at rest and under load", () => {
+  for (const effort of activities.keys()) {
+    const cycle = heartCycle(circulation({ effort, narrowing: 0 }).point);
+    for (const key of VALVES) {
+      const middle = midpoint(cycle, key)!;
+      assert.ok(valveFlow(cycle, key, middle)!.aperture > 0.95);
+      let closed = false;
+      for (let i = 0; i < cycle.samples; i++) {
+        const state = valveFlow(cycle, key, (i + 0.5) / cycle.samples);
+        if (cycle.open[key][i]) {
+          assert.ok(state && state.gradient > 0 && state.aperture > 0 && state.aperture <= 1);
+        } else {
+          closed = true;
+          assert.equal(state, null);
+        }
+      }
+      assert.ok(closed);
+    }
+    for (const id of ["lv", "rv"] as const) {
+      const volumes = Array.from(cycle.volume[id]);
+      const tight = volumes.indexOf(Math.min(...volumes)) / volumes.length;
+      const full = volumes.indexOf(Math.max(...volumes)) / volumes.length;
+      assert.ok(contraction(cycle, tight, id) > contraction(cycle, full, id) + 0.1);
+      assert.ok(contraction(cycle, full, id) < 0.01);
+    }
+  }
+});

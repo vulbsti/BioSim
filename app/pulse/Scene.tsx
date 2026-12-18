@@ -1,3 +1,4 @@
+import { viewForValve, type HeartPart } from "./section";
 import { axes } from "./leaflets";
 
 import { Diagram } from "./Diagram";
@@ -15,6 +16,11 @@ type Props = {
   valve: Valve | null;
   available: (ready: boolean) => void;
   room: Chamber;
+  focus: HeartPart;
+  volumes: boolean;
+  setVolumes: (value: boolean) => void;
+  select: (part: HeartPart) => void;
+  showOpening: { key: Valve } | null;
   choose: (id: Chamber) => void;
   view: View;
   model: Circulation;
@@ -26,7 +32,18 @@ type Props = {
 export function Scene(props: Props) {
   const canvas = useRef<HTMLCanvasElement>(null),
     pin = useRef<HTMLButtonElement>(null);
-  const wall = useRef(0);
+  const [cut, setCut] = useState(7);
+  const wall = useRef(cut);
+  wall.current = cut;
+  const { volumes, setVolumes } = props;
+  const showCasts = useRef(false);
+  showCasts.current = volumes;
+  useEffect(() => {
+    setCut(7);
+  }, [props.view, props.reset]);
+  useEffect(() => {
+    if (props.showOpening && !props.valve) setCut(viewForValve(props.showOpening.key));
+  }, [props.showOpening]);
   const current = useRef(props),
     zoom = useRef((factor: number) => {});
   const [error, setError] = useState(false),
@@ -45,6 +62,7 @@ export function Scene(props: Props) {
       renderer = new T.WebGLRenderer({
         canvas: el,
         alpha: true,
+        stencil: true,
         antialias: true,
         powerPreference: "high-performance",
       });
@@ -119,7 +137,7 @@ export function Scene(props: Props) {
       const direction =
         view === "Heart" || view === "Chambers"
           ? view === "Chambers"
-            ? [0.75, 1.8, 0.85]
+            ? [0.37, 0.88, 0.39]
             : [0.58, 0.16, 1]
           : view === "Chest"
             ? [0.1, 0.04, 1]
@@ -127,7 +145,7 @@ export function Scene(props: Props) {
       home.set(...(direction as [number, number, number])).setLength(distance);
       orbit.minDistance = distance * 0.42;
       orbit.maxDistance = distance * 1.7;
-      orbit.target.set(0, view === "Chest" ? -23 : view === "Chambers" ? -9 : 0, 0);
+      orbit.target.set(0, view === "Chest" ? -23 : view === "Chambers" ? -12 : 0, 0);
       camera.position.copy(home).add(orbit.target);
       original = distance;
       orbit.update();
@@ -139,7 +157,16 @@ export function Scene(props: Props) {
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      frame(current.current.view);
+      // A change of lens also resizes the canvas. Leave the outgoing
+      // camera intact until draw() has saved it. For a pure resize refit
+      // the model while keeping the viewer's angle and zoom.
+      if (!original) frame(current.current.view);
+      else if (previous === current.current.view && previousValve === current.current.valve) {
+        const relative = camera.position.clone().sub(orbit.target).divideScalar(original);
+        frame(current.current.view);
+        camera.position.copy(relative).multiplyScalar(original).add(orbit.target);
+        orbit.update();
+      }
       lastWall = -1;
     };
     const observer = new ResizeObserver(resize);
@@ -192,6 +219,17 @@ export function Scene(props: Props) {
         )
           return;
         const rect = el.getBoundingClientRect();
+        if (!showCasts.current) {
+          const part = body.pick(
+            renderer,
+            scene,
+            camera,
+            (e.clientX - rect.left) / rect.width,
+            (e.clientY - rect.top) / rect.height,
+          );
+          current.current.select(part);
+          return;
+        }
         ray.setFromCamera(
           new T.Vector2(
             (2 * (e.clientX - rect.left)) / rect.width - 1,
@@ -200,7 +238,7 @@ export function Scene(props: Props) {
           camera,
         );
         const first = ray.intersectObjects([...body.blood.values()])[0];
-        if (!first || (e.clientX - rect.left) / rect.width < wall.current / 100) return;
+        if (!first) return;
         for (const [id, m] of body.blood) if (first?.object === m) current.current.choose(id);
       },
       { signal: signal.signal },
@@ -218,12 +256,15 @@ export function Scene(props: Props) {
       lastDistance = 0,
       dirty = true;
     orbit.addEventListener("change", () => (dirty = true));
+    let beforeLens: T.Vector3 | null = null;
     const draw = () => {
       const { view, model, clock, cycle } = current.current;
       const valve = current.current.valve;
       const changed = previousValve !== valve || previous !== view || reset !== current.current.reset;
       if (changed) {
-        if (view !== "Chambers" || valve || reset !== current.current.reset) wall.current = 0;
+        if (previous !== view || reset !== current.current.reset) beforeLens = null;
+        else if (!previousValve && valve)
+          beforeLens = camera.position.clone().sub(orbit.target).divideScalar(original);
         if (
           (previous !== view || previousValve !== valve) &&
           !matchMedia("(prefers-reduced-motion:reduce)").matches
@@ -236,6 +277,11 @@ export function Scene(props: Props) {
             { duration: 450, easing: "ease-out" },
           );
         frame(view);
+        if (!valve && previousValve && beforeLens) {
+          camera.position.copy(beforeLens).multiplyScalar(original).add(orbit.target);
+          beforeLens = null;
+          orbit.update();
+        }
         previous = view;
         previousValve = valve;
         reset = current.current.reset;
@@ -268,6 +314,8 @@ export function Scene(props: Props) {
       if (
         last === clock.phase &&
         lastWall === wall.current &&
+        el.dataset.mode === (showCasts.current ? "volumes" : "cut") &&
+        el.dataset.focus === (current.current.focus ?? "") &&
         !dirty &&
         lastDistance === distance &&
         !hover &&
@@ -277,9 +325,15 @@ export function Scene(props: Props) {
         return;
       el.dataset.case = model.point.name + "-" + model.radius + current.current.room;
       el.dataset.view = view;
+      el.dataset.focus = current.current.focus ?? "";
+      el.dataset.camera = camera.position
+        .toArray()
+        .map((v) => v.toFixed(2))
+        .join(",");
       last = clock.phase;
       lastWall = wall.current;
       el.dataset.wall = String(lastWall);
+      el.dataset.mode = showCasts.current ? "volumes" : "cut";
       lastDistance = distance;
       dirty = false;
       tube.group.visible = isTube;
@@ -300,7 +354,8 @@ export function Scene(props: Props) {
             view === "Chambers",
             current.current.room,
             wall.current,
-            el.width,
+            showCasts.current,
+            current.current.focus,
           );
       }
       if (isTube) tube.update(model, clock.travel);
@@ -371,20 +426,44 @@ export function Scene(props: Props) {
       </button>
 
       {ready && props.view === "Chambers" && !props.valve && (
-        <label className="wallCompare" key={props.reset}>
-          Blood spaces
-          <input
-            type="range"
-            aria-label="Reveal heart wall"
-            min="0"
-            max="100"
-            defaultValue="0"
-            onChange={(e) => {
-              wall.current = +e.target.value;
+        <div className="wallCompare" key={props.reset}>
+          {!volumes && (
+            <label>
+              Open
+              <input
+                type="range"
+                aria-label="Reveal heart wall"
+                min="0"
+                max="100"
+                value={cut}
+                aria-valuetext={
+                  cut > 85
+                    ? "Outer wall"
+                    : cut > 45
+                      ? "Great vessels"
+                      : cut > 31
+                        ? "Pulmonary outlet"
+                        : cut > 13
+                          ? "Aortic outlet"
+                          : "Filling valves"
+                }
+                onChange={(e) => {
+                  setCut(+e.target.value);
+                }}
+              />
+              Closed
+            </label>
+          )}
+          <button
+            onClick={() => {
+              props.select(null);
+              setVolumes(!volumes);
             }}
-          />
-          Heart wall
-        </label>
+            aria-pressed={volumes}
+          >
+            {volumes ? "Back to section" : "Blood volumes"}
+          </button>
+        </div>
       )}
       {!ready && !error && <div className="waiting">Loading anatomy…</div>}
 

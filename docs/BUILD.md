@@ -4,16 +4,16 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** The [abdominal overview](https://github.com/vulbsti/BioSim/pull/29) shows stomach contents, small-intestine activity, pancreatic release, portal blood and liver storage on the anatomy. Follow Meal through the [stomach](https://github.com/vulbsti/BioSim/pull/26), [intestinal uptake](https://github.com/vulbsti/BioSim/pull/27) and [storage response](https://github.com/vulbsti/BioSim/pull/28). Water shows the two actual ureter meshes carrying urine. Independent comprehension and physical-device review are still open.
+**Current work.** The [heart section](https://github.com/vulbsti/BioSim/pull/30) connects the heartbeat to a moving cut through the ventricular wall, septum, valves and supports. The [meal](https://github.com/vulbsti/BioSim/pull/29) can be explored from stomach to intestinal wall to liver, islet and muscle. Independent comprehension and physical-device review remain open.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open the heart in a real section through the wall. Show the supporting muscles and leaflet motion in the same cutaway. Keep the blood-space comparison distinct. Verify which valves pass flow during filling and ejection, chamber picking, time and return. Then complete the water route and skin.
+**Next visible work.** Follow the Water experiment from intestinal uptake through the kidney filter, water recovery and the collecting duct, then to the bladder. Verify the difference between the small and large drinks at the same time. Compare with Heat and open a working sweat gland.
 
 **Open observations from the December 13 baseline.**
 
 - Matched minute 45 views now show pancreatic secretion and liver storage in the dedicated tissue views. The original anatomical vessel views remain separate. The abdominal activity view now uses available vessel meshes. Small-vessel connections remain partial.
-- Heart → Chambers shows [blood-space casts](../app/pulse/chambers.ts) and a screen wipe. The [valve package](heart-package-provenance.json) is useful source material. The assembled moving inner wall is missing.
+- Heart → Chambers now opens a moving wall. The [blood-space casts](../app/pulse/chambers.ts) are separate. Exact valve contact, vessel continuity and wall motion still need anatomical review.
 - Heat is the reference for immediacy. [Droplets](../app/body/transfers.ts) originate at the skin and respond to sweat rate. Keep this quality while improving the underlying science. Skin color currently encodes the air setting.
 
 ## How a session resumes
@@ -61,7 +61,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Colon and microbiome · gross anatomy | Distinct lumen, contents, water recovery and representative communities. Add substrate and fermentation behavior only with sources and a named model. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
 | Pancreas, liver and biliary system · vessels, ducts, islet secretion, portal glucose and tagged liver and muscle storage | Connect the microscopic views to visible anatomy at organ scale. Distinguish digestive secretion through ducts. Add gallbladder and bile paths. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
 | Lungs · lobes, 23 named airway groups, vessel groups, representative air sac | Branch to enlarged air sac and capillary implemented. Improve the intermediate bronchioles, local airflow and return from heart. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
-| Heart · external mesh, beat solver, valve poses, blood-space comparison | Build a coherent cut through wall and septum. Integrate valve leaflets, cords and supporting muscle with the contracting cavity and moving blood. Retain volume comparison as an optional view. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
+| Heart · moving section, valve poses and supports, phase-gated currents, blood-space comparison | Verify clips and leaflet contact through a beat. Connect the outflows to continuous arterial routes. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
 | Vessels and blood · graph, portal and mesenteric activity, markers and coronary teaching example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · aggregate filtration, urine rate, ureters and bladder filling | Cortex, medulla, representative nephron, filter and collecting system. Show recovery to blood and residual flow into bladder. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · skin layers and sweat droplets | Cut through skin to gland, duct and surface. Connect capillary response, sweat formation and evaporation. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
@@ -123,6 +123,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### A working heart section · [PR 30](https://github.com/vulbsti/BioSim/pull/30)
+
+- Open `/pulse/?case=run&dose=60&t=48#chambers`. Try **Inspect filling** and **Inspect ejection** on each side. Scrub the beat. Select a valve in place, enlarge it and return. **Blood volumes** still shows the four cavity casts. The slider now moves a plane in atlas coordinates. A stencil fills the cut wall and septum while keeping cavities open. The section reuses the [existing valve rig and cords](heart-package-provenance.json) and five papillary muscles.
+- The two ventricular volume curves drive illustrative shortening in addition to the shared twist. Valve opening samples gate each current. Its brightness reflects the upstream pressure advantage. Paths, pressure-to-color mapping and deformation illustrate the solver. They do not estimate local flow velocity, strain or valve disease. See [NHLBI on blood flow](https://www.nhlbi.nih.gov/health/heart/blood-flow) and [the papillary muscle overview](https://www.ncbi.nlm.nih.gov/sites/books/NBK557802/?report=reader).
+- Reviewed the same camera at filling, ejection and closed phases plus a phone viewport. A section tap uses a one-pixel pass of the clipped moving mesh. Chamber identity on the lining uses the nearest source cavity. The wall is one surface. The supports are a group. Oblique cuts can still expose short disconnected ends of vessels. Verify fine contact during the whole beat against a cardiac reference before claiming anatomical precision.
 
 ### Abdominal activity on atlas anatomy · [PR 29](https://github.com/vulbsti/BioSim/pull/29)
 
