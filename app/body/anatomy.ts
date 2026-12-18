@@ -222,7 +222,19 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   // Retain the small atlas pieces used only in close views. They share
   // the chunk request with the body and never become a layer of their own.
   const structures = new Map<string, T.BufferGeometry>();
-  const oral = new Set([
+  const retained = new Set([
+    // Veins at the left venous angle and into the chest.
+    "FJ2217",
+    "FJ2269",
+    "FJ3585",
+    "FJ3482",
+    "FJ3485",
+    "FJ3486",
+    "FJ3583",
+    "FJ3587",
+    "FJ3645",
+    "FJ3416",
+    "FJ3427",
     "FJ2761",
     "FJ2814",
     "FJ2770",
@@ -237,7 +249,8 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   ]);
   const chunks = a.chunks.map((ch) => ({ ch, parts: [] as [Part, Piece | null][] }));
   for (const part of a.parts) {
-    if (oral.has(part.id) || /^Right .*tooth$/.test(part.name)) chunks[part.chunk].parts.push([part, null]);
+    if (retained.has(part.id) || /^Right .*tooth$/.test(part.name))
+      chunks[part.chunk].parts.push([part, null]);
     for (const extra of connections(part)) chunks[part.chunk].parts.push([part, extra]);
     let key = classify(part, index);
     if (part.id === "FJ1742" && replacements.get("brain")) key = "brain";

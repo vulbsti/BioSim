@@ -175,8 +175,14 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance =
     lymphFat,
     fatCirculating: fat ? Math.max(0, fat.blood + fat.tissues - lymphFat) : 0,
     fatStored: fat?.stored ?? 0,
+    fatReserve: (fat?.stored ?? 0) * 1000,
+    fatReturn: fat ? Math.max(0, fat.blood + fat.tissues - lymphFat + fat.stored + fat.burned) : 0,
     fatUsed: fat?.burned ?? 0,
     fatUptake: 0,
+    lymphOutflow: 0,
+    fatChange: 0,
+    fatBlood: s.transport.mark.pools["adipose-blood"].lipids * 1000,
+    fatTissue: s.transport.mark.pools["adipose-tissue"].lipids * 1000,
     fatOutflow: 0,
     pepsin: s.enzymes.pepsin,
     activePepsin: activePepsin(s),
@@ -280,6 +286,10 @@ export function timeline(
     f.fatOutflow = ((last.stomachFat - f.stomachFat) * 60) / interval;
     f.proteinUptake = Math.max(0, ((last.proteinDigest - f.proteinDigest) * 60) / interval);
     f.fatUptake = Math.max(0, ((last.fatDigest - f.fatDigest) * 60) / interval);
+    // The only exit for tagged dietary fat in intestinal lymph is venous
+    // return. Uptake and inventory are in grams. Convert storage to mg/min.
+    f.lymphOutflow = Math.max(0, f.fatUptake - ((f.lymphFat - last.lymphFat) * 60) / interval);
+    f.fatChange = (60000 * (f.fatStored - last.fatStored)) / interval;
     f.drinkOutflow = ((last.water - f.water) * 60) / interval;
     f.absorption = Math.max(0, ((last.mealDigest - f.mealDigest) * 60) / interval);
     f.waterUptake = Math.max(0, ((f.absorbed - last.absorbed) * 60) / interval);
@@ -361,9 +371,15 @@ export const readings = {
   fatDigest: ["Fat digesting", "g", 1],
   fatCirculating: ["Fat in blood + tissue", "g", 2],
   fatStored: ["Fat stored", "g", 2],
+  fatReserve: ["Stored so far", "mg", 1],
+  fatReturn: ["Entered blood", "g", 2],
   fatUsed: ["Fat used", "g", 2],
   lymphFat: ["Fat in lymph", "g", 2],
   gutFat: ["Gut fat", "g", 1],
+  lymphOutflow: ["Into veins", "g/min", 3],
+  fatChange: ["Net storage", "mg/min", 2],
+  fatBlood: ["Adipose blood", "mg", 2],
+  fatTissue: ["Between cells", "mg", 2],
   fatUptake: ["Fat uptake", "g/min", 2],
   fatOutflow: ["Fat leaving", "g/min", 2],
   pepsin: ["Pepsin supply", "× baseline", 2],

@@ -1,3 +1,4 @@
+import { fatStudy } from "./lipids";
 import { hemoglobinStudy, type BloodSample } from "./bloodStudy";
 import { display, type Metric, type Frame, type Case } from "./model";
 import { bladderStudy, kidneyStudy, nephronStudy } from "./water";
@@ -8,6 +9,8 @@ import { metabolicStudy } from "./metabolism";
 import type { Region } from "./organs";
 
 export type StudyKind =
+  | "adipose"
+  | "lymph"
   | "hemoglobin"
   | "air-sac"
   | "fibres"
@@ -76,6 +79,8 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if ((focus === "gut" || focus === "vessels") && (name === "lymph" || name === "adipose"))
+    return fatStudy(name, focus === "gut", mixed, parent, target);
   if ((focus === "lungs" || focus === "muscle" || focus === "vessels") && name === "hemoglobin")
     return hemoglobinStudy(focus, parent, target, sample === "return");
   if (focus === "stomach" && name === "swallow" && (id === "meal" || id === "drink"))
