@@ -1,3 +1,4 @@
+import type { SceneClock } from "./SceneReplay";
 import { pullLabel, repeatSeconds } from "./contraction";
 import { Heartbeat, readBeat, useCycle } from "./Heartbeat";
 import { heartReturn } from "./pump";
@@ -98,7 +99,7 @@ type Props = {
   reference: Frame;
   acid?: { higher: boolean; change: (higher: boolean) => void; pending: boolean };
   freeze: () => void;
-  replayLocal: () => void;
+  clip?: SceneClock;
   digestion: { mixed: boolean; half: boolean; action: (half: boolean) => void; pending: boolean };
   sensitivity?: { half: boolean; change: (half: boolean) => void; pending: boolean };
   focus: Region | null;
@@ -320,17 +321,7 @@ export function BodyView(props: Props) {
     return () => window.removeEventListener("keydown", close);
   }, [maximized, props.stage, !!depth]);
   const crossing = depth?.kind === "slit";
-  // Re-enter a nested replay at its own phase without seeking the experiment.
-  const moments = useRef(new Map<StudyKind, { current: number }>());
-  const cursor = (d: Study | null | undefined) => {
-    if (!d?.replay) return;
-    const prior = moments.current.get(d.kind);
-    if (prior) return prior;
-    const at = { current: d.replay.start };
-    moments.current.set(d.kind, at);
-    return at;
-  };
-  const passed = cursor(depth);
+  const passed = props.clip;
   const band = depth?.kind === "sarcomere";
   const pulling = band && !props.knee;
   const contraction = useRef(0.18);
@@ -1077,7 +1068,7 @@ export function BodyView(props: Props) {
         frame: f,
         rest,
         focus,
-        moving,
+        moving: animation,
         stage,
         id,
         detail,
@@ -1093,7 +1084,8 @@ export function BodyView(props: Props) {
       const swallow = live.current.swallow;
       const depth = live.current.depth;
       const mode = depth?.kind;
-      const replay = cursor(depth);
+      const replay = live.current.clip;
+      const moving = replay?.playing ?? animation;
       const target =
         isLandmark(focus) && !mode
           ? live.current.view
@@ -1589,7 +1581,6 @@ export function BodyView(props: Props) {
           ? " depthStudy" +
             (airway ||
             delivery ||
-            depth.replay ||
             pulling ||
             depth.opening ||
             depth.kind === "antrum" ||
@@ -2118,8 +2109,7 @@ export function BodyView(props: Props) {
               <button
                 className="depthBack"
                 onClick={() => {
-                  props.freeze();
-                  passed.current = depth.replay!.moment!;
+                  passed.seek(depth.replay!.moment!);
                 }}
               >
                 Show step
@@ -2185,32 +2175,6 @@ export function BodyView(props: Props) {
                 }}
               />
             </>
-          )}
-          {passed && depth.replay && (
-            <div className="opening dropScrub" key={depth.kind}>
-              <button
-                type="button"
-                onClick={() => {
-                  passed.current = 0;
-                  props.replayLocal();
-                }}
-              >
-                Replay
-              </button>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                defaultValue={Math.round(passed.current * 100)}
-                aria-label={depth.replay.name}
-                ref={dropBar}
-                onInput={(e) => {
-                  props.freeze();
-                  passed.current = Number(e.currentTarget.value) / 100;
-                }}
-              />
-              <span ref={dropLabel}>{depth.replay.label(passed.current)}</span>
-            </div>
           )}
           {pulling && (
             <label className="opening pullControl">

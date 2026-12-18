@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Trace iron export](https://github.com/vulbsti/BioSim/pull/70) compares a free transporter with one occupied by hepcidin. At the end, the enlarged ion is either on transferrin or held by the exporter.
+**Current work.** [Cell replays](https://github.com/vulbsti/BioSim/pull/71) now have one local player, selectable steps and an explanation that follows the action. The experiment waits at the original minute.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Replace the unrelated whole-body readout beside local cell replays with a step-by-step explanation and one clear playback control. Then follow transferrin into marrow. Keep the failed-transfer comparison intact.
+**Next visible work.** Open the body of the sternum from Bones. Use the real outer reference and reveal internal bone supports, marrow and blood channels. Join this location to transferrin delivery and red cell production.
 
 **Open observations from the December 13 baseline.**
 
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · Which clock am I controlling? · [PR 71](https://github.com/vulbsti/BioSim/pull/71)
+
+- **Crossing**, **Recycle iron** and **Trace iron export** each use the [same local transport](../app/body/SceneReplay.tsx). A local replay takes over the timeline and replaces unrelated whole-body readings. It names the paused experiment and leaves the body at the same minute. Replays retain their own positions across nested views.
+- The [numbered steps](../app/body/replaySteps.ts) describe what to see at the current instant. Switching a condition changes the explanation at that instant. A step opens the complete event and clears any previous tissue highlight. **Show step** moves to a selected structure’s own action with that structure highlighted. The time scale is illustrative.
+- Checked the desktop trip from a body to a red cell, a macrophage and an exporter and back. Scrubbing the nested event leaves the parent and experiment untouched. Verified independent play, pause, restart and seek while enlarged. On 360 and 390 px touch screens the list opens under **All steps** and returns to the scene on selection. All 90 Body tests passed at this checkpoint.
 
 ### 18 December · Does the iron leave the cell? · [PR 70](https://github.com/vulbsti/BioSim/pull/70)
 

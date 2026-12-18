@@ -48,7 +48,7 @@ export function clearanceLabel(t: number) {
         ? "Seal"
         : t < 0.66
           ? "Digest"
-          : t < 0.8
+          : t < 0.813
             ? "Heme out"
             : t < 0.88
               ? "Ring opens"

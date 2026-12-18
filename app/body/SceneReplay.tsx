@@ -1,0 +1,154 @@
+import { useSyncExternalStore } from "react";
+import { ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
+import type { Study, StudyKind } from "./depth";
+import { stepsOf, stepAt } from "./replaySteps";
+
+type Schedule = NonNullable<Study["replay"]>;
+
+// Only visible replays advance. Each owns the phase at which we left
+// it, even on a trip into a second replay. No React work for the body,
+// plots or experiment worker on a local frame.
+export class SceneClock {
+  private at: number;
+  private run: boolean;
+  private listeners = new Set<() => void>();
+  constructor(replay: Schedule, moving: boolean) {
+    this.at = replay.moment ?? (moving ? 0 : replay.start);
+    this.run = moving && replay.moment === undefined;
+  }
+  get playing() {
+    return this.run;
+  }
+  get current() {
+    return this.at;
+  }
+  set current(t: number) {
+    this.at = Math.max(0, Math.min(1, t));
+    if (this.at >= 1) this.run = false;
+    for (const f of this.listeners) f();
+  }
+  seek = (t: number) => {
+    this.run = false;
+    this.current = t;
+  };
+  pause = () => this.seek(this.current);
+  toggle = () => {
+    const restart = this.at >= 1;
+    this.run = restart || !this.run;
+    this.current = restart ? 0 : this.at;
+  };
+  replay = () => {
+    this.run = true;
+    this.current = 0;
+  };
+  watch = (listen: () => void) => {
+    this.listeners.add(listen);
+    return () => {
+      this.listeners.delete(listen);
+    };
+  };
+  tick = () => (this.run ? 1 : -1) * (Math.round(this.at * 1000) + 1);
+}
+export function clockFor(cache: Map<StudyKind, SceneClock>, d: Study | null, auto: boolean) {
+  if (!d?.replay) return;
+  const cached = cache.get(d.kind);
+  if (cached) return cached;
+  const clock = new SceneClock(d.replay, auto);
+  cache.set(d.kind, clock);
+  return clock;
+}
+type Clip = { d: Study; clock: SceneClock };
+export function ReplaySteps({
+  d,
+  clock,
+  next,
+  follow,
+  close,
+  reading,
+}: Clip & { reading: string; next?: string; follow: () => void; close: () => void }) {
+  const events = stepsOf(d);
+  const n = useSyncExternalStore(clock.watch, () => stepAt(events, clock.current));
+  return (
+    <section className="stepList part" aria-label="Replay steps">
+      <div className="heading">
+        <h2>See each step</h2>
+        <span>
+          {n + 1} / {events.length}
+        </span>
+      </div>
+      <ol>
+        {events.map((s, j) => (
+          <li key={j}>
+            <button
+              aria-current={n === j ? "step" : undefined}
+              onClick={() => {
+                clock.seek(s.at);
+                close();
+              }}
+            >
+              <span>{j + 1}</span>
+              {s.name}
+            </button>
+          </li>
+        ))}
+      </ol>
+      <p>{reading}</p>
+      {next && (
+        <button className="follow" onClick={follow}>
+          {next} <ChevronRight size={16} />
+        </button>
+      )}
+    </section>
+  );
+}
+export function ReplayPlayer({ d, clock }: Clip) {
+  useSyncExternalStore(clock.watch, clock.tick);
+  const event = stepsOf(d),
+    index = stepAt(event, clock.current);
+  const active = event[index];
+  const label = d.replay!.label(clock.current);
+  const position = clock.current * 100;
+  return (
+    <footer className="scenePlayer" aria-label="Local replay">
+      <div className="localKeys">
+        <button
+          className="pause"
+          aria-label={clock.playing ? "Pause replay" : "Play replay"}
+          onClick={clock.toggle}
+        >
+          {clock.playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
+        </button>
+        <button aria-label="Replay" title="Restart replay" onClick={clock.replay}>
+          <RotateCcw size={19} />
+        </button>
+      </div>
+      <div className="localTrack">
+        <div>
+          <span>
+            Step {index + 1} of {event.length}
+          </span>
+          <strong>{label}</strong>
+        </div>
+        <div className="localRail">
+          <i style={{ width: position + "%" }} />
+          {event.slice(1).map((s) => (
+            <b key={s.start} style={{ left: s.start * 100 + "%" }} />
+          ))}
+          <input
+            type="range"
+            min={0}
+            max={100}
+            aria-label={d.replay!.name}
+            aria-valuetext={label}
+            value={Math.round(position)}
+            onChange={(e) => clock.seek(Number(e.currentTarget.value) / 100)}
+          />
+        </div>
+      </div>
+      <div className="currentStep">
+        <strong>{active.name}</strong>
+        <p>{active.what}</p>
+      </div>
+    </footer>
+  );
+}

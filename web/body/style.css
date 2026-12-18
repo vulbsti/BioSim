@@ -4060,3 +4060,304 @@
     font-size: 10px;
   }
 }
+
+/* Short events use their own transport, separate from minutes of exercise. */
+.whole.localScene .heldBody {
+  padding: 14px 0 0;
+  margin: 22px 0 15px;
+  border-top: 1px solid var(--rule);
+  display: grid;
+  gap: 5px;
+}
+.heldBody span {
+  color: var(--green);
+  text-transform: uppercase;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.075em;
+}
+.heldBody b {
+  font-size: 13px;
+  color: #c3cbd5;
+  font-weight: 550;
+}
+.whole .stepList {
+  padding: 19px;
+}
+.stepList .heading span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.stepList ol {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 12px;
+  display: grid;
+  gap: 4px;
+}
+.stepList li {
+  position: relative;
+}
+.stepList li:not(:last-child):after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  top: calc(50% + 12px);
+  height: calc(100% - 19px);
+  width: 1px;
+  left: 21px;
+  background: #ffffff26;
+}
+.whole .stepList li button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 10px;
+  width: 100%;
+  color: #bec9d6;
+  padding: 9px 10px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.stepList li span {
+  width: 23px;
+  height: 23px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: #bcc6d2;
+  font-size: 11px;
+  border: 1px solid #ffffff35;
+  border-radius: 50%;
+}
+.whole .stepList li button:hover {
+  background: #ffffff0a;
+  color: white;
+}
+.whole .stepList li button[aria-current="step"] {
+  background: #62e0bd16;
+  color: #93f4dc;
+}
+.stepList [aria-current="step"] span {
+  background: var(--green);
+  color: #0c272a;
+  border-color: transparent;
+  font-weight: 800;
+}
+.stepList p {
+  font-size: 13px;
+  color: #a9b7ca;
+  line-height: 1.54;
+}
+.whole footer.scenePlayer {
+  display: grid;
+  grid-template-columns: auto minmax(180px, 39%) minmax(0, 1fr);
+  gap: 2.5vw;
+  padding: 12px 0;
+}
+.localKeys {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.localKeys button:last-child {
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  height: 37px;
+  width: 37px;
+  display: grid;
+  place-items: center;
+  color: #dce3ea;
+}
+.localKeys button:last-child:hover {
+  color: var(--green);
+  border-color: var(--green);
+}
+.localTrack > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+}
+.localTrack > div:first-child span {
+  color: #c7d4dc;
+  font-size: 12px;
+}
+.localTrack strong {
+  color: var(--pale);
+  font-weight: 700;
+}
+.localRail {
+  height: 36px;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.localRail:before,
+.localRail i {
+  position: absolute;
+  content: "";
+  height: 5px;
+  border-radius: 8px;
+  left: 0;
+  background: #364450;
+  right: 0;
+}
+.localRail i {
+  background: var(--accent);
+  right: auto;
+}
+.localRail b {
+  position: absolute;
+  width: 3px;
+  height: 11px;
+  border-radius: 4px;
+  background: #afb8c3;
+  border: 1px solid #161c27;
+}
+.whole .localRail input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin: 0;
+  width: 100%;
+  background: none;
+  appearance: none;
+  cursor: ew-resize;
+}
+.localRail input::-webkit-slider-runnable-track {
+  background: transparent;
+}
+.localRail input::-webkit-slider-thumb {
+  appearance: none;
+  background: white;
+  border: 3px solid var(--accent);
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  box-shadow: 0 0 9px #ff775955;
+}
+.localRail input::-moz-range-track {
+  background: transparent;
+}
+.currentStep {
+  padding-left: 2vw;
+  border-left: 1px solid var(--rule);
+}
+.currentStep strong {
+  color: #8fead7;
+  font-size: 15px;
+}
+.currentStep p {
+  color: #c2cfda;
+  line-height: 1.45;
+  margin-top: 4px;
+  font-size: 13px;
+}
+@media (max-height: 760px), (max-width: 1030px) {
+  .whole .stepList {
+    padding: 14px;
+  }
+  .stepList ol {
+    margin: 8px 0;
+  }
+  .whole .stepList li button {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  .stepList p {
+    font-size: 12px;
+  }
+}
+@media (max-width: 710px) {
+  .whole footer.scenePlayer {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 14px;
+    padding: 8px 0 4px;
+  }
+  .currentStep {
+    grid-column: 1/-1;
+    padding: 0;
+    border: none;
+    min-height: 47px;
+  }
+  .currentStep strong,
+  .currentStep p {
+    font-size: 12px;
+    display: inline;
+    line-height: 1.42;
+  }
+  .currentStep strong {
+    display: block;
+    margin-bottom: 2px;
+  }
+  .currentStep {
+    min-height: 58px;
+  }
+  .localKeys {
+    gap: 6px;
+  }
+  .localKeys button:last-child {
+    width: 32px;
+    height: 32px;
+  }
+  .localTrack > div:first-child,
+  .localTrack > div:first-child span {
+    font-size: 11px;
+  }
+  .localRail {
+    height: 30px;
+  }
+  .whole.localScene .heldBody {
+    margin: 12px 0;
+    padding-top: 9px;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .heldBody span,
+  .heldBody b {
+    font-size: 11px;
+  }
+  .whole.localScene:not(:has(.maximized)) .bodyScene {
+    min-height: 295px;
+    height: clamp(305px, 100svh - 467px, 490px);
+  }
+  .whole.localScene .study.depthStudy canvas {
+    height: calc(100% - 156px);
+  }
+  .whole.localScene .sites {
+    bottom: 42px;
+  }
+  .whole.localScene .sites button {
+    padding: 6px 8px;
+  }
+  .whole.localScene .stepList ol {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .whole.localScene .stepList li button {
+    padding: 6px;
+    gap: 6px;
+    font-size: 12px;
+    height: 100%;
+  }
+  .whole.localScene .stepList li:after {
+    display: none;
+  }
+  .whole.localScene .stepList span {
+    font-size: 11px;
+  }
+  .whole.localScene .stepList li span {
+    width: 20px;
+    height: 20px;
+  }
+  .whole.localScene .stepList p {
+    font-size: 11px;
+  }
+  .whole.localScene .heldBody {
+    margin-bottom: 9px;
+  }
+}

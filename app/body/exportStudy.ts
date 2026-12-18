@@ -41,7 +41,7 @@ export function exportStudy(parent: string, target: string, blocked: boolean): S
   const site = sites.find((s) => s.id === target);
   return {
     kind: "iron-export",
-    parent: parent || "clearance~~iron",
+    parent: parent || "clearance",
     target: site?.id ?? "",
     sites,
     blocked,

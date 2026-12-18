@@ -1,0 +1,155 @@
+import type { Study } from "./depth";
+
+// Boundaries and useful still frames are fractions of an illustrated
+// replay. The experiment clock and the scale of a particular clip differ.
+export type Moment = { start: number; at: number; name: string; what: string };
+export function stepsOf(d: Study): Moment[] {
+  if (d.kind === "slit") {
+    return [
+      {
+        start: 0,
+        at: 0.065,
+        name: "Approach",
+        what: "A dimpled disc moves through the loose fibres on the left. The open channel lies on the right.",
+      },
+      {
+        start: 0.2,
+        at: 0.28,
+        name: "Enter the slit",
+        what: "The leading edge presses into a gap only 1.2 µm high. The disc spans almost 8 µm.",
+      },
+      d.held
+        ? {
+            start: 0.335,
+            at: 0.5,
+            name: "Meet resistance",
+            what: "The stiffer cell can push a short way in. Very little of its membrane fits through the gap.",
+          }
+        : {
+            start: 0.335,
+            at: 0.5,
+            name: "Squeeze through",
+            what: "Both bulges belong to one red cell. As the right side fills, the left side shrinks.",
+          },
+      d.held
+        ? {
+            start: 0.67,
+            at: 0.97,
+            name: "Stay in the cord",
+            what: "The red cell stays on the left in this example. That delay alone does not tell us its fate.",
+          }
+        : {
+            start: 0.67,
+            at: 0.98,
+            name: "Rejoin the blood",
+            what: "The last part clears the wall. The disc recovers its shape inside the collecting channel.",
+          },
+    ];
+  }
+  if (d.kind === "clearance")
+    return [
+      {
+        start: 0,
+        at: 0.09,
+        name: "Recognize a cell",
+        what: "This macrophage has recognized a worn red cell for removal. Its own nucleus is the dark purple fold on the left.",
+      },
+      {
+        start: 0.1,
+        at: 0.26,
+        name: "Wrap around it",
+        what: "The membrane reaches around the disc. The near half is cut away so you can see the pocket form.",
+      },
+      {
+        start: 0.33,
+        at: 0.43,
+        name: "Seal the pocket",
+        what: "The rims meet, enclosing the red cell. The pocket moves deeper into the macrophage.",
+      },
+      {
+        start: 0.5,
+        at: 0.62,
+        name: "Digest the cell",
+        what: "The golden sacs merge with the pocket. Their enzymes break down the cell and the protein around each heme.",
+      },
+      {
+        start: 0.66,
+        at: 0.78,
+        name: "Recover heme",
+        what: "One heme is magnified. It moves from the pocket to the surrounding cytoplasm with the iron at its center.",
+      },
+      {
+        start: 0.813,
+        at: 1,
+        name: "Release the iron",
+        what: "An enzyme opens the ring. The green pigment and the gold iron separate. The iron can now be stored or exported.",
+      },
+    ];
+  if (d.kind === "iron-export")
+    return [
+      {
+        start: 0,
+        at: 0.04,
+        name: "Start in the cell",
+        what: "The outlined gold ion begins below the membrane. The carrier above already holds one iron ion.",
+      },
+      d.blocked
+        ? {
+            start: 0.18,
+            at: 0.31,
+            name: "Bind hepcidin",
+            what: "The pink hormone fits into the green exporter from outside. It occupies the opening the iron needs.",
+          }
+        : {
+            start: 0.18,
+            at: 0.33,
+            name: "Cross the membrane",
+            what: "The exporter binds the ion and exposes it to the outside. You’re seeing the outward-facing shape.",
+          },
+      d.blocked
+        ? {
+            start: 0.42,
+            at: 0.58,
+            name: "Block the opening",
+            what: "The ion stays at the exporter. It never reaches the enzymes outside that would prepare it for the carrier.",
+          }
+        : {
+            start: 0.42,
+            at: 0.6,
+            name: "Change its charge",
+            what: "An enzyme outside helps remove an electron. The iron changes from Fe²⁺ to Fe³⁺, the form that fits the carrier.",
+          },
+      d.blocked
+        ? {
+            start: 0.64,
+            at: 0.78,
+            name: "Miss the transfer",
+            what: "The carrier still has an empty site. The iron at the membrane cannot reach it.",
+          }
+        : {
+            start: 0.64,
+            at: 0.77,
+            name: "Load the carrier",
+            what: "The new ion enters the unoccupied binding site. One transferrin protein can carry two iron ions.",
+          },
+      d.blocked
+        ? {
+            start: 0.84,
+            at: 1,
+            name: "One occupied site",
+            what: "The same carrier moves on with one ion. Compare Free gate to see the missing iron travel with it.",
+          }
+        : {
+            start: 0.84,
+            at: 1,
+            name: "Two occupied sites",
+            what: "The gold ion moves with the blue carrier. This iron can now travel in blood to cells that need it.",
+          },
+    ];
+  return [];
+}
+export function stepAt(steps: Moment[], t: number) {
+  let n = 0;
+  while (n < steps.length - 1 && steps[n + 1].start <= t) n++;
+  return n;
+}
