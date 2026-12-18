@@ -151,3 +151,27 @@ test("artery sections keep visible cells in their lumen and remove the deposit w
   }
   vessel.dispose();
 });
+
+import { chamberState } from "../../app/pulse/chamberContents";
+test("blood remains in all four chambers between pressure-driven transfers", () => {
+  for (const effort of activities.keys()) {
+    const cycle = heartCycle(circulation({ effort, narrowing: 0 }).point);
+    for (const room of ["ra", "la", "rv", "lv"] as const) {
+      const left = room[0] === "l",
+        ventricle = room[1] === "v";
+      const av = left ? "mitral" : "tricuspid",
+        out = left ? "aortic" : "pulmonary";
+      let retained = false;
+      for (let i = 0; i < cycle.samples; i++) {
+        const phase = (i + 0.5) / cycle.samples;
+        const state = chamberState(cycle, room, phase);
+        assert.ok(state.fraction > 0 && state.fraction <= 1.00001);
+        assert.equal(!!state.inlet, !!cycle.open[av][i]);
+        assert.equal(!!state.outlet, ventricle && !!cycle.open[out][i]);
+        if (!cycle.open[av][i] && !cycle.open[out][i]) retained = true;
+      }
+      assert.ok(retained);
+      assert.deepEqual(chamberState(cycle, room, 0), chamberState(cycle, room, 1));
+    }
+  }
+});

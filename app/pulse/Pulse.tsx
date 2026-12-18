@@ -427,12 +427,13 @@ function About({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
           follows the selected chamber, starting with the left ventricle. Click its label to switch between
           volume and pressure. Move the cut from the filling valves toward the outlets and the outer surface.
           Select a structure to keep it in place and fade the rest. Blood volumes shows the changing shapes of
-          the four blood spaces separately. In the section, red and burgundy currents show the direction of
-          flow through open valves. Their brightness responds to the pressure difference. Wall shortening,
-          twist, the stream paths and the colors are illustrations. Use the magnifier beside a valve to see
-          the original atlas leaflets move between their source shape and a Blender opening pose. A short
-          transition inside each flow interval illustrates motion. The pressure difference sets the valve
-          state in this model. Pressures are rounded for display. See the{" "}
+          the four blood spaces separately. In the cut, the red left side and burgundy right side stay filled
+          even when the valves close. Watch for a brighter current through an open valve. Its brightness
+          follows the pressure difference. The readout gives the model volume. Wall motion, local swirls,
+          paths and colors are illustrations. Use the magnifier beside a valve to see the original atlas
+          leaflets move between their source shape and a Blender opening pose. A short transition inside each
+          flow interval illustrates motion. The pressure difference sets the valve state in this model.
+          Pressures are rounded for display. See the{" "}
           <a
             href="https://www.heart.org/en/health-topics/heart-valve-problems-and-disease/about-heart-valves"
             target="_blank"
