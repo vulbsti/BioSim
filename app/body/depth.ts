@@ -1,3 +1,4 @@
+import { kneeStudy } from "./movement";
 import { colonStudy, floraStudy } from "./colonStudy";
 import { mixingStudy } from "./mixingStudy";
 import { biliaryStudy } from "./biliaryStudy";
@@ -12,6 +13,8 @@ import { metabolicStudy } from "./metabolism";
 import type { Region } from "./organs";
 
 export type StudyKind =
+  | "knee"
+  | "joint"
   | "colon"
   | "flora"
   | "mixing"
@@ -48,6 +51,7 @@ export type Study = {
   back: string;
   opening?: string;
   sample?: BloodSample;
+  knee?: import("../simulation/knee").KneePose;
   colon?: import("../simulation/colon").ColonState;
   reading: (f: Frame) => string;
 };
@@ -92,6 +96,8 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if ((focus === "muscle" || focus === "bones") && (name === "knee" || name === "joint"))
+    return kneeStudy(name === "joint", focus === "bones", parent, target);
   if (focus === "gut" && id === "meal" && name === "flora") return floraStudy(parent, target);
   if (focus === "gut" && id === "meal" && name === "colon") return colonStudy(parent, target);
   if ((focus === "gut" || focus === "pancreas" || focus === "liver") && name === "mixing")

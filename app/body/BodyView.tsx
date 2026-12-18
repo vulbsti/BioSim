@@ -1,3 +1,4 @@
+import { inRightLeg } from "./movement";
 import { mixingSeconds, mixingLabel, mixStep } from "./mixingStudy";
 import { sampleAddress, address, entry, targetAddress, type Study, type StudyKind } from "./depth";
 import { bloodInput } from "../simulation/prepared";
@@ -41,6 +42,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
 type Props = {
   depth: Study | null;
   selectionInfo?: { title: string; note: string; scope?: string };
+  knee?: ReturnType<typeof import("./KneePlayer").useKnee>;
   colon?: ReturnType<typeof import("./ColonPlayer").useColon>;
   swallow?: ReturnType<typeof import("./SwallowPlayer").useSwallow>;
   startSwallow: (parent: string) => void;
@@ -416,6 +418,14 @@ export function BodyView(props: Props) {
         size = Math.max(143, 238 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.25;
+      } else if (mode === "joint") {
+        size = Math.max(196, 262 / camera.aspect);
+        center.set(0, -2, 0);
+        camera.near = 0.35;
+      } else if (mode === "knee") {
+        size = Math.max(813, 1160 / camera.aspect);
+        center.set(0, -137, 0);
+        camera.near = 1;
       } else if (mode === "flora") {
         size = Math.max(125, 206 / camera.aspect);
         center.set(0, 3, 0);
@@ -491,17 +501,21 @@ export function BodyView(props: Props) {
                       : focus
                         ? 0.32
                         : 0,
-            mode === "flora"
-              ? 0.22
-              : mode === "colon"
-                ? 0.31
-                : mode
-                  ? 0
-                  : focus === "brain"
-                    ? 0.89
-                    : focus === "heart"
-                      ? 0.16
-                      : 0.015,
+            mode === "joint"
+              ? 0.48
+              : mode === "knee"
+                ? 0.12
+                : mode === "flora"
+                  ? 0.22
+                  : mode === "colon"
+                    ? 0.31
+                    : mode
+                      ? 0
+                      : focus === "brain"
+                        ? 0.89
+                        : focus === "heart"
+                          ? 0.16
+                          : 0.015,
             1,
           )
           .setLength(distance)
@@ -680,6 +694,7 @@ export function BodyView(props: Props) {
       oldDrop = -1,
       oldMouthful = -1,
       oldColon: Study["colon"],
+      oldKnee: Study["knee"],
       oldDelay = false,
       oldSelection: Detail | null = null,
       oldZone = "",
@@ -824,6 +839,7 @@ export function BodyView(props: Props) {
         (swallow?.frame ?? -1) === oldMouthful &&
         (swallow?.late ?? false) === oldDelay &&
         depth?.colon === oldColon &&
+        depth?.knee === oldKnee &&
         oldPreview === live.current.preview &&
         target === oldTarget &&
         (depth?.sample ?? "") === oldSample &&
@@ -841,6 +857,7 @@ export function BodyView(props: Props) {
       oldMouthful = swallow?.frame ?? -1;
       oldDelay = swallow?.late ?? false;
       oldColon = depth?.colon;
+      oldKnee = depth?.knee;
       oldIsolate = isolated;
       oldPreview = live.current.preview;
       canvas.dataset.lens = lens;
@@ -1068,9 +1085,27 @@ export function BodyView(props: Props) {
         <>
           <div className="depthTop">
             <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
-              ‹ {depth.back}
+              ‹ {props.knee ? depth.back.replace("Back to ", "") : depth.back}
             </button>
-            {props.colon ? (
+            {props.knee ? (
+              <>
+                <button
+                  className="depthBack"
+                  onClick={() =>
+                    study(address(depth.kind === "joint" ? "knee" : "joint", depth.parent, depth.target))
+                  }
+                >
+                  {depth.kind === "joint" ? "Full leg" : "Joint view"}
+                </button>
+                <button
+                  className="depthBack"
+                  aria-pressed={!!props.knee.f.cuff}
+                  onClick={() => props.knee?.load(!props.knee.f.cuff)}
+                >
+                  2 kg cuff
+                </button>
+              </>
+            ) : props.colon ? (
               depth.kind === "flora" ? (
                 <>
                   <button className="depthBack" onClick={props.colon.tag}>
@@ -1335,16 +1370,39 @@ export function BodyView(props: Props) {
             </label>
           )}
           <div className="sites" role="group" aria-label="Inspect the tissue">
-            {depth.sites.map((s) => (
-              <button
-                key={s.id}
-                aria-pressed={depth.target === s.id}
-                onClick={() => study(targetAddress(depth, s.id))}
-              >
-                {s.color && <i style={{ background: s.color }} />}
-                {s.name}
-              </button>
-            ))}
+            {props.knee ? (
+              <>
+                <select
+                  className="kneeParts"
+                  aria-label="Inspect leg structure"
+                  value={depth.target}
+                  onChange={(e) => study(address(depth.kind, depth.parent, e.target.value))}
+                >
+                  <option value="">All structures</option>
+                  {depth.sites
+                    .filter((s) => s.id !== "cuff" || props.knee?.f.cuff)
+                    .map((s) => (
+                      <option value={s.id} key={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                </select>
+                {depth.target && (
+                  <button onClick={() => study(targetAddress(depth, depth.target))}>Clear</button>
+                )}
+              </>
+            ) : (
+              depth.sites.map((s) => (
+                <button
+                  key={s.id}
+                  aria-pressed={depth.target === s.id}
+                  onClick={() => study(targetAddress(depth, s.id))}
+                >
+                  {s.color && <i style={{ background: s.color }} />}
+                  {s.name}
+                </button>
+              ))
+            )}
           </div>
         </>
       )}
@@ -1383,6 +1441,11 @@ export function BodyView(props: Props) {
             {(organ === "gut" || organ === "pancreas" || organ === "liver") && (
               <button className="depthEntry" onClick={() => study(address("biliary", view))}>
                 Secretions
+              </button>
+            )}
+            {(organ === "muscle" || organ === "bones") && (
+              <button className="depthEntry" onClick={() => study(address("knee", view, inRightLeg(view)))}>
+                Knee
               </button>
             )}
             {organ === "muscle" && (

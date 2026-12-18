@@ -1,3 +1,4 @@
+import { rightLegIds } from "./movement";
 import { loadLayers, loadSurface, surfaces, type Surface } from "../surfaces/data";
 import { abdominalSignal, transportLight } from "./abdominal";
 import { lighting, motion } from "../surfaces/light";
@@ -223,6 +224,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   // the chunk request with the body and never become a layer of their own.
   const structures = new Map<string, T.BufferGeometry>();
   const retained = new Set([
+    ...rightLegIds,
     // Bile storage, extrahepatic ducts and the first bend of the intestine.
     "FJ2817",
     "FJ1896",

@@ -2432,3 +2432,37 @@
     min-height: 438px;
   }
 }
+.whole .kneeParts {
+  background: #14232d;
+  color: #d9e8ee;
+  border: 1px solid #37575b;
+  padding: 7px 11px;
+  border-radius: 27px;
+  font-size: 13px;
+  max-width: 190px;
+}
+.whole .bodyScene .depthBack[aria-pressed="true"] {
+  color: #102029;
+  background: var(--green);
+}
+.whole .kneeTime .readout strong {
+  display: block;
+}
+@media (max-width: 430px) {
+  .whole .kneeTime .swallowRail button:nth-child(3) {
+    display: block;
+  }
+  .whole .kneeTime .readout strong {
+    font-size: 11px;
+  }
+  .whole .study.layer .lenses button {
+    font-size: 11px;
+    padding: 6px 5px;
+  }
+}
+@media (max-width: 365px) {
+  .whole .study.layer .lenses button {
+    font-size: 10px;
+    padding: 6px 4px;
+  }
+}
