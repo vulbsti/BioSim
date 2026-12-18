@@ -71,6 +71,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Blood",
+    title: "Open the breastbone",
+    region: "bones",
+    view: "marrow",
+    preset: "exercise",
+    words: "marrow sternum iron blood formation spongy bone trabeculae plate struts",
+  },
+  {
+    subject: "Blood",
     title: "Let iron into blood",
     region: "spleen",
     view: "iron-export",

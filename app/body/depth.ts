@@ -1,3 +1,4 @@
+import { marrowStudy } from "./marrowStudy";
 import { exportStudy } from "./exportStudy";
 import { clearanceStudy } from "./clearanceStudy";
 import { slitStudy } from "./slitStudy";
@@ -29,6 +30,7 @@ export type StudyKind =
   | "slit"
   | "clearance"
   | "iron-export"
+  | "marrow"
   | "uptake"
   | "ear"
   | "hair"
@@ -156,6 +158,7 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "bones" && name === "marrow") return marrowStudy(parent, target);
   if (focus === "spleen" && name === "iron-export") return exportStudy(parent, target, sample === "blocked");
   if (focus === "spleen" && name === "clearance") return clearanceStudy(parent, target);
   if (focus === "spleen" && name === "slit") return slitStudy(parent, target, sample === "held");

@@ -404,6 +404,27 @@ try {
     await p.locator("canvas[data-export=blocked][data-target=signal]").waitFor();
     await click("Free gate");
     await p.locator('canvas[data-export=free][data-target=""]').waitFor();
+    await click("With hepcidin");
+    await p.getByRole("button", { name: "Try free gate", exact: true }).waitFor();
+    assert.equal(await p.getByRole("button", { name: "To red marrow" }).count(), 0);
+    await click("Try free gate");
+    await click("To red marrow");
+    await p.locator("canvas[data-tissue=marrow]").waitFor();
+    assert.equal(await p.getByLabel("Inspect an organ").inputValue(), "bones");
+    const opening = p.getByLabel("Open breastbone");
+    const bone = await canvas.getAttribute("data-camera");
+    await opening.fill("0");
+    await click("Sinuses");
+    await click("Reveal tissue");
+    assert.equal(await opening.inputValue(), "100");
+    await click("Red marrow");
+    await p.locator("canvas[data-target=marrow]").waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), bone);
+    await click("Back to iron export");
+    await p.locator("canvas[data-tissue=iron-export][data-export=free]").waitFor();
+    assert.equal(await p.getByLabel("Inspect an organ").inputValue(), "spleen");
+    assert.equal(await exportBar.inputValue(), "100");
+    assert.equal(await canvas.getAttribute("data-camera"), apo);
     await click("Back to macrophage");
     await p.locator("canvas[data-tissue=clearance]").waitFor();
     assert.equal(await recycling.inputValue(), "100");
@@ -419,6 +440,14 @@ try {
     assert.equal(await p.getByLabel("Experiment time").inputValue(), originalTime);
     await click("Back to spleen");
     await p.locator("canvas[data-lens=Surface]").waitFor();
+    await click("Whole body");
+  }
+  {
+    await p.getByLabel("Inspect an organ").selectOption("bones");
+    await click("Marrow");
+    await p.locator("canvas[data-tissue=marrow]").waitFor();
+    await click("Back to bones");
+    await p.locator('canvas[data-tissue=""]').waitFor();
     await click("Whole body");
   }
   for (const r of regions) {

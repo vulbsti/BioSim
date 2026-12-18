@@ -61,7 +61,7 @@ import { isLandmark, locations, nearby } from "./landmarks";
 import { studyText, regions, organs, type Region, layers } from "./organs";
 import { BodyView } from "./BodyView";
 import { isLayer, type Detail } from "./explore";
-import { address, siteTrace, studyFor, targetAddress, type StudyKind } from "./depth";
+import { address, exportAddress, siteTrace, studyFor, targetAddress, type StudyKind } from "./depth";
 import { functionOf, whatIsSelected } from "./inspect";
 const icons = [Activity, Utensils, GlassWater, Sun],
   layerIcons = [PersonStanding, Network, BicepsFlexed, Bone];
@@ -479,9 +479,23 @@ export default function Body() {
     replay.start();
     study(address("swallow", parent));
   }
+  function backTo(next: string) {
+    if (depth?.kind === "marrow" && next.split("~")[0] === "iron-export") select("spleen");
+    study(next);
+  }
   function follow() {
+    if (depth?.kind === "marrow") {
+      backTo(depth.parent);
+      return;
+    }
     if (depth?.kind === "iron-export") {
-      study(depth.parent);
+      if (depth.blocked) {
+        study(exportAddress(depth, false));
+        return;
+      }
+      clip?.pause();
+      select("bones");
+      study(address("marrow", view));
       return;
     }
     if (depth?.kind === "clearance") {
@@ -695,23 +709,27 @@ export default function Body() {
           ? "Whole body"
           : undefined);
   const locateAction =
-    depth?.kind === "iron-export"
-      ? "Back to macrophage"
-      : depth?.kind === "clearance"
-        ? "Trace iron export"
-        : depth?.kind === "slit"
-          ? "Iron recycling"
-          : depth?.kind === "splenic"
-            ? "Follow a red cell"
-            : landmarkView
-              ? preview
-                ? "Whole body"
-                : focus === "spleen"
-                  ? "Open section"
-                  : focus === "gallbladder"
-                    ? "See bile flow"
-                    : "Locate in body"
-              : undefined;
+    depth?.kind === "marrow"
+      ? depth.back
+      : depth?.kind === "iron-export"
+        ? depth.blocked
+          ? "Try free gate"
+          : "To red marrow"
+        : depth?.kind === "clearance"
+          ? "Trace iron export"
+          : depth?.kind === "slit"
+            ? "Iron recycling"
+            : depth?.kind === "splenic"
+              ? "Follow a red cell"
+              : landmarkView
+                ? preview
+                  ? "Whole body"
+                  : focus === "spleen"
+                    ? "Open section"
+                    : focus === "gallbladder"
+                      ? "See bile flow"
+                      : "Locate in body"
+                : undefined;
   const backInQuick =
     !!focus && !entered && !swallowing && !step && !fatAction && (!next || depth?.kind === "adipose");
   return (
@@ -878,28 +896,30 @@ export default function Body() {
                                                   ? "Before minute zero · illustrative"
                                                   : depth.kind === "reservoir"
                                                     ? "Bladder · illustrated section"
-                                                    : depth.kind === "iron-export"
-                                                      ? "Macrophage · enlarged membrane"
-                                                      : depth.kind === "clearance"
-                                                        ? "Red pulp · separate example"
-                                                        : depth.kind === "slit"
-                                                          ? "Red pulp · one crossing"
-                                                          : depth.kind === "splenic"
-                                                            ? "Spleen · illustrated section"
-                                                            : depth.kind === "kidney"
-                                                              ? "Left kidney · illustrated section"
-                                                              : depth.kind === "gland"
-                                                                ? "Stomach body · representative gland"
-                                                                : depth.kind === "antrum"
-                                                                  ? "Stomach · looking toward the outlet"
-                                                                  : depth.kind === "cutaway"
-                                                                    ? "Stomach · Cutaway"
-                                                                    : depth.kind === "passage" ||
-                                                                        depth.kind === "tunnel"
-                                                                      ? "Small intestine · representative segment"
-                                                                      : (focus
-                                                                          ? organs[focus][0] + " · "
-                                                                          : "") + "Representative tissue"}
+                                                    : depth.kind === "marrow"
+                                                      ? "Sternum · middle section"
+                                                      : depth.kind === "iron-export"
+                                                        ? "Macrophage · enlarged membrane"
+                                                        : depth.kind === "clearance"
+                                                          ? "Red pulp · separate example"
+                                                          : depth.kind === "slit"
+                                                            ? "Red pulp · one crossing"
+                                                            : depth.kind === "splenic"
+                                                              ? "Spleen · illustrated section"
+                                                              : depth.kind === "kidney"
+                                                                ? "Left kidney · illustrated section"
+                                                                : depth.kind === "gland"
+                                                                  ? "Stomach body · representative gland"
+                                                                  : depth.kind === "antrum"
+                                                                    ? "Stomach · looking toward the outlet"
+                                                                    : depth.kind === "cutaway"
+                                                                      ? "Stomach · Cutaway"
+                                                                      : depth.kind === "passage" ||
+                                                                          depth.kind === "tunnel"
+                                                                        ? "Small intestine · representative segment"
+                                                                        : (focus
+                                                                            ? organs[focus][0] + " · "
+                                                                            : "") + "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -1083,7 +1103,7 @@ export default function Body() {
               run(false);
             const selectedTrace = siteTrace(studyFor(focus, next, id, mixed));
             if (selectedTrace) pick(selectedTrace);
-            study(next);
+            backTo(next);
           }}
           pulse={pulse}
           stage={stage}
@@ -2081,6 +2101,24 @@ export default function Body() {
             carries it. The enzyme and proton exchange are omitted. We hold the carrier’s shape fixed and
             compare two cases of occupancy. A single replay cannot estimate how much iron is available in
             blood.
+          </p>
+          <p>
+            Blood can carry iron to red marrow. Bones → Marrow cuts the middle section of the breastbone. Its
+            long axis runs from the head end at left to the foot end at right. The shell follows an atlas
+            surface. The inside illustrates the{" "}
+            <a
+              href="https://www.training.seer.cancer.gov/anatomy/skeletal/tissue.html"
+              target="_blank"
+              rel="noreferrer"
+            >
+              porous structure of bone
+            </a>{" "}
+            and{" "}
+            <a href="https://www.ncbi.nlm.nih.gov/sites/books/NBK279193/" target="_blank" rel="noreferrer">
+              blood-forming tissue
+            </a>
+            . The individual supports, arteries, sinuses and fat were generated to explain the anatomy. Their
+            distribution is not a scan.
           </p>
           <h3>Oxygen journey</h3>
           <p>
