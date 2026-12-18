@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [In-place selection](https://github.com/vulbsti/BioSim/pull/24) and [air-sac and muscle exchange](https://github.com/vulbsti/BioSim/pull/25) now extend to the [stomach cutaway](https://github.com/vulbsti/BioSim/pull/26). Follow a meal or water to open the stomach. Scrub time, change the dose or close the wall. The anatomical Connections view is still available. Renders and tests are developer evidence. Independent comprehension and real-device review remain open.
+**Current work.** [Selection](https://github.com/vulbsti/BioSim/pull/24) and [exchange](https://github.com/vulbsti/BioSim/pull/25) work in place. A [stomach cutaway](https://github.com/vulbsti/BioSim/pull/26) feeds an [intestinal passage and villus](https://github.com/vulbsti/BioSim/pull/27). In Meal or Water follow the contents, choose Step inside, then One villus. Tap the lining or a vessel and return through the same views. Renders and tests are developer evidence. Independent comprehension and real-device review remain open.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Continue an outgoing portion into the small intestine. Show transit along the passage separately from absorption across the wall, with a way to inspect villi and their blood supply. Carry the same meal or water rate, time and trial between organs. Then connect portal delivery, pancreas and liver.
+**Next visible work.** Follow sugar from the intestinal wall through portal blood to liver storage. Open a pancreatic islet and distinguish the release stimulus from circulating insulin and its effect on liver and muscle. Compare the 15 g and 120 g interiors at minute 45, then compare sensitivity at a fixed dose and time.
 
 **Open observations from the December 13 baseline.**
 
@@ -57,7 +57,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Whole body · 13 views, layers, labels, partial vessel network | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · in-place muscle and bone selection, representative fibres, aggregate muscle use | Origins and insertions, joint action and recruitment. Add bone cortex, marrow and moving joints where supported. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · interactive layered cutaway, illustrative folds, meal, fluid, secretions, mixing waves and model-driven emptying | Swallowing path, junctions, gland microanatomy and chemistry. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Add acidity and composition before quantitative claims. |
-| Small intestine · four gut regions including colon, aggregate absorption | Continuous passage, folds, villi, local blood and lymph routes. Show movement along the passage and transport across it separately. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
+| Small intestine · cutaway, view inside, folds, villus, capillaries and aggregate absorption | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. Extend lymphatic transport with a fat-containing meal. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Colon and microbiome · gross anatomy | Distinct lumen, contents, water recovery and representative communities. Add substrate and fermentation behavior only with sources and a named model. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
 | Pancreas, liver and biliary system · vessels, ducts, insulin and tagged stores | Separate gland secretion into blood from digestive secretion through ducts. Show endocrine islets, portal inflow, liver tissue and glycogen storage. Add gallbladder and bile paths. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
 | Lungs · lobes, 23 named airway groups, vessel groups, representative air sac | Branch to enlarged air sac and capillary implemented. Improve the intermediate bronchioles, local airflow and return from heart. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
@@ -123,6 +123,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### Intestinal passage and villus · [PR 27](https://github.com/vulbsti/BioSim/pull/27)
+
+- [Passage](../app/body/intestine.ts) uses the stomach's previous interval outflow, the current gut contents and the same interval’s total absorption. The cut wall, moving folds, lining, food or water and crossing markers separate transit along the tube from uptake across it. Step inside looks along this passage. [One villus](../app/body/villus.ts) shows the brush border, capillaries and a quiet lymph vessel. See [small intestine anatomy](https://www.ncbi.nlm.nih.gov/books/NBK597379/) and [intestinal lymphatics](https://pmc.ncbi.nlm.nih.gov/articles/PMC10697212/).
+- The segment stands for the whole small intestine. No local dose, speed, fluid dynamics or regional timing can be inferred. No dietary fat enters these experiments. After uptake the drink mixes into total body water.
+- Type checking, 32 Body tests and the production browser walk cover both inputs, the initial empty passage, matching transfer values, nested selection and camera return. Reviewed the animated passage, its interior and the villus at desktop and 390 px. Small screens need real touch review.
 
 ### Stomach and boundary · [PR 26](https://github.com/vulbsti/BioSim/pull/26)
 

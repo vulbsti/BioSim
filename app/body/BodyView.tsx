@@ -2,6 +2,8 @@ import { address, entry, targetAddress, type Study, type StudyKind } from "./dep
 import { links } from "./explanation";
 import { transfers } from "./transfers";
 import type { Share } from "./balance";
+import { intestineScene } from "./intestine";
+import { villusScene } from "./villus";
 import { stomachScene } from "./gastric";
 import type { InteriorScene } from "./tissue";
 import { micro } from "./micro";
@@ -249,6 +251,7 @@ export function BodyView(props: Props) {
     });
     type Pose = ReturnType<typeof pose>;
     let returnPose: Pose | undefined, bodyPose: Pose | undefined, parentPose: Pose | undefined;
+    const depthViews = new Map<StudyKind, Pose>();
     const restore = (saved: Pose) => {
       camera.position.copy(saved.position).multiplyScalar(distance).add(center);
       orbit.target.copy(saved.target).multiplyScalar(distance).add(center);
@@ -300,7 +303,17 @@ export function BodyView(props: Props) {
       }
       const stage = live.current.stage;
       const mode = live.current.depth?.kind;
-      if (mode === "cutaway") {
+      camera.fov = mode === "tunnel" ? 72 : 27;
+      if (mode === "passage" || mode === "tunnel" || mode === "villus") {
+        size =
+          mode === "passage"
+            ? Math.max(139, 254 / camera.aspect)
+            : mode === "tunnel"
+              ? 132
+              : Math.max(132, 154 / camera.aspect);
+        center.set(0, mode === "passage" ? -3 : 0, 0);
+        camera.near = 0.15;
+      } else if (mode === "cutaway") {
         size = Math.max(171, 209 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.45;
@@ -321,9 +334,9 @@ export function BodyView(props: Props) {
         }
       }
       camera.updateProjectionMatrix();
-      distance = size / (2 * Math.tan((27 * Math.PI) / 360));
+      distance = size / (2 * Math.tan((camera.fov * Math.PI) / 360));
       orbit.minDistance = distance * 0.25;
-      orbit.maxDistance = distance * 1.7;
+      orbit.maxDistance = distance * (mode === "tunnel" ? 1.09 : 1.7);
       orbit.target.copy(center);
       if (relative) restore(relative);
       else
@@ -528,17 +541,21 @@ export function BodyView(props: Props) {
       ) {
         const sameOrgan = focus === was && stage === oldStage && detail === wasDetail;
         const reframe = !sameOrgan || zone !== oldZone || oldDepth !== mode;
+        if (depth && oldDepth && sameOrgan && oldDepth !== mode) depthViews.set(oldDepth, pose());
+        if (!sameOrgan || !mode) depthViews.clear();
         if (depth && !oldDepth && sameOrgan) parentPose = pose();
         if (was === null && focus && oldStage < 0 && distance > 0) bodyPose = pose();
         if (zone === "close" && oldZone !== "close" && sameOrgan) returnPose = pose();
         const back =
-          sameOrgan && oldDepth && !mode
-            ? parentPose
-            : sameOrgan && oldZone === "close" && zone !== "close"
-              ? returnPose
-              : was && !focus && stage < 0
-                ? bodyPose
-                : undefined;
+          oldDepth && mode && oldDepth !== mode
+            ? depthViews.get(mode)
+            : sameOrgan && oldDepth && !mode
+              ? parentPose
+              : sameOrgan && oldZone === "close" && zone !== "close"
+                ? returnPose
+                : was && !focus && stage < 0
+                  ? bodyPose
+                  : undefined;
         if (!sameOrgan || zone !== "close") returnPose = undefined;
         dirty = true;
         if (oldSelection !== selection || oldZone !== zone) {
@@ -589,11 +606,19 @@ export function BodyView(props: Props) {
           );
         }
         if (mode && !details.has(mode)) {
-          const specimen = mode === "cutaway" ? stomachScene() : micro(mode === "fibres");
+          const specimen =
+            mode === "passage" || mode === "tunnel"
+              ? intestineScene(mode === "tunnel")
+              : mode === "villus"
+                ? villusScene()
+                : mode === "cutaway"
+                  ? stomachScene()
+                  : micro(mode === "fibres");
           scene.add(specimen.group);
           details.set(mode, specimen);
         }
         for (const [n, d] of details) d.group.visible = n === mode;
+        scene.fog = mode === "tunnel" ? new T.Fog(0x2a0d0b, 23, 162) : null;
         oldDepth = mode;
         if (!mode) parentPose = undefined;
         oldStage = stage;
@@ -743,11 +768,8 @@ export function BodyView(props: Props) {
         "bodyScene" +
         (maximized && state === "ready" ? " maximized" : "") +
         (organ ? " study" : "") +
-        (depth
-          ? " depthStudy" + (depth.kind === "cutaway" ? " cavity" : "")
-          : inside || layer
-            ? " opened"
-            : "") +
+        (depth?.kind === "tunnel" ? " inPassage" : depth?.kind === "villus" ? " villous" : "") +
+        (depth ? " depthStudy" + (depth.opening ? " cavity" : "") : inside || layer ? " opened" : "") +
         (organ === "lungs" && inside && !depth ? " airways" : "") +
         (layer ? " layer" : "") +
         (isolated === "bronchi" ? " branches" : "") +
@@ -789,14 +811,32 @@ export function BodyView(props: Props) {
             <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
               ‹ {depth.back}
             </button>
-            <span>{depth.kind === "cutaway" ? "Illustrated section" : "Enlarged · representative"}</span>
+            {depth.kind === "passage" || depth.kind === "tunnel" ? (
+              <>
+                <button
+                  className="depthBack"
+                  onClick={() =>
+                    study(
+                      address(depth.kind === "passage" ? "tunnel" : "passage", depth.parent, depth.target),
+                    )
+                  }
+                >
+                  {depth.kind === "passage" ? "Step inside" : "Cutaway"}
+                </button>
+                <button className="depthBack" onClick={() => study(address("villus", props.view))}>
+                  One villus
+                </button>
+              </>
+            ) : (
+              <span>{depth.opening ? "Illustrated section" : "Enlarged · representative"}</span>
+            )}
           </div>
-          {depth.kind === "cutaway" && (
+          {depth.opening && (
             <label className="opening">
               <span>Closed</span>
               <input
                 type="range"
-                aria-label="Open stomach wall"
+                aria-label={depth.opening}
                 value={opening}
                 min={0}
                 max={100}

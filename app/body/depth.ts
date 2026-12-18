@@ -1,7 +1,7 @@
 import { display, type Metric, type Frame, type Case } from "./model";
 import type { Region } from "./organs";
 
-export type StudyKind = "air-sac" | "fibres" | "cutaway";
+export type StudyKind = "air-sac" | "fibres" | "cutaway" | "passage" | "tunnel" | "villus";
 export type Site = { id: string; name: string; note: string; color?: string };
 export type Study = {
   kind: StudyKind;
@@ -13,22 +13,27 @@ export type Study = {
   scope: string;
   metrics: Metric[];
   back: string;
+  opening?: string;
   reading: (f: Frame) => string;
 };
 export function entry(focus: Region | null): [StudyKind, string] | undefined {
+  if (focus === "gut") return ["passage", "Passage"];
   if (focus === "stomach") return ["cutaway", "Cutaway"];
   if (focus === "lungs") return ["air-sac", "Air sac"];
   if (focus === "muscle") return ["fibres", "Fibres"];
 }
 // Keep parent selection in the address. Picks and controls open the same view.
 export function address(kind: StudyKind, parent: string, target = "") {
-  return kind + (target || parent ? "~" + parent : "") + (target ? "~" + target : "");
+  return kind + (target || parent ? "~" + parent.replaceAll("~", "!") : "") + (target ? "~" + target : "");
 }
 export function targetAddress(d: Study, target: string) {
   return address(d.kind, d.parent, d.target === target ? "" : target);
 }
 export function studyFor(focus: Region | null, view: string, id: Case): Study | null {
-  const [name, parent = "", target = ""] = view.split("~");
+  const [name, encoded = "", target = ""] = view.split("~");
+  const parent = encoded.replaceAll("!", "~");
+  if (focus === "gut" && (name === "passage" || name === "tunnel" || name === "villus"))
+    return gutStudy(id, name, parent, target);
   const option = entry(focus);
   if (!option || name !== option[0]) return null;
   if (option[0] === "cutaway") return gastricStudy(id, parent, target);
@@ -170,6 +175,7 @@ function gastricStudy(id: Case, parent: string, target: string): Study {
     metrics: water ? ["water", "drinkOutflow", "intestinalWater"] : ["stomach", "emptying", "gut"],
     scope: "Stomach & intestine",
     back: "Back to stomach",
+    opening: "Open stomach wall",
     reading: (f) =>
       empty
         ? "The motion illustrates the anatomy. This run has no simulated meal."
@@ -177,5 +183,103 @@ function gastricStudy(id: Case, parent: string, target: string): Study {
           ? "The entire input is in the stomach. Advance time to measure the first transfer."
           : (water ? display(f, "drinkOutflow") + " mL" : display(f, "emptying") + " g of carbohydrate") +
             " per minute passed through the outlet over the last interval.",
+  };
+}
+function gutStudy(id: Case, kind: "passage" | "tunnel" | "villus", parent: string, target: string): Study {
+  const water = id === "drink",
+    empty = !water && id !== "meal",
+    villus = kind === "villus",
+    inside = kind === "tunnel";
+  const sites: Site[] = villus
+    ? [
+        {
+          id: "epithelium",
+          name: "Lining",
+          note: "A sheet of cells covers this finger-like projection. Material crosses the lining to reach vessels within the villus.",
+        },
+        {
+          id: "brush",
+          name: "Brush border",
+          note: "Tiny projections called microvilli increase the area of each cell that faces the contents.",
+        },
+        {
+          id: "lymph",
+          name: "Lacteal",
+          color: "#8ed3b7",
+          note: "This central lymph vessel carries much of the fat absorbed from food. These runs contain no dietary fat, so its route is quiet.",
+        },
+      ]
+    : [
+        {
+          id: "wall",
+          name: "Muscle",
+          note: "Circular muscles squeeze the passage. Neighboring segments mix the contents and waves move them forward.",
+        },
+        {
+          id: "folds",
+          name: "Folds",
+          note: "Folds encircle the passage. They increase the area where material comes into contact with the lining.",
+        },
+        {
+          id: "villi",
+          name: "Villi",
+          note: "Each little projection increases the surface for absorption. Choose One villus to see the vessels inside.",
+        },
+      ];
+  if (!empty)
+    sites.push({
+      id: "contents",
+      name: "Contents",
+      color: water ? "#67ddea" : "#f4ae59",
+      note: water
+        ? "Water arrives from the stomach. Compare what enters the intestine with how much crosses the wall."
+        : "Food mixed with digestive juices moves along the intestine. Sugars released by digestion can cross the lining.",
+    });
+  sites.push(
+    {
+      id: "uptake",
+      name: "Uptake",
+      color: water ? "#83eafd" : "#ffe073",
+      note: water
+        ? "Water crosses the intestinal wall and joins body water. You cannot trace a particular sip once it mixes."
+        : "Gold marks sugar moving through the lining into the tiny blood vessels. This rate covers the entire intestine.",
+    },
+    {
+      id: "blood",
+      name: "Blood",
+      note: water
+        ? "Absorbed water joins plasma and mixes with the rest of the body's fluid."
+        : "Small vessels collect absorbed sugars. Blood carries them through the portal vein to the liver.",
+    },
+  );
+  const site = sites.find((s) => s.id === target);
+  return {
+    kind,
+    sites,
+    scope: "Whole intestine",
+    parent: villus ? parent || "passage" : parent,
+    title: site?.name ?? (villus ? "One villus" : inside ? "Inside the intestine" : "Intestine"),
+    target: site?.id ?? "",
+    note:
+      site?.note ??
+      (empty
+        ? "No food or drink was added in this experiment. Choose Meal or Water to follow the contents."
+        : villus
+          ? "Follow the transfer across the brush border into the vessels. Tap a cell or the central lymph vessel."
+          : inside
+            ? "Look along the folds. Drag to turn, zoom to travel and choose One villus for the next scale."
+            : "The contents travel along the passage. Watch the lining take some up into blood, then enter the passage or inspect one villus."),
+    back: villus ? (parent.startsWith("tunnel") ? "Back inside" : "Back to passage") : "Back to intestine",
+    opening: kind === "passage" ? "Open intestinal wall" : undefined,
+    metrics: water ? ["drinkOutflow", "intestinalWater", "waterUptake"] : ["emptying", "gut", "absorption"],
+    reading: (f) =>
+      empty
+        ? "There is no incoming meal in this run."
+        : !f.time
+          ? "The initial input is still in the stomach. Advance the timeline to see it arrive."
+          : (water ? display(f, "drinkOutflow") + " mL/min" : display(f, "emptying") + " g/min") +
+            " arrived from the stomach. " +
+            (water ? display(f, "waterUptake") + " mL/min" : display(f, "absorption") + " g/min") +
+            " crossed the intestinal wall.",
   };
 }
