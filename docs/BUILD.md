@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Intestinal lining](https://github.com/vulbsti/BioSim/pull/79) follows maltose to an enzyme at the brush border and one glucose across the first membrane. Remove sodium, inspect the carrier at the same moment, then return to see whole-intestine uptake.
+**Current work.** [A villus in section](https://github.com/vulbsti/BioSim/pull/80) closes around its vessels. Slide it open, select a goblet cell and follow the transfer through an absorptive cell to blood. Fat packages form inside cells and enter the lymphatic core.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open and close a villus around its vessel bed. Replace the detached uptake markers with movement through the lining and into a capillary or the lacteal. Check the paths from several angles and at low or absent uptake.
+**Next visible work.** Look back from the outside. Make it possible to see the moving mouthful and tissue at the two ends of a swallow while keeping the body for orientation. Check normal and delayed entry, then connect it to the experiment without repeating the dose.
 
 **Open observations from the December 13 baseline.**
 
@@ -57,7 +57,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Whole body · 21 regions, 18 locations, nine visual starting points, searchable activities, layers, labels, selection-linked readings, supply and return on a partial vessel network and simultaneous islet and muscle samples | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · muscle and bone selection, opening fibre with nuclei, myofibrils and mitochondria, cristae, complex IV, ATP synthase, capillary transfer, aggregate muscle use, ATP and calcium in a sarcomere, filament overlap at the seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact, marrow detail and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · 28 teeth, jaw movement, grinding, saliva, starch cleavage, tongue collection, one swallow, moving esophagus, delayed inlet, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
-| Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, villus, surface maltase, sodium-coupled glucose entry, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
+| Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, opening villus, goblet cells, surface maltase, sodium-coupled glucose entry, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Lymph and fat · lacteal, illustrated thoracic duct, atlas veins, capillary and fat cells | Review the widened route, junction anatomy and timing. Extend to identified depots only with support. | Tagged meal uptake and intestinal lymph inventory → return to blood, transfer and fat reserve. Separate meal fat from the existing droplet. |
 | Colon and microbiome · atlas, opened wall, sample transit, water recovery, fibre fermentation, crypts, goblet cells, mucus, representative microbes, product uptake and storage in the rectum | Review the link between the open segment and atlas. Show regional rates only with support. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
 | Pancreas, liver and biliary system · ducts, gallbladder, lipase activity, amylase, islet secretion, portal insulin and glucose, arterial insulin, receptor binding, muscle GLUT4 delivery and tagged liver and muscle storage | Review duct and lining alignment, enzyme and product scale. Extend to pancreatic protein digestion. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · Living surface of a villus · [PR 80](https://github.com/vulbsti/BioSim/pull/80)
+
+- One villus → Open villus. An [adjustable wall](../app/body/villusWall.ts) wraps around the loop. The fully closed surface has 680 illustrative absorptive cells, 58 mucus-producing goblet cells and a raised brush border. The shapes follow the [columnar epithelium](https://histology.siu.edu/erg/GI022b.htm). Numbers, spacing, vessel arrangements and solute sizes are illustrations.
+- [Transfer paths](../app/body/villusFlow.ts) follow the cut edge through the cell and end on an actual point on the blood loop. The gold rings, peach shapes and fluid reflect the existing model’s aggregate rates. Fat packages take a different path into the lacteal. Selection and return preserve a partial cut.
+- Checked 9 cross branches, 24 interconnections, the vessel endpoints, the view from the side, a closed surface and the same center ray reaching the interior once open. The isolated server Chromium session at 375 × 812 reported 38 animation callbacks/s closed, 40 part open and 51–60 open. A concurrent run was slower. These numbers do not establish performance on phone hardware.
 
 ### 18 December · Last sugar bond and entry into a cell · [PR 79](https://github.com/vulbsti/BioSim/pull/79)
 

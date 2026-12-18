@@ -1593,3 +1593,51 @@ test("A sodium-free brush border still frees both sugars but the transporter doe
   assert.equal(covered.visible, false);
   scene.dispose();
 });
+
+import { edgePoint } from "../../app/body/villusWall";
+import { crossingPoint, destinationsOn, plexus } from "../../app/body/villusFlow";
+test("Opening the villus reaches its vessel bed. Transfers end on the same loop from either side", () => {
+  const f = timeline("meal", 75, false, null, "mixed")[120];
+  const tissue = villusScene();
+  const inlet = tissue.group.children.filter(
+    (o) => o instanceof T.Mesh && o.name === "blood" && o.geometry instanceof T.TubeGeometry,
+  ) as T.Mesh<T.TubeGeometry>[];
+  const [a, v] = inlet.map((m) => m.geometry.parameters.path);
+  const sample = (t: number) => {
+    tissue.update(f, 0, 0, "", t);
+    tissue.group.updateMatrixWorld(true);
+    const camera = new T.Vector3(0, 0, 300);
+    const hit = tissue.pick(new T.Raycaster(camera, new T.Vector3(0, 0, -1)));
+    const c = tissue.group.getObjectByName("brush") as T.InstancedMesh;
+    return { hit, tufts: c.count };
+  };
+  const covered = sample(0),
+    half = sample(0.5),
+    opened = sample(1);
+  assert.ok(["goblet", "brush", "epithelium"].includes(covered.hit!));
+  assert.ok(["lymph", "blood"].includes(opened.hit!));
+  assert.ok(covered.tufts > half.tufts && half.tufts > opened.tufts && opened.tufts > 3000);
+  assert.deepEqual(sample(0), covered);
+  const { rows, edges } = plexus(a, v);
+  assert.equal(rows.length + edges.length, 33);
+  const closest = (points: T.Vector3[], p: T.Vector3) => Math.min(...points.map((q) => q.distanceTo(p)));
+  const high = a.getSpacedPoints(2000),
+    low = v.getSpacedPoints(2000);
+  for (const path of rows) {
+    assert.ok(closest(high, path.getPoint(0)) < 0.053);
+    assert.ok(closest(low, path.getPoint(1)) < 0.053);
+  }
+  const cross = rows.flatMap((p) => p.getSpacedPoints(360));
+  for (const path of edges) for (const u of [0, 1]) assert.ok(closest(cross, path.getPoint(u)) < 0.073);
+  const ends = destinationsOn(a, v);
+  for (let i = 4; i < 49; i++) {
+    const at = ends[i],
+      plasma = at < 1 ? a.getPointAt(at) : v.getPointAt(at - 1);
+    for (const cut of [0, 0.59, 1]) {
+      const from = edgePoint(i, cut);
+      assert.ok(crossingPoint(from, plasma, 0).distanceTo(from.p) > 10);
+      assert.ok(crossingPoint(from, plasma, 0.8).distanceTo(plasma) < 1e-6);
+    }
+  }
+  tissue.dispose();
+});

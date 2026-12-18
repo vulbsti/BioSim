@@ -1,0 +1,197 @@
+import * as T from "three";
+import { type Section, scatter, spot } from "./cells";
+import { noise, v3, smooth, sat, pi, sin, cos, min, tissue } from "./tissue";
+import { edgePoint } from "./villusWall";
+import { intestinalState } from "./intestine";
+import type { Frame } from "./model";
+
+// Continue each packet into a point on the rendered capillary loop.
+// The two arcs join at the crown. Epithelium, interstitial space and
+// plasma are distinct stages. Durations here only aid recognition.
+export function destinationsOn(a: T.Curve<T.Vector3>, v: T.Curve<T.Vector3>) {
+  const path = Array.from({ length: 221 }, (_, j) =>
+    (j < 110 ? a : v).getPointAt(j < 110 ? j / 110 : (j - 110) / 110),
+  );
+  return Array.from({ length: 53 }, (_, i) => {
+    const { p, n } = edgePoint(i, 1),
+      cell = p.addScaledVector(n, -4);
+    let best = 0;
+    for (let j = 1; j < path.length; j++)
+      if (cell.distanceToSquared(path[j]) < cell.distanceToSquared(path[best])) best = j;
+    return best / 110;
+  });
+}
+export function crossingPoint(start: { p: T.Vector3; n: T.Vector3 }, to: T.Vector3, t: number) {
+  const cell = start.p.clone().addScaledVector(start.n, 10.7 - 14.82 * smooth(0.01, 0.574, t));
+  return cell.lerp(to, smooth(0.55, 0.8, t));
+}
+function disc() {
+  const g = new T.SphereGeometry(1, 14, 10);
+  const p = g.getAttribute("position");
+  for (let i = 0; i < p.count; i++) {
+    const r = p.getX(i) ** 2 + p.getZ(i) ** 2;
+    p.setY(i, p.getY(i) * (0.36 + 1.25 * r));
+  }
+  g.computeVertexNormals();
+  return g;
+}
+export function fluidExchange(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Vector3>) {
+  const axis = v3(0, 1, 0);
+  const endings = destinationsOn(a, v);
+  const red = scatter(s, "blood", disc(), tissue(0xdb4135, "fluid", 0.31), 48);
+  const sugar = scatter(s, "uptake", new T.TorusGeometry(0.77, 0.234, 5, 6), spot(0xffce52, 0.53), 108);
+  const water = scatter(s, "uptake", new T.SphereGeometry(1, 12, 8), spot(0x64d8ff, 0.36), 108);
+  const amino = scatter(s, "uptake", new T.CapsuleGeometry(0.45, 0.83, 3, 7), spot(0xff805a, 0.44), 108);
+  const food = tissue(0xffbd73, "morsel", 0.24, 1.42, 0.05);
+  const carrier = scatter(s, "contents", new T.IcosahedronGeometry(1, 1), food, 38);
+  const bloodPath = (u: number) => (u < 1 ? a : v);
+  const locus = (u: number) => bloodPath(u).getPointAt(u < 1 ? u : u - 1);
+  return (f: Frame, time: number, cut: number) => {
+    const state = intestinalState(f);
+    const pace = 0.064 + 0.047 * Math.sqrt(Math.max(0, f.gutFlow));
+    const sample = Array.from({ length: 53 }, (_, i) => edgePoint(i, cut));
+    for (let i = 0; i < 33; i++) {
+      const u = ((2 * (i + 0.19 * sin(i * 2.83))) / 33 + time * pace) % 2;
+      const p = locus(u);
+      const direction = bloodPath(u).getTangentAt(u % 1);
+      const q = new T.Quaternion().setFromUnitVectors(axis, direction);
+      const tilt = new T.Quaternion().setFromAxisAngle(v3(1, 0, 0), 0.58 + 0.4 * sin(time + 8 * u + i));
+      const e = new T.Euler().setFromQuaternion(q.multiply(tilt), "ZYX");
+      const r = (u < 1 ? 1.6 : 1.84) * Math.min(1, u * 34, (2 - u) * 34);
+      red.put(p.x, p.y, p.z, r, r * 0.69, r, e.z, e.x, e.y);
+    }
+    red.end();
+    const count = Math.round(23 * state.flux);
+    const share = state.uptake ? f.proteinUptake / state.uptake : 0;
+    for (let i = 0; i < count; i++) {
+      const t = (noise(i * 23) + time * 0.217) % 1;
+      const k = 4 + Math.floor(noise(i + 8) * 45);
+      // The packet joins the flow, then moves in the capillary's direction.
+      const start = endings[k],
+        to = locus(start);
+      const p = crossingPoint(sample[k], to, t);
+      if (t > 0.8) p.copy(locus(Math.min(1.999, start + (pace * (t - 0.8)) / 0.217)));
+      const w = (0.95 + 0.39 * noise(i + 55)) * sat(9 * min(t, 1 - t));
+      if (state.water)
+        water.put(p.x, p.y, p.z, w * 0.76, w * (0.82 + 0.76 * sin(pi * t)), w * 0.73, t + i, 0.12, t * 6);
+      else if (noise(i + 138) < share) amino.put(p.x, p.y, p.z, w, w, w, t * 6 + i, 0.35, t * 2);
+      else sugar.put(p.x, p.y, p.z, w, w, w, t * 3 + i, 0.19 + 0.28 * sin(7 * t), 0.14 + (i % 3) * 0.16);
+    }
+    // Keep some dissolved material visible on the venous side.
+    const n = Math.round(7 * state.flux);
+    for (let j = 0; j < n; j++) {
+      const u = (j / n + time * pace) % 1;
+      const p = v.getPointAt(u),
+        r = 0.91 * sat(13 * min(u, 1 - u));
+      p.z += 1.13;
+      if (state.water) water.put(p.x, p.y, p.z, r, r * 1.43, r);
+      else if (noise(j + 628) < share) amino.put(p.x, p.y, p.z, r, r, r, u * 6 + j, 0.23);
+      else sugar.put(p.x, p.y, p.z, r, r, r, u * 8 + j, 0.38, 0.12);
+    }
+    sugar.end();
+    amino.end();
+    water.end();
+    const circulating = state.visible ? Math.ceil(32 * state.load) : 0;
+    food.color.set(state.water ? 0x91c9fb : 0xd08648);
+    for (let i = 0; i < circulating; i++) {
+      const u = (noise(i + 0.8) + time * (0.063 + 0.047 * state.source)) % 1;
+      const w = (0.38 + 0.94 * noise(i + 2)) * sat(14 * min(u, 1 - u));
+      const sign = i % 2 ? -1 : 1;
+      carrier.put(
+        sign * (34 + 17 * noise(i * 5 + 9)) + 2 * sin(11 * u + i),
+        -38 + 91 * u,
+        3 + 6 * cos(21 * u + i),
+        w,
+        w * 1.46,
+        w * 0.83,
+        time + i,
+        u,
+        i,
+      );
+    }
+    carrier.end();
+  };
+}
+// Cross branches open onto the inlet and outlet paths at matched
+// heights. Interconnecting loops begin and end on those branches.
+export function plexus(inlet: T.Curve<T.Vector3>, outlet: T.Curve<T.Vector3>) {
+  function level(y: number, entry: boolean) {
+    const curve = entry ? inlet : outlet;
+    let lo = 0,
+      hi = 1;
+    for (let i = 0; i < 18; i++) {
+      const at = (lo + hi) / 2;
+      const h = curve.getPointAt(at).y;
+      if (h < y === entry) lo = at;
+      else hi = at;
+    }
+    return curve.getPointAt((lo + hi) / 2);
+  }
+  const rows = Array.from({ length: 9 }, (_, i) => {
+    const y = -39 + 8.32 * i;
+    const a = level(y - 1.7 + sin(i * 11), true),
+      b = level(y + 0.91 + cos(i * 7), false);
+    const line = Array.from({ length: 10 }, (_, j) => {
+      const t = j / 9,
+        arc = sin(t * pi),
+        p = a.clone().lerp(b, t);
+      p.y += arc * (1.24 * sin(4 * t * pi + i) + 2.05 * cos(2 * t * pi + i * 2));
+      p.z += arc * (2.74 + 0.75 * sin(5 * t + i));
+      return p;
+    });
+    return new T.CatmullRomCurve3(line);
+  });
+  const edges = rows.flatMap((path, i) =>
+    i === rows.length - 1
+      ? []
+      : Array.from({ length: 3 }, (_, j) => {
+          const u = 0.19 + 0.297 * j + noise(i + 8 * j) * 0.071,
+            v = u + 0.19 * (noise(i * 2 + j * 7) - 0.5);
+          const a = path.getPointAt(u),
+            b = rows[i + 1].getPointAt(v);
+          return new T.CatmullRomCurve3([
+            a,
+            a
+              .clone()
+              .lerp(b, 0.32)
+              .add(v3(1.31 * sin(i + j), 0, 0.77)),
+            a
+              .clone()
+              .lerp(b, 0.7)
+              .add(v3(0.79 * cos(i + 2 * j), 0, 0.32)),
+            b,
+          ]);
+        }),
+  );
+  return { rows, edges };
+}
+export function capillaries(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Vector3>) {
+  const paths = plexus(a, v);
+  const phase = { value: 0 };
+  const tint = tissue(0xb93535, "vessel", 0.27, 1.1, 0.037),
+    compile = tint.onBeforeCompile;
+  tint.customProgramCacheKey = () => "villus-capillary-1";
+  tint.onBeforeCompile = (shader, renderer) => {
+    compile.call(tint, shader, renderer);
+    shader.uniforms.transit = phase;
+    shader.fragmentShader =
+      "uniform float transit;\n" +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `
+     #include <color_fragment>
+     float x=surfaceUV.x;
+     float a=sin(22.*x-transit+2.5*sin(x*4.));
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.017,.073),smoothstep(.0,.97,x));
+     diffuseColor.rgb*=.88+.43*smoothstep(-.81,.6,a);
+   `,
+      );
+  };
+  for (const [i, p] of paths.rows.entries())
+    s.add("blood", new T.Mesh(new T.TubeGeometry(p, 52, 0.56 + 0.093 * sin(i), 10), tint));
+  const side = tissue(0xa0333b, "vessel", 0.31, 1.2, 0.045);
+  for (const p of paths.edges) s.add("blood", new T.Mesh(new T.TubeGeometry(p, 16, 0.385, 9), side));
+  return (t: number) => {
+    phase.value = t;
+  };
+}

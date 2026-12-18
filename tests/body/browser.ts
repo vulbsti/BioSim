@@ -1604,6 +1604,31 @@ try {
     await click("Back to amylase");
     await p.locator("canvas[data-tissue=pan-amylase]").waitFor();
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&organ=gut&view=villus~passage");
+    const cv = p.locator("canvas[data-tissue=villus]");
+    await cv.waitFor();
+    const cut = p.getByLabel("Open villus");
+    await cut.fill("0");
+    const pose = await cv.getAttribute("data-camera");
+    await p.waitForTimeout(270);
+    const cover = await cv.screenshot();
+    await click("Goblet cell");
+    await p.locator("canvas[data-target=goblet]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Goblet cell");
+    await cut.fill("68");
+    await p.waitForTimeout(410);
+    assert.ok(!cover.equals(await cv.screenshot()));
+    await click("Brush border");
+    await click("Enter lining");
+    await p.locator("canvas[data-tissue=brush]").waitFor();
+    await click("Back to villus");
+    await p.locator("canvas[data-tissue=villus][data-target=brush]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await cut.inputValue(), "68");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
