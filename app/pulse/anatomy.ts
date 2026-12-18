@@ -1,6 +1,7 @@
 import { loadSurface } from "../surfaces/data";
 import { lighting, motion } from "../surfaces/light";
 import { leaflets, rigData } from "./leaflets";
+import { chamberContents } from "./chamberContents";
 import { bloodStreams } from "./streams";
 import {
   sectionMotion,
@@ -175,6 +176,7 @@ export async function anatomy(signal: AbortSignal) {
   });
   const section = cutSurface(uniforms);
   const streams = bloodStreams(uniforms);
+  const contents = chamberContents(uniforms);
   const muscles = new T.Group();
   const pap = tissue.clone();
   pap.uniforms = uniforms;
@@ -257,6 +259,7 @@ export async function anatomy(signal: AbortSignal) {
             g.dispose();
           } else if (k === 8) {
             const id = chambers[Number(p.id.slice(2))];
+            contents.add(id, g);
             const m = cast(g, id, grain);
             g.dispose();
             blood.set(id, m);
@@ -272,7 +275,8 @@ export async function anatomy(signal: AbortSignal) {
     if (!body) {
       heart.add(new T.Mesh(combined, ghost));
       section.include(combined);
-      heart.add(section.group, muscles, streams.group);
+      contents.lining(combined);
+      heart.add(section.group, muscles, streams.group, contents.group);
     }
   }
   await build(atlas, false);
@@ -369,6 +373,8 @@ export async function anatomy(signal: AbortSignal) {
       }
       uniforms.squeeze.value = (1 - stroke(cycle, phase)) / 0.61;
       uniforms.atrium.value = 1 - atPhase(cycle.volume.la, phase) / cycle.summary.endDiastolic.la;
+      contents.group.visible = sectional && planeHeight < 22;
+      if (contents.group.visible) contents.update(cycle, phase, planeHeight);
       if (valves) {
         valves.group.visible = sectional;
         if (sectional)
@@ -391,6 +397,7 @@ export async function anatomy(signal: AbortSignal) {
       valves?.dispose();
       section.dispose();
       streams.dispose();
+      contents.dispose();
       pap.dispose();
       muscles.children.forEach((m) => (m as T.Mesh).geometry.dispose());
       ghost.dispose();

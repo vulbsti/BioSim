@@ -10,6 +10,10 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   page.setDefaultTimeout(18000);
   page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (e) => {
+    if (e.type() === "error" && /shader|webgl|gl_invalid/i.test(e.text()))
+      errors.push(e.text().slice(0, 256));
+  });
   page.on("response", (r) => {
     if (r.status() >= 400) errors.push(r.url());
   });
@@ -50,6 +54,12 @@ try {
   await page.locator('canvas[data-focus=""]').waitFor();
   const exposed = await scene.screenshot();
   assert.ok(!selected.equals(exposed));
+  await rail.fill("720");
+  await page.waitForTimeout(260);
+  assert.ok(!exposed.equals(await scene.screenshot()));
+  await rail.fill(t);
+  await page.waitForTimeout(260);
+  assert.equal(await scene.getAttribute("data-camera"), camera);
   await click("Blood volumes");
   await page.locator('canvas[data-mode="volumes"]').waitFor();
   assert.equal(await page.locator(".heartParts").count(), 0);
