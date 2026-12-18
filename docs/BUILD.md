@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [The colonic lining](https://github.com/vulbsti/BioSim/pull/48) follows the same [later sample](https://github.com/vulbsti/BioSim/pull/47) from the open organ to a crypt field, goblet cells, mucus, microbial activity and a representative product crossing to the lining. **Remove fibre** turns off the tagged effect.
+**Current work.** [Seated knee extension](https://github.com/vulbsti/BioSim/pull/49) joins quadriceps, patella, shin and foot. Compare an unloaded leg with a 2 kg cuff at the same angle. [The colonic lining](https://github.com/vulbsti/BioSim/pull/48) shares the later sample clock.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** From a selected quadriceps or bone, show a supported knee extension and return to the same selection. Compare two loads at a fixed angle. Show the patellar reflex and explicitly separate its sensory and motor signals from the exercise trial.
+**Next visible work.** From Knee, tap the patellar ligament, slow down the stretch reflex and inspect the spinal circuit. Compare sensory activation with and without a motor relay. Preserve the chosen voluntary pose and body trial. Then make the growing set of working interiors easier to discover from the body.
 
 **Open observations from the December 13 baseline.**
 
@@ -55,7 +55,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
 |---|---|---|
 | Whole body · 13 views, layers, labels, selection-linked readings, partial vessel network | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
-| Movement · in-place muscle and bone selection, representative fibres, aggregate muscle use | Origins and insertions, joint action and recruitment. Add bone cortex, marrow and moving joints where supported. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
+| Movement · muscle and bone selection, representative fibres, aggregate muscle use, seated right knee, attachment motion and extra cuff torque | Connect the spinal reflex, review joint contact and extend to marrow and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · one swallow, moving esophagus, delayed inlet, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, villus, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Lymph and fat · lacteal, illustrated thoracic duct, atlas veins, capillary and fat cells | Review the widened route, junction anatomy and timing. Extend to identified depots only with support. | Tagged meal uptake and intestinal lymph inventory → return to blood, transfer and fat reserve. Separate meal fat from the existing droplet. |
@@ -124,6 +124,13 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### How the thigh straightens the leg · [PR 49](https://github.com/vulbsti/BioSim/pull/49)
+
+- Muscles or Bones → Knee opens a seated right leg. Play or hold the angle. Switch between no cuff and 2 kg, then between the full leg and the joint. Pick a structure or use the structure list. Return to the same muscle or bone, pose and body trial.
+- [movement.ts](../app/body/movement.ts) lists the retained BodyParts3D pieces. [knee.ts](../app/body/knee.ts) rotates the hip, positions the bones and deforms the quadriceps. The fitted bands, cartilage and menisci are representative. Refined atlas surfaces allow inspection. The atlas does not supply joint dynamics. See the [patella](https://www.ncbi.nlm.nih.gov/books/NBK519534/), [joint mechanics](https://pmc.ncbi.nlm.nih.gov/articles/PMC5095937/) and [menisci](https://pmc.ncbi.nlm.nih.gov/articles/PMC3435920/).
+- The [motion calculation](../app/simulation/knee.ts) prescribes flexion with a fixed hip and ankle. It solves a constant span between reference attachments. Static torque from the added mass alone is `2 × 9.81 × 0.32 × cos(flexion)` in N·m. It changes from 0.9 at 82° to 6.3 at 0°. The leg's weight, acceleration, contact forces, ligament strain and individual muscle recruitment remain unknown. Shading and shortening illustrate the action.
+- Checked the linkage over every integer bend and sampled distances between real mesh vertices through seven poses. The initial kneecap drifted away in deep flexion. The second fit keeps the sampled bony gap to the femur under 7 mm in these poses. This checks gross alignment only. Reviewed rotation, selection, load and pose restoration on desktop and the controls at 350 px.
 
 ### How fibre feeds the lining · [PR 48](https://github.com/vulbsti/BioSim/pull/48)
 

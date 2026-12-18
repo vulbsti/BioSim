@@ -1,3 +1,4 @@
+import { KneePlayer, KneeCompare, KneeStatus, useKnee } from "./KneePlayer";
 import { atSample } from "./colonStudy";
 import { ColonPlayer, ColonCompare, ColonStatus, useColon } from "./ColonPlayer";
 import { Inputs, BloodScale } from "./Inputs";
@@ -296,6 +297,12 @@ export default function Body() {
     view.split("~")[0] === "swallow" &&
     !preview &&
     !step;
+  const leg =
+    (focus === "muscle" || focus === "bones") &&
+    ["knee", "joint"].includes(view.split("~")[0]) &&
+    !preview &&
+    !step;
+  const knee = useKnee(leg, params);
   const later =
     focus === "gut" && id === "meal" && ["colon", "flora"].includes(view.split("~")[0]) && !preview && !step;
   const passage = useColon(later, params, data?.frames);
@@ -315,11 +322,12 @@ export default function Body() {
     (preview ? "&scope=body" : "") +
     replay.query +
     passage.query +
+    knee.query +
     (step ? "&oxygen=" + step.name.toLowerCase() : "");
   useEffect(() => {
-    if (!play && !(swallowing && replay.playing) && !(later && passage.playing))
+    if (!play && !(swallowing && replay.playing) && !(later && passage.playing) && !knee.playing)
       history.replaceState(null, "", "?" + query + (view ? "&view=" + encodeURIComponent(view) : ""));
-  }, [query, play, view, replay.playing, passage.playing]);
+  }, [query, play, view, replay.playing, passage.playing, knee.playing]);
   const reset = () => startCase("run");
   if (error || !data)
     return (
@@ -330,6 +338,14 @@ export default function Body() {
   const mixed = id === "meal" && data.recipe === "mixed";
   const nutrient = tracing(data.frames[i], wholeMetric);
   const depth = studyFor(step || preview ? null : focus, view, id, mixed);
+  if (leg && depth) {
+    depth.knee = knee.f;
+    if (!knee.f.cuff && depth.target === "cuff") {
+      depth.target = "";
+      depth.title = "No ankle cuff";
+      depth.note = "There is no extra torque from a weight. Add the cuff to compare at the same angle.";
+    }
+  }
   if (later && depth) atSample(depth, passage.f);
   const blood = bloodInput(data.trial);
   const coronary = arteryInput(data.trial) && (!focus || focus === "heart");
@@ -377,6 +393,11 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function follow() {
+    if (leg && depth) {
+      study(depth.parent);
+      expand(false);
+      return;
+    }
     if (later && depth) {
       study(
         depth.kind === "flora" ? studyFor(focus, depth.parent, id, mixed)?.parent || "large" : depth.parent,
@@ -556,6 +577,7 @@ export default function Body() {
             pause={() => {
               run(false);
               if (swallowing) replay.seek(replay.frame);
+              if (leg) knee.seek(knee.f.flexion);
               if (later) passage.seek(passage.minute);
             }}
             change={(next) => {
@@ -599,43 +621,45 @@ export default function Body() {
           )}
           {depth && (
             <div className="partOrigin">
-              {later
-                ? depth.kind === "flora"
-                  ? "Colonic lining · magnified"
-                  : passage.f.passed > 0.9999
-                    ? "Rectum · sample at exit"
-                    : "Large intestine · later sample"
-                : depth.kind === "mixing"
-                  ? "Duodenum · magnified cycle"
-                  : depth.kind === "biliary"
-                    ? "Digestive ducts · illustrated join"
-                    : depth.kind === "adipose"
-                      ? "Fat tissue · representative"
-                      : depth.kind === "lymph"
-                        ? "Illustrated duct · atlas veins"
-                        : depth.kind === "hemoglobin"
-                          ? "Red cell · molecular scale"
-                          : depth.kind === "swallow"
-                            ? "Before minute zero · illustrative"
-                            : depth.kind === "reservoir"
-                              ? "Bladder · illustrated section"
-                              : depth.kind === "kidney"
-                                ? "Left kidney · illustrated section"
-                                : depth.kind === "gland"
-                                  ? "Stomach body · representative gland"
-                                  : depth.kind === "antrum"
-                                    ? "Stomach · looking toward the outlet"
-                                    : depth.kind === "cutaway"
-                                      ? "Stomach · Cutaway"
-                                      : depth.kind === "passage" || depth.kind === "tunnel"
-                                        ? "Small intestine · representative segment"
-                                        : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
+              {leg
+                ? "Right knee · guided movement"
+                : later
+                  ? depth.kind === "flora"
+                    ? "Colonic lining · magnified"
+                    : passage.f.passed > 0.9999
+                      ? "Rectum · sample at exit"
+                      : "Large intestine · later sample"
+                  : depth.kind === "mixing"
+                    ? "Duodenum · magnified cycle"
+                    : depth.kind === "biliary"
+                      ? "Digestive ducts · illustrated join"
+                      : depth.kind === "adipose"
+                        ? "Fat tissue · representative"
+                        : depth.kind === "lymph"
+                          ? "Illustrated duct · atlas veins"
+                          : depth.kind === "hemoglobin"
+                            ? "Red cell · molecular scale"
+                            : depth.kind === "swallow"
+                              ? "Before minute zero · illustrative"
+                              : depth.kind === "reservoir"
+                                ? "Bladder · illustrated section"
+                                : depth.kind === "kidney"
+                                  ? "Left kidney · illustrated section"
+                                  : depth.kind === "gland"
+                                    ? "Stomach body · representative gland"
+                                    : depth.kind === "antrum"
+                                      ? "Stomach · looking toward the outlet"
+                                      : depth.kind === "cutaway"
+                                        ? "Stomach · Cutaway"
+                                        : depth.kind === "passage" || depth.kind === "tunnel"
+                                          ? "Small intestine · representative segment"
+                                          : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
           <h1 aria-live="polite">{title}</h1>
           <p>{note}</p>
-          {!swallowing && !later && (depth || currentPart) && (
+          {!swallowing && !later && !leg && (depth || currentPart) && (
             <div className="readingScope">{readingScope} · current readings</div>
           )}
           {preview && focus && (
@@ -643,7 +667,9 @@ export default function Body() {
               Enter {organs[focus][0].toLowerCase()} <ChevronRight size={16} />
             </button>
           )}
-          {later ? (
+          {leg ? (
+            <KneeStatus s={knee} />
+          ) : later ? (
             <ColonStatus s={passage} />
           ) : swallowing ? (
             <SwallowStatus s={replay} />
@@ -723,6 +749,7 @@ export default function Body() {
         </section>
         <BodyView
           selectionInfo={inspecting ? { title, note, scope: readingScope } : undefined}
+          knee={leg ? knee : undefined}
           colon={later ? passage : undefined}
           startSwallow={startSwallow}
           swallow={swallowing ? replay : undefined}
@@ -733,7 +760,7 @@ export default function Body() {
               choose(null);
               return;
             }
-            if (["colon", "flora"].includes(next.split("~")[0])) run(false);
+            if (["colon", "flora", "knee", "joint"].includes(next.split("~")[0])) run(false);
             const selectedTrace = siteTrace(studyFor(focus, next, id, mixed));
             if (selectedTrace) pick(selectedTrace);
             study(next);
@@ -803,7 +830,7 @@ export default function Body() {
               : undefined
           }
           rest={data.resting[i]}
-          moving={swallowing ? replay.playing : moving}
+          moving={leg ? knee.playing : swallowing ? replay.playing : moving}
           focus={preview ? null : focus}
           preview={preview ? focus : null}
           inspect={inspect}
@@ -831,11 +858,15 @@ export default function Body() {
             </button>
           ) : (
             <button className="launch" onClick={follow}>
-              {later
-                ? "Back to meal"
-                : swallowing
-                  ? "Stomach · 0:00"
-                  : (fatAction ?? (depth?.kind === "adipose" ? undefined : next?.[2]) ?? "Whole body")}
+              {leg
+                ? focus === "bones"
+                  ? "Back to bones"
+                  : "Back to muscles"
+                : later
+                  ? "Back to meal"
+                  : swallowing
+                    ? "Stomach · 0:00"
+                    : (fatAction ?? (depth?.kind === "adipose" ? undefined : next?.[2]) ?? "Whole body")}
             </button>
           )}
         </div>
@@ -920,7 +951,7 @@ export default function Body() {
                 </button>
               </div>
             )}
-            {!step && !swallowing && !later && id !== "heat" && (
+            {!step && !swallowing && !later && !leg && id !== "heat" && (
               <div className="try">
                 {trial !== null ? (
                   <>
@@ -966,7 +997,9 @@ export default function Body() {
               </div>
             )}
           </div>
-          {later ? (
+          {leg ? (
+            <KneeCompare s={knee} />
+          ) : later ? (
             <ColonCompare s={passage} back={follow} />
           ) : swallowing ? (
             <SwallowCompare s={replay} open={follow} />
@@ -1035,7 +1068,9 @@ export default function Body() {
           )}
         </aside>
       </main>
-      {later ? (
+      {leg ? (
+        <KneePlayer s={knee} />
+      ) : later ? (
         <ColonPlayer s={passage} moving={moving} freeze={() => animate(!moving)} />
       ) : swallowing ? (
         <SwallowPlayer s={replay} />
@@ -1289,6 +1324,20 @@ export default function Body() {
             illustrate delivery of sugar to the liver. Open Liver → Inside → Gut veins to see which branches
             the atlas includes. Some small branches are absent. Direction is approximate and pulse speed is
             illustrative.
+          </p>
+          <p>
+            In Muscles or Bones, choose Knee. This seated right leg uses atlas bones and quadriceps. The
+            tendon surfaces, muscle shortening and patella path are reconstructed. A 2 kg ankle cuff sits 32
+            cm from the knee. Its additional torque at rest is weight times horizontal distance to the joint.
+            This excludes the leg’s own weight, acceleration and other forces on the joint. Read about the{" "}
+            <a href="https://www.ncbi.nlm.nih.gov/books/NBK519534/" target="_blank" rel="noreferrer">
+              kneecap
+            </a>{" "}
+            and{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5095937/" target="_blank" rel="noreferrer">
+              patellar motion
+            </a>
+            .
           </p>
           <p>
             In Meal, choose Intestine → Colon. Open Microbes to see an illustrative patch of the lining.

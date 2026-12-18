@@ -1,3 +1,7 @@
+import * as T from "three";
+import { legScene } from "../../app/body/knee";
+import { kneeStudy, rightLegIds } from "../../app/body/movement";
+import { kneeAt, flexionLimit } from "../../app/simulation/knee";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import assert from "node:assert/strict";
@@ -154,6 +158,42 @@ test("the assembled body retains every selectable range, group and connection", 
   for (const mesh of [gutVeins, portal]) mesh.geometry.computeBoundingBox();
   assert.ok(gutVeins.geometry.boundingBox!.max.y > portal.geometry.boundingBox!.min.y);
   const rest = snapshot(createBody());
+  for (const id of rightLegIds) assert.ok(body.structures.get(id), id);
+  const leg = legScene(body),
+    movement = kneeStudy(true, false, "FJ1433", "patella");
+  const mesh = (id: string) => leg.group.getObjectByName(id) as T.Mesh;
+  function surface(id: string, step: number) {
+    const obj = mesh(id),
+      positions = obj.geometry.getAttribute("position");
+    const pts: T.Vector3[] = [];
+    for (let j = 0; j < positions.count; j += step) {
+      const pt = new T.Vector3().fromBufferAttribute(positions, j).applyMatrix4(obj.matrixWorld);
+      if (pt.length() < 80) pts.push(pt);
+    }
+    return pts;
+  }
+  // Sample the actual bone surfaces in the seated frame. Catch a patella
+  // that floats out of the groove or intersects the tibia at deep bends.
+  for (const degrees of [0, 15, 30, 45, 60, 75, 82]) {
+    movement.knee = kneeAt(degrees, true);
+    leg.update(rest, 0, 0, "", 1, 0, false, movement);
+    leg.group.updateMatrixWorld(true);
+    const kneecap = surface("patella", 11);
+    for (const id of ["femur", "tibia"]) {
+      const other = surface(id, 1);
+      let gap = Infinity;
+      for (const point of kneecap) for (const p of other) gap = Math.min(gap, p.distanceTo(point));
+      assert.ok(
+        gap > 0.9 && gap < (id === "femur" ? 7.7 : 9.8),
+        id + " separation " + gap + " mm at " + degrees,
+      );
+    }
+    assert.ok(mesh("cuff").visible);
+  }
+  movement.knee = kneeAt(20);
+  leg.update(rest, 0, 0, "", 1, 0, false, movement);
+  assert.ok(!mesh("cuff").visible);
+  leg.dispose();
   paint(body, null, rest, rest, 0, 0, -1, "meal", true);
   assert.equal(portal.material.uniforms.transfer.value.y, 0);
   const loaded = { ...rest, taggedPortal: 50, absorption: 0.3, mealLiver: 1.5, release: 2.1 };
@@ -172,4 +212,18 @@ test("the assembled body retains every selectable range, group and connection", 
     mesh.geometry.dispose();
     mesh.material.dispose();
   }
+});
+test("A prescribed bend keeps the ligament span, while cuff torque depends on the lever arm", () => {
+  for (let bend = 0; bend <= flexionLimit; bend++) {
+    const k = kneeAt(bend, true);
+    assert.ok(
+      Math.abs(
+        Math.hypot(k.tx - k.px - 16 * Math.cos(k.rotation), k.ty - k.py - 16 * Math.sin(k.rotation)) - 38,
+      ) < 1e-6,
+    );
+    assert.ok(k.moment > 0 && k.moment < 6.3);
+    if (bend) assert.ok(k.moment < kneeAt(bend - 1, true).moment);
+    assert.deepEqual({ ...k, cuff: 0, moment: 0 }, kneeAt(bend));
+  }
+  assert.ok(Math.abs(kneeAt(60, true).moment * 2 - kneeAt(0, true).moment) < 1e-8);
 });

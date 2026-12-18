@@ -62,7 +62,7 @@ export const organs = {
   ],
   bones: [
     "Skeleton",
-    "Rotate the frame to see how the ribs surround the chest and how the pelvis supports the spine. Bone dynamics are outside this model.",
+    "Rotate the frame to see how the ribs surround the chest and how the pelvis supports the spine. Open Knee to see how the thigh muscles straighten the lower leg.",
     [],
   ],
 } satisfies Record<string, [string, string, Metric[]]>;

@@ -250,6 +250,41 @@ try {
         organ === "muscle" ? /skeletal muscles/i : /both lungs/i,
       );
     }
+    if (organ === "muscle") {
+      await pick.selectOption("FJ1433");
+      await click("Knee");
+      await p.locator("canvas[data-tissue=knee][data-target=rectus]").waitFor();
+      await p.waitForTimeout(450);
+      const leg = await canvas.getAttribute("data-camera");
+      await click("Clear");
+      await click("Add 2 kg");
+      await click("Bent");
+      await p.locator(".readout strong").filter({ hasText: "0.9 N·m" }).waitFor();
+      const bent = await canvas.screenshot();
+      await click("Straight");
+      await p.locator(".readout strong").filter({ hasText: "6.3 N·m" }).waitFor();
+      assert.ok(!bent.equals(await canvas.screenshot()));
+      assert.equal(await canvas.getAttribute("data-camera"), leg);
+      await click("Joint view");
+      await p.locator("canvas[data-tissue=joint]").waitFor();
+      await p.waitForTimeout(430);
+      const close = await canvas.getAttribute("data-camera");
+      await p.getByLabel("Inspect leg structure").selectOption("meniscus");
+      await p.locator("canvas[data-target=meniscus]").waitFor();
+      await p.getByLabel("Knee flexion").fill("57");
+      await click("Remove cuff");
+      await p.locator(".readout strong").filter({ hasText: "0.0 N·m" }).waitFor();
+      assert.equal(await canvas.getAttribute("data-camera"), close);
+      await click("Full leg");
+      await p.locator("canvas[data-tissue=knee]").waitFor();
+      assert.equal(await canvas.getAttribute("data-camera"), leg);
+      assert.equal(await p.getByLabel("Knee flexion").inputValue(), "57");
+      await click("Back to muscles");
+      await p.locator('canvas[data-part="FJ1433"][data-tissue=""]').waitFor();
+      assert.equal(await canvas.getAttribute("data-camera"), before);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), t);
+      await pick.selectOption("FJ1434");
+    }
     await click("Close-up");
     await p.locator('canvas[data-extent="close"]').waitFor();
     await click("Back to position");

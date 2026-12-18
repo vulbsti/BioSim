@@ -1,3 +1,4 @@
+import { legScene } from "./knee";
 import { floraScene } from "./mucus";
 import { colonScene } from "./colon";
 import { mixingScene } from "./duodenum";
@@ -25,6 +26,8 @@ import { kidneyScene } from "./renal";
 // Share one scene constructor per mode. BodyView allocates them on first
 // visit, passes the same timeline frame and disposes them with the canvas.
 export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene> = {
+  knee: legScene,
+  joint: legScene,
   flora: floraScene,
   colon: colonScene,
   biliary: biliaryScene,
