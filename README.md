@@ -78,6 +78,8 @@ In [Water](http://localhost:3016/body/?case=drink&dose=600&t=48), blue shows the
 
 [Watch a red cell form](http://localhost:3016/body/?case=run&dose=60&t=48&organ=bones&view=island~marrow!inside!marrow). On **Pinch off the nucleus**, follow the purple nucleus to the macrophage. Step forward to see where the rest of the cell goes. Select **Sinus → Show step** to inspect the wall where it crosses.
 
+[Make heme](http://localhost:3016/body/?case=run&dose=60&t=48&organ=bones&view=heme) inside the developing cell. Follow the outlined gold ion into the ring. Choose **Carry oxygen** and **After tissues** to see the experiment’s returning blood. Use **Back to heme** to resume the same step.
+
 These short replays pause the experiment. Use the player to move through the event and the numbered list to inspect a step. On a phone, tap **All steps**. Selecting a step shows the entire process again. **Show step** keeps a selected structure highlighted.
 
 [Trace the circulation](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=activity). Select a destination below the body, then choose **See route**. Try [both kidneys](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=activity~kidneys~~near) or [both lungs](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=activity~lungs~~near). The warmer color follows blood carrying more oxygen. Notice which way it travels in the lungs. Tap a wall to identify it. **Back to flow** restores the route. Disconnected branches show anatomy only.

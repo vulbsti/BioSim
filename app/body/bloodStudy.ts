@@ -50,7 +50,7 @@ const globin: Site[] = [
 ];
 
 export function hemoglobinStudy(
-  focus: "vessels" | "lungs" | "muscle",
+  focus: "vessels" | "lungs" | "muscle" | "bones",
   parent: string,
   target: string,
   returning: boolean,
@@ -79,7 +79,14 @@ export function hemoglobinStudy(
       "hemoglobin",
       "capacity",
     ],
-    back: focus === "lungs" ? "Back to air sac" : muscle ? "Back to fibres" : "Back to vessels",
+    back:
+      focus === "bones"
+        ? "Back to heme"
+        : focus === "lungs"
+          ? "Back to air sac"
+          : muscle
+            ? "Back to fibres"
+            : "Back to vessels",
     reading: (f) =>
       boundSites(f, sample) +
       " of 4 sites filled on this example. Across the sample, " +

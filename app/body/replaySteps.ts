@@ -4,6 +4,45 @@ import type { Study } from "./depth";
 // replay. The experiment clock and the scale of a particular clip differ.
 export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
+  if (d.kind === "heme")
+    return [
+      {
+        start: 0,
+        at: 0.145,
+        name: "Catch the carriers",
+        what: "The blue proteins hold iron. Two arms of a green receptor bind them on the outer surface of a developing red cell.",
+      },
+      {
+        start: 0.18,
+        at: 0.274,
+        name: "Fold inward",
+        what: "The membrane sinks beneath the receptor and closes over the cargo. Watch which side of the membrane faces the iron.",
+      },
+      {
+        start: 0.37,
+        at: 0.48,
+        name: "Free the iron",
+        what: "Amber marks an acidic compartment. Iron comes off the carriers. An enzyme changes the iron to a form that can leave.",
+      },
+      {
+        start: 0.49,
+        at: 0.61,
+        name: "Reach a mitochondrion",
+        what: "The brighter ion crosses out of the pocket on the left and heads for the folded membrane on the right. Several transport steps are combined.",
+      },
+      {
+        start: 0.67,
+        at: 0.791,
+        name: "Fit iron into the ring",
+        what: "On the inner membrane, ferrochelatase seats iron in the center of the ring. This makes heme. The empty carriers start their return.",
+      },
+      {
+        start: 0.84,
+        at: 1,
+        name: "Join a globin chain",
+        what: "Heme fits into a pocket in the coral ribbon above. Four chains like this one, each with heme, make a hemoglobin molecule.",
+      },
+    ];
   if (d.kind === "island")
     return [
       {

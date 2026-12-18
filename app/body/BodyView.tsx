@@ -652,6 +652,10 @@ export function BodyView(props: Props) {
         center.set(0, 0, 0);
         size = Math.max(129, 132 / camera.aspect);
         camera.near = 0.22;
+      } else if (mode === "heme") {
+        size = Math.max(32.2, 44 / camera.aspect);
+        center.set(0, 0.12, 0);
+        camera.near = 0.094;
       } else if (mode === "island") {
         size = Math.max(31, 46 / camera.aspect);
         center.set(-0.9, 0, 0);
@@ -742,6 +746,7 @@ export function BodyView(props: Props) {
         });
         initialOrbit = undefined;
       } else if (relative) restore(relative);
+      else if (mode === "heme") camera.position.set(0.015, 0.112, 1).setLength(distance).add(center);
       else if (mode === "island") camera.position.set(0.024, 0.092, 1).setLength(distance).add(center);
       else if (mode === "marrow") camera.position.set(-0.084, 0.39, 1).setLength(distance).add(center);
       else if (mode === "iron-export") camera.position.set(0.06, 0.143, 1).setLength(distance).add(center);
@@ -2130,6 +2135,14 @@ export function BodyView(props: Props) {
                 }}
               >
                 Show step
+              </button>
+            ) : depth.kind === "island" ? (
+              <button className="depthBack" onClick={() => study(address("heme", props.view))}>
+                Make heme
+              </button>
+            ) : depth.kind === "heme" ? (
+              <button className="depthBack" onClick={() => study(address("hemoglobin", props.view))}>
+                Carry oxygen
               </button>
             ) : depth.kind === "clearance" ? (
               <button className="depthBack" onClick={() => study(address("iron-export", props.view))}>
