@@ -1,3 +1,4 @@
+import { traceRegion, flowNote } from "./flow";
 import { deliveryIntro, passageText } from "./trails";
 import { OxygenBalance } from "./Delivery";
 import { pumpName, pumpIntro, beatAt, beatOrbit } from "./beat";
@@ -189,7 +190,10 @@ export default function Body() {
       resumeBeat === undefined && !matchMedia("(prefers-reduced-motion: reduce)").matches,
     );
   const [view, study] = useState(
-    initialFocus && initialStage !== 5 ? (params.get("view") ?? (isLayer(initialFocus) ? "inside" : "")) : "",
+    initialFocus && initialStage !== 5
+      ? (params.get("view") ??
+          (initialFocus === "vessels" ? "activity" : isLayer(initialFocus) ? "inside" : ""))
+      : "",
   );
   const [stage, setStage] = useState(initialStage);
   const [part, setPart] = useState<Detail | null>(null);
@@ -212,7 +216,7 @@ export default function Body() {
     if (focus) {
       previewAt(false);
       rememberEntry(true);
-      study(isLayer(focus) ? "inside" : "");
+      study(focus === "vessels" ? "activity" : isLayer(focus) ? "inside" : "");
     }
   }
   const step = journey[stage];
@@ -259,7 +263,7 @@ export default function Body() {
     rememberEntry(false);
     expand(false);
     setStage(-1);
-    study(isLayer(r) ? "inside" : "");
+    study(r === "vessels" ? "activity" : isLayer(r) ? "inside" : "");
     select(r);
     pick(r ? (wholeMetric && links[wholeMetric]?.[0] === r ? wholeMetric : null) : wholeMetric);
   }
@@ -579,7 +583,12 @@ export default function Body() {
   };
   const pulse = "/pulse/?" + query + (view ? "&view=" + encodeURIComponent(view) : "");
   const breathing = stage === 0 || (focus === "lungs" && view.split("~")[0] === "activity" && !preview);
-  const displayView = breathing ? (view.split("~")[1] ?? "") : view;
+  const circulation = focus === "vessels" && !step && !preview && !depth && view.split("~")[0] === "activity";
+  const displayView = breathing
+    ? (view.split("~")[1] ?? "")
+    : circulation
+      ? (view.split("~")[2] ?? "")
+      : view;
   const currentPart =
     (!step || breathing) &&
     focus &&
@@ -630,7 +639,9 @@ export default function Body() {
           (carrying ? deliveryIntro : pumping ? pumpIntro : step?.note) ??
           (breathing
             ? "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
-            : studyText(focus, view)) ??
+            : circulation
+              ? flowNote(traceRegion(view))
+              : studyText(focus, view)) ??
           (id === "meal" && focus === "muscle"
             ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
             : undefined) ??
@@ -1563,6 +1574,12 @@ export default function Body() {
             finds activities throughout the body. In Lungs, choose Inside and tap an airway or find one by
             name. Close-up moves to the selected part. Back to position restores the previous view. The
             numbers still refer to the wider system.
+          </p>
+          <p>
+            In Vessels → Activity, choose a destination to highlight its blood supply. Red and blue indicate
+            relative oxygenation. The pulses are slowed and the brightness reflects model flow through the
+            available branches. Shared trunks serve several regions. Dim, unconnected vessels still show their
+            anatomy. A region’s flow covers all of its tissue, including routes outside this atlas.
           </p>
           <p>
             Read about the{" "}

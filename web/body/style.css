@@ -3868,3 +3868,68 @@
     padding: 7px 4px;
   }
 }
+.flowPick {
+  position: absolute;
+  z-index: 1;
+  bottom: 47px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--rule);
+  padding: 4px 12px;
+  border-radius: 22px;
+  color: #bfd2e1;
+  background: #0c151eea;
+  font-size: 12px;
+}
+.flowPick select {
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  background: #182633;
+  color: #eaf3fa;
+  padding: 6px 9px;
+  margin-left: 5px;
+}
+.flowPick output {
+  color: #85e8db;
+  font-variant-numeric: tabular-nums;
+}
+.whole .accounting .flowPick {
+  bottom: 138px;
+}
+@media (max-width: 710px) {
+  .flowPick {
+    bottom: 34px;
+    gap: 8px;
+    font-size: 11px;
+  }
+  .whole .accounting .flowPick {
+    bottom: 110px;
+  }
+}
+.flowPick button {
+  color: #89e6d9;
+  background: #153336;
+  border: 1px solid #275254;
+  border-radius: 15px;
+  padding: 6px 10px;
+  font: inherit;
+  white-space: nowrap;
+}
+.flowPick button:hover {
+  background: #184448;
+}
+@media (max-width: 410px) {
+  .flowPick select {
+    max-width: 104px;
+  }
+  .flowPick {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 710px) {
+  .whole .bodyScene:not(.study) {
+    overflow-x: clip;
+  }
+}

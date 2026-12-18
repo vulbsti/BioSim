@@ -1,3 +1,4 @@
+import { flowVolume, flowLayer, traceRegion } from "../../app/body/flow";
 import { legBlood, deliveryIds } from "../../app/body/trails";
 import { heartReturn, thoraxIds } from "../../app/body/pump";
 import { stations, alongRoute } from "../../app/body/vascular";
@@ -247,6 +248,49 @@ test("the assembled body retains every selectable range, group and connection", 
       alongRoute(new T.Vector3(x, y, z), paths.get(id)!);
     assert.ok(flow("FJ2933", 36, 1332, -16) > flow("FJ2933", 80, 1297, 9));
     assert.ok(flow("FJ3413", 18, 1313, 15) < flow("FJ3413", 2, 1359, 31));
+    // Exercise the actual merged geometry and its parent chains.
+    const net = flowLayer(graph, body);
+    const vessels = body.get("vessels")!;
+    const circulation = vessels.material.uniforms.transit.value as T.Vector4;
+    function wall(key: "veins" | "vessels", id: string) {
+      const g = body.get(key)!.geometry,
+        { start, count } = detailsFor(g).find((p) => p.id === id)!;
+      const channel = g.getAttribute("channel"),
+        traffic = g.getAttribute("traffic");
+      const values = [];
+      for (let i = start; i < start + count; i++) {
+        const v = g.index!.getX(i);
+        if (traffic.getX(v) > 0) values.push([channel.getX(v), channel.getY(v), channel.getZ(v)]);
+      }
+      return values;
+    }
+    const all = net.draw(f, 0.11, 1, 2);
+    assert.ok(all > 2600 && Number.isFinite(all));
+    const history = circulation.clone();
+    assert.ok(history.y > history.z);
+    const lungs = net.draw(f, 0, 0, 2, "lungs");
+    assert.ok(lungs > 300 && lungs < all);
+    assert.equal(history.y, circulation.y);
+    assert.equal(history.z, circulation.z);
+    const out = wall("vessels", "FJ2966"),
+      back = wall("veins", "FJ2933");
+    assert.ok(out.length && out.every(([d, w, p]) => d >= 0 && w === 0 && p === 1));
+    assert.ok(back.length && back.every(([d, w, p]) => d <= 0 && w === 1 && p === 0));
+    assert.equal(wall("vessels", "FJ3413").length, 0);
+    net.draw(f, 0, 0, 2, "kidneys");
+    assert.equal(flowVolume(f, "kidneys").toFixed(2), f.kidneyFlow.toFixed(2));
+    assert.ok(wall("vessels", "FJ3413").length > 0);
+    assert.ok(wall("veins", "FJ3477").length > 0);
+    assert.equal(wall("vessels", "FJ2966").length, 0);
+    net.draw(f, 0, 0, 2, "brain");
+    assert.ok(wall("vessels", "RECON-ICA-R").length > 0);
+    assert.equal(wall("veins", "FJ5232").length, 0, "detached root with source-labelled children");
+    const rest = { ...f, beds: { ...f.beds, lungs: 0 } };
+    assert.equal(net.draw(rest, 0.12, 1, 2, "lungs"), 0);
+    assert.equal(wall("vessels", "FJ2966").length, 0);
+    assert.equal(net.draw(f, 0.12, 1, 0), 0);
+    assert.equal(circulation.x, 0);
+    assert.equal(traceRegion("activity~constructor"), "all");
     const circuit = heartReturn(body.structures, graph);
     const a = heartCycle({ heartRate: 72, strokeVolume: 70, map: 92, sympathetic: 0.15 });
     circuit.update(a, 0);

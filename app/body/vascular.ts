@@ -6,7 +6,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { VesselGraph } from "../physical/vessel-flow";
 import { refine } from "../pulse/refine";
 
-type Link = { from: T.Vector3; dir: T.Vector3; span: number; base: number; sign: number };
+type Link = { segment: number; from: T.Vector3; dir: T.Vector3; span: number; base: number; sign: number };
 type Registry = Map<string, Link[]>;
 export function stations(graph: VesselGraph) {
   const paths: Registry = new Map();
@@ -28,7 +28,7 @@ export function stations(graph: VesselGraph) {
       const span = dir.length();
       if (span > 0) {
         dir.divideScalar(span);
-        route.push({ from, dir, span, base: at, sign });
+        route.push({ segment: i, from, dir, span, base: at, sign });
         at += span;
       }
       from = to;
@@ -41,21 +41,26 @@ export function stations(graph: VesselGraph) {
 // Project a real wall vertex onto its own part's centerline. Atlas
 // branches can be very close to each other, so never use a neighboring
 // vessel to decide which way the color on this one should move.
-export function alongRoute(p: T.Vector3, route: Link[]) {
+export function locate(p: T.Vector3, route: Link[]) {
   let near = Infinity,
+    segment = -1,
     best = 0;
   const v = new T.Vector3();
-  for (const { from, dir, span, base, sign } of route) {
+  for (const { from, dir, span, base, sign, segment: id } of route) {
     v.copy(p).sub(from);
     const t = Math.min(span, Math.max(0, v.dot(dir)));
     v.addScaledVector(dir, -t);
     const d = v.lengthSq();
     if (d < near) {
       near = d;
+      segment = id;
       best = (base + t) * sign;
     }
   }
-  return best;
+  return { mm: best, segment };
+}
+export function alongRoute(p: T.Vector3, route: Link[]) {
+  return locate(p, route).mm;
 }
 export function wallsOn(paths: Registry, structures: Map<string, T.BufferGeometry>, ids: string[]) {
   const pieces: T.BufferGeometry[] = [];

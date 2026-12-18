@@ -71,6 +71,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Blood",
+    title: "Follow blood to an organ",
+    region: "vessels",
+    view: "activity",
+    preset: "exercise",
+    words: "flow circulation arterial venous kidney lungs brain gut coronary blood return",
+  },
+  {
+    subject: "Blood",
     title: "Watch the valves open",
     region: "heart",
     view: "#chambers",

@@ -55,7 +55,7 @@ import {
 } from "./explore";
 import { organs, regions, type Region } from "./organs";
 import { type Series, type Frame, type Case, type Metric, display, readings } from "./model";
-import { flowLayer } from "./flow";
+import { flowLayer, regionsOfFlow, traceRegion, flowVolume, flowView, routeWindow } from "./flow";
 const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
   run: { heart: "heartRate", muscle: "muscleFlow", lungs: "breaths" },
   meal: { stomach: "stomach", gut: "gut", liver: "mealLiver", pancreas: "insulin", muscle: "mealMuscle" },
@@ -209,7 +209,10 @@ export function BodyView(props: Props) {
           : [],
     [parts, layer, organ, breathing],
   );
-  const selection = selectedPart(options, breathing ? airTarget : view);
+  const tracingBlood = organ === "vessels" && !depth && view.split("~")[0] === "activity";
+  const bed = traceRegion(view);
+  const nearRoute = tracingBlood && bed !== "all" && view.split("~")[3] === "near";
+  const selection = selectedPart(options, breathing ? airTarget : tracingBlood ? view.split("~")[2] : view);
   const isolated: Interior | null =
     airTarget === "diaphragm"
       ? "diaphragm"
@@ -221,7 +224,12 @@ export function BodyView(props: Props) {
   useEffect(() => props.onPart(selection), [props.onPart, selection]);
   const inside = !breathing && !!(selection || isolated || (view === "inside" && (layer || keys.length > 0)));
   const lens: Lens =
-    carrying || pumping || breathing || !organ || (view === "activity" && active)
+    carrying ||
+    pumping ||
+    breathing ||
+    (tracingBlood && !selection) ||
+    !organ ||
+    (view === "activity" && active)
       ? "Activity"
       : inside
         ? "Inside"
@@ -277,7 +285,9 @@ export function BodyView(props: Props) {
                       : "chest"
                     : close
                       ? "close"
-                      : extent(organ, lens);
+                      : nearRoute
+                        ? "route:" + bed
+                        : extent(organ, lens);
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -413,7 +423,10 @@ export function BodyView(props: Props) {
       );
     };
     type Pose = ReturnType<typeof pose>;
-    let returnPose: Pose | undefined, bodyPose: Pose | undefined, parentPose: Pose | undefined;
+    let routePose: Pose | undefined,
+      returnPose: Pose | undefined,
+      bodyPose: Pose | undefined,
+      parentPose: Pose | undefined;
     const microViews = new Map<string, Pose>();
     const depthViews = new Map<StudyKind, Pose>();
     const restore = (saved: Pose) => {
@@ -662,6 +675,11 @@ export function BodyView(props: Props) {
         camera.near = 0.1;
       } else {
         camera.near = 1;
+        if (live.current.zone.startsWith("route:")) {
+          const [y, h, w] = routeWindow[traceRegion(live.current.view)];
+          center.set(0, y, 0);
+          size = Math.max(h, w / camera.aspect);
+        }
         if (live.current.zone === "delivery") {
           size = Math.max(993, 638 / camera.aspect);
           center.set(0, 954, 0);
@@ -882,7 +900,24 @@ export function BodyView(props: Props) {
                 return !(region === 17 && h.point.y > 1074 && Math.abs(h.point.x - 10) < 90);
               })
             : undefined;
+        const following = focus === "vessels" && live.current.view.split("~")[0] === "activity";
+        const lit =
+          following && lens === "Activity"
+            ? hits.find(
+                (h) =>
+                  h.face && ((h.object as T.Mesh).geometry.getAttribute("traffic")?.getX(h.face.a) ?? 0) > 0,
+              )
+            : undefined;
+        if (following && lens === "Activity" && !lit) {
+          const radius = e.pointerType === "touch" ? 9 : 4;
+          const near = flow?.near(ray.ray, (2 * radius * Math.tan((camera.fov * Math.PI) / 360)) / b.height);
+          if (near) {
+            study(flowView(traceRegion(live.current.view), near, zone.startsWith("route:")));
+            return;
+          }
+        }
         const hit =
+          lit ??
           through ??
           (isolated === "bronchi" ? hits.find((h) => h.object.name === "bronchi") : undefined) ??
           hits[0];
@@ -906,7 +941,15 @@ export function BodyView(props: Props) {
         }
         if (isLayer(focus) || key === "bronchi") {
           const item = picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1);
-          if (item)
+          if (item && following) {
+            study(
+              flowView(
+                traceRegion(live.current.view),
+                item.id === selection?.id ? "" : item.id,
+                zone.startsWith("route:"),
+              ),
+            );
+          } else if (item)
             study(
               item.id === selection?.id || selection?.pieces?.includes(item)
                 ? key === "bronchi"
@@ -927,8 +970,7 @@ export function BodyView(props: Props) {
       .then((graph) => {
         if (!ctl.signal.aborted) {
           vessels = graph;
-          flow = flowLayer(graph);
-          scene.add(flow.points);
+
           dirty = true;
         }
       })
@@ -1004,11 +1046,13 @@ export function BodyView(props: Props) {
       const depth = live.current.depth;
       const mode = depth?.kind;
       const target =
-        zone === "delivery"
-          ? (stationKey(live.current.view.split("~")[1]) ?? "")
-          : zone === "pump"
-            ? (pumpKey(live.current.view.split("~")[1]) ?? "")
-            : (depth?.target ?? "");
+        focus === "vessels" && !mode && lens === "Activity" && zone !== "delivery"
+          ? traceRegion(live.current.view)
+          : zone === "delivery"
+            ? (stationKey(live.current.view.split("~")[1]) ?? "")
+            : zone === "pump"
+              ? (pumpKey(live.current.view.split("~")[1]) ?? "")
+              : (depth?.target ?? "");
       if (
         was !== focus ||
         oldStage !== stage ||
@@ -1025,6 +1069,10 @@ export function BodyView(props: Props) {
         if (depth && !oldDepth && sameOrgan) parentPose = pose();
         if (was === null && focus && oldStage < 0 && distance > 0) bodyPose = pose();
         if (zone === "close" && oldZone !== "close" && sameOrgan) returnPose = pose();
+        const wasRoute = oldZone.startsWith("route:"),
+          nowRoute = zone.startsWith("route:");
+        if (nowRoute && !wasRoute && oldZone !== "close" && sameOrgan) routePose = pose();
+        if (!sameOrgan) routePose = undefined;
         if (
           oldDepth === mode &&
           (mode === "hair" || mode === "uptake" || mode === "bronchiole") &&
@@ -1033,19 +1081,21 @@ export function BodyView(props: Props) {
           microViews.set(oldZone, pose());
         if (!sameOrgan || !mode) microViews.clear();
         const back =
-          oldDepth === mode &&
-          (mode === "hair" || mode === "uptake" || mode === "bronchiole") &&
-          oldZone !== zone
-            ? microViews.get(zone)
-            : oldDepth && mode && oldDepth !== mode
-              ? depthViews.get(mode)
-              : sameOrgan && oldDepth && !mode
-                ? parentPose
-                : sameOrgan && oldZone === "close" && zone !== "close"
-                  ? returnPose
-                  : was && !focus && stage < 0
-                    ? bodyPose
-                    : undefined;
+          wasRoute && !nowRoute && zone !== "close" && sameOrgan
+            ? routePose
+            : oldDepth === mode &&
+                (mode === "hair" || mode === "uptake" || mode === "bronchiole") &&
+                oldZone !== zone
+              ? microViews.get(zone)
+              : oldDepth && mode && oldDepth !== mode
+                ? depthViews.get(mode)
+                : sameOrgan && oldDepth && !mode
+                  ? parentPose
+                  : sameOrgan && oldZone === "close" && zone !== "close"
+                    ? returnPose
+                    : was && !focus && stage < 0
+                      ? bodyPose
+                      : undefined;
         if (!sameOrgan || zone !== "close") returnPose = undefined;
         dirty = true;
         if (oldSelection !== selection || oldZone !== zone) {
@@ -1058,6 +1108,7 @@ export function BodyView(props: Props) {
           if (selection) {
             const source = meshes.get(selection.key)!;
             const material = source.material.clone();
+            delete material.defines.CIRCULATION;
             material.blending = T.NormalBlending;
             material.transparent = false;
             material.depthWrite = true;
@@ -1113,7 +1164,7 @@ export function BodyView(props: Props) {
         if (!mode) parentPose = undefined;
         oldStage = stage;
         canvas.dataset.stage = String(stage);
-        if (reframe) frame(focus, !mode && sameOrgan && zone !== "close" && !back);
+        if (reframe) frame(focus, !mode && !nowRoute && !wasRoute && sameOrgan && zone !== "close" && !back);
         if (back) restore(back);
         was = focus;
       }
@@ -1255,6 +1306,10 @@ export function BodyView(props: Props) {
       }
       if (tracks) tracks.group.visible = carrying;
       if (enlarged) enlarged.visible = !mode;
+      const trace = !mode && !carrying && focus === "vessels" && lens === "Activity";
+      const overview =
+        !mode && focus === null && !live.current.preview && !detail && stage < 0 && zone !== "insulin";
+      const route = trace ? traceRegion(live.current.view) : "all";
       if (mode) {
         meshes.forEach((obj) => (obj.visible = false));
         details
@@ -1298,16 +1353,20 @@ export function BodyView(props: Props) {
           live.current.preview,
           zone === "insulin",
           cycle,
+          trace ? route : undefined,
         );
       effects?.update(id, focus, f, moving ? dt : 0, lens === "Activity");
-      if (flow) {
-        flow.points.visible =
-          (focus === null && !detail && id === "run") ||
-          (focus === "vessels" && !carrying && lens === "Activity");
-        if (flow.points.visible)
-          flow.draw(f, moving ? dt : 0, Math.sin(Math.PI * Math.min(1, phase / 0.5)) ** 2, !!focus);
-        board.dataset.flow = String(flow.points.geometry.drawRange.count);
-      }
+      if ((trace || overview) && vessels && !flow) flow = flowLayer(vessels, meshes);
+      if (flow)
+        board.dataset.flow = String(
+          flow.draw(
+            f,
+            moving ? dt : 0,
+            Math.sin(Math.PI * Math.min(1, phase / 0.5)) ** 2,
+            trace ? 2 : overview ? 1 : 0,
+            route,
+          ),
+        );
       if (enlarged) {
         enlarged.material.uniforms.breath.value = breath * Math.min(2, f.tidal / 500);
         enlarged.material.uniforms.air.value.set(zone === "breath" ? 1 : 0, breath, cycle.flow);
@@ -1381,7 +1440,9 @@ export function BodyView(props: Props) {
             top = ((1 - p.y) * h) / 2;
           const left = w / 2 + dir * Math.min(w * 0.31, h * 0.265),
             ty = (y * h) / 100;
-          button.style.left = left + "px";
+          // Keep labels inside the new viewport during the frame between
+          // a phone rotation and the next projection of the anatomy.
+          button.style.left = (100 * left) / Math.max(1, w) + "%";
           button.style.top = ty + canvas.offsetTop + "px";
           const line = button.firstElementChild as HTMLElement;
           line.style.width = Math.hypot(x - left, top - ty) + "px";
@@ -1400,7 +1461,7 @@ export function BodyView(props: Props) {
       enlarged?.geometry.dispose();
       enlarged?.material.dispose();
       pump?.dispose();
-      flow?.dispose();
+
       tracks?.dispose();
       inlet?.dispose();
       outlet?.dispose();
@@ -2201,7 +2262,13 @@ export function BodyView(props: Props) {
               <select
                 aria-label="Inspect one structure"
                 value={selection?.id ?? ""}
-                onChange={(e) => study(e.target.value || (layer ? "inside" : "bronchi"))}
+                onChange={(e) =>
+                  study(
+                    tracingBlood
+                      ? flowView(bed, e.target.value, nearRoute)
+                      : e.target.value || (layer ? "inside" : "bronchi"),
+                  )
+                }
               >
                 {menu}
               </select>
@@ -2210,7 +2277,13 @@ export function BodyView(props: Props) {
                   <button className="near" onClick={() => setClose(close ? "" : selection.id)}>
                     {close ? "Back to position" : "Close-up"}
                   </button>
-                  <button onClick={() => study(layer ? "inside" : "bronchi")}>Show all</button>
+                  <button
+                    onClick={() =>
+                      study(tracingBlood ? flowView(bed, "", nearRoute) : layer ? "inside" : "bronchi")
+                    }
+                  >
+                    {tracingBlood ? "Back to flow" : "Show all"}
+                  </button>
                 </>
               )}
             </div>
@@ -2245,7 +2318,31 @@ export function BodyView(props: Props) {
               )}
             </div>
           )}
-          {!carrying && !pumping && !breathing && lens === "Activity" && active && (
+          {tracingBlood && !selection && (
+            <div className="flowPick">
+              <label>
+                Trace{" "}
+                <select
+                  aria-label="Trace blood flow"
+                  value={bed}
+                  onChange={(e) => study(flowView(traceRegion("activity~" + e.target.value)))}
+                >
+                  {Object.entries(regionsOfFlow).map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <output>{flowVolume(props.frame, bed).toFixed(2)} L/min</output>
+              {bed !== "all" && (
+                <button onClick={() => study(flowView(bed, "", !nearRoute))}>
+                  {nearRoute ? "Full view" : "See route"}
+                </button>
+              )}
+            </div>
+          )}
+          {!tracingBlood && !carrying && !pumping && !breathing && lens === "Activity" && active && (
             <div className="tintKey">
               {readings[active][0]} · {tint}
             </div>
