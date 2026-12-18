@@ -18,6 +18,7 @@ import { TargetDistance } from "./FocusPanel";
 import { inRightLeg } from "./movement";
 import { mixingSeconds, mixingLabel, mixStep } from "./mixingStudy";
 import {
+  sodiumAddress,
   enzymeAddress,
   exportAddress,
   cellAddress,
@@ -277,6 +278,9 @@ export function BodyView(props: Props) {
   const [sampleZoom, setSampleZoom] = useState(
     mark?.zone === "transport" || mark?.zone === "binding" ? mark.zone : "cycle",
   );
+  const [brushZoom, setBrushZoom] = useState(
+    mark?.zone === "maltase" || mark?.zone === "sglt" ? mark.zone : "lining-cell",
+  );
   const [tubeView, setTube] = useState(
     mark?.zone === "lining" || mark?.zone === "bore" ? mark.zone : "section",
   );
@@ -290,23 +294,25 @@ export function BodyView(props: Props) {
         ? tubeView
         : breathing
           ? "breath"
-          : depth?.kind === "uptake"
-            ? sampleZoom
-            : monitoring
-              ? "insulin"
-              : swallowing
-                ? zoomAt
-                : depth?.kind === "hair"
-                  ? (props.sound?.detail ?? "patch")
-                  : depth?.kind === "lymph"
-                    ? neck
-                      ? "junction"
-                      : "chest"
-                    : close
-                      ? "close"
-                      : nearRoute
-                        ? "route:" + bed
-                        : extent(organ, lens);
+          : depth?.kind === "brush"
+            ? brushZoom
+            : depth?.kind === "uptake"
+              ? sampleZoom
+              : monitoring
+                ? "insulin"
+                : swallowing
+                  ? zoomAt
+                  : depth?.kind === "hair"
+                    ? (props.sound?.detail ?? "patch")
+                    : depth?.kind === "lymph"
+                      ? neck
+                        ? "junction"
+                        : "chest"
+                      : close
+                        ? "close"
+                        : nearRoute
+                          ? "route:" + bed
+                          : extent(organ, lens);
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -687,6 +693,19 @@ export function BodyView(props: Props) {
         center.set(0, 0, 0);
         size = Math.max(129, 132 / camera.aspect);
         camera.near = 0.22;
+      } else if (mode === "brush") {
+        const spot = live.current.zone;
+        if (spot === "maltase") {
+          size = Math.max(6.84, 9.91 / camera.aspect);
+          center.set(-3.39, 6.35, 0.18);
+        } else if (spot === "sglt") {
+          size = Math.max(10.75, 9.3 / camera.aspect);
+          center.set(3.3, 0.15, 0);
+        } else {
+          size = Math.max(17.42, 19.6 / camera.aspect);
+          center.set(0, 2.33, 0);
+        }
+        camera.near = 0.07;
       } else if (mode === "amylase" || mode === "pan-amylase") {
         size = Math.max(3.38, 5.45 / camera.aspect);
         center.set(0.014, 0.13, 0.36);
@@ -789,6 +808,7 @@ export function BodyView(props: Props) {
         });
         initialOrbit = undefined;
       } else if (relative) restore(relative);
+      else if (mode === "brush") camera.position.set(0.051, 0.068, 1).setLength(distance).add(center);
       else if (mode === "amylase" || mode === "pan-amylase")
         camera.position.set(0.22, 0.55, 1).setLength(distance).add(center);
       else if (mode === "chew") camera.position.set(1, 0.117, 0.44).setLength(distance).add(center);
@@ -1184,7 +1204,7 @@ export function BodyView(props: Props) {
         if (!sameOrgan) routePose = undefined;
         if (
           oldDepth === mode &&
-          (mode === "hair" || mode === "uptake" || mode === "bronchiole") &&
+          (mode === "hair" || mode === "uptake" || mode === "bronchiole" || mode === "brush") &&
           oldZone !== zone
         )
           microViews.set(oldZone, pose());
@@ -1193,7 +1213,7 @@ export function BodyView(props: Props) {
           wasRoute && !nowRoute && zone !== "close" && sameOrgan
             ? routePose
             : oldDepth === mode &&
-                (mode === "hair" || mode === "uptake" || mode === "bronchiole") &&
+                (mode === "hair" || mode === "uptake" || mode === "bronchiole" || mode === "brush") &&
                 oldZone !== zone
               ? microViews.get(zone)
               : oldDepth && mode && oldDepth !== mode
@@ -1326,6 +1346,7 @@ export function BodyView(props: Props) {
       oldFlat = !!depth?.noGradient;
       oldHeld = !!depth?.held;
       oldBlocked = !!depth?.blocked;
+      canvas.dataset.sodium = mode === "brush" ? (oldBlocked ? "off" : "on") : "";
       canvas.dataset.amylase =
         mode === "amylase" || mode === "pan-amylase" ? (oldBlocked ? "off" : "on") : "";
       canvas.dataset.export = mode === "iron-export" ? (oldBlocked ? "blocked" : "free") : "";
@@ -1500,7 +1521,8 @@ export function BodyView(props: Props) {
         enlarged.material.uniforms.breath.value = breath * Math.min(2, f.tidal / 500);
         enlarged.material.uniforms.air.value.set(zone === "breath" ? 1 : 0, breath, cycle.flow);
       }
-      renderer.localClippingEnabled = mode === "marrow" || mode === "splenic" || mode === "iron-export";
+      renderer.localClippingEnabled =
+        mode === "brush" || mode === "marrow" || mode === "splenic" || mode === "iron-export";
       renderer.render(scene, camera);
       if (carrying) {
         loupes ??= mealWindows(renderer, canvas);
@@ -1737,32 +1759,51 @@ export function BodyView(props: Props) {
             {(props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) && (
               <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
                 ‹{" "}
-                {depth.kind === "iron-export"
-                  ? "Cell"
-                  : crossing
-                    ? "Section"
-                    : airway
-                      ? "Lungs"
-                      : props.sound
-                        ? depth.kind === "hair"
-                          ? "Cochlea"
-                          : depth.kind === "cochlea"
-                            ? "Ear"
-                            : "Brain"
-                        : props.lensControl
-                          ? "Pupils"
-                          : props.light
-                            ? "Brain"
-                            : props.reflex
-                              ? "Knee"
-                              : props.knee
-                                ? depth.back.replace("Back to ", "")
-                                : delivery
-                                  ? "Storage"
-                                  : depth.kind === "reserve"
-                                    ? "Muscles"
-                                    : depth.back}
+                {depth.kind === "brush"
+                  ? depth.back.replace("Back to ", "")
+                  : depth.kind === "iron-export"
+                    ? "Cell"
+                    : crossing
+                      ? "Section"
+                      : airway
+                        ? "Lungs"
+                        : props.sound
+                          ? depth.kind === "hair"
+                            ? "Cochlea"
+                            : depth.kind === "cochlea"
+                              ? "Ear"
+                              : "Brain"
+                          : props.lensControl
+                            ? "Pupils"
+                            : props.light
+                              ? "Brain"
+                              : props.reflex
+                                ? "Knee"
+                                : props.knee
+                                  ? depth.back.replace("Back to ", "")
+                                  : delivery
+                                    ? "Storage"
+                                    : depth.kind === "reserve"
+                                      ? "Muscles"
+                                      : depth.back}
               </button>
+            )}
+            {depth.kind === "brush" && (
+              <>
+                <select
+                  className="microscope"
+                  aria-label="Magnify intestinal lining"
+                  value={brushZoom}
+                  onChange={(e) => setBrushZoom(e.target.value)}
+                >
+                  <option value="lining-cell">Full step</option>
+                  <option value="maltase">Maltase</option>
+                  <option value="sglt">SGLT1</option>
+                </select>
+                <button className="depthBack" onClick={() => study(sodiumAddress(depth, !depth.blocked))}>
+                  {depth.blocked ? "Add sodium" : "No sodium"}
+                </button>
+              </>
             )}
             {depth.kind === "chew" && (
               <button
@@ -1776,12 +1817,23 @@ export function BodyView(props: Props) {
               </button>
             )}
             {props.id === "meal" &&
-              (depth.kind === "villus" ||
-                (depth.kind === "biliary" && (organ === "pancreas" || organ === "gut"))) && (
-                <button className="depthBack" onClick={() => study(address("pan-amylase", props.view))}>
-                  Amylase
+              (depth.kind === "villus" && ["brush", "epithelium", "uptake"].includes(depth.target) ? (
+                <button
+                  className="depthBack"
+                  onClick={() =>
+                    study(depth.parent.startsWith("brush") ? depth.parent : address("brush", props.view))
+                  }
+                >
+                  Enter lining
                 </button>
-              )}
+              ) : (
+                (depth.kind === "villus" ||
+                  (depth.kind === "biliary" && (organ === "pancreas" || organ === "gut"))) && (
+                  <button className="depthBack" onClick={() => study(address("pan-amylase", props.view))}>
+                    Amylase
+                  </button>
+                )
+              ))}
             {(depth.kind === "amylase" || depth.kind === "pan-amylase") && (
               <button className="depthBack" onClick={() => study(enzymeAddress(depth, !depth.blocked))}>
                 {depth.blocked ? "Turn cutting on" : "Turn cutting off"}

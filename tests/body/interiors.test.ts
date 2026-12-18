@@ -1546,3 +1546,50 @@ test("Binding preserves the five rings and four bridge lengths. One cut releases
   assert.equal(visibleLinks(), 2);
   scene.dispose();
 });
+
+import border from "../../app/body/brush.json" with { type: "json" };
+import { brushAt, brushScene } from "../../app/body/brush";
+import { sodiumAddress } from "../../app/body/depth";
+test("A sodium-free brush border still frees both sugars but the transporter does not complete entry", () => {
+  const path = address("pan-amylase", address("amylase", address("chew", "body", "saliva")));
+  const salt = studyFor("gut", address("brush", path, "salt"), "meal")!;
+  const off = studyFor("gut", sodiumAddress(salt, true), "meal")!;
+  assert.equal(off.target, "");
+  assert.equal(off.parent, path);
+  assert.equal(studyFor("gut", targetAddress(off, "carrier"), "meal")!.blocked, true);
+  assert.equal(studyFor("gut", address("brush", path), "drink"), null);
+  assert.equal(border.maltase.flatMap((r) => r.trace).length, 863);
+  for (let i = 0; i < 3; i++) assert.equal(border.transporter.flatMap((r) => r.trace[i]).length, 562);
+  const gap = (a: keyof typeof border.gates, b: keyof typeof border.gates, i: number) =>
+    new T.Vector3().fromArray(border.gates[a][i]).distanceTo(new T.Vector3().fromArray(border.gates[b][i]));
+  assert.ok(gap("101", "453", 0) > gap("101", "453", 1));
+  assert.ok(gap("396", "290", 2) > gap("396", "290", 1));
+  for (let n = 0; n <= 100; n++) {
+    const t = n * 0.01,
+      a = brushAt(t),
+      b = brushAt(t, true);
+    assert.equal(b.free, a.free);
+    assert.deepEqual(b.left, a.left);
+    assert.ok(b.left.y > 2 && b.right.y > 2 && b.na.length === 0);
+    assert.equal(a.na.length, 2);
+    assert.ok(a.q.inner < 1e-6 || a.q.outer < 1e-6);
+    assert.equal(b.q.outer, 1);
+  }
+  const final = brushAt(1);
+  assert.equal(final.inside, 1);
+  assert.ok(final.right.y < -3 && final.na.every((p) => p.y < -3));
+  assert.equal(final.free, 2);
+  const [f] = timeline("meal", 75);
+  const scene = brushScene();
+  const size = new T.Vector3();
+  scene.update(f, 0, 0, "", 1, 0.66, false, salt);
+  const carrier = scene.group.getObjectByName("carrier") as T.Mesh;
+  carrier.geometry.computeBoundingBox();
+  carrier.geometry.boundingBox!.getSize(size);
+  assert.ok(size.y > 6 && size.y < 9, "the trace must reach through the membrane at nanometer scale");
+  const covered = scene.group.getObjectByName("salt")!;
+  assert.ok(covered.visible);
+  scene.update(f, 0, 0, "", 1, 0.66, false, off);
+  assert.equal(covered.visible, false);
+  scene.dispose();
+});

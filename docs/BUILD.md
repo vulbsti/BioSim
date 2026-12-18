@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Starch digestion](https://github.com/vulbsti/BioSim/pull/78) opens from chewing or an intestinal villus. Five rings can bind and leave as three plus two. Inactivate the chemistry and compare the same event. Both local replays preserve the meal and its clock.
+**Current work.** [Intestinal lining](https://github.com/vulbsti/BioSim/pull/79) follows maltose to an enzyme at the brush border and one glucose across the first membrane. Remove sodium, inspect the carrier at the same moment, then return to see whole-intestine uptake.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the two-ring product to a brush border enzyme, then show one glucose entering the lining cell alongside sodium. Connect to the existing aggregate absorption and portal delivery. Keep local steps separate from any change in the total absorption rate.
+**Next visible work.** Open and close a villus around its vessel bed. Replace the detached uptake markers with movement through the lining and into a capillary or the lacteal. Check the paths from several angles and at low or absent uptake.
 
 **Open observations from the December 13 baseline.**
 
@@ -57,7 +57,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Whole body · 21 regions, 18 locations, nine visual starting points, searchable activities, layers, labels, selection-linked readings, supply and return on a partial vessel network and simultaneous islet and muscle samples | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · muscle and bone selection, opening fibre with nuclei, myofibrils and mitochondria, cristae, complex IV, ATP synthase, capillary transfer, aggregate muscle use, ATP and calcium in a sarcomere, filament overlap at the seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact, marrow detail and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · 28 teeth, jaw movement, grinding, saliva, starch cleavage, tongue collection, one swallow, moving esophagus, delayed inlet, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
-| Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, villus, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
+| Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, villus, surface maltase, sodium-coupled glucose entry, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Lymph and fat · lacteal, illustrated thoracic duct, atlas veins, capillary and fat cells | Review the widened route, junction anatomy and timing. Extend to identified depots only with support. | Tagged meal uptake and intestinal lymph inventory → return to blood, transfer and fat reserve. Separate meal fat from the existing droplet. |
 | Colon and microbiome · atlas, opened wall, sample transit, water recovery, fibre fermentation, crypts, goblet cells, mucus, representative microbes, product uptake and storage in the rectum | Review the link between the open segment and atlas. Show regional rates only with support. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
 | Pancreas, liver and biliary system · ducts, gallbladder, lipase activity, amylase, islet secretion, portal insulin and glucose, arterial insulin, receptor binding, muscle GLUT4 delivery and tagged liver and muscle storage | Review duct and lining alignment, enzyme and product scale. Extend to pancreatic protein digestion. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · Last sugar bond and entry into a cell · [PR 79](https://github.com/vulbsti/BioSim/pull/79)
+
+- Pancreatic amylase → Follow maltose. Alternatively, in One villus select Brush border → Enter lining. The final link breaks and one glucose and two sodium ions enter through SGLT1. Try No sodium at the last step. The earlier cut persists but both sugars stay outside. This is a local demonstration. Cell entry precedes basolateral exit toward blood.
+- [Maltase](https://pmc.ncbi.nlm.nih.gov/articles/PMC4875297/) and [sodium-coupled entry](https://pmc.ncbi.nlm.nih.gov/articles/PMC8308647/) use [four reference structures](../public/ATTRIBUTION.md#intestinal-brush-border). The [carrier](../app/body/cotransport.ts) moves corresponding ribbon sections between three poses. Ion paths and intervals are schematic. The experiment still solves aggregate carbohydrate uptake.
+- Tested carrier scale, occlusion, release, no delivery in the sodium-free illustration and persistence of the cut and pose. A phone pass found the slider under the structure buttons. Separated the rows and checked widths from 320 to 1230 px. The preceding full Body, heart and oxygen walkthroughs also passed.
 
 ### 18 December · What saliva and pancreatic juice can cut · [PR 78](https://github.com/vulbsti/BioSim/pull/78)
 

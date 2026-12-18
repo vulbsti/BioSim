@@ -1,3 +1,4 @@
+import { brushStudy } from "./brushStudy";
 import { starchStudy } from "./starchStudy";
 import { chewStudy } from "./chewStudy";
 import { hemeStudy } from "./hemeStudy";
@@ -64,6 +65,7 @@ export type StudyKind =
   | "sarcomere"
   | "swallow"
   | "amylase"
+  | "brush"
   | "pan-amylase"
   | "chew"
   | "cutaway"
@@ -147,6 +149,9 @@ function variant(d: Study, switchTo: string, target: string) {
 export function cellAddress(d: Study, held: boolean, target = d.target) {
   return variant(d, held ? "held" : "", target);
 }
+export function sodiumAddress(d: Study, off: boolean, target = d.target) {
+  return variant(d, off ? "absent" : "", off && target === "salt" ? "" : target);
+}
 export function enzymeAddress(d: Study, off: boolean, target = d.target) {
   return variant(d, off ? "inactive" : "", target);
 }
@@ -154,6 +159,7 @@ export function exportAddress(d: Study, blocked: boolean, target = d.target) {
   return variant(d, blocked ? "blocked" : "", !blocked && target === "signal" ? "" : target);
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.kind === "brush") return sodiumAddress(d, !!d.blocked, d.target === target ? "" : target);
   if (d.kind === "amylase" || d.kind === "pan-amylase")
     return enzymeAddress(d, !!d.blocked, d.target === target ? "" : target);
   if (d.kind === "iron-export") return exportAddress(d, !!d.blocked, d.target === target ? "" : target);
@@ -218,6 +224,8 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
     name === "hemoglobin"
   )
     return hemoglobinStudy(focus, parent, target, sample === "return");
+  if (focus === "gut" && name === "brush" && id === "meal")
+    return brushStudy(parent, target, sample === "absent");
   if (focus === "stomach" && name === "amylase" && id === "meal")
     return starchStudy(false, parent, target, sample === "inactive");
   if ((focus === "gut" || focus === "pancreas") && name === "pan-amylase" && id === "meal")
@@ -562,7 +570,14 @@ function gutStudy(
           : inside
             ? "Look along the folds. Drag to turn, zoom to travel and choose One villus for the next scale."
             : "The contents travel along the passage. Watch the lining take some up into blood, then enter the passage or inspect one villus."),
-    back: villus ? (parent.startsWith("tunnel") ? "Back inside" : "Back to passage") : "Back to intestine",
+    back:
+      villus && parent.startsWith("brush")
+        ? "Back to cell"
+        : villus
+          ? parent.startsWith("tunnel")
+            ? "Back inside"
+            : "Back to passage"
+          : "Back to intestine",
     opening: kind === "passage" ? "Open intestinal wall" : undefined,
     metrics:
       villus && site?.id === "lymph" && id === "meal"

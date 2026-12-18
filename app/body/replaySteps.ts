@@ -4,6 +4,53 @@ import type { Study } from "./depth";
 // replay. The experiment clock and the scale of a particular clip differ.
 export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
+  if (d.kind === "brush")
+    return [
+      {
+        start: 0,
+        at: 0.135,
+        name: "Land on the lining",
+        what: "A pair of glucose rings called maltose reaches a digestive enzyme at the cell surface.",
+      },
+      {
+        start: 0.173,
+        at: 0.27,
+        name: "Cut the last link",
+        what: "Maltase uses water to release two glucose molecules. Both are still outside the cell.",
+      },
+      {
+        start: 0.32,
+        at: 0.441,
+        name: d.blocked ? "No sodium available" : "Meet two sodium ions",
+        what: d.blocked
+          ? "The two sugars are free, but there are no sodium ions to drive uptake in this example."
+          : "Two blue sodium ions approach the transporter before the gold glucose ring settles into its pocket.",
+      },
+      {
+        start: 0.492,
+        at: 0.647,
+        name: d.blocked ? "An empty pocket" : "Close the outer gate",
+        what: d.blocked
+          ? "The transporter stays open toward the intestine. It cannot run this cycle."
+          : "Both sides close around the cargo. Slide the cut to see the pocket inside SGLT1.",
+      },
+      {
+        start: 0.7,
+        at: 0.824,
+        name: d.blocked ? "Check the other side" : "Open toward the cell",
+        what: d.blocked
+          ? "Look below the carrier. No glucose appears there. The earlier cut has still happened."
+          : "The carrier changes shape. Its lower side opens and releases sodium and glucose into the cell.",
+      },
+      {
+        start: 0.9,
+        at: 0.97,
+        name: d.blocked ? "Two sugars outside" : "One glucose inside",
+        what: d.blocked
+          ? "Restore sodium at the same moment. Which ring has crossed?"
+          : "The orange ring waits outside. The gold glucose can now cross the far side of the cell on its way to blood.",
+      },
+    ];
   if (d.kind === "amylase" || d.kind === "pan-amylase")
     return [
       {
