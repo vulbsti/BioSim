@@ -365,6 +365,26 @@ try {
     await recycling.fill("100");
     await p.locator('input[aria-valuetext="Free iron"]').waitFor();
     assert.ok(!reach.equals(await canvas.screenshot()));
+    await click("Trace iron export");
+    const exportBar = p.getByLabel("Scrub iron export");
+    await p.locator("canvas[data-export=free]").waitFor();
+    await exportBar.fill("100");
+    await p.locator('input[aria-valuetext="Carried"]').waitFor();
+    const apo = await canvas.getAttribute("data-camera"),
+      loaded = await canvas.screenshot();
+    await click("With hepcidin");
+    await p.locator('input[aria-valuetext="Blocked"]').waitFor();
+    assert.ok(!loaded.equals(await canvas.screenshot()));
+    assert.equal(await exportBar.inputValue(), "100");
+    assert.equal(await canvas.getAttribute("data-camera"), apo);
+    await click("Hepcidin");
+    await p.locator("canvas[data-export=blocked][data-target=signal]").waitFor();
+    await click("Free gate");
+    await p.locator('canvas[data-export=free][data-target=""]').waitFor();
+    await click("Back to macrophage");
+    await p.locator("canvas[data-tissue=clearance]").waitFor();
+    assert.equal(await recycling.inputValue(), "100");
+    assert.equal(await canvas.getAttribute("data-camera"), seen);
     await click("Back to crossing");
     await p.locator("canvas[data-tissue=slit][data-flex=low]").waitFor();
     assert.equal(await pass.inputValue(), "50");

@@ -115,3 +115,10 @@ Two human structures are drawn from [Protein Data Bank coordinates under CC0](ht
 ## Body location picker
 
 The [projector](../scripts/surfaces/locations.py) creates the front-facing [outlines](../app/body/locations.json) from the supplied BodyParts3D reference anatomy. Projected triangles form a union for each region, simplified in millimetres and shown without depth. Small targets have an enlarged highlight. The sources and licensing above apply to these derivatives. The spleen, thymus, gallbladder, adrenals, pineal and pituitary use the 4.0 assembly. The thyroid and parathyroids come from 4.3, and lung outlines use the 3.0 surfaces. Interactive close views subdivide the original surfaces for shading. Neither the small-scale texture nor the color comes from a patient scan.
+
+## Iron export and transport
+
+The [extraction script](../scripts/molecules/iron.py) checks the original [CC0 Protein Data Bank coordinates](https://www1.rcsb.org/pages/usage-policy), keeps resolved Cα runs and helices, aligns the two exporter structures on shared residues and rounds to 0.1 Å. See [the display traces](../app/body/ironProteins.json).
+
+- Billesbølle et al. [6W4S](https://www.rcsb.org/structure/6W4S) chain F and [6WBV](https://www.rcsb.org/structure/6WBV) chains A and B, human ferroportin without substrate and bound to hepcidin and cobalt, respectively. Both views are outward-facing. The illustration omits the antibodies and cobalt. The tracked iron and its path are illustrative. The front of the exporter is cut away.
+- Noinaj et al. [3V83](https://www.rcsb.org/structure/3V83) chain A, human transferrin with two ferric ions. The replay uses the loaded protein as the display shape throughout. The original site positions anchor enlarged iron markers. Partial occupancy, protein proximity, trajectories, oxidation and loading are schematics.

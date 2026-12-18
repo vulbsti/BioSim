@@ -1,3 +1,4 @@
+import { ferroportinScene } from "./ferroportin";
 import { macrophageScene } from "./macrophage";
 import { filtrationScene } from "./filtration";
 import { spleenScene } from "./spleen";
@@ -46,6 +47,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   splenic: spleenScene,
   slit: filtrationScene,
   clearance: macrophageScene,
+  "iron-export": ferroportinScene,
   uptake: uptakeScene,
   hair: organOfCorti,
   ear: () => earScene(false),

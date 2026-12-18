@@ -15,6 +15,7 @@ import { TargetDistance } from "./FocusPanel";
 import { inRightLeg } from "./movement";
 import { mixingSeconds, mixingLabel, mixStep } from "./mixingStudy";
 import {
+  exportAddress,
   cellAddress,
   motorAddress,
   sampleAddress,
@@ -660,6 +661,10 @@ export function BodyView(props: Props) {
         center.set(0, 0, 0);
         size = Math.max(129, 132 / camera.aspect);
         camera.near = 0.22;
+      } else if (mode === "iron-export") {
+        size = Math.max(14.85, 19.64 / camera.aspect);
+        center.set(0, 2.87, 0);
+        camera.near = 0.06;
       } else if (mode === "clearance") {
         size = Math.max(18.1, 28.4 / camera.aspect);
         center.set(0, 0, 0);
@@ -738,6 +743,7 @@ export function BodyView(props: Props) {
         });
         initialOrbit = undefined;
       } else if (relative) restore(relative);
+      else if (mode === "iron-export") camera.position.set(0.06, 0.143, 1).setLength(distance).add(center);
       else if (mode === "clearance") camera.position.set(0.12, 0.06, 1).setLength(distance).add(center);
       else if (mode === "slit") camera.position.set(0.08, 0.094, 1).setLength(distance).add(center);
       else if (mode === "splenic") camera.position.set(-0.212, 0.32, 1).setLength(distance).add(center);
@@ -1062,6 +1068,7 @@ export function BodyView(props: Props) {
       oldSample = "",
       oldFlat = false,
       oldHeld = false,
+      oldBlocked = false,
       oldPreview: Region | null = null,
       oldIsolate: Interior | null = null;
     const p = new T.Vector3();
@@ -1231,7 +1238,8 @@ export function BodyView(props: Props) {
         lens === oldLens &&
         reveal === oldReveal &&
         live.current.opening === oldOpening &&
-        (!replay || (replay.current === oldDrop && oldHeld === !!depth?.held)) &&
+        (!replay ||
+          (replay.current === oldDrop && oldHeld === !!depth?.held && oldBlocked === !!depth?.blocked)) &&
         (mode !== "sarcomere" || contraction.current === oldDrop) &&
         (mode !== "mixing" || dropAt.current === oldDrop) &&
         (mode !== "uptake" || deliveryAt.current === oldDrop) &&
@@ -1254,6 +1262,8 @@ export function BodyView(props: Props) {
       oldSample = depth?.sample ?? "";
       oldFlat = !!depth?.noGradient;
       oldHeld = !!depth?.held;
+      oldBlocked = !!depth?.blocked;
+      canvas.dataset.export = mode === "iron-export" ? (oldBlocked ? "blocked" : "free") : "";
       canvas.dataset.flex = mode === "slit" ? (oldHeld ? "low" : "usual") : "";
       canvas.dataset.gradient = depth?.kind === "synthase" ? (oldFlat ? "off" : "on") : "";
       canvas.dataset.sample = oldSample;
@@ -1425,7 +1435,7 @@ export function BodyView(props: Props) {
         enlarged.material.uniforms.breath.value = breath * Math.min(2, f.tidal / 500);
         enlarged.material.uniforms.air.value.set(zone === "breath" ? 1 : 0, breath, cycle.flow);
       }
-      renderer.localClippingEnabled = mode === "splenic";
+      renderer.localClippingEnabled = mode === "splenic" || mode === "iron-export";
       renderer.render(scene, camera);
       if (carrying) {
         loupes ??= mealWindows(renderer, canvas);
@@ -1663,29 +1673,31 @@ export function BodyView(props: Props) {
             {(props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) && (
               <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
                 ‹{" "}
-                {crossing
-                  ? "Section"
-                  : airway
-                    ? "Lungs"
-                    : props.sound
-                      ? depth.kind === "hair"
-                        ? "Cochlea"
-                        : depth.kind === "cochlea"
-                          ? "Ear"
-                          : "Brain"
-                      : props.lensControl
-                        ? "Pupils"
-                        : props.light
-                          ? "Brain"
-                          : props.reflex
-                            ? "Knee"
-                            : props.knee
-                              ? depth.back.replace("Back to ", "")
-                              : delivery
-                                ? "Storage"
-                                : depth.kind === "reserve"
-                                  ? "Muscles"
-                                  : depth.back}
+                {depth.kind === "iron-export"
+                  ? "Cell"
+                  : crossing
+                    ? "Section"
+                    : airway
+                      ? "Lungs"
+                      : props.sound
+                        ? depth.kind === "hair"
+                          ? "Cochlea"
+                          : depth.kind === "cochlea"
+                            ? "Ear"
+                            : "Brain"
+                        : props.lensControl
+                          ? "Pupils"
+                          : props.light
+                            ? "Brain"
+                            : props.reflex
+                              ? "Knee"
+                              : props.knee
+                                ? depth.back.replace("Back to ", "")
+                                : delivery
+                                  ? "Storage"
+                                  : depth.kind === "reserve"
+                                    ? "Muscles"
+                                    : depth.back}
               </button>
             )}
             {depth.kind === "reserve" && props.id === "meal" && (
@@ -2112,6 +2124,27 @@ export function BodyView(props: Props) {
               >
                 Show step
               </button>
+            ) : depth.kind === "clearance" ? (
+              <button className="depthBack" onClick={() => study(address("iron-export", props.view))}>
+                Trace iron export
+              </button>
+            ) : depth.kind === "iron-export" ? (
+              <>
+                <button
+                  className="depthBack"
+                  aria-pressed={!depth.blocked}
+                  onClick={() => study(exportAddress(depth, false))}
+                >
+                  Free gate
+                </button>
+                <button
+                  className="depthBack"
+                  aria-pressed={!!depth.blocked}
+                  onClick={() => study(exportAddress(depth, true))}
+                >
+                  With hepcidin
+                </button>
+              </>
             ) : depth.kind === "kidney" ? (
               <button className="depthBack" onClick={() => study(address("nephron", props.view))}>
                 One nephron
