@@ -2663,3 +2663,64 @@ test("One gate and advancing portion for the cut, along the passage and around t
   assert.equal(gatePulse(0.92), 0);
   assert.equal(gatePulse(0.92, 0.24 * pulseSpan), 1);
 });
+import { mouthfulAt } from "../../app/body/bolus";
+test("Chewed mouthfuls split over the meal and turn back at the outlet. Water carries none.", () => {
+  const mixed = timeline("meal", 75, false, null, "mixed"),
+    water = timeline("drink", 600);
+  const first = gastricState(mixed[1]),
+    last = gastricState(mixed[90]);
+  assert.ok(mouthfulAt(1, first, 0.68).spread < mouthfulAt(1, last, 0.68).spread);
+  assert.ok(mouthfulAt(0, first, 0.68).z + 9 < mouthfulAt(0, first, 0.92).z);
+  assert.ok(mouthfulAt(2, last, 0.92).scale < mouthfulAt(2, first, 0.92).scale);
+  const q = new T.Vector3(),
+    matrix = new T.Matrix4();
+  for (const v of [stomachScene(), gastricVista()]) {
+    const pieces = v.group.children.filter((o) => o.userData.crumb) as T.InstancedMesh[];
+    assert.equal(pieces.length, 19);
+    const isCut = !!v.group.getObjectByName("muscle");
+    for (const sample of [1, 16, 90]) {
+      for (const t of [0, 0.17, 0.38, 0.57, 0.68, 0.76, 0.87, 0.96]) {
+        v.update(mixed[sample], 0, 0, "", 1, t * squeezeSeconds);
+        const rim = (v.group.getObjectByName("muscle") as T.Mesh | undefined)?.geometry.getAttribute(
+          "position",
+        );
+        const outline = new T.Shape();
+        if (rim) {
+          const surface = (v.group.getObjectByName("muscle") as T.Mesh).geometry;
+          const uv = surface.getAttribute("uv");
+          let stride = 1;
+          while (stride < uv.count && uv.getX(stride) === uv.getX(0)) stride++;
+          assert.ok(stride < uv.count);
+          for (let i = 0; i < rim.count; i += stride) outline.lineTo(rim.getX(i), rim.getY(i));
+          for (let i = rim.count - 1; i >= 0; i -= stride) outline.lineTo(rim.getX(i), rim.getY(i));
+        }
+        const border = outline.getPoints().slice(1);
+        for (const m of pieces) {
+          const a = m.geometry.getAttribute("position");
+          for (let i = 0; i < m.count; i++) {
+            m.getMatrixAt(i, matrix);
+            assert.ok(matrix.elements.every(Number.isFinite));
+            for (let j = 0; j < a.count; j += 41) {
+              q.fromBufferAttribute(a, j).applyMatrix4(matrix);
+              if (isCut) {
+                let inside = false;
+                for (let k = 0, last = border.at(-1)!; k < border.length; last = border[k++]) {
+                  const b = border[k];
+                  if (
+                    b.y > q.y !== last.y > q.y &&
+                    q.x < ((last.x - b.x) * (q.y - b.y)) / (last.y - b.y) + b.x
+                  )
+                    inside = !inside;
+                }
+                assert.ok(inside, [sample, t, i, q.x, q.y].join(","));
+              } else assert.ok(q.z > 0);
+            }
+          }
+        }
+      }
+    }
+    v.update(water[4], 0, 0, "", 1, 1);
+    assert.ok(pieces.every((m) => !m.visible && !m.count));
+    v.dispose();
+  }
+});

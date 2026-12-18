@@ -1,4 +1,5 @@
 import * as T from "three";
+import { boluses, mixingPool } from "./bolus";
 import { gastricState, gastricMotion, gatePulse, pulseSpan } from "./gastric";
 import {
   v3,
@@ -99,7 +100,8 @@ const panels = [
 ] as const;
 
 export function gastricVista(): InteriorScene {
-  const { group, add, focus, pick, dispose } = diorama();
+  const scene = diorama();
+  const { group, add, focus, pick, dispose } = scene;
   // The lumen has its own soft, near-axis light, in the style of a scope.
   for (const l of group.children) if (l instanceof T.Light) l.intensity *= 0.34;
   const scope = new T.PointLight(0xffe9d8, 1250, 162, 1.85);
@@ -145,7 +147,7 @@ export function gastricVista(): InteriorScene {
   const end = add("duodenum", new T.Mesh(new T.SphereGeometry(24, 32, 18), tissue(0x80251c, "fluid", 0.6)));
   end.position.set(-24, 0, -66);
   const pool = sheet(158, 95);
-  const sauce = tissue(0xb17c3b, "chyme", 0.32, 0.8, 0.064),
+  const { coat: sauce, move } = mixingPool(true),
     water = tissue(0x62b6c4, "fluid", 0.15, 0.54, 0.035);
   water.transparent = true;
   water.opacity = 0.78;
@@ -267,7 +269,9 @@ export function gastricVista(): InteriorScene {
         const s = section(z, m);
         const u = (noise(i + 442) - 0.5) * 1.57 + 0.098 * sin(angle + i * 0.71);
         surface(s, u, load, m, tmp);
-        const size = solid ? (0.37 + 2.74 * sizeSeed ** 2) * (1.33 - 0.8 * mix) : 0.09 + 0.76 * sizeSeed ** 3;
+        const size = solid
+          ? (0.26 + 1.44 * sizeSeed ** 2) * (1.22 - 0.63 * mix)
+          : 0.09 + 0.76 * sizeSeed ** 3;
         const w = size * (0.5 + 0.61 * fill) * min(1, 0.23 + 0.026 * z);
         obj.position.copy(tmp);
         obj.position.y += w * (0.065 + 0.18 * sin(angle + i)) + 0.5 * s.wave;
@@ -304,6 +308,13 @@ export function gastricVista(): InteriorScene {
     instancedEnd(foam, clear ? 0 : froth);
     instancedEnd(liquid, clear ? froth : 0);
   }
+  let current: Load, wave: Motion;
+  const bites = boluses(scene, true, (b, _i, out) => {
+    const s = section(b.z, wave);
+    surface(s, b.u, current, wave, out);
+    out.y += b.scale * (0.13 + 0.09 * sin(b.spin));
+    return Math.min(1, (s.r * (1 - Math.abs(b.u)) * 0.74) / b.scale);
+  });
   let time = 0,
     previous: Frame | undefined,
     clock = -1;
@@ -315,7 +326,11 @@ export function gastricVista(): InteriorScene {
     clock = time;
     const load = gastricState(f),
       m = gastricMotion(load, time);
+    move(load, m.phase);
     shape(load, m);
+    current = load;
+    wave = m;
+    bites(load, m.phase);
     churn(load, m);
     secrete(load, m, f);
   }

@@ -1,3 +1,4 @@
+import { boluses, mixingPool } from "./bolus";
 import { serosa, serosaMap } from "./serosa";
 import { foodLoad } from "./recipe";
 import * as T from "three";
@@ -132,6 +133,9 @@ export function gastricState(f: Frame) {
     out: sat(rate / (water ? 54 : 2.5)),
     fill: Math.sqrt(fraction),
     mix: water ? 1 : f.mixing,
+    // A display transition from clumps to crumbs. Stagger the separation of
+    // the already chewed pieces. No conversion from acidity to particle size.
+    broken: water ? 1 : 0.57 * f.mixing + 0.43 * smooth(0, 60 * 55, f.time),
   };
 }
 
@@ -262,7 +266,7 @@ export function stomachScene(): InteriorScene {
 
   const liquid = sheet(54, 88);
   const meniscus = sheet(22, 88);
-  const syrup = tissue(0xbb5a1b, "chyme", 0.27);
+  const { coat: syrup, move } = mixingPool(false);
   const lightWater = tissue(0x3fbed1, "chyme", 0.18);
   lightWater.transparent = true;
   lightWater.opacity = 0.74;
@@ -385,11 +389,55 @@ export function stomachScene(): InteriorScene {
     }
     spout.finish();
   }
+  // Project the same mouthfuls onto this view's section of the pool.
+  // Coordinates follow the liquid, including its moving boundary.
+  const startEdge = v3(),
+    endEdge = v3(),
+    nearest = v3(),
+    segment = new T.Line3(startEdge, endEdge),
+    interp = v3();
+  const bites = boluses(base, false, (bite, _i, out) => {
+    const u = (0.48 + 0.34 * bite.u) * liquid.columns,
+      v = (0.104 + 0.784 * sat(1 - bite.z / 125)) * liquid.rows;
+    const j = Math.floor(u),
+      i = Math.floor(v),
+      m = u - j,
+      n = v - i,
+      step = liquid.columns + 1;
+    out.setScalar(0);
+    for (let a = 0; a < 2; a++)
+      for (let b = 0; b < 2; b++)
+        out.addScaledVector(
+          interp.fromBufferAttribute(liquid.points, (i + a) * step + j + b),
+          (a ? n : 1 - n) * (b ? m : 1 - m),
+        );
+    // Radius against both moving edges of the inner section, including
+    // the wave at the narrow end. A rounded chip still has finite width.
+    let margin = Infinity;
+    const surface = out.z;
+    out.z = 0;
+    for (const sign of [-1, 1]) {
+      for (let k = 60; k <= 168; k++) {
+        const s = rows[k];
+        const r = radius(s, fold(s.t, sign === 1 ? 0 : pi, s.stomach));
+        endEdge.set(s.x + sign * s.dx * r, s.y + sign * s.dy * r, 0);
+        if (k > 60) {
+          segment.closestPointToPoint(out, true, nearest);
+          margin = Math.min(margin, nearest.distanceTo(out));
+        }
+        startEdge.copy(endEdge);
+      }
+    }
+    const amount = Math.min(0.92, margin / (bite.scale * (2.03 + 0.8 * bite.spread)));
+    out.z = surface + 0.13 * bite.scale * amount;
+    return amount;
+  });
   function pool(load: ReturnType<typeof gastricState>) {
     const { water, particles, amountVisible, fill, mix } = load;
     front.visible = top.visible = amountVisible && !water;
     waterFront.visible = waterTop.visible = amountVisible && water;
     if (!amountVisible) {
+      bites(load, phase);
       reset(crumbs, 0);
       reset(oils, 0);
       reset(flecksOfProtein, 0);
@@ -452,6 +500,7 @@ export function stomachScene(): InteriorScene {
       }
     }
     liquid.finish();
+    bites(load, phase);
     meniscus.finish();
     const bubbles = min(96, Math.round(fill * (water ? 36 : 104)));
     const flecks = water ? ripples : foam;
@@ -472,7 +521,7 @@ export function stomachScene(): InteriorScene {
       const c = coordinate(u);
       const space = sqrt(max(0, 1 - c * c));
       const size =
-        (small ? 0.25 + 0.72 * noise(j + 117) : (0.45 + 2.28 * noise(80 + j)) * (1.44 - 0.64 * mix)) *
+        (small ? 0.25 + 0.72 * noise(j + 117) : (0.27 + 1.26 * noise(80 + j)) * (1.33 - 0.51 * mix)) *
         sat((b - a) / 14) *
         (0.53 + 0.54 * fill);
       if (size < 0.04) continue;
@@ -568,6 +617,7 @@ export function stomachScene(): InteriorScene {
       s.throat = 1 - (0.78 - 0.66 * gate) * s.gate;
     }
     carve(((1 - opening) * pi) / 2);
+    move(load, phase);
     pool(load);
     stream(load);
     secretion(load);

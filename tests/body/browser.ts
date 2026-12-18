@@ -3067,6 +3067,50 @@ try {
     await click("Pause contraction");
     assert.equal(await clock.inputValue(), "90");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=2&organ=stomach&view=antrum~cutaway&pose=0,0,0.757,0,0,0&angle=surface&phase=0.68&still=1",
+    );
+    const squeeze = p.getByLabel("Scrub stomach contraction"),
+      clock = p.getByLabel("Experiment time");
+    await p.locator("canvas[data-tissue=antrum]").waitFor();
+    await ready();
+    await p.waitForTimeout(650);
+    const frame = p.locator(".bodyScene canvas");
+    const cell = await frame.boundingBox();
+    assert.ok(cell);
+    const portion = () =>
+      p.screenshot({
+        clip: { x: cell.x + cell.width * 0.5 - 132, y: cell.y + cell.height * 0.65, width: 264, height: 103 },
+      });
+    const first = await portion(),
+      cam = await frame.getAttribute("data-camera");
+    for (const [t, n] of [
+      ["Mixing · 12 min", "24"],
+      ["Later · 45 min", "90"],
+      ["Early · 1 min", "2"],
+    ]) {
+      await click(t);
+      await p.waitForTimeout(500);
+      assert.equal(await clock.inputValue(), n);
+      assert.equal(await squeeze.inputValue(), "68");
+      assert.equal(await frame.getAttribute("data-camera"), cam);
+      assert.equal(first.equals(await portion()), n === "2");
+    }
+    await click("Mixing · 12 min");
+    await click("Contents");
+    await heading("Contents");
+    await p
+      .getByText(/16.42 g of stomach protein.*4.60 g/)
+      .first()
+      .waitFor();
+    await click("One gland");
+    await p.locator("canvas[data-tissue=gland]").waitFor();
+    await click("Back inside");
+    await p.locator("canvas[data-tissue=antrum][data-target=meal]").waitFor();
+    assert.equal(await clock.inputValue(), "24");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

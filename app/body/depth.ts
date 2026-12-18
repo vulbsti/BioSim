@@ -461,7 +461,7 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
         (id === "drink"
           ? "Look down the folds as a ripple of water passes the outlet. Move closer to see the muscular ring."
           : id === "meal"
-            ? "Watch larger pieces roll back as the wall contracts. Move closer to the ring to see smaller fragments slip through."
+            ? "Stop on Open. Compare 1, 12 and 45 minutes under the chart. Move closer to see which fragments pass."
             : "Look down the folds toward the narrow outlet. Choose Meal or Water to see material arriving at the ring."),
     };
   }
@@ -645,7 +645,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean):
       color: water ? "#60def1" : "#ffaf5c",
       note: water
         ? "Liquid leaves the stomach for the intestine. Watch the water level fall as you scrub forward."
-        : "Muscles break up and mix food. The amounts come from the meal model. Texture and fill are illustrative.",
+        : "Compare 1 and 12 minutes. Coarse pieces turn back at the outlet. Small fragments pass with liquid. The bread-like texture illustrates mixing.",
     });
   const site = sites.find((s) => s.id === target);
   return {
@@ -660,7 +660,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean):
         ? "No food or drink was added in this experiment. Choose Meal or Water to see contents."
         : water
           ? "Follow water through the narrowing outlet. Drag the timeline to see the pool drain."
-          : "Watch the wall squeeze the meal toward the outlet. Drag time forward to see how much remains."),
+          : "Watch a squeeze. Compare 1, 12 and 45 minutes under the chart to see the meal break apart."),
     metrics: water
       ? ["water", "drinkOutflow", "intestinalWater"]
       : mixed
@@ -670,12 +670,17 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean):
     back: "Back to stomach",
     opening: "Open stomach wall",
     reading: (f) =>
-      empty
-        ? "The motion illustrates the anatomy. This run has no simulated meal."
-        : f.time === 0
-          ? "The entire input is in the stomach. Advance time to measure the first transfer."
-          : (water ? display(f, "drinkOutflow") + " mL" : display(f, "emptying") + " g of carbohydrate") +
-            " per minute passed through the outlet over the last interval.",
+      mixed && meal && site?.id === "meal"
+        ? display(f, "intactProtein") +
+          " g of stomach protein is still in long chains. Another " +
+          display(f, "stomachPeptides") +
+          " g is in shorter chains. Open One gland to see how enzymes cut them."
+        : empty
+          ? "The motion illustrates the anatomy. This run has no simulated meal."
+          : f.time === 0
+            ? "The entire input is in the stomach. Advance time to measure the first transfer."
+            : (water ? display(f, "drinkOutflow") + " mL" : display(f, "emptying") + " g of carbohydrate") +
+              " per minute passed through the outlet over the last interval.",
   };
 }
 function gutStudy(
