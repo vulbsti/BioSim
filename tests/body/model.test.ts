@@ -328,12 +328,22 @@ test("Each nutrient reconciles independently across the wall, in lymph and in st
       );
     assert.equal(reference[i].lymphFat, 0);
     assert.equal(reference[i].fatUptake, 0);
+    assert.equal(reference[i].lymphOutflow, 0);
+    assert.equal(reference[i].fatChange, 0);
+    assert.equal(reference[i].fatBlood + reference[i].fatTissue, 0);
     assert.equal(reference[i].proteinUptake, 0);
     if (!i) continue;
     const last = frames[i - 1],
       dt = (f.time - last.time) / 60;
     near(last.stomachFat - f.stomachFat, f.fatOutflow * dt);
     near(f.gutFat - last.gutFat, (f.fatOutflow - f.fatUptake) * dt);
+    near(f.lymphFat - last.lymphFat, (f.fatUptake - f.lymphOutflow) * dt);
+    near(
+      f.lymphOutflow * dt,
+      f.fatCirculating + f.fatStored + f.fatUsed - last.fatCirculating - last.fatStored - last.fatUsed,
+    );
+    near((f.fatStored - last.fatStored) * 1000, f.fatChange * dt);
+    assert.ok(f.fatBlood >= 0 && f.fatTissue >= 0 && f.lymphOutflow >= 0);
     near(f.gutProtein - last.gutProtein, (f.proteinOutflow - f.proteinUptake) * dt);
     near(
       foodLoad(f).gut - foodLoad(last).gut,

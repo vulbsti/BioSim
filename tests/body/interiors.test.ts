@@ -346,3 +346,40 @@ test("2DN1 preserves the paired traces and hemes. Sample oxygen changes without 
   assert.deepEqual(coordinates(), start);
   view.dispose();
 });
+import { lymphScene, thoracic } from "../../app/body/lymph";
+import { adiposeScene } from "../../app/body/adipose";
+import { fatState } from "../../app/body/lipids";
+test("The meal moves beyond lymph. A new route preserves the exact villus and requires fat", () => {
+  const source = address("villus", address("tunnel", "jejunum", "folds"), "lymph");
+  const view = address("lymph", source, "angle");
+  const cell = studyFor("gut", address("adipose", view, "reserve"), "meal", true)!;
+  assert.equal(cell.parent, view);
+  const route = studyFor("gut", cell.parent, "meal", true)!;
+  assert.equal(route.parent, source);
+  assert.equal(route.target, "angle");
+  assert.equal(studyFor("gut", route.parent, "meal", true)!.target, "lymph");
+  assert.equal(studyFor("heart", view, "meal"), null);
+  assert.ok(thoracic.getPointAt(1).distanceTo(new T.Vector3(24, 1421, 16)) < 1e-8);
+  const empty = timeline("meal", 75)[120];
+  const meal = timeline("meal", 75, false, null, "mixed");
+  const late = meal[240],
+    mid = meal[120];
+  for (const frame of [meal[0], empty]) assert.ok(Object.values(fatState(frame)).every((x) => x === 0));
+  assert.ok(fatState(late).deposit > fatState(mid).deposit && fatState(mid).intoBlood > 0);
+  assert.ok(late.lymphOutflow > late.fatUptake && mid.lymphOutflow < mid.fatUptake);
+  const duct = lymphScene();
+  const cells = adiposeScene();
+  for (const [scene, id] of [
+    [duct, "duct"],
+    [cells, "lipase"],
+  ] as const) {
+    const mesh = scene.group.getObjectByName(id) as T.Mesh;
+    const before = JSON.stringify(mid);
+    scene.update(mid, 0.06, 0, id, 1);
+    assert.ok((mesh.material as T.Material).opacity === 1);
+    assert.equal(JSON.stringify(mid), before);
+    scene.update(empty, 0, 0, "", 1);
+    if (scene === cells) assert.equal((scene.group.getObjectByName("cargo") as T.InstancedMesh).count, 0);
+    scene.dispose();
+  }
+});

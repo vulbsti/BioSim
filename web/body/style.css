@@ -1649,6 +1649,16 @@
     transparent 97%
   );
 }
+@media (min-width: 961px) {
+  .whole .fatCells:not(.maximized) canvas {
+    mask-image: radial-gradient(
+      ellipse 50% 54% at 50% 50%,
+      black 61%,
+      rgba(0, 0, 0, 0.76) 77%,
+      transparent 96%
+    );
+  }
+}
 .cellular .sites {
   max-width: 100%;
   gap: 4px;

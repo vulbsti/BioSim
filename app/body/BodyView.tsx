@@ -183,7 +183,16 @@ export function BodyView(props: Props) {
   const [swallowCut, setSwallowCut] = useState(86);
   const swallowing = depth?.kind === "swallow";
   const replayReady = props.swallow?.setReady;
-  const zone = swallowing ? zoomAt : close ? "close" : extent(organ, lens);
+  const [neck, setNeck] = useState(false);
+  const zone = swallowing
+    ? zoomAt
+    : depth?.kind === "lymph"
+      ? neck
+        ? "junction"
+        : "chest"
+      : close
+        ? "close"
+        : extent(organ, lens);
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -197,6 +206,7 @@ export function BodyView(props: Props) {
   useEffect(() => {
     cut(100);
     setReveal(75);
+    setNeck(false);
   }, [organ]);
   useEffect(() => {
     if (!maximized) return;
@@ -360,6 +370,19 @@ export function BodyView(props: Props) {
           size = Math.max(566, 408 / camera.aspect);
         }
         camera.near = 0.25;
+      } else if (mode === "lymph") {
+        if (live.current.zone === "junction") {
+          size = Math.max(118, 175 / camera.aspect);
+          center.set(13, 1407, 12);
+        } else {
+          size = Math.max(573, 446 / camera.aspect);
+          center.set(0, 1218, 18);
+        }
+        camera.near = 0.3;
+      } else if (mode === "adipose") {
+        size = Math.max(142, 219 / camera.aspect);
+        center.set(0, 0, 0);
+        camera.near = 0.15;
       } else if (mode === "gland") {
         size = Math.max(164, 220 / camera.aspect);
         center.set(0, 0, 0);
@@ -912,9 +935,11 @@ export function BodyView(props: Props) {
             ? " inPassage"
             : depth?.kind === "villus"
               ? " villous"
-              : cellular
-                ? " cellular"
-                : "") +
+              : depth?.kind === "adipose"
+                ? " cellular fatCells"
+                : cellular
+                  ? " cellular"
+                  : "") +
         (depth
           ? " depthStudy" +
             (depth.opening || depth.kind === "antrum" ? " cavity" : "") +
@@ -977,6 +1002,19 @@ export function BodyView(props: Props) {
                   </button>
                 ))}
               </div>
+            ) : depth.kind === "villus" ? (
+              <button className="depthBack" onClick={() => study(address("lymph", props.view))}>
+                Lymph route
+              </button>
+            ) : depth.kind === "lymph" ? (
+              <>
+                <button className="depthBack" onClick={() => setNeck(!neck)}>
+                  {neck ? "Full route" : "Junction view"}
+                </button>
+                <button className="depthBack" onClick={() => study(address("adipose", props.view))}>
+                  Fat cell
+                </button>
+              </>
             ) : depth.kind === "air-sac" || depth.kind === "fibres" ? (
               <button className="depthBack" onClick={() => study(address("hemoglobin", props.view))}>
                 Hemoglobin
@@ -1172,6 +1210,11 @@ export function BodyView(props: Props) {
             {organ === "muscle" && (
               <button className="depthEntry" onClick={() => study(address("reserve", view))}>
                 Storage
+              </button>
+            )}
+            {organ === "vessels" && (
+              <button className="depthEntry" onClick={() => study(address("lymph", view))}>
+                Lymph
               </button>
             )}
             {deeper && (

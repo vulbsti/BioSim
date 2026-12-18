@@ -55,6 +55,7 @@ const initialTrial = parseTrial(start.id, params);
 const initialStage = start.id === "run" ? parseStage(params) : -1;
 const initialFocus = journey[initialStage]?.region ?? regions.find((k) => k === params.get("organ")) ?? null;
 const intervalMetric = (k: Metric) =>
+  k === "fatChange" ||
   k === "clearance" ||
   k === "emptying" ||
   k.endsWith("Outflow") ||
@@ -332,6 +333,14 @@ export default function Body() {
             : defaults[id]);
   const following = mixed && depth?.kind === "gland" ? "Protein" : mixed ? nutrient : "Carbs";
   const next = nextStop(id, focus, following);
+  const fatPath =
+    depth?.kind === "lymph"
+      ? "adipose"
+      : depth?.kind === "villus" && (depth?.target === "lymph" || following === "Fat")
+        ? "lymph"
+        : undefined;
+  const fatAction =
+    fatPath === "lymph" ? "Follow into blood" : fatPath === "adipose" ? "See fat storage" : undefined;
   function startSwallow(parent: string) {
     run(false);
     expand(false);
@@ -345,6 +354,16 @@ export default function Body() {
       seek(0);
       pick(id === "drink" ? "water" : "stomach");
       expand(false);
+      return;
+    }
+    if (fatPath) {
+      study(address(fatPath, view));
+      pick(fatPath === "lymph" ? "lymphOutflow" : "fatReserve");
+      expand(false);
+      return;
+    }
+    if (depth?.kind === "adipose") {
+      choose(null);
       return;
     }
     choose(next?.[0] ?? null);
@@ -476,23 +495,27 @@ export default function Body() {
           )}
           {depth && (
             <div className="partOrigin">
-              {depth.kind === "hemoglobin"
-                ? "Red cell · molecular scale"
-                : depth.kind === "swallow"
-                  ? "Before minute zero · illustrative"
-                  : depth.kind === "reservoir"
-                    ? "Bladder · illustrated section"
-                    : depth.kind === "kidney"
-                      ? "Left kidney · illustrated section"
-                      : depth.kind === "gland"
-                        ? "Stomach body · representative gland"
-                        : depth.kind === "antrum"
-                          ? "Stomach · looking toward the outlet"
-                          : depth.kind === "cutaway"
-                            ? "Stomach · Cutaway"
-                            : depth.kind === "passage" || depth.kind === "tunnel"
-                              ? "Small intestine · representative segment"
-                              : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
+              {depth.kind === "adipose"
+                ? "Fat tissue · representative"
+                : depth.kind === "lymph"
+                  ? "Illustrated duct · atlas veins"
+                  : depth.kind === "hemoglobin"
+                    ? "Red cell · molecular scale"
+                    : depth.kind === "swallow"
+                      ? "Before minute zero · illustrative"
+                      : depth.kind === "reservoir"
+                        ? "Bladder · illustrated section"
+                        : depth.kind === "kidney"
+                          ? "Left kidney · illustrated section"
+                          : depth.kind === "gland"
+                            ? "Stomach body · representative gland"
+                            : depth.kind === "antrum"
+                              ? "Stomach · looking toward the outlet"
+                              : depth.kind === "cutaway"
+                                ? "Stomach · Cutaway"
+                                : depth.kind === "passage" || depth.kind === "tunnel"
+                                  ? "Small intestine · representative segment"
+                                  : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -704,7 +727,9 @@ export default function Body() {
             </button>
           ) : (
             <button className="launch" onClick={follow}>
-              {swallowing ? "Stomach · 0:00" : (next?.[2] ?? "Whole body")}
+              {swallowing
+                ? "Stomach · 0:00"
+                : (fatAction ?? (depth?.kind === "adipose" ? undefined : next?.[2]) ?? "Whole body")}
             </button>
           )}
         </div>
@@ -881,7 +906,8 @@ export default function Body() {
                 </button>
               ) : (
                 <button className="follow" disabled={pending} onClick={follow}>
-                  {next?.[2] ?? "Return to the body"} <ChevronRight size={15} />
+                  {fatAction ?? (depth?.kind === "adipose" ? undefined : next?.[2]) ?? "Return to the body"}{" "}
+                  <ChevronRight size={15} />
                 </button>
               )}
             </div>
