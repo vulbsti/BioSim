@@ -4712,3 +4712,427 @@
   height: 5px;
   accent-color: var(--green);
 }
+.home {
+  gap: clamp(9px, 1.05vw, 20px);
+}
+.seePath {
+  display: inline-flex;
+  padding: 9px 14px;
+  border: 1px solid #fcaf8050;
+  color: #ffc19f;
+  border-radius: 30px;
+  background: #ffcaa309;
+}
+.seePath:hover {
+  background: #ffcaa31c;
+}
+.pathsPanel {
+  margin: auto;
+  padding: 0;
+  width: min(854px, 95vw);
+  max-height: none;
+  max-width: none;
+  color: #f5f9fb;
+  background: linear-gradient(127deg, #15202c, #101924 66%);
+  border: 1px solid #ffffff27;
+  box-shadow: 0 30px 112px #000a;
+  overflow: hidden;
+  border-radius: 22px;
+  text-align: left;
+}
+.pathsPanel::backdrop {
+  background: #000912b5;
+  backdrop-filter: blur(8px);
+}
+.pathsContent {
+  padding: 24px 30px 22px;
+  max-height: 94dvh;
+  height: min(748px, 94dvh);
+  display: grid;
+  grid-template-rows: auto auto auto minmax(100px, 1fr) auto;
+  gap: 13px;
+}
+.pathTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.pathTop span {
+  color: var(--green);
+  font-size: 12px;
+  letter-spacing: 0.045em;
+  font-weight: 700;
+}
+.pathTop h2 {
+  font-size: clamp(24px, 2.1vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  margin: 6px 0 0;
+}
+.pathTop button {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: #fff1;
+}
+.pathTop button:hover {
+  background: #fff2;
+}
+.pathChoice {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.pathChoice button {
+  color: #b4c8d6;
+  font-size: 14px;
+  border-radius: 25px;
+  border: 1px solid #ffffff1f;
+  padding: 7px 16px;
+}
+.pathChoice button:hover {
+  background: #ffffff10;
+}
+.pathChoice button[aria-pressed="true"] {
+  color: #12242b;
+  background: var(--green);
+  border-color: var(--green);
+  font-weight: 750;
+}
+.pathHint {
+  color: #b9c9d5;
+  font-size: 14px;
+  line-height: 1.46;
+  max-width: 64ch;
+}
+.pathRows {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 26% minmax(0, 1fr);
+  gap: 18px;
+}
+.processAtlas {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  background: radial-gradient(ellipse 79% 78% at center, #203746 0%, #1b2b3900 82%);
+}
+.processAtlas svg {
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  overflow: visible;
+}
+.processAtlas .hotArea {
+  filter: drop-shadow(0 0 10px #ff9664cc);
+}
+.pathList {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  padding: 4px 6px;
+  min-height: 0;
+}
+.pathStop {
+  flex: 1 0 50px;
+  max-height: 73px;
+  gap: 11px;
+  display: grid;
+  grid-template-columns: 24px minmax(145px, 1fr) minmax(80px, 125px) 118px 16px;
+  align-items: center;
+  justify-content: initial;
+  position: relative;
+  border-radius: 12px;
+  padding: 4px 10px;
+  color: #ecf3f6;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.27;
+}
+.pathStop i {
+  width: 22px;
+  height: 22px;
+  border: 1px solid #8dabbf71;
+  color: #bcd4e2;
+  font: inherit;
+  font-size: 11px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #1a2937;
+  position: relative;
+}
+.pathStop:not(:last-child):before {
+  content: "";
+  position: absolute;
+  top: calc(50% + 11px);
+  height: calc(100% - 22px);
+  width: 1px;
+  left: 20.5px;
+  background: #8dabbf53;
+}
+.pathStop:hover,
+.pathStop:focus-visible {
+  background: #ffffff0d;
+}
+.pathStop[aria-current="step"] {
+  background: #75fce812;
+  box-shadow: 0 0 0 1px #75fce839;
+}
+.pathStop[aria-current="step"] i {
+  color: #081716;
+  background: var(--green);
+}
+.pathStop:hover i,
+.pathStop:focus-visible i {
+  color: #161f24;
+  background: #ffc287;
+}
+.pathStop strong {
+  text-align: right;
+  font-size: 16px;
+  color: #e7f6f4;
+  font-feature-settings: "tnum";
+}
+.pathStop small {
+  font-size: 12px;
+  color: #a4bbce;
+  font-weight: 500;
+}
+.pathStop strong small {
+  font-size: 11.5px;
+  margin-left: 3px;
+}
+.pathStop span small {
+  display: block;
+  margin-top: 3px;
+}
+.pathStop svg {
+  color: #b0c1d1;
+}
+.pathStop .pathGraph {
+  color: #72d9c8;
+  display: block;
+  width: 100%;
+  height: 36px;
+  overflow: visible;
+}
+.pathStop[aria-current] .pathGraph,
+.pathStop:hover .pathGraph {
+  color: #ffae89;
+}
+.pathStop em {
+  grid-column: 3/5;
+  font-style: normal;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  color: #a2b7cc;
+  font-size: 12px;
+  gap: 7px;
+}
+.pathTime {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  border-top: 1px solid var(--rule);
+  padding: 16px 4px 0;
+  color: #9bb0bf;
+  font-size: 13px;
+}
+.pathTime div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #f8fcff;
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+.pathTime div svg {
+  color: var(--green);
+}
+.pathTime input[type="range"] {
+  background: linear-gradient(90deg, #73ddc8 var(--now), #3c5161 var(--now)) center/100% 4px no-repeat;
+  height: 24px;
+  display: block;
+  width: auto;
+  min-width: 40px;
+  flex: 1;
+  cursor: ew-resize;
+  accent-color: var(--green);
+}
+@media (max-width: 1160px) and (min-width: 711px) {
+  .home {
+    gap: 6px;
+  }
+  .seePath {
+    font-size: 13px;
+    padding: 7px 10px;
+    gap: 5px;
+  }
+}
+@media (max-width: 797px) and (min-width: 711px),
+  (max-width: 1029px) and (min-width: 965px),
+  (max-width: 351px) {
+  .seePath span {
+    display: none;
+  }
+  .seePath {
+    height: 34px;
+    width: 34px;
+    padding: 0;
+  }
+}
+@media (max-width: 747px) {
+  .pathsPanel {
+    width: min(96vw, 570px);
+    border-radius: 18px;
+  }
+  .pathsContent {
+    padding: 18px 13px 14px;
+    gap: 10px;
+  }
+  .pathRows {
+    display: block;
+  }
+  .pathList {
+    height: 100%;
+    padding: 2px 3px;
+  }
+  .processAtlas {
+    display: none;
+  }
+  .pathStop {
+    gap: 7px;
+    padding: 4px 4px;
+    grid-template-columns: 23px minmax(111px, 1fr) minmax(45px, 19%) 83px 12px;
+    font-size: 13px;
+    flex-basis: 53px;
+  }
+  .pathStop:not(:last-child):before {
+    left: 14.5px;
+  }
+  .pathStop small,
+  .pathStop em {
+    font-size: 10.5px;
+  }
+  .pathStop strong {
+    font-size: 14px;
+  }
+  .pathStop strong small {
+    font-size: 10px;
+    margin-left: 2px;
+  }
+  .pathTime {
+    gap: 10px;
+    padding-top: 10px;
+    font-size: 12px;
+  }
+  .pathTime div {
+    font-size: 17px;
+    gap: 4px;
+  }
+  .pathChoice {
+    gap: 5px;
+  }
+  .pathChoice button {
+    padding: 7px 13px;
+    font-size: 12px;
+  }
+  .pathHint {
+    font-size: 12px;
+  }
+}
+@media (min-width: 711px) and (max-width: 1310px) {
+  .whole header > nav {
+    position: static;
+    transform: none;
+    margin-inline: 5px;
+  }
+  .whole header .home,
+  .whole header .tools {
+    flex-shrink: 0;
+  }
+  .whole header .home {
+    gap: 7px;
+  }
+  .whole header .discover,
+  .whole header .seePath {
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+@media (min-width: 711px) and (max-width: 965px) {
+  .whole header .steps button {
+    padding-inline: 5px;
+  }
+  .whole nav button {
+    padding-inline: 6px;
+  }
+  .whole header .home .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  .whole header .home .brand img {
+    width: 26px;
+  }
+}
+@media (max-width: 499px) {
+  .home .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  .home .brand img {
+    width: 28px;
+  }
+  .home {
+    gap: 7px;
+  }
+  .seePath {
+    padding: 7px 9px;
+    gap: 5px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 367px) {
+  .whole .tools a {
+    font-size: 0;
+    gap: 0;
+    width: 28px;
+  }
+}
+@media (max-width: 390px) {
+  .pathStop {
+    font-size: 12px;
+    gap: 4px;
+    grid-template-columns: 23px minmax(102px, 1fr) minmax(42px, 16%) 72px 12px;
+  }
+  .pathChoice button {
+    padding-inline: 9px;
+  }
+  .pathStop strong small {
+    display: block;
+  }
+}
+@media (max-height: 530px) {
+  .pathsContent {
+    padding-block: 10px;
+    gap: 5px;
+  }
+  .pathHint,
+  .pathTop span {
+    display: none;
+  }
+  .pathTop h2 {
+    font-size: 20px;
+  }
+  .pathTime {
+    padding-top: 6px;
+  }
+}

@@ -1651,7 +1651,9 @@ try {
     await p.locator("[data-loupe=junction][data-rect]").waitFor();
     assert.equal(await cv.getAttribute("data-camera"), pose);
     const view = await cv.screenshot();
-    await click("Late opening");
+    // The narrow layout puts the comparison under the swallow clock.
+    assert.equal(p.viewportSize()?.width, 350);
+    await click("Try late opening");
     await p.locator("[data-loupe=travelling]").filter({ hasText: "Held above entry" }).waitFor();
     await p.waitForTimeout(240);
     assert.ok(!view.equals(await cv.screenshot()));
@@ -1659,10 +1661,11 @@ try {
     await click("Stomach inlet");
     await p.locator("canvas[data-extent=entrance]").waitFor();
     assert.equal(await p.getByLabel("Swallow time").inputValue(), "249");
-    await click("Open stomach at 0:00 →");
+    await click("Stomach · 0:00");
     await p.locator("canvas[data-tissue=cutaway]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "0");
   }
+  await p.setViewportSize({ width: 1366, height: 768 });
   {
     await p.goto(url + "?case=drink&dose=600&t=24&organ=pituitary&view=pituitary");
     const cv = p.locator("canvas[data-tissue=pituitary]");
@@ -1858,6 +1861,46 @@ try {
     await heading("Where does each nutrient go");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     p.off("request", record);
+  }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway");
+    await p.locator("canvas[data-tissue=cutaway]").waitFor();
+    const dialog = p.locator(".pathsPanel");
+    const time = dialog.getByLabel("Time across organs");
+    const choose = (name: string) => dialog.getByRole("button", { name, exact: true }).click();
+    await click("Paths");
+    await dialog.waitFor();
+    const here = dialog.locator("[aria-current=step]");
+    assert.match(await here.innerText(), /Mix the meal/);
+    await choose("Fat");
+    await time.fill("0");
+    assert.match(await dialog.getByLabel("Open enter the lymph").innerText(), /—/);
+    await time.fill("120");
+    await choose("Open split a droplet");
+    await p.locator("canvas[data-tissue=mixing]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    assert.match(p.url(), /food=mixed/);
+    await click("Paths");
+    await dialog.waitFor();
+    assert.match(await here.innerText(), /Split a droplet/);
+    await choose("Insulin");
+    await choose("Open see both organs");
+    await p.locator("canvas[data-extent=insulin]").waitFor();
+    await click("Paths");
+    await dialog.waitFor();
+    assert.equal(await time.inputValue(), "120");
+    await choose("Carbs");
+    await choose("Open cross the lining");
+    await p.locator("canvas[data-tissue=villus]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await p.setViewportSize({ width: 390, height: 844 });
+    await click("Paths");
+    await dialog.waitFor();
+    assert.match(await here.innerText(), /Cross the lining/);
+    assert.equal(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth + 1), true);
+    await p.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    await p.setViewportSize({ width: 1366, height: 768 });
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

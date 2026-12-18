@@ -1,0 +1,273 @@
+import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { ChevronRight, Route, X, MoveRight, Clock3 } from "lucide-react";
+import { display, experiments, readings, steps, timeLabel, type Series, type Metric } from "./model";
+import outline from "./locations.json" with { type: "json" };
+import { locationsList } from "./landmarks";
+import type { Region } from "./organs";
+import type { Portion } from "./balance";
+import { pathsFor, pathSelection, intervalMetric, type Stop, type Location } from "./paths";
+
+function seriesCurve(data: Series, m: Metric) {
+  const first = +intervalMetric(m);
+  const values = data.frames.slice(first).map((f) => f[m]);
+  const high = Math.max(...values),
+    low = Math.min(...values);
+  const y = (v: number) => (high - low < 0.00001 ? 17 : 29 - ((v - low) * 24) / (high - low));
+  const curve = values
+    .map((v, n) => (n ? "L" : "M") + ((128 * (n + first)) / steps).toFixed(1) + "," + y(v).toFixed(1))
+    .join("");
+  return { curve, first, y };
+}
+function TrailLine({ data, m, i }: { data: Series; m: Metric; i: number }) {
+  const { curve, first, y } = useMemo(() => seriesCurve(data, m), [data, m]);
+  const pct = (i / steps) * 128,
+    f = data.frames[i];
+  const unit = readings[m][1].replace(/×.*/, "×").replace("% full", "%").replace("% store/min", "%/min");
+  return (
+    <>
+      <svg aria-hidden="true" className="pathGraph" viewBox="-4 0 136 34">
+        <path d={curve + "L128 33H0Z"} fill="currentColor" fillOpacity=".055" />
+        <path d={curve} stroke="currentColor" fill="none" />
+        <path d={"M" + pct + " 0v34"} stroke="#c4dadc" strokeOpacity=".37" />
+        {i >= first && <circle cx={pct} cy={y(f[m])} fill="white" r="2.9" />}
+      </svg>
+      <strong title={readings[m][0] + " · " + readings[m][1]}>
+        {i >= first ? display(f, m) : "—"}
+        <small>{unit}</small>
+      </strong>
+    </>
+  );
+}
+function area(stop: Stop): Location | undefined {
+  if (stop.area) return stop.area;
+  if (stop.region && Object.hasOwn(outline, stop.region)) return stop.region as Location;
+}
+function Landmarks({ active, rows }: { active?: Stop; rows: Stop[] }) {
+  const highlight = active && area(active),
+    sites = new Set(rows.map((s) => area(s)));
+  return (
+    <div className="processAtlas" aria-hidden="true">
+      <svg viewBox="44 -10 812 1790">
+        <defs>
+          <radialGradient id="processSkin">
+            <stop stopColor="#365469" />
+            <stop offset="1" stopColor="#1b3041" />
+          </radialGradient>
+        </defs>
+        <path d={outline.skin} fill="url(#processSkin)" stroke="#6c91a6" strokeWidth="4.4" />
+        {locationsList
+          .filter((k) => k !== "skin")
+          .map((k) => (
+            <path
+              key={k}
+              d={outline[k]}
+              fill="#83a8b5"
+              stroke="#b1cddd"
+              fillOpacity=".23"
+              strokeOpacity=".32"
+              strokeWidth="3"
+            />
+          ))}
+        {[...sites].map(
+          (k) =>
+            k &&
+            k !== "skin" && (
+              <path
+                key={k}
+                d={outline[k]}
+                fill="#5dcec3"
+                fillOpacity=".39"
+                stroke="#50d5bf"
+                strokeOpacity=".68"
+                strokeWidth={k === "pituitary" ? 13 : 3}
+              />
+            ),
+        )}
+        {highlight && (
+          <path
+            className="hotArea"
+            d={outline[highlight]}
+            stroke="#ffcb81"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="#ffae70"
+            fillOpacity={highlight === "skin" ? 0.19 : 0.93}
+            strokeWidth={highlight === "pituitary" ? 27 : highlight === "skin" ? 6 : 8}
+          />
+        )}
+      </svg>
+    </div>
+  );
+}
+
+export function Paths({
+  data,
+  i,
+  seek,
+  focus,
+  view,
+  portion,
+  watch,
+  pause,
+  open,
+  pending,
+}: {
+  data: Series;
+  i: number;
+  seek: (i: number) => void;
+  focus: Region | null;
+  view: string;
+  portion: Portion;
+  watch: boolean;
+  pause: () => void;
+  open: (stop: Stop, label: string) => void;
+  pending: boolean;
+}) {
+  const modal = useRef<HTMLDialogElement>(null),
+    scroll = useRef<HTMLDivElement>(null);
+  const [show, setShow] = useState(false),
+    [label, select] = useState(""),
+    [over, point] = useState(-1);
+  const { id, dose } = data,
+    mixed = data.recipe === "mixed",
+    caseInfo = experiments[id];
+  const paths = pathsFor(id, mixed);
+  const here = pathSelection(id, mixed, focus, view, portion, watch);
+  const path = paths.find((p) => p.label === label) ?? here.path;
+  const current = path === here.path ? here.index : -1;
+  const active = over >= 0 ? over : current;
+  function activate(label: string) {
+    select(label);
+    point(-1);
+    if (scroll.current) scroll.current.scrollTop = 0;
+  }
+  const setsTime = path.stops.filter((s) => !!s.metric).length > 1;
+  return (
+    <>
+      <button
+        type="button"
+        className="seePath"
+        aria-label="Paths"
+        aria-haspopup="dialog"
+        title="Follow a process in this experiment"
+        disabled={pending}
+        onClick={() => {
+          pause();
+          setShow(true);
+          activate(here.path.label);
+          modal.current?.showModal();
+        }}
+      >
+        <Route size={17} />
+        <span>Paths</span>
+      </button>
+      <dialog
+        ref={modal}
+        className="pathsPanel"
+        aria-labelledby="pathTitle"
+        onClose={() => setShow(false)}
+        onClick={(e) => {
+          if (e.target === modal.current) modal.current.close();
+        }}
+      >
+        {show && (
+          <div className="pathsContent">
+            <div className="pathTop">
+              <div>
+                <span>
+                  {caseInfo.name} · {dose} {caseInfo.unit}
+                  {data.id === "meal" ? " carbs" + (mixed ? " · mixed" : "") : ""}
+                </span>
+                <h2 id="pathTitle">{path.title}</h2>
+              </div>
+              <button autoFocus aria-label="Close paths" onClick={() => modal.current?.close()}>
+                <X size={21} />
+              </button>
+            </div>
+            <div className="pathChoice" role="group" aria-label="Follow a process">
+              {paths.map((p) => (
+                <button key={p.label} aria-pressed={p === path} onClick={() => activate(p.label)}>
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            <p className="pathHint">
+              {path.hint}
+              {path.stops.some((s) => s.metric && readings[s.metric][1].startsWith("×"))
+                ? " Multiples compare with rest."
+                : ""}
+            </p>
+            <div className="pathRows">
+              <Landmarks rows={path.stops} active={path.stops[active]} />
+              <div ref={scroll} className="pathList" onPointerLeave={() => point(-1)}>
+                {path.stops.map((s, n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className="pathStop"
+                    aria-current={current === n ? "step" : undefined}
+                    aria-label={"Open " + s.name.toLowerCase()}
+                    aria-description={
+                      s.metric
+                        ? s.measure +
+                          " · " +
+                          (intervalMetric(s.metric) && !i
+                            ? "No preceding interval"
+                            : display(data.frames[i], s.metric) + " " + readings[s.metric][1])
+                        : s.measure + " · Local view"
+                    }
+                    onPointerEnter={() => point(n)}
+                    onFocus={() => point(n)}
+                    onClick={() => {
+                      modal.current?.close();
+                      if (current !== n || s.view !== view) open(s, path.label);
+                    }}
+                  >
+                    <i>{n + 1}</i>
+                    <span>
+                      {s.name}
+                      <small>{s.measure}</small>
+                    </span>
+                    {s.metric ? (
+                      <TrailLine data={data} m={s.metric} i={i} />
+                    ) : (
+                      <em>
+                        <MoveRight size={16} />
+                        Local view
+                      </em>
+                    )}
+                    <ChevronRight size={16} />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div
+              className="pathTime"
+              title="Read each curve on its own scale. Drag to change the experiment time."
+            >
+              <div>
+                <Clock3 size={16} />
+                <strong>{timeLabel(data.frames[i].time)}</strong>
+              </div>
+              {setsTime ? (
+                <input
+                  style={{ "--now": String((100 * i) / steps) + "%" } as CSSProperties}
+                  aria-label="Time across organs"
+                  min={0}
+                  max={steps}
+                  type="range"
+                  value={i}
+                  aria-valuetext={timeLabel(data.frames[i].time)}
+                  onChange={(e) => seek(+e.currentTarget.value)}
+                />
+              ) : (
+                <span>Body paused during these local examples</span>
+              )}
+              {setsTime && <span>{caseInfo.minutes} min</span>}
+            </div>
+          </div>
+        )}
+      </dialog>
+    </>
+  );
+}

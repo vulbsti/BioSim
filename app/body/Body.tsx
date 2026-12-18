@@ -61,6 +61,8 @@ import {
 import { isLandmark, locations, nearby } from "./landmarks";
 import { studyText, regions, organs, type Region, layers } from "./organs";
 import { regulationNote, waterTrace } from "./Insulin";
+import { intervalMetric } from "./paths";
+import { Paths } from "./Paths";
 import { BodyView } from "./BodyView";
 import { isLayer, type Detail } from "./explore";
 import {
@@ -87,14 +89,6 @@ const resumeBeat =
   initialFocus === "heart" && (initialStage === 2 || params.get("view")?.split("~")[0] === "activity")
     ? beatAt(params)
     : undefined;
-const intervalMetric = (k: Metric) =>
-  k === "splitting" ||
-  k === "fatChange" ||
-  k === "clearance" ||
-  k === "emptying" ||
-  k.endsWith("Outflow") ||
-  k.endsWith("Uptake") ||
-  k === "absorption";
 function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: (n: number) => void }) {
   const offset = intervalMetric(k) ? 1 : 0;
   const a = data.frames.slice(offset).map((f) => f[k]),
@@ -923,6 +917,41 @@ export default function Body() {
               if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
               choose(d.region);
               study(d.view);
+            }}
+          />
+          <Paths
+            data={data}
+            i={i}
+            seek={seek}
+            focus={focus}
+            view={depth ? view : preview ? "" : (guided ?? view)}
+            portion={nutrient}
+            watch={watch}
+            pause={pauseClocks}
+            pending={pending}
+            open={({ region, view: destination, metric }, label) => {
+              if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+              choose(region);
+              const response = label === "ADH" || label === "Insulin";
+              setWatch(response);
+              const record =
+                label === "Protein"
+                  ? "proteinUptake"
+                  : label === "Fat"
+                    ? "fatUptake"
+                    : response
+                      ? label === "Insulin"
+                        ? "insulin"
+                        : "adh"
+                      : label === "Carbs"
+                        ? "absorption"
+                        : null;
+              saveMetric(record);
+              if (region) {
+                if (destination === "swallow~body") replay.start();
+                study(destination);
+              }
+              pick(metric ?? record);
             }}
           />
         </div>
