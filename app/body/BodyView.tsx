@@ -308,6 +308,9 @@ export function BodyView(props: Props) {
   const [bendView, seeBend] = useState(
     mark?.zone === "papilla" || mark?.zone === "pylorus" ? mark.zone : "duodenum",
   );
+  const [cellSide, seeSide] = useState(
+    mark?.zone === "na-channel" || mark?.zone === "na-pump" ? mark.zone : "principal-cell",
+  );
   const [peptideView, setPeptideView] = useState(
     mark?.zone === "peptide-pocket" || mark?.zone === "peptide-release" ? mark.zone : "peptide-cell",
   );
@@ -334,53 +337,55 @@ export function BodyView(props: Props) {
           ? adrView
           : depth?.kind === "bend"
             ? bendView
-            : depth?.kind === "pept1"
-              ? peptideView
-              : depth?.kind === "reflux"
-                ? insideJunction
-                  ? "down-inlet"
-                  : "inlet-cut"
-                : depth?.kind === "v2"
-                  ? vasZoom
-                  : depth?.kind === "pore"
-                    ? poreView
-                    : depth?.kind === "collecting"
-                      ? acrossDuct
-                        ? "across"
-                        : "duct"
-                      : depth?.kind === "pituitary"
-                        ? lobeClose
-                          ? "lobe"
-                          : "signal"
-                        : carrying
-                          ? "delivery"
-                          : pumping
-                            ? "pump"
-                            : airway
-                              ? tubeView
-                              : breathing
-                                ? "breath"
-                                : depth?.kind === "brush"
-                                  ? brushZoom
-                                  : depth?.kind === "uptake"
-                                    ? sampleZoom
-                                    : monitoring
-                                      ? waterResponse
-                                        ? "adh"
-                                        : "insulin"
-                                      : swallowing
-                                        ? zoomAt
-                                        : depth?.kind === "hair"
-                                          ? (props.sound?.detail ?? "patch")
-                                          : depth?.kind === "lymph"
-                                            ? neck
-                                              ? "junction"
-                                              : "chest"
-                                            : close
-                                              ? "close"
-                                              : nearRoute
-                                                ? "route:" + bed
-                                                : extent(organ, lens);
+            : depth?.kind === "principal"
+              ? cellSide
+              : depth?.kind === "pept1"
+                ? peptideView
+                : depth?.kind === "reflux"
+                  ? insideJunction
+                    ? "down-inlet"
+                    : "inlet-cut"
+                  : depth?.kind === "v2"
+                    ? vasZoom
+                    : depth?.kind === "pore"
+                      ? poreView
+                      : depth?.kind === "collecting"
+                        ? acrossDuct
+                          ? "across"
+                          : "duct"
+                        : depth?.kind === "pituitary"
+                          ? lobeClose
+                            ? "lobe"
+                            : "signal"
+                          : carrying
+                            ? "delivery"
+                            : pumping
+                              ? "pump"
+                              : airway
+                                ? tubeView
+                                : breathing
+                                  ? "breath"
+                                  : depth?.kind === "brush"
+                                    ? brushZoom
+                                    : depth?.kind === "uptake"
+                                      ? sampleZoom
+                                      : monitoring
+                                        ? waterResponse
+                                          ? "adh"
+                                          : "insulin"
+                                        : swallowing
+                                          ? zoomAt
+                                          : depth?.kind === "hair"
+                                            ? (props.sound?.detail ?? "patch")
+                                            : depth?.kind === "lymph"
+                                              ? neck
+                                                ? "junction"
+                                                : "chest"
+                                              : close
+                                                ? "close"
+                                                : nearRoute
+                                                  ? "route:" + bed
+                                                  : extent(organ, lens);
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -717,6 +722,19 @@ export function BodyView(props: Props) {
           center.set(-0.5, -1.6, 0.27);
         }
         camera.near = 0.08;
+      } else if (mode === "principal") {
+        const spot = live.current.zone;
+        if (spot === "na-channel") {
+          size = Math.max(11.9, 16.1 / camera.aspect);
+          center.set(-9.14, -0.42, 0.11);
+        } else if (spot === "na-pump") {
+          size = Math.max(12.96, 18 / camera.aspect);
+          center.set(6.86, 0.61, 0.13);
+        } else {
+          size = Math.max(18.1, 37.2 / camera.aspect);
+          center.set(0, 0, 0.09);
+        }
+        camera.near = 0.046;
       } else if (mode === "pept1") {
         if (live.current.zone === "peptide-pocket") {
           size = Math.max(6.45, 8.2 / camera.aspect);
@@ -1019,6 +1037,7 @@ export function BodyView(props: Props) {
       else if (mode === "iron-export") camera.position.set(0.06, 0.143, 1).setLength(distance).add(center);
       else if (mode === "clearance") camera.position.set(0.12, 0.06, 1).setLength(distance).add(center);
       else if (mode === "slit") camera.position.set(0.08, 0.094, 1).setLength(distance).add(center);
+      else if (mode === "principal") camera.position.set(0, 0.019, 1).setLength(distance).add(center);
       else if (mode === "v2") camera.position.set(-0.039, 0.039, 1).setLength(distance).add(center);
       else if (mode === "pore")
         camera.position
@@ -1453,6 +1472,7 @@ export function BodyView(props: Props) {
             "pore",
             "reflux",
             "swallow",
+            "principal",
             "pept1",
             "bend",
           ].includes(mode);
@@ -1620,6 +1640,7 @@ export function BodyView(props: Props) {
       oldHeld = !!depth?.held;
       oldBlocked = !!depth?.blocked;
       canvas.dataset.secretion = mode === "chromaffin" ? (oldBlocked ? "closed" : "ready") : "";
+      canvas.dataset.principal = mode === "principal" ? (oldBlocked ? "stalled" : "ready") : "";
       canvas.dataset.peptide = mode === "pept1" ? (oldBlocked ? "held" : "free") : "";
       canvas.dataset.v2 = mode === "v2" ? (oldBlocked ? "off" : "on") : "";
       canvas.dataset.sodium = mode === "brush" ? (oldBlocked ? "off" : "on") : "";
@@ -1848,6 +1869,7 @@ export function BodyView(props: Props) {
         mode === "v2" ||
         mode === "pore" ||
         mode === "collecting" ||
+        mode === "principal" ||
         mode === "pept1" ||
         mode === "brush" ||
         mode === "adrenal" ||
@@ -1856,6 +1878,18 @@ export function BodyView(props: Props) {
         mode === "splenic" ||
         mode === "iron-export";
       renderer.render(scene, camera);
+      if (mode === "principal" && zone === "principal-cell") {
+        for (const tag of board.querySelectorAll<HTMLElement>("[data-principal-side]")) {
+          const p = new T.Vector3(Number(tag.dataset.principalSide), -6.39, 0.5).project(camera);
+          tag.hidden =
+            Math.abs(p.x) > 0.84 ||
+            Math.abs(p.y) > 0.91 ||
+            Math.abs(p.z) > 1 ||
+            Math.abs(camera.matrixWorld.elements[10]) < 0.78;
+          tag.style.left = canvas.offsetLeft + ((p.x + 1) * canvas.clientWidth) / 2 + "px";
+          tag.style.top = canvas.offsetTop + ((1 - p.y) * canvas.clientHeight) / 2 + "px";
+        }
+      }
       if (mode === "swallow" && zone === "route" && swallow) {
         const current = details.get("swallow");
         if (current) {
@@ -2126,6 +2160,7 @@ export function BodyView(props: Props) {
                 depth.kind === "reflux" ||
                 depth.kind === "rhythm" ||
                 depth.kind === "chromaffin" ||
+                depth.kind === "principal" ||
                 depth.kind === "pept1" ||
                 depth.kind === "brush" ||
                 depth.kind === "v2" ||
@@ -2214,6 +2249,34 @@ export function BodyView(props: Props) {
                   {depth.blocked ? "Allow calcium" : "Block calcium"}
                 </button>
               </>
+            )}
+            {depth.kind === "principal" && (
+              <>
+                <select
+                  className="microscope"
+                  aria-label="Magnify principal cell"
+                  value={cellSide}
+                  onChange={(e) => seeSide(e.target.value)}
+                >
+                  <option value="principal-cell">Both faces</option>
+                  <option value="na-channel">ENaC</option>
+                  <option value="na-pump">Pump</option>
+                </select>
+                <button
+                  className="depthBack"
+                  onClick={() => {
+                    passed?.pause();
+                    study(variant(depth, depth.blocked ? "" : "locked", depth.target));
+                  }}
+                >
+                  {depth.blocked ? "Restore ATP" : "Withhold ATP"}
+                </button>
+              </>
+            )}
+            {depth.kind === "nephron" && depth.target === "duct" && (
+              <button className="depthBack" onClick={() => study(address("principal", props.view))}>
+                Salt pump
+              </button>
             )}
             {depth.kind === "pept1" && (
               <>
@@ -2918,7 +2981,7 @@ export function BodyView(props: Props) {
                   </button>
                 ))}
               </div>
-            ) : (
+            ) : depth.kind === "principal" ? null : (
               <span>
                 {conduction
                   ? "Illustrated conduction"
@@ -2928,6 +2991,19 @@ export function BodyView(props: Props) {
               </span>
             )}
           </div>
+          {depth.kind === "principal" && cellSide === "principal-cell" && (
+            <>
+              <span className="cellFace" data-principal-side="-12.24" hidden>
+                Duct
+              </span>
+              <span className="cellFace" data-principal-side="1.2" hidden>
+                In cell
+              </span>
+              <span className="cellFace" data-principal-side="13.1" hidden>
+                Tissue
+              </span>
+            </>
+          )}
           {props.sound && <Pitch s={props.sound} />}
           {airway && depth.branch && (
             <>

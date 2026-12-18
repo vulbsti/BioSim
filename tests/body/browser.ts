@@ -1715,7 +1715,7 @@ try {
     await p.locator("canvas[data-target=gate]").waitFor();
     await p.getByLabel("Experiment time").fill("120");
     await ready();
-    assert.match(await p.locator(".measures").innerText(), /10\.88/);
+    assert.match(await p.locator(".measures").innerText(), /Urine production\s*6\.90 mL\/min/);
     assert.equal(await cv.getAttribute("data-camera"), detail);
     await click("Whole duct");
     await p.locator("canvas[data-extent=duct]").waitFor();
@@ -2264,6 +2264,57 @@ try {
     assert.equal(await active.getAttribute("data-target"), "salt");
     await time.fill("0");
     assert.deepEqual(await scale.locator("span").allTextContents(), ["Sweat 0.0", "Urine 0.0"]);
+  }
+  {
+    await p.goto(
+      url + "?case=heat&dose=36&t=192&organ=kidneys&view=nephron~adrenal!!salt~duct&compare=aldosterone",
+    );
+    await ready();
+    const d = p.locator("canvas[data-tissue=nephron]");
+    await d.waitFor();
+    const kidney = p.locator("button[title='Sodium to urine'] b");
+    const rate = await kidney.innerText();
+    await click("Salt pump");
+    const pump = p.locator("canvas[data-tissue=principal]");
+    await pump.waitFor();
+    const cycle = p.getByLabel("Sodium pump cycle"),
+      lens = p.getByLabel("Magnify principal cell"),
+      cut = p.getByLabel("Cut through the pump");
+    await cycle.fill("76");
+    await p.locator("[data-principal-side]:visible").first().waitFor();
+    assert.deepEqual(await p.locator("[data-principal-side]:visible").allTextContents(), [
+      "Duct",
+      "In cell",
+      "Tissue",
+    ]);
+    await lens.selectOption("na-pump");
+    await p.locator("canvas[data-extent=na-pump]").waitFor();
+    await cut.fill("91");
+    await p.waitForTimeout(390);
+    const after = await pump.screenshot();
+    const angle = await pump.getAttribute("data-camera");
+    await click("Withhold ATP");
+    await p.locator("canvas[data-principal=stalled]").waitFor();
+    assert.equal(await cycle.inputValue(), "76");
+    assert.notDeepEqual(await pump.screenshot(), after);
+    await click("Sodium");
+    await p.locator("canvas[data-target=sodium][data-principal=stalled]").waitFor();
+    assert.match(await p.locator(".intro p").innerText(), /three gold/);
+    await click("Restore ATP");
+    await p.locator("canvas[data-target=sodium][data-principal=ready]").waitFor();
+    assert.equal(await pump.getAttribute("data-camera"), angle);
+    await click("Sodium");
+    await click("See the duct");
+    await p.locator("canvas[data-tissue=collecting][data-target=cell]").waitFor();
+    await click("Salt pump");
+    await pump.waitFor();
+    assert.equal(await cycle.inputValue(), "76");
+    assert.equal(await cut.inputValue(), "91");
+    await click("Back to duct");
+    await click("Back to nephron");
+    await d.waitFor();
+    assert.equal(await kidney.innerText(), rate);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "192");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
