@@ -1,4 +1,5 @@
-import {concentration} from '../../simulation/transport';
+import {concentration,oxygenPressure} from '../../simulation/transport';
+export {oxygenPressure} from '../../simulation/transport';
 import {hormoneIn} from '../../simulation/endocrine';
 import {HORMONES,type BodyState} from '../../simulation/types';
 import type {Circuit} from '../vessel-flow';
@@ -27,14 +28,6 @@ export type Basis='simulated'|'level'|'reference';
  */
 export type Amount={id:SpeciesId;density:number;molar:number|null;basis:Basis;where:'plasma'|'blood';approximate:boolean;known:boolean};
 
-/** Oxygen partial pressure, mmHg, at which the body model's own dissociation curve holds `content` mL O2 per mL blood. */
-export function oxygenPressure(content:number):number {
- // Inverse of transport.ts oxygenContent, by bisection: the curve is monotonic.
- const curve=(p:number)=>.201*p**2.7/(p**2.7+26.8**2.7)+.00003*p;let lo=0,hi=700;
- for(let i=0;i<50;i++){const mid=(lo+hi)/2;if(curve(mid)<content)lo=mid;else hi=mid;}
- return (lo+hi)/2;
-}
-
 /** What one kind of blood holds now, in true amounts. */
 export function composition(s:BodyState,rest:BodyState,blood:Blood):Amount[]{
  const here=s.transport.compartments[blood],resting=rest.transport.compartments[blood],out:Amount[]=[];
@@ -48,7 +41,7 @@ export function composition(s:BodyState,rest:BodyState,blood:Blood):Amount[]{
  scaled('lipids',concentration(here,'lipids')/concentration(resting,'lipids'),'level');
  // Dissolved gas only. The model's oxygen curve has a dissolved term of 0.00003 mL per mL per mmHg; a mole
  // of gas is 22,400 mL at standard conditions. Carbon dioxide content is close to linear in its pressure.
- solute('oxygen',.00003*oxygenPressure(concentration(here,'oxygen'))*1000/22400,'simulated');
+ solute('oxygen',.00003*oxygenPressure(concentration(here,'oxygen'),s.params.oxygenCarrying)*1000/22400,'simulated');
  solute('carbonDioxide',ref('carbonDioxide').molarPerMmHg!*s.paCO2*concentration(here,'carbonDioxide')/concentration(s.transport.compartments.arterial,'carbonDioxide'),'simulated');
  // Hormones are levels in this blood against resting arterial blood (1): the portal vein carries more insulin.
  for(const id of HORMONES)scaled(id,Math.max(0,hormoneIn(s,id,blood)),'level');

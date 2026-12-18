@@ -72,7 +72,21 @@ function web(r: number, seed: number, cut = 0) {
   pieces.forEach((g) => g.dispose());
   return result;
 }
-function cellGeometry() {
+// A cell represents a moving sample of blood. Cyan pairs show its oxygen
+// content on a common scale. The tint describes how full the carriers are.
+// Cell number and cell shape do not follow a hemoglobin result.
+export function bloodLoad(f: Frame, muscle: boolean, t: number) {
+  const u = T.MathUtils.smoothstep(t, 0.22, 0.78);
+  const content = muscle
+    ? T.MathUtils.lerp(f.content, f.muscleOutlet, u)
+    : T.MathUtils.lerp(f.venousContent, f.content, u);
+  return {
+    content,
+    tint: T.MathUtils.clamp(content / f.capacity, 0, 1),
+    pairs: Math.min(5, Math.round((4 * content) / 201)),
+  };
+}
+export function cellGeometry() {
   const path: T.Vector2[] = [];
   for (let j = 0; j <= 40; j++) {
     const t = (pi * j) / 40,
@@ -311,9 +325,9 @@ export function micro(muscle: boolean) {
   function update(f: Frame, dt: number, breath: number, target = "") {
     if (target !== previousTarget) {
       previousTarget = target;
-      glow.visible = !target || target === "oxygen";
+      glow.visible = !target || target === "oxygen" || target === "cells";
       for (const [m, { key, alpha }] of materials) {
-        const dim = !!target && key !== target;
+        const dim = !!target && key !== target && !(target === "cells" && key === "oxygen");
         m.opacity = alpha * (dim ? (key === "oxygen" || key === "carbon" ? 0.23 : 0.17) : 1);
         m.transparent = dim || alpha < 1 || m === halo;
         m.depthWrite = !m.transparent;
@@ -325,7 +339,8 @@ export function micro(muscle: boolean) {
     const use = muscle ? f.muscleUse : f.uptake;
     const rate = muscle ? f.muscleFlow : f.output;
     travel = (travel + dt * (0.061 + 0.055 * Math.sqrt(rate))) % 1;
-    const active = use === 0 ? 0 : Math.min(34, Math.round(1 + 0.68 * Math.sqrt(Math.abs(use))));
+    const active =
+      target === "cells" || use === 0 ? 0 : Math.min(34, Math.round(1 + 0.68 * Math.sqrt(Math.abs(use))));
     const expansion = 1 + 0.08 * breath * Math.min(1.5, f.tidal / 650);
     alveoli.scale.setScalar(expansion);
     cells.forEach((c, i) => {
@@ -338,8 +353,7 @@ export function micro(muscle: boolean) {
         0.4 * Math.cos(i + 0.8 * time),
         -0.33 + 0.11 * Math.sin(i * 1.6 + time),
       );
-      const transition = T.MathUtils.smoothstep(t, 0.22, 0.78);
-      const amount = muscle ? 1 - transition * Math.min(1, f.extraction / 100) : 0.28 + 0.72 * transition;
+      const amount = bloodLoad(f, muscle, t).tint;
       (c.material as T.MeshStandardMaterial).color.copy(low).lerp(high, amount);
     });
     // Net transfers are signed. Marker counts are scaled for visibility.
@@ -376,11 +390,9 @@ export function micro(muscle: boolean) {
     // A fraction of the oxygen remains in the outgoing blood.
     cells.forEach((c, i) => {
       const t = (travel + i / cells.length) % 1;
-      const count = muscle
-        ? Math.round(4 * (1 - T.MathUtils.smoothstep(t, 0.3, 0.68) * Math.min(1, f.extraction / 100)))
-        : Math.round(1 + 3 * T.MathUtils.smoothstep(t, 0.25, 0.74));
+      const count = bloodLoad(f, muscle, t).pairs;
       for (let j = 0; j < count; j++) {
-        const a = i + j * 1.57 + time * 0.47;
+        const a = i + j * ((2 * pi) / count) + time * 0.47;
         molecule(
           c.position.clone().add(point(0.255 * Math.cos(a), 0.173 * Math.sin(a), 0.32)),
           i + j,

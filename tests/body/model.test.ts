@@ -398,3 +398,55 @@ test("A further meal adds intact protein and preserves previously split amounts"
   assert.ok(body.gastric.short <= body.stomach.protein);
   assert.ok(Math.abs(proteinResidual(body)) < 1e-6);
 });
+import { samples, prepare } from "../../app/simulation/prepared";
+import { oxygenContent, oxygenPressure } from "../../app/simulation/transport";
+import { bloodLoad } from "../../app/body/micro";
+test("Prepared data distinguish an observation, context, missing data and an upstream estimate", () => {
+  const hb = samples.hemoglobin.rows[0],
+    insulin = samples.sensitivity.rows;
+  assert.deepEqual(prepare([hb]), { oxygenCarrying: 0.7 });
+  assert.deepEqual(prepare(samples.ferritin.rows), {});
+  assert.deepEqual(prepare([insulin[0]]), {});
+  assert.deepEqual(prepare(insulin), { insulinSensitivity: 0.5 });
+  assert.throws(() => prepare([{ ...hb, unit: "g/L" }]));
+  assert.throws(() => prepare([{ ...hb, second: 20 }]));
+  assert.throws(() => prepare([{ ...hb, value: NaN }]));
+  assert.throws(() => prepare([hb, hb]));
+  assert.throws(() => createBody(prepare([{ ...hb, value: 0 }])));
+  assert.equal(parseTrial("run", new URLSearchParams("compare=hemoglobin")), "hemoglobin");
+  assert.equal(parseTrial("meal", new URLSearchParams("compare=hemoglobin")), null);
+  assert.equal(parseTrial("run", new URLSearchParams("compare=filtration")), null);
+});
+test("Hemoglobin sets binding capacity from the first instant without scaling dissolved oxygen", () => {
+  for (const capacity of [0.5, 0.7, 1, 1.3]) {
+    for (const pressure of [5, 20, 60, 98, 150])
+      assert.ok(Math.abs(oxygenPressure(oxygenContent(pressure, capacity), capacity) - pressure) < 1e-8);
+    const s = createBody({ oxygenCarrying: capacity });
+    assert.ok(Math.abs(s.oxygenDelivered - s.cardiacOutput * 1000 * oxygenContent(s.paO2, capacity)) < 1e-9);
+    applyAction(s, { kind: "environment", values: { exercise: 0.6 } });
+    advance(s, 480);
+    assert.ok(Math.abs(gasResiduals(s).oxygen) < 1e-6);
+  }
+  const { frames, reference } = simulate({ id: "run", dose: 60, trial: "hemoglobin" });
+  assert.equal(frames[0].saturation, reference[0].saturation);
+  assert.equal(frames[0].dissolved, reference[0].dissolved);
+  for (const f of frames)
+    assert.ok(Math.abs((f.capacity * f.saturation) / 100 + f.dissolved - f.content) < 1e-6);
+  const f = frames[48],
+    r = reference[48];
+  assert.ok(f.content < 0.75 * r.content && f.saturation > 90);
+  assert.ok(f.delivery < r.delivery && f.extraction > r.extraction);
+  assert.ok(bloodLoad(f, false, 1).pairs < bloodLoad(r, false, 1).pairs);
+  assert.ok(bloodLoad(f, true, 0).pairs > bloodLoad(f, true, 1).pairs);
+  assert.equal(bloodLoad(f, false, 1).content, bloodLoad(f, true, 0).content);
+  const isolated = simulate({ id: "run", dose: 60, trial: "ferritin" });
+  assert.deepEqual(isolated.frames, isolated.reference);
+});
+test("A prepared kidney estimate changes filtration from the start and storage downstream", () => {
+  const { frames, reference } = simulate({ id: "drink", dose: 600, trial: "filtration" });
+  assert.equal(frames[0].gfr, 84);
+  assert.equal(frames[0].water, reference[0].water);
+  assert.equal(frames[0].bladder, reference[0].bladder);
+  assert.ok(frames[120].gfr < reference[120].gfr);
+  assert.ok(frames[120].bladder < reference[120].bladder);
+});

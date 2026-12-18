@@ -13,6 +13,7 @@ import {
   createTransport,
   distributeWaterVolumes,
   oxygenContent,
+  oxygenFraction,
   syncNutrientTotals,
   transfer,
   transportSubstances,
@@ -24,7 +25,7 @@ import {
 import { activePepsin, cleave, passProtein } from "./gastricProtein";
 import { sweatFate, temperatureTarget, usualEvaporation } from "./thermal";
 
-export const MODEL_VERSION = "atlas-physiology-0.5.4";
+export const MODEL_VERSION = "atlas-physiology-0.5.5";
 export const INPUT_BOUNDS: Record<keyof Inputs, [number, number]> = {
   exercise: [0, 1],
   oxygen: [0.1, 0.3],
@@ -90,7 +91,7 @@ export function createBody(params: Partial<PersonalBaseline> = {}): BodyState {
   const p = { ...TYPICAL, ...params };
   const s: BodyState = {
     version: 3,
-    transport: createTransport(),
+    transport: createTransport(p.oxygenCarrying),
     time: 0,
     inputs: {
       exercise: 0,
@@ -147,11 +148,11 @@ export function createBody(params: Partial<PersonalBaseline> = {}): BodyState {
     tidalVolume: 500,
     paO2: 98,
     paCO2: 40,
-    saturation: 97.8,
+    saturation: 100 * oxygenFraction(98),
     oxygenConsumption: 250,
     oxygenDemand: 250,
-    lungOxygenTarget: oxygenContent(98),
-    oxygenDelivered: 1000,
+    lungOxygenTarget: oxygenContent(98, p.oxygenCarrying),
+    oxygenDelivered: 0,
     oxygenDebt: 0,
     inhaledOxygen: 0,
     exhaledCO2: 0,
@@ -160,8 +161,8 @@ export function createBody(params: Partial<PersonalBaseline> = {}): BodyState {
     parasympathetic: 0.7 - 0.2 * p.autonomicTone,
     fatigue: 0,
     osmolarity: 285,
-    gfr: 120,
-    urineRate: 1,
+    gfr: 120 * p.kidneyClearance,
+    urineRate: p.kidneyClearance,
     sweatRate: 0.3,
     lymphRate: 2,
     csf: 150,
@@ -173,6 +174,7 @@ export function createBody(params: Partial<PersonalBaseline> = {}): BodyState {
     lastSample: 0,
   };
   s.cardiacOutput = (s.heartRate * s.strokeVolume) / 1000;
+  s.oxygenDelivered = s.cardiacOutput * 1000 * s.lungOxygenTarget;
   syncNutrientTotals(s);
   updateFlows(s);
   startHormones(s);
@@ -540,7 +542,7 @@ function circulationAndBreathing(s: BodyState, dt: number) {
   // Estimate alveolar oxygen from the last arterial CO₂ instead of
   // imposing a second, demand-derived source of carbon on the blood.
   const alveolarO2 = i.oxygen * 713 - clamp(s.paCO2, 12, 100) / 0.8;
-  s.lungOxygenTarget = oxygenContent(clamp(alveolarO2 - 2, 10, 210)) * p.oxygenCarrying;
+  s.lungOxygenTarget = oxygenContent(clamp(alveolarO2 - 2, 10, 210), p.oxygenCarrying);
   s.inhaledOxygen += s.respiratoryRate * s.tidalVolume * i.oxygen * dt;
   updateFlows(s);
 }
@@ -584,7 +586,7 @@ function updateFlows(s: BodyState) {
     endocrine: 0.08,
   };
   const metabolicSum = Object.values(metabolicWeights).reduce((a, b) => a + b, 0);
-  const arterialO2 = (1.34 * 15 * s.saturation) / 100 + 0.003 * s.paO2;
+  const arterialO2 = 100 * concentration(s.transport.compartments.arterial, "oxygen");
   s.flows = (Object.keys(weights) as Exclude<Organ, "lungs">[]).map((id) => {
     const flow = (s.cardiacOutput * weights[id]) / sum,
       oxygenUse = (s.oxygenConsumption * metabolicWeights[id]) / metabolicSum;

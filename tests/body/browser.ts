@@ -19,6 +19,22 @@ try {
   const heading = async (text: string) => p.locator("h1").filter({ hasText: text }).waitFor();
   await p.goto(new URL("/", url).href);
   await p.waitForFunction(() => Number(document.querySelector(".bodyScene")?.getAttribute("data-flow")) > 0);
+  const mainPose = await p.locator(".bodyScene canvas").getAttribute("data-camera");
+  await click("Less hemoglobin");
+  await ready();
+  await heading("Same effort");
+  assert.match(await p.locator(".measures b").first().innerText(), /134 mL/);
+  assert.match(await p.locator(".bindingKey").innerText(), /93.8%/);
+  await click("Body inputs");
+  assert.match(await p.locator(".inputsPanel").innerText(), /10.5 g\/dL/);
+  await click("Ferritin alone");
+  await ready();
+  await heading("ferritin");
+  assert.match(await p.locator(".comparison strong").innerText(), /^0 mL/);
+  assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  assert.equal(await p.locator(".bodyScene canvas").getAttribute("data-camera"), mainPose);
+  await click("Undo · reference inputs");
+  await ready();
   // Each experiment should work from its visible controls and survive a round trip.
   await click("Try lighter effort");
   await ready();
@@ -73,6 +89,14 @@ try {
   await p.getByLabel("Inspect an organ").selectOption("kidneys");
   await heading("Kidneys");
   const pickedMoment = await p.getByLabel("Experiment time").inputValue();
+  await click("Body inputs");
+  await click("Less filtration");
+  await ready();
+  await heading("Kidneys");
+  assert.equal(await p.getByLabel("Experiment time").inputValue(), pickedMoment);
+  await click("Body inputs");
+  await click("Remove example");
+  await ready();
   await p.locator(".quick button").first().click();
   await click("Try a smaller drink");
   await ready();

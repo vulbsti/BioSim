@@ -168,23 +168,29 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
       (muscle
         ? "Watch oxygen leave passing red cells and enter the fibres. Tap a fibre, cell or vessel to follow its role."
         : "Watch oxygen enter passing red cells and carbon dioxide cross back. Tap a cell, the wall or either gas."),
-    scope: muscle ? "All skeletal muscles" : "Both lungs",
-    metrics: muscle ? ["muscleUse", "delivery", "extraction"] : ["uptake", "clearance", "ventilation"],
+    scope: muscle ? "All skeletal muscles" : target === "cells" ? "Systemic arterial blood" : "Both lungs",
+    metrics: muscle
+      ? ["muscleUse", "delivery", "extraction"]
+      : target === "cells"
+        ? ["content", "saturation", "bound", "dissolved"]
+        : ["uptake", "clearance", "ventilation"],
     back: muscle ? "Back to muscles" : "Back to lungs",
     reading: (f) =>
-      muscle
-        ? "Muscles use " +
-          display(f, "muscleUse") +
-          " mL of oxygen per minute. Delivery is " +
-          display(f, "delivery") +
-          " mL/min."
-        : f.time === 0
-          ? "Oxygen uptake starts at the resting estimate. CO₂ transfer appears after the first interval."
-          : "This interval, " +
-            display(f, "uptake") +
-            " mL/min of oxygen entered blood and " +
-            display(f, "clearance") +
-            " mL/min of CO₂ entered the air sacs.",
+      !muscle && target === "cells"
+        ? display(f, "bound") + " mL/L are bound to hemoglobin. A smaller amount travels dissolved in blood."
+        : muscle
+          ? "Muscles use " +
+            display(f, "muscleUse") +
+            " mL of oxygen per minute. Delivery is " +
+            display(f, "delivery") +
+            " mL/min."
+          : f.time === 0
+            ? "Oxygen uptake starts at the resting estimate. CO₂ transfer appears after the first interval."
+            : "This interval, " +
+              display(f, "uptake") +
+              " mL/min of oxygen entered blood and " +
+              display(f, "clearance") +
+              " mL/min of CO₂ entered the air sacs.",
   };
 }
 function gastricStudy(id: Case, parent: string, target: string, mixed: boolean): Study {

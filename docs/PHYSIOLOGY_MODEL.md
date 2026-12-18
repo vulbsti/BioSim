@@ -31,6 +31,12 @@ Use the [alveolar ventilation equation](https://pmc.ncbi.nlm.nih.gov/articles/PM
 
 The air-sac view shows the change in cumulative gas transfer per minute over the preceding frame. There is no CO₂ interval at the initial instant. The initial oxygen estimate comes from resting consumption. The visual counts and cell speeds are scaled. See the [NHLBI respiratory system overview](https://www.nhlbi.nih.gov/health/lungs/respiratory-system) for the anatomical mechanism.
 
+### Prepared inputs and oxygen content in 0.5.5
+
+The [input adapter](../app/simulation/prepared.ts) accepts the supplied baseline examples only. A fictional hemoglobin concentration changes binding capacity. At any pressure P in mmHg, oxygen content in mL/L is `13.4 × Hb (g/dL) × saturation fraction + 0.03 × P`. The second term is dissolved oxygen. The [pressure calculation](../app/simulation/transport.ts) inverts that same relation with the current capacity. Blood starts at the same assumed pressures in both examples. A lower concentration can therefore mean less oxygen in a litre at similar saturation. See [oxygen saturation and oxygen content](https://www.ncbi.nlm.nih.gov/books/NBK525974/).
+
+[Ferritin](https://medlineplus.gov/lab-tests/ferritin-blood-test/) remains context when hemoglobin is missing. The example uses a stated default of 15 g/dL in the absence of an observation. Neither ferritin nor a serum insulin result is mapped to a model multiplier. Tissue sensitivity and filtration are separate estimates. The model has no red cell count, distribution of hemoglobin across cells, iron balance or anatomical finding.
+
 ## Hormones
 
 Nine hormones, the ones a person's measurements can speak to and that drive something in the model:

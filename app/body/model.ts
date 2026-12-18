@@ -1,3 +1,5 @@
+import { choices, samples, prepare, sampleId, type SampleId } from "../simulation/prepared";
+import { referenceHemoglobin } from "../simulation/transport";
 import { activePepsin } from "../simulation/gastricProtein";
 import { sweatFate, usualEvaporation, reducedEvaporation } from "../simulation/thermal";
 import { portion, type Recipe } from "./recipe";
@@ -107,6 +109,12 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance =
     output: s.cardiacOutput,
     tidal: s.tidalVolume,
     saturation: s.saturation,
+    hemoglobin: referenceHemoglobin * s.params.oxygenCarrying,
+    dissolved: 0.03 * s.paO2,
+    bound: Math.max(0, content - 0.03 * s.paO2),
+    capacity: 201 * s.params.oxygenCarrying,
+    venousContent: concentration(s.transport.compartments.venous, "oxygen") * 1000,
+    muscleOutlet: concentration(s.transport.compartments["muscle-blood"], "oxygen") * 1000,
     oxygen: s.oxygenConsumption,
     ventilation: (s.respiratoryRate * s.tidalVolume) / 1000,
     uptake,
@@ -198,11 +206,13 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance =
 }
 export type Frame = ReturnType<typeof snapshot>;
 // Numeric comparison = keep the previous dose fixed as the dashed line.
-export type Trial = number | "walk" | "sensitivity" | "acidity" | "runoff" | null;
+export type Trial = number | "walk" | SampleId | "acidity" | "runoff" | null;
 export function parseTrial(id: Case, query: URLSearchParams): Trial {
   const value = query.get("compare");
+  const source = sampleId(value);
+  if (source && choices(id).includes(source)) return source;
   if (id === "heat" && value === "runoff") return value;
-  if (id === "meal" && (value === "walk" || value === "sensitivity" || value === "acidity")) return value;
+  if (id === "meal" && (value === "walk" || value === "acidity")) return value;
   const n = Number(value),
     p = experiments[id];
   return (id === "drink" || id === "run") && n >= p.lo && n <= p.hi && (n - p.lo) % p.step === 0 ? n : null;
@@ -215,7 +225,9 @@ export function timeline(
   recipe: Recipe = "carbs",
 ) {
   const meal = !rest && id === "meal";
-  const s = createBody(meal && trial === "sensitivity" ? { insulinSensitivity: 0.5 } : {}),
+  const key = sampleId(trial);
+  const baseline = key && choices(id).includes(key) ? prepare(samples[key].rows) : {};
+  const s = createBody(baseline),
     interval = (experiments[id].minutes * 60) / steps;
   if (!rest) {
     // A controlled two-condition exercise. Never inferred from a lab result.
@@ -284,6 +296,10 @@ export const readings = {
   uptake: ["O₂ uptake", "mL/min", 0],
   clearance: ["CO₂ to air", "mL/min", 0],
   content: ["O₂ per litre", "mL/L", 0],
+  hemoglobin: ["Hemoglobin", "g/dL", 1],
+  bound: ["Bound O₂", "mL/L", 1],
+  dissolved: ["Dissolved O₂", "mL/L", 2],
+  capacity: ["Binding capacity", "mL/L", 1],
   delivery: ["O₂ to muscle", "mL/min", 0],
   carried: ["O₂ pumped", "mL/min", 0],
   extraction: ["Used / delivered", "%", 0],
@@ -366,7 +382,10 @@ export const defaults: Record<Case, Metric[]> = {
 };
 export type TrialInput = { id: Case; dose: number; trial: Trial; recipe?: Recipe };
 export type Series = TrialInput & { emptyAt?: number; frames: Frame[]; reference: Frame[]; resting: Frame[] };
-export function simulate(input: TrialInput, resting = timeline(input.id, input.dose, true)): Series {
+export function simulate(
+  input: TrialInput,
+  resting = timeline(input.id, input.dose, true, sampleId(input.trial)),
+): Series {
   const { id, dose, trial, recipe } = input;
   return {
     ...input,

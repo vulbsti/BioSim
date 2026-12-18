@@ -1,3 +1,5 @@
+import { Inputs, BloodScale } from "./Inputs";
+import { bloodInput } from "../simulation/prepared";
 import { links, phase, comparison, explain, question, insight } from "./explanation";
 import { SwallowCompare, SwallowPlayer, SwallowStatus, useSwallow } from "./SwallowPlayer";
 import { Trend } from "./Trend";
@@ -248,7 +250,7 @@ export default function Body() {
   function compare(next: Trial) {
     // The comparison changes one condition at this instant. The timeline
     // offers separate jumps for recovery, walking and each reading's peak.
-    const previous = typeof trial === "number" ? trial : dose;
+    const previous = typeof trial === "number" && next === null ? trial : dose;
     const smaller = Math.max(p.lo, p.step * Math.round(dose / 2 / p.step));
     const changed = smaller === dose ? p.start : smaller;
     set({ ...config, trial: next, dose: typeof next === "number" ? changed : previous });
@@ -315,14 +317,19 @@ export default function Body() {
   const mixed = id === "meal" && data.recipe === "mixed";
   const nutrient = tracing(data.frames[i], wholeMetric);
   const depth = studyFor(step || preview ? null : focus, view, id, mixed);
+  const blood = bloodInput(data.trial);
   const keys: Metric[] =
     depth?.metrics ??
     step?.metrics ??
-    (mixed && (!focus || focus === "stomach" || focus === "gut") && nutrient !== "Carbs"
-      ? routeReadings[nutrient]
-      : focus && organs[focus][2].length
-        ? metricsFor(id, focus)
-        : defaults[id]);
+    (!focus && blood
+      ? ["content", "saturation", "carried", "delivery"]
+      : !focus && data.trial === "filtration"
+        ? ["gfr", "urine", "urineTotal", "bladder"]
+        : mixed && (!focus || focus === "stomach" || focus === "gut") && nutrient !== "Carbs"
+          ? routeReadings[nutrient]
+          : focus && organs[focus][2].length
+            ? metricsFor(id, focus)
+            : defaults[id]);
   const following = mixed && depth?.kind === "gland" ? "Protein" : mixed ? nutrient : "Carbs";
   const next = nextStop(id, focus, following);
   function startSwallow(parent: string) {
@@ -367,7 +374,9 @@ export default function Body() {
       metric && (keys.includes(metric) || shares.some(([key]) => metric === key))
         ? metric
         : linked
-          ? p.focus
+          ? keys.includes(p.focus)
+            ? p.focus
+            : keys[0]
           : keys[0],
     frame = data.frames[i],
     ref = data.reference[i],
@@ -427,6 +436,20 @@ export default function Body() {
             <HeartPulse size={17} />
             Heart
           </a>
+          <Inputs
+            series={data}
+            pause={() => {
+              run(false);
+              if (swallowing) replay.seek(replay.frame);
+            }}
+            change={(next) => {
+              compare(next);
+              if (!focus) {
+                pick(null);
+                saveMetric(null);
+              }
+            }}
+          />
           <button aria-label="Guide" onClick={() => dialog.current?.showModal()}>
             <Info size={18} />
             <span>Guide</span>
@@ -769,11 +792,13 @@ export default function Body() {
                 {trial !== null ? (
                   <button onClick={() => compare(null)}>
                     Undo ·{" "}
-                    {typeof trial === "number"
-                      ? "back to " + trial + " " + p.unit
-                      : trial === "acidity"
-                        ? "back to pH 2"
-                        : "meal only"}
+                    {bloodInput(trial) || trial === "filtration"
+                      ? "reference inputs"
+                      : typeof trial === "number"
+                        ? "back to " + trial + " " + p.unit
+                        : trial === "acidity"
+                          ? "back to pH 2"
+                          : "meal only"}
                   </button>
                 ) : id === "meal" ? (
                   <>
@@ -781,15 +806,20 @@ export default function Body() {
                     <button onClick={() => compare("sensitivity")}>Weaker insulin action</button>
                   </>
                 ) : (
-                  <button onClick={() => compare(dose)}>
-                    {id === "run"
-                      ? dose <= p.lo
-                        ? "Try harder effort"
-                        : "Try lighter effort"
-                      : dose <= p.lo
-                        ? "Try a larger drink"
-                        : "Try a smaller drink"}
-                  </button>
+                  <>
+                    <button onClick={() => compare(dose)}>
+                      {id === "run"
+                        ? dose <= p.lo
+                          ? "Try harder effort"
+                          : "Try lighter effort"
+                        : dose <= p.lo
+                          ? "Try a larger drink"
+                          : "Try a smaller drink"}
+                    </button>
+                    <button onClick={() => compare(id === "run" ? "hemoglobin" : "filtration")}>
+                      {id === "run" ? "Less hemoglobin" : "Less filtration"}
+                    </button>
+                  </>
                 )}
               </div>
             )}
@@ -821,6 +851,9 @@ export default function Body() {
                   </div>
                 </div>
               ))}
+              {blood && (k === "saturation" || k === "content" || k === "bound") && (
+                <BloodScale current={frame} other={ref} />
+              )}
               <p>
                 {pending
                   ? "Calculating both runs…"
@@ -908,6 +941,16 @@ export default function Body() {
             g protein and {additions.fat} g fat. The dashed line then compares the same carbohydrate dose
             alone. A walk or sensitivity comparison keeps the selected composition in both runs. Heat changes
             the air temperature for one hour. The water experiment starts with one drink.
+          </p>
+          <h3>What shapes this run?</h3>
+          <p>
+            Open Inputs to see the assumptions. The example measured values are fictional. In Exercise,
+            compare oxygen per litre with saturation. The width of each outline shows how much oxygen can bind
+            to hemoglobin per litre. The colored part shows how much is bound. Total oxygen content also
+            includes dissolved oxygen.{" "}
+            <a href="https://www.ncbi.nlm.nih.gov/books/NBK525974/" target="_blank" rel="noreferrer">
+              About oxygen content
+            </a>
           </p>
           <h3>What changes in a comparison?</h3>
           <p>

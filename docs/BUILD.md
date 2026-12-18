@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [One swallow](https://github.com/vulbsti/BioSim/pull/38) connects the mouth and stomach before the two-hour experiment. From Meal or Water choose Swallow, then Mouth or Inlet view. The [gland](https://github.com/vulbsti/BioSim/pull/37), outlet, villus and storage routes share the main clock. Independent comprehension and physical-device performance remain open.
+**Current work.** [Prepared inputs](https://github.com/vulbsti/BioSim/pull/39) compare two fictional adults at the same instant. Open Inputs in Exercise, Meal or Water to see the source and model role. At eight minutes of exercise, select **Red cells** in the air sac and switch between less hemoglobin and the reference. The same input follows oxygen into muscle.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let a fictional prepared input change what is visible. Distinguish oxygen content from saturation, and a supplied hemoglobin level from iron storage context. Verify that the adjusted blood starts in a consistent state and compare delivery to working muscle. Continue downstream from the lacteal into storage.
+**Next visible work.** Look inside a red cell and switch between outgoing and returning blood. Make the difference between fewer occupied sites and less carrying capacity visible. Then work through the lacteal → circulation → fat storage connection and vessel sections. Independent comprehension and physical-device performance remain open.
 
 **Open observations from the December 13 baseline.**
 
@@ -60,9 +60,9 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Small intestine · cutaway, view inside, folds, villus, capillaries, fat transport through a lacteal and aggregate absorption | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. Connect the lymph return and adipose storage to visible anatomy. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Colon and microbiome · gross anatomy | Distinct lumen, contents, water recovery and representative communities. Add substrate and fermentation behavior only with sources and a named model. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
 | Pancreas, liver and biliary system · vessels, ducts, islet secretion, portal glucose and tagged liver and muscle storage | Connect the microscopic views to visible anatomy at organ scale. Distinguish digestive secretion through ducts. Add gallbladder and bile paths. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
-| Lungs · lobes, 23 named airway groups, vessel groups, representative air sac | Branch to enlarged air sac and capillary implemented. Improve the intermediate bronchioles, local airflow and return from heart. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
+| Lungs · lobes, 23 named airway groups, vessel groups, representative air sac, blood load and saturation | Branch to enlarged air sac and capillary implemented. Improve the intermediate bronchioles, local airflow and return from heart. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
 | Heart · moving section, valve poses and supports, phase-gated currents, blood-space comparison | Verify clips and leaflet contact through a beat. Connect the outflows to continuous arterial routes. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
-| Vessels and blood · graph, portal and mesenteric activity, markers and coronary teaching example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
+| Vessels and blood · graph, portal and mesenteric activity, hemoglobin input, oxygen per litre and coronary teaching example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · brain anatomy and aggregate perfusion | Preserve regional identity, add supported cord and peripheral paths, sensory input and target response. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
@@ -123,6 +123,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### Prepared inputs and oxygen delivery · [PR 39](https://github.com/vulbsti/BioSim/pull/39)
+
+- [Fictional samples](../app/simulation/prepared.ts) distinguish measurements, estimates and context at time zero. A fixed pair of units and scope belongs to each field. The input sheet exposes missing values, unknown uncertainty, assumptions and links to references. The [model note](PHYSIOLOGY_MODEL.md#prepared-inputs-and-oxygen-content-in-055) describes the corrected oxygen calculation.
+- Run at 60% effort with 10.5 or 15 g/dL hemoglobin. At eight minutes, saturation is close (93.8 and 94.6%) but oxygen carried is 134 and 193 mL/L. Check the attached oxygen marks, then muscle delivery (1,037 and 1,479 mL/min). The mark count represents a sample. The model has no count of red cells. Ferritin alone leaves both curves identical. The insulin measurement alone cannot set sensitivity.
+- A 70% filtration estimate with a 600 mL drink changes urine produced at one hour from about 315 to 224 mL. Inspected the selected filter and blood comparisons including undo, narrow touch layout and preserved camera. These presets have no real records, raw lab import, diagnostic mapping or model of disease.
 
 ### One swallow · [PR 38](https://github.com/vulbsti/BioSim/pull/38)
 
