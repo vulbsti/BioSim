@@ -1,3 +1,4 @@
+import { canalSteps } from "./canalStudy";
 import { turnSteps } from "./balanceStudy";
 import { impulseSteps } from "./chromaffinStudy";
 import { principalSteps } from "./principalStudy";
@@ -9,6 +10,7 @@ import type { Study } from "./depth";
 // replay. The experiment clock and the scale of a particular clip differ.
 export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
+  if (d.turn && d.earLeft !== undefined) return canalSteps(d.turn, d.earLeft);
   if (d.turn) return turnSteps(d.turn);
   if (d.kind === "chromaffin") return impulseSteps(!!d.blocked);
   if (d.kind === "principal") return principalSteps(!!d.blocked);

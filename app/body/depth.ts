@@ -1,6 +1,7 @@
 import { rhythmStudy } from "./rhythm";
+import { canalStudy } from "./canalStudy";
 import { balanceStudy } from "./balanceStudy";
-import { turnMode, type Turn } from "../simulation/headTurn";
+import { readTurn, turnMode, type Turn } from "../simulation/headTurn";
 import { chromaffinStudy } from "./chromaffinStudy";
 import { bendStudy } from "./bendStudy";
 import { principalStudy } from "./principalStudy";
@@ -47,6 +48,7 @@ export type StudyKind =
   | "pituitary"
   | "rhythm"
   | "balance"
+  | "canals"
   | "chromaffin"
   | "adrenal"
   | "splenic"
@@ -140,6 +142,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   slit: "Red pulp · one crossing",
   pituitary: "Brain & pituitary · enlarged fibres",
   rhythm: "Heart · illustrated activation",
+  canals: "Semicircular canals · mm",
   balance: "Inner ears & eyes · slow replay",
   chromaffin: "Adrenal medulla · enlarged cell",
   adrenal: "Left adrenal · illustrated layers",
@@ -166,6 +169,7 @@ export type Study = {
   opening?: string;
   noGradient?: boolean;
   turn?: Turn;
+  earLeft?: boolean;
   held?: boolean;
   blocked?: boolean;
   replay?: { name: string; start: number; span: number; label: (t: number) => string; moment?: number };
@@ -238,8 +242,12 @@ export function exportAddress(d: Study, blocked: boolean, target = d.target) {
 export function receptorAddress(d: Study, off: boolean, target = d.target) {
   return variant(d, off ? "unbound" : "", off && target === "water" ? "" : target);
 }
+export function turnAddress(d: Study, turn: Turn, left = d.earLeft, target = d.target) {
+  const side = left === undefined ? "" : left ? "l-" : "r-";
+  return variant(d, side + turnMode(turn), target);
+}
 export function targetAddress(d: Study, target: string) {
-  if (d.turn) return variant(d, turnMode(d.turn), d.target === target ? "" : target);
+  if (d.turn) return turnAddress(d, d.turn, d.earLeft, d.target === target ? "" : target);
   if (d.kind === "principal" || d.kind === "pept1" || d.kind === "chromaffin")
     return variant(d, d.blocked ? "locked" : "", d.target === target ? "" : target);
   if (d.esophagus) return variant(d, d.esophagus.kind, d.target === target ? "" : target);
@@ -274,6 +282,19 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
   if (focus === "spleen" && name === "iron-export") return exportStudy(parent, target, sample === "blocked");
   if (focus === "spleen" && name === "clearance") return clearanceStudy(parent, target);
   if (focus === "spleen" && name === "slit") return slitStudy(parent, target, sample === "held");
+  if (focus === "brain" && name === "canals") {
+    const head = studyFor("brain", parent.split("~")[0] === "balance" ? parent : "balance", id)!;
+    const side = sample?.startsWith("l-") || sample?.startsWith("r-");
+    const turn = side ? readTurn(sample!.slice(2)) : head.turn!;
+    const left = side
+      ? sample!.startsWith("l-")
+      : head.target === "right"
+        ? false
+        : head.target === "left"
+          ? true
+          : turn.left;
+    return canalStudy(turnAddress(head, turn), target, turn, left);
+  }
   if (focus === "brain" && name === "balance") return balanceStudy(parent, target, sample);
   if (focus === "adrenals" && name === "chromaffin")
     return chromaffinStudy(parent, target, sample === "locked");

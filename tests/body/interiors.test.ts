@@ -2212,3 +2212,65 @@ test("Horizontal turn drives opposite canals, coupled eyes and a later correctio
   }
   scene.dispose();
 });
+import { canals, partition, ductRadius, cupPosition } from "../../app/body/canalPaths";
+import { canalScene } from "../../app/body/canals";
+import { turnAddress } from "../../app/body/depth";
+import { earMesh } from "../../app/body/ear";
+
+test("OpenEar channels share a common limb and stay inside the cast at sampled sections", () => {
+  const start = canals.common.getPointAt(0);
+  for (const id of ["anterior", "posterior"] as const)
+    assert.ok(start.distanceTo(canals[id].getPointAt(1)) < 1e-6);
+  const groups = partition();
+  const wall = new T.Mesh(earMesh("vestibuli"), new T.MeshBasicMaterial({ side: T.DoubleSide }));
+  assert.equal(
+    [...groups.values()].reduce((n, g) => n + g.getIndex()!.count, 0),
+    wall.geometry.getIndex()!.count,
+  );
+  for (const id of ["lateral", "anterior", "posterior", "common"] as const) {
+    assert.ok(groups.get(id)!.getIndex()!.count > 60);
+    const loop = canals[id];
+    for (const t of [0.08, cupPosition, 0.34, 0.68, 0.89]) {
+      const axis = loop.getTangentAt(t);
+      const a = new T.Vector3(0, 0, 1).cross(axis).normalize();
+      for (let j = 0; j < 8; j++) {
+        const normal = a.clone().applyAxisAngle(axis, (Math.PI * j) / 4);
+        const ray = new T.Raycaster(loop.getPointAt(t), normal, 0, ductRadius(id, t));
+        assert.equal(ray.intersectObject(wall, false).length, 0, id + " at " + t);
+      }
+    }
+  }
+  for (const part of groups.values()) part.dispose();
+  wall.geometry.dispose();
+  wall.material.dispose();
+});
+
+test("The same instant bows the centre of the cupula in opposite directions with the rim attached", () => {
+  const parent = "balance~ear~right~half";
+  const head = studyFor("brain", parent, "run")!;
+  const right = studyFor("brain", address("canals", parent), "run")!;
+  assert.equal(right.earLeft, false);
+  const left = studyFor("brain", turnAddress(right, right.turn!, true, "cupula"), "run")!;
+  const cache = new Map<StudyKind, SceneClock>();
+  clockFor(cache, head, false)!.seek(0.35);
+  const scene = canalScene();
+  const gel = scene.group.getObjectByName("cupula") as T.Mesh;
+  const frame = timeline("run", 60)[48];
+  function side(study: typeof right) {
+    const phase = clockFor(cache, study, false)!.current;
+    assert.equal(phase, 0.35);
+    scene.update(frame, 0, 0, "", 1, phase, false, study);
+    const v = gel.geometry.getAttribute("position");
+    return [0, v.count - 1].map((i) => new T.Vector3().fromBufferAttribute(v, i));
+  }
+  const [a, b] = side(left),
+    [c, d] = side(right);
+  assert.ok(c.clone().sub(a).dot(canals.lateral.getTangentAt(cupPosition)) > 0.94);
+  assert.ok(b.distanceTo(d) < 0.0001);
+  const change = studyFor("brain", turnAddress(left, readTurn("right-half")), "run")!;
+  assert.ok(side(change)[0].distanceTo(c) < 1e-5);
+  assert.equal(studyFor("brain", targetAddress(change, "anterior"), "run")!.earLeft, true);
+  assert.equal(change.parent, "balance~ear~right~right-half");
+  assert.equal(right.parent, parent);
+  scene.dispose();
+});
