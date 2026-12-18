@@ -1,0 +1,527 @@
+import type { Region } from "./organs";
+import type { Case, Metric } from "./model";
+import type outline from "./locations.json";
+import type { Portion } from "./balance";
+export const intervalMetric = (k: Metric) =>
+  k === "splitting" ||
+  k === "fatChange" ||
+  k === "clearance" ||
+  k === "emptying" ||
+  k.endsWith("Outflow") ||
+  k.endsWith("Uptake") ||
+  k === "absorption";
+export type Location = keyof typeof outline;
+export type Stop = {
+  region: Region | null;
+  view: string;
+  name: string;
+  measure: string;
+  metric?: Metric;
+  area?: Location;
+};
+export type Path = {
+  label: string;
+  title: string;
+  hint: string;
+  stops: Stop[];
+};
+
+const bite: Stop = {
+  region: "stomach",
+  area: "mouth",
+  view: "chew~body",
+  name: "Chew the bite",
+  measure: "Mouth · before the meal",
+};
+const swallow: Stop = {
+  region: "stomach",
+  area: "swallow",
+  view: "swallow~body",
+  name: "Follow a swallow",
+  measure: "Throat · before intake",
+};
+const sugar: Path = {
+  label: "Carbs",
+  title: "Where does the sugar go?",
+  hint: "Follow the meal into the blood. The liver and muscles both store a share.",
+  stops: [
+    bite,
+    swallow,
+    {
+      region: "stomach",
+      view: "cutaway",
+      name: "Mix the meal",
+      measure: "Carbs in stomach",
+      metric: "stomach",
+    },
+    {
+      region: "stomach",
+      view: "antrum~cutaway",
+      name: "Pass the outlet",
+      measure: "Carbs leaving",
+      metric: "emptying",
+    },
+    {
+      region: "gut",
+      view: "tunnel~passage",
+      name: "Enter the intestine",
+      measure: "Carbs remaining here",
+      metric: "gut",
+    },
+    {
+      region: "gut",
+      view: "villus~passage",
+      name: "Cross the lining",
+      measure: "Carbohydrate uptake",
+      metric: "absorption",
+    },
+    {
+      region: "liver",
+      view: "lobule",
+      name: "Open the liver",
+      measure: "Stored from meal",
+      metric: "mealLiver",
+    },
+    {
+      region: "muscle",
+      area: "thighs",
+      view: "reserve~inside",
+      name: "Look in muscle",
+      measure: "Stored in all muscle",
+      metric: "mealMuscle",
+    },
+  ],
+};
+const protein: Path = {
+  label: "Protein",
+  title: "What breaks up protein?",
+  hint: "See the difference between a shorter chain and material that has crossed the wall.",
+  stops: [
+    {
+      region: "stomach",
+      view: "cutaway",
+      name: "Mix the meal",
+      measure: "Protein in stomach",
+      metric: "stomachProtein",
+    },
+    {
+      region: "stomach",
+      view: "gland~cutaway",
+      name: "Release acid and enzyme",
+      measure: "Pepsin activity",
+      metric: "activePepsin",
+    },
+    {
+      region: "stomach",
+      view: "antrum~cutaway",
+      name: "Pass the outlet",
+      measure: "Protein leaving",
+      metric: "proteinOutflow",
+    },
+    {
+      region: "gut",
+      view: "passage",
+      name: "Enter the intestine",
+      measure: "Protein remaining here",
+      metric: "gutProtein",
+    },
+    {
+      region: "gut",
+      view: "villus~passage~uptake",
+      name: "Reach the blood",
+      measure: "Protein uptake",
+      metric: "proteinUptake",
+    },
+  ],
+};
+const fat: Path = {
+  label: "Fat",
+  title: "How does fat reach storage?",
+  hint: "Bile helps disperse the droplets. Smaller products can enter the gut lining and take a detour through lymph.",
+  stops: [
+    {
+      region: "stomach",
+      view: "cutaway",
+      name: "Mix the meal",
+      measure: "Fat in stomach",
+      metric: "stomachFat",
+    },
+    {
+      region: "gallbladder",
+      view: "biliary~~reservoir",
+      name: "Release bile",
+      measure: "Gallbladder reserve",
+      metric: "bileStore",
+    },
+    {
+      region: "pancreas",
+      view: "mixing~biliary",
+      name: "Split a droplet",
+      measure: "Fat split so far",
+      metric: "fatSplit",
+    },
+    {
+      region: "gut",
+      view: "villus~passage~lymph",
+      name: "Enter the lymph",
+      measure: "Fat uptake",
+      metric: "fatUptake",
+    },
+    {
+      region: "gut",
+      view: "lymph~villus!passage!lymph",
+      name: "Return to veins",
+      measure: "Fat leaving lymph",
+      metric: "lymphOutflow",
+    },
+    {
+      region: "gut",
+      area: "skin",
+      view: "adipose~lymph",
+      name: "Store in fat cells",
+      measure: "Stored from meal",
+      metric: "fatReserve",
+    },
+  ],
+};
+const insulin: Path = {
+  label: "Insulin",
+  title: "How does a muscle respond?",
+  hint: "Insulin is a message. Glucose is the fuel. Watch the two change at the same minute.",
+  stops: [
+    { region: null, view: "insulin", name: "See both organs", measure: "Blood glucose", metric: "glucose" },
+    {
+      region: "pancreas",
+      view: "islet",
+      name: "Release insulin",
+      measure: "Pancreatic release",
+      metric: "release",
+    },
+    {
+      region: "liver",
+      view: "lobule",
+      name: "Reach the liver",
+      measure: "Insulin in portal blood",
+      metric: "portalInsulin",
+    },
+    {
+      region: "muscle",
+      area: "thighs",
+      view: "uptake~reserve!inside",
+      name: "Recruit transporters",
+      measure: "Insulin action",
+      metric: "action",
+    },
+    {
+      region: "muscle",
+      area: "thighs",
+      view: "reserve~inside",
+      name: "Store meal sugar",
+      measure: "Stored in all muscle",
+      metric: "mealMuscle",
+    },
+  ],
+};
+const oxygen: Path = {
+  label: "Oxygen",
+  title: "How does oxygen reach muscle?",
+  hint: "The lungs load oxygen into blood. Compare what arrives at the muscle with what it uses.",
+  stops: [
+    {
+      region: "lungs",
+      view: "activity",
+      name: "Follow a breath",
+      measure: "Air breathed",
+      metric: "ventilation",
+    },
+    {
+      region: "lungs",
+      view: "air-sac~FJ2441",
+      name: "Cross an air sac",
+      measure: "Oxygen uptake",
+      metric: "uptake",
+    },
+    {
+      region: "lungs",
+      view: "hemoglobin~air-sac!!cells",
+      name: "Carry oxygen",
+      measure: "In arterial blood",
+      metric: "content",
+    },
+    { region: "heart", view: "activity", name: "Pump the blood", measure: "Heart output", metric: "output" },
+    {
+      region: "vessels",
+      area: "legSupply",
+      view: "delivery",
+      name: "Reach a thigh",
+      measure: "O₂ to all muscle",
+      metric: "delivery",
+    },
+    {
+      region: "muscle",
+      area: "thighs",
+      view: "fibres~FJ1433",
+      name: "Enter a muscle fibre",
+      measure: "Muscle oxygen use",
+      metric: "muscleUse",
+    },
+    {
+      region: "muscle",
+      area: "thighs",
+      view: "mitochondrion~fibres!!mitochondria",
+      name: "Use oxygen",
+      measure: "Inside a mitochondrion",
+    },
+  ],
+};
+const iron: Path = {
+  label: "Red cells",
+  title: "Where does the iron go?",
+  hint: "Representative stages take different amounts of time. Follow iron from an old cell into a new one.",
+  stops: [
+    { region: "spleen", view: "splenic", name: "Open the spleen", measure: "Red and white pulp" },
+    { region: "spleen", view: "slit~splenic!!red", name: "Squeeze through", measure: "Red cell flexibility" },
+    { region: "spleen", view: "clearance~slit", name: "Clear an old cell", measure: "Inside a macrophage" },
+    {
+      region: "spleen",
+      view: "iron-export~clearance",
+      name: "Release iron",
+      measure: "Transfer to a carrier",
+    },
+    {
+      region: "bones",
+      area: "sternum",
+      view: "island~marrow",
+      name: "Build a new cell",
+      measure: "Bone marrow",
+    },
+    {
+      region: "bones",
+      area: "sternum",
+      view: "heme~island!marrow",
+      name: "Add iron to heme",
+      measure: "Inside the young cell",
+    },
+    {
+      region: "vessels",
+      area: "legSupply",
+      view: "hemoglobin",
+      name: "Bind oxygen",
+      measure: "Hemoglobin in blood",
+      metric: "hemoglobin",
+    },
+  ],
+};
+const muscle: Path = {
+  label: "Movement",
+  title: "What makes a muscle pull?",
+  hint: "Explore a muscle from its fuel supply down to individual sliding filaments, then move the knee.",
+  stops: [
+    {
+      region: "vessels",
+      area: "legSupply",
+      view: "delivery",
+      name: "Supply muscle",
+      measure: "Blood to all muscle",
+      metric: "muscleFlow",
+    },
+    {
+      region: "muscle",
+      area: "thighs",
+      view: "fibres~FJ1433",
+      name: "Open a fibre",
+      measure: "O₂ use in all muscle",
+      metric: "muscleUse",
+    },
+    {
+      region: "muscle",
+      area: "thighs",
+      view: "crista~mitochondrion!fibres!fold",
+      name: "Follow the fold",
+      measure: "Inside a mitochondrion",
+    },
+    {
+      region: "muscle",
+      area: "thighs",
+      view: "synthase~mitochondrion!fibres!motor",
+      name: "Make ATP",
+      measure: "Rotary enzyme",
+    },
+    {
+      region: "muscle",
+      area: "thighs",
+      view: "sarcomere~fibres!!contractile",
+      name: "Slide the filaments",
+      measure: "One contraction",
+    },
+    {
+      region: "muscle",
+      area: "thighs",
+      view: "knee~FJ1433",
+      name: "Move the leg",
+      measure: "Knee extension · local test",
+    },
+  ],
+};
+const bladder: Stop = {
+  region: "bladder",
+  view: "reservoir",
+  name: "Fill the bladder",
+  measure: "From all sources",
+  metric: "bladder",
+};
+const drain: Stop = {
+  region: "kidneys",
+  view: "kidney",
+  name: "Open the kidney",
+  measure: "Urine from both kidneys",
+  metric: "urine",
+};
+const drink: Path = {
+  label: "Water",
+  title: "Where does a drink go?",
+  hint: "After absorption, water mixes throughout the body. The kidneys draw from this whole pool.",
+  stops: [
+    swallow,
+    {
+      region: "stomach",
+      view: "cutaway",
+      name: "Enter the stomach",
+      measure: "Drink remaining",
+      metric: "water",
+    },
+    {
+      region: "gut",
+      view: "passage",
+      name: "Move into the gut",
+      measure: "Drink in intestine",
+      metric: "intestinalWater",
+    },
+    {
+      region: "gut",
+      view: "villus~passage",
+      name: "Cross the wall",
+      measure: "Absorbed so far",
+      metric: "absorbed",
+    },
+    {
+      region: "kidneys",
+      view: "nephron~kidney",
+      name: "Filter and recover",
+      measure: "Water returned",
+      metric: "reclaimed",
+    },
+    drain,
+    bladder,
+  ],
+};
+const adh: Path = {
+  label: "ADH",
+  title: "When do kidneys save water?",
+  hint: "Compare release with the signal still circulating, then follow its effect on the urine stream.",
+  stops: [
+    {
+      region: null,
+      view: "adh",
+      name: "See both organs",
+      measure: "Fluid concentration",
+      metric: "osmolarity",
+    },
+    {
+      region: "pituitary",
+      view: "pituitary",
+      name: "Release the signal",
+      measure: "Pituitary ADH release",
+      metric: "adhRelease",
+    },
+    {
+      region: "kidneys",
+      view: "collecting~nephron!kidney!gate",
+      name: "Open a duct",
+      measure: "ADH in blood",
+      metric: "adh",
+    },
+    {
+      region: "kidneys",
+      view: "v2~collecting!nephron!gate",
+      name: "Add water channels",
+      measure: "One cell response",
+    },
+    {
+      region: "kidneys",
+      view: "pore~collecting!nephron!gate",
+      name: "Cross a water pore",
+      measure: "One molecule",
+    },
+    drain,
+    bladder,
+  ],
+};
+const cooling: Path = {
+  label: "Cooling",
+  title: "Where does heat leave?",
+  hint: "Only sweat that evaporates provides this cooling. Follow what happens to the rest of the water.",
+  stops: [
+    { region: null, view: "", name: "Warm the body", measure: "Core temperature", metric: "temp" },
+    {
+      region: "skin",
+      view: "activity",
+      name: "Supply the skin",
+      measure: "Blood at skin",
+      metric: "skinFlow",
+    },
+    {
+      region: "skin",
+      view: "sweat",
+      name: "Open a sweat gland",
+      measure: "Whole-body sweat",
+      metric: "sweat",
+    },
+    { region: "skin", view: "sweat~~mist", name: "Evaporate", measure: "Heat removed", metric: "cooling" },
+    {
+      region: "skin",
+      view: "sweat~~drop",
+      name: "Follow runoff",
+      measure: "Water dripping so far",
+      metric: "runoff",
+    },
+    drain,
+  ],
+};
+export function pathsFor(id: Case, mixed: boolean): Path[] {
+  return id === "meal"
+    ? mixed
+      ? [sugar, protein, fat, insulin]
+      : [sugar, insulin]
+    : id === "run"
+      ? [oxygen, muscle, iron]
+      : id === "drink"
+        ? [drink, adh]
+        : [cooling, adh];
+}
+export function pathSelection(
+  id: Case,
+  mixed: boolean,
+  focus: Region | null,
+  view: string,
+  portion: Portion,
+  watch: boolean,
+) {
+  const options = pathsFor(id, mixed);
+  const preferred = id === "meal" ? (watch ? "Insulin" : portion) : watch ? "ADH" : "";
+  const hit = (p: Path) =>
+    p.stops.findIndex(
+      (s) =>
+        s.region === focus && (!focus && watch ? s.view === "insulin" || s.view === "adh" : s.view === view),
+    );
+  const matches = (p: Path) =>
+    !focus ? -1 : p.stops.findIndex((s) => s.region === focus && s.view.split("~")[0] === view.split("~")[0]);
+  const p =
+    options.find((p) => p.label === preferred && hit(p) >= 0) ??
+    options.find((p) => hit(p) >= 0) ??
+    options.find((p) => p.label === preferred && matches(p) >= 0) ??
+    options.find((p) => matches(p) >= 0) ??
+    options.find((p) => p.label === preferred) ??
+    options[0];
+  return { path: p, index: hit(p) >= 0 ? hit(p) : matches(p) };
+}

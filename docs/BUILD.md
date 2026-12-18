@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Faster entry to independent tissues](https://github.com/vulbsti/BioSim/pull/87) lets a shared specimen open without first loading the full anatomy. Whole body and sections using atlas geometry still load their reference meshes.
+**Current work.** [Paths](https://github.com/vulbsti/BioSim/pull/88) compares several sites at the same instant. Open a mixed meal, choose Paths, switch to Fat and move time. Enter a tissue from any row and reopen Paths to see where you are.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make connected investigations easier to discover without changing experiments. Show the tissues and their live readings from the current minute, let a visitor enter any step and get back. Then return to the gaps in digestive transfer and endocrine feedback.
+**Next visible work.** Make a local reflux event visible from the lower esophagus and stomach. Distinguish fluid reaching a sensor from an observed change to the lining. Then connect pancreatic protein breakdown to the intestinal wall and extend endocrine feedback.
 
 **Open observations from the December 13 baseline.**
 
@@ -54,7 +54,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 
 | System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
 |---|---|---|
-| Whole body · 21 regions, 18 locations, nine visual starting points, searchable activities, layers, labels, selection-linked readings, supply and return on a partial vessel network and simultaneous islet and muscle samples or pituitary and duct samples | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
+| Whole body · 21 regions, 18 locations, nine visual starting points, live Paths across four experiments, searchable activities, layers, labels, selection-linked readings, supply and return on a partial vessel network and simultaneous islet and muscle samples or pituitary and duct samples | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · muscle and bone selection, opening fibre with nuclei, myofibrils and mitochondria, cristae, complex IV, ATP synthase, capillary transfer, aggregate muscle use, ATP and calcium in a sarcomere, filament overlap at the seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact, marrow detail and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · 28 teeth, jaw movement, grinding, saliva, starch cleavage, tongue collection, a tracked bite or sip, airway closure, moving esophagus, delayed inlet and a fitted water surface, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, opening villus, goblet cells, surface maltase, sodium-coupled glucose entry, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Read a process across organs · [PR 88](https://github.com/vulbsti/BioSim/pull/88)
+
+- Paths opens a shared body projection and timeline for a process in the current experiment. One slider reads all rows together. Values and paths use the same snapshots and units as the tissue inspector. A missing first interval stays blank. The row curves scale independently. The highlights mark places, not the route of an actual vessel.
+- Select Carbs, Protein or Fat in a mixed meal or follow Insulin, exercise oxygen, muscle contraction, blood cells, water, cooling and ADH. Enter a stop without resetting the experiment. One-off local replays keep their own clocks. Rebuild five new projections with [locations.py](../scripts/surfaces/locations.py).
+- The browser check changes time while crossing a mixed meal, fat dispersal, insulin and the villus. It checks a phone layout and Escape. The longer walk now uses the narrow-screen swallow comparison after its resize instead of reaching for a collapsed desktop control.
 
 ### 19 December · Start at the tissue · [PR 87](https://github.com/vulbsti/BioSim/pull/87)
 

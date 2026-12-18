@@ -1785,3 +1785,39 @@ test("V2 binding leads to a membrane delivery on the opposite side of the duct c
   assert.equal(JSON.stringify(trial), before);
   view.dispose();
 });
+
+import { pathsFor, pathSelection } from "../../app/body/paths";
+test("Process paths only visit supported views in the current experiment", () => {
+  for (const id of ["run", "drink", "heat", "meal"] as const)
+    for (const mixed of id === "meal" ? [true, false] : [false]) {
+      const lists = pathsFor(id, mixed);
+      assert.equal(new Set(lists.map((p) => p.label)).size, lists.length);
+      for (const path of lists)
+        for (const stop of path.stops) {
+          const { view, region } = stop;
+          if (!region) {
+            assert.ok(view === "" || view === (id === "meal" ? "insulin" : "adh"));
+            continue;
+          }
+          if (view === "activity" || view === "delivery") continue;
+          const d = studyFor(region, view, id, mixed);
+          assert.ok(d, id + "/" + path.label + "/" + view);
+          assert.equal(d.target, view.split("~")[2] || "", view);
+        }
+      if (id === "meal")
+        assert.equal(
+          lists.some((p) => p.label === "Protein"),
+          mixed,
+        );
+    }
+  assert.equal(pathSelection("meal", true, "stomach", "cutaway", "Fat", false).path.label, "Fat");
+  assert.equal(
+    pathSelection("meal", true, "gut", "villus~passage~uptake", "Protein", false).path.label,
+    "Protein",
+  );
+  assert.equal(
+    pathSelection("run", false, "spleen", "clearance~slit", "Carbs", false).path.label,
+    "Red cells",
+  );
+  assert.equal(pathSelection("heat", false, null, "", "Carbs", true).path.label, "ADH");
+});

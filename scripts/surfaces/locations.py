@@ -66,6 +66,15 @@ shapes = {
     "adrenals": project([3129, 3130], 1.2),
     "gut": project([i for i in range(2565, 2629) if f"FJ{i}" in parts], 3),
     "bladder": project([3149]),
+    # Regional cues for the linked investigations. The leg and vessel
+    # examples use the same surfaces as the muscle delivery scene.
+    "mouth": project([2761], 1),
+    "swallow": project([2761, 2563], 1),
+    "thighs": project([f"FJ{i}{suffix}" for i in [1433, 1441, 1442, 1443]
+                        for suffix in ["", "M"]], 2.0),
+    "legSupply": project([3413, 3411, 1931, 1932, 3464, 3466, 3565, 3567,
+                          2074, 2143, 2094, 2203, 2078, 2158, 2063, 2057, 2090, 2127], 1.6),
+    "sternum": project([3178], 1.2),
 }
 assert all(shapes.values())
 print(json.dumps(shapes, indent=2))
