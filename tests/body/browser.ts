@@ -2853,6 +2853,59 @@ try {
     await gland.waitFor();
     assert.equal(await gland.getAttribute("data-calcium"), "responsive");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=bones&view=marrow~inside");
+    await ready();
+    await click("Struts");
+    await click("Bone surface");
+    const cell = p.locator("canvas[data-tissue=remodel]");
+    await cell.waitFor();
+    const stage = async (n: number) => p.locator(".stepList li button").nth(n).click();
+    await stage(1);
+    const pose = await cell.getAttribute("data-camera");
+    await click("Osteoclast");
+    await heading("Osteoclast");
+    assert.equal(await cell.getAttribute("data-camera"), pose);
+    await p.getByRole("slider", { name: "Bone remodeling" }).fill("100");
+    await p.locator("canvas[data-target=clast]").waitFor();
+    await click("See it work");
+    assert.equal(await p.getByRole("slider", { name: "Bone remodeling" }).inputValue(), "21");
+    await click("Cell surface");
+    await p.locator("canvas[data-extent=bone-cell]").waitFor();
+    await click("Osteoclast");
+    await stage(5);
+    const data = p.locator(".thyroidTrace b");
+    assert.deepEqual(await data.allTextContents(), ["100.00%", "100.00%", "100.00%"]);
+    const bounds = (await cell.boundingBox())!;
+    const surface = () =>
+      p.screenshot({
+        clip: {
+          x: bounds.x + bounds.width * 0.5 - 74,
+          y: bounds.y + bounds.height * 0.5 - 68,
+          width: 148,
+          height: 135,
+        },
+      });
+    const full = await surface();
+    await click("Partial refill");
+    await p.locator("canvas[data-refill=limited]").waitFor();
+    assert.deepEqual(await data.allTextContents(), ["100.00%", "65.00%", "65.00%"]);
+    assert.ok(!full.equals(await surface()), "A real depression remains at partial refill");
+    await p.getByRole("slider", { name: "Section through bone" }).fill("58");
+    await click("Back to marrow");
+    await heading("Struts");
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=parathyroids&view=parathyroid~~upper-right&pose=0.0924516,0.0566639,0.9941036,0,0,0&angle=upper-right&cut=100&phase=0.35",
+    );
+    await ready();
+    await click("Bone");
+    await cell.waitFor();
+    await stage(4);
+    await click("Back to glands");
+    await heading("Right upper");
+    assert.equal(await p.getByRole("slider", { name: "Calcium response" }).inputValue(), "35");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

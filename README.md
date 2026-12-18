@@ -121,6 +121,8 @@ In [Heat](http://localhost:3016/body/?case=heat&dose=36&t=192), skin color respo
 
 [Open the breastbone](http://localhost:3016/body/?case=run&dose=60&t=48&organ=bones&view=marrow~inside) from **Bones → Marrow** or choose **To red marrow** after iron export. Slide the cut along the bone. Select a vessel, a support or the tissue between them. Return to the same carrier with **Back to iron export**.
 
+[See a cell removing bone](http://localhost:3016/body/?case=run&dose=60&t=48&organ=bones&view=remodel~marrow!!struts&pose=-0.0737558,0.0338878,0.9967004,0,0,0&angle=bone-cell&cut=100&phase=0.206). Choose **Leave a hollow**, then **Mineral catches up**. At the last step, choose **Partial refill**. The dashes mark the starting surface. This separate 150-day illustration compares two outcomes for one patch of bone.
+
 [Watch a red cell form](http://localhost:3016/body/?case=run&dose=60&t=48&organ=bones&view=island~marrow!inside!marrow). On **Pinch off the nucleus**, follow the purple nucleus to the macrophage. Step forward to see where the rest of the cell goes. Select **Sinus → Show step** to inspect the wall where it crosses.
 
 [Make heme](http://localhost:3016/body/?case=run&dose=60&t=48&organ=bones&view=heme) inside the developing cell. Follow the outlined gold ion into the ring. Choose **Carry oxygen** and **After tissues** to see the experiment’s returning blood. Use **Back to heme** to resume the same step.

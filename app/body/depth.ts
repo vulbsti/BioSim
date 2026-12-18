@@ -1,3 +1,4 @@
+import { remodelStudy } from "./remodelStudy";
 import { distalStudy } from "./distalStudy";
 import { calciumStudy } from "./calciumStudy";
 import { axisStudy } from "./thyroidAxisStudy";
@@ -65,6 +66,7 @@ export type StudyKind =
   | "thyroid-axis"
   | "parathyroid"
   | "distal"
+  | "remodel"
   | "splenic"
   | "slit"
   | "clearance"
@@ -165,6 +167,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "thyroid-axis": "Head and neck · 56 days",
   parathyroid: "Behind the thyroid · 60 min",
   distal: "Kidney · distal tubule",
+  remodel: "Bone surface · 150 days",
   thyrocyte: "One thyroid cell · enlarged",
   adrenal: "Left adrenal · illustrated layers",
   splenic: "Spleen · illustrated section",
@@ -191,6 +194,7 @@ export type Study = {
   noGradient?: boolean;
   turn?: Turn;
   earLeft?: boolean;
+  refill?: import("../simulation/remodel").Refill;
   calcium?: import("../simulation/mineral").CalciumMode;
   thyroid?: import("../simulation/thyroid").ThyroidCase;
   releaseDay?: number;
@@ -279,6 +283,7 @@ export function releaseAddress(parent: string, day: number, blocked = false, tar
 export function targetAddress(d: Study, target: string) {
   if (d.kind === "thyrocyte")
     return releaseAddress(d.parent, d.releaseDay!, !!d.blocked, d.target === target ? "" : target);
+  if (d.refill) return variant(d, d.refill === "limited" ? "limited" : "", d.target === target ? "" : target);
   if (d.calcium) return variant(d, d.calcium === "fixed" ? "fixed" : "", d.target === target ? "" : target);
   if (d.thyroid) return variant(d, d.thyroid === "steady" ? "steady" : "", d.target === target ? "" : target);
   if (d.turn) return turnAddress(d, d.turn, d.earLeft, d.target === target ? "" : target);
@@ -307,6 +312,10 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "bones" && name === "remodel") {
+    const prev = ["marrow", "parathyroid"].includes(parent.split("~")[0]) ? parent : "marrow~~struts";
+    return remodelStudy(prev, target, sample === "limited" ? "limited" : "full");
+  }
   if (focus === "kidneys" && name === "distal") {
     const mode = sample === "fixed" ? "fixed" : "responsive";
     if (parent.split("~")[0] === "nephron") return distalStudy(parent, target, mode);

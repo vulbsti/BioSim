@@ -21,6 +21,7 @@ const examples = {
   balance: ["One head turn", run],
   thyroid: ["56-day illustration", run],
   calcium: ["60-minute illustration", run],
+  remodel: ["150 days · example", run],
   hair: ["500 Hz · open channels", run + "&hz=500&deg=147&siteHz=500"],
   ear: ["500 Hz tone", run + "&hz=500"],
   spiral: ["Low tone · 250 Hz", run + "&hz=250&deg=90"],
@@ -107,6 +108,15 @@ export const destinations: Destination[] = [
     view: "adrenal",
     preset: "exercise",
     words: "epinephrine adrenergic stress cortisol aldosterone adrenal medulla exercise heart hormone",
+  },
+  {
+    subject: "Blood",
+    title: "How a bone surface renews",
+    region: "bones",
+    view: "remodel~marrow!!struts",
+    preset: "remodel",
+    words:
+      "spongy trabeculae calcium osteoblast osteoclast matrix remodeling mineral bone loss pit resorption osteocyte",
   },
   {
     subject: "Blood",
