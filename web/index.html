@@ -8,7 +8,25 @@
     <link rel="icon" href="/pulse/mark.svg" />
   </head>
   <body style="margin: 0; background: #090d12">
-    <div id="root"></div>
+    <div id="root">
+      <div
+        role="status"
+        class="startBody"
+        style="
+          color: #f5f7f9;
+          display: grid;
+          min-height: 100dvh;
+          place-content: center;
+          justify-items: center;
+        "
+      >
+        <b style="display: flex; align-items: center; gap: 8px; font-size: 26px"
+          ><img src="/pulse/mark.svg" height="36" width="36" alt="" />BioSim</b
+        >
+        <small>Opening the body…</small>
+        <noscript>Enable JavaScript to explore the body.</noscript>
+      </div>
+    </div>
     <script type="module" src="/body/main.tsx"></script>
   </body>
 </html>

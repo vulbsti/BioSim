@@ -4656,3 +4656,59 @@
     font-size: 11px;
   }
 }
+.startBody {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-height: 100dvh;
+  background: radial-gradient(ellipse 42% 49% at 50% 48%, #172938 0%, transparent 98%);
+}
+.startBody b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 26px;
+  letter-spacing: -0.04em;
+}
+.startBody small {
+  display: block;
+  color: #b0c4d6;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.startBody button {
+  color: var(--green);
+  margin-top: 15px;
+}
+.startBody img {
+  animation: studioBeat 1.5s ease-in-out infinite;
+}
+@keyframes studioBeat {
+  0%,
+  40%,
+  100% {
+    transform: scale(1);
+  }
+  13%,
+  29% {
+    transform: scale(1.13);
+  }
+  19% {
+    transform: scale(1.02);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .startBody img {
+    animation: none;
+  }
+}
+.progressBody {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+}
+.progressBody progress {
+  width: min(210px, 78%);
+  height: 5px;
+  accent-color: var(--green);
+}

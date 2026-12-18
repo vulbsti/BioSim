@@ -1829,6 +1829,36 @@ try {
     await cv.waitFor();
     assert.equal(await clock.inputValue(), "92");
   }
+  {
+    let requests = 0;
+    const record = (r: import("@playwright/test").Request) => {
+      if (new URL(r.url()).pathname.startsWith("/models/")) requests++;
+    };
+    p.on("request", record);
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway");
+    const scene = p.locator(".bodyScene[data-state=ready] canvas[data-tissue=cutaway]");
+    await scene.waitFor();
+    const slide = p.getByLabel("Open stomach wall");
+    await slide.fill("68");
+    const pose = await scene.getAttribute("data-camera");
+    await click("Contents");
+    await p.locator("canvas[data-target=meal]").waitFor();
+    await click("Step inside");
+    await p.locator("canvas[data-tissue=antrum]").waitFor();
+    await click("Back to cutaway");
+    await scene.waitFor();
+    assert.equal(await slide.inputValue(), "68");
+    assert.equal(await scene.getAttribute("data-camera"), pose);
+    assert.equal(requests, 0, "Independent tissue downloaded the atlas");
+    await click("Back to stomach");
+    await p.locator('.bodyScene[data-state=ready] canvas[data-tissue=""]').waitFor();
+    assert.ok(requests > 0, "Back did not load the body");
+    await click("Whole body");
+    await ready();
+    await heading("Where does each nutrient go");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    p.off("request", record);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
