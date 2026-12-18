@@ -4,6 +4,8 @@ import { subjects, sampleFor, findScenes, type Destination, type Subject } from 
 import type { Case } from "./model";
 import { experiments } from "./model";
 import { organs } from "./organs";
+import { AnatomyMap, LocationRow, findLocations } from "./Locations";
+import { type MapKey } from "./landmarks";
 import { SystemMark } from "./Systems";
 
 export function Explore({
@@ -11,12 +13,14 @@ export function Explore({
   clock,
   pause,
   enter,
+  locate,
   pulse,
 }: {
   id: Case;
   clock: string;
   pause: () => void;
   enter: (d: Destination) => void;
+  locate: (site: MapKey) => void;
   pulse: string;
 }) {
   const modal = useRef<HTMLDialogElement>(null),
@@ -25,6 +29,8 @@ export function Explore({
   const [q, search] = useState("");
   const [category, filter] = useState<Subject | null>(null);
   const [local, stay] = useState(false);
+  const [mapping, map] = useState(false),
+    [target, highlight] = useState<MapKey>();
   const body = experiments[id].name + " · " + clock;
   const opener = useRef(open);
   opener.current = open;
@@ -33,6 +39,8 @@ export function Explore({
     search("");
     filter(null);
     stay(false);
+    map(false);
+    highlight(undefined);
     pause();
     modal.current?.showModal();
     if (results.current) results.current.scrollTop = 0;
@@ -59,8 +67,14 @@ export function Explore({
   }, []);
   useEffect(() => {
     if (results.current) results.current.scrollTop = 0;
-  }, [q, category, local]);
-  const visible = findScenes(q, category, local ? id : undefined);
+  }, [q, category, local, mapping]);
+  const visible = mapping ? [] : findScenes(q, category, local ? id : undefined);
+  const sites = mapping || (!category && q.trim()) ? findLocations(q) : [];
+  const here = target && sites.includes(target) ? target : sites[0];
+  const selectSite = (key: MapKey) => {
+    modal.current?.close();
+    locate(key);
+  };
   return (
     <>
       <button
@@ -99,6 +113,7 @@ export function Explore({
               placeholder="Search for an organ or process"
               onChange={(e) => {
                 search(e.target.value);
+                highlight(undefined);
                 filter(null);
               }}
               onKeyDown={(e) => {
@@ -117,31 +132,62 @@ export function Explore({
           </label>
           <div className="exploreMode">
             <div>
-              <button aria-pressed={!local} onClick={() => stay(false)}>
+              <button
+                aria-pressed={!mapping && !local}
+                onClick={() => {
+                  map(false);
+                  stay(false);
+                }}
+              >
                 Examples
               </button>
-              <button aria-pressed={local} onClick={() => stay(true)}>
+              <button
+                aria-pressed={!mapping && local}
+                onClick={() => {
+                  map(false);
+                  stay(true);
+                }}
+              >
                 This experiment
               </button>
+              <button
+                aria-pressed={mapping}
+                onClick={() => {
+                  map(true);
+                  filter(null);
+                }}
+              >
+                Locate
+              </button>
             </div>
-            <span>{local ? "Keep " + body : "Load a new scene with sample inputs"}</span>
+            <span>
+              {mapping
+                ? "Select in place · " + clock
+                : local
+                  ? "Keep " + body
+                  : "Load a new scene with sample inputs"}
+            </span>
           </div>
-          <div className="browse">
-            <div className="systems" role="group" aria-label="Filter activities">
-              {([null, ...subjects] as const).map((s) => (
-                <button
-                  key={s ?? "all"}
-                  aria-pressed={s === category}
-                  onClick={() => {
-                    filter(s);
-                    search("");
-                  }}
-                >
-                  {s ? <SystemMark subject={s} /> : <Grid2x2 width={34} height={26} />}
-                  {s ?? "All scenes"}
-                </button>
-              ))}
-            </div>
+          <div className={mapping ? "browse mapBrowse" : "browse"}>
+            {mapping ? (
+              <AnatomyMap highlight={here} />
+            ) : (
+              <div className="systems" role="group" aria-label="Filter activities">
+                {([null, ...subjects] as const).map((s) => (
+                  <button
+                    key={s ?? "all"}
+                    aria-pressed={s === category}
+                    onClick={() => {
+                      filter(s);
+                      search("");
+                    }}
+                  >
+                    {s ? <SystemMark subject={s} /> : <Grid2x2 width={34} height={26} />}
+                    {s ?? "All scenes"}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="discoveries" ref={results}>
               {visible.map((d) => {
                 const { label, href } = sampleFor(d);
@@ -181,13 +227,19 @@ export function Explore({
                   </button>
                 );
               })}
-              {!visible.length && (
+              {!!sites.length && !mapping && <div className="mapHeading">Locate on this body</div>}
+              {sites.map((site) => (
+                <LocationRow key={site} site={site} locate={selectSite} highlight={highlight} />
+              ))}
+              {!sites.length && !visible.length && (
                 <div className="noActivity">
-                  <b>No matching scenes</b>
+                  <b>{mapping ? "No matching organs" : "No matching scenes"}</b>
                   <p>
-                    {local
-                      ? "Try the examples or change your search."
-                      : "Try another word such as blood, knee or acid."}
+                    {mapping
+                      ? "Try another name or browse all locations."
+                      : local
+                        ? "Try the examples or change your search."
+                        : "Try another word such as blood, knee or acid."}
                   </p>
                   <button
                     onClick={() => {
@@ -196,7 +248,7 @@ export function Explore({
                       stay(false);
                     }}
                   >
-                    Show all examples
+                    {mapping ? "Show all locations" : "Show all examples"}
                   </button>
                 </div>
               )}

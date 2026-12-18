@@ -150,9 +150,15 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
     return kneeStudy(name === "joint", focus === "bones", parent, target);
   if (focus === "gut" && id === "meal" && name === "flora") return floraStudy(parent, target);
   if (focus === "gut" && id === "meal" && name === "colon") return colonStudy(parent, target);
-  if ((focus === "gut" || focus === "pancreas" || focus === "liver") && name === "mixing")
+  if (
+    (focus === "gut" || focus === "pancreas" || focus === "liver" || focus === "gallbladder") &&
+    name === "mixing"
+  )
     return mixingStudy(mixed, parent, target);
-  if ((focus === "gut" || focus === "pancreas" || focus === "liver") && name === "biliary")
+  if (
+    (focus === "gut" || focus === "pancreas" || focus === "liver" || focus === "gallbladder") &&
+    name === "biliary"
+  )
     return biliaryStudy(focus, mixed, parent, target);
   if ((focus === "gut" || focus === "vessels") && (name === "lymph" || name === "adipose"))
     return fatStudy(name, focus === "gut", mixed, parent, target);

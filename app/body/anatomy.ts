@@ -1,3 +1,4 @@
+import { isLandmark, landmarks, landmark } from "./landmarks";
 import { deliveryIds } from "./trails";
 import { thoraxIds } from "./pump";
 import { airwaySurface, type Breath } from "./breathing";
@@ -30,7 +31,7 @@ import {
 import { refine } from "../pulse/refine";
 import type { Frame, Case } from "./model";
 
-const colors: Record<Region, string> = {
+const colors: Record<Exclude<Region, import("./landmarks").Landmark>, string> = {
   brain: "#e9ae94",
   heart: "#fc5f4b",
   lungs: "#ce8178",
@@ -47,6 +48,8 @@ const colors: Record<Region, string> = {
 };
 export function classify(p: Part, index: ReturnType<typeof createAnatomyIndex>): Piece | undefined {
   const { name: n, id } = p;
+  const extra = landmark(id);
+  if (extra) return extra;
   if (id.startsWith("BP3D3-")) return "lungs";
   if (id === "FJ2810") return "skin";
   if (["FJ2428", "FJ2438", "FJ2439"].includes(id)) return "heart";
@@ -243,6 +246,13 @@ void main(){
  #ifdef SHADED
  shadow=ao;
  #endif
+ #ifdef ORGAN
+ // Fine soft tissue mottling. The atlas does not resolve capillaries.
+ float surface=field(.13*P+.42*field(.39*P));
+ float grain=field(P*1.4+.44*field(P*.25));
+ color*=.84+.23*surface+.12*grain;
+ color+=vec3(.061,.027,.024)*smoothstep(.49,.81,surface);
+ #endif
  #ifdef MUSCLE
  vec3 axis=normalize(along);
  vec3 transverse=P-axis*dot(P,axis);
@@ -425,7 +435,15 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
           sources.get(k)!.push(p);
         }
         if (!bins.has(k)) bins.set(k, []);
-        bins.get(k)!.push(["pancreas", "kidneys", "stomach", "bladder"].includes(k) ? refine(g, 1) : g);
+        bins
+          .get(k)!
+          .push(
+            isLandmark(k)
+              ? refine(g, 2)
+              : ["pancreas", "kidneys", "stomach", "bladder"].includes(k)
+                ? refine(g, 1)
+                : g,
+          );
       }
     }),
   );
@@ -463,12 +481,15 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
           ? "#4f92f5"
           : k === "airway" || k === "ureters"
             ? "#ebc69d"
-            : colors[region(k)];
+            : isLandmark(k)
+              ? landmarks[k].color
+              : colors[region(k) as keyof typeof colors];
     const m = new T.ShaderMaterial({
       defines: special
         ? { SURFACE: 1 }
         : {
             ...(g.hasAttribute("contact") ? { SHADED: 1 } : {}),
+            ...(isLandmark(k) ? { ORGAN: 1 } : {}),
             ...(k === "muscle" ? { MUSCLE: 1 } : {}),
             ...(k === "bones" ? { BONE: 1 } : {}),
             ...(k === "lungs" ? { LUNG: 1 } : {}),
@@ -545,6 +566,7 @@ export function paint(
   insulinView = false,
   ventilation?: Breath,
   supply?: import("./flow").FlowRegion,
+  alone = false,
 ) {
   const breathing = stage === 0 || (focus === "lungs" && lens === "Activity" && stage < 0);
   const abdomen = stage < 0 && (id === "meal" || id === "drink") && lens === "Activity";
@@ -717,6 +739,10 @@ export function paint(
       if (close) obj.visible = false;
       else if (obj.visible) dim = true;
     }
+    if (isLandmark(focus) && !alone && landmarks[focus].neighbors.includes(k)) {
+      obj.visible = true;
+      dim = true;
+    }
     if (dim) {
       ghost = 1;
       shell = -1;
@@ -778,6 +804,7 @@ export function paint(
         shell = 0;
       }
     }
+    if (isLandmark(k) && (stage >= 0 || insulinView)) obj.visible = false;
     if (!obj.visible) continue;
     if (!supply && abdomen && (!preview || r === preview) && !dim)
       abdominalSignal(u.transfer.value, k, id, f, insulinView && !preview);

@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Vessels → Activity](https://github.com/vulbsti/BioSim/pull/65) shows supply and return on mapped walls. Six destinations can be traced in place and entered. Views with a selected body organ no longer superimpose point traffic.
+**Current work.** [Explore → Locate](https://github.com/vulbsti/BioSim/pull/66) finds 18 regions on a front projection. Eight organ groups have new in-place surfaces and context views. The gallbladder also enters the working biliary system.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Surface the atlas organs missing from the current body, beginning with the spleen, endocrine glands and thymus. Locate small structures in place with anatomical context. Follow a red cell into the spleen, then build the connection to iron reuse and marrow. Keep ferritin and hemoglobin separate.
+**Next visible work.** Open the spleen. Show blood reaching the red pulp and crossing into its venous channels, with white pulp around arterial branches. Continue into a red cell squeezing through a narrow slit. Compare passage and retention without using ferritin to infer a mechanical property.
 
 **Open observations from the December 13 baseline.**
 
@@ -54,7 +54,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 
 | System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
 |---|---|---|
-| Whole body · 13 views, searchable activities, layers, labels, selection-linked readings, supply and return on a partial vessel network and simultaneous islet and muscle samples | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
+| Whole body · 21 regions, 18 locations, searchable activities, layers, labels, selection-linked readings, supply and return on a partial vessel network and simultaneous islet and muscle samples | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · muscle and bone selection, opening fibre with nuclei, myofibrils and mitochondria, cristae, complex IV, ATP synthase, capillary transfer, aggregate muscle use, ATP and calcium in a sarcomere, filament overlap at the seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact and extend to marrow and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · one swallow, moving esophagus, delayed inlet, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, villus, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
@@ -67,7 +67,8 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells and ribbon synapse | Extend coordinated movement and review spatial connections. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
-| Remaining systems · incomplete or unverified | Audit endocrine glands, marrow and iron handling, lymphatic and immune organs, reproduction, sex and age variation and balance. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
+| Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus | Build spleen filtration, marrow, iron reuse, endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
+| Remaining systems · incomplete or unverified | Audit reproduction, sex and age variation and balance. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
 ## One body, many working parts
 
@@ -124,6 +125,13 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · Where is this organ? · [PR 66](https://github.com/vulbsti/BioSim/pull/66)
+
+- **Explore → Locate** searches 18 locations without changing the experiment. The [front map](../scripts/surfaces/locations.py) projects the underlying atlas. Select a name to highlight the organ in place, then enter. For the eight additions, switch between neighboring translucent tissue and isolation at the same camera and time. **Find nearby** returns to body scale.
+- The [landmarks](../app/body/landmarks.ts) bring the spleen, thymus, gallbladder, adrenal pair, thyroid, four parathyroids, pineal and pituitary into the main body. Subdivision and procedural color soften the reference surfaces. The map discards depth, highlights small targets and uses the same reference anatomy, with no individual registration. [Attribution and rebuild](../public/ATTRIBUTION.md).
+- The gallbladder opens into **Secretions** and onward to digestion. The other additions show anatomy and function text only at this checkpoint. The main timeline remains the current experiment. No gland-specific reading, secretion, immune status or growth is implied.
+- Checked **adrenal** search and the return pose on desktop and phone. Surface tests check nearby meshes, isolation and all eight atlas targets. See the NCI overviews of [thyroid and parathyroids](https://training.seer.cancer.gov/anatomy/endocrine/glands/thyroid.html), [adrenals](https://training.seer.cancer.gov/anatomy/endocrine/glands/adrenal.html), [pineal and pituitary](https://training.seer.cancer.gov/anatomy/endocrine/glands/pituitary.html), [spleen](https://training.seer.cancer.gov/anatomy/lymphatic/components/spleen.html) and [thymus](https://training.seer.cancer.gov/anatomy/lymphatic/components/thymus.html), plus [NIDDK on bile](https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works).
 
 ### 18 December · Which blood vessels serve an organ? · [PR 65](https://github.com/vulbsti/BioSim/pull/65)
 

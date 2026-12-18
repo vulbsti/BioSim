@@ -1,5 +1,45 @@
 import type { Metric } from "./model";
 export const organs = {
+  pineal: [
+    "Pineal gland",
+    "This small structure deep in the brain releases melatonin. Light information reaches it indirectly, helping coordinate daily rhythms.",
+    [],
+  ],
+  pituitary: [
+    "Pituitary gland",
+    "Below the brain, the pituitary sends hormones to several other glands. Its back portion releases the water signal ADH made in the hypothalamus.",
+    [],
+  ],
+  thyroid: [
+    "Thyroid",
+    "Two lobes wrap the front and sides of the windpipe. Thyroid hormones help set how quickly tissues use energy.",
+    [],
+  ],
+  parathyroids: [
+    "Parathyroid glands",
+    "These small glands sit behind the thyroid. They release parathyroid hormone to help raise blood calcium when it falls. This atlas shows four.",
+    [],
+  ],
+  thymus: [
+    "Thymus",
+    "T cells mature here behind the breastbone. The thymus is most prominent early in life and much of its tissue gives way to fat with age.",
+    [],
+  ],
+  gallbladder: [
+    "Gallbladder",
+    "This pouch under the liver stores and concentrates bile. It squeezes after a meal to help deliver bile to the small intestine.",
+    [],
+  ],
+  spleen: [
+    "Spleen",
+    "Behind the stomach on the body’s left, the spleen filters blood, removes worn red cells and helps immune cells respond to what passes through.",
+    [],
+  ],
+  adrenals: [
+    "Adrenal glands",
+    "Each kidney has a gland above it. The outer cortex makes hormones including cortisol and aldosterone. The centre releases adrenaline during stress.",
+    [],
+  ],
   brain: [
     "Brain",
     "The brain receives a share of the blood the heart pumps. Compare its flow with muscle flow during exercise.",
