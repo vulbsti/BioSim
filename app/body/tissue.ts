@@ -225,11 +225,11 @@ export function diorama() {
     parts.push(mesh);
     return mesh;
   }
-  function focus(name: string) {
+  function focus(name: string, included?: ReadonlySet<T.Material>) {
     if (name === last) return;
     last = name;
     for (const [m, orig] of paints) {
-      const dim = !!name && name !== orig.name;
+      const dim = !!name && name !== orig.name && !included?.has(m);
       m.opacity = orig.opacity * (dim ? 0.135 : 1);
       m.transparent = dim || orig.transparent;
       m.depthWrite = !dim && orig.depthWrite;

@@ -1,3 +1,5 @@
+import { parathyroidScene } from "../../app/body/parathyroid";
+import { parathyroids } from "../../app/body/calciumStudy";
 import { thyroidAxis } from "../../app/body/thyroidAxis";
 import { portalPaths } from "../../app/body/anteriorPituitary";
 import { pacemakerScene } from "../../app/body/pacemaker";
@@ -162,6 +164,33 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.ok(active.has("axon") && active.has("terminal") && active.has("blood"));
     pit.dispose();
     g.dispose();
+  }
+  {
+    const view = parathyroidScene(body),
+      frame = snapshot(createBody());
+    for (const amount of [0, 0.04, 0.5, 0.79, 1]) {
+      view.update(frame, 0, 0, "", amount, 0.35);
+      view.group.updateMatrixWorld(true);
+      view.group.traverseVisible((o) => {
+        if (o instanceof T.InstancedMesh)
+          assert.ok(o.count <= o.instanceMatrix.count, o.name + " " + o.count + "/" + o.instanceMatrix.count);
+        if (o instanceof T.Mesh) assert.ok(o.geometry.attributes.position.array.every(Number.isFinite));
+      });
+      for (const [key, , , x, y, z] of parathyroids) {
+        const hit = (h: number) =>
+          view.pick(new T.Raycaster(new T.Vector3(x, y, h), new T.Vector3(0, 0, -1)));
+        assert.equal(hit(100), key);
+        const part = view.group.getObjectByName(key) as T.Mesh;
+        const center = new T.Box3().setFromObject(part).getCenter(new T.Vector3());
+        assert.ok(center.distanceTo(new T.Vector3(x, y, z)) < 0.25);
+        if (amount === 1) assert.ok([key, "bed", "chief", "fat"].includes(hit(z + 18)!));
+      }
+    }
+    const tissue = view.group.getObjectByName("chief") as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+    const active = tissue.material.emissive.r;
+    view.update(frame, 0, 0, "", 1, 0.35, false, studyFor("parathyroids", "parathyroid~~~fixed", "run")!);
+    assert.ok(active > tissue.material.emissive.r * 4);
+    view.dispose();
   }
   {
     const view = thyroidAxis(body),

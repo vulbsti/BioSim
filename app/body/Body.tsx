@@ -1,3 +1,4 @@
+import { CalciumTrace } from "./CalciumTrace";
 import { ThyroidTrace } from "./ThyroidTrace";
 import { SodiumBalance } from "./SodiumBalance";
 import { RateComparison } from "./RateComparison";
@@ -564,6 +565,8 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function backTo(next: string) {
+    if (depth?.kind === "thyroid" && next.split("~")[0] === "parathyroid") select("parathyroids");
+    if (depth?.kind === "parathyroid" && next.split("~")[0] === "thyroid") select("thyroid");
     if (depth?.kind === "pituitary" && next.split("~")[0] === "thyroid-axis") select("thyroid");
     if (depth?.kind === "thyroid" && next.split("~")[0] === "pituitary") select("pituitary");
     if (depth?.kind === "adrenal" && next.startsWith("sweat")) select("skin");
@@ -595,6 +598,12 @@ export default function Body() {
           depth.target === "t4" ? "" : depth.target,
         ),
       );
+      return;
+    }
+    if (depth?.calcium) {
+      clip?.pause();
+      study(variant(depth, depth.calcium === "responsive" ? "fixed" : "", depth.target));
+      expand(false);
       return;
     }
     if (depth?.thyroid) {
@@ -790,6 +799,7 @@ export default function Body() {
     }
     if (landmarkView) {
       if (preview) choose(null);
+      else if (focus === "parathyroids") study(address("parathyroid", view));
       else if (focus === "thyroid") study(address("thyroid", view));
       else if (focus === "pituitary") study(address("pituitary", view));
       else if (focus === "adrenals") study(address("adrenal", view));
@@ -999,18 +1009,23 @@ export default function Body() {
         : currentPart
           ? "Whole body"
           : undefined);
-  const thyroidAction =
-    depth?.kind === "thyrocyte"
-      ? depth.blocked
-        ? "Allow cleavage"
-        : "Hold cleavage"
-      : depth?.thyroid
-        ? depth.thyroid === "reduced"
-          ? "Usual capacity"
-          : "Half capacity"
-        : landmarkView && !preview && focus === "thyroid"
-          ? "Open thyroid"
-          : undefined;
+  const thyroidAction = depth?.calcium
+    ? depth.calcium === "responsive"
+      ? "Hold PTH"
+      : "Allow PTH"
+    : landmarkView && !preview && focus === "parathyroids"
+      ? "Calcium response"
+      : depth?.kind === "thyrocyte"
+        ? depth.blocked
+          ? "Allow cleavage"
+          : "Hold cleavage"
+        : depth?.thyroid
+          ? depth.thyroid === "reduced"
+            ? "Usual capacity"
+            : "Half capacity"
+          : landmarkView && !preview && focus === "thyroid"
+            ? "Open thyroid"
+            : undefined;
   const locateAction =
     thyroidAction ??
     (depth?.kind === "ampulla"
@@ -1302,6 +1317,7 @@ export default function Body() {
               Enter {organs[focus][0].toLowerCase()} <ChevronRight size={16} />
             </button>
           )}
+          {clip && depth?.calcium && <CalciumTrace clock={clip} mode={depth.calcium} />}
           {clip && depth?.thyroid && <ThyroidTrace clock={clip} mode={depth.thyroid} />}
           {clip && depth?.esophagus && <AcidTrace input={depth.esophagus} clock={clip} />}
           {clip ? (
@@ -1563,6 +1579,7 @@ export default function Body() {
                 "follicle",
                 "thyrocyte",
                 "thyroid-axis",
+                "parathyroid",
                 "chromaffin",
                 "brush",
                 "v2",

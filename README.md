@@ -99,6 +99,8 @@ Try [a meal after 90 minutes](http://localhost:3016/body/?case=meal&dose=75&t=18
 
 [Watch one cell take in the protein](http://localhost:3016/body/?case=run&dose=60&t=48&organ=thyroid&view=thyrocyte~follicle~~at-375000&pose=0.0299429,0.0538973,0.9980974,0,0,0&angle=full-cell&phase=0.178). At the last step try **Hold cleavage**. The same red cells pass. Look for T4 between them.
 
+[Open a parathyroid gland at minute 21](http://localhost:3016/body/?case=run&dose=60&t=48&organ=parathyroids&view=parathyroid~~upper-right&pose=0.0924516,0.0566639,0.9941036,0,0,0&angle=upper-right&cut=100&phase=0.35). Choose **Hold PTH**. Compare the gold tint of the cells and the violet capillaries. Both examples use the same fictional calcium readings for one hour. Kidney loss is a percentage of filtered calcium.
+
 Open [the water signal](http://localhost:3016/body/?case=drink&dose=600&t=24&organ=pituitary&view=pituitary) from Explore or Pituitary → ADH release. Choose **Magnify lobe**. At twelve minutes after drinking, compare how much hormone the nerve endings release with how much remains in blood. Follow **At the kidneys**. Return and try [the same view in heat](http://localhost:3016/body/?case=heat&dose=36&t=120&organ=pituitary&view=pituitary).
 
 Compare [ADH after a drink](http://localhost:3016/body/?case=drink&dose=600&t=24&watch=adh) with [ADH during heat](http://localhost:3016/body/?case=heat&dose=36&t=192&watch=adh). The two round windows show the pituitary and collecting duct at the same moment. Tap a window to locate the organ, its caption to enter. Select a reading underneath to trace the delay between release, blood levels and urine production. **Open bladder** shows what has accumulated.

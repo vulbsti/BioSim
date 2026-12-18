@@ -2462,3 +2462,39 @@ test("A thyroid protein enters before cleavage, binds as T4 and contributes noth
   }
   scene.dispose();
 });
+import { calciumAt } from "../../app/simulation/mineral";
+test("Same ionized calcium, a fast gland response, slower blood PTH and delayed kidney action", () => {
+  let maxPth = 0,
+    maxAction = 0,
+    peak = -1,
+    lag = -1;
+  for (let i = 0; i <= 720; i++) {
+    const a = calciumAt(i / 720),
+      b = calciumAt(i / 720, "fixed");
+    assert.equal(a.calcium, b.calcium);
+    assert.equal(b.pth, 1);
+    assert.equal(b.release, 1);
+    assert.equal(b.escape, 2);
+    assert.ok(a.escape > 0.8 && a.escape <= 2);
+    assert.ok(Math.abs(a.escape + a.recovered - 100) < 1e-8);
+    if (a.pth > maxPth) {
+      maxPth = a.pth;
+      peak = a.minute;
+    }
+    if (a.action > maxAction) {
+      maxAction = a.action;
+      lag = a.minute;
+    }
+  }
+  assert.ok(peak > 24 && lag > peak && lag < 35);
+  const a = calciumAt(0.35);
+  assert.equal(a.minute, 21);
+  assert.equal(a.calcium, 1.12);
+  assert.equal(a.release.toFixed(2), "2.80");
+  assert.equal(a.pth.toFixed(2), "2.72");
+  assert.equal(a.escape.toFixed(2), "1.18");
+  const b = calciumAt(32 / 60);
+  assert.ok(b.pth > b.release && b.escape < a.escape);
+  const d = studyFor("parathyroids", "parathyroid~~~fixed", "run")!;
+  assert.equal(studyFor("parathyroids", targetAddress(d, "bed"), "run")!.calcium, "fixed");
+});

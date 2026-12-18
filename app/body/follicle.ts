@@ -13,6 +13,7 @@ export function follicleScene(): InteriorScene {
   const output = { value: 1 },
     signal = { value: 1 };
   const lining = thyroidLining(d, cut, signal, output);
+  const central = new Set<T.Material>([lining[0].outside.material, lining[0].face.material]);
   const flow = follicleVessels(d, cut, output);
   const gel = tissue(0xe99232, "fluid", 0.22, 0.72, 0.031);
   gel.clippingPlanes = [cut];
@@ -148,19 +149,7 @@ export function follicleScene(): InteriorScene {
       }
       level.value = cut.constant;
       selected.value = target === "basal" ? 1 : 0;
-      d.focus(target);
-      // Selecting the entire lining includes its individually named cell.
-      if (target === "lining") {
-        for (const mesh of [lining[0].outside, lining[0].face]) {
-          const m = mesh.material;
-          if (m.transparent) {
-            m.opacity = 1;
-            m.depthWrite = true;
-            m.transparent = false;
-            m.needsUpdate = true;
-          }
-        }
-      }
+      d.focus(target, target === "lining" ? central : undefined);
       flow(t);
       membrane.emissive.setRGB(0.2, 0.08, 0.54).multiplyScalar(v.tsh * 0.42);
       membrane.opacity = target === "basal" ? 0.74 : target ? 0.026 : 0.2;

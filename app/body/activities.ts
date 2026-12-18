@@ -20,6 +20,7 @@ const water = "case=drink&dose=600&t=120";
 const examples = {
   balance: ["One head turn", run],
   thyroid: ["56-day illustration", run],
+  calcium: ["60-minute illustration", run],
   hair: ["500 Hz · open channels", run + "&hz=500&deg=147&siteHz=500"],
   ear: ["500 Hz tone", run + "&hz=500"],
   spiral: ["Low tone · 250 Hz", run + "&hz=250&deg=90"],
@@ -218,6 +219,15 @@ export const destinations: Destination[] = [
     view: "thyroid",
     preset: "thyroid",
     words: "thyroid hormones thyroxine TSH pituitary negative feedback gland follicles neck metabolism",
+  },
+  {
+    subject: "Fuel",
+    title: "When calcium falls",
+    region: "parathyroids",
+    view: "parathyroid",
+    preset: "calcium",
+    words:
+      "parathyroid glands thyroid calcium sensing cells kidney filtered loss PTH hormone ionized mineral bone",
   },
   {
     subject: "Fuel",
