@@ -4361,3 +4361,133 @@
     margin-bottom: 9px;
   }
 }
+
+/* Preview the tissues themselves. A stable outline and subject mark keep
+   every link ready during progressive rendering and without worker WebGL. */
+.explorer {
+  width: min(1064px, 96vw);
+}
+.exploreInner {
+  height: min(824px, 94svh);
+}
+.explorer .discoveries {
+  padding-right: 5px;
+}
+.sceneShelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.explorer .sceneImage {
+  padding: 0;
+  display: flex;
+  gap: 0;
+  align-items: stretch;
+  flex-direction: column;
+  justify-content: start;
+  border: 1px solid #96c1e026;
+  background: #17232f;
+  border-radius: 13px;
+  overflow: hidden;
+}
+.sceneStill {
+  display: grid;
+  place-items: center;
+  position: relative;
+  aspect-ratio: 2.04;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 60%, #223849, #0b121b 90%);
+}
+.sceneStill img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+}
+.sceneStill svg:not(.launch) {
+  width: 45%;
+  height: 66%;
+}
+.sceneStill svg.launch {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 2px;
+  box-sizing: content-box;
+  background: #09131ea8;
+  border-radius: 50%;
+  color: #ddf9f6;
+}
+.sceneImage .stillCaption {
+  padding: 10px 12px 11px;
+  line-height: 1.29;
+}
+.sceneImage strong {
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+.explorer .sceneImage span {
+  font-size: 11.5px;
+  line-height: 1.38;
+  margin-top: 4px;
+  color: #b1c4d1;
+}
+.explorer .sceneImage:hover,
+.explorer .sceneImage:focus-visible {
+  border-color: #64cbbb;
+  background: #23343f;
+}
+.shelfNext {
+  font-size: 15px;
+  font-weight: 680;
+  margin: 23px 0 4px 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sceneStill img {
+    transition: transform 0.25s ease-out;
+  }
+  .sceneImage:hover img {
+    transform: scale(1.07);
+  }
+}
+@media (max-width: 960px) {
+  .sceneShelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .explorer .browse:not(.mapBrowse) {
+    grid-template-columns: 155px minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+@media (max-width: 650px) {
+  .explorer .discoveries {
+    padding-right: 2px;
+  }
+  .explorer .browse:not(.mapBrowse) {
+    gap: 7px;
+  }
+  .explorer .sceneImage {
+    padding: 0;
+  }
+  .sceneStill {
+    aspect-ratio: 1.86;
+  }
+  .sceneImage .stillCaption {
+    padding: 8px;
+  }
+  .sceneImage strong {
+    font-size: 13px;
+  }
+  .explorer .sceneImage span {
+    font-size: 10.5px;
+  }
+  .sceneStill svg.launch {
+    width: 12px;
+    height: 12px;
+    right: 3px;
+    top: 3px;
+  }
+}

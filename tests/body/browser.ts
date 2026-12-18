@@ -26,6 +26,17 @@ try {
   assert.match(await p.locator(".measures b").first().innerText(), /134 mL/);
   assert.match(await p.locator(".bindingKey").innerText(), /93.8%/);
   await click("Explore");
+  const shelf = p.locator(".sceneShelf .destination");
+  await shelf.first().waitFor();
+  assert.ok((await shelf.count()) >= 7);
+  assert.match((await shelf.first().getAttribute("href"))!, /case=meal.*view=cutaway/);
+  const all = await p
+    .locator(".discoveries .destination")
+    .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("href")));
+  assert.equal(new Set(all).size, all.length, "One link per activity");
+  await click("Senses");
+  assert.ok(await p.locator('[data-scene="ear"]').isVisible());
+  await click("All scenes");
   const look = p.getByLabel("Search activities");
   await look.fill("kick");
   assert.equal(await p.locator(".explorer .destination").count(), 2);

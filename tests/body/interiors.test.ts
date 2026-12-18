@@ -1459,3 +1459,11 @@ test("Carrier recycling leaves tracked iron on the heme of the globin chain", ()
   assert.equal(oxygen.parent, origin);
   assert.equal(studyFor("bones", "hemoglobin", "run"), null);
 });
+import { featured, pictureOf } from "../../app/body/gallery";
+import { subjects } from "../../app/body/activities";
+test("The first examples cover every system with distinct, reachable tissue views", () => {
+  const scenes = destinations.filter((d) => pictureOf(d));
+  assert.equal(scenes.length, featured.length);
+  assert.deepEqual(new Set(scenes.map((s) => s.subject)), new Set(subjects));
+  assert.equal(new Set(destinations.map((d) => sampleFor(d).href)).size, destinations.length);
+});

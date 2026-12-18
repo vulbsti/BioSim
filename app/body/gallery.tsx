@@ -1,0 +1,122 @@
+import { useEffect, useRef, useState } from "react";
+import type { Destination } from "./activities";
+import { sampleFor } from "./activities";
+import { Activity, ArrowUpRight, AudioLines, Droplet, Dna, Waves } from "lucide-react";
+import { SystemMark } from "./Systems";
+
+// Start with one working example per subject. Match on stable scene keys
+// to keep the choices independent of catalog order and displayed titles.
+export const featured = [
+  "cutaway",
+  "air-sac",
+  "slit",
+  "ear",
+  "islet",
+  "sweat",
+  "sarcomere",
+  "villus",
+  "island",
+] as const;
+export type Picture = (typeof featured)[number];
+type Pics = Partial<Record<Picture, string>>;
+export function pictureOf(d: Destination) {
+  return featured.find((k) => k === d.view.split("~")[0]);
+}
+
+export function usePreviews(active: boolean) {
+  const urls = useRef<Pics>({});
+  const [pics, show] = useState<Pics>({});
+  useEffect(
+    () => () => {
+      for (const url of Object.values(urls.current)) if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+      urls.current = {};
+    },
+    [],
+  );
+  useEffect(() => {
+    if (!active || featured.every((k) => urls.current[k])) return;
+    let closed = false;
+    let start: number | undefined;
+    let worker: Worker | undefined;
+    import("./presetPictures")
+      .catch(() => ({ previews: {} }))
+      .then(({ previews }) => {
+        if (closed) return;
+        Object.assign(urls.current, previews);
+        show({ ...urls.current });
+        const pending = featured.filter((k) => !urls.current[k]);
+        if (!pending.length || typeof OffscreenCanvas === "undefined") return;
+        start = window.setTimeout(() => {
+          if (!document.querySelector(".bodyScene canvas") || !window.Worker) return;
+          try {
+            worker = new Worker(new URL("./scenePreviews.worker.ts", import.meta.url), { type: "module" });
+            worker.onmessage = ({ data }: { data: { key: Picture; blob?: Blob; done?: boolean } }) => {
+              if (data.done) {
+                worker?.terminate();
+                return;
+              }
+              if (data.blob) {
+                urls.current[data.key] = URL.createObjectURL(data.blob);
+                show({ ...urls.current });
+              }
+            };
+            worker.onerror = (e) => {
+              e.preventDefault();
+              worker?.terminate();
+            };
+            worker.postMessage(pending);
+          } catch {
+            /* Keep the illustrated links if a worker is blocked. */
+          }
+        }, 160);
+      });
+    return () => {
+      closed = true;
+      clearTimeout(start);
+      worker?.terminate();
+    };
+  }, [active]);
+  return pics;
+}
+export function PictureLink({
+  entry,
+  picture,
+  close,
+}: {
+  entry: Destination;
+  picture?: string;
+  close: () => void;
+}) {
+  const { href, label } = sampleFor(entry);
+  return (
+    <a href={href} onClick={close} className="destination sceneImage">
+      <div className="sceneStill" data-scene={pictureOf(entry)} aria-hidden="true">
+        {picture ? <img alt="" src={picture} /> : <Placeholder entry={entry} />}
+        <ArrowUpRight size={15} className="launch" />
+      </div>
+      <div className="stillCaption">
+        <strong>{entry.title}</strong>
+        <span>
+          {entry.subject} · {label}
+        </span>
+      </div>
+    </a>
+  );
+}
+function Placeholder({ entry }: { entry: Destination }) {
+  const key = pictureOf(entry);
+  const Mark =
+    key &&
+    {
+      ear: AudioLines,
+      sweat: Droplet,
+      sarcomere: Activity,
+      slit: Droplet,
+      island: Dna,
+      villus: Waves,
+      islet: Dna,
+      "air-sac": null,
+      cutaway: null,
+    }[key];
+  return Mark ? <Mark strokeWidth={1.18} /> : <SystemMark subject={entry.subject} />;
+}

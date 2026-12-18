@@ -1,3 +1,4 @@
+import { featured, pictureOf, usePreviews, PictureLink } from "./gallery";
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, Compass, Grid2x2, Search, X } from "lucide-react";
 import { subjects, sampleFor, findScenes, type Destination, type Subject } from "./activities";
@@ -26,6 +27,7 @@ export function Explore({
   const modal = useRef<HTMLDialogElement>(null),
     input = useRef<HTMLInputElement>(null),
     results = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(false);
   const [q, search] = useState("");
   const [category, filter] = useState<Subject | null>(null);
   const [local, stay] = useState(false);
@@ -43,6 +45,7 @@ export function Explore({
     highlight(undefined);
     pause();
     modal.current?.showModal();
+    setShown(true);
     if (results.current) results.current.scrollTop = 0;
     if (key || matchMedia("(pointer:fine)").matches) input.current?.focus();
   }
@@ -69,6 +72,10 @@ export function Explore({
     if (results.current) results.current.scrollTop = 0;
   }, [q, category, local, mapping]);
   const visible = mapping ? [] : findScenes(q, category, local ? id : undefined);
+  const gallery = shown && !mapping && !local && !q.trim();
+  const pics = usePreviews(gallery);
+  const highlights = gallery ? featured.flatMap((k) => visible.filter((d) => pictureOf(d) === k)) : [];
+  const others = visible.filter((d) => !highlights.includes(d));
   const sites = mapping || (!category && q.trim()) ? findLocations(q) : [];
   const here = target && sites.includes(target) ? target : sites[0];
   const selectSite = (key: MapKey) => {
@@ -90,6 +97,7 @@ export function Explore({
       </button>
       <dialog
         ref={modal}
+        onClose={() => setShown(false)}
         className="explorer"
         aria-labelledby="explore-title"
         onClick={(e) => {
@@ -165,7 +173,7 @@ export function Explore({
                 ? "Select in place · " + clock
                 : local
                   ? "Keep " + body
-                  : "Load a new scene with sample inputs"}
+                  : "Open a scene with example inputs"}
             </span>
           </div>
           <div className={mapping ? "browse mapBrowse" : "browse"}>
@@ -189,7 +197,26 @@ export function Explore({
               </div>
             )}
             <div className="discoveries" ref={results}>
-              {visible.map((d) => {
+              {highlights.length > 0 && (
+                <>
+                  <div className="sceneShelf">
+                    {highlights.map((d) => (
+                      <PictureLink
+                        key={d.title}
+                        entry={d}
+                        picture={pics[pictureOf(d)!]}
+                        close={() => modal.current?.close()}
+                      />
+                    ))}
+                  </div>
+                  {others.length > 0 && (
+                    <div className="shelfNext">
+                      More {category ? category.toLowerCase() + " " : ""}activities
+                    </div>
+                  )}
+                </>
+              )}
+              {others.map((d) => {
                 const { label, href } = sampleFor(d);
                 const content = (
                   <>
