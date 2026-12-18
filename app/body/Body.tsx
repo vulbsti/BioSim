@@ -86,6 +86,7 @@ import {
   type StudyKind,
   locationCaptions,
 } from "./depth";
+import { emptyingNote } from "./GastricCycle";
 import { functionOf, whatIsSelected } from "./inspect";
 const icons = [Activity, Utensils, GlassWater, Sun],
   layerIcons = [PersonStanding, Network, BicepsFlexed, Bone];
@@ -594,7 +595,8 @@ export default function Body() {
     if (depth?.kind === "nephron" && next.startsWith("adrenal")) select("adrenals");
     if (depth?.kind === "rhythm" && next.startsWith("chromaffin")) select("adrenals");
     if (next.split("~")[0] === "bend" && focus === "stomach") select("gut");
-    if (depth?.kind === "bend" && ["cutaway", "antrum"].includes(next.split("~")[0])) select("stomach");
+    if (depth?.kind === "bend" && ["cutaway", "antrum", "activity"].includes(next.split("~")[0]))
+      select("stomach");
     if (
       ((depth?.kind === "brush" && next.startsWith("pan-amylase~")) ||
         (depth?.kind === "pept1" && next.startsWith("proteolysis~"))) &&
@@ -963,11 +965,20 @@ export default function Body() {
       : null;
   const pumping =
     stage === 2 || (focus === "heart" && !step && !preview && view.split("~")[0] === "activity");
-  const localInfo = carrying
-    ? passageText(view.split("~")[1], frame)
-    : pumping
-      ? pumpName(view.split("~")[1])
-      : whatIsSelected(focus, displayView);
+  const draining =
+    focus === "stomach" &&
+    !step &&
+    !preview &&
+    !depth &&
+    view.split("~")[0] === "activity" &&
+    (id === "meal" || id === "drink");
+  const localInfo = draining
+    ? emptyingNote(view, id === "drink")
+    : carrying
+      ? passageText(view.split("~")[1], frame)
+      : pumping
+        ? pumpName(view.split("~")[1])
+        : whatIsSelected(focus, displayView);
   const inspecting = !!(depth?.target || currentPart || localInfo || preview || landmarkView);
   const title =
     (atStop ? step?.heading : depth?.title) ??
@@ -2142,7 +2153,11 @@ export default function Body() {
               id === "meal" &&
               focus === "stomach" &&
               !preview &&
-              (!view || view === "surface" || depth?.kind === "cutaway" || depth?.kind === "antrum")
+              (!view ||
+                view === "surface" ||
+                draining ||
+                depth?.kind === "cutaway" ||
+                depth?.kind === "antrum")
             }
           />
           <div className="readout">
@@ -2484,11 +2499,14 @@ export default function Body() {
           </p>
           <h3>Tracking food and water</h3>
           <p>
-            At body scale the stomach level, intestinal waves and glints in the liver represent the current
-            amounts. Teal marks pancreatic release. Gold pulses on the available intestinal and portal veins
-            illustrate delivery of sugar to the liver. Open Liver → Inside → Gut veins to see which branches
-            the atlas includes. Some small branches are absent. Direction is approximate and pulse speed is
-            illustrative.
+            In Stomach Activity, stop one wave on Open and Close. The circular views show an enlarged passage
+            and a straightened view from inside the stomach. Select a circle to locate the organ or choose its
+            name to go in. Amounts cover the whole stomach and small intestine. The experiment clock and
+            nutrient stay separate from this illustrative squeeze. At body scale the stomach level, intestinal
+            waves and glints in the liver represent the current amounts. Teal marks pancreatic release. Gold
+            pulses on the available intestinal and portal veins illustrate delivery of sugar to the liver.
+            Open Liver → Inside → Gut veins to see which branches the atlas includes. Some small branches are
+            absent. Direction is approximate and pulse speed is illustrative.
           </p>
           <p>
             Knee → Tap tendon shows a slowed{" "}

@@ -9,6 +9,28 @@ export const windows = [
   { key: "pancreas", kind: "islet", point: [-25, 1111, 22], scale: 119, name: "Pancreas" },
   { key: "muscle", kind: "reserve", point: [75, 665, 34], scale: 129, name: "Muscle" },
 ] as const;
+// The bend already sits in the atlas at FJ2573. The antrum is a
+// straightened view looking down the same passage toward the ring.
+export const emptyingWindows = [
+  {
+    key: "bend",
+    kind: "bend",
+    name: "Intestine",
+    point: [-38, 1143, 26],
+    scale: 58,
+    offset: [-26, 1143, 41],
+    direction: [-0.28, -0.057, 1],
+  },
+  {
+    key: "antrum",
+    kind: "antrum",
+    name: "Stomach",
+    point: [29, 1130, 77],
+    scale: 83,
+    offset: [0, 2.8, 0],
+    fov: 72,
+  },
+] as const;
 export const oxygenWindows = [
   {
     key: "lungs",
@@ -86,6 +108,8 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         scale: number;
         point: readonly number[];
         offset?: readonly number[];
+        direction?: readonly number[];
+        fov?: number;
         axis?: T.Vector3;
         center?: T.Vector3;
       }[],
@@ -96,6 +120,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
       const swallow = !!items[0]?.axis;
+      const emptying = items[0]?.kind === "bend";
       const side = Math.round(
         swallow
           ? Math.min(w * 0.267, h * 0.374, 246)
@@ -119,7 +144,9 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                   ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
                   : blood
                     ? w * 0.305
-                    : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
+                    : emptying
+                      ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
+                      : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
             swallow
@@ -151,15 +178,28 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         }
         const visible = detail.group.visible;
         detail.group.visible = true;
+        const angle = item.fov ?? 27;
+        if (lens.fov !== angle) {
+          lens.fov = angle;
+          lens.updateProjectionMatrix();
+        }
         const range = item.scale / (2 * Math.tan((lens.fov * Math.PI) / 360));
         if (item.axis && item.center) {
           lens.position.copy(item.axis).setLength(range).add(item.center);
           lens.lookAt(item.center);
         } else {
-          detail.update(f, dt, breath, "", 1);
+          // Already posed by the central scene when the window shows
+          // the outgoing or incoming side of a stomach contraction.
+          if (!emptying) detail.update(f, dt, breath, "", 1);
           const [x, y, z] = item.offset ?? [0, 0, 0];
-          lens.position.set(x, y, z + range);
-          lens.quaternion.identity();
+          if (item.direction) {
+            spot.set(x, y, z);
+            lens.position.fromArray(item.direction).setLength(range).add(spot);
+            lens.lookAt(spot);
+          } else {
+            lens.position.set(x, y, z + range);
+            lens.quaternion.identity();
+          }
         }
         renderer.setRenderTarget(target);
         renderer.autoClear = true;

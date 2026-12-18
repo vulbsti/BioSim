@@ -1,3 +1,6 @@
+import { emptyingWindows } from "./mealWindows";
+import type { Portion } from "./balance";
+import { display, type Frame } from "./model";
 import { Play, Pause } from "lucide-react";
 import type { RefObject } from "react";
 import { squeezeSeconds } from "./gastric";
@@ -66,5 +69,96 @@ export function GastricCycle({
         />
       </div>
     </div>
+  );
+}
+
+export function emptyingTarget(view: string) {
+  const key = view.split("~")[1];
+  return key === "antrum" || key === "bend" ? key : "";
+}
+
+export function emptyingNote(view: string, water: boolean) {
+  const selected = emptyingTarget(view);
+  if (selected === "antrum")
+    return {
+      name: "Stomach outlet",
+      text: water
+        ? "The wave presses water toward the muscular ring. Choose Open and Close to compare the passage."
+        : "Watch larger pieces turn back as the ring shuts. Open the ring and look for fine food slipping into the first bend.",
+    };
+  if (selected === "bend")
+    return {
+      name: "First bend",
+      text: "The small intestine starts here. Watch what arrives through the ring, then follow the bend around the pancreas. The amount sums the small intestine.",
+    };
+  return {
+    name: water ? "Where does the water go?" : "What gets through?",
+    text: "Watch one squeeze from both sides. Open the ring, then close it. Tap either window to locate it. The amounts cover each organ.",
+  };
+}
+
+export function transferReading(frame: Frame, nutrient: Portion, water: boolean, stomach: boolean) {
+  if (water) return display(frame, stomach ? "water" : "intestinalWater") + " mL";
+  const key =
+    nutrient === "Fat"
+      ? stomach
+        ? "stomachFat"
+        : "gutFat"
+      : nutrient === "Protein"
+        ? stomach
+          ? "stomachProtein"
+          : "gutProtein"
+        : stomach
+          ? "stomach"
+          : "gut";
+  return display(frame, key) + " g " + nutrient.toLowerCase();
+}
+
+export function OutletWindows({
+  frame,
+  water,
+  nutrient,
+  view,
+  onPick,
+  enter,
+}: {
+  frame: Frame;
+  water: boolean;
+  nutrient: Portion;
+  view: string;
+  onPick: (name: string) => void;
+  enter: (name: "antrum" | "bend") => void;
+}) {
+  const selected = emptyingTarget(view);
+  return (
+    <>
+      {emptyingWindows.map(({ key, name }) => {
+        const here = selected === key;
+        const reading = transferReading(frame, nutrient, water, key === "antrum");
+        return (
+          <div
+            className={"liveTissue " + (here ? "focused" : selected ? "muted" : "")}
+            data-loupe={key}
+            key={key}
+          >
+            <i aria-hidden="true" />
+            <button
+              className="glass"
+              aria-label={key === "antrum" ? "Select outlet" : "Select first bend"}
+              aria-pressed={here}
+              onClick={() => onPick(here ? "activity" : "activity~" + key)}
+            />
+            <button
+              className="insideGlass"
+              aria-label={key === "antrum" ? "Enter stomach outlet" : "Enter first bend"}
+              onClick={() => enter(key)}
+            >
+              <span>{name} ↗</span>
+              <b>{reading}</b>
+            </button>
+          </div>
+        );
+      })}
+    </>
   );
 }

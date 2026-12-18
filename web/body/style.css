@@ -3040,6 +3040,7 @@
 .mealSwitch button:hover {
   color: white;
 }
+.emptying .liveTissue,
 .swallow .liveTissue,
 .compareInsulin .liveTissue {
   position: absolute;
@@ -6082,5 +6083,22 @@
 @media (max-width: 550px) and (max-height: 659px) {
   .whole .bodyScene.study.gastricPanel:not(.maximized) {
     grid-template-rows: auto minmax(175px, 1fr) auto auto auto auto;
+  }
+}
+.emptying .liveTissue[data-loupe="antrum"] {
+  color: #ffca7e;
+}
+@media (min-width: 961px), (min-width: 711px) and (min-height: 521px) {
+  .whole .gastricPanel.study.emptying > canvas {
+    height: calc(100% - 141px);
+  }
+}
+@media (max-width: 710px), (max-width: 960px) and (max-height: 520px) {
+  .emptying .liveTissue .insideGlass {
+    font-size: 10px;
+    padding: 1px 3px;
+  }
+  .emptying .liveTissue .insideGlass span {
+    font-size: 12px;
   }
 }

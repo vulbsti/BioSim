@@ -632,6 +632,7 @@ export function paint(
   waterResponse = false,
   oxygenResponse = false,
   gastricTime = travel,
+  emptying?: string,
 ) {
   const breathing = oxygenResponse || stage === 0 || (focus === "lungs" && lens === "Activity" && stage < 0);
   const abdomen = stage < 0 && (id === "meal" || id === "drink") && lens === "Activity";
@@ -675,6 +676,7 @@ export function paint(
         u.base.value.setRGB(0.29 + 0.71 * t, 0.64 - 0.38 * t, 0.93 - 0.82 * t);
       } else if (obj.visible) ghost = r === "bones" ? 0.22 : r === "vessels" ? 0.34 : 0.23;
     } else if (r === "skin") u.base.value.set(colors.skin).convertLinearToSRGB();
+    if (k === "esophagus") u.base.value.set(interior.esophagus[1]).convertLinearToSRGB();
     const inside = lens === "Inside";
     if (isLayer(r)) {
       if (inside && focus === "skin") {
@@ -852,6 +854,22 @@ export function paint(
     if (focus === "liver" && lens !== "Surface" && ["duodenum", "jejunum", "ileum", "pancreas"].includes(k)) {
       obj.visible = true;
       dim = true;
+    }
+    if (emptying !== undefined && abdomen && focus === "stomach") {
+      // Keep the marked stomach and the first bend in atlas coordinates.
+      // The live bend replaces the corresponding static gut surface.
+      obj.visible = [
+        "stomach",
+        "esophagus",
+        "bones",
+        "liver",
+        "skin",
+        "jejunum",
+        "gastricA",
+        "gastricV",
+      ].includes(k);
+      dim = emptying === "bend" || !["stomach", "esophagus"].includes(k);
+      if (k === "esophagus") u.base.value.set("#ce806b").convertLinearToSRGB();
     }
     if (preview && !(k in interior) && k !== "airway" && (k !== "ureters" || waterResponse)) {
       if (r === preview || (waterResponse && k === "ureters" && preview === "kidneys")) {
