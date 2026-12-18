@@ -7,6 +7,7 @@ import { marrowStudy } from "./marrowStudy";
 import { exportStudy } from "./exportStudy";
 import { clearanceStudy } from "./clearanceStudy";
 import { slitStudy } from "./slitStudy";
+import { vasopressinStudy } from "./adhStudy";
 import { poreStudy } from "./poreStudy";
 import { pituitaryStudy } from "./vasopressin";
 import { splenicStudy } from "./splenicStudy";
@@ -83,6 +84,7 @@ export type StudyKind =
   | "kidney"
   | "nephron"
   | "collecting"
+  | "v2"
   | "pore"
   | "reservoir"
   | "sweat";
@@ -164,7 +166,11 @@ export function enzymeAddress(d: Study, off: boolean, target = d.target) {
 export function exportAddress(d: Study, blocked: boolean, target = d.target) {
   return variant(d, blocked ? "blocked" : "", !blocked && target === "signal" ? "" : target);
 }
+export function receptorAddress(d: Study, off: boolean, target = d.target) {
+  return variant(d, off ? "unbound" : "", off && target === "water" ? "" : target);
+}
 export function targetAddress(d: Study, target: string) {
+  if (d.kind === "v2") return receptorAddress(d, !!d.blocked, d.target === target ? "" : target);
   if (d.kind === "brush") return sodiumAddress(d, !!d.blocked, d.target === target ? "" : target);
   if (d.kind === "amylase" || d.kind === "pan-amylase")
     return enzymeAddress(d, !!d.blocked, d.target === target ? "" : target);
@@ -280,6 +286,7 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
     (focus === "pancreas" && name === "islet")
   )
     return metabolicStudy(name, id, parent, target);
+  if (focus === "kidneys" && name === "v2") return vasopressinStudy(parent, target, sample === "unbound");
   if (focus === "kidneys" && name === "pore") return poreStudy(parent, target, sample === "flat");
   if (focus === "kidneys" && name === "collecting") return collectingStudy(parent, target);
   if (focus === "kidneys" && name === "nephron") return nephronStudy(parent, target);

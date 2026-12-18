@@ -4622,6 +4622,17 @@
     mask-image: linear-gradient(to right, transparent 4%, black 19%, black 83%, transparent 96%);
   }
 }
+@media (max-width: 960px) {
+  .whole .waterPore canvas {
+    mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+  }
+}
+@media (max-width: 375px) {
+  .whole.localScene .depthTop .depthBack,
+  .whole .depthStudy .depthTop .depthBack {
+    padding-inline: 5px;
+  }
+}
 .compareInsulin .liveTissue[data-loupe="kidneys"] {
   color: #87d9ff;
 }

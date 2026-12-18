@@ -2,13 +2,13 @@
 
 Read the [experience and quality principles](VISION.md) first. Use this page to resume work. It owns the current sequence, coverage and evidence. Earlier entries below the log divider describe past decisions. Their “next” items and pauses have expired.
 
-## Resume here · 18 December 2026
+## Resume here · 19 December 2026
 
-**Current work.** [Water regulation from outside](https://github.com/vulbsti/BioSim/pull/85) shows the pituitary and collecting duct together in Water and Heat. Follow the four readings below the body.
+**Current work.** [ADH binding and channel delivery](https://github.com/vulbsti/BioSim/pull/86) in the collecting duct. Look at both faces of the cell, V2 binding and membrane fusion. Compare without binding. Inside AQP2 continues into a channel.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Explain the missing step in the duct wall. How does a hormone on the blood side get water channels to the other side? Contrast one response with the same moment without binding. Then return to the meal, its navigation and remaining digestive gaps.
+**Next visible work.** A direct link to a single tissue currently waits on the whole anatomy download and geometry build. Let independent scenes start without it, verify the path back to the whole body and improve navigation between the parts of the meal. Then extend the remaining digestion and endocrine connections.
 
 **Open observations from the December 13 baseline.**
 
@@ -64,7 +64,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Lungs · five lobes, diaphragm, 23 named airway groups, illustrated extensions, scrubbed breath, airway narrowing, mucus and cilia, arterial and venous flow highlights, selectable air sac in the oxygen journey, blood load and saturation | Review vessel ends, intermediate branching and airway wall scale. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
 | Heart · moving section, valve poses and supports, phase-gated currents, blood spaces, reversible pulmonary return and ejection | Review leaflet contact, wall alignment and motion at vessel junctions. Complete small-vessel connections and review motion at the aortic root. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
 | Vessels and blood · six regional traces on actual vessel walls, portal and mesenteric activity, systemic flow to the thighs and back, paired muscle samples, oxygen balance, hemoglobin input, molecular sites, heme formation, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
-| Kidneys and bladder · section, representative filter and tubule, opening collecting duct with channel redistribution and water return, four aquaporin pores in 4NEF, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
+| Kidneys and bladder · section, representative filter and tubule, opening collecting duct with channel redistribution and water return, ADH binding to V2 and vesicle fusion, four aquaporin pores in 4NEF, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells and ribbon synapse | Extend coordinated movement and review spatial connections. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
 | Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, section through the hypothalamus and pituitary, release and circulation of ADH, moving splenic section, red cell passage, clearance, iron export, an opened breastbone, red cell formation, iron incorporation into heme and entry into blood | Build endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · How ADH adds channels · [PR 86](https://github.com/vulbsti/BioSim/pull/86)
+
+- From the collecting duct, ADH binding shows one local response. On the blood side a peptide binds to the receptor. A relay leads a vesicle to the other surface. Four channel complexes move with its membrane as it flattens and water comes through. No binding holds the sac inside. The body clock and urine output stay unchanged.
+- [V2 receptor, bound vasopressin and G protein](https://pmc.ncbi.nlm.nih.gov/articles/PMC8324844/) use 7DW9, with 278 receptor and 238 G alpha Cα positions. AQP2 reuses 4NEF. Separation of surfaces is compressed, the receptor enlarged. Only the bound structure supplies the placement. The [signaling relay](https://pmc.ncbi.nlm.nih.gov/articles/PMC5243240/), timing, fusion and water are teaching illustrations.
+- Verified extraction, five stages, the two different outcomes, unchanged frame, screen layouts on desktop and phone, type check, build, 101 Body tests and a production browser path into AQP2 and back to the duct.
 
 ### 18 December · Water regulation from outside · [PR 85](https://github.com/vulbsti/BioSim/pull/85)
 

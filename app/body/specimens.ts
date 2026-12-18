@@ -42,6 +42,7 @@ import { cristaScene } from "./crista";
 import { atpScene } from "./atp";
 import { fibreScene } from "./fibres";
 import type { StudyKind } from "./depth";
+import { vasopressinScene } from "./v2";
 import { aquaporinScene } from "./aquaporin";
 import { collectingScene } from "./collecting";
 import { nephronScene } from "./nephron";
@@ -100,6 +101,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   reserve: () => storageScene(true),
   lobule: () => storageScene(false),
   kidney: kidneyScene,
+  v2: vasopressinScene,
   pore: aquaporinScene,
   collecting: collectingScene,
   nephron: nephronScene,

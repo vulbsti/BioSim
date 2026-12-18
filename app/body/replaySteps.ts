@@ -4,6 +4,66 @@ import type { Study } from "./depth";
 // replay. The experiment clock and the scale of a particular clip differ.
 export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
+  if (d.kind === "v2")
+    return d.blocked
+      ? [
+          {
+            start: 0,
+            at: 0.14,
+            name: "Pass the receptor",
+            what: "The gold peptide misses the green pocket.",
+          },
+          {
+            start: 0.21,
+            at: 0.33,
+            name: "No signal",
+            what: "The G protein stays quiet in this local example.",
+          },
+          {
+            start: 0.45,
+            at: 0.65,
+            name: "Hold the sac",
+            what: "Restore binding here to compare the two membranes.",
+          },
+          {
+            start: 0.81,
+            at: 0.932,
+            name: "No added channels",
+            what: "This delivery never happens. Existing channels elsewhere can still work.",
+          },
+        ]
+      : [
+          {
+            start: 0,
+            at: 0.19,
+            name: "Bind below",
+            what: "ADH sits in the green receptor. Choose V2 binding to see the pocket.",
+          },
+          {
+            start: 0.2,
+            at: 0.3,
+            name: "Relay inside",
+            what: "An intracellular signal reaches a sac carrying blue water channels.",
+          },
+          {
+            start: 0.32,
+            at: 0.5,
+            name: "Dock the sac",
+            what: "Its curved membrane touches the surface facing the duct.",
+          },
+          {
+            start: 0.52,
+            at: 0.65,
+            name: "Join the membranes",
+            what: "The opening widens. AQP2 moves with the membrane.",
+          },
+          {
+            start: 0.81,
+            at: 0.932,
+            name: "Admit water",
+            what: "The new channels now face fluid in the duct.",
+          },
+        ];
   if (d.kind === "pore")
     return d.noGradient
       ? [

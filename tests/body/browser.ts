@@ -1791,6 +1791,44 @@ try {
     await click("Cooling");
     await p.locator(".bodyScene:not(.compareInsulin)").waitFor();
   }
+  {
+    await p.goto(url + "?case=heat&dose=36&t=192&organ=kidneys&view=v2~collecting!nephron!gate");
+    const cv = p.locator("canvas[data-tissue=v2]");
+    await cv.waitFor();
+    const clock = p.getByLabel("Channel delivery"),
+      scope = p.getByLabel("Magnify kidney cell");
+    await clock.fill("65");
+    await p.waitForTimeout(300);
+    const pose = await cv.getAttribute("data-camera"),
+      open = await cv.screenshot();
+    await scope.selectOption("v2-pocket");
+    await p.locator("canvas[data-extent=v2-pocket]").waitFor();
+    await click("V2 receptor");
+    await p.locator("canvas[data-target=receptor]").waitFor();
+    await click("V2 receptor");
+    await scope.selectOption("two-sides");
+    await p.locator("canvas[data-extent=two-sides]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("No binding");
+    await p.locator("canvas[data-v2=off]").waitFor();
+    await p.waitForTimeout(240);
+    assert.equal(await clock.inputValue(), "65");
+    assert.ok(!open.equals(await cv.screenshot()));
+    await click("Restore binding");
+    await p.locator("canvas[data-v2=on]").waitFor();
+    await clock.fill("92");
+    await click("Inside AQP2");
+    await p.locator("canvas[data-tissue=pore]").waitFor();
+    await click("Back to delivery");
+    await cv.waitFor();
+    assert.equal(await clock.inputValue(), "92");
+    await click("Back to duct");
+    await p.locator("canvas[data-tissue=collecting][data-target=gate]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "192");
+    await click("ADH binding");
+    await cv.waitFor();
+    assert.equal(await clock.inputValue(), "92");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -19,6 +19,7 @@ import { TargetDistance } from "./FocusPanel";
 import { inRightLeg } from "./movement";
 import { mixingSeconds, mixingLabel, mixStep } from "./mixingStudy";
 import {
+  receptorAddress,
   sodiumAddress,
   enzymeAddress,
   exportAddress,
@@ -283,6 +284,9 @@ export function BodyView(props: Props) {
   const [sampleZoom, setSampleZoom] = useState(
     mark?.zone === "transport" || mark?.zone === "binding" ? mark.zone : "cycle",
   );
+  const [vasZoom, seeVas] = useState(
+    mark?.zone === "v2-pocket" || mark?.zone === "fusion" ? mark.zone : "two-sides",
+  );
   const [poreView, seePore] = useState(mark?.zone === "pores" ? "pores" : "file");
   const [acrossDuct, setAcrossDuct] = useState(mark?.zone === "across");
   const [lobeClose, setLobeClose] = useState(mark?.zone === "lobe");
@@ -295,45 +299,47 @@ export function BodyView(props: Props) {
   const strip = useRef<HTMLDivElement>(null);
   const airway = depth?.kind === "bronchiole";
   const zone =
-    depth?.kind === "pore"
-      ? poreView
-      : depth?.kind === "collecting"
-        ? acrossDuct
-          ? "across"
-          : "duct"
-        : depth?.kind === "pituitary"
-          ? lobeClose
-            ? "lobe"
-            : "signal"
-          : carrying
-            ? "delivery"
-            : pumping
-              ? "pump"
-              : airway
-                ? tubeView
-                : breathing
-                  ? "breath"
-                  : depth?.kind === "brush"
-                    ? brushZoom
-                    : depth?.kind === "uptake"
-                      ? sampleZoom
-                      : monitoring
-                        ? waterResponse
-                          ? "adh"
-                          : "insulin"
-                        : swallowing
-                          ? zoomAt
-                          : depth?.kind === "hair"
-                            ? (props.sound?.detail ?? "patch")
-                            : depth?.kind === "lymph"
-                              ? neck
-                                ? "junction"
-                                : "chest"
-                              : close
-                                ? "close"
-                                : nearRoute
-                                  ? "route:" + bed
-                                  : extent(organ, lens);
+    depth?.kind === "v2"
+      ? vasZoom
+      : depth?.kind === "pore"
+        ? poreView
+        : depth?.kind === "collecting"
+          ? acrossDuct
+            ? "across"
+            : "duct"
+          : depth?.kind === "pituitary"
+            ? lobeClose
+              ? "lobe"
+              : "signal"
+            : carrying
+              ? "delivery"
+              : pumping
+                ? "pump"
+                : airway
+                  ? tubeView
+                  : breathing
+                    ? "breath"
+                    : depth?.kind === "brush"
+                      ? brushZoom
+                      : depth?.kind === "uptake"
+                        ? sampleZoom
+                        : monitoring
+                          ? waterResponse
+                            ? "adh"
+                            : "insulin"
+                          : swallowing
+                            ? zoomAt
+                            : depth?.kind === "hair"
+                              ? (props.sound?.detail ?? "patch")
+                              : depth?.kind === "lymph"
+                                ? neck
+                                  ? "junction"
+                                  : "chest"
+                                : close
+                                  ? "close"
+                                  : nearRoute
+                                    ? "route:" + bed
+                                    : extent(organ, lens);
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -653,6 +659,17 @@ export function BodyView(props: Props) {
         size = Math.max(149, 217 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.2;
+      } else if (mode === "v2") {
+        if (live.current.zone === "v2-pocket") {
+          size = Math.max(32, 33 / camera.aspect);
+          center.set(-19, -50, 0);
+        } else if (live.current.zone === "fusion") {
+          size = Math.max(60, 69 / camera.aspect);
+          center.set(12, -16, 0);
+        } else {
+          size = Math.max(82, 90 / camera.aspect);
+          center.set(-1, -28, 0);
+        }
       } else if (mode === "pore") {
         const four = live.current.zone === "pores";
         size = four ? Math.max(9.32, 11.6 / camera.aspect) : Math.max(8.15, 8.32 / camera.aspect);
@@ -861,6 +878,7 @@ export function BodyView(props: Props) {
       else if (mode === "iron-export") camera.position.set(0.06, 0.143, 1).setLength(distance).add(center);
       else if (mode === "clearance") camera.position.set(0.12, 0.06, 1).setLength(distance).add(center);
       else if (mode === "slit") camera.position.set(0.08, 0.094, 1).setLength(distance).add(center);
+      else if (mode === "v2") camera.position.set(-0.039, 0.039, 1).setLength(distance).add(center);
       else if (mode === "pore")
         camera.position
           .copy(
@@ -1263,6 +1281,7 @@ export function BodyView(props: Props) {
             mode === "brush" ||
             mode === "pituitary" ||
             mode === "collecting" ||
+            mode === "v2" ||
             mode === "pore" ||
             mode === "swallow") &&
           oldZone !== zone
@@ -1279,6 +1298,7 @@ export function BodyView(props: Props) {
                   mode === "brush" ||
                   mode === "pituitary" ||
                   mode === "collecting" ||
+                  mode === "v2" ||
                   mode === "pore" ||
                   mode === "swallow") &&
                 oldZone !== zone
@@ -1423,6 +1443,7 @@ export function BodyView(props: Props) {
       oldFlat = !!depth?.noGradient;
       oldHeld = !!depth?.held;
       oldBlocked = !!depth?.blocked;
+      canvas.dataset.v2 = mode === "v2" ? (oldBlocked ? "off" : "on") : "";
       canvas.dataset.sodium = mode === "brush" ? (oldBlocked ? "off" : "on") : "";
       canvas.dataset.amylase =
         mode === "amylase" || mode === "pan-amylase" ? (oldBlocked ? "off" : "on") : "";
@@ -1608,6 +1629,7 @@ export function BodyView(props: Props) {
       }
       renderer.localClippingEnabled =
         zone === "adh" ||
+        mode === "v2" ||
         mode === "pore" ||
         mode === "collecting" ||
         mode === "brush" ||
@@ -1803,7 +1825,7 @@ export function BodyView(props: Props) {
           : inside || layer
             ? " opened"
             : "") +
-        (depth?.kind === "pore" ? " waterPore" : "") +
+        (depth?.kind === "pore" || depth?.kind === "v2" ? " waterPore" : "") +
         (organ === "lungs" && inside && !depth ? " airways" : "") +
         (layer ? " layer" : "") +
         (isolated === "bronchi" ? " branches" : "") +
@@ -1876,7 +1898,7 @@ export function BodyView(props: Props) {
             {(props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) && (
               <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
                 ‹{" "}
-                {depth.kind === "brush"
+                {depth.kind === "brush" || depth.kind === "v2" || depth.kind === "collecting"
                   ? depth.back.replace("Back to ", "")
                   : depth.kind === "iron-export"
                     ? "Cell"
@@ -2435,6 +2457,22 @@ export function BodyView(props: Props) {
                   With hepcidin
                 </button>
               </>
+            ) : depth.kind === "v2" ? (
+              <>
+                <select
+                  className="microscope"
+                  aria-label="Magnify kidney cell"
+                  value={vasZoom}
+                  onChange={(e) => seeVas(e.target.value)}
+                >
+                  <option value="two-sides">Both sides</option>
+                  <option value="v2-pocket">V2 binding</option>
+                  <option value="fusion">Fusion</option>
+                </select>
+                <button className="depthBack" onClick={() => study(receptorAddress(depth, !depth.blocked))}>
+                  {depth.blocked ? "Restore binding" : "No binding"}
+                </button>
+              </>
             ) : depth.kind === "pore" ? (
               <>
                 <button
@@ -2457,6 +2495,9 @@ export function BodyView(props: Props) {
                   }}
                 >
                   {acrossDuct ? "Whole duct" : opening < 61 ? "Reveal crossing" : "Across the wall"}
+                </button>
+                <button className="depthBack" onClick={() => study(address("v2", props.view))}>
+                  ADH binding
                 </button>
                 <button className="depthBack" onClick={() => study(address("pore", props.view))}>
                   Inside AQP2

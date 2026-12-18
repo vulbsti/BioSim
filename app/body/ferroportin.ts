@@ -5,13 +5,13 @@ import { scatter, spot, type Section } from "./cells";
 import { diorama, v3, smooth, noise, sin, cos, type InteriorScene } from "./tissue";
 import chains from "./ironProteins.json" with { type: "json" };
 
-export function traceProtein(runs: typeof chains.free, weight: number) {
+export function traceProtein(runs: typeof chains.free, weight: number, small = false) {
   const pieces = runs.map(({ trace, helices }) =>
     ribbon(
       trace.map(([x, y, z]) => v3(x * 0.1, y * 0.1, z * 0.1)),
       helices,
-      4,
-      8,
+      small ? 2 : 4,
+      small ? 5 : 8,
       weight,
     ),
   );
