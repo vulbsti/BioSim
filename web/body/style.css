@@ -4331,6 +4331,20 @@
   .whole.localScene .sites {
     bottom: 42px;
   }
+  .whole.localScene:not(:has(.maximized)) .bodyScene.cavity {
+    height: clamp(355px, 100svh - 432px, 506px);
+  }
+  .whole.localScene .study.depthStudy.cavity canvas {
+    height: calc(100% - 188px);
+  }
+  .whole.localScene .cavity .sites {
+    bottom: 73px;
+  }
+  @media (max-width: 345px) {
+    .whole.localScene .study.depthStudy.cavity canvas {
+      height: calc(100% - 218px);
+    }
+  }
   .whole.localScene .sites button {
     padding: 6px 8px;
   }
@@ -4569,5 +4583,10 @@
   .whole .camera > button {
     width: 30px;
     height: 30px;
+  }
+}
+@media (min-width: 711px) and (max-width: 960px) {
+  .whole.localScene .study.depthStudy.cavity canvas {
+    height: calc(100% - 219px);
   }
 }

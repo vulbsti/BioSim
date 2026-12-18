@@ -248,6 +248,15 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
+    title: "How glucose enters a cell",
+    region: "gut",
+    view: "brush~villus!passage!brush",
+    preset: "meal",
+    words:
+      "maltase glucose sugar brush border intestinal cell salt sodium SGLT1 carbohydrate uptake microvillus transport",
+  },
+  {
+    subject: "Digestion",
     title: "Pancreatic amylase",
     region: "gut",
     view: "pan-amylase~villus",
@@ -519,7 +528,12 @@ export function sampleFor(d: Destination) {
   return { label, href };
 }
 export function available(d: Destination, id: Case) {
-  if (d.view === "chew" || d.view.startsWith("amylase") || d.view.startsWith("pan-amylase"))
+  if (
+    d.view.startsWith("brush") ||
+    d.view === "chew" ||
+    d.view.startsWith("amylase") ||
+    d.view.startsWith("pan-amylase")
+  )
     return id === "meal";
   if (d.view.startsWith("uptake")) return id === "meal";
   if (d.preset === "colon" || d.preset === "fibre") return id === "meal";

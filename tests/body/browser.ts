@@ -1564,6 +1564,46 @@ try {
     await p.locator("canvas[data-tissue=chew][data-target=saliva]").waitFor();
     assert.equal(await bite.inputValue(), "56");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&organ=gut&view=pan-amylase~villus");
+    await click("Follow maltose");
+    const phase = p.getByLabel("Scrub glucose entry");
+    await phase.fill("63");
+    const cv = p.locator('canvas[data-tissue="brush"]');
+    const slider = p.getByLabel("Open carrier");
+    await slider.fill("84");
+    await p.getByLabel("Magnify intestinal lining").selectOption("sglt");
+    await p.waitForTimeout(350);
+    const pose = await cv.getAttribute("data-camera");
+    await click("Sodium");
+    await p.locator("canvas[data-target=salt]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Show step");
+    assert.equal(await phase.inputValue(), "46");
+    await click("No sodium");
+    await p.locator('canvas[data-sodium=off][data-target=""]').waitFor();
+    assert.equal(await slider.inputValue(), "84");
+    await phase.fill("95");
+    await click("Restore sodium");
+    await p.locator("canvas[data-sodium=on]").waitFor();
+    assert.equal(await phase.inputValue(), "95");
+    const gap = await p.evaluate(
+      () =>
+        document.querySelector(".opening")!.getBoundingClientRect().top -
+        document.querySelector(".sites")!.getBoundingClientRect().bottom,
+    );
+    assert.ok(gap >= 0);
+    await click("See the villus");
+    await p.locator("canvas[data-tissue=villus][data-target=uptake]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await click("Back to cell");
+    await cv.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await phase.inputValue(), "95");
+    assert.equal(await slider.inputValue(), "84");
+    await click("Back to amylase");
+    await p.locator("canvas[data-tissue=pan-amylase]").waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

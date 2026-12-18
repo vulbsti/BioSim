@@ -1,3 +1,4 @@
+import { brushScene } from "./brush";
 import { amylaseScene } from "./amylase";
 import { chewingScene } from "./chewing";
 import { hemeScene } from "./heme";
@@ -50,6 +51,7 @@ import { kidneyScene } from "./renal";
 export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene> = {
   amylase: () => amylaseScene(),
   "pan-amylase": () => amylaseScene(true),
+  brush: brushScene,
   bronchiole: bronchioleScene,
   splenic: spleenScene,
   slit: filtrationScene,
