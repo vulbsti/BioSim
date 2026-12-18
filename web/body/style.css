@@ -3757,3 +3757,74 @@
     font-size: 10.5px;
   }
 }
+/* In the expanded microscope, spend the horizontal space on controls
+   and give the specimen the full available height. */
+@media (min-width: 1120px) {
+  .whole .bodyScene.maximized.tissueRoom {
+    inset: 0 var(--edge);
+    --shelf: clamp(172px, 16vw, 240px);
+  }
+  .whole .bodyScene.maximized.tissueRoom canvas {
+    top: 0;
+    left: var(--shelf);
+    right: auto;
+    width: calc(100% - 2 * var(--shelf));
+    height: calc(100% - 45px);
+  }
+  .whole .maximized.tissueRoom .depthTop {
+    left: 0;
+    top: 18px;
+    flex-direction: column;
+    align-items: flex-start;
+    width: var(--shelf);
+    gap: 9px;
+  }
+  .whole .maximized.tissueRoom .sites {
+    top: 50%;
+    bottom: auto;
+    right: 0;
+    transform: translateY(-50%);
+    align-items: stretch;
+    flex-direction: column;
+    width: calc(var(--shelf) - 24px);
+    gap: 9px;
+  }
+  .whole .maximized.tissueRoom .sites button {
+    justify-content: flex-start;
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+  .whole .maximized.tissueRoom .spot {
+    top: auto;
+    left: 0;
+    bottom: 14px;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 9px;
+    width: var(--shelf);
+    z-index: 3;
+  }
+  .whole .maximized.tissueRoom .spotInfo {
+    max-width: 100%;
+    position: relative;
+    width: 100%;
+  }
+  .whole .maximized.tissueRoom .spotInfo section {
+    top: auto;
+    left: 0;
+    bottom: 36px;
+    transform: none;
+    padding: 14px;
+    box-shadow: none;
+    max-height: calc(100svh - 443px);
+    overflow: auto;
+  }
+  .whole .maximized.tissueRoom .opening {
+    bottom: 24px;
+    right: 0;
+    width: var(--shelf);
+  }
+  .whole .maximized.tissueRoom .camera {
+    bottom: 0;
+  }
+}

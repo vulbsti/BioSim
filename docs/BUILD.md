@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Oxygen use](https://github.com/vulbsti/BioSim/pull/62) reaches a capillary alongside one muscle fibre. Open the wall, inspect what takes up oxygen and follow a red cell. Both Exchange and Use now support in-place inspection within the journey.
+**Current work.** [Muscle respiration](https://github.com/vulbsti/BioSim/pull/63) now opens from Use into a mitochondrion, one membrane fold and the human ATP synthase structure. The gradient experiment isolates one motor. Expand anatomy also works inside guided Exchange and Use.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Enter a mitochondrion from that fibre. Follow oxygen to its actual role at the respiratory chain, distinguish that from making ATP, then show the machinery that consumes ATP to produce contraction. Return to whole-body circulation and the remaining systems.
+**Next visible work.** Show where ATP is used in muscle. Follow an active pull to a shortening sarcomere. Compare moving ends with constant filament lengths. Keep the teaching example separate from any estimate of recruitment or personal force. Then return to circulation outside the organs.
 
 **Open observations from the December 13 baseline.**
 
@@ -55,7 +55,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
 |---|---|---|
 | Whole body · 13 views, searchable activities, layers, labels, selection-linked readings, partial vessel network and simultaneous islet and muscle samples | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
-| Movement · muscle and bone selection, opening fibre with nuclei, myofibrils and mitochondria, capillary transfer, aggregate muscle use, seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact and extend to marrow and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
+| Movement · muscle and bone selection, opening fibre with nuclei, myofibrils and mitochondria, cristae, complex IV, ATP synthase, capillary transfer, aggregate muscle use, seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact and extend to marrow and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · one swallow, moving esophagus, delayed inlet, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, villus, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Lymph and fat · lacteal, illustrated thoracic duct, atlas veins, capillary and fat cells | Review the widened route, junction anatomy and timing. Extend to identified depots only with support. | Tagged meal uptake and intestinal lymph inventory → return to blood, transfer and fat reserve. Separate meal fat from the existing droplet. |
@@ -124,6 +124,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### Inside mitochondria and their motors · [PR 63](https://github.com/vulbsti/BioSim/pull/63)
+
+- In Use or Muscles → Fibres choose Inside mitochondria. Open the two membranes, inspect a folded crista and choose One fold. Complex IV is at left. Blue oxygen pairs separate and water leaves. Amber protons accumulate below the membrane. At right ATP synthase uses the gradient to turn a shaft inside a fixed head. Select the motor or open it, select Rotor, remove the gradient, then restore it. This local example shows synthesis only. It leaves the body experiment alone. The two cuts, camera poses and structure selections are independent across the levels.
+- [Mitochondrial organization and coupling](https://www.ncbi.nlm.nih.gov/books/NBK9885/), [synthase rows](https://pmc.ncbi.nlm.nih.gov/articles/PMC2323265/), [oxygen reduction](https://pmc.ncbi.nlm.nih.gov/articles/PMC6203177/) and [rotor mechanism](https://pmc.ncbi.nlm.nih.gov/articles/PMC10074935/). See [the protein sources and extraction method](../public/ATTRIBUTION.md) for 5Z62 (14 chains, 1,855 backbone points) and 8H9S (27 chains, 5,029 points). A rigid animation, colored sites and enlarged markers illustrate direction and order. The proteins share a proton pool. No one-to-one handoff, concentration or patient ATP rate is implied. Only a subset of the respiratory chain is shown.
+- Checked the broader production Body walkthrough, including the breath volume control that replaced a static legend and the no-WebGL reading list. Reframed the expanded microscope to put instructions and controls beside the specimen on wide displays. Typecheck and 83 Body tests, including rotor stop, retained head position, restored production, molecular shapes and links. The production oxygen journey passed at 1366 and 390 px. With animation enabled the selected rotor changed 6.4% and 5.2% of canvas pixels over a short sample. Without the gradient both samples stayed fixed. Confirmed both cuts and the fold selection on return. Rebuilding each molecular file reproduced the checked-in JSON.
 
 ### From blood into a working fibre · [PR 62](https://github.com/vulbsti/BioSim/pull/62)
 

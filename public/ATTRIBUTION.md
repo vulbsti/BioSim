@@ -102,3 +102,13 @@ BioSim uses Protein Data Bank coordinates under [CC0](https://www1.rcsb.org/page
 - Yuan et al. [7WSM](https://www.rcsb.org/structure/7WSM). GLUT4 chain A, in one inward-open, inhibitor-bound conformation. The inhibitor is omitted. Sugar transport is illustrated separately.
 
 `scripts/molecules/muscle.py` verifies both files, extracts resolved Cα runs and helix ranges, reorients them and rounds to 0.1 Å in `app/body/muscleProteins.json`. Ribbon widths, receptor anchors, membrane, vesicle size, counts, motions and positions relative to other molecules are illustrative.
+
+## Muscle respiration · complex IV and ATP synthase
+
+Two human structures are drawn from [Protein Data Bank coordinates under CC0](https://www1.rcsb.org/pages/usage-policy).
+
+- Zong et al. [5Z62](https://www.rcsb.org/structure/5Z62), human cytochrome c oxidase. The display keeps the resolved backbone of all 14 protein chains. The water and proton paths are drawn in front of the enzyme for visibility. They do not locate the catalytic metals.
+- Lai et al. [8H9S](https://www.rcsb.org/structure/8H9S), human ATP synthase, state 1. Displayed without the inhibitor (label asym ID K). Eight c subunits, gamma, delta and epsilon turn together as an illustration. The three beta subunits change color to show successive events. This is one experimental conformation. Rigid rotation cannot predict contacts or conformational changes.
+
+`scripts/molecules/synthase.py` verifies the mmCIF digests and extracts continuous Cα runs and helix ranges. It rotates each structure into view and rounds to 0.1 Å. Nonprotein components, unresolved segments and ligands are omitted. Protein scale is shared within the enlarged fold. Membrane lipids, spacing, counts, coupling and marker trajectories are illustrative. A real fold contains more proteins and a complex spatial arrangement.
+

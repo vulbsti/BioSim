@@ -15,6 +15,7 @@ import { bladderStudy, kidneyStudy, nephronStudy } from "./water";
 import { swallowStudy } from "./swallow";
 import { glandStudy } from "./glandStudy";
 import { sweatStudy } from "./sweat";
+import { foldStudy, energyStudy } from "./energy";
 import { metabolicStudy } from "./metabolism";
 import type { Region } from "./organs";
 
@@ -40,6 +41,9 @@ export type StudyKind =
   | "bronchiole"
   | "air-sac"
   | "fibres"
+  | "mitochondrion"
+  | "synthase"
+  | "crista"
   | "swallow"
   | "cutaway"
   | "antrum"
@@ -66,6 +70,7 @@ export type Study = {
   metrics: Metric[];
   back: string;
   opening?: string;
+  noGradient?: boolean;
   sample?: BloodSample;
   branch?: import("../simulation/smallAirway").Airway;
   lumen?: boolean;
@@ -105,7 +110,12 @@ export function address(kind: StudyKind, parent: string, target = "") {
     (target ? "~" + target : "")
   );
 }
+export function motorAddress(d: Study, flat: boolean, target = d.target) {
+  const path = address(d.kind, d.parent, target);
+  return flat ? path + (target ? "~flat" : "~~flat") : path;
+}
 export function targetAddress(d: Study, target: string) {
+  if (d.kind === "synthase") return motorAddress(d, !!d.noGradient, d.target === target ? "" : target);
   return sampleAddress(
     d,
     d.sample !== undefined && d.sample !== "arterial",
@@ -119,6 +129,9 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "muscle" && name === "crista") return foldStudy(parent, target);
+  if (focus === "muscle" && (name === "mitochondrion" || name === "synthase"))
+    return energyStudy(name === "synthase", parent, target, name === "synthase" && sample === "flat");
   if (focus === "lungs" && name === "bronchiole") return airwayStudy(parent, target);
   if (focus === "muscle" && id === "meal" && name === "uptake") return uptakeStudy(parent, target);
   if (focus === "brain" && name === "hair") return hairStudy(parent, target);

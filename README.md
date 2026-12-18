@@ -70,6 +70,8 @@ In [Water](http://localhost:3016/body/?case=drink&dose=600&t=48), blue shows the
 
 ## Oxygen journey
 
+[Look inside one mitochondrion](http://localhost:3016/body/?case=run&dose=60&t=48&oxygen=use&view=mitochondrion~fibres!!mitochondria). Choose **One fold** to see where oxygen becomes water and how protons cross the membrane. **Open motor → Rotor** reveals the rotating shaft of human ATP synthase. Try **Remove gradient** and **Restore gradient** with motion running. This changes the isolated motor demonstration only. **Expand anatomy** keeps selection and time available while you look around. The molecular models are [illustrations based on experimental structures](public/ATTRIBUTION.md).
+
 [Open the muscle fibre](http://localhost:3016/body/?case=run&dose=60&t=48&oxygen=use). Drag from Closed to Open. Find the oxygen pairs leaving blood for the gold mitochondria. Tap **Myofibrils** to see the strands shorten, or **Red cells** and then **Hemoglobin** to see what the blood carries. Both **Exchange** and **Use** allow in-place inspection while you follow the route.
 
 [Trace oxygen through working muscle](http://localhost:3016/body/?case=run&dose=60&t=48&oxygen=deliver). Compare the arriving and leaving blood. Tap either sample, a visible vessel or the thigh. **Start**, **Exercise** and **Recovery** show the last ten seconds of oxygen use and the change in what the muscle’s blood holds. Try **Less hemoglobin**.
