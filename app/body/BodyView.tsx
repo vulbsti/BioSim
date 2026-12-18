@@ -1,4 +1,5 @@
 import { address, entry, targetAddress, type Study, type StudyKind } from "./depth";
+import { bloodInput } from "../simulation/prepared";
 import { links } from "./explanation";
 import { transfers } from "./transfers";
 import { tracing, type Share } from "./balance";
@@ -115,12 +116,15 @@ export function BodyView(props: Props) {
     [opening, cut] = useState(100),
     [reveal, setReveal] = useState(75);
   const portion = tracing(props.frame, props.metric);
-  const markers: Partial<Record<Region, Metric>> =
-    portion === "Fat"
-      ? { stomach: "stomachFat", gut: "gutFat" }
-      : portion === "Protein"
-        ? { stomach: "stomachProtein", gut: "gutProtein" }
-        : highlights[props.id];
+  const markers: Partial<Record<Region, Metric>> = bloodInput(props.series.trial)
+    ? { lungs: "content", heart: "carried", muscle: "delivery" }
+    : props.series.trial === "filtration"
+      ? { kidneys: "gfr", bladder: "bladder" }
+      : portion === "Fat"
+        ? { stomach: "stomachFat", gut: "gutFat" }
+        : portion === "Protein"
+          ? { stomach: "stomachProtein", gut: "gutProtein" }
+          : highlights[props.id];
   const levels = useMemo(() => {
     const rows = [...props.series.frames, ...props.series.reference];
     const keys = new Set([...Object.values(markers), props.metric]);

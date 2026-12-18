@@ -1,9 +1,16 @@
+import { samples, sampleId, bloodInput } from "../simulation/prepared";
 import { display, type Metric, type Frame, type Series, type Case, type Trial } from "./model";
 import type { Region } from "./organs";
 
 // These are linked readings at one instant. They can change together.
 export const links: Partial<Record<Metric, [Region, string]>> = {
   muscleUse: ["muscle", "O₂ used"],
+  content: ["lungs", "O₂ per litre"],
+  saturation: ["lungs", "Saturation"],
+  carried: ["heart", "O₂ pumped"],
+  delivery: ["muscle", "O₂ delivered"],
+  gfr: ["kidneys", "Filtered"],
+  urineTotal: ["bladder", "Made"],
   heartRate: ["heart", "Pulse"],
   breaths: ["lungs", "Breaths"],
   muscleFlow: ["muscle", "Blood flow"],
@@ -31,7 +38,8 @@ export function comparison({ trial, dose, id, recipe }: Series) {
   if (trial === "acidity") return ["Fixed pH 4", "Fixed pH 2"];
   if (trial === "runoff") return ["25% evaporates", "75% evaporates"];
   if (trial === "walk") return ["Meal + walk", "Meal only"];
-  if (trial === "sensitivity") return ["Half sensitivity", "Usual sensitivity"];
+  const sample = sampleId(trial);
+  if (sample) return samples[sample].pair;
   if (id === "meal" && recipe === "mixed") return ["Mixed meal", "Carbs only"];
   return [{ run: "Exercise", drink: "Water", meal: "Meal", heat: "Heat" }[id], "Rest"];
 }
@@ -56,6 +64,9 @@ export function phase(id: Case, trial: Trial, f: Frame) {
   }
 }
 export function question(data: Series, f: Frame) {
+  if (data.trial === "hemoglobin") return "Same effort, less oxygen?";
+  if (data.trial === "ferritin") return "What can ferritin tell us?";
+  if (data.trial === "filtration") return "What if less fluid is filtered?";
   if (data.trial === "acidity") return "How does acidity affect protein?";
   if (data.trial === "runoff") return "More sweat, less cooling?";
   if (data.trial === "walk") return "What if I walk after eating?";
@@ -70,6 +81,12 @@ export function explain(data: Series, i: number, k: Metric) {
     r = data.reference[i];
   const pair = (key: Metric) => display(f, key) + " vs " + display(r, key);
   const share = (a: Frame) => Math.round((100 * a.muscleFlow) / a.output) + "%";
+  if (data.trial === "ferritin")
+    return "This example has ferritin alone. Hemoglobin is unknown, so both runs keep the same assumed oxygen capacity. Open Inputs to see why.";
+  if (data.trial === "hemoglobin")
+    return "Saturation is the percentage of occupied binding sites. A litre of blood can carry less oxygen even with a similar percentage. Compare the amounts at the same effort.";
+  if (data.trial === "filtration")
+    return "Keep the same drink and reduce the model’s filtering capacity. Follow the change from the kidneys to the bladder.";
   if (data.id === "run") {
     if (f.time === 0)
       return "Start both runs together. Working muscles will need oxygen. Watch how the heart and lungs respond.";
@@ -160,6 +177,27 @@ export function explain(data: Series, i: number, k: Metric) {
 export function insight(data: Series, i: number, k: Metric) {
   const f = data.frames[i],
     r = data.reference[i];
+  if (bloodInput(data.trial))
+    return (
+      display(f, "content") +
+      " versus " +
+      display(r, "content") +
+      " mL of oxygen per litre. Muscles receive " +
+      display(f, "delivery") +
+      " versus " +
+      display(r, "delivery") +
+      " mL/min."
+    );
+  if (data.trial === "filtration")
+    return (
+      "The kidneys filter " +
+      display(f, "gfr") +
+      " versus " +
+      display(r, "gfr") +
+      " mL/min. The bladder has collected " +
+      display(f, "bladder") +
+      " mL."
+    );
   if (data.id === "heat") {
     if (k === "otherVapor")
       return "This includes water vapor lost with each breath and other background losses.";

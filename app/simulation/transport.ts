@@ -28,9 +28,23 @@ export const distributionVolume = (c: Compartment, species: Substance) =>
   c.volume * (c.kind === "blood" && !isGas(species) ? 0.6 : 1);
 export const concentration = (c: Compartment, species: Substance) =>
   c.amounts[species] / Math.max(1e-9, distributionVolume(c, species));
-export const oxygenContent = (pressure: number) =>
-  (0.201 * Math.pow(pressure, 2.7)) / (Math.pow(pressure, 2.7) + Math.pow(26.8, 2.7)) +
-  0.00003 * pressure;
+// Whole-blood content in mL O₂/mL. Only the hemoglobin-bound component
+// scales with hemoglobin. The dissolved gas depends on partial pressure.
+// https://www.ncbi.nlm.nih.gov/books/NBK525974/
+export const referenceHemoglobin = 15; // g/dL, model reference
+export const oxygenFraction = (pressure: number) =>
+  Math.pow(pressure, 2.7) / (Math.pow(pressure, 2.7) + Math.pow(26.8, 2.7));
+export const oxygenContent = (pressure: number, capacity = 1) =>
+  0.201 * capacity * oxygenFraction(pressure) + 0.00003 * pressure;
+export function oxygenPressure(content: number, capacity = 1) {
+  let low = 0, high = 700;
+  for (let i = 0; i < 45; i++) {
+    const mid = (low + high) / 2;
+    if (oxygenContent(mid, capacity) < content) low = mid;
+    else high = mid;
+  }
+  return (low + high) / 2;
+}
 /** Places outside the compartments that can hold labelled meal nutrients. */
 export const MARK_FATES = [
   "stomach",
@@ -79,7 +93,9 @@ export function carryMark(
   source[key] -= moved;
   if (sink) sink[key] += moved;
 }
-export function createTransport(): TransportState {
+export function createTransport(capacity = 1): TransportState {
+  // Keep the reference venous pressure at initialization across examples.
+  const venous = capacity === 1 ? 0.15 : oxygenContent(oxygenPressure(0.15), capacity);
   const compartments: Record<string, Compartment> = {};
   const add = (
     id: string,
@@ -103,7 +119,7 @@ export function createTransport(): TransportState {
       c.amounts.lipids = (soluteVolume * 15) / 14000;
       if (kind === "blood") {
         c.amounts.oxygen =
-          volume * (id === "arterial" || id === "lungs-blood" ? oxygenContent(98) : 0.15);
+          volume * (id === "arterial" || id === "lungs-blood" ? oxygenContent(98, capacity) : venous);
         c.amounts.carbonDioxide =
           volume * (id === "arterial" || id === "lungs-blood" ? 0.48 : 0.516);
       }
@@ -430,15 +446,8 @@ export function transportSubstances(s: BodyState, dt: number) {
 export function updateBloodMeasurements(s: BodyState) {
   const c = s.transport.compartments,
     content = concentration(c.arterial, "oxygen");
-  let low = 0,
-    high = 500;
-  for (let i = 0; i < 35; i++) {
-    const mid = (low + high) / 2;
-    if (oxygenContent(mid) < content) low = mid;
-    else high = mid;
-  }
-  s.paO2 = (low + high) / 2;
-  s.saturation = (100 * Math.pow(s.paO2, 2.7)) / (Math.pow(s.paO2, 2.7) + Math.pow(26.8, 2.7));
+  s.paO2 = oxygenPressure(content, s.params.oxygenCarrying);
+  s.saturation = 100 * oxygenFraction(s.paO2);
   s.paCO2 = Math.max(1, (concentration(c.arterial, "carbonDioxide") - CO2_BASE) / CO2_SLOPE);
   s.oxygenDelivered = s.cardiacOutput * 1000 * content;
   for (const f of s.flows) {
