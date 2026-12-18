@@ -20,11 +20,11 @@ Try these comparisons with one fictional adult.
 
 The Guide links the mechanisms to background reading. Exact numbers, timing, effort and sensitivity are simulation choices. No measured data was used to fit these comparisons.
 
-Open an organ and switch between **Surface** and **Activity** to see how the simulated reading compares with rest. **Inside** lets you isolate the brain and liver structures by tapping them or their names. In the heart, pause and drag the slider from **Blood spaces** to **Heart wall** to compare both at the same point in the beat.
+Tap an organ or its label to see its role in place. Choose **Enter** to move closer or use **Inspect an organ** to travel directly. Switch between **Surface** and **Activity** to see how the simulated reading compares with rest. **Inside** lets you isolate the brain and liver structures by tapping them or their names. In the heart, pause and drag the slider from **Blood spaces** to **Heart wall** to compare both at the same point in the beat.
 
 The body timeline uses the existing physiology engine. The heartbeat, breathing and enlarged vessel markers illustrate the instantaneous rates. **Freeze motion** stops these loops separately from timeline playback. The body and the single-beat laboratory use fictional inputs. No medical or personal data is needed.
 
-Try [lung branches](http://localhost:3016/body/?case=run&organ=lungs&view=inside) or [intestinal sections](http://localhost:3016/body/?case=meal&organ=gut&view=inside). In Muscles, Bones and Vessels, tap a part or use **Explore** to search. **Locate** shows its position in the body. Use **Expand anatomy** beside the zoom controls to keep the timeline and hide the panels.
+Try [lung branches](http://localhost:3016/body/?case=run&organ=lungs&view=inside) or [intestinal sections](http://localhost:3016/body/?case=meal&organ=gut&view=inside). In [Muscles](http://localhost:3016/body/?case=run&organ=muscle&view=FJ1433), Bones and Vessels, tap a part or search in **Explore**. In Lungs, tap a branch or search under **Inside → Airways**. The selected structure stays in place while neighboring anatomy becomes translucent. **Close-up** moves in and **Back to position** restores your view. Use **Expand anatomy** beside the zoom controls to keep the timeline and hide the panels.
 
 Run `npm run test:body` for numerical checks. For the interaction checks, use `BIOSIM_URL=http://localhost:3016/body/ npm run test:body:browser` with the server running and Playwright Chromium installed.
 

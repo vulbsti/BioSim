@@ -148,6 +148,11 @@ varying vec3 N,E,P;
 void main(){
  vec3 n=normalize(N),v=normalize(E);
  float edge=pow(1.-clamp(dot(n,v),0.,1.),2.);
+ if(context<0.){
+  float l=clamp(dot(n, normalize(vec3(.25,.55,.85))),0.,1.);
+  gl_FragColor=vec4(mix(vec3(.28,.4,.5),vec3(.65,.78,.85),.15*l+.7*edge),.043+.068*l+.205*edge);
+  return;
+ }
  if(ghost>0.&&shell<0.){
  gl_FragColor=vec4(base+vec3(.35,.045,0.)*max(0.,signal),ghost*(.09+.63*edge));return;
  }
@@ -185,7 +190,7 @@ void main(){
  #endif
  float activity=abs(signal);
  c=mix(c,signal>0.?vec3(1.,.39,.18):vec3(.18,.46,.97),activity*(.2+.25*edge+.08*beat));
- gl_FragColor=vec4(mix(c,vec3(.3,.76,.96),context),shell<0.?1.:clamp(shell*(.54+1.35*edge)+.43*shell*shell,0.,1.));
+ gl_FragColor=vec4(mix(c,vec3(.26,.94,.84)*(.65+.6*length(c)),context),shell<0.?1.:clamp(shell*(.54+1.35*edge)+.43*shell*shell,0.,1.));
 }`;
 export async function loadBody(signal: AbortSignal, progress?: (n: number) => void) {
   const [a, display, shadows] = await Promise.all([
@@ -244,7 +249,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
           );
         }
         if (k === "muscle") g.setAttribute("axis", direction(g));
-        if (isLayer(region(k))) {
+        if (isLayer(region(k)) || k === "bronchi") {
           if (!sources.has(k)) sources.set(k, []);
           sources.get(k)!.push(p);
         }
@@ -360,7 +365,8 @@ export function paint(
   isolate: Interior | null = null,
   selection: Detail | null = null,
   travel = 0,
-  locate = false,
+  close = false,
+  preview: Region | null = null,
 ) {
   for (const [k, obj] of pieces) {
     const r = region(k),
@@ -413,9 +419,6 @@ export function paint(
     } else if (r === "skin") u.base.value.set(colors.skin).convertLinearToSRGB();
     const inside = lens === "Inside";
     if (isLayer(r)) {
-      const crop = inside && active && selection;
-      if (crop) obj.visible = selection.key === k;
-      obj.geometry.setDrawRange(crop ? crop.start : 0, crop ? crop.count : Infinity);
       if (inside && focus === "skin") {
         const target = isolate === "underBones" ? "bones" : isolate === "underVessels" ? "vessels" : "muscle";
         obj.visible = r === target;
@@ -424,7 +427,7 @@ export function paint(
     }
     // The atlas supplies only a few cranial muscles. Show the skeleton
     // underneath to give those and the limb attachments spatial context.
-    if (focus === "muscle" && r === "bones" && !selection && stage < 0) {
+    if (focus === "muscle" && r === "bones" && !close && stage < 0) {
       obj.visible = true;
       ghost = 0;
     }
@@ -439,7 +442,7 @@ export function paint(
         k === "gastricV" ||
         k === "pancreaticA" ||
         k === "pancreaticV";
-      obj.visible = active && stage < 0 && (inside ? !isolate || isolate === k : external);
+      obj.visible = active && stage < 0 && (inside || external);
       ghost = 0;
       if (k === "diaphragm" && !isolate) {
         ghost = 1;
@@ -460,20 +463,28 @@ export function paint(
       ghost = 1;
       shell = 0.56;
     }
-    if (locate && k === "skin") {
-      obj.visible = true;
-      ghost = 0.64;
+    let dim = false;
+    if (preview && !(k in interior) && k !== "airway" && k !== "ureters") {
+      if (r === preview) {
+        obj.visible = true;
+        ghost = 0;
+      } else dim = true;
     }
-    if (locate && k === "bones" && focus !== "bones") {
-      obj.visible = true;
-      ghost = 0.17;
+    if (inside && isolate && focus !== "skin" && k in interior && isolate !== k) dim = true;
+    if (selection) {
+      if (close) obj.visible = false;
+      else if (obj.visible) dim = true;
+    }
+    if (dim) {
+      ghost = 1;
+      shell = -1;
     }
     if (!obj.visible) continue;
     u.shell.value = shell;
-    u.context.value = locate && active ? 0.6 : 0;
+    u.context.value = dim ? -1 : preview === r || isolate === k ? 0.16 : 0;
     m.transparent = !!ghost;
     m.depthWrite = !ghost;
-    m.blending = ghost && shell < 0 ? T.AdditiveBlending : T.NormalBlending;
+    m.blending = ghost && shell < 0 && !dim ? T.AdditiveBlending : T.NormalBlending;
     u.ghost.value = ghost;
     u.signal.value =
       lens !== "Activity" || k in interior ? 0 : Math.max(-1, Math.min(1, activity(r, id, f, rest)));

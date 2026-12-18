@@ -1364,3 +1364,99 @@
     padding-inline: 4px;
   }
 }
+/* Preserve the workspace as inspection changes. */
+.whole .partOrigin,
+.readingScope {
+  color: #79dcd0;
+  font-size: 11px;
+  margin-top: 15px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.whole .inspected h1 {
+  font-size: clamp(24px, 2.04vw, 34px);
+  overflow-wrap: anywhere;
+}
+.whole .inspected p {
+  line-height: 1.48;
+}
+.whole .inspected .measures {
+  margin: 8px 0 14px;
+}
+.partPick .near,
+.enterOrgan {
+  background: #8ee5d4;
+  border-radius: 30px;
+  color: #102421;
+  font-weight: 700;
+  padding: 10px 15px;
+}
+.enterOrgan {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0 0;
+  font-size: 13px;
+}
+.floatingEnter {
+  position: absolute;
+  bottom: 55px;
+  z-index: 2;
+}
+.whole .study.layer canvas {
+  height: calc(100% - 142px);
+}
+.whole .branches .xray {
+  bottom: 104px;
+}
+.whole .study.airways canvas {
+  height: calc(100% - 183px);
+}
+.partPick {
+  z-index: 2;
+  width: min(98%, 480px);
+}
+.locator {
+  width: 21px;
+  height: 21px;
+  opacity: 0.7;
+}
+.whole .inspected .back {
+  margin: 0;
+}
+@media (max-width: 710px) {
+  .whole .inspected .partOrigin {
+    display: none;
+  }
+  .whole .inspected h1 {
+    font-size: 19px;
+  }
+  .readingScope {
+    font-size: 10px;
+    margin-top: 5px;
+  }
+  .whole .partPick .near {
+    padding: 8px 10px;
+  }
+  .whole .branches .xray {
+    bottom: 85px;
+  }
+  .whole .enterOrgan {
+    font-size: 12px;
+    padding: 8px 13px;
+    margin-top: 5px;
+  }
+}
+/* Keep the touch target still when a name or description wraps to a new line. */
+@media (max-width: 960px) {
+  .whole:not(.journey) .bodyScene:not(.maximized) {
+    order: -1;
+    flex-grow: 0;
+  }
+}
+@media (max-width: 710px) {
+  .whole:not(.journey) .bodyScene:not(.maximized) {
+    height: clamp(365px, calc(100svh - 475px), 580px);
+    margin-bottom: 5px;
+  }
+}

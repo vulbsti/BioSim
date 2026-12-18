@@ -110,7 +110,33 @@ export function activity(r: Region, id: Case, f: Frame, rest: Frame) {
 }
 
 // Preserve a lookup into the merged index. No separate draw call per part.
-export type Detail = { id: string; name: string; key: Piece; start: number; count: number; bounds: T.Box3 };
+export type Detail = {
+  id: string;
+  name: string;
+  key: Piece;
+  start: number;
+  count: number;
+  bounds: T.Box3;
+  pieces?: Detail[];
+};
+// Several atlas meshes describe a single named bronchial tree. Keep the original
+// face ranges available for ray casts. Only the inspection list groups them.
+export function groupBranches(parts: Detail[]) {
+  const groups = new Map<string, Detail>();
+  for (const p of parts) {
+    const current = groups.get(p.name);
+    if (!current) groups.set(p.name, { ...p, bounds: p.bounds.clone(), pieces: [p] });
+    else {
+      current.pieces!.push(p);
+      current.bounds.union(p.bounds);
+      if (p.id < current.id) current.id = p.id;
+    }
+  }
+  return [...groups.values()];
+}
+export function selectedPart(options: Detail[], id: string) {
+  return options.find((p) => p.id === id || p.pieces?.some((piece) => piece.id === id)) ?? null;
+}
 export function catalog(parts: Part[], key: Piece): Detail[] {
   let cursor = 0;
   return parts.map((p) => {
@@ -172,23 +198,37 @@ export function direction(g: T.BufferGeometry) {
 
 // Subdivide only the chosen mesh. The overview keeps the original geometry
 // and index ranges for picking. Never smooth neighbouring parts together.
-export function closeUp(source: T.BufferGeometry, entry: Detail) {
+export function closeUp(source: T.BufferGeometry, entry: Detail, refineSelection = true) {
   const points = source.getAttribute("position"),
     indices = source.getIndex()!;
   const remap = new Map<number, number>(),
     vertices: number[] = [],
     faces: number[] = [];
-  for (let i = entry.start; i < entry.start + entry.count; i++) {
-    const id = indices.getX(i);
-    if (!remap.has(id)) {
-      remap.set(id, remap.size);
-      vertices.push(points.getX(id), points.getY(id), points.getZ(id));
+  for (const piece of entry.pieces ?? [entry])
+    for (let i = piece.start; i < piece.start + piece.count; i++) {
+      const id = indices.getX(i);
+      if (!remap.has(id)) {
+        remap.set(id, remap.size);
+        vertices.push(points.getX(id), points.getY(id), points.getZ(id));
+      }
+      faces.push(remap.get(id)!);
     }
-    faces.push(remap.get(id)!);
-  }
   const raw = new T.BufferGeometry();
   raw.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
   raw.setIndex(faces);
+  if (!refineSelection) {
+    // Keep the original positions, normals and muscle fibre orientations in place.
+    for (const [key, attr] of Object.entries(source.attributes)) {
+      if (key === "position") continue;
+      const values = new Float32Array(remap.size * attr.itemSize);
+      for (const [old, next] of remap)
+        for (let j = 0; j < attr.itemSize; j++)
+          values[next * attr.itemSize + j] = (attr as T.BufferAttribute).getComponent(old, j);
+      raw.setAttribute(key, new T.BufferAttribute(values, attr.itemSize));
+    }
+    raw.computeBoundingSphere();
+    return raw;
+  }
   const g = refine(raw, faces.length < 12000 ? 2 : 1);
   raw.dispose();
   const n = g.getAttribute("position").count;

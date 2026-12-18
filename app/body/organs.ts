@@ -95,7 +95,7 @@ export function studyText(focus: Region | null, view: string) {
     case "bones":
     case "vessels":
       return view === "inside"
-        ? "Tap a structure to see it up close, or filter the list by name. Try Locate to see where it sits in the body."
-        : "Choose Locate to place this part in the body. Readings describe the wider simulation, not this individual piece.";
+        ? "Tap a structure to see its role in place. Try the search below the model, then choose Close-up for a closer look."
+        : "Select a neighboring part to compare its position, or choose Close-up for a closer look.";
   }
 }
