@@ -55,6 +55,7 @@ const initialTrial = parseTrial(start.id, params);
 const initialStage = start.id === "run" ? parseStage(params) : -1;
 const initialFocus = journey[initialStage]?.region ?? regions.find((k) => k === params.get("organ")) ?? null;
 const intervalMetric = (k: Metric) =>
+  k === "splitting" ||
   k === "fatChange" ||
   k === "clearance" ||
   k === "emptying" ||
@@ -328,17 +329,19 @@ export default function Body() {
   const keys: Metric[] =
     depth?.metrics ??
     step?.metrics ??
-    (coronary
-      ? ["branchSupply", "output", "heartRate", "strokeVolume"]
-      : !focus && blood
-        ? ["content", "saturation", "carried", "delivery"]
-        : !focus && data.trial === "filtration"
-          ? ["gfr", "urine", "urineTotal", "bladder"]
-          : mixed && (!focus || focus === "stomach" || focus === "gut") && nutrient !== "Carbs"
-            ? routeReadings[nutrient]
-            : focus && organs[focus][2].length
-              ? metricsFor(id, focus)
-              : defaults[id]);
+    (!focus && mixed && data.trial === "lipase"
+      ? ["fatSplit", "lipase", "gutFat", "fatUptake"]
+      : coronary
+        ? ["branchSupply", "output", "heartRate", "strokeVolume"]
+        : !focus && blood
+          ? ["content", "saturation", "carried", "delivery"]
+          : !focus && data.trial === "filtration"
+            ? ["gfr", "urine", "urineTotal", "bladder"]
+            : mixed && (!focus || focus === "stomach" || focus === "gut") && nutrient !== "Carbs"
+              ? routeReadings[nutrient]
+              : focus && organs[focus][2].length
+                ? metricsFor(id, focus)
+                : defaults[id]);
   const following = mixed && depth?.kind === "gland" ? "Protein" : mixed ? nutrient : "Carbs";
   const next = nextStop(id, focus, following);
   const fatPath =
@@ -347,8 +350,16 @@ export default function Body() {
       : depth?.kind === "villus" && (depth?.target === "lymph" || following === "Fat")
         ? "lymph"
         : undefined;
-  const fatAction =
-    fatPath === "lymph" ? "Follow into blood" : fatPath === "adipose" ? "See fat storage" : undefined;
+  const secretions = depth?.kind === "biliary";
+  const fatAction = secretions
+    ? mixed
+      ? "Follow into lymph"
+      : "Enter intestine"
+    : fatPath === "lymph"
+      ? "Follow into blood"
+      : fatPath === "adipose"
+        ? "See fat storage"
+        : undefined;
   function startSwallow(parent: string) {
     run(false);
     expand(false);
@@ -361,6 +372,20 @@ export default function Body() {
       study("cutaway");
       seek(0);
       pick(id === "drink" ? "water" : "stomach");
+      expand(false);
+      return;
+    }
+    if (secretions && !mixed) {
+      choose("gut");
+      study("passage");
+      expand(false);
+      return;
+    }
+    if (secretions && mixed) {
+      choose("gut");
+      saveMetric("fatUptake");
+      study("villus~passage~lymph");
+      pick("fatUptake");
       expand(false);
       return;
     }
@@ -551,27 +576,29 @@ export default function Body() {
           )}
           {depth && (
             <div className="partOrigin">
-              {depth.kind === "adipose"
-                ? "Fat tissue · representative"
-                : depth.kind === "lymph"
-                  ? "Illustrated duct · atlas veins"
-                  : depth.kind === "hemoglobin"
-                    ? "Red cell · molecular scale"
-                    : depth.kind === "swallow"
-                      ? "Before minute zero · illustrative"
-                      : depth.kind === "reservoir"
-                        ? "Bladder · illustrated section"
-                        : depth.kind === "kidney"
-                          ? "Left kidney · illustrated section"
-                          : depth.kind === "gland"
-                            ? "Stomach body · representative gland"
-                            : depth.kind === "antrum"
-                              ? "Stomach · looking toward the outlet"
-                              : depth.kind === "cutaway"
-                                ? "Stomach · Cutaway"
-                                : depth.kind === "passage" || depth.kind === "tunnel"
-                                  ? "Small intestine · representative segment"
-                                  : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
+              {depth.kind === "biliary"
+                ? "Digestive ducts · illustrated join"
+                : depth.kind === "adipose"
+                  ? "Fat tissue · representative"
+                  : depth.kind === "lymph"
+                    ? "Illustrated duct · atlas veins"
+                    : depth.kind === "hemoglobin"
+                      ? "Red cell · molecular scale"
+                      : depth.kind === "swallow"
+                        ? "Before minute zero · illustrative"
+                        : depth.kind === "reservoir"
+                          ? "Bladder · illustrated section"
+                          : depth.kind === "kidney"
+                            ? "Left kidney · illustrated section"
+                            : depth.kind === "gland"
+                              ? "Stomach body · representative gland"
+                              : depth.kind === "antrum"
+                                ? "Stomach · looking toward the outlet"
+                                : depth.kind === "cutaway"
+                                  ? "Stomach · Cutaway"
+                                  : depth.kind === "passage" || depth.kind === "tunnel"
+                                    ? "Small intestine · representative segment"
+                                    : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -712,6 +739,21 @@ export default function Body() {
                 }
               : undefined
           }
+          digestion={{
+            mixed,
+            half: trial === "lipase",
+            pending,
+            action: (half) => {
+              if (mixed) compare(half ? "lipase" : null);
+              else {
+                run(false);
+                expand(false);
+                empty(0);
+                set({ ...config, id: "meal", dose: id === "meal" ? dose : 75, recipe: "mixed", trial: null });
+                if (id !== "meal") seek(48);
+              }
+            },
+          }}
           sensitivity={
             id === "meal" && (trial === "sensitivity" || trial === null)
               ? {
@@ -848,13 +890,15 @@ export default function Body() {
                     )}
                     <button onClick={() => compare(null)}>
                       Undo ·{" "}
-                      {arteryInput(trial) || bloodInput(trial) || trial === "filtration"
-                        ? "reference inputs"
-                        : typeof trial === "number"
-                          ? "back to " + trial + " " + p.unit
-                          : trial === "acidity"
-                            ? "back to pH 2"
-                            : "meal only"}
+                      {trial === "lipase"
+                        ? "usual lipase"
+                        : arteryInput(trial) || bloodInput(trial) || trial === "filtration"
+                          ? "reference inputs"
+                          : typeof trial === "number"
+                            ? "back to " + trial + " " + p.unit
+                            : trial === "acidity"
+                              ? "back to pH 2"
+                              : "meal only"}
                     </button>
                   </>
                 ) : id === "meal" ? (

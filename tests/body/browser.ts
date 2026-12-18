@@ -511,7 +511,7 @@ try {
   await ready();
   await click("Follow into lymph");
   await p.locator("canvas[data-target=lymph]").waitFor();
-  assert.match(await p.locator(".measures").innerText(), /3\.84/);
+  assert.match(await p.locator(".measures").innerText(), /3\.58/);
   const positionAtLymph = await canvas.getAttribute("data-camera");
   await p.locator(".recipe").click();
   await ready();
@@ -524,7 +524,7 @@ try {
   await p.reload();
   await ready();
   await p.locator("canvas[data-target=lymph]").waitFor();
-  assert.match(await p.locator(".measures").innerText(), /3\.84/);
+  assert.match(await p.locator(".measures").innerText(), /3\.58/);
   await click("Follow into blood");
   await p.locator('canvas[data-tissue="lymph"]').waitFor();
   await click("Junction view");
@@ -536,7 +536,7 @@ try {
   await p.locator('canvas[data-tissue="adipose"]').waitFor();
   await click("Droplet");
   await p.locator('canvas[data-target="reserve"]').waitFor();
-  assert.match(await p.locator(".measures").innerText(), /11\.1/);
+  assert.match(await p.locator(".measures").innerText(), /8\.8/);
   assert.equal(await p.locator(".readout b").innerText(), "Stored so far");
   await p.setViewportSize({ width: 350, height: 660 });
   await p.evaluate(() => window.scrollTo(0, 0));
@@ -554,6 +554,34 @@ try {
   assert.equal(await canvas.getAttribute("data-camera"), neckView);
   await click("Back to villus");
   await p.locator("canvas[data-target=lymph]").waitFor();
+  assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  await click("Meal");
+  await ready();
+  await p.goto(new URL("?case=meal&food=mixed&dose=75&t=120&organ=pancreas", url).href);
+  await ready();
+  await click("Secretions");
+  await p.locator("canvas[data-tissue=biliary]").waitFor();
+  await p.waitForTimeout(500);
+  const ductPose = await canvas.getAttribute("data-camera");
+  const ductBox = (await canvas.boundingBox())!;
+  await p.mouse.click(ductBox.x + ductBox.width * 0.405, ductBox.y + ductBox.height * 0.56);
+  await p.locator("canvas[data-target=reservoir]").waitFor();
+  await heading("Gallbladder");
+  assert.equal(await canvas.getAttribute("data-camera"), ductPose);
+  await click("Pancreatic duct");
+  await p.locator("canvas[data-target=juice]").waitFor();
+  const lipase = () => p.locator('button[title="Active lipase"] b').innerText().then(parseFloat);
+  const enzyme = await lipase();
+  await click("Half lipase");
+  await ready();
+  assert.ok((await lipase()) < 0.6 * enzyme);
+  assert.equal(await canvas.getAttribute("data-camera"), ductPose);
+  assert.equal(await canvas.getAttribute("data-target"), "juice");
+  await click("Follow into lymph");
+  await p.locator("canvas[data-target=lymph]").waitFor();
+  assert.ok(
+    Math.abs(parseFloat(await p.locator('button[title="Fat in lymph"] b').innerText()) - 2.145) < 0.01,
+  );
   assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   await click("Meal");
   await ready();

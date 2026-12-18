@@ -43,6 +43,14 @@ The two examples share a fictional blood LDL of 175 mg/dL. With no local observa
 
 [Branch supply](../app/simulation/coronary.ts) reads instantaneous total pump output. Relative need is output divided by a reference 5.04 L/min. A segment with radius fraction r accounts for 4% of the assumed open, maximally dilated resistance. The rest stays fixed. Capacity is 4 / (0.96 + 0.04 / r⁴) in multiples of resting flow. The displayed percentage is the smaller of capacity and need divided by need. Changing the artery in Pulse overrides the drawing until restored. No edits flow back to the input or into the full circulation. No attempt is made to predict symptoms or actual perfusion.
 
+### Dietary lipid digestion in 0.5.6
+
+In the [fat digestion model](../app/simulation/fatDigestion.ts) a single intestinal inventory holds three forms of the meal's fat. Coarse droplets disperse, lipase acts on dispersed triglycerides, then products are delivered to the wall. The units stay in grams of the original lipid. The model omits water incorporated by hydrolysis, individual molecular species and explicit reassembly. Splitting is a change of form. Only uptake removes fat from the gut. This teaching route combines uptake, packaging and entry into the intestinal lymph pool.
+
+The starting gallbladder store is a normalized unit. Gut protein and fat stimulate discharge. An assumed liver contribution remains even when the store is low. The illustrated flow speed, relative enzyme supply and response times are synthetic. The half-activity option halves the effective lipase at the current supply. Supply itself responds to what remains in the intestine. Bicarbonate, pH in the intestine, recirculation of bile salts and precise regional transit are outside the model.
+
+References for the route and mechanism include [NIDDK on bile ducts](https://www.niddk.nih.gov/health-information/digestive-diseases/gallstones/definition-facts), [intestinal lipid absorption](https://pmc.ncbi.nlm.nih.gov/articles/PMC2692399/) and [the roles of bile acids, lipase and colipase](https://pmc.ncbi.nlm.nih.gov/articles/PMC4513829/). Numerical parameters are illustrative.
+
 ## Hormones
 
 Nine hormones, the ones a person's measurements can speak to and that drive something in the model:

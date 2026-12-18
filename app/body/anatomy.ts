@@ -223,6 +223,14 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   // the chunk request with the body and never become a layer of their own.
   const structures = new Map<string, T.BufferGeometry>();
   const retained = new Set([
+    // Bile storage, extrahepatic ducts and the first bend of the intestine.
+    "FJ2817",
+    "FJ1896",
+    "FJ3079",
+    "FJ3080",
+    "FJ3096",
+    "FJ3123",
+    "FJ2573",
     // Veins at the left venous angle and into the chest.
     "FJ2217",
     "FJ2269",
@@ -249,7 +257,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   ]);
   const chunks = a.chunks.map((ch) => ({ ch, parts: [] as [Part, Piece | null][] }));
   for (const part of a.parts) {
-    if (retained.has(part.id) || /^Right .*tooth$/.test(part.name))
+    if (retained.has(part.id) || /hepatic biliary tree/i.test(part.name) || /^Right .*tooth$/.test(part.name))
       chunks[part.chunk].parts.push([part, null]);
     for (const extra of connections(part)) chunks[part.chunk].parts.push([part, extra]);
     let key = classify(part, index);

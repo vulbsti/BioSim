@@ -2314,3 +2314,8 @@
   align-items: center;
   justify-content: center;
 }
+@media (max-width: 710px) {
+  .whole .bodyScene.bileView:not(.maximized) {
+    min-height: clamp(430px, 57svh, 530px);
+  }
+}

@@ -1,6 +1,7 @@
 import { coronarySupply } from "../simulation/coronary";
 import { coronaryFinding, choices, samples, prepare, sampleId, type SampleId } from "../simulation/prepared";
 import { oxygenFraction, oxygenPressure, referenceHemoglobin } from "../simulation/transport";
+import { coarseFat, lipaseActivity } from "../simulation/fatDigestion";
 import { activePepsin } from "../simulation/gastricProtein";
 import { sweatFate, usualEvaporation, reducedEvaporation } from "../simulation/thermal";
 import { portion, type Recipe } from "./recipe";
@@ -173,6 +174,14 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance =
     fatIn: s.transport.mark.eaten.lipids,
     stomachFat: s.stomach.fat,
     gutFat: s.gut.fat,
+    bileStore: 100 * s.duodenum.reserve,
+    bileRelease: 100 * s.duodenum.discharging,
+    lipase: lipaseActivity(s),
+    coarseFat: coarseFat(s),
+    dispersedFat: s.duodenum.dispersed,
+    lipidProducts: s.duodenum.products,
+    fatSplit: s.duodenum.split,
+    splitting: 0,
     fatDigest: s.stomach.fat + s.gut.fat,
     lymphFat,
     fatCirculating: fat ? Math.max(0, fat.blood + fat.tissues - lymphFat) : 0,
@@ -220,13 +229,13 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance =
 }
 export type Frame = ReturnType<typeof snapshot>;
 // Numeric comparison = keep the previous dose fixed as the dashed line.
-export type Trial = number | "walk" | SampleId | "acidity" | "runoff" | null;
+export type Trial = number | "walk" | SampleId | "acidity" | "lipase" | "runoff" | null;
 export function parseTrial(id: Case, query: URLSearchParams): Trial {
   const value = query.get("compare");
   const source = sampleId(value);
   if (source && choices(id).includes(source)) return source;
   if (id === "heat" && value === "runoff") return value;
-  if (id === "meal" && (value === "walk" || value === "acidity")) return value;
+  if (id === "meal" && (value === "walk" || value === "acidity" || value === "lipase")) return value;
   const n = Number(value),
     p = experiments[id];
   return (id === "drink" || id === "run") && n >= p.lo && n <= p.hi && (n - p.lo) % p.step === 0 ? n : null;
@@ -245,6 +254,7 @@ export function timeline(
     interval = (experiments[id].minutes * 60) / steps;
   if (!rest) {
     // A controlled two-condition exercise. Never inferred from a lab result.
+    if (id === "meal" && trial === "lipase") s.duodenum.activity = 0.5;
     if (id === "meal") s.gastric.fixedPH = trial === "acidity" ? 4 : 2;
     if (id === "meal" || id === "drink")
       applyAction(s, {
@@ -289,6 +299,7 @@ export function timeline(
     f.proteinOutflow = ((last.stomachProtein - f.stomachProtein) * 60) / interval;
     f.fatOutflow = ((last.stomachFat - f.stomachFat) * 60) / interval;
     f.proteinUptake = Math.max(0, ((last.proteinDigest - f.proteinDigest) * 60) / interval);
+    f.splitting = Math.max(0, ((f.fatSplit - last.fatSplit) * 60) / interval);
     f.fatUptake = Math.max(0, ((last.fatDigest - f.fatDigest) * 60) / interval);
     // The only exit for tagged dietary fat in intestinal lymph is venous
     // return. Uptake and inventory are in grams. Convert storage to mg/min.
@@ -381,6 +392,14 @@ export const readings = {
   fatUsed: ["Fat used", "g", 2],
   lymphFat: ["Fat in lymph", "g", 2],
   gutFat: ["Gut fat", "g", 1],
+  bileStore: ["Bile store", "% full", 0],
+  bileRelease: ["Bile release", "% store/min", 2],
+  lipase: ["Active lipase", "× baseline", 2],
+  coarseFat: ["Coarse fat", "g", 2],
+  dispersedFat: ["Small drops", "g", 2],
+  lipidProducts: ["Split in gut", "g", 2],
+  fatSplit: ["Fat split so far", "g", 2],
+  splitting: ["Fat splitting", "g/min", 3],
   lymphOutflow: ["Into veins", "g/min", 3],
   fatChange: ["Net storage", "mg/min", 2],
   fatBlood: ["Adipose blood", "mg", 2],

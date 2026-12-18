@@ -36,6 +36,7 @@ export function comparison({ trial, dose, id, recipe }: Series) {
     const unit = id === "run" ? "%" : " mL";
     return [dose + unit, trial + unit];
   }
+  if (trial === "lipase") return ["Half activity", "Usual activity"];
   if (trial === "acidity") return ["Fixed pH 4", "Fixed pH 2"];
   if (trial === "runoff") return ["25% evaporates", "75% evaporates"];
   if (trial === "walk") return ["Meal + walk", "Meal only"];
@@ -70,6 +71,7 @@ export function question(data: Series, f: Frame) {
   if (data.trial === "hemoglobin") return "Same effort, less oxygen?";
   if (data.trial === "ferritin") return "What can ferritin tell us?";
   if (data.trial === "filtration") return "What if less fluid is filtered?";
+  if (data.trial === "lipase") return "What breaks down fat?";
   if (data.trial === "acidity") return "How does acidity affect protein?";
   if (data.trial === "runoff") return "More sweat, less cooling?";
   if (data.trial === "walk") return "What if I walk after eating?";
@@ -127,6 +129,10 @@ export function explain(data: Series, i: number, k: Metric) {
   if (data.id === "meal") {
     if (k === "absorption")
       return "The intestine passes sugar into blood bound for the liver. Absorption is how many grams cross each minute.";
+    if (data.trial === "lipase")
+      return data.recipe === "mixed"
+        ? "Open the digestive ducts in the pancreas. Compare fat splitting and uptake with half the usual lipase activity."
+        : "This meal has no fat for lipase to act on. Add protein and fat to try the comparison.";
     if (data.trial === "acidity")
       return f.proteinIn
         ? "Follow protein to the stomach and enter a gland. Compare how much was split at the two fixed pH settings."
@@ -260,6 +266,13 @@ export function insight(data: Series, i: number, k: Metric) {
     );
   }
   if (data.id === "meal") {
+    if (data.trial === "lipase")
+      return data.recipe === "mixed"
+        ? display(f, "fatSplit") +
+            " g split at half activity compared with " +
+            display(r, "fatSplit") +
+            " g at usual activity. Follow the other products into lymph."
+        : "This meal contains no dietary fat. The enzyme has no meal fat to split.";
     if (data.recipe === "mixed" && (k.startsWith("fat") || k.endsWith("Fat")))
       return (
         display(f, "lymphFat") +

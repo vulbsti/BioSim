@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [LDL and a local scan](https://github.com/vulbsti/BioSim/pull/44) now link a whole-body supply trace to [the coronary wall](https://github.com/vulbsti/BioSim/pull/43). The compact phone slider keeps the local change beside the vessel. All lab and scan examples are fictional.
+**Current work.** [Digestive secretions](https://github.com/vulbsti/BioSim/pull/45) joins the liver, gallbladder, pancreatic duct tree and duodenum. The slider reveals the two routes through surrounding tissue. A half-lipase comparison changes dietary fat processing and downstream lymph. [LDL with or without a scan](https://github.com/vulbsti/BioSim/pull/44) links Body to the coronary wall.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Trace the gallbladder, liver and pancreatic ducts to the duodenum. Show the difference between dispersing and breaking down fat, and track the smaller products through the intestinal wall to lymph. Then extend the colon, nerves and movement.
+**Next visible work.** Enter the duodenum at the duct opening. Show how a large oil drop disperses, then changes as enzymes reach its surface. Follow those products to a villus. Colon, nerves and movement follow.
 
 **Open observations from the December 13 baseline.**
 
@@ -60,7 +60,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Small intestine · cutaway, view inside, folds, villus, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Lymph and fat · lacteal, illustrated thoracic duct, atlas veins, capillary and fat cells | Review the widened route, junction anatomy and timing. Extend to identified depots only with support. | Tagged meal uptake and intestinal lymph inventory → return to blood, transfer and fat reserve. Separate meal fat from the existing droplet. |
 | Colon and microbiome · gross anatomy | Distinct lumen, contents, water recovery and representative communities. Add substrate and fermentation behavior only with sources and a named model. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
-| Pancreas, liver and biliary system · vessels, ducts, islet secretion, portal glucose and tagged liver and muscle storage | Connect the microscopic views to visible anatomy at organ scale. Distinguish digestive secretion through ducts. Add gallbladder and bile paths. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
+| Pancreas, liver and biliary system · ducts, gallbladder, lipase activity, islet secretion, portal glucose and tagged liver and muscle storage | Show release at the duodenal opening. Link dispersal and cleavage at droplets to uptake across the intestinal lining. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
 | Lungs · lobes, 23 named airway groups, vessel groups, representative air sac, blood load and saturation | Branch to enlarged air sac and capillary implemented. Improve the intermediate bronchioles, local airflow and return from heart. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
 | Heart · moving section, valve poses and supports, phase-gated currents, blood-space comparison | Verify clips and leaflet contact through a beat. Connect the outflows to continuous arterial routes. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
 | Vessels and blood · graph, portal and mesenteric activity, hemoglobin input, molecular sites, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
@@ -124,6 +124,13 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · Digestive ducts and dietary fat · [PR 45](https://github.com/vulbsti/BioSim/pull/45)
+
+- Open **Secretions** from Pancreas, Liver or Intestine. Try `/body/?case=meal&dose=75&food=mixed&t=120&organ=pancreas&view=biliary`. Select Gallbladder and scrub from zero to one hour. Choose Pancreatic duct → Half lipase → Follow into lymph. The comparison keeps the dose, time and recipe.
+- [Atlas view](../app/body/biliary.ts) uses BodyParts3D FJ2817, FJ3079, FJ3080, hepatic ducts and tributaries, FJ1896 and FJ2573. Subdivide the surfaces and widen the small branches at runtime. The final join and food path are approximate. Gallbladder shrinkage represents relative emptying. Highlight speed is illustrative. Insulin still leaves by blood in the separate islet scene.
+- [Model 0.5.6](PHYSIOLOGY_MODEL.md#dietary-lipid-digestion-in-056) splits dietary lipid into coarse, dispersed and hydrolyzed subsets. **This revises the earlier meal timings.** After one hour at usual versus half activity 6.41 versus 3.78 g had split and 3.58 versus 2.15 g were in lymph. At usual activity absorption averaged 0.154 g/min in the preceding interval and venous return 0.102 g/min. The reserve had received 8.8 mg. With no dietary fat, nothing entered the tagged route.
+- Type check and 54 Body tests include the balance for each form across all meal intervals, the zero-fat control and the effects downstream. Reviewed a direct gallbladder pick, the narrowed phone layout and the route into the lacteal on the production build.
 
 ### 18 December · A lab result and a scan answer different questions · [PR 44](https://github.com/vulbsti/BioSim/pull/44)
 
