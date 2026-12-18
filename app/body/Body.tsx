@@ -180,17 +180,6 @@ export default function Body() {
   }
   const step = journey[stage];
   const [expanded, expand] = useState(false);
-  const quick = useRef<HTMLDivElement>(null);
-  function toggleControls() {
-    expand(!expanded);
-    if (!expanded)
-      requestAnimationFrame(() =>
-        quick.current?.scrollIntoView({
-          block: "start",
-          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-        }),
-      );
-  }
   const [origin, remember] = useState(start.index);
   const latest = useRef(config);
   latest.current = config;
@@ -240,6 +229,7 @@ export default function Body() {
     if (!focus) saveMetric(m);
   }
   function startCase(id: typeof config.id) {
+    if (matchMedia("(max-width:710px)").matches) window.scrollTo(0, 0);
     empty(0);
     set({ id, dose: experiments[id].start, index: 48, trial: null });
     seek(48);
@@ -248,22 +238,14 @@ export default function Body() {
     pick(null);
   }
   function compare(next: Trial) {
-    const inspecting = id === "heat" || (!!focus && !!studyFor(focus, view, id));
-    if (!inspecting) choose(null);
+    // The comparison changes one condition at this instant. The timeline
+    // offers separate jumps for recovery, walking and each reading's peak.
     const previous = typeof trial === "number" ? trial : dose;
     const smaller = Math.max(p.lo, p.step * Math.round(dose / 2 / p.step));
     const changed = smaller === dose ? p.start : smaller;
     set({ ...config, trial: next, dose: typeof next === "number" ? changed : previous });
-    if (!inspecting) {
-      pick(null);
-      saveMetric(null);
-    }
-    if (inspecting) run(false);
-    else if (next === "walk") seek(60);
-    else if (next === "sensitivity") seek(120);
-    else if (typeof next === "number") seek(id === "run" ? 48 : 90);
-    else run(false);
-    if (matchMedia("(max-width:710px)").matches) window.scrollTo(0, 0);
+    run(false);
+    expand(false);
   }
   function seek(n: number) {
     move(n);
@@ -600,8 +582,8 @@ export default function Body() {
           onPart={setPart}
           select={choose}
         />
-        <div className="quick" ref={quick}>
-          <button aria-expanded={expanded} aria-controls="experiment" onClick={toggleControls}>
+        <div className="quick">
+          <button aria-expanded={expanded} aria-controls="experiment" onClick={() => expand(!expanded)}>
             {expanded ? "Hide controls" : p.name + " · " + dose + " " + p.unit + " ▾"}
           </button>
           {step ? (
@@ -780,6 +762,7 @@ export default function Body() {
         <Plot data={data} k={k} i={i} seek={seek} />
         <div className="readout">
           <b>{readingName(k)}</b>
+          <strong>{noInterval ? "—" : display(frame, k) + " " + desc[1]}</strong>
           <span>– – {labels[1]}</span>
           <button onClick={() => animate(!moving)}>{moving ? "Freeze motion" : "Resume motion"}</button>
         </div>

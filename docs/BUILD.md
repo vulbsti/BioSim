@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Heat](https://github.com/vulbsti/BioSim/pull/33) connects sweat production, evaporation and runoff through the skin section and body water balance. [Water](https://github.com/vulbsti/BioSim/pull/32), [heart](https://github.com/vulbsti/BioSim/pull/30) and [meal](https://github.com/vulbsti/BioSim/pull/29) have connected views. Independent comprehension and physical-device review remain open.
+**Current work.** [Time and comparison](https://github.com/vulbsti/BioSim/pull/34) stay with the selected structure on phones and tablets. The [sweat gland](https://github.com/vulbsti/BioSim/pull/33) is the latest new interior. Independent comprehension and physical-device review remain open.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the clock, playback and motion controls within reach while watching a part on a small screen. Then deepen digestion and contrast supplied conditions with explicitly fictional assumptions.
+**Next visible work.** Expose the existing protein and lipid simulation through a mixed meal. Preserve the simple carbohydrate and water runs as controls, carry the same recipe to the heart and show where each nutrient goes. Then look along the stomach toward the outlet and into a gland. Distinguish movement from chemical breakdown.
 
 **Open observations from the December 13 baseline.**
 
@@ -123,6 +123,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### Keep the clock with the scene · [PR 34](https://github.com/vulbsti/BioSim/pull/34)
+
+- Comparing a drink, effort, a walk or insulin response now keeps the current selection and time. The jump below the plot is explicit. Mobile shows the active value beside the timeline, with the experiment controls below it. Tablet controls sit alongside the scene.
+- On a 350 × 660 touch viewport, tapped the duct and then the timeline. It moved from minute 48 to 26:15 without changing the camera or selection. Controls and expanded anatomy both fit. At 800 × 1024, the clock moved from below the first screen to directly below the scene. Viewport tests do not measure physical-device performance.
 
 ### From gland to cooling · [PR 33](https://github.com/vulbsti/BioSim/pull/33)
 

@@ -35,7 +35,8 @@ try {
   await ready();
   await click("Add a walk");
   await ready();
-  assert.equal(await p.getByLabel("Experiment time").inputValue(), "60");
+  assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  await p.getByLabel("Experiment time").fill("60");
   assert.match(await p.locator(".bar").last().innerText(), /Meal only/);
   await click("After walk · 50 min");
   await click("Before walk · 20 min");
@@ -66,15 +67,25 @@ try {
   await ready();
   await p.setViewportSize({ width: 390, height: 844 });
   await p.locator(".quick button").first().click();
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
+  // Compare from an organ, keeping the selection and the moment.
+  await p.locator(".quick button").first().click();
+  await p.getByLabel("Inspect an organ").selectOption("kidneys");
+  await heading("Kidneys");
+  const pickedMoment = await p.getByLabel("Experiment time").inputValue();
+  await p.locator(".quick button").first().click();
   await click("Try a smaller drink");
   await ready();
+  await heading("Kidneys");
+  assert.equal(await p.getByLabel("Experiment time").inputValue(), pickedMoment);
+  await click("Whole body");
   await p.locator('button[title="Water signal (ADH)"]').click();
   await p.locator(".tag.marked[aria-label=Kidneys]").waitFor();
   assert.match(await p.locator(".mobileCompare").innerText(), /600 mL/);
   await click("Kidneys");
   assert.equal(await p.locator(".readout b").innerText(), "Water signal (ADH)");
   await click("Whole body");
-  assert.equal(await p.getByLabel("Experiment time").inputValue(), "90");
+  assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   await p.setViewportSize({ width: 1366, height: 768 });
   await click("Reset");
   await ready();
@@ -376,6 +387,18 @@ try {
     await p.setViewportSize({ width, height: 844 });
     await p.waitForTimeout(150);
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
+    if (width <= 960) {
+      await p.evaluate(() => window.scrollTo(0, 0));
+      const rail = await p.getByLabel("Experiment time").boundingBox();
+      const freeze = await p.locator(".readout button").boundingBox();
+      const scene = await p.locator(".bodyScene").boundingBox();
+      const height = p.viewportSize()!.height;
+      assert.ok(rail && freeze && scene && rail.y >= scene.y + scene.height - 1);
+      assert.ok(
+        rail.y + rail.height <= height && freeze.y + freeze.height <= height,
+        `Clock out of reach at ${width}`,
+      );
+    }
     assert.ok(await p.locator(".shares").evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
   }
   await p.setViewportSize({ width: 1366, height: 768 });
@@ -512,7 +535,7 @@ try {
   await click("Whole body");
   await p.waitForSelector(".bodyScene[data-state=ready]");
   for (const width of [1440, 1150, 1024, 961, 768, 710, 390, 350]) {
-    await p.setViewportSize({ width, height: 820 });
+    await p.setViewportSize({ width, height: width <= 390 ? 640 : 820 });
     await p.waitForTimeout(150);
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
   }

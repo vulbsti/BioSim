@@ -2,7 +2,7 @@
 
 Explore a living body from the outside down to the tissue doing the work. Follow a process across organs, change a condition and see what happens next. The goal is to make the mechanism visible to someone without a physiology background.
 
-**Start here.** Read [the experience and quality principles](docs/VISION.md) for the target and [the build plan and checkpoint](docs/BUILD.md) for current coverage, decisions and the next useful work. The preview below describes what is available now. Deep interiors and in-place selection across all systems are planned.
+**Start here.** Read [the experience and quality principles](docs/VISION.md) for the target and [the build plan and checkpoint](docs/BUILD.md) for current coverage, decisions and the next useful work. The preview below describes what is available now. Several organs have working sections and tissue views. See the coverage table for the gaps.
 
 BioSim uses synthetic experiments today. A separate upstream system can eventually supply prepared observations and estimates. Distinguish what was observed, what the model computes and what an illustration represents. This is an educational simulation.
 
@@ -10,7 +10,7 @@ BioSim uses synthetic experiments today. A separate upstream system can eventual
 
 Run `npm ci` and `npm run dev`, then open [Body](http://localhost:3016/body/). The same view opens at `/`. The original atlas is at [Atlas](http://localhost:3016/atlas/). See [implementation progress, verification and gaps](docs/BUILD.md).
 
-Select **Exercise**, **Meal**, **Water** or **Heat**. Tap a reading to highlight the organ and draw the curve. The white tick under its label, the dashed line and the lower comparison bar show the other run at the same time. The small curves have independent scales. On phones, tap the experiment name below the model to change it. Follow the links under the comparison or tap a body label. In the heart, choose **Inspect this heartbeat** and **Chambers** to pause during filling or ejection. Selecting Body takes you back to that moment.
+Select **Exercise**, **Meal**, **Water** or **Heat**. Tap a reading to highlight the organ and draw the curve. The white tick under its label, the dashed line and the lower comparison bar show the other run at the same time. The small curves have independent scales. On phones, scrub directly beneath the model. The current value stays next to the curve. Tap the experiment name to change the inputs. A comparison preserves the selected part and time. The shortcut under the graph jumps to another instant. Follow the links under the comparison or tap a body label. In the heart, choose **Inspect this heartbeat** and **Chambers** to pause during filling or ejection. Selecting Body takes you back to that moment.
 
 Try these comparisons with one fictional adult.
 

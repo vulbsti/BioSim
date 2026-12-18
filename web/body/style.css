@@ -694,21 +694,8 @@
   .whole .plot input::-webkit-slider-thumb {
     height: 32px;
   }
-  .whole .readout {
-    display: grid;
-    grid-template-columns: auto auto;
-    align-items: baseline;
-    column-gap: 8px;
-  }
-  .whole .readout b {
-    font-size: 12px;
-  }
   .whole .readout button {
-    grid-column: 2;
-    grid-row: 1/3;
-    align-self: center;
     font-size: 11px;
-    padding: 6px;
   }
   .whole .transport {
     gap: 8px;
@@ -719,9 +706,7 @@
   .whole .timeline .ends {
     margin-top: 2px;
   }
-  .whole .readout span {
-    grid-column: 1;
-  }
+
   .whole .routeTitle {
     font-size: 10px;
   }
@@ -730,13 +715,6 @@
   }
 }
 @media (max-width: 365px) {
-  .whole .readout {
-    display: flex;
-    gap: 0;
-  }
-  .whole .readout span {
-    display: none;
-  }
   .whole .intro .into {
     max-width: 37%;
   }
@@ -1741,5 +1719,128 @@
   .heatChoice span {
     font-size: 10.5px;
     padding: 0 4px;
+  }
+}
+.whole .readout strong {
+  display: none;
+}
+/* Put time next to the thing it controls, independent of how long the
+   selected structure's explanation gets. */
+@media (max-width: 960px) {
+  .whole:not(:has(.maximized)) main {
+    display: contents;
+  }
+  .whole:not(:has(.maximized)) :is(.intro, .quick, .experiment, .bodyScene) {
+    margin-inline: var(--edge);
+    min-width: 0;
+  }
+  .whole:not(:has(.maximized)) .intro {
+    padding-bottom: 14px;
+  }
+}
+@media (min-width: 711px) and (max-width: 960px) {
+  .whole:not(:has(.maximized)) {
+    grid-template-columns: minmax(0, 1fr) calc(var(--panel) + var(--edge));
+    grid-template-rows: 72px minmax(500px, auto) auto 1fr;
+    grid-template-areas: "nav nav" "picture inputs" "clock clock" "notes notes";
+    row-gap: 10px;
+  }
+  .whole:not(:has(.maximized)) header {
+    grid-area: nav;
+  }
+  .whole:not(:has(.maximized)) .bodyScene {
+    grid-area: picture;
+    align-self: stretch;
+    margin-right: 12px;
+  }
+  .whole:not(:has(.maximized)) .experiment {
+    grid-area: inputs;
+    margin-left: 0;
+  }
+  .whole:not(:has(.maximized)) .intro {
+    grid-area: notes;
+  }
+  .whole:not(:has(.maximized)) footer {
+    grid-area: clock;
+    padding: 9px 0;
+  }
+}
+@media (max-width: 710px) {
+  .whole:not(:has(.maximized)) header {
+    order: -3;
+  }
+  .whole:not(:has(.maximized)) .bodyScene {
+    order: -2;
+    margin-top: 5px;
+    flex-grow: 0;
+  }
+  .whole:not(:has(.maximized)) footer {
+    order: -1;
+  }
+  .whole .quick {
+    order: 0;
+    margin-block: 6px 10px;
+  }
+  .whole .experiment {
+    width: auto;
+    order: 1;
+    margin-bottom: 12px;
+  }
+  .whole .intro {
+    order: 2;
+  }
+  .whole footer {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 2px 12px;
+    padding: 6px 0 0;
+  }
+  .whole .transport {
+    width: 112px;
+  }
+  .whole .timeline {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .whole .timeline .ends {
+    min-height: 18px;
+    text-align: center;
+    gap: 4px;
+  }
+  .whole .timeline .ends button {
+    font-size: 10px;
+  }
+  .whole .readout {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 5px;
+    grid-column: 1/-1;
+  }
+  .whole .readout b {
+    text-align: left;
+    font-size: 11px;
+  }
+  .whole .readout strong {
+    display: inline;
+    color: var(--green);
+    white-space: nowrap;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .whole .readout span {
+    color: var(--muted);
+    font-size: 10px;
+  }
+  .whole .readout button {
+    margin-left: auto;
+    padding: 7px 0 7px 4px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 475px) {
+  .whole .readout span {
+    display: none;
   }
 }
