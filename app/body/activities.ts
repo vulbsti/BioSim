@@ -274,6 +274,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
+    title: "Watch stomach juice rise and clear",
+    region: "stomach",
+    view: "reflux~cutaway!!entry",
+    preset: "swallow",
+    words: "esophagus oesophagus acid reflux sphincter pH sensor lower endoscopy lining saliva heartburn",
+  },
+  {
+    subject: "Digestion",
     title: "Follow a swallow",
     region: "stomach",
     view: "swallow",

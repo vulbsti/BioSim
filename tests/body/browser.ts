@@ -1902,6 +1902,47 @@ try {
     await dialog.waitFor({ state: "hidden" });
     await p.setViewportSize({ width: 1366, height: 768 });
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&t=48&food=mixed&organ=stomach&view=cutaway~~entry");
+    await p.locator("canvas[data-tissue=cutaway][data-target=entry]").waitFor();
+    const cut = p.getByLabel("Open stomach wall");
+    await cut.fill("74");
+    await click("Reflux");
+    const cv = p.locator("canvas[data-tissue=reflux]");
+    await cv.waitFor();
+    const local = p.getByLabel("Reflux event"),
+      ex = p.getByLabel("Esophagus example");
+    await local.fill("60");
+    await p.getByLabel("Open lower esophagus").fill("85");
+    await p.waitForTimeout(260);
+    const pose = await cv.getAttribute("data-camera"),
+      shot = await cv.screenshot();
+    const ph = p.locator(".acidTrace b");
+    assert.equal(await ph.innerText(), "2.7");
+    await ex.selectOption("finding");
+    await p.locator("canvas[data-esophagus=finding]").waitFor();
+    assert.equal(await ph.innerText(), "2.7");
+    assert.ok(!shot.equals(await cv.screenshot()));
+    await click("Lining");
+    await p.locator("canvas[data-target=lining][data-esophagus=finding]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Lining");
+    await click("Look down");
+    await p.locator("canvas[data-extent=down-inlet]").waitFor();
+    await local.fill("85");
+    assert.equal(await ph.innerText(), "No sample");
+    await click("Section");
+    await p.locator("canvas[data-extent=inlet-cut]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Open lower esophagus").inputValue(), "85");
+    await ex.selectOption("symptom");
+    await p.locator("canvas[data-esophagus=symptom]").waitFor();
+    assert.equal(await ph.count(), 0);
+    await click("Back to cutaway");
+    await p.locator("canvas[data-tissue=cutaway][data-target=entry]").waitFor();
+    assert.equal(await cut.inputValue(), "74");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

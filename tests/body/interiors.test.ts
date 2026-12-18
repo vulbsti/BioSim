@@ -1821,3 +1821,68 @@ test("Process paths only visit supported views in the current experiment", () =>
   );
   assert.equal(pathSelection("heat", false, null, "", "Carbs", true).path.label, "ADH");
 });
+import { atSensor, esophagealInput, junctionAt } from "../../app/simulation/reflux";
+import { junctionScene } from "../../app/body/junction";
+test("A low pH can persist after bulk clearance. A gap, symptom and localized finding are independent", () => {
+  const shown = esophagealInput("probe"),
+    before = junctionAt(shown, 0.02),
+    peak = junctionAt(shown, 0.35),
+    after = junctionAt(shown, 0.6),
+    late = junctionAt(shown, 0.98);
+  assert.ok(before.top < 0 && before.opening === 0 && before.ph! > 6);
+  assert.ok(peak.top > 50 && peak.opening === 1 && peak.ph! < 4);
+  assert.ok(after.top < 0 && after.film(50) > 0.95 && after.ph! < 4);
+  assert.ok(late.film(50) === 0 && late.ph! > 6);
+  const trace = shown.trace!;
+  assert.equal(atSensor(trace, 32), 5.2);
+  for (const t of [-1, 33, 34, 35, 41]) assert.equal(atSensor(trace, t), null);
+  assert.equal(atSensor(trace, 36), 6.1);
+  assert.equal(atSensor({ ...trace, heightMm: 22 }, 4), null);
+  assert.equal(atSensor({ ...trace, intervalS: 0 }, 4), null);
+  const symptom = esophagealInput("symptom"),
+    held = esophagealInput("held");
+  assert.equal(symptom.finding, undefined);
+  assert.equal(shown.finding, undefined);
+  for (const t of [0.12, 0.32, 0.54, 0.8, 0.93]) {
+    const a = junctionAt(held, t),
+      b = junctionAt(symptom, t);
+    assert.equal(b.ph, null);
+    assert.equal(a.opening, b.opening);
+    assert.equal(b.top, a.top);
+    assert.ok(a.top < 0);
+    assert.equal(b.film(50), 0);
+    assert.equal(junctionAt(esophagealInput("finding"), t).ph, junctionAt(shown, t).ph);
+  }
+});
+test("At one frame, only the separate endoscopy changes the lower lining", () => {
+  const view = "reflux~swallow!body!inlet";
+  const a = studyFor("stomach", view, "meal")!;
+  const d = studyFor("stomach", view + "~~finding", "meal")!;
+  assert.equal(d.parent, "swallow~body~inlet");
+  assert.equal(studyFor("stomach", targetAddress(d, "lining"), "meal")?.esophagus?.kind, "finding");
+  assert.equal(studyFor("stomach", view, "heat"), null);
+  const scene = junctionScene();
+  const shape = (name: string) =>
+    scene.group
+      .getObjectsByProperty("name", name)
+      .map((m) => Array.from((m as T.Mesh).geometry.attributes.position.array))
+      .flat();
+  const frame = timeline("meal", 75)[48];
+  scene.update(frame, 0, 0, "", 1, 0.6, false, a);
+  const base = shape("lining"),
+    fluid = shape("juice"),
+    gate = shape("gate");
+  scene.update(frame, 0, 0, "", 1, 0.6, false, d);
+  assert.deepEqual(shape("juice"), fluid);
+  assert.deepEqual(shape("gate"), gate);
+  const changed = shape("lining")
+    .map((v, i) => (v === base[i] ? null : base[Math.floor(i / 3) * 3 + 1]))
+    .filter((v): v is number => v !== null);
+  assert.ok(changed.length > 24);
+  assert.ok(changed.every((y) => y > 0 && y < 20));
+  scene.update(frame, 0, 0, "", 1, 0.36, false, d);
+  assert.notDeepEqual(shape("gate"), gate);
+  const ys = shape("juice").filter((_, i) => i % 3 === 1);
+  assert.ok(Math.max(...ys) > 50);
+  scene.dispose();
+});

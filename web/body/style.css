@@ -5136,3 +5136,44 @@
     padding-top: 6px;
   }
 }
+.acidTrace {
+  margin-block: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #294354;
+  display: flex;
+  gap: 6px;
+  flex-direction: column;
+  color: #afc6ce;
+  font-size: 13px;
+}
+.acidTrace b {
+  font-size: 22px;
+  color: #fff;
+}
+.acidTrace small {
+  font-size: 12px;
+}
+.acidTrace span {
+  color: #f9dfbf;
+}
+.acidTrace svg {
+  display: block;
+  max-width: 225px;
+  overflow: visible;
+}
+@media (max-width: 600px) {
+  .whole .swallow .swallowZoom button {
+    font-size: 10.4px;
+    padding-inline: 4px;
+  }
+  .whole .swallow .depthTop {
+    gap: 1px;
+  }
+  .whole .swallow .depthTop button.depthBack {
+    padding-inline: 4px;
+  }
+  .whole .depthTop:has(select[aria-label="Esophagus example"]) select.microscope {
+    font-size: 11px;
+    width: 104px;
+  }
+}

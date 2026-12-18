@@ -25,6 +25,7 @@ import { biliaryScene } from "./biliary";
 import { lymphScene } from "./lymph";
 import { adiposeScene } from "./adipose";
 import type { BodyMeshes } from "./anatomy";
+import { junctionScene } from "./junction";
 import { swallowScene } from "./swallowScene";
 import { intestineScene } from "./intestine";
 import { isletScene } from "./islet";
@@ -91,6 +92,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   sarcomere: sarcomereScene,
   cutaway: stomachScene,
   swallow: swallowScene,
+  reflux: junctionScene,
   chew: chewingScene,
   antrum: gastricVista,
   gland: glandScene,
