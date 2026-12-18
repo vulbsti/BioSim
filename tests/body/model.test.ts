@@ -481,3 +481,30 @@ test("LDL does not place a lesion. A fictional scan only changes the supply of t
   assert.equal(Math.round(scan[48].branchSupply), 64);
   assert.equal(scan[240].branchSupply, 100);
 });
+test("Lipid splitting changes form before uptake. Original fat equivalents survive all three transfers", () => {
+  const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-7, a + " vs " + b);
+  const { frames, reference } = simulate({ id: "meal", dose: 75, recipe: "mixed", trial: "lipase" });
+  for (const run of [frames, reference])
+    for (const [i, f] of run.entries()) {
+      assert.ok(f.bileStore <= 100 && f.bileStore > 0 && f.bileRelease >= 0);
+      assert.ok(f.coarseFat >= 0 && f.dispersedFat >= 0 && f.lipidProducts >= 0);
+      near(f.gutFat, f.coarseFat + f.dispersedFat + f.lipidProducts);
+      near(f.fatSplit, f.lipidProducts + f.lymphFat + f.fatCirculating + f.fatStored + f.fatUsed);
+      near(additions.fat, f.stomachFat + f.coarseFat + f.dispersedFat + f.fatSplit);
+      if (i) {
+        const prev = run[i - 1];
+        near(f.lipidProducts - prev.lipidProducts, ((f.splitting - f.fatUptake) * (f.time - prev.time)) / 60);
+      }
+    }
+  const a = frames[120],
+    b = reference[120];
+  assert.ok(a.fatSplit < b.fatSplit && a.dispersedFat > b.dispersedFat && a.lymphFat < b.lymphFat);
+  assert.ok(a.stomachFat + a.gutFat > b.stomachFat + b.gutFat);
+  const none = timeline("meal", 75, false, "lipase");
+  for (const f of none) {
+    assert.equal(f.bileStore, 100);
+    assert.equal(f.bileRelease + f.splitting + f.fatUptake + f.fatSplit, 0);
+  }
+  assert.equal(parseTrial("meal", new URLSearchParams("compare=lipase")), "lipase");
+  assert.equal(parseTrial("drink", new URLSearchParams("compare=lipase")), null);
+});

@@ -22,10 +22,11 @@ import {
   updateBloodMeasurements,
 } from "./transport";
 
+import { processFat, startDigestion } from "./fatDigestion";
 import { activePepsin, cleave, passProtein } from "./gastricProtein";
 import { sweatFate, temperatureTarget, usualEvaporation } from "./thermal";
 
-export const MODEL_VERSION = "atlas-physiology-0.5.5";
+export const MODEL_VERSION = "atlas-physiology-0.5.6";
 export const INPUT_BOUNDS: Record<keyof Inputs, [number, number]> = {
   exercise: [0, 1],
   oxygen: [0.1, 0.3],
@@ -107,6 +108,7 @@ export function createBody(params: Partial<PersonalBaseline> = {}): BodyState {
     hormoneRate: {} as BodyState["hormoneRate"],
     secretion: Object.fromEntries(HORMONES.map((k) => [k, 1])) as BodyState["secretion"],
     enzymes: { amylase: 1, protease: 1, lipase: 1, pepsin: 1 },
+    duodenum: startDigestion(),
     gastric: { fixedPH: null, short: 0, intestinalShort: 0, cleaved: 0 },
     digestionRates: { carbs: 0, protein: 0, fat: 0 },
     stomach: { carbs: 0, protein: 0, fat: 0, water: 0 },
@@ -307,12 +309,12 @@ function digest(s: BodyState, dt: number) {
     // Preserve the model's aggregate gastric contribution at reference
     // activity. It represents prior gastric action, not pepsin in the gut.
     protein: { v: 0.45, km: 12, e: s.enzymes.protease * Math.sqrt(activePepsin(s)) },
-    fat: { v: 0.3, km: 10, e: s.enzymes.lipase },
   };
   for (const k of ["carbs", "protein", "fat"] as const) {
-    const p = specs[k],
-      lumen = s.gut[k],
-      amount = Math.min(s.gut[k], ((p.v * p.e * s.gut[k]) / (p.km + s.gut[k])) * dt);
+    const lumen = s.gut[k];
+    const amount = k === "fat"
+      ? processFat(s, dt)
+      : Math.min(lumen, ((specs[k].v * specs[k].e * lumen) / (specs[k].km + lumen)) * dt);
     if (k === "protein" && lumen > 0) s.gastric.intestinalShort *= 1 - amount / lumen;
     s.gut[k] -= amount;
     s.digestionRates[k] = amount / dt;

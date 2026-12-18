@@ -167,6 +167,15 @@ export type BodyState = {
   hormoneAmount: Record<Hormone, number[]>;
   transport: TransportState;
   enzymes: Enzymes;
+  /** Store fraction and release per minute, dietary fat in g, relative enzyme activity. */
+  duodenum: {
+    reserve: number;
+    discharging: number;
+    dispersed: number;
+    products: number;
+    split: number;
+    activity: number;
+  };
   /** Protein-equivalent grams partly cleaved here, in transit and to date. */
   gastric: { fixedPH: 2 | 4 | null; short: number; intestinalShort: number; cleaved: number };
   digestionRates: { carbs: number; protein: number; fat: number };

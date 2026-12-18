@@ -57,6 +57,7 @@ type Props = {
   bladderAction: { disabled: boolean; title: string; trigger: () => void };
   reference: Frame;
   acid?: { higher: boolean; change: (higher: boolean) => void; pending: boolean };
+  digestion: { mixed: boolean; half: boolean; action: (half: boolean) => void; pending: boolean };
   sensitivity?: { half: boolean; change: (half: boolean) => void; pending: boolean };
   focus: Region | null;
   select: (id: Region | null) => void;
@@ -371,6 +372,10 @@ export function BodyView(props: Props) {
           size = Math.max(566, 408 / camera.aspect);
         }
         camera.near = 0.25;
+      } else if (mode === "biliary") {
+        size = Math.max(234, 263 / camera.aspect);
+        center.set(-8, 1162, 31);
+        camera.near = 0.3;
       } else if (mode === "lymph") {
         if (live.current.zone === "junction") {
           size = Math.max(118, 175 / camera.aspect);
@@ -944,7 +949,7 @@ export function BodyView(props: Props) {
         (depth
           ? " depthStudy" +
             (depth.opening || depth.kind === "antrum" ? " cavity" : "") +
-            (swallowing ? " swallow" : "")
+            (swallowing ? " swallow" : depth.kind === "biliary" ? " bileView" : "")
           : inside || layer
             ? " opened"
             : "") +
@@ -1023,6 +1028,33 @@ export function BodyView(props: Props) {
                   </button>
                 ))}
               </div>
+            ) : depth.kind === "biliary" ? (
+              props.digestion.mixed ? (
+                <div
+                  className="responseChoice heatChoice"
+                  role="group"
+                  aria-label="Intestinal lipase activity"
+                >
+                  {[false, true].map((half) => (
+                    <button
+                      key={String(half)}
+                      disabled={props.digestion.pending}
+                      aria-pressed={props.digestion.half === half}
+                      onClick={() => props.digestion.half !== half && props.digestion.action(half)}
+                    >
+                      {half ? "Half lipase" : "Usual"}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <button
+                  className="depthBack"
+                  disabled={props.digestion.pending}
+                  onClick={() => props.digestion.action(false)}
+                >
+                  Try mixed meal
+                </button>
+              )
             ) : depth.kind === "villus" ? (
               <button className="depthBack" onClick={() => study(address("lymph", props.view))}>
                 Lymph route
@@ -1226,6 +1258,11 @@ export function BodyView(props: Props) {
             {organ === "stomach" && (props.id === "meal" || props.id === "drink") && (
               <button className="depthEntry" onClick={() => props.startSwallow(view || "surface")}>
                 Swallow
+              </button>
+            )}
+            {(organ === "gut" || organ === "pancreas" || organ === "liver") && (
+              <button className="depthEntry" onClick={() => study(address("biliary", view))}>
+                Secretions
               </button>
             )}
             {organ === "muscle" && (

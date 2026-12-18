@@ -408,3 +408,19 @@ test("Selection suggests a scoped measurement without fabricating site-level phy
   assert.equal(siteTrace(studyFor("gut", "villus~~unknown", "meal", true)), undefined);
   assert.equal(siteTrace(studyFor("stomach", "cutaway~~gate", "drink")), "drinkOutflow");
 });
+import { ductState } from "../../app/body/biliary";
+test("Pancreas, liver and bowel open the same secretion route and each remembers its own origin", () => {
+  for (const origin of ["liver", "pancreas", "gut"] as const) {
+    const parent = origin === "pancreas" ? "pancreaticDuct" : origin === "gut" ? "duodenum" : "ducts";
+    const shown = studyFor(origin, address("biliary", parent, "reservoir"), "meal", true)!;
+    assert.equal(shown.parent, parent);
+    assert.equal(siteTrace(shown), "bileStore");
+    assert.equal(siteTrace(studyFor(origin, targetAddress(shown, "juice"), "meal", true)), "lipase");
+  }
+  assert.equal(studyFor("lungs", "biliary", "meal", true), null);
+  const normal = timeline("meal", 75, false, null, "mixed");
+  const half = timeline("meal", 75, false, "lipase", "mixed");
+  assert.equal(ductState(normal[0]).bile, 0);
+  assert.ok(ductState(normal[0]).pouch > ductState(normal[120]).pouch);
+  assert.ok(ductState(normal[120]).enzyme > ductState(half[120]).enzyme);
+});
