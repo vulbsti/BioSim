@@ -327,6 +327,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   const structures = new Map<string, T.BufferGeometry>();
   const retained = new Set([
     ...rightLegIds,
+    "FJ3178", // body of sternum, red marrow section
     "FJ2562",
     "FJ3640",
     "FJ3641",

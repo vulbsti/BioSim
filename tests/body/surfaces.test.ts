@@ -1,3 +1,4 @@
+import { sternumFrame, sternumScene } from "../../app/body/sternum";
 import { spleenScene, splenicFrame } from "../../app/body/spleen";
 import { contour } from "../../app/body/incision";
 import { landmarks, extraOrgans, locationsList } from "../../app/body/landmarks";
@@ -135,6 +136,43 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  {
+    const f = snapshot(createBody());
+    const original = body.structures.get("FJ3178")!;
+    const section = sternumFrame(original);
+    const p = section.getAttribute("position"),
+      index = section.index!.array;
+    const edges = new Map<number, number>();
+    for (let i = 0; i < index.length; i += 3)
+      for (let k = 0; k < 3; k++) {
+        const a = index[i + k],
+          b = index[i + ((k + 1) % 3)];
+        const key = Math.min(a, b) * p.count + Math.max(a, b);
+        edges.set(key, (edges.get(key) ?? 0) + 1);
+      }
+    assert.ok(Array.from(edges.values()).every((n) => n === 2));
+    assert.equal(contour(section, "z", 0).length, 1);
+    for (let x = -54; x <= 54; x++) assert.ok(contour(section, "x", x).length, "moving face at " + x);
+    section.dispose();
+    const scene = sternumScene(body);
+    const hits = (opening: number) => {
+      scene.update(f, 0.05, 0, "", opening);
+      scene.group.updateMatrixWorld(true);
+      return [
+        [-35, 1],
+        [36, 4],
+        [0, 0],
+        [-6, -2],
+        [0, 6],
+      ].map(([x, y]) => scene.pick(new T.Raycaster(new T.Vector3(x, y, 48), new T.Vector3(0, 0, -1))));
+    };
+    assert.deepEqual(hits(0), Array(5).fill("cortex"));
+    assert.deepEqual(hits(0.5), ["marrow", "cortex", "struts", "sinus", "supply"]);
+    assert.deepEqual(hits(1), ["marrow", "marrow", "struts", "sinus", "supply"]);
+    scene.dispose();
+    assert.equal(original.getAttribute("position").count, 2511);
+  }
+
   {
     const f = snapshot(createBody()),
       scene = spleenScene(body);
