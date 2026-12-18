@@ -36,7 +36,7 @@ import { bloodInput } from "../simulation/prepared";
 import { links } from "./explanation";
 import { transfers } from "./transfers";
 import { tracing, type Share } from "./balance";
-import { specimens } from "./specimens";
+import { needsAtlas, specimens } from "./specimens";
 import type { InteriorScene } from "./tissue";
 import { legBlood, stationKey } from "./trails";
 import { bloodSample, bloodWindows } from "./bloodSample";
@@ -428,8 +428,10 @@ export function BodyView(props: Props) {
       : props.id === "drink"
         ? "This drink"
         : "Water lost";
-  const [state, set] = useState("loading"),
+  const [atlasState, setAtlasState] = useState("loading"),
+    [context, setContext] = useState("loading"),
     [percent, progress] = useState(0);
+  const state = context === "ready" && needsAtlas(depth?.kind) ? atlasState : context;
   useEffect(() => {
     replayReady?.(state === "ready");
     if (!swallowing) lookAt("route");
@@ -442,7 +444,7 @@ export function BodyView(props: Props) {
     try {
       renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
     } catch {
-      set("error");
+      setContext("error");
       return;
     }
     const camera = new T.PerspectiveCamera(27, 1, 1, 11000),
@@ -471,7 +473,10 @@ export function BodyView(props: Props) {
     let effects: ReturnType<typeof transfers> | undefined,
       oldCase: Case | undefined,
       wasDetail = false;
-    let meshes: BodyMeshes | undefined,
+    let meshes: BodyMeshes = Object.assign(new Map<Piece, T.Mesh<T.BufferGeometry, T.ShaderMaterial>>(), {
+        structures: new Map<string, T.BufferGeometry>(),
+      }),
+      requested = false,
       was: Region | null | undefined,
       oldStage = -2,
       last = 0,
@@ -527,7 +532,7 @@ export function BodyView(props: Props) {
       }
       center.set(0, 855, 0);
       let size = Math.max(1890, 1040 / camera.aspect);
-      if (focus && meshes) {
+      if (focus && meshes.size && !live.current.depth) {
         const box = new T.Box3();
         const { selection, zone } = live.current;
         if (selection && zone === "close") box.copy(selection.bounds);
@@ -1021,7 +1026,7 @@ export function BodyView(props: Props) {
       (e) => {
         const { focus, stage, lens, zone, selection, study, isolated } = live.current;
         if (
-          !meshes ||
+          (!meshes.size && needsAtlas(live.current.depth?.kind)) ||
           dragged ||
           pointer !== e.pointerId ||
           (stage > 0 && zone !== "pump" && zone !== "delivery" && !live.current.depth) ||
@@ -1151,44 +1156,52 @@ export function BodyView(props: Props) {
       { signal: ctl.signal },
     );
     const fail = () => {
-      if (!ctl.signal.aborted) set("error");
+      if (!ctl.signal.aborted) setContext("error");
     };
     canvas.addEventListener("webglcontextlost", fail, { signal: ctl.signal });
-    fetch("/models/vessel-graph.json", { signal: ctl.signal })
-      .then((r) => r.json())
-      .then((graph) => {
-        if (!ctl.signal.aborted) {
-          vessels = graph;
+    function requestAtlas() {
+      requested = true;
+      fetch("/models/vessel-graph.json", { signal: ctl.signal })
+        .then((r) => r.json())
+        .then((graph) => {
+          if (!ctl.signal.aborted) {
+            vessels = graph;
 
+            dirty = true;
+          }
+        })
+        .catch(() => {
+          board.dataset.flow = "unavailable";
+        });
+      loadBody(ctl.signal, progress)
+        .then((data) => {
+          if (ctl.signal.aborted) {
+            data.structures.forEach((g) => g.dispose());
+            data.forEach((m) => {
+              m.geometry.dispose();
+              m.material.dispose();
+            });
+            return;
+          }
+          effects = transfers(data);
+          scene.add(effects.root);
+          meshes = data;
           dirty = true;
-        }
-      })
-      .catch(() => {
-        board.dataset.flow = "unavailable";
-      });
-    loadBody(ctl.signal, progress)
-      .then((data) => {
-        if (ctl.signal.aborted) {
-          data.structures.forEach((g) => g.dispose());
-          data.forEach((m) => {
-            m.geometry.dispose();
-            m.material.dispose();
-          });
-          return;
-        }
-        effects = transfers(data);
-        scene.add(effects.root);
-        meshes = data;
-        for (const m of data.values()) scene.add(m);
-        setAvailable(new Set(data.keys()));
-        setParts(
-          [...data.values()]
-            .flatMap((m) => detailsFor(m.geometry))
-            .sort((a, b) => a.name.localeCompare(b.name)),
-        );
-        set("ready");
-      })
-      .catch(fail);
+          for (const m of data.values()) scene.add(m);
+          setAvailable(new Set(data.keys()));
+          setParts(
+            [...data.values()]
+              .flatMap((m) => detailsFor(m.geometry))
+              .sort((a, b) => a.name.localeCompare(b.name)),
+          );
+          setAtlasState("ready");
+        })
+        .catch(() => {
+          if (!ctl.signal.aborted) setAtlasState("error");
+        });
+    }
+    if (needsAtlas(live.current.depth?.kind)) requestAtlas();
+    setContext("ready");
     let previous: Frame | undefined,
       oldLens: Lens | undefined,
       oldReveal = -1,
@@ -1232,7 +1245,10 @@ export function BodyView(props: Props) {
       } = live.current;
       const dt = last ? Math.min(0.1, (now - last) * 0.001) : 0;
       last = now;
-      if (!meshes) return;
+      if (!meshes.size && needsAtlas(live.current.depth?.kind)) {
+        if (!requested) requestAtlas();
+        return;
+      }
       const swallow = live.current.swallow;
       const depth = live.current.depth;
       const mode = depth?.kind;
@@ -2908,7 +2924,11 @@ export function BodyView(props: Props) {
         <div ref={marker} className={props.preview ? "locator glandPin" : "locator"} aria-hidden="true" />
       )}
 
-      <canvas ref={ref} aria-label="Rotate and explore the body" />
+      <canvas
+        ref={ref}
+        aria-label="Rotate and explore the body"
+        style={state === "ready" ? undefined : { visibility: "hidden" }}
+      />
       {swallowing && zone === "route" && props.swallow && state === "ready" && (
         <>
           {(
@@ -3093,8 +3113,17 @@ export function BodyView(props: Props) {
         </div>
       )}
       {state === "loading" && (
-        <div className="waiting" role="status">
-          Loading anatomy · {percent}%
+        <div className="waiting progressBody" role="status">
+          {percent === 100
+            ? "Assembling the body…"
+            : percent
+              ? "Loading anatomy · " + percent + "%"
+              : "Opening anatomy…"}
+          <progress
+            aria-label="Anatomy download"
+            value={percent && percent < 100 ? percent : undefined}
+            max="100"
+          />
         </div>
       )}
       {state === "error" ? (

@@ -108,3 +108,24 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   reservoir: bladderScene,
   sweat: sweatScene,
 };
+
+// These studies use named meshes from the anatomical atlas. The other
+// study factories build their own geometry in local coordinates, so a
+// direct link to one of them can run before downloading the rest of the body.
+const anatomical = new Set<StudyKind>([
+  "eyes",
+  "optic",
+  "splenic",
+  "marrow",
+  "biliary",
+  "pituitary",
+  "tap",
+  "knee",
+  "joint",
+  "lymph",
+  "chew",
+  "swallow",
+]);
+export function needsAtlas(kind: StudyKind | undefined) {
+  return !kind || anatomical.has(kind);
+}

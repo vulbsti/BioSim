@@ -277,7 +277,7 @@ export default function Body() {
     return () => w.terminate();
   }, []);
   useEffect(() => {
-    const timer = setTimeout(() => worker.current?.postMessage({ id, dose, trial, recipe }), 90);
+    const timer = setTimeout(() => worker.current?.postMessage({ id, dose, trial, recipe }), source ? 90 : 0);
     return () => clearTimeout(timer);
   }, [id, dose, trial, recipe]);
   const pending =
@@ -432,8 +432,22 @@ export default function Body() {
   const reset = () => startCase("run");
   if (error || !data)
     return (
-      <div className="waiting">
-        {error ? "Simulation unavailable. Reload to try again." : "Preparing a resting comparison…"}
+      <div role="status" className="startBody">
+        <b>
+          <img
+            alt=""
+            height="36"
+            width="36"
+            src={new URL("../../web/pulse/mark.svg", import.meta.url).href}
+          />
+          BioSim
+        </b>
+        <small>
+          {error
+            ? "Simulation unavailable. Reload to try again."
+            : "Preparing " + p.name.toLowerCase() + " and comparison…"}
+        </small>
+        {error && <button onClick={() => location.reload()}>Reload</button>}
       </div>
     );
   const mixed = id === "meal" && data.recipe === "mixed";

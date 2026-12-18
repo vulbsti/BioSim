@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [ADH binding and channel delivery](https://github.com/vulbsti/BioSim/pull/86) in the collecting duct. Look at both faces of the cell, V2 binding and membrane fusion. Compare without binding. Inside AQP2 continues into a channel.
+**Current work.** [Faster entry to independent tissues](https://github.com/vulbsti/BioSim/pull/87) lets a shared specimen open without first loading the full anatomy. Whole body and sections using atlas geometry still load their reference meshes.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** A direct link to a single tissue currently waits on the whole anatomy download and geometry build. Let independent scenes start without it, verify the path back to the whole body and improve navigation between the parts of the meal. Then extend the remaining digestion and endocrine connections.
+**Next visible work.** Make connected investigations easier to discover without changing experiments. Show the tissues and their live readings from the current minute, let a visitor enter any step and get back. Then return to the gaps in digestive transfer and endocrine feedback.
 
 **Open observations from the December 13 baseline.**
 
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Start at the tissue · [PR 87](https://github.com/vulbsti/BioSim/pull/87)
+
+- A direct link to a self-contained scene such as the stomach, villus or collecting duct now defers the anatomical download, construction and vessel network until a view needs them. Scenes that use specific reference meshes still load them on entry. Include the dependency in [specimens](../app/body/specimens.ts) when adding a scene that uses atlas parts.
+- The same fresh browser probe of a mixed meal cutaway at 24 min reported 45.23 MB across 48 resources before and 2.67 MB across 12 after. One run reached the scene in 6.7 s before and 4.1 s after. Server load varies. The model still computes the meal and comparison. Whole-body startup remains a separate cost.
+- Type check and production build passed. A focused browser check verifies zero model requests while entering, selecting and stepping inside the stomach. Returning restores 68% opening and the same camera. Stepping out to the stomach loads anatomy and keeps 24 min on the clock. The full browser walkthrough is a separate check.
 
 ### 19 December · How ADH adds channels · [PR 86](https://github.com/vulbsti/BioSim/pull/86)
 
