@@ -1,3 +1,4 @@
+import { deliverySeconds, deliveryStage, recruitment } from "./recruitment";
 import { mealWindows } from "./mealWindows";
 import { InsulinControls, InsulinWindows, type WatchInsulin } from "./Insulin";
 import { Pitch } from "./Sound";
@@ -152,7 +153,7 @@ export function BodyView(props: Props) {
   const organ = props.stage < 0 ? props.focus : null;
   const layer = isLayer(organ);
   const { depth, study, sensitivity } = props;
-  const cellular = depth && ["islet", "lobule", "reserve"].includes(depth.kind);
+  const cellular = depth && ["islet", "lobule", "reserve", "uptake"].includes(depth.kind);
   const view = depth?.parent ?? props.view,
     deeper = entry(organ);
   const active = organ ? activityKey(organ, props.id) : null;
@@ -201,19 +202,23 @@ export function BodyView(props: Props) {
   const replayReady = props.swallow?.setReady;
   const [neck, setNeck] = useState(false);
   const monitoring = !!props.watch?.active;
-  const zone = monitoring
-    ? "insulin"
-    : swallowing
-      ? zoomAt
-      : depth?.kind === "hair"
-        ? (props.sound?.detail ?? "patch")
-        : depth?.kind === "lymph"
-          ? neck
-            ? "junction"
-            : "chest"
-          : close
-            ? "close"
-            : extent(organ, lens);
+  const [sampleZoom, setSampleZoom] = useState("cycle");
+  const zone =
+    depth?.kind === "uptake"
+      ? sampleZoom
+      : monitoring
+        ? "insulin"
+        : swallowing
+          ? zoomAt
+          : depth?.kind === "hair"
+            ? (props.sound?.detail ?? "patch")
+            : depth?.kind === "lymph"
+              ? neck
+                ? "junction"
+                : "chest"
+              : close
+                ? "close"
+                : extent(organ, lens);
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -242,6 +247,8 @@ export function BodyView(props: Props) {
     return () => window.removeEventListener("keydown", close);
   }, [maximized, props.stage]);
   const mixMoment = depth?.kind === "mixing" ? mixStep(depth.target, props.frame) : undefined;
+  const deliveryAt = useRef(0.27);
+  const delivery = depth?.kind === "uptake";
   const dropBar = useRef<HTMLInputElement>(null),
     dropLabel = useRef<HTMLSpanElement>(null),
     dropAt = useRef(0.36);
@@ -323,7 +330,7 @@ export function BodyView(props: Props) {
     });
     type Pose = ReturnType<typeof pose>;
     let returnPose: Pose | undefined, bodyPose: Pose | undefined, parentPose: Pose | undefined;
-    const hairViews = new Map<string, Pose>();
+    const microViews = new Map<string, Pose>();
     const depthViews = new Map<StudyKind, Pose>();
     const restore = (saved: Pose) => {
       camera.position.copy(saved.position).multiplyScalar(distance).add(center);
@@ -402,6 +409,19 @@ export function BodyView(props: Props) {
           size = Math.max(566, 408 / camera.aspect);
         }
         camera.near = 0.25;
+      } else if (mode === "uptake") {
+        const patch = live.current.zone;
+        if (patch === "binding") {
+          size = Math.max(34, 24 / camera.aspect);
+          center.set(-26, 5.6, -1.4);
+        } else if (patch === "transport") {
+          size = Math.max(24, 32 / camera.aspect);
+          center.set(12, -0.6, -0.4);
+        } else {
+          size = Math.max(76, 88 / camera.aspect);
+          center.set(0, -8.4, -1);
+        }
+        camera.near = 0.085;
       } else if (mode === "mixing") {
         size = Math.max(145, 202 / camera.aspect);
         center.set(0, 0, 0);
@@ -561,31 +581,33 @@ export function BodyView(props: Props) {
                             : focus
                               ? 0.32
                               : 0,
-            mode === "joint"
-              ? 0.48
-              : mode === "ear"
-                ? 0.22
-                : mode === "hair"
-                  ? live.current.zone === "tips"
-                    ? 0.29
-                    : live.current.zone === "contact"
-                      ? -0.14
-                      : 0.12
-                  : mode === "cochlea"
-                    ? -0.09
-                    : mode === "knee"
-                      ? 0.12
-                      : mode === "flora"
-                        ? 0.22
-                        : mode === "colon"
-                          ? 0.31
-                          : mode
-                            ? 0
-                            : focus === "brain"
-                              ? 0.89
-                              : focus === "heart"
-                                ? 0.16
-                                : 0.015,
+            mode === "uptake"
+              ? 0.125
+              : mode === "joint"
+                ? 0.48
+                : mode === "ear"
+                  ? 0.22
+                  : mode === "hair"
+                    ? live.current.zone === "tips"
+                      ? 0.29
+                      : live.current.zone === "contact"
+                        ? -0.14
+                        : 0.12
+                    : mode === "cochlea"
+                      ? -0.09
+                      : mode === "knee"
+                        ? 0.12
+                        : mode === "flora"
+                          ? 0.22
+                          : mode === "colon"
+                            ? 0.31
+                            : mode
+                              ? 0
+                              : focus === "brain"
+                                ? 0.89
+                                : focus === "heart"
+                                  ? 0.16
+                                  : 0.015,
             1,
           )
           .setLength(distance)
@@ -819,11 +841,12 @@ export function BodyView(props: Props) {
         if (depth && !oldDepth && sameOrgan) parentPose = pose();
         if (was === null && focus && oldStage < 0 && distance > 0) bodyPose = pose();
         if (zone === "close" && oldZone !== "close" && sameOrgan) returnPose = pose();
-        if (oldDepth === "hair" && mode === "hair" && oldZone !== zone) hairViews.set(oldZone, pose());
-        if (!sameOrgan || !mode) hairViews.clear();
+        if (oldDepth === mode && (mode === "hair" || mode === "uptake") && oldZone !== zone)
+          microViews.set(oldZone, pose());
+        if (!sameOrgan || !mode) microViews.clear();
         const back =
-          oldDepth === "hair" && mode === "hair" && oldZone !== zone
-            ? hairViews.get(zone)
+          oldDepth === mode && (mode === "hair" || mode === "uptake") && oldZone !== zone
+            ? microViews.get(zone)
             : oldDepth && mode && oldDepth !== mode
               ? depthViews.get(mode)
               : sameOrgan && oldDepth && !mode
@@ -917,6 +940,7 @@ export function BodyView(props: Props) {
         reveal === oldReveal &&
         live.current.opening === oldOpening &&
         (mode !== "mixing" || dropAt.current === oldDrop) &&
+        (mode !== "uptake" || deliveryAt.current === oldDrop) &&
         (swallow?.frame ?? -1) === oldMouthful &&
         (swallow?.late ?? false) === oldDelay &&
         depth?.colon === oldColon &&
@@ -957,10 +981,13 @@ export function BodyView(props: Props) {
         travel += dt;
         resp = (resp + (dt * f.breaths) / 60) % 1;
       }
-      if (mode === "mixing") {
-        if (moving) dropAt.current = (dropAt.current + dt / mixingSeconds) % 1;
-        oldDrop = dropAt.current;
-        const label = mixingLabel(oldDrop);
+      if (mode === "mixing" || mode === "uptake") {
+        const at = mode === "uptake" ? deliveryAt : dropAt;
+        const span = mode === "uptake" ? deliverySeconds : mixingSeconds;
+        if (moving) at.current = (at.current + dt / span) % 1;
+        oldDrop = at.current;
+        const label =
+          mode === "uptake" ? deliveryStage(oldDrop, recruitment(f, oldDrop).active) : mixingLabel(oldDrop);
         if (dropBar.current) {
           dropBar.current.value = String(Math.round(oldDrop * 100));
           if (dropBar.current.getAttribute("aria-valuetext") !== label)
@@ -983,7 +1010,13 @@ export function BodyView(props: Props) {
             breath,
             target,
             live.current.opening / 100,
-            mode === "mixing" ? oldDrop * mixingSeconds : swallow ? swallow.frame / 30 : travel,
+            mode === "uptake"
+              ? oldDrop * deliverySeconds
+              : mode === "mixing"
+                ? oldDrop * mixingSeconds
+                : swallow
+                  ? swallow.frame / 30
+                  : travel,
             swallow?.late,
             depth ?? undefined,
           );
@@ -1132,7 +1165,9 @@ export function BodyView(props: Props) {
                               : "") +
         (depth
           ? " depthStudy" +
-            (depth.opening || depth.kind === "antrum" || depth.kind === "mixing" ? " cavity" : "") +
+            (delivery || depth.opening || depth.kind === "antrum" || depth.kind === "mixing"
+              ? " cavity"
+              : "") +
             (swallowing ? " swallow" : depth.kind === "biliary" || depth.kind === "mixing" ? " bileView" : "")
           : inside || layer
             ? " opened"
@@ -1213,8 +1248,32 @@ export function BodyView(props: Props) {
                       ? "Knee"
                       : props.knee
                         ? depth.back.replace("Back to ", "")
-                        : depth.back}
+                        : delivery
+                          ? "Storage"
+                          : depth.kind === "reserve"
+                            ? "Muscles"
+                            : depth.back}
             </button>
+            {depth.kind === "reserve" && props.id === "meal" && (
+              <button
+                className="depthBack membraneEntry"
+                onClick={() => study(address("uptake", props.view))}
+              >
+                Membrane
+              </button>
+            )}
+            {delivery && (
+              <select
+                className="microscope"
+                aria-label="Magnify muscle membrane"
+                value={sampleZoom}
+                onChange={(e) => setSampleZoom(e.target.value)}
+              >
+                <option value="cycle">Full cycle</option>
+                <option value="binding">Binding</option>
+                <option value="transport">Transport</option>
+              </select>
+            )}
             {props.sound?.micro ? (
               <>
                 <select
@@ -1529,8 +1588,8 @@ export function BodyView(props: Props) {
             )}
           </div>
           {props.sound && <Pitch s={props.sound} />}
-          {depth.kind === "mixing" && (
-            <div className="opening dropScrub">
+          {(depth.kind === "mixing" || delivery) && (
+            <div className={"opening dropScrub" + (delivery ? " deliveryBar" : "")}>
               {mixMoment !== undefined ? (
                 <button
                   type="button"
@@ -1542,21 +1601,25 @@ export function BodyView(props: Props) {
                   Show step
                 </button>
               ) : (
-                <span>One drop</span>
+                <span>{delivery ? "Delivery" : "One drop"}</span>
               )}
               <input
                 type="range"
                 min={0}
                 max={100}
-                aria-label="Scrub fat digestion"
+                aria-label={delivery ? "Scrub transporter delivery" : "Scrub fat digestion"}
                 ref={dropBar}
-                defaultValue={Math.round(dropAt.current * 100)}
+                defaultValue={Math.round((delivery ? deliveryAt : dropAt).current * 100)}
                 onInput={(e) => {
                   props.freeze();
-                  dropAt.current = Number(e.currentTarget.value) / 100;
+                  (delivery ? deliveryAt : dropAt).current = Number(e.currentTarget.value) / 100;
                 }}
               />
-              <span ref={dropLabel}>{mixingLabel(dropAt.current)}</span>
+              <span ref={dropLabel}>
+                {delivery
+                  ? deliveryStage(deliveryAt.current, recruitment(props.frame, deliveryAt.current).active)
+                  : mixingLabel(dropAt.current)}
+              </span>
             </div>
           )}
           {depth.kind === "antrum" && (

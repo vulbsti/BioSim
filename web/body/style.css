@@ -3029,7 +3029,7 @@
     font-size: 11px;
   }
 }
-.whole .hairView select.microscope {
+.whole select.microscope {
   color: var(--pale);
   border: 1px solid #487177;
   border-radius: 24px;
@@ -3041,7 +3041,7 @@
   padding: 0 5px 0 11px;
 }
 @media (max-width: 710px) {
-  .whole .hairView select.microscope {
+  .whole select.microscope {
     height: 31px;
     padding-inline: 6px;
     font-size: 11px;
@@ -3284,5 +3284,21 @@
 @media (max-width: 710px) {
   .liveTissue .insideGlass small {
     font-size: 10px;
+  }
+}
+.deliveryBar span:last-child {
+  width: 9em;
+}
+.whole .membraneEntry {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+@media (max-width: 525px), (min-width: 961px) and (max-width: 1079px) {
+  .whole .cellular .depthTop:has(.membraneEntry, select.microscope) {
+    gap: 3px;
+  }
+  .whole .cellular .depthTop:has(.membraneEntry, select.microscope) button {
+    font-size: 11px;
+    padding-inline: 5px;
   }
 }

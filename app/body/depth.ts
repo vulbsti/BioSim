@@ -1,3 +1,4 @@
+import { uptakeStudy } from "./uptakeStudy";
 import { earStudy, hairStudy } from "./earStudy";
 import { focusStudy } from "./focusStudy";
 import { visualStudy } from "./visualStudy";
@@ -17,6 +18,7 @@ import { metabolicStudy } from "./metabolism";
 import type { Region } from "./organs";
 
 export type StudyKind =
+  | "uptake"
   | "ear"
   | "hair"
   | "cochlea"
@@ -113,6 +115,7 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "muscle" && id === "meal" && name === "uptake") return uptakeStudy(parent, target);
   if (focus === "brain" && name === "hair") return hairStudy(parent, target);
   if (focus === "brain" && (name === "ear" || name === "cochlea"))
     return earStudy(name === "cochlea", parent, target);
