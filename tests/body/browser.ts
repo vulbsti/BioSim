@@ -1007,7 +1007,7 @@ try {
   await p.locator("canvas[data-target=brain]").waitFor();
   assert.ok(p.url().includes("lamp=left") && p.url().includes("stop=return"));
   await click("Back to brain");
-  await p.locator('canvas[data-lens="Inside"]').waitFor();
+  await p.locator('canvas[data-tissue=""][data-lens="Inside"]').waitFor();
   assert.ok(p.url().includes("view=hippocampi") && p.url().includes("compare=hemoglobin"));
   assert.equal(await p.getByLabel("Experiment time").inputValue(), "62");
   assert.equal(await canvas.getAttribute("data-camera"), brainPose);
@@ -1028,6 +1028,42 @@ try {
   assert.ok(!low.equals(await canvas.screenshot()));
   await click("Membrane");
   await p.locator("canvas[data-target=partition]").waitFor();
+  {
+    const spiralPose = await canvas.getAttribute("data-camera");
+    await click("Hair cells");
+    await p.locator("canvas[data-tissue=hair]").waitFor();
+    const detail = p.getByLabel("Magnify sensory structure");
+    await detail.selectOption("tips");
+    await p.locator("canvas[data-extent=tips]").waitFor();
+    const tipPose = await canvas.getAttribute("data-camera");
+    await click("Bundle");
+    await p.locator("canvas[data-target=bundle]").waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), tipPose);
+    await click("Bundle");
+    await p.getByLabel("Pitch").fill("2");
+    await click("Move to peak");
+    await p.getByLabel("Sound cycle").fill("147");
+    await detail.selectOption("contact");
+    await p.locator("canvas[data-extent=contact]").waitFor();
+    const drive = () => p.locator(".swallowStatus b").last().innerText();
+    assert.equal(await drive(), "Strong");
+    const lit = await canvas.screenshot();
+    await p.locator(".depthTop").getByText("Release on", { exact: true }).click();
+    assert.equal(await drive(), "Release off");
+    await p.waitForTimeout(320);
+    assert.ok(!lit.equals(await canvas.screenshot()));
+    await p.locator(".depthTop").getByText("Release off", { exact: true }).click();
+    await p.getByLabel("Pitch").fill("5");
+    assert.equal(await drive(), "Rest");
+    assert.ok(p.url().includes("siteHz=500"));
+    await detail.selectOption("tips");
+    await p.locator("canvas[data-extent=tips]").waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), tipPose);
+    await click("Vibration at 90 degrees");
+    await click("Back to cochlea");
+    await p.locator("canvas[data-tissue=cochlea][data-target=partition]").waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), spiralPose);
+  }
   await click("Joint intact");
   assert.equal(await p.locator(".soundTime .readout strong").innerText(), "No transmitted wave");
   await click("Back to ear");
@@ -1036,7 +1072,7 @@ try {
   assert.equal(await p.getByLabel("Sound cycle").inputValue(), "90");
   assert.ok(p.url().includes("hz=4000") && p.url().includes("chain=off"));
   await click("Back to brain");
-  await p.locator('canvas[data-lens="Inside"]').waitFor();
+  await p.locator('canvas[data-tissue=""][data-lens="Inside"]').waitFor();
   assert.ok(p.url().includes("view=hippocampi") && p.url().includes("compare=hemoglobin"));
   assert.equal(await canvas.getAttribute("data-camera"), brainPose);
   // Simulate a proxy returning HTML instead of the compressed brain.

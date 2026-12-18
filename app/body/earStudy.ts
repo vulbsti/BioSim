@@ -87,3 +87,64 @@ export function earStudy(coil: boolean, parent: string, target: string): Study {
     reading: () => "",
   };
 }
+const sensory: Site[] = [
+  {
+    id: "bundle",
+    name: "Bundle",
+    color: "#f8d07f",
+    note: "Fluid bends the inner cell’s free tips. The fine links between steps pull on channels. Tilt toward the tallest step to let in more potassium.",
+  },
+  {
+    id: "inner",
+    name: "Inner cell",
+    color: "#f59d76",
+    note: "This inner hair cell is opened to show its nucleus and terminal. Potassium entry changes its voltage. The signal varies smoothly and opens calcium channels below.",
+  },
+  {
+    id: "ribbon",
+    name: "Ribbon",
+    color: "#f7b345",
+    note: "The dark ribbon holds vesicles near the membrane. Calcium entry helps them release glutamate onto a nerve ending. Switch off release and watch the gap.",
+  },
+  {
+    id: "fibre",
+    name: "Nerve",
+    color: "#89eadc",
+    note: "A branch receives glutamate. The green light shows drive to the nerve above its resting activity. Real nerve impulses vary from cycle to cycle.",
+  },
+  {
+    id: "outer",
+    name: "Outer cells",
+    color: "#9dd7e0",
+    note: "Three outer rows change length with voltage and help amplify small vibrations. Their longest tips meet the overlying gel. This section illustrates the motion without feeding it back into the wave.",
+  },
+  {
+    id: "base",
+    name: "Support",
+    color: "#be8b9a",
+    note: "Pillar cells arch above the basilar membrane. Other supporting cells cradle the sensory cells. The whole patch rides on the wave.",
+  },
+  {
+    id: "roof",
+    name: "Gel",
+    color: "#7bb1c2",
+    note: "The tectorial membrane covers the sensory cells. Relative movement bends the outer bundles and stirs the fluid around the inner bundle.",
+  },
+];
+export function hairStudy(parent: string, target: string): Study {
+  const s = sensory.find((x) => x.id === target);
+  return {
+    kind: "hair",
+    parent: parent.split("~")[0] === "cochlea" ? parent : "cochlea~ear",
+    target: s?.id ?? "",
+    sites: sensory,
+    metrics: ["brainFlow"],
+    back: "Back to cochlea",
+    title: s?.name ?? "How does a nerve hear?",
+    note:
+      s?.note ??
+      "Watch one patch of cells ride the wave. The gold tips bend, channels open and the inner cell signals a nerve. Change the pitch. The patch stays in place.",
+    scope: "Representative sensory patch",
+    reading: () => "",
+  };
+}

@@ -2,18 +2,31 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { Pause, Play, Volume2 } from "lucide-react";
 import { hearAt, pitches } from "../simulation/hearing";
 
-export function useEar(active: boolean, q: URLSearchParams, moving: boolean) {
+export function useEar(active: boolean, q: URLSearchParams, moving: boolean, micro: boolean) {
   const [pitch, set] = useState(() => {
     const i = pitches.findIndex((p) => p === Number(q.get("hz")));
     return i < 0 ? pitches.indexOf(500) : i;
   });
+  const [site, pin] = useState<number | undefined>(
+    () => pitches.find((p) => p === Number(q.get("siteHz"))) ?? (micro ? pitches[pitch] : undefined),
+  );
+  const [release, transmit] = useState(q.get("release") !== "off");
+  const [detail, magnify] = useState(
+    () => ["inner", "tips", "contact"].find((k) => k === q.get("detail")) ?? "patch",
+  );
   const [linked, connect] = useState(q.get("chain") !== "off");
   const value = Number(q.get("deg"));
   const [angle, turn] = useState(
     q.has("deg") && Number.isInteger(value) && value >= 0 && value <= 360 ? value : 90,
   );
   const [playing, run] = useState(active && moving && !q.has("deg"));
-  const f = useMemo(() => hearAt(pitches[pitch], angle / 360, linked), [pitch, linked, angle]);
+  const f = useMemo(
+    () => hearAt(pitches[pitch], angle / 360, linked, site, release),
+    [pitch, linked, angle, site, release],
+  );
+  useEffect(() => {
+    if (micro && site === undefined) pin(pitches[pitch]);
+  }, [micro, site, pitch]);
   useEffect(() => {
     if (!active) run(false);
     if (!active || !playing) return;
@@ -27,6 +40,14 @@ export function useEar(active: boolean, q: URLSearchParams, moving: boolean) {
   }, [active, playing]);
   return {
     f,
+    micro,
+    detail,
+    magnify,
+    site,
+    move() {
+      pin(f.hz);
+    },
+    transmit,
     angle,
     playing,
     pitch,
@@ -40,7 +61,15 @@ export function useEar(active: boolean, q: URLSearchParams, moving: boolean) {
       connect(on);
       run(false);
     },
-    query: active ? "&hz=" + f.hz + (playing ? "" : "&deg=" + angle) + (linked ? "" : "&chain=off") : "",
+    query: active
+      ? "&hz=" +
+        f.hz +
+        (playing ? "" : "&deg=" + angle) +
+        (linked ? "" : "&chain=off") +
+        (site ? "&siteHz=" + site : "") +
+        (release ? "" : "&release=off") +
+        (detail !== "patch" && micro ? "&detail=" + detail : "")
+      : "",
   };
 }
 export type Ear = ReturnType<typeof useEar>;
@@ -112,6 +141,27 @@ export function Pitch({ s }: { s: Ear }) {
 }
 export function EarStatus({ s }: { s: Ear }) {
   const f = s.f;
+  const h = f.hair;
+  const level = (v: number) => (v < 0.015 ? "Rest" : v < 0.15 ? "Low" : v < 0.45 ? "Moderate" : "Strong");
+  if (s.micro)
+    return (
+      <div className="swallowStatus">
+        {[
+          ["Patch tuned to", f.siteHz + " Hz"],
+          [
+            "Bundle bend",
+            Math.abs(h.bend) < 0.06 ? "Upright" : h.bend > 0 ? "To tall edge" : "To short edge",
+          ],
+          ["Tip channels", h.gates < 0.02 ? "Fewer open" : h.gates > 0.13 ? "More open" : "Near rest"],
+          ["Nerve drive", h.release ? level(h.output) : "Release off"],
+        ].map(([k, v]) => (
+          <div key={k}>
+            <span>{k}</span>
+            <b>{v}</b>
+          </div>
+        ))}
+      </div>
+    );
   return (
     <div className="swallowStatus">
       {[
@@ -176,7 +226,21 @@ export function EarPlayer({ s }: { s: Ear }) {
       </div>
       <div className="readout">
         <b>{s.f.hz} Hz</b>
-        <strong>{s.f.linked ? Math.round(100 * s.f.peak) + "% from base" : "No transmitted wave"}</strong>
+        {s.micro && s.f.linked && s.f.hz !== s.f.siteHz ? (
+          <button className="matchPitch" onClick={s.move}>
+            Move to peak
+          </button>
+        ) : (
+          <strong>
+            {s.micro
+              ? s.f.linked
+                ? s.f.siteHz + " Hz patch"
+                : "No wave"
+              : s.f.linked
+                ? Math.round(100 * s.f.peak) + "% from base"
+                : "No transmitted wave"}
+          </strong>
+        )}
       </div>
     </footer>
   );
@@ -199,7 +263,9 @@ export function EarCompare({ s, coil, view }: { s: Ear; coil: boolean; view: () 
         {!s.f.linked
           ? "The eardrum and first two bones still move. The separated stirrup no longer drives fluid in this route."
           : coil
-            ? "Turn up the pitch to move the strongest vibration toward the base. Gold shows the peak."
+            ? s.site && s.site !== s.f.hz
+              ? "The turquoise stripe marks your patch. Gold is the new peak. Reopen Hair cells to compare them."
+              : "Turn up the pitch to move the strongest vibration toward the base. Gold shows the peak."
             : "Switch between In and Out. Follow the rocking bones to the stirrup. Try separating the last joint."}
       </p>
       <button className="entryMoment" onClick={() => s.seek(90)}>
@@ -210,8 +276,50 @@ export function EarCompare({ s, coil, view }: { s: Ear; coil: boolean; view: () 
         is outside this example.
       </p>
       <button className="follow" onClick={view}>
-        {coil ? "See the bones" : "Enter the cochlea"} →
+        {coil ? "Inspect hair cells" : "Enter the cochlea"} →
       </button>
+    </div>
+  );
+}
+export function HairPanel({ s }: { s: Ear }) {
+  const f = s.f;
+  return (
+    <div className="part comparison eyeCompare">
+      <div className="heading">
+        <h3>Inner hair cell</h3>
+      </div>
+      <div className="try">
+        <button aria-pressed={f.hair.release} onClick={() => s.transmit(true)}>
+          Release on
+        </button>
+        <button aria-pressed={!f.hair.release} onClick={() => s.transmit(false)}>
+          Release off
+        </button>
+      </div>
+      <p>
+        {!f.linked
+          ? "No wave reaches this patch. Reconnect the joint in the cochlea to restore vibration."
+          : f.hz !== f.siteHz
+            ? "This patch stays at " +
+              f.siteHz +
+              " Hz. To inspect the strongest response now, move to the new peak."
+            : !f.hair.release
+              ? "The bundle still bends. Calcium still enters at the base, but the nerve loses its sound-driven input."
+              : "Follow the tips as they lean toward the tall edge. Watch the lower pole light up, then interrupt release."}
+      </p>
+      {f.linked && f.hz !== f.siteHz && (
+        <button className="entryMoment" onClick={s.move}>
+          Inspect the {f.hz} Hz peak
+        </button>
+      )}
+      <div className="try">
+        <button onClick={() => s.seek(f.openAngle)}>Tall edge</button>
+        <button onClick={() => s.seek((f.openAngle + 180) % 360)}>Short edge</button>
+      </div>
+      <p>
+        One enlarged section. Light shows relative activity above rest. Faster tones smooth the electrical
+        response. The speaker plays only the input.
+      </p>
     </div>
   );
 }

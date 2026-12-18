@@ -1,3 +1,4 @@
+import { organOfCorti } from "./organOfCorti";
 import { earScene } from "./ear";
 import { opticalScene } from "./optics";
 import { eyeScene } from "./eyes";
@@ -31,6 +32,7 @@ import { kidneyScene } from "./renal";
 // Share one scene constructor per mode. BodyView allocates them on first
 // visit, passes the same timeline frame and disposes them with the canvas.
 export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene> = {
+  hair: organOfCorti,
   ear: () => earScene(false),
   cochlea: () => earScene(true),
   focus: opticalScene,

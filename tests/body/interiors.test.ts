@@ -820,3 +820,58 @@ test("The visible partition is pickable and its moving crest shifts with frequen
   assert.ok(Math.min(low.light, high.light) > quiet.light * 3);
   s.dispose();
 });
+
+import { organOfCorti } from "../../app/body/organOfCorti";
+test("An observer stays put as the cochlear peak moves. Channels, release and drive can separate.", () => {
+  const f = hearAt(500, 147 / 360, true),
+    g = hearAt(500, 327 / 360, true),
+    quiet = hearAt(4000, 147 / 360, true, 500);
+  assert.equal(quiet.site, f.peak);
+  assert.ok(quiet.hair.envelope < 0.001);
+  assert.ok(f.hair.bend > 0.995 && g.hair.bend < -0.995);
+  assert.ok(f.hair.gates > 0.9 && g.hair.gates < 0.01);
+  assert.ok(f.hair.output > 0.9 && g.hair.output < 0.001);
+  for (const hz of pitches) {
+    const a = hearAt(hz, 0, true);
+    const b = hearAt(hz, 1, true);
+    assert.ok(Math.abs(a.hair.output - b.hair.output) < 1e-6);
+    const up = hearAt(hz, a.openAngle / 360, true, hz, false);
+    assert.equal(up.hair.output, 0);
+    assert.ok(up.hair.calcium > 0.2);
+    const broken = hearAt(hz, a.openAngle / 360, false);
+    assert.equal(broken.hair.envelope, 0);
+    assert.ok(broken.hair.output < 1e-12);
+  }
+  const high = hearAt(4000, 180 / 360, true);
+  assert.ok(high.hair.gates > 0.9);
+  assert.ok(high.hair.output < f.hair.output);
+});
+test("Bending uses the selected wave. Blocking release empties the cleft while the tips stay bent.", () => {
+  const s = organOfCorti(),
+    d = studyFor("brain", "hair~cochlea!ear", "run")!;
+  const tips = s.group
+    .getObjectsByProperty("name", "bundle")
+    .find((m) => m instanceof T.InstancedMesh) as T.InstancedMesh;
+  const contents = s.group.getObjectsByProperty("name", "ribbon").at(-1) as T.InstancedMesh;
+  function pose(phase: number, release = true) {
+    d.ear = hearAt(500, phase / 360, true, 500, release);
+    s.update({} as Parameters<typeof s.update>[0], 0, 0, "", 1, 0, false, d);
+    s.group.updateMatrixWorld(true);
+    const w = new T.Matrix4();
+    tips.getMatrixAt(0, w);
+    const top = new T.Vector3(0, 0.9, 0).applyMatrix4(w).applyMatrix4(tips.matrixWorld);
+    const p = new T.Vector3().applyMatrix4(w).applyMatrix4(tips.matrixWorld);
+    assert.equal(
+      s.pick(new T.Raycaster(top.clone().add(new T.Vector3(0, 0, 30)), new T.Vector3(0, 0, -1))),
+      "bundle",
+    );
+    return { p, top, count: contents.count };
+  }
+  const open = pose(147),
+    off = pose(147, false),
+    rest = pose(327);
+  assert.ok(open.count > 20 && off.count === 0 && rest.count === 0);
+  assert.deepEqual(open.top, off.top);
+  assert.ok(open.top.x > open.p.x && rest.top.x < rest.p.x);
+  s.dispose();
+});

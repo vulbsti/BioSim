@@ -199,13 +199,15 @@ export function BodyView(props: Props) {
   const [neck, setNeck] = useState(false);
   const zone = swallowing
     ? zoomAt
-    : depth?.kind === "lymph"
-      ? neck
-        ? "junction"
-        : "chest"
-      : close
-        ? "close"
-        : extent(organ, lens);
+    : depth?.kind === "hair"
+      ? (props.sound?.detail ?? "patch")
+      : depth?.kind === "lymph"
+        ? neck
+          ? "junction"
+          : "chest"
+        : close
+          ? "close"
+          : extent(organ, lens);
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -313,6 +315,7 @@ export function BodyView(props: Props) {
     });
     type Pose = ReturnType<typeof pose>;
     let returnPose: Pose | undefined, bodyPose: Pose | undefined, parentPose: Pose | undefined;
+    const hairViews = new Map<string, Pose>();
     const depthViews = new Map<StudyKind, Pose>();
     const restore = (saved: Pose) => {
       camera.position.copy(saved.position).multiplyScalar(distance).add(center);
@@ -428,6 +431,20 @@ export function BodyView(props: Props) {
         size = Math.max(145, 282 / camera.aspect);
         center.set(3, 4, 0);
         camera.near = 0.25;
+      } else if (mode === "hair") {
+        const inner = live.current.zone === "inner";
+        size = inner ? Math.max(55.8, 43 / camera.aspect) : Math.max(83, 128 / camera.aspect);
+        if (inner) center.set(-25.5, 1.1, 3);
+        else center.set(-1, 2, -5);
+        if (live.current.zone === "tips") {
+          size = Math.max(17.8, 24 / camera.aspect);
+          center.set(-23.35, 19.5, 1.5);
+        }
+        if (live.current.zone === "contact") {
+          size = Math.max(17.4, 21 / camera.aspect);
+          center.set(-28, -15.4, 5.4);
+        }
+        camera.near = 0.05;
       } else if (mode === "ear" || mode === "cochlea") {
         size = mode === "ear" ? Math.max(20.9, 33 / camera.aspect) : Math.max(14.25, 16 / camera.aspect);
         if (mode === "ear") center.set(-0.2, 0.08, 0);
@@ -515,38 +532,48 @@ export function BodyView(props: Props) {
               ? -1.37
               : mode === "ear"
                 ? 0.36
-                : mode === "cochlea"
-                  ? 0.31
-                  : stage === 2
-                    ? 0.55
-                    : stage >= 0 || mode
-                      ? 0
-                      : focus === "brain"
-                        ? 1.9
-                        : focus === "heart"
-                          ? 0.58
-                          : focus
-                            ? 0.32
-                            : 0,
+                : mode === "hair"
+                  ? live.current.zone === "tips"
+                    ? -0.36
+                    : -0.125
+                  : mode === "cochlea"
+                    ? 0.31
+                    : stage === 2
+                      ? 0.55
+                      : stage >= 0 || mode
+                        ? 0
+                        : focus === "brain"
+                          ? 1.9
+                          : focus === "heart"
+                            ? 0.58
+                            : focus
+                              ? 0.32
+                              : 0,
             mode === "joint"
               ? 0.48
               : mode === "ear"
                 ? 0.22
-                : mode === "cochlea"
-                  ? -0.09
-                  : mode === "knee"
-                    ? 0.12
-                    : mode === "flora"
-                      ? 0.22
-                      : mode === "colon"
-                        ? 0.31
-                        : mode
-                          ? 0
-                          : focus === "brain"
-                            ? 0.89
-                            : focus === "heart"
-                              ? 0.16
-                              : 0.015,
+                : mode === "hair"
+                  ? live.current.zone === "tips"
+                    ? 0.29
+                    : live.current.zone === "contact"
+                      ? -0.14
+                      : 0.12
+                  : mode === "cochlea"
+                    ? -0.09
+                    : mode === "knee"
+                      ? 0.12
+                      : mode === "flora"
+                        ? 0.22
+                        : mode === "colon"
+                          ? 0.31
+                          : mode
+                            ? 0
+                            : focus === "brain"
+                              ? 0.89
+                              : focus === "heart"
+                                ? 0.16
+                                : 0.015,
             1,
           )
           .setLength(distance)
@@ -776,16 +803,20 @@ export function BodyView(props: Props) {
         if (depth && !oldDepth && sameOrgan) parentPose = pose();
         if (was === null && focus && oldStage < 0 && distance > 0) bodyPose = pose();
         if (zone === "close" && oldZone !== "close" && sameOrgan) returnPose = pose();
+        if (oldDepth === "hair" && mode === "hair" && oldZone !== zone) hairViews.set(oldZone, pose());
+        if (!sameOrgan || !mode) hairViews.clear();
         const back =
-          oldDepth && mode && oldDepth !== mode
-            ? depthViews.get(mode)
-            : sameOrgan && oldDepth && !mode
-              ? parentPose
-              : sameOrgan && oldZone === "close" && zone !== "close"
-                ? returnPose
-                : was && !focus && stage < 0
-                  ? bodyPose
-                  : undefined;
+          oldDepth === "hair" && mode === "hair" && oldZone !== zone
+            ? hairViews.get(zone)
+            : oldDepth && mode && oldDepth !== mode
+              ? depthViews.get(mode)
+              : sameOrgan && oldDepth && !mode
+                ? parentPose
+                : sameOrgan && oldZone === "close" && zone !== "close"
+                  ? returnPose
+                  : was && !focus && stage < 0
+                    ? bodyPose
+                    : undefined;
         if (!sameOrgan || zone !== "close") returnPose = undefined;
         dirty = true;
         if (oldSelection !== selection || oldZone !== zone) {
@@ -1045,7 +1076,7 @@ export function BodyView(props: Props) {
         (maximized && state === "ready" ? " maximized" : "") +
         (organ ? " study" : "") +
         (props.sound
-          ? " spinalView soundView cavity"
+          ? " spinalView soundView cavity" + (props.sound.micro ? " hairView" : "")
           : props.lensControl
             ? " spinalView lightStudy optical"
             : props.light
@@ -1135,9 +1166,11 @@ export function BodyView(props: Props) {
             <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
               ‹{" "}
               {props.sound
-                ? depth.kind === "cochlea"
-                  ? "Ear"
-                  : "Brain"
+                ? depth.kind === "hair"
+                  ? "Cochlea"
+                  : depth.kind === "cochlea"
+                    ? "Ear"
+                    : "Brain"
                 : props.lensControl
                   ? "Pupils"
                   : props.light
@@ -1148,8 +1181,33 @@ export function BodyView(props: Props) {
                         ? depth.back.replace("Back to ", "")
                         : depth.back}
             </button>
-            {props.sound ? (
+            {props.sound?.micro ? (
               <>
+                <select
+                  className="microscope"
+                  aria-label="Magnify sensory structure"
+                  value={props.sound.detail}
+                  onChange={(e) => props.sound?.magnify(e.target.value)}
+                >
+                  <option value="patch">All rows</option>
+                  <option value="inner">Inner cell</option>
+                  <option value="tips">Tips</option>
+                  <option value="contact">Synapse</option>
+                </select>
+                <button
+                  className="depthBack"
+                  onClick={() => props.sound?.transmit(!props.sound.f.hair.release)}
+                >
+                  {props.sound.f.hair.release ? "Release on" : "Release off"}
+                </button>
+              </>
+            ) : props.sound ? (
+              <>
+                {depth.kind === "cochlea" && (
+                  <button className="depthBack" onClick={() => study(address("hair", props.view))}>
+                    Hair cells
+                  </button>
+                )}
                 {depth.kind === "ear" && (
                   <button className="depthBack" onClick={() => study(address("cochlea", props.view))}>
                     Cochlea

@@ -96,6 +96,7 @@ export function cochlea(
   const base = new T.Color(0x986465),
     quiet = new T.Color(0x8a5f48),
     hot = new T.Color(0xffdc46);
+  const patch = new T.Color(0x55fff1);
   const c = new T.Color(),
     p = v3();
   let current: Hearing | undefined;
@@ -126,6 +127,7 @@ export function cochlea(
           c.multiplyScalar(
             (0.87 + 0.32 * s + 0.5 * env) * (1 - 0.42 * v * v) * (1 + 0.085 * Math.cos(i * 2.5)),
           );
+          if (coil && f.siteHz !== f.hz && Math.abs(f.site - u) < 0.009) c.lerp(patch, 0.92);
           partition.color.setXYZ(k, c.r, c.g, c.b);
         }
       }

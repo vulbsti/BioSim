@@ -18,6 +18,7 @@ const run = "case=run&dose=60&t=48";
 const meal = "case=meal&dose=75&food=mixed";
 const water = "case=drink&dose=600&t=120";
 const examples = {
+  hair: ["500 Hz · open channels", run + "&hz=500&deg=147&siteHz=500"],
   ear: ["500 Hz tone", run + "&hz=500"],
   spiral: ["Low tone · 250 Hz", run + "&hz=250&deg=90"],
   focus: ["Near target · 25 cm", run + "&light=0&object=near&lens=0"],
@@ -114,6 +115,15 @@ export const destinations: Destination[] = [
     view: "ear",
     preset: "ear",
     words: "tone hearing ear drum eardrum incus malleus stapes middle bones pressure pitch audio sound",
+  },
+  {
+    subject: "Senses",
+    title: "Turn vibration into a nerve signal",
+    region: "brain",
+    view: "hair~cochlea!ear",
+    preset: "hair",
+    words:
+      "hearing inner hair cells cochlea organ of corti glutamate nerve synapse tip links stereocilia channels",
   },
   {
     subject: "Senses",
