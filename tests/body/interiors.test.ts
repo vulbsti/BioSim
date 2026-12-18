@@ -2404,3 +2404,61 @@ test("The follicle wraps one continuous layer around a pickable lumen and keeps 
   assert.equal(studyFor("thyroid", "follicle~follicle", "run")!.parent, "thyroid");
   assert.equal(studyFor("brain", "follicle", "run"), null);
 });
+import { thyroxineAt, thyrocyteScene } from "../../app/body/thyrocyte";
+import { magnification, site as carrierSite } from "../../app/body/thyroglobulin";
+import { releaseAddress } from "../../app/body/depth";
+import hormoneShape from "../../app/body/thyroxine.json" with { type: "json" };
+test("A thyroid protein enters before cleavage, binds as T4 and contributes nothing if cleavage is held", () => {
+  assert.equal(hormoneShape.element.filter((x) => x === "I").length, 4);
+  assert.equal(hormoneShape.bonds.length, 25);
+  const parent = "follicle~thyroid!!follicles~cell~steady";
+  const view = releaseAddress(parent, 0.5, true, "enzymes");
+  const study = studyFor("thyroid", view, "run")!;
+  assert.equal(study.releaseDay, 0.5);
+  assert.equal(study.blocked, true);
+  assert.equal(study.parent, parent);
+  assert.equal(study.target, "enzymes");
+  const at = thyroxineAt(0.755);
+  assert.equal(at.release, 1);
+  assert.equal(at.scale, magnification);
+  assert.ok(at.pos.distanceTo(carrierSite) < 1e-6);
+  assert.ok(thyroxineAt(0).center.y > 6);
+  assert.ok(thyroxineAt(0.42).center.y < 1.4);
+  assert.ok(thyroxineAt(0.967).pos.y < -8);
+  for (let i = 0; i <= 100; i++) {
+    const a = thyroxineAt(i / 100),
+      b = thyroxineAt(i / 100, true);
+    assert.equal(b.scale, 0);
+    assert.equal(b.release, 0);
+    assert.deepEqual(a.center, b.center);
+    if (a.release > 0) assert.ok(a.sealed);
+    if (i < 59) assert.ok(a.pos.y > 0);
+  }
+  const scene = thyrocyteScene(),
+    frame = timeline("run", 60)[48];
+  for (const t of [0.055, 0.178, 0.335, 0.516, 0.755, 0.967]) {
+    const a = thyroxineAt(t);
+    scene.update(frame, 0, 0, "", 1, t);
+    scene.group.updateMatrixWorld(true);
+    const ray = (p: T.Vector3) => new T.Raycaster(p.clone().setZ(25), new T.Vector3(0, 0, -1));
+    if (t === 0.055 || t === 0.178) assert.equal(scene.pick(ray(a.center)), "tg");
+    scene.group.traverseVisible((obj) => {
+      if (obj instanceof T.Mesh) {
+        assert.ok(obj.geometry.attributes.position.array.every(Number.isFinite));
+        if (obj instanceof T.InstancedMesh)
+          assert.ok(
+            obj.count <= obj.instanceMatrix.count,
+            `${obj.name} ${obj.count}/${obj.instanceMatrix.count}`,
+          );
+      }
+    });
+    const atom = a.pos
+      .clone()
+      .addScaledVector(new T.Vector3().fromArray(hormoneShape.atoms[20]), a.scale * 0.01);
+    if (t === 0.755) assert.equal(scene.pick(ray(atom)), "t4");
+    scene.update(frame, 0, 0, "", 1, t, false, study);
+    scene.group.updateMatrixWorld(true);
+    if (t === 0.755) assert.notEqual(scene.pick(ray(atom)), "t4");
+  }
+  scene.dispose();
+});

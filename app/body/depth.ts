@@ -1,3 +1,4 @@
+import { thyrocyteStudy } from "./thyrocyteStudy";
 import { follicleStudy } from "./follicleStudy";
 import { thyroidStudy } from "./thyroidStudy";
 import { rhythmStudy } from "./rhythm";
@@ -57,6 +58,7 @@ export type StudyKind =
   | "adrenal"
   | "thyroid"
   | "follicle"
+  | "thyrocyte"
   | "splenic"
   | "slit"
   | "clearance"
@@ -154,6 +156,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   chromaffin: "Adrenal medulla · enlarged cell",
   thyroid: "Thyroid · model over 56 days",
   follicle: "Follicle · 95 micrometres",
+  thyrocyte: "One thyroid cell · enlarged",
   adrenal: "Left adrenal · illustrated layers",
   splenic: "Spleen · illustrated section",
   kidney: "Left kidney · illustrated section",
@@ -180,6 +183,7 @@ export type Study = {
   turn?: Turn;
   earLeft?: boolean;
   thyroid?: import("../simulation/thyroid").ThyroidCase;
+  releaseDay?: number;
   held?: boolean;
   blocked?: boolean;
   replay?: { name: string; start: number; span: number; label: (t: number) => string; moment?: number };
@@ -257,7 +261,13 @@ export function turnAddress(d: Study, turn: Turn, left = d.earLeft, target = d.t
   const side = left === undefined ? "" : left ? "l-" : "r-";
   return variant(d, side + turnMode(turn), target);
 }
+export function releaseAddress(parent: string, day: number, blocked = false, target = "") {
+  const path = address("thyrocyte", parent || "follicle", target);
+  return path + (target ? "~" : "~~") + (blocked ? "held-" : "at-") + Math.round(day * 1000000);
+}
 export function targetAddress(d: Study, target: string) {
+  if (d.kind === "thyrocyte")
+    return releaseAddress(d.parent, d.releaseDay!, !!d.blocked, d.target === target ? "" : target);
   if (d.thyroid) return variant(d, d.thyroid === "steady" ? "steady" : "", d.target === target ? "" : target);
   if (d.turn) return turnAddress(d, d.turn, d.earLeft, d.target === target ? "" : target);
   if (d.kind === "principal" || d.kind === "pept1" || d.kind === "chromaffin")
@@ -285,6 +295,13 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "thyroid" && name === "thyrocyte") {
+    const prev = parent.split("~")[0] === "follicle" ? parent : "follicle";
+    const d = studyFor("thyroid", prev, id)!;
+    const clock = /^(at|held)-(\d{1,7})$/.exec(sample);
+    const at = clock ? Math.min(1, Number(clock[2]) / 1e6) : 0.375;
+    return thyrocyteStudy(prev, target, clock?.[1] === "held", at, d.thyroid!);
+  }
   if (focus === "thyroid" && name === "follicle") {
     const gland = studyFor("thyroid", parent.split("~")[0] === "thyroid" ? parent : "thyroid", id)!;
     const mode = sample === "steady" ? "steady" : "reduced";

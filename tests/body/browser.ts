@@ -2686,6 +2686,34 @@ try {
     assert.equal(await gland.getAttribute("data-camera"), old);
     assert.equal(await p.getByRole("slider", { name: "Thyroid feedback" }).inputValue(), "38");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=thyroid&view=follicle~thyroid!!follicles~~steady");
+    await ready();
+    const stages = p.locator(".stepList li button");
+    await stages.nth(4).click();
+    await click("Cell edge");
+    await click("One cell");
+    await p.locator("canvas[data-extent=cell-edge][data-target=cell]").waitFor();
+    await click("One release");
+    const section = p.locator("canvas[data-tissue=thyrocyte]");
+    await section.waitFor();
+    await stages.nth(4).click();
+    await p.getByRole("combobox", { name: "Thyroid cell view" }).selectOption("t4-carrier");
+    await p.locator("canvas[data-extent=t4-carrier]").waitFor();
+    const pose = await section.getAttribute("data-camera");
+    await click("Thyroxine");
+    await heading("Thyroxine");
+    await click("Hold cleavage");
+    await p.locator("canvas[data-cleavage=held][data-target='']").waitFor();
+    assert.equal(await section.getAttribute("data-camera"), pose);
+    await click("MCT8");
+    await heading("MCT8");
+    await click("Allow cleavage");
+    await p.locator("canvas[data-cleavage=active][data-target=carrier]").waitFor();
+    await click("Back to follicle");
+    await p.locator("canvas[data-extent=cell-edge][data-target=cell][data-thyroid=steady]").waitFor();
+    assert.equal(await p.getByRole("slider", { name: "Thyroid feedback" }).inputValue(), "50");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

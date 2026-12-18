@@ -191,3 +191,9 @@ See [principal cell transport](https://pmc.ncbi.nlm.nih.gov/articles/PMC4284417/
 ## Thyroid section
 
 The [section shell](../app/body/thyroidShell.json) uses the three BodyParts3D 4.3 thyroid meshes FJ3670, FJ3671 and FJ3672 from the additive package credited above. © 2008 The Database Center for Life Science, [CC BY-SA 2.1 Japan](https://creativecommons.org/licenses/by-sa/2.1/jp/), including this adapted geometry. The [builder](../scripts/surfaces/thyroid.py) combines the parts, closes seams, smooths and simplifies the boundary and stores positions relative to the neck in hundredths of a millimetre. The viewer subdivides the result and generates two oblique cut faces. Follicles and the release pattern are illustrated separately.
+
+## Release of thyroxine
+
+[Human thyroglobulin, 6SCJ](https://www.rcsb.org/structure/6SCJ) and [human MCT8 with thyroxine, 9FKN](https://www.rcsb.org/structure/9FKN) are wwPDB data under CC0. [thyroxine.py](../scripts/molecules/thyroxine.py) uses the download and verification helpers from [iron.py](../scripts/molecules/iron.py). It reduces the two resolved protein chains in 6SCJ to clusters of up to three consecutive alpha carbons. The display omits glycans. It takes the MCT8 backbone, four iodine atoms, twenty other non-hydrogen atoms of T4 and their bond connections from 9FKN. The resolved outward-facing pose is a static reference. The route to and from this position, pocket geometry, lysosome, cleavage and plasma transport are illustrations with independent magnifications.
+
+See [Coscia et al.](https://doi.org/10.1038/s41586-020-1995-4) on the thyroglobulin structure, [Tassinari et al.](https://doi.org/10.1038/s41467-025-59751-w) on the transporter and [Endotext](https://www.ncbi.nlm.nih.gov/books/NBK285550/) on the sequence of secretion.

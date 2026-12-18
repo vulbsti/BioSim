@@ -1,3 +1,4 @@
+import { releaseSteps } from "./thyrocyteStudy";
 import { feedbackSteps } from "./thyroidStudy";
 import { sensorSteps } from "./vestibularStudy";
 import { canalSteps } from "./canalStudy";
@@ -12,6 +13,7 @@ import type { Study } from "./depth";
 // replay. The experiment clock and the scale of a particular clip differ.
 export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
+  if (d.kind === "thyrocyte") return releaseSteps(!!d.blocked);
   if (d.thyroid) return feedbackSteps(d.thyroid);
   if (d.kind === "ampulla") return sensorSteps(d.turn!, d.earLeft!);
   if (d.turn && d.earLeft !== undefined) return canalSteps(d.turn, d.earLeft);

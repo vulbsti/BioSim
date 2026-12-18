@@ -1,3 +1,4 @@
+import { thyrocyteScene } from "./thyrocyte";
 import { follicleScene } from "./follicle";
 import { thyroidScene } from "./thyroid";
 import { vestibularScene } from "./vestibularCell";
@@ -79,6 +80,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   adrenal: adrenalScene,
   thyroid: thyroidScene,
   follicle: follicleScene,
+  thyrocyte: thyrocyteScene,
   splenic: spleenScene,
   slit: filtrationScene,
   clearance: macrophageScene,

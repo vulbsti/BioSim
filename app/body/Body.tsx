@@ -79,6 +79,7 @@ import {
   studyFor,
   targetAddress,
   turnAddress,
+  releaseAddress,
   variant,
   type StudyKind,
   locationCaptions,
@@ -462,6 +463,11 @@ export default function Body() {
   const guided = guidedStudy(stage, view);
   const depth = studyFor((step && !guided) || preview ? null : focus, guided ?? view, id, mixed);
   const clip = clockFor(replays, depth, moving);
+  // A bookmarked release can be the first view in this tab. Preserve
+  // the source day for the return to the eight-week experiment.
+  if (depth?.kind === "thyrocyte" && !replays.has("thyroid")) {
+    clockFor(replays, studyFor("thyroid", depth.parent, id), false)?.seek(depth.releaseDay!);
+  }
   const atStop = !!(
     step &&
     guided &&
@@ -491,7 +497,7 @@ export default function Body() {
   const waterOverview = watch && !focus && (id === "drink" || id === "heat");
   const hormoneOverview = watch && id === "meal" && !focus;
   const keys: Metric[] =
-    depth?.metrics ??
+    (depth?.metrics.length ? depth.metrics : undefined) ??
     step?.metrics ??
     (carrying ? ["delivery", "muscleFlow", "muscleOutlet"] : undefined) ??
     (watch && preview && focus === "pituitary" ? ["adhRelease", "adh", "osmolarity", "urine"] : undefined) ??
@@ -577,6 +583,18 @@ export default function Body() {
     study(next);
   }
   function follow() {
+    if (depth?.kind === "thyrocyte") {
+      clip?.pause();
+      study(
+        releaseAddress(
+          depth.parent,
+          depth.releaseDay!,
+          !depth.blocked,
+          depth.target === "t4" ? "" : depth.target,
+        ),
+      );
+      return;
+    }
     if (depth?.thyroid) {
       clip?.pause();
       study(variant(depth, depth.thyroid === "reduced" ? "steady" : "", depth.target));
@@ -979,13 +997,18 @@ export default function Body() {
         : currentPart
           ? "Whole body"
           : undefined);
-  const thyroidAction = depth?.thyroid
-    ? depth.thyroid === "reduced"
-      ? "Usual capacity"
-      : "Half capacity"
-    : landmarkView && !preview && focus === "thyroid"
-      ? "Open thyroid"
-      : undefined;
+  const thyroidAction =
+    depth?.kind === "thyrocyte"
+      ? depth.blocked
+        ? "Allow cleavage"
+        : "Hold cleavage"
+      : depth?.thyroid
+        ? depth.thyroid === "reduced"
+          ? "Usual capacity"
+          : "Half capacity"
+        : landmarkView && !preview && focus === "thyroid"
+          ? "Open thyroid"
+          : undefined;
   const locateAction =
     thyroidAction ??
     (depth?.kind === "ampulla"
@@ -1534,6 +1557,7 @@ export default function Body() {
                 "ampulla",
                 "thyroid",
                 "follicle",
+                "thyrocyte",
                 "chromaffin",
                 "brush",
                 "v2",
