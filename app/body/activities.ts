@@ -240,6 +240,22 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
+    title: "Split starch in saliva",
+    region: "stomach",
+    view: "amylase~chew!body!saliva",
+    preset: "early",
+    words: "salivary amylase glucose starch maltose enzyme water sugar carbohydrate",
+  },
+  {
+    subject: "Digestion",
+    title: "Pancreatic amylase",
+    region: "gut",
+    view: "pan-amylase~villus",
+    preset: "meal",
+    words: "duodenum pancreas carbohydrates starch maltose glucose gut brush",
+  },
+  {
+    subject: "Digestion",
     title: "Chew a bite",
     region: "stomach",
     view: "chew",
@@ -503,7 +519,8 @@ export function sampleFor(d: Destination) {
   return { label, href };
 }
 export function available(d: Destination, id: Case) {
-  if (d.view === "chew") return id === "meal";
+  if (d.view === "chew" || d.view.startsWith("amylase") || d.view.startsWith("pan-amylase"))
+    return id === "meal";
   if (d.view.startsWith("uptake")) return id === "meal";
   if (d.preset === "colon" || d.preset === "fibre") return id === "meal";
   if (d.preset === "swallow") return id === "meal" || id === "drink";

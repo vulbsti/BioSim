@@ -1,3 +1,4 @@
+import { amylaseScene } from "./amylase";
 import { chewingScene } from "./chewing";
 import { hemeScene } from "./heme";
 import { islandScene } from "./erythroblasts";
@@ -47,6 +48,8 @@ import { kidneyScene } from "./renal";
 // Share one scene constructor per mode. BodyView allocates them on first
 // visit, passes the same timeline frame and disposes them with the canvas.
 export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene> = {
+  amylase: () => amylaseScene(),
+  "pan-amylase": () => amylaseScene(true),
   bronchiole: bronchioleScene,
   splenic: spleenScene,
   slit: filtrationScene,

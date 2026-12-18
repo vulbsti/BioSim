@@ -4,6 +4,45 @@ import type { Study } from "./depth";
 // replay. The experiment clock and the scale of a particular clip differ.
 export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
+  if (d.kind === "amylase" || d.kind === "pan-amylase")
+    return [
+      {
+        start: 0,
+        at: 0.055,
+        name: "Find five glucose rings",
+        what: "Starch contains chains of glucose. This short fragment has five rings joined by four links.",
+      },
+      {
+        start: 0.23,
+        at: 0.353,
+        name: "Fit into the groove",
+        what: "The blue protein holds the chain near its active site. The bright red link sits between the third and fourth rings.",
+      },
+      {
+        start: 0.4,
+        at: 0.48,
+        name: d.blocked ? "Leave the link intact" : "Use one water molecule",
+        what: d.blocked
+          ? "The inactive example keeps the same fit. Water is nearby, but the link stays intact."
+          : "Breaking a link with water is called hydrolysis. Its parts finish the two new ends.",
+      },
+      {
+        start: 0.56,
+        at: 0.71,
+        name: d.blocked ? "Release a single chain" : "Separate the fragments",
+        what: d.blocked
+          ? "Count all five rings along the same chain as it moves out of the groove."
+          : "Three rings leave together as maltotriose. The other two form maltose.",
+      },
+      {
+        start: 0.82,
+        at: 0.98,
+        name: "Count free glucose",
+        what: d.blocked
+          ? "Still zero. Turn cutting on to compare the same moment."
+          : "Still zero. Enzymes on the lining of the small intestine can release glucose from these shorter chains.",
+      },
+    ];
   if (d.kind === "chew")
     return [
       {
