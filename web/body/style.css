@@ -5355,3 +5355,29 @@
     margin-right: 5px;
   }
 }
+.whole .bodyScene.exerciseWide canvas {
+  top: 43px;
+  height: calc(100% - 86px);
+}
+.insideGlass .loadBar {
+  display: block;
+  position: relative;
+  width: 86px;
+  height: 4px;
+  background: #b6d5ea28;
+  border-radius: 4px;
+  margin: 2px 0;
+}
+.loadBar em {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: currentColor;
+}
+.loadBar i {
+  width: 2px;
+  height: 8px;
+  top: -2px;
+  position: absolute;
+  background: white;
+}

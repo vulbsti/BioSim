@@ -249,6 +249,7 @@ const oxygen: Path = {
   title: "How does oxygen reach muscle?",
   hint: "The lungs load oxygen into blood. Compare what arrives at the muscle with what it uses.",
   stops: [
+    { region: null, view: "oxygen", name: "See both ends", measure: "Oxygen to muscle", metric: "delivery" },
     {
       region: "lungs",
       view: "activity",
@@ -619,11 +620,13 @@ export function pathSelection(
   watch: boolean,
 ) {
   const options = pathsFor(id, mixed);
-  const preferred = id === "meal" ? (watch ? "Insulin" : portion) : watch ? "ADH" : "";
+  const preferred =
+    id === "meal" ? (watch ? "Insulin" : portion) : watch ? (id === "run" ? "Oxygen" : "ADH") : "";
   const hit = (p: Path) =>
     p.stops.findIndex(
       (s) =>
-        s.region === focus && (!focus && watch ? s.view === "insulin" || s.view === "adh" : s.view === view),
+        s.region === focus &&
+        (!focus && watch ? s.view === "insulin" || s.view === "adh" || s.view === "oxygen" : s.view === view),
     );
   const matches = (p: Path) =>
     !focus ? -1 : p.stops.findIndex((s) => s.region === focus && s.view.split("~")[0] === view.split("~")[0]);

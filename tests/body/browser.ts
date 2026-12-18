@@ -2477,6 +2477,48 @@ try {
     assert.equal(await angle(), near);
     assert.equal(await travel.inputValue(), "100");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48");
+    await ready();
+    const canvas = p.locator(".bodyScene canvas");
+    const pose = () => canvas.getAttribute("data-camera");
+    await p.locator(".bodyScene[data-state=ready]").waitFor();
+    await click("Oxygen transfer");
+    const sample = async (part: string) => p.locator("[data-loupe=" + part + "] .insideGlass b").innerText();
+    await p.locator("canvas[data-extent=oxygen]").waitFor();
+    const overview = await pose();
+    assert.match(await sample("lungs"), /193 mL/);
+    assert.match(await sample("muscle"), /78 mL/);
+    await click("Select air sac");
+    await p.locator("canvas[data-preview=lungs]").waitFor();
+    assert.equal(await pose(), overview);
+    await click("Select working muscle");
+    await p.locator("canvas[data-preview=muscle]").waitFor();
+    assert.equal(await pose(), overview);
+    await click("Enter muscle fibre");
+    await p.locator("canvas[data-tissue=fibres]").waitFor();
+    await click("Whole body");
+    await p.locator("canvas[data-extent=oxygen]").waitFor();
+    assert.equal(await pose(), overview);
+    await click("Less hemoglobin");
+    await ready();
+    assert.match(await sample("lungs"), /134 mL/);
+    assert.match(await sample("muscle"), /20 mL/);
+    assert.equal(await p.locator(".loadBar i").count(), 2);
+    await click("See recovery · 20:30");
+    await p.locator("[data-loupe=muscle] b").filter({ hasText: "127 mL" }).waitFor();
+    await click("See blood route");
+    await p.locator("canvas[data-extent=delivery]").waitFor();
+    assert.match(await p.locator("[data-loupe=drain]").innerText(), /127/);
+    await click("Whole body");
+    await p.locator("canvas[data-extent=oxygen]").waitFor();
+    await click("Enter air sac");
+    await p.locator("canvas[data-tissue=air-sac]").waitFor();
+    await click("Whole body");
+    await click("Full body");
+    await p.locator("canvas:not([data-extent=oxygen])").waitFor();
+    assert.equal(await p.locator("[data-loupe=muscle]").count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
