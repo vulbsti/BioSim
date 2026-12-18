@@ -74,6 +74,8 @@ From the medulla, choose [One cell](http://localhost:3016/body/?case=run&dose=60
 
 Choose **At the heart** or open [Pacemaker](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=rhythm~activity). Select **Atria activate** or **AV delay** from the menu next to the time in milliseconds. Choose **Show walls** to see the muscle responding to the moving light. Select **Ejection**, then **See the pump** for the same instant from inside. The illustrated electrical sequence shares the pump clock.
 
+Try [the same effort with steady release](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=rhythm~activity&compare=adrenaline). The traces show blood leaving the heart over three seconds. Compare how far apart the peaks are. Jump to [20:30](http://localhost:3016/body/?case=run&dose=60&t=123&organ=heart&view=rhythm~activity&compare=adrenaline) and inspect **Adrenaline in blood**. The same comparison follows you into the adrenal gland and back to Heart.
+
 [See recovery at 20:30](http://localhost:3016/body/?case=run&dose=60&t=123). Drag back to 20:00 and forward by two minutes. Compare **Muscle flow** with **Heart rate** as the vessels and pump settle after exercise.
 
 [Round the bend](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway) or choose **Past the outlet** inside the stomach. Compare **Pylorus** with **Papilla**. The first is the ring the food passes through. The second is where the ducts open. Tap the papilla to see the ducts feeding it, then clear the selection and **Continue to folds**. Try [water instead](http://localhost:3016/body/?case=drink&dose=600&t=24&organ=gut&view=bend~cutaway) at zero and twelve minutes.

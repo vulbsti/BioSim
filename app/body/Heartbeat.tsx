@@ -5,18 +5,19 @@ import { pumpKeys, pumpSteps, pumpReading, type PumpPick } from "./beat";
 
 // Off the rendering thread. During a fast scrub keep only the latest
 // pending body frame rather than solving every intermediate beat.
-export function useCycle(active: boolean, f: Frame) {
+export type CycleResult = { source: Frame; cycle: HeartCycle };
+export function useCycle(active: boolean, f: Frame, ready?: (result: CycleResult) => void) {
   const next = useRef<Frame | null>(null);
   const calculate = useRef<(() => void) | null>(null);
   const cycle = useRef<HeartCycle | null>(null);
   useEffect(() => {
     if (!active) return;
     const worker = new Worker(new URL("./beat.worker.ts", import.meta.url), { type: "module" });
-    let busy = false;
+    let requested: Frame | null = null;
     const request = () => {
       const frame = next.current;
-      if (busy || !frame) return;
-      busy = true;
+      if (requested || !frame) return;
+      requested = frame;
       next.current = null;
       worker.postMessage({
         heartRate: Math.round(frame.heartRate),
@@ -27,8 +28,9 @@ export function useCycle(active: boolean, f: Frame) {
     };
     calculate.current = request;
     worker.onmessage = ({ data }: MessageEvent<HeartCycle>) => {
-      busy = false;
       cycle.current = data;
+      if (requested) ready?.({ cycle: data, source: requested });
+      requested = null;
       request();
     };
     return () => {
@@ -37,7 +39,7 @@ export function useCycle(active: boolean, f: Frame) {
       next.current = null;
       cycle.current = null;
     };
-  }, [active]);
+  }, [active, ready]);
   useEffect(() => {
     if (active) {
       next.current = f;

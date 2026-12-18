@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Where the heartbeat starts](https://github.com/vulbsti/BioSim/pull/98) connects the adrenal cell and the pump. In Heart → Pacemaker use the event selector to see the electrical change, then choose See the pump at the same phase.
+**Current work.** [Exercise with steady adrenal release](https://github.com/vulbsti/BioSim/pull/99) holds secretion at its resting rate. Inspect the gland, blood concentration, pulse and flow. Compare the same 60% effort at 8:00 and 20:30. The prior local calcium experiment still changes just one illustrative cell.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Compare the same effort with steady and responsive adrenal release across the whole experiment. Link the second adrenal signal, aldosterone, to sodium handling. Then make returning from an investigation consistent across systems.
+**Next visible work.** Separate kidney and sweat sodium losses. Inspect which assumptions about salt, water and hormone timing are defensible, then follow the adrenal salt signal to a collecting duct cell. Review the route back from each organ.
 
 **Open observations from the December 13 baseline.**
 
@@ -62,7 +62,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Colon and microbiome · atlas, opened wall, sample transit, water recovery, fibre fermentation, crypts, goblet cells, mucus, representative microbes, product uptake and storage in the rectum | Review the link between the open segment and atlas. Show regional rates only with support. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
 | Pancreas, liver and biliary system · ducts, gallbladder, lipase activity, amylase, trypsin and the intestinal protease response, islet secretion, portal insulin and glucose, arterial insulin, receptor binding, muscle GLUT4 delivery and tagged liver and muscle storage | Review duct and lining alignment, enzyme and product scale. Review enzyme activation and pancreatic drive. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
 | Lungs · five lobes, diaphragm, 23 named airway groups, illustrated extensions, scrubbed breath, airway narrowing, mucus and cilia, arterial and venous flow highlights, selectable air sac in the oxygen journey, blood load and saturation | Review vessel ends, intermediate branching and airway wall scale. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
-| Heart · sinus node, AV delay, conducting network on chamber walls, timed activation and contraction, moving section, valve poses and supports, phase-gated currents, blood spaces, reversible pulmonary return and ejection | Review leaflet contact, wall alignment and motion at vessel junctions. Complete small-vessel connections and review motion at the aortic root. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
+| Heart · sinus node, AV delay, conducting network on chamber walls, steady versus responsive adrenal release with matched aortic flow, timed activation and contraction, moving section, valve poses and supports, phase-gated currents, blood spaces, reversible pulmonary return and ejection | Review leaflet contact, wall alignment and motion at vessel junctions. Complete small-vessel connections and review motion at the aortic root. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
 | Vessels and blood · six regional traces on actual vessel walls, portal and mesenteric activity, systemic flow to the thighs and back, paired muscle samples, oxygen balance, hemoglobin input, molecular sites, heme formation, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · section, representative filter and tubule, opening collecting duct with channel redistribution and water return, ADH binding to V2 and vesicle fusion, four aquaporin pores in 4NEF, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Same effort, different adrenaline response · [PR 99](https://github.com/vulbsti/BioSim/pull/99)
+
+- **Exercise → Pacemaker → Hold release steady** changes one input to the [hormone transport step](../app/simulation/endocrine.ts). The two [aortic flow strips](../app/body/RateComparison.tsx) start at the sinus node and repeat the selected minute’s solved pump cycle over the same three seconds. One peak is one ejection. The 3D view still plays in slow motion.
+- In the [0.5.10 comparison](PHYSIOLOGY_MODEL.md#exercise-with-steady-release-in-0510), 60% exercise gives 123 versus 138 bpm at 8:00. The first ten seconds show very little difference. In recovery at 20:30 the pulse is 93 versus 108 bpm even though both release drives are back at baseline. Only release is held constant. Circulation, pressure feedback and metabolism still respond.
+- Checks follow release, the early rise in heart rate, flow cycles, rapid jumps along the timeline, a visit to Pulse and return with the same condition and viewpoint. This comparison is fictional and cannot predict a treatment effect.
 
 ### 19 December · What starts a beat? · [PR 98](https://github.com/vulbsti/BioSim/pull/98)
 

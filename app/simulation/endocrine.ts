@@ -64,7 +64,7 @@ export function releaseDrive(s: BodyState): Record<Hormone, number> {
     insulin: clamp(s.params.betaCellResponse * (1 + (g - 90) / 50) * (1 + 0.25 * (h.glp1 - 1)) - stress * 0.4, 0.08, 12),
     glucagon: clamp(1 + (90 - g) / 30 + 0.3 * absorbed.protein + 0.3 * stress + low - 0.18 * (h.insulin - 1), 0.15, 6),
     glp1: 1 + absorbed.carbs * 2 + (absorbed.protein + absorbed.fat) * 1.5,
-    epinephrine: 1 + stress * 8 + low * 2,
+    epinephrine: s.steadyEpinephrine ? 1 : 1 + stress * 8 + low * 2,
     cortisol: cortisolRhythm(hour) * (1 + stress * 2.5 + low),
     thyroid: s.params.metabolicRate,
     adh: clamp(1 + (s.osmolarity - 285) * 0.22 + (1 - volume) * 18, 0.08, 12),

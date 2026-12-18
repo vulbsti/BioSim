@@ -2177,6 +2177,51 @@ try {
     await bar.waitFor();
     assert.equal(await phase(), ejection);
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&view=rhythm~activity");
+    await ready();
+    const bar = p.locator(".rhythmControl[data-phase]");
+    const event = p.getByLabel("Show heartbeat event");
+    await bar.waitFor();
+    await event.selectOption("6");
+    await p.getByLabel("Magnify conduction").selectOption("his-bundle");
+    const here = p.locator("canvas[data-extent=his-bundle]");
+    await here.waitFor();
+    await p.waitForTimeout(500);
+    const pose = await here.getAttribute("data-camera");
+    await click("Hold release steady");
+    await ready();
+    const chart = p.locator(".pulsePair[aria-busy=false]");
+    await chart.waitFor();
+    assert.equal(await chart.locator("polyline").count(), 2);
+    assert.deepEqual(await chart.locator("b").allInnerTexts(), ["123 bpm", "138 bpm"]);
+    assert.equal(await here.getAttribute("data-camera"), pose);
+    assert.equal(await bar.getAttribute("data-bpm"), "123");
+    const time = p.getByLabel("Experiment time");
+    for (const t of [1, 90, 213, 123]) await time.fill(String(t));
+    await chart.waitFor();
+    assert.deepEqual(await chart.locator("b").allInnerTexts(), ["93 bpm", "108 bpm"]);
+    await p.locator(".rhythmControl[data-bpm='93']").waitFor();
+    const moment = await bar.getAttribute("data-phase");
+    await p.getByText("Inspect this heartbeat").click();
+    await p.waitForSelector("canvas[data-view]");
+    await p
+      .locator(".metrics > div")
+      .filter({ hasText: "Heart rate" })
+      .locator("b")
+      .filter({ hasText: /^93$/ })
+      .waitFor();
+    await p.getByRole("link", { name: "Body" }).click();
+    await chart.waitFor();
+    await p.locator(".rhythmControl[data-bpm='93']").waitFor();
+    assert.equal(await time.inputValue(), "123");
+    assert.equal(await here.getAttribute("data-camera"), pose);
+    assert.equal(await bar.getAttribute("data-phase"), moment);
+    await click("Undo · usual release");
+    await ready();
+    await p.locator(".rhythmControl[data-bpm='108']").waitFor();
+    assert.equal(await chart.count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -149,6 +149,8 @@ export type BodyState = {
   hormones: Record<Hormone, number>;
   /** How fast each gland is releasing its hormone, against its resting rate (1). */
   secretion: Record<Hormone, number>;
+  /** Exercise comparison. Hold adrenal release of epinephrine at the calibrated resting rate. */
+  steadyEpinephrine: boolean;
   /** Each gland's resting release, in the units of `hormoneAmount`, per minute. */
   hormoneRate: Record<Hormone, number>;
   /**

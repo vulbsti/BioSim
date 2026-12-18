@@ -34,7 +34,7 @@ import { processFat, startDigestion } from "./fatDigestion";
 import { cleave, passProtein, processProtein } from "./gastricProtein";
 import { sweatFate, temperatureTarget, usualEvaporation } from "./thermal";
 
-export const MODEL_VERSION = "atlas-physiology-0.5.9";
+export const MODEL_VERSION = "atlas-physiology-0.5.10";
 export const INPUT_BOUNDS: Record<keyof Inputs, [number, number]> = {
   exercise: [0, 1],
   oxygen: [0.1, 0.3],
@@ -169,6 +169,7 @@ export function createBody(params: Partial<PersonalBaseline> = {}): BodyState {
     exhaledCO2: 0,
     coreTemperature: 37,
     exerciseDilation: 0,
+    steadyEpinephrine: false,
     sympathetic: 0.15 + 0.12 * p.autonomicTone,
     parasympathetic: 0.7 - 0.2 * p.autonomicTone,
     fatigue: 0,

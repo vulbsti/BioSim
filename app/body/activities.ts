@@ -26,6 +26,7 @@ const examples = {
   optic: ["Light pulse · 0.5 s", run + "&light=500"],
   airway: ["Narrower by 40%", run + "&narrow=40"],
   exercise: ["Exercise · 8 min", run],
+  steady: ["Steady release · 8 min", run + "&compare=adrenaline"],
   blood: ["Lower Hb · 8 min", run + "&compare=hemoglobin"],
   artery: ["Scan · 8 min", run + "&compare=scan"],
   swallow: ["One mouthful", meal + "&t=48&swallow=122"],
@@ -92,7 +93,7 @@ export const destinations: Destination[] = [
     title: "Where a heartbeat starts",
     region: "heart",
     view: "rhythm~activity",
-    preset: "exercise",
+    preset: "steady",
     words:
       "pacemaker adrenaline conduction sinus atrial AV node Purkinje impulse electrical rhythm pulse exercise",
   },
