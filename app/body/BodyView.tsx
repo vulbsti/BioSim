@@ -358,6 +358,7 @@ export function BodyView(props: Props) {
     mark?.zone === "peptide-pocket" || mark?.zone === "peptide-release" ? mark.zone : "peptide-cell",
   );
   const [poreView, seePore] = useState(mark?.zone === "pores" ? "pores" : "file");
+  const [crossDistal, setCrossDistal] = useState(mark?.zone === "mineral-cell");
   const [acrossDuct, setAcrossDuct] = useState(mark?.zone === "across");
   const [lobeClose, setLobeClose] = useState(mark?.zone === "lobe");
   const [brushZoom, setBrushZoom] = useState(
@@ -456,7 +457,14 @@ export function BodyView(props: Props) {
                                                                   : nearRoute
                                                                     ? "route:" + bed
                                                                     : extent(organ, lens);
-  const zone = depth?.kind === "parathyroid" ? parathyroid : locationView;
+  const zone =
+    depth?.kind === "parathyroid"
+      ? parathyroid
+      : depth?.kind === "distal"
+        ? crossDistal
+          ? "mineral-cell"
+          : "mineral-duct"
+        : locationView;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -917,8 +925,8 @@ export function BodyView(props: Props) {
         size = four ? Math.max(9.32, 11.6 / camera.aspect) : Math.max(8.15, 8.32 / camera.aspect);
         center.set(0, 0, four ? 0 : 1.8);
         camera.near = 0.035;
-      } else if (mode === "collecting") {
-        const close = live.current.zone === "across";
+      } else if (mode === "collecting" || mode === "distal") {
+        const close = live.current.zone === "across" || live.current.zone === "mineral-cell";
         size = close ? Math.max(18.8, 23.5 / camera.aspect) : Math.max(41, 73 / camera.aspect);
         center.set(0, close ? -11.5 : -3.22, 0);
         camera.near = 0.15;
@@ -1230,6 +1238,7 @@ export function BodyView(props: Props) {
           )
           .setLength(distance)
           .add(center);
+      else if (mode === "distal") camera.position.set(0.024, 0.055, 1).setLength(distance).add(center);
       else if (mode === "collecting") camera.position.set(-0.13, 0.145, 1).setLength(distance).add(center);
       else if (mode === "rhythm") {
         const zone = live.current.zone;
@@ -2103,6 +2112,7 @@ export function BodyView(props: Props) {
         mode === "v2" ||
         mode === "pore" ||
         mode === "collecting" ||
+        mode === "distal" ||
         mode === "principal" ||
         mode === "pept1" ||
         mode === "brush" ||
@@ -2571,6 +2581,51 @@ export function BodyView(props: Props) {
                   ))}
                 </select>
               ))}
+            {depth.kind === "parathyroid" && (
+              <button
+                className="depthBack"
+                onClick={() => {
+                  passed?.pause();
+                  study(
+                    variant(
+                      { ...depth, kind: "distal", parent: props.view },
+                      depth.calcium === "fixed" ? "fixed" : "",
+                      "",
+                    ),
+                  );
+                }}
+              >
+                At kidney
+              </button>
+            )}
+            {depth.kind === "distal" && (
+              <button
+                className="depthBack"
+                onClick={() => {
+                  if (!crossDistal && opening < 66) cut(100);
+                  setCrossDistal(!crossDistal);
+                }}
+              >
+                {crossDistal ? "Whole tubule" : "Across the wall"}
+              </button>
+            )}
+            {depth.kind === "distal" && depth.parent.startsWith("nephron") && (
+              <button
+                className="depthBack"
+                onClick={() => {
+                  passed?.pause();
+                  study(
+                    variant(
+                      { ...depth, kind: "parathyroid", parent: "" },
+                      depth.calcium === "fixed" ? "fixed" : "",
+                      "",
+                    ),
+                  );
+                }}
+              >
+                At glands
+              </button>
+            )}
             {depth.kind === "thyroid-axis" &&
               (axisAngle === "head-neck" ? (
                 <button
@@ -2815,6 +2870,12 @@ export function BodyView(props: Props) {
                   {depth.blocked ? "Restore ATP" : "Withhold ATP"}
                 </button>
               </>
+            )}
+
+            {depth.kind === "nephron" && depth.target === "tubule" && (
+              <button className="depthBack" onClick={() => study(address("distal", props.view))}>
+                Calcium
+              </button>
             )}
             {depth.kind === "nephron" && depth.target === "duct" && (
               <button className="depthBack" onClick={() => study(address("principal", props.view))}>

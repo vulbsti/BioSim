@@ -2802,6 +2802,57 @@ try {
     await click("Back to thyroid");
     await p.locator("canvas[data-tissue=thyroid][data-target=calcium]").waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=parathyroids&view=parathyroid~~upper-right&pose=0.0924516,0.0566639,0.9941036,0,0,0&angle=upper-right&cut=100&phase=0.35",
+    );
+    await ready();
+    const gland = p.locator(
+      "canvas[data-tissue=parathyroid][data-extent=upper-right][data-target=upper-right]",
+    );
+    await gland.waitFor();
+    const pose = await gland.getAttribute("data-camera");
+    await click("At kidney");
+    const lumen = p.locator("canvas[data-tissue=distal]");
+    await lumen.waitFor();
+    const outputs = p.locator(".calciumTrace b");
+    assert.deepEqual(await outputs.allTextContents(), ["1.12 mmol/L", "2.72×", "6.82%", "1.18%"]);
+    const bounds = (await lumen.boundingBox())!;
+    const outlet = () =>
+      p.screenshot({
+        clip: {
+          x: bounds.x + bounds.width * 0.75,
+          y: bounds.y + bounds.height * 0.35,
+          width: 68,
+          height: 78,
+        },
+      });
+    const before = await outlet();
+    await click("Hold PTH");
+    await p.locator("canvas[data-tissue=distal][data-calcium=fixed]").waitFor();
+    assert.deepEqual(await outputs.allTextContents(), ["1.12 mmol/L", "1.00×", "6.00%", "2.00%"]);
+    assert.ok(!before.equals(await outlet()), "Gold band changes at the outlet");
+    await click("Across the wall");
+    await p.locator("canvas[data-extent=mineral-cell]").waitFor();
+    const close = await lumen.getAttribute("data-camera");
+    await click("TRPV5");
+    await heading("TRPV5");
+    await click("Calbindin");
+    await heading("Calbindin");
+    assert.equal(await lumen.getAttribute("data-camera"), close);
+    await click("Back to glands");
+    await gland.waitFor();
+    assert.equal(await gland.getAttribute("data-calcium"), "fixed");
+    assert.equal(await gland.getAttribute("data-camera"), pose);
+    await click("At kidney");
+    await lumen.waitFor();
+    await click("Allow PTH");
+    await p.getByRole("slider", { name: "Open distal tubule" }).fill("62");
+    await click("Back to glands");
+    await gland.waitFor();
+    assert.equal(await gland.getAttribute("data-calcium"), "responsive");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

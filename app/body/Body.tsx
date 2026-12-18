@@ -565,6 +565,8 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function backTo(next: string) {
+    if (depth?.kind === "parathyroid" && next.split("~")[0] === "distal") select("kidneys");
+    if (depth?.kind === "distal" && next.split("~")[0] === "parathyroid") select("parathyroids");
     if (depth?.kind === "thyroid" && next.split("~")[0] === "parathyroid") select("parathyroids");
     if (depth?.kind === "parathyroid" && next.split("~")[0] === "thyroid") select("thyroid");
     if (depth?.kind === "pituitary" && next.split("~")[0] === "thyroid-axis") select("thyroid");
@@ -1317,7 +1319,9 @@ export default function Body() {
               Enter {organs[focus][0].toLowerCase()} <ChevronRight size={16} />
             </button>
           )}
-          {clip && depth?.calcium && <CalciumTrace clock={clip} mode={depth.calcium} />}
+          {clip && depth?.calcium && (
+            <CalciumTrace clock={clip} mode={depth.calcium} distal={depth.kind === "distal"} />
+          )}
           {clip && depth?.thyroid && <ThyroidTrace clock={clip} mode={depth.thyroid} />}
           {clip && depth?.esophagus && <AcidTrace input={depth.esophagus} clock={clip} />}
           {clip ? (
@@ -1580,6 +1584,7 @@ export default function Body() {
                 "thyrocyte",
                 "thyroid-axis",
                 "parathyroid",
+                "distal",
                 "chromaffin",
                 "brush",
                 "v2",

@@ -148,7 +148,7 @@ export function ReplayPlayer({ d, clock }: Clip) {
           />
         </div>
       </div>
-      {d.calcium && <CalciumNow time={clock.current} mode={d.calcium} />}
+      {d.calcium && <CalciumNow time={clock.current} mode={d.calcium} distal={d.kind === "distal"} />}
       {d.thyroid && <ThyroidNow time={clock.current} mode={d.thyroid} />}
       <div className="currentStep">
         <strong>{active.name}</strong>

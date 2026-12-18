@@ -222,6 +222,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Fuel",
+    title: "Calcium in the kidney",
+    region: "kidneys",
+    view: "distal~parathyroid",
+    preset: "calcium",
+    words: "kidney calcium channel TRPV5 PTH parathyroid tubule distal filtrate reabsorption calbindin urine",
+  },
+  {
+    subject: "Fuel",
     title: "When calcium falls",
     region: "parathyroids",
     view: "parathyroid",

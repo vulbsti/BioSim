@@ -1,3 +1,4 @@
+import { distalScene } from "./distal";
 import { parathyroidScene } from "./parathyroid";
 import { thyroidAxis } from "./thyroidAxis";
 import { thyrocyteScene } from "./thyrocyte";
@@ -136,6 +137,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   v2: vasopressinScene,
   pore: aquaporinScene,
   collecting: collectingScene,
+  distal: distalScene,
   nephron: nephronScene,
   reservoir: bladderScene,
   sweat: sweatScene,
