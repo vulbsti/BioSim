@@ -30,6 +30,8 @@ Open the [stomach after a meal](http://localhost:3016/body/?case=meal&dose=75&t=
 
 Continue into the [intestinal passage](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=gut&view=passage). Choose **Step inside**, then **One villus** to see where sugar crosses the wall. Compare [water in the same passage](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=gut&view=tunnel). The readings cover the whole intestine. The lymph vessel is quiet because neither input contains fat.
 
+At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=meal&dose=75&t=120&organ=pancreas&view=islet), [liver cells](http://localhost:3016/body/?case=meal&dose=75&t=120&organ=liver&view=lobule) and [muscle storage](http://localhost:3016/body/?case=meal&dose=75&t=120&organ=muscle&view=reserve). Select **Transport** in muscle and switch between **Usual** and **Half sensitivity**. The insulin in blood and the response of the tissue can move in opposite directions. The gold clusters magnify stores from this meal.
+
 From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wall, red cells, vessel or gas, then use the button above the model to restore your previous selection. Try [air-sac exchange during exercise](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-sac~FJ2441) and [oxygen use by muscle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=fibres~FJ1433). Each view is representative. The readings cover both lungs or all skeletal muscle.
 
 Run `npm run test:body` for numerical checks. For the interaction checks, use `BIOSIM_URL=http://localhost:3016/body/ npm run test:body:browser` with the server running and Playwright Chromium installed.

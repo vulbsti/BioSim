@@ -241,8 +241,10 @@ export default function Body() {
     const smaller = Math.max(p.lo, p.step * Math.round(dose / 2 / p.step));
     const changed = smaller === dose ? p.start : smaller;
     set({ ...config, trial: next, dose: typeof next === "number" ? changed : previous });
-    pick(null);
-    saveMetric(null);
+    if (!inspecting) {
+      pick(null);
+      saveMetric(null);
+    }
     if (inspecting) run(false);
     else if (next === "walk") seek(60);
     else if (next === "sensitivity") seek(120);
@@ -307,6 +309,9 @@ export default function Body() {
     choose(next?.[0] ?? null);
     if (next?.[0] === "stomach") study("cutaway");
     if (next?.[0] === "gut") study("passage");
+    if (id === "meal" && next?.[0] === "pancreas") study("islet");
+    if (id === "meal" && next?.[0] === "liver") study("lobule");
+    if (id === "meal" && next?.[0] === "muscle") study("reserve~inside");
     pick(next?.[1] ?? null);
   }
   const shares = depth ? [] : balance(id, preview ? null : focus, data.frames[i]);
@@ -400,7 +405,7 @@ export default function Body() {
                 ? "Stomach · Cutaway"
                 : depth.kind === "passage" || depth.kind === "tunnel"
                   ? "Small intestine · representative segment"
-                  : "Representative tissue"}
+                  : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -534,6 +539,15 @@ export default function Body() {
           frame={frame}
           series={data}
           reference={ref}
+          sensitivity={
+            id === "meal" && (trial === "sensitivity" || trial === null)
+              ? {
+                  half: trial === "sensitivity",
+                  change: (half: boolean) => compare(half ? "sensitivity" : null),
+                  pending,
+                }
+              : undefined
+          }
           rest={data.resting[i]}
           moving={moving}
           focus={preview ? null : focus}
@@ -859,6 +873,31 @@ export default function Body() {
             The outer surfaces are smoothed from atlas parts. Shading, fat distribution and deformation are
             illustrations. The brain view shows anatomy and aggregate blood flow only. The liver branches
             share the original atlas coordinates. This viewer is not a clinical scan.
+          </p>
+          <h3>Insulin and storage</h3>
+          <p>
+            Choose Meal, then open Pancreas → Islet, Liver → Storage or Muscles → Storage. Switch between
+            Usual and Half sensitivity at the same minute. The pancreas releases insulin into blood. The level
+            in blood also depends on transport and clearance. Half sensitivity halves the change in the
+            model’s insulin action above or below baseline.
+          </p>
+          <p>
+            Teal marks the signal. Gold in an islet shows blood glucose from all sources. In the storage views
+            gold follows this meal only. Moving gold across the surface represents a net increase in storage
+            over the last interval. The clusters magnify new stores separately from older reserves. Shapes,
+            movement, counts and cell sizes are illustrative. Read about{" "}
+            <a href="https://www.ncbi.nlm.nih.gov/books/NBK6433/" target="_blank" rel="noreferrer">
+              beta cell release
+            </a>
+            ,{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6448667/" target="_blank" rel="noreferrer">
+              liver structure
+            </a>{" "}
+            and{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6170977/" target="_blank" rel="noreferrer">
+              insulin action
+            </a>
+            .
           </p>
           <h3>Tracking food and water</h3>
           <p>

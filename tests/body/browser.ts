@@ -379,6 +379,37 @@ try {
       await p.waitForTimeout(350);
       assert.equal(await canvas.getAttribute("data-camera"), cutView);
     }
+    const checkpoint =
+      title === "Liver"
+        ? ["lobule", "New stores"]
+        : title === "Pancreas"
+          ? ["islet", "Granules"]
+          : title === "Muscles"
+            ? ["reserve", "Transport"]
+            : null;
+    if (checkpoint) {
+      await p.locator('canvas[data-tissue="' + checkpoint[0] + '"]').waitFor();
+      await p.waitForTimeout(420);
+      const pos = await canvas.getAttribute("data-camera");
+      await p.locator(".sites").getByRole("button", { name: checkpoint[1], exact: true }).click();
+      await heading(checkpoint[1]);
+      assert.equal(await canvas.getAttribute("data-camera"), pos);
+      if (title === "Muscles") {
+        const clock = p.getByLabel("Experiment time");
+        await clock.fill("120");
+        assert.match(await p.locator(".measures").innerText(), /3.79/);
+        await click("Half sensitivity");
+        await ready();
+        assert.match(await p.locator(".measures").innerText(), /2.49/);
+        assert.equal(await clock.inputValue(), "120");
+        assert.equal(await canvas.getAttribute("data-camera"), pos);
+        await heading("Transport");
+        await click("Usual");
+        await ready();
+        assert.match(await p.locator(".measures").innerText(), /3.79/);
+        await clock.fill("48");
+      }
+    }
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
   await p.locator(".follow").click();

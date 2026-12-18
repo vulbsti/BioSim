@@ -1,7 +1,9 @@
 import { display, type Metric, type Frame, type Case } from "./model";
+import { metabolicStudy } from "./metabolism";
 import type { Region } from "./organs";
 
-export type StudyKind = "air-sac" | "fibres" | "cutaway" | "passage" | "tunnel" | "villus";
+export type StudyKind =
+  "air-sac" | "fibres" | "cutaway" | "passage" | "tunnel" | "villus" | "islet" | "lobule" | "reserve";
 export type Site = { id: string; name: string; note: string; color?: string };
 export type Study = {
   kind: StudyKind;
@@ -17,6 +19,8 @@ export type Study = {
   reading: (f: Frame) => string;
 };
 export function entry(focus: Region | null): [StudyKind, string] | undefined {
+  if (focus === "liver") return ["lobule", "Storage"];
+  if (focus === "pancreas") return ["islet", "Islet"];
   if (focus === "gut") return ["passage", "Passage"];
   if (focus === "stomach") return ["cutaway", "Cutaway"];
   if (focus === "lungs") return ["air-sac", "Air sac"];
@@ -34,6 +38,12 @@ export function studyFor(focus: Region | null, view: string, id: Case): Study | 
   const parent = encoded.replaceAll("!", "~");
   if (focus === "gut" && (name === "passage" || name === "tunnel" || name === "villus"))
     return gutStudy(id, name, parent, target);
+  if (
+    (focus === "muscle" && name === "reserve") ||
+    (focus === "liver" && name === "lobule") ||
+    (focus === "pancreas" && name === "islet")
+  )
+    return metabolicStudy(name, id, parent, target);
   const option = entry(focus);
   if (!option || name !== option[0]) return null;
   if (option[0] === "cutaway") return gastricStudy(id, parent, target);

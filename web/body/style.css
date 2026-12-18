@@ -1663,3 +1663,69 @@
     font-size: 11px;
   }
 }
+.whole .cellular canvas {
+  mask-image: radial-gradient(
+    ellipse 57% 53% at 50% 50%,
+    black 62%,
+    rgba(0, 0, 0, 0.85) 74%,
+    transparent 97%
+  );
+}
+.cellular .sites {
+  max-width: 100%;
+  gap: 4px;
+}
+.cellular .sites button {
+  padding: 8px 8px;
+}
+@media (max-width: 510px), (min-width: 961px) and (max-width: 1080px) {
+  .whole .study.cellular canvas {
+    height: calc(100% - 172px);
+  }
+  .cellular .sites {
+    width: 94%;
+    max-width: 310px;
+  }
+  .cellular .sites button {
+    flex: 1 0 26%;
+    padding: 7px 6px;
+    justify-content: center;
+  }
+}
+.responseChoice {
+  display: flex;
+  padding: 2px;
+  background: #17222d;
+  border-radius: 24px;
+  border: 1px solid #344350;
+}
+.whole .responseChoice button {
+  color: #c4d2e1;
+  background: none;
+  font-size: 12px;
+  padding: 7px 12px;
+  border-radius: 24px;
+}
+.whole .responseChoice button[aria-pressed="true"] {
+  color: #102520;
+  background: #a0e8d8;
+}
+.responseChoice[aria-busy="true"] {
+  opacity: 0.65;
+}
+@media (max-width: 460px) {
+  .whole .responseChoice button {
+    font-size: 11px;
+    padding: 7px 8px;
+  }
+  .whole .study.layer .lenses button {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 366px) {
+  .whole .study.layer .lenses button {
+    font-size: 10px;
+    padding: 6px;
+  }
+}
