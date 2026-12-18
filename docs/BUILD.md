@@ -4,7 +4,7 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [The first bend](https://github.com/vulbsti/BioSim/pull/93) follows material through the stomach outlet into an opened duodenum around the pancreas. Choose Past the outlet, magnify the papilla, inspect the ducts and continue to the folds.
+**Current work.** [Exercise recovery](https://github.com/vulbsti/BioSim/pull/94) now keeps muscle vessels open as the pump slows. Use Exercise → See recovery and drag back to 20:00. This corrects a false pressure spike before showing pressure-sensitive adrenal signals.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
@@ -55,7 +55,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
 |---|---|---|
 | Whole body · 21 regions, 18 locations, nine visual starting points, live Paths across four experiments, searchable activities, layers, labels, selection-linked readings, supply and return on a partial vessel network and simultaneous islet and muscle samples or pituitary and duct samples | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
-| Movement · muscle and bone selection, opening fibre with nuclei, myofibrils and mitochondria, cristae, complex IV, ATP synthase, capillary transfer, aggregate muscle use, ATP and calcium in a sarcomere, filament overlap at the seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact, marrow detail and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
+| Movement · muscle and bone selection, opening fibre with nuclei, myofibrils and mitochondria, cristae, complex IV, ATP synthase, capillary transfer, aggregate muscle use, slower recovery of muscle blood flow than demand, ATP and calcium in a sarcomere, filament overlap at the seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact, marrow detail and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · 28 teeth, jaw movement, grinding, saliva, starch cleavage, tongue collection, a tracked bite or sip, airway closure, moving esophagus, lower sphincter section, reflux and clearance, pH probe and local lining finding, delayed inlet and a fitted water surface, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · fitted first bend, opening pylorus, papilla, duct entry, cutaway, view inside, fat dispersal and cleavage, folds, opening villus, goblet cells, surface maltase, sodium-coupled glucose entry, peptide transport and cleavage inside the lining, capillaries, aggregate absorption and fat transport through a lacteal | Review the illustrated duct join and transport at the bend. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Lymph and fat · lacteal, illustrated thoracic duct, atlas veins, capillary and fat cells | Review the widened route, junction anatomy and timing. Extend to identified depots only with support. | Tagged meal uptake and intestinal lymph inventory → return to blood, transfer and fat reserve. Separate meal fat from the existing droplet. |
@@ -125,6 +125,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · After effort stops · [PR 94](https://github.com/vulbsti/BioSim/pull/94)
+
+- The previous resistance reset at exercise end pushed mean pressure to 155 mmHg after 30 seconds in the 60% case. [Model 0.5.9](PHYSIOLOGY_MODEL.md#exercise-transitions-in-059) gives systemic conductance and flow weighting in muscle a shared gradual response. It preserves the existing steady state rules.
+- At 20:00 → 20:30 the pulse goes 139 → 108 bpm, muscle flow 7.64 → 4.69 L/min, pressure 105 → 90 mmHg. Muscle demand already dropped at the stop. At 40 minutes flow is 0.95 L/min. The assumptions are illustrative. Checked 10, 60 and 90% efforts, blood and tissue oxygen accounting and the reading on the exercise screen.
 
 ### 19 December · From the pylorus around the pancreas · [PR 93](https://github.com/vulbsti/BioSim/pull/93)
 
