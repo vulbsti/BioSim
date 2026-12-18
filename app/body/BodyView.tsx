@@ -49,6 +49,7 @@ type Props = {
   frame: Frame;
   rest: Frame;
   series: Series;
+  bladderAction: { disabled: boolean; title: string; trigger: () => void };
   reference: Frame;
   sensitivity?: { half: boolean; change: (half: boolean) => void; pending: boolean };
   focus: Region | null;
@@ -322,6 +323,10 @@ export function BodyView(props: Props) {
               : Math.max(132, 154 / camera.aspect);
         center.set(0, mode === "passage" ? -3 : 0, 0);
         camera.near = 0.15;
+      } else if (mode === "reservoir") {
+        center.set(0, 0, 0);
+        size = Math.max(129, 132 / camera.aspect);
+        camera.near = 0.22;
       } else if (mode === "kidney") {
         size = Math.max(127, 110 / camera.aspect);
         center.set(0, -1, 0);
@@ -854,6 +859,14 @@ export function BodyView(props: Props) {
                   One villus
                 </button>
               </>
+            ) : depth.kind === "reservoir" ? (
+              <button
+                className="depthBack voidAction"
+                disabled={props.bladderAction.disabled}
+                onClick={props.bladderAction.trigger}
+              >
+                {props.bladderAction.title}
+              </button>
             ) : depth.kind === "kidney" ? (
               <button className="depthBack" onClick={() => study(address("nephron", props.view))}>
                 One nephron

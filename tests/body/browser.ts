@@ -292,6 +292,30 @@ try {
       assert.match(await p.locator(".intro p").innerText(), /Water crosses/);
       assert.match(await p.locator(".measures").innerText(), /mL\/min/);
     }
+    if (title === "Bladder") {
+      await p.locator('canvas[data-tissue="reservoir"]').waitFor();
+      const clock = p.getByLabel("Experiment time"),
+        volume = p.locator('button[title="Bladder volume"] b');
+      await clock.fill("120");
+      const before = await volume.innerText();
+      assert.match(before, /314\.8/);
+      await click("Empty now");
+      assert.match(await volume.innerText(), /^0\.0/);
+      await p.waitForURL(/empty=120/);
+      await clock.fill("119");
+      assert.doesNotMatch(await volume.innerText(), /^0\.0/);
+      await clock.fill("124");
+      const refilled = parseFloat(await volume.innerText());
+      assert.ok(refilled > 0 && refilled < 30);
+      await p.reload();
+      await ready();
+      await p.locator('canvas[data-tissue="reservoir"]').waitFor();
+      assert.equal(parseFloat(await volume.innerText()), refilled);
+      await clock.fill("120");
+      await click("Undo · 60:00");
+      assert.equal(await volume.innerText(), before);
+      assert.equal(new URL(p.url()).searchParams.get("empty"), null);
+    }
     if (title === "Kidneys") {
       await p.locator('canvas[data-tissue="kidney"]').waitFor();
       const section = p.getByLabel("Open kidney section");

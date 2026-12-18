@@ -7,6 +7,7 @@ import type { InteriorScene } from "./tissue";
 import { micro } from "./micro";
 import type { StudyKind } from "./depth";
 import { nephronScene } from "./nephron";
+import { bladderScene } from "./bladder";
 import { kidneyScene } from "./renal";
 
 // Share one scene constructor per mode. BodyView allocates them on first
@@ -23,4 +24,5 @@ export const specimens: Record<StudyKind, () => InteriorScene> = {
   lobule: () => storageScene(false),
   kidney: kidneyScene,
   nephron: nephronScene,
+  reservoir: bladderScene,
 };
