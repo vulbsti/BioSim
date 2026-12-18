@@ -19,6 +19,7 @@ const meal = "case=meal&dose=75&food=mixed";
 const water = "case=drink&dose=600&t=120";
 const examples = {
   balance: ["One head turn", run],
+  thyroid: ["56-day illustration", run],
   hair: ["500 Hz · open channels", run + "&hz=500&deg=147&siteHz=500"],
   ear: ["500 Hz tone", run + "&hz=500"],
   spiral: ["Low tone · 250 Hz", run + "&hz=250&deg=90"],
@@ -209,6 +210,14 @@ export const destinations: Destination[] = [
     view: "air-sac~FJ2441",
     preset: "exercise",
     words: "alveoli alveolus airways gas exchange oxygen carbon dioxide blood capillary red cells",
+  },
+  {
+    subject: "Fuel",
+    title: "Why TSH can rise as T4 falls",
+    region: "thyroid",
+    view: "thyroid",
+    preset: "thyroid",
+    words: "thyroid hormones thyroxine TSH pituitary negative feedback gland follicles neck metabolism",
   },
   {
     subject: "Fuel",

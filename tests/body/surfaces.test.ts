@@ -1,4 +1,5 @@
 import { pacemakerScene } from "../../app/body/pacemaker";
+import { thyroidScene } from "../../app/body/thyroid";
 import { adrenalScene } from "../../app/body/adrenal";
 import { pituitaryScene, sagittal } from "../../app/body/pituitary";
 import { swallowScene } from "../../app/body/swallowScene";
@@ -294,6 +295,29 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.equal(original.getAttribute("position").count, 2511);
   }
 
+  {
+    const frame = snapshot(createBody()),
+      g = thyroidScene(body);
+    const rays = [
+      [-15, -2],
+      [0, -13],
+      [15, -2],
+    ];
+    function sample(cut: number) {
+      g.update(frame, 0.02, 0, "", cut, 0.375);
+      g.group.updateMatrixWorld(true);
+      return rays.map(([x, y]) => g.pick(new T.Raycaster(new T.Vector3(x, y, 35), new T.Vector3(0, 0, -1))));
+    }
+    assert.deepEqual(sample(0), ["right", "bridge", "left"]);
+    assert.deepEqual(sample(1), ["follicles", "bridge", "follicles"]);
+    const faces = g.group.children.filter((c) => c.name === "follicles") as T.Mesh[];
+    assert.equal(faces.length, 2);
+    for (const face of faces) assert.ok(face.visible && face.geometry.getIndex()!.count > 500);
+    assert.equal(g.group.children.filter((c) => c.name === "calcium").length, 4);
+    assert.deepEqual(sample(0), ["right", "bridge", "left"]);
+    for (const face of faces) assert.equal(face.visible, false);
+    g.dispose();
+  }
   {
     const frame = snapshot(createBody()),
       g = adrenalScene(body);

@@ -1,3 +1,4 @@
+import { thyroidScene } from "./thyroid";
 import { vestibularScene } from "./vestibularCell";
 import { canalScene } from "./canals";
 import { balanceScene } from "./headTurnScene";
@@ -75,6 +76,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   chromaffin: chromaffinCell,
   rhythm: pacemakerScene,
   adrenal: adrenalScene,
+  thyroid: thyroidScene,
   splenic: spleenScene,
   slit: filtrationScene,
   clearance: macrophageScene,
@@ -140,6 +142,7 @@ const anatomical = new Set<StudyKind>([
   "optic",
   "rhythm",
   "adrenal",
+  "thyroid",
   "splenic",
   "marrow",
   "bend",

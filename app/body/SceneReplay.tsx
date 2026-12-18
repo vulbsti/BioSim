@@ -1,3 +1,4 @@
+import { ThyroidNow } from "./ThyroidTrace";
 import { useSyncExternalStore } from "react";
 import { ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
 import type { Study, StudyKind } from "./depth";
@@ -146,6 +147,7 @@ export function ReplayPlayer({ d, clock }: Clip) {
           />
         </div>
       </div>
+      {d.thyroid && <ThyroidNow time={clock.current} mode={d.thyroid} />}
       <div className="currentStep">
         <strong>{active.name}</strong>
         <p>{active.what}</p>

@@ -2325,3 +2325,30 @@ test("An inhibitory bend slows the vestibular nerve while the paired ear becomes
   assert.equal(canal.parent, "balance~eyes~left~half");
   scene.dispose();
 });
+import { thyroidAt } from "../../app/simulation/thyroid";
+test("A temporary change in release comes before falling free T4 and the feedback response", () => {
+  for (let i = 0; i <= 224; i++) {
+    const t = i / 224;
+    const a = thyroidAt(t, "steady");
+    assert.equal(a.tsh, 1);
+    assert.equal(a.output, 1);
+    assert.equal(a.hormone, 1);
+    if (i < 12) assert.deepEqual(thyroidAt(t), a);
+  }
+  const drop = thyroidAt(3 / 56);
+  assert.equal(drop.output, 0.5);
+  assert.equal(drop.hormone, 1);
+  assert.equal(drop.tsh, 1);
+  const before = thyroidAt(21 / 56);
+  assert.ok(before.tsh > 2 && before.hormone < 0.8 && before.output > 0.5 && before.output < 1);
+  const prior = thyroidAt(0.5 - 1e-8),
+    after = thyroidAt(0.5);
+  assert.ok(after.output > 1);
+  assert.ok(Math.abs(2 * prior.output - after.output) < 1e-6);
+  assert.ok(Math.abs(prior.hormone - after.hormone) < 1e-6);
+  assert.ok(Math.abs(prior.tsh - after.tsh) < 1e-6);
+  assert.ok(Math.abs(thyroidAt(1).hormone - 1) < 0.01);
+  const d = studyFor("thyroid", "thyroid~~left~steady", "run")!;
+  assert.equal(studyFor("thyroid", targetAddress(d, "follicles"), "run")!.thyroid, "steady");
+  assert.equal(studyFor("brain", "thyroid", "run"), null);
+});
