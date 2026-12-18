@@ -1,3 +1,4 @@
+import { coronaryFinding } from "../simulation/prepared";
 import { ArteryPanel } from "./ArteryPanel";
 import { parseArtery, type Angle, type ArteryPart } from "./coronary";
 import { type HeartPart } from "./section";
@@ -171,6 +172,24 @@ function Experiment({
         )}
         {valves ?? (
           <>
+            {example && (
+              <div className="finding">
+                <b>Fictional LDL {example.ldl} mg/dL</b>
+                <span>
+                  {example.loss === null
+                    ? "No scan. Open by assumption."
+                    : "Scan · " + example.loss + "% diameter loss."}{" "}
+                  {Math.round((1 - model.radius) * 100) !== exampleLoss
+                    ? "Showing a what-if."
+                    : "Shape illustrated."}
+                </span>
+                {Math.round((1 - model.radius) * 100) !== exampleLoss && (
+                  <button type="button" onClick={() => set({ ...settings, narrowing: exampleLoss })}>
+                    {example.loss === null ? "Restore assumption" : "Restore scan"}
+                  </button>
+                )}
+              </div>
+            )}
             <div className="narrow">
               <label htmlFor="narrow">Artery narrowing</label>
               <output>{Math.round((1 - model.radius) * 100)}%</output>
@@ -507,6 +526,9 @@ function AnatomyNote({ focus, room }: { focus: HeartPart; room: Chamber }) {
 }
 
 const startVessel = parseArtery(location.hash);
+const inputQuery = new URLSearchParams(location.search);
+const example = inputQuery.get("case") === "run" ? coronaryFinding(inputQuery.get("compare")) : null;
+const exampleLoss = example?.loss ?? 0;
 const initialValve = VALVES.find((k) => location.hash === "#" + k);
 export default function Pulse() {
   const linked = new URLSearchParams(location.search).has("case");
@@ -516,7 +538,10 @@ export default function Pulse() {
     ),
     [settings, setSettings] = useState<Settings>({
       effort: linked ? 3 : 0,
-      narrowing: startVessel.active ? startVessel.loss : 0,
+      narrowing:
+        startVessel.active && /^#artery\/\d{1,2}(?:\/|$)/.test(location.hash)
+          ? startVessel.loss
+          : exampleLoss,
     }),
     [compare, toggle] = useState(false);
   const [paused, setPaused] = useState(
@@ -657,7 +682,7 @@ export default function Pulse() {
     mark(null);
     setFocus(null);
     enlarge(null);
-    update(linked ? { effort: 3, narrowing: 0 } : initial);
+    update(linked ? { effort: 3, narrowing: exampleLoss } : initial);
     Object.assign(clock, { phase: 0, travel: 0, breath: 0 });
     setSpeed(1);
     setReset((n) => n + 1);
@@ -701,7 +726,11 @@ export default function Pulse() {
         >
           <div className="eyebrow">
             <i />
-            {view === "Artery" ? "Coronary · what-if" : "Circulation"}
+            {view === "Artery"
+              ? example?.loss && example.loss === loss
+                ? "Fictional scan"
+                : "Coronary · what-if"
+              : "Circulation"}
           </div>
           {valve ? (
             <>
@@ -845,6 +874,47 @@ export default function Pulse() {
         ) : (
           <div className="waiting">
             {failed ? "Could not load the simulation. Reload to retry." : "Preparing a heartbeat…"}
+          </div>
+        )}
+        {view === "Artery" && cycle && (
+          <div className="branchQuick">
+            <label htmlFor="localNarrow">
+              {example && example.loss === loss
+                ? "Scan"
+                : example?.loss === null && loss === 0
+                  ? "Assumed"
+                  : "What-if"}{" "}
+              · {loss}% narrower
+            </label>
+            <small>{Math.round(100 * model.met)}% of need</small>
+            <input
+              type="range"
+              id="localNarrow"
+              aria-label="Branch diameter loss"
+              min="0"
+              max="80"
+              step="1"
+              value={loss}
+              onChange={(e) => update({ ...settings, narrowing: Number(e.target.value) })}
+              style={{ backgroundSize: loss * 1.25 + "% 100%" }}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                setStep(0);
+                if (compare) toggle(false);
+                else if (loss === 0) update({ ...settings, narrowing: exampleLoss || 60 });
+                else toggle(true);
+              }}
+            >
+              {compare
+                ? "Restore " + settings.narrowing + "%"
+                : loss === 0
+                  ? exampleLoss
+                    ? "Show scan"
+                    : "Try 60%"
+                  : "Open fully"}
+            </button>
           </div>
         )}
         <Experiment

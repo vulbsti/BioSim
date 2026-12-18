@@ -1,3 +1,4 @@
+import { coronarySupply } from "../simulation/coronary";
 import { atPhase, type HeartCycle } from "../simulation/heart";
 export type View = "Chest" | "Heart" | "Chambers" | "Artery";
 // Synthetic steady operating points. Model controls, not observations.
@@ -20,13 +21,7 @@ export type Snapshot = {
 export function circulation({ effort, narrowing }: Settings, snapshot?: Snapshot) {
   const point = snapshot ?? activities[effort] ?? activities[0];
   const output = snapshot?.output ?? (point.heartRate * point.strokeVolume) / 1000;
-  // Illustrative demand proxy. Resistances at full dilation: 96% downstream,
-  // 4% in the segment. At fixed pressure drop, its resistance scales as r^-4.
-  const demand = output / 5.04;
-  const radius = 1 - Math.min(0.8, Math.max(0, narrowing / 100));
-  const capacity = 4 / (0.96 + 0.04 / radius ** 4);
-  const supply = Math.min(demand, capacity);
-  return { point, output, demand, radius, capacity, supply, met: supply / demand };
+  return { point, output, ...coronarySupply(output, narrowing) };
 }
 export type Circulation = ReturnType<typeof circulation>;
 export function stroke(cycle: HeartCycle, phase: number) {

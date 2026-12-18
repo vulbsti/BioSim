@@ -1,5 +1,5 @@
 import { Inputs, BloodScale } from "./Inputs";
-import { bloodInput } from "../simulation/prepared";
+import { arteryInput, bloodInput } from "../simulation/prepared";
 import { links, phase, comparison, explain, question, insight } from "./explanation";
 import { SwallowCompare, SwallowPlayer, SwallowStatus, useSwallow } from "./SwallowPlayer";
 import { Trend } from "./Trend";
@@ -324,18 +324,21 @@ export default function Body() {
   const nutrient = tracing(data.frames[i], wholeMetric);
   const depth = studyFor(step || preview ? null : focus, view, id, mixed);
   const blood = bloodInput(data.trial);
+  const coronary = arteryInput(data.trial) && (!focus || focus === "heart");
   const keys: Metric[] =
     depth?.metrics ??
     step?.metrics ??
-    (!focus && blood
-      ? ["content", "saturation", "carried", "delivery"]
-      : !focus && data.trial === "filtration"
-        ? ["gfr", "urine", "urineTotal", "bladder"]
-        : mixed && (!focus || focus === "stomach" || focus === "gut") && nutrient !== "Carbs"
-          ? routeReadings[nutrient]
-          : focus && organs[focus][2].length
-            ? metricsFor(id, focus)
-            : defaults[id]);
+    (coronary
+      ? ["branchSupply", "output", "heartRate", "strokeVolume"]
+      : !focus && blood
+        ? ["content", "saturation", "carried", "delivery"]
+        : !focus && data.trial === "filtration"
+          ? ["gfr", "urine", "urineTotal", "bladder"]
+          : mixed && (!focus || focus === "stomach" || focus === "gut") && nutrient !== "Carbs"
+            ? routeReadings[nutrient]
+            : focus && organs[focus][2].length
+              ? metricsFor(id, focus)
+              : defaults[id]);
   const following = mixed && depth?.kind === "gland" ? "Protein" : mixed ? nutrient : "Carbs";
   const next = nextStop(id, focus, following);
   const fatPath =
@@ -737,6 +740,10 @@ export default function Body() {
             <button onClick={() => seek(i <= 120 ? 123 : 48)}>
               {i <= 120 ? "Compare recovery" : "Compare exercise"}
             </button>
+          ) : coronary ? (
+            <a className="launch" href={pulse + "#artery"}>
+              Open artery <ChevronRight size={14} />
+            </a>
           ) : id === "run" && !focus ? (
             <button className="launch" onClick={() => visit(0)}>
               Follow oxygen <ChevronRight size={14} />
@@ -833,16 +840,23 @@ export default function Body() {
             {!step && !swallowing && id !== "heat" && (
               <div className="try">
                 {trial !== null ? (
-                  <button onClick={() => compare(null)}>
-                    Undo ·{" "}
-                    {bloodInput(trial) || trial === "filtration"
-                      ? "reference inputs"
-                      : typeof trial === "number"
-                        ? "back to " + trial + " " + p.unit
-                        : trial === "acidity"
-                          ? "back to pH 2"
-                          : "meal only"}
-                  </button>
+                  <>
+                    {arteryInput(trial) && (
+                      <button onClick={() => compare(trial === "ldl" ? "scan" : "ldl")}>
+                        {trial === "ldl" ? "Add scan" : "LDL only"}
+                      </button>
+                    )}
+                    <button onClick={() => compare(null)}>
+                      Undo ·{" "}
+                      {arteryInput(trial) || bloodInput(trial) || trial === "filtration"
+                        ? "reference inputs"
+                        : typeof trial === "number"
+                          ? "back to " + trial + " " + p.unit
+                          : trial === "acidity"
+                            ? "back to pH 2"
+                            : "meal only"}
+                    </button>
+                  </>
                 ) : id === "meal" ? (
                   <>
                     <button onClick={() => compare("walk")}>Add a walk</button>
@@ -916,6 +930,10 @@ export default function Body() {
                     Recovery
                   </button>
                 </div>
+              ) : coronary ? (
+                <a className="launch" href={pulse + "#artery"}>
+                  Open artery <ChevronRight size={14} />
+                </a>
               ) : id === "run" && !focus ? (
                 <button className="launch" onClick={() => visit(0)}>
                   Follow oxygen <ChevronRight size={16} />

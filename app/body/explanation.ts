@@ -1,4 +1,4 @@
-import { samples, sampleId, bloodInput } from "../simulation/prepared";
+import { samples, sampleId, bloodInput, coronaryFinding } from "../simulation/prepared";
 import { display, type Metric, type Frame, type Series, type Case, type Trial } from "./model";
 import type { Region } from "./organs";
 
@@ -11,6 +11,7 @@ export const links: Partial<Record<Metric, [Region, string]>> = {
   delivery: ["muscle", "O₂ delivered"],
   gfr: ["kidneys", "Filtered"],
   urineTotal: ["bladder", "Made"],
+  branchSupply: ["heart", "Supply"],
   heartRate: ["heart", "Pulse"],
   breaths: ["lungs", "Breaths"],
   muscleFlow: ["muscle", "Blood flow"],
@@ -64,6 +65,8 @@ export function phase(id: Case, trial: Trial, f: Frame) {
   }
 }
 export function question(data: Series, f: Frame) {
+  if (data.trial === "ldl") return "Can LDL show a blockage?";
+  if (data.trial === "scan") return "Can this branch keep up?";
   if (data.trial === "hemoglobin") return "Same effort, less oxygen?";
   if (data.trial === "ferritin") return "What can ferritin tell us?";
   if (data.trial === "filtration") return "What if less fluid is filtered?";
@@ -81,6 +84,10 @@ export function explain(data: Series, i: number, k: Metric) {
     r = data.reference[i];
   const pair = (key: Metric) => display(f, key) + " vs " + display(r, key);
   const share = (a: Frame) => Math.round((100 * a.muscleFlow) / a.output) + "%";
+  if (data.trial === "ldl")
+    return `LDL is ${coronaryFinding(data.trial)?.ldl} mg/dL. No location or narrowing was supplied. Both runs assume an open artery. Add the fictional scan to see what changes.`;
+  if (data.trial === "scan")
+    return `LDL is still ${coronaryFinding(data.trial)?.ldl} mg/dL. A separate scan reports ${coronaryFinding(data.trial)?.loss}% diameter loss in one coronary branch. Compare its supply with the same branch open.`;
   if (data.trial === "ferritin")
     return "This example has ferritin alone. Hemoglobin is unknown, so both runs keep the same assumed oxygen capacity. Open Inputs to see why.";
   if (data.trial === "hemoglobin")
@@ -177,6 +184,18 @@ export function explain(data: Series, i: number, k: Metric) {
 export function insight(data: Series, i: number, k: Metric) {
   const f = data.frames[i],
     r = data.reference[i];
+  if (data.trial === "ldl")
+    return "The blood result alone does not change the opening. Actual supply is unknown.";
+  if (data.trial === "scan")
+    return (
+      "The branch supplies " +
+      Math.round(f.branchSupply) +
+      "% of the model’s local need. " +
+      (f.branchSupply < 99.5
+        ? "Scrub back to rest to see how demand changes."
+        : "Raise the effort or advance into the run.") +
+      " Total pump output is held equal."
+    );
   if (bloodInput(data.trial))
     return (
       display(f, "content") +
