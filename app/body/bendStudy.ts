@@ -1,0 +1,95 @@
+import type { Site, Study } from "./depth";
+import { display, type Case } from "./model";
+
+export function bendStudy(id: Case, mixed: boolean, parent: string, target: string): Study {
+  const water = id === "drink",
+    meal = id === "meal";
+  const rate = water ? "drinkOutflow" : "emptying";
+  const sites: Site[] = [
+    {
+      id: "gate",
+      name: "Pylorus",
+      color: "#ffbe94",
+      trace: rate,
+      note: "The muscular ring at the end of the stomach opens briefly. Look for a pulse of material slipping through, then the ring closing again.",
+    },
+    {
+      id: "bowel",
+      name: "Wall",
+      color: "#d87464",
+      note: "The first part of the small intestine curves around the head of the pancreas. Follow the bend down, across and back up toward the jejunum.",
+    },
+    {
+      id: "folds",
+      name: "Folds",
+      color: "#ffad89",
+      note: "Beyond the smoother first stretch, folds in the lining add surface for digestion and absorption. Each fold carries much smaller villi.",
+    },
+    {
+      id: "portion",
+      name: water ? "Water" : "Food",
+      color: water ? "#86dbfc" : "#ffc057",
+      trace: rate,
+      note: water
+        ? "Water passes the stomach outlet in pulses. You can follow it to the lining and then into the blood."
+        : "The stomach delivers a mixture called chyme. Watch small fragments turn in it as squeezes mix the contents. The readings describe the whole transfer.",
+    },
+    {
+      id: "papilla",
+      name: "Papilla",
+      color: "#ff9562",
+      note: "The major papilla is a small mound on the inner side of the descending duodenum. Magnify this spot to see where the two ducts open.",
+    },
+    {
+      id: "bile",
+      name: "Bile duct",
+      color: "#d2e669",
+      trace: "bileRelease",
+      note: "Yellow-green marks bile from the liver and gallbladder. Bile helps keep fat dispersed. The mixed meal shows release from storage.",
+    },
+    {
+      id: "pancreas",
+      name: "Pancreas",
+      color: "#8af1d8",
+      note: "The pancreatic duct brings enzymes and bicarbonate to the intestine. Mint shows their direction. Bicarbonate helps neutralize incoming acid. Here the colors are illustrative.",
+    },
+  ];
+  const site = sites.find((s) => s.id === target);
+  const from = parent.split("~")[0];
+  return {
+    kind: "bend",
+    sites,
+    parent,
+    target: site?.id ?? "",
+    scope: mixed ? "Outlet and bile release" : "Stomach and gut",
+    opening: "Open the duodenum",
+    back:
+      from === "antrum"
+        ? "Back inside stomach"
+        : from === "cutaway"
+          ? "Back to cutaway"
+          : from === "passage"
+            ? "Back to passage"
+            : "Back to intestine",
+    title: site?.name ?? "The first bend",
+    note:
+      site?.note ??
+      (water
+        ? "Watch water slip through the ring at the top of the bend. Follow it around the pancreas and on toward the lining."
+        : meal
+          ? "Watch a portion leave the stomach at the top. Follow it down the bend to the small opening where digestive fluids join it."
+          : "The duodenum is the first bend of the small intestine. Select a duct or open the wall. Try a mixed meal for the meeting of the fluids."),
+    metrics: water
+      ? ["drinkOutflow", "water", "intestinalWater"]
+      : mixed
+        ? ["emptying", "proteinOutflow", "fatOutflow", "bileRelease"]
+        : ["emptying", "stomach", "gut"],
+    reading: (f) =>
+      !meal && !water
+        ? "No added meal or drink in this experiment."
+        : !f.time
+          ? "No material has crossed yet. Advance time to see the first transfer."
+          : (water ? display(f, rate) + " mL of water" : display(f, rate) + " g of carbohydrate") +
+            " per minute arrived from the stomach over the last interval. The local waves and fluid colors illustrate the route.",
+  };
+}

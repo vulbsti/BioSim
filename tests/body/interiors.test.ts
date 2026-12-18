@@ -1955,3 +1955,52 @@ test("The pair crosses PepT1 before separation. A locked pocket prevents both re
   assert.equal(visible("link"), true);
   s.dispose();
 });
+import { entryAt, crossSection, passing, pylorusAt, papillaAt } from "../../app/body/inlet";
+import { bendScene } from "../../app/body/bend";
+test("One gate between stomach and duodenum, before and during delivery", () => {
+  const meal = timeline("meal", 75, false, null, "mixed");
+  const f = meal[48];
+  const water = timeline("drink", 600)[24];
+  const clock = 4.4 * 0.7,
+    full = entryAt(f, clock),
+    before = entryAt(meal[0], clock),
+    sip = entryAt(water, clock);
+  assert.equal(full.received, gastricState(f).rate);
+  assert.equal(full.received, f.emptying + f.proteinOutflow + f.fatOutflow);
+  assert.equal(full.contents, f.gut + f.gutProtein + f.gutFat);
+  assert.equal(sip.received, water.drinkOutflow);
+  assert.ok(sip.water && sip.amount > 0 && !sip.enzymes && !sip.bile);
+  assert.equal(before.fed, false);
+  assert.ok(!before.amount && !before.enzymes && !before.bile && full.enzymes > 0 && full.bile > 0);
+  assert.deepEqual(full.motion, gastricMotion(gastricState(f), clock));
+  const length = crossSection(1).s,
+    ring = crossSection(pylorusAt / length);
+  assert.ok(ring.p.distanceTo(new T.Vector3(-20, 1145, 49)) < 0.2);
+  const open = passing(ring, full),
+    closed = passing(ring, entryAt(f, 0.6));
+  assert.ok(open.inside > closed.inside * 4 && open.fluid > 1 && closed.fluid < 1e-6);
+  const after = crossSection((pylorusAt + 20) / length);
+  assert.ok(passing(after, entryAt(f, clock + (4.4 * 20) / 83)).pulse > passing(after, full).pulse);
+  assert.ok(crossSection(papillaAt / length).p.distanceTo(new T.Vector3(-53, 1100, 16)) < 1);
+  for (let i = 0; i <= 100; i++) {
+    const r = crossSection(i / 100);
+    if (r.s >= pylorusAt) assert.equal(passing(r, before).fluid, 0);
+    for (const q of [sip, before, full]) {
+      const h = passing(r, q);
+      assert.ok(h.inside > 0 && h.outside > h.inside && h.fluid <= h.inside);
+    }
+  }
+  const s = bendScene();
+  const visible = (name: string) => s.group.children.filter((m) => m.name === name && m.visible).length;
+  s.update(meal[0], 0, 0, "", 1, clock);
+  const empty = visible("bile");
+  s.update(f, 0, 0, "gate", 1, clock);
+  assert.ok(visible("bile") > empty);
+  const opacity = (name: string) =>
+    (s.group.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.Material>).material.opacity;
+  assert.ok(opacity("gate") > opacity("folds"));
+  s.update(water, 0, 0, "", 0.5, clock);
+  assert.equal(visible("bile"), empty);
+  assert.ok(visible("portion") > 0);
+  s.dispose();
+});
