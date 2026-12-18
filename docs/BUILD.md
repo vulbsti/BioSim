@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Visual Explore](https://github.com/vulbsti/BioSim/pull/75) now opens with nine previews across seven systems. Search still goes to the matching activities and locations. Examples use prepared cases. This experiment keeps the current inputs.
+**Current work.** [View links](https://github.com/vulbsti/BioSim/pull/76) reopen a specific experiment, selection, angle, wall opening and paused replay. Returning from marrow to the spleen now also keeps the original position when the cut is partial and the camera has moved.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make it easy to save and reopen a particular camera angle, wall opening and paused event. Check return paths across organ boundaries. Then continue endocrine feedback, digestive tissues and gaps in the whole-body view.
+**Next visible work.** Enter the mouth before a swallow. Use the reference teeth, gums, lower jaw, tongue and salivary glands to show food breaking into smaller pieces and gathering into a wet bite. Pass it to the existing swallow and continue to starch digestion.
 
 **Open observations from the December 13 baseline.**
 
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · Return to the place you were investigating · [PR 76](https://github.com/vulbsti/BioSim/pull/76)
+
+- **Link to this view** sits with the camera controls. It uses the current fictional inputs and route, a camera relative to fitted bounds, and supported local controls. Select and copy manually if the browser denies clipboard access. New angles fit the receiving screen. The link carries the active scene, not the camera history of every previous one. Continuous illustrative motion may restart.
+- A round trip through bone originally reset a 64% spleen opening to 100% and lost both the rotated section and rotated exporter views. The former test returned to the default pose and could not detect this. The replacement turns and zooms the actual viewer, checks the partial opening and returns through the sequence. Linked parent views survive a cross-organ transition.
+- Checked reopening a 61% spleen section with red pulp selected and a stiffer cell paused at 42% on desktop and a 360 px phone. Invalid coordinates, impossible zoom and non-finite fractions are ignored.
 
 ### 18 December · Find a place to start · [PR 75](https://github.com/vulbsti/BioSim/pull/75)
 

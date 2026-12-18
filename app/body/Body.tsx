@@ -1,3 +1,4 @@
+import { readView, viewLink } from "./viewLink";
 import { clockFor, ReplaySteps, ReplayPlayer, type SceneClock } from "./SceneReplay";
 import { traceRegion, flowNote } from "./flow";
 import { deliveryIntro, passageText } from "./trails";
@@ -71,6 +72,7 @@ const initialTrial = parseTrial(start.id, params);
 const initialStage = start.id === "run" ? parseStage(params) : -1;
 const initialFocus = journey[initialStage]?.region ?? regions.find((k) => k === params.get("organ")) ?? null;
 const returnOrbit = beatOrbit(params);
+const markedView = readView(params);
 const resumeBeat =
   initialFocus === "heart" && (initialStage === 2 || params.get("view")?.split("~")[0] === "activity")
     ? beatAt(params)
@@ -184,13 +186,27 @@ export default function Body() {
           studyFor(initialFocus, params.get("view") ?? "", start.id, recipeFor(start.id, params) === "mixed"),
         ) ?? (params.get("trace") as Metric | null),
     );
-  const [replays] = useState(() => new Map<StudyKind, SceneClock>());
+  const [replays] = useState(() => {
+    const cache = new Map<StudyKind, SceneClock>();
+    if (markedView?.moment !== undefined) {
+      const scene = studyFor(
+        initialFocus,
+        params.get("view") ?? "",
+        start.id,
+        recipeFor(start.id, params) === "mixed",
+      );
+      clockFor(cache, scene, false)?.seek(markedView.moment);
+    }
+    return cache;
+  });
   const bookmark = useRef<(() => string) | null>(null);
   const [watch, setWatch] = useState(start.id === "meal" && params.get("watch") === "insulin");
   const [wholeMetric, saveMetric] = useState<Metric | null>(params.get("trace") as Metric | null);
   const [play, run] = useState(false),
     [moving, animate] = useState(
-      resumeBeat === undefined && !matchMedia("(prefers-reduced-motion: reduce)").matches,
+      !markedView?.frozen &&
+        resumeBeat === undefined &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches,
     );
   const [view, study] = useState(
     initialFocus && initialStage !== 5
@@ -378,6 +394,7 @@ export default function Body() {
     tap.query +
     (involuntary ? "&bend=" + knee.f.flexion + (knee.f.cuff ? "&cuff=2" : "") : "") +
     (step ? "&oxygen=" + step.name.toLowerCase() : "");
+  const launched = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (
       !play &&
@@ -386,8 +403,17 @@ export default function Body() {
       !knee.playing &&
       !light.playing &&
       !tap.playing
-    )
-      history.replaceState(null, "", "?" + query + (view ? "&view=" + encodeURIComponent(view) : ""));
+    ) {
+      const path = "?" + query + (view ? "&view=" + encodeURIComponent(view) : "");
+      // A reload on a shared scene should keep its framing. A new destination
+      // must never inherit the previous view's camera or replay phase.
+      if (launched.current === undefined) launched.current = path;
+      if (path !== launched.current) launched.current = "";
+      const saved = markedView && launched.current === path;
+      const addr = saved ? new URL(path, location.href) : undefined;
+      if (addr && resumeBeat !== undefined) addr.searchParams.set("beat", String(resumeBeat));
+      history.replaceState(null, "", addr && markedView ? viewLink(addr.href, markedView) : path);
+    }
   }, [query, play, view, replay.playing, passage.playing, knee.playing, tap.playing, light.playing]);
   const reset = () => startCase("run");
   if (error || !data)
@@ -1083,6 +1109,11 @@ export default function Body() {
               : undefined
           }
           constrict={branch.constrict}
+          share={{
+            mark: markedView,
+            query: query + (view ? "&view=" + encodeURIComponent(view) : ""),
+            pause: pauseClocks,
+          }}
           bookmark={bookmark}
           resumeBeat={resumeBeat}
           returnOrbit={returnOrbit}
@@ -1767,8 +1798,10 @@ export default function Body() {
           </p>
           <p>
             Drag to rotate. Use two fingers or a right drag to pan. Expand the model with the arrows beside
-            Zoom in. Press Escape to restore the panels. Copy the address to return to the same organ,
-            experiment, time and structure. Camera angles and transparency reset when you reopen it.
+            Zoom in. Press Escape to restore the panels. Choose <b>Link to this view</b> beside the zoom
+            controls to reopen the same angle, section, experiment and selected structure. Replays reopen
+            paused at the saved step. On a different screen the image fits the available space. Continuous
+            tissue motion may restart.
           </p>
           <p>
             The outer surfaces are smoothed from atlas parts. Shading, fat distribution and deformation are

@@ -320,6 +320,37 @@ try {
     await p.locator("canvas[data-tissue=splenic]").waitFor();
     const canvas = p.locator(".bodyScene canvas"),
       bar = p.getByLabel("Open spleen");
+    async function sameAngle(original: string | null) {
+      const saved = original!.split(",").map(Number);
+      const current = (await canvas.getAttribute("data-camera"))!.split(",").map(Number);
+      // Position and target are rounded to three decimals. Allow subpixel
+      // residual damping after a real drag, under 0.1 px at this viewport.
+      const distance = Math.hypot(saved[0] - saved[3], saved[1] - saved[4], saved[2] - saved[5]);
+      const drift = Math.hypot(...saved.map((v, i) => v - current[i]));
+      assert.ok(drift <= 0.002 + distance * 0.000035, "Camera drift " + drift + " at distance " + distance);
+    }
+    const turnView = async () => {
+      const bounds = (await canvas.boundingBox())!;
+      await p.mouse.move(bounds.x + bounds.width * 0.43, bounds.y + bounds.height * 0.46);
+      await p.mouse.down();
+      await p.mouse.move(bounds.x + bounds.width * 0.51, bounds.y + bounds.height * 0.5, { steps: 10 });
+      await p.mouse.up();
+      // Let OrbitControls consume its residual drag over rendered frames.
+      await p.evaluate(async () => {
+        const cv = document.querySelector<HTMLCanvasElement>(".bodyScene canvas")!;
+        let last = cv.dataset.camera,
+          still = 0;
+        for (let i = 0; i < 320; i++) {
+          await new Promise(requestAnimationFrame);
+          still = last === cv.dataset.camera ? still + 1 : 0;
+          last = cv.dataset.camera;
+          if (i > 15 && still >= 16) return;
+        }
+        throw new Error("Camera did not settle");
+      });
+    };
+    await turnView();
+    await p.getByTitle("Zoom in").click();
     await bar.fill("0");
     await p.waitForTimeout(400);
     const pose = await canvas.getAttribute("data-camera"),
@@ -335,7 +366,8 @@ try {
     assert.ok(!closed.equals(await canvas.screenshot()));
     await click("Red pulp");
     await p.locator("canvas[data-target=red]").waitFor();
-    assert.equal(await canvas.getAttribute("data-camera"), pose);
+    await sameAngle(pose);
+    await bar.fill("64");
     await click("Follow a red cell");
     await p.locator("canvas[data-tissue=slit]").waitFor();
     const pass = p.getByLabel("Scrub red cell crossing");
@@ -404,13 +436,14 @@ try {
     await p.locator("canvas[data-export=free]").waitFor();
     await exportBar.fill("100");
     await p.locator('input[aria-valuetext="Carried"]').waitFor();
+    await turnView();
     const apo = await canvas.getAttribute("data-camera"),
       loaded = await canvas.screenshot();
     await click("With hepcidin");
     await p.locator('input[aria-valuetext="Blocked"]').waitFor();
     assert.ok(!loaded.equals(await canvas.screenshot()));
     assert.equal(await exportBar.inputValue(), "100");
-    assert.equal(await canvas.getAttribute("data-camera"), apo);
+    await sameAngle(apo);
     await click("Hepcidin");
     await p.locator("canvas[data-export=blocked][data-target=signal]").waitFor();
     await click("Free gate");
@@ -419,6 +452,7 @@ try {
     await p.getByRole("button", { name: "Try free gate", exact: true }).waitFor();
     assert.equal(await p.getByRole("button", { name: "To red marrow" }).count(), 0);
     await click("Try free gate");
+    await exportBar.fill("91");
     await click("To red marrow");
     await p.locator("canvas[data-tissue=marrow]").waitFor();
     assert.equal(await p.getByLabel("Inspect an organ").inputValue(), "bones");
@@ -474,8 +508,8 @@ try {
     await click("Back to iron export");
     await p.locator("canvas[data-tissue=iron-export][data-export=free]").waitFor();
     assert.equal(await p.getByLabel("Inspect an organ").inputValue(), "spleen");
-    assert.equal(await exportBar.inputValue(), "100");
-    assert.equal(await canvas.getAttribute("data-camera"), apo);
+    assert.equal(await exportBar.inputValue(), "91");
+    await sameAngle(apo);
     await click("Back to macrophage");
     await p.locator("canvas[data-tissue=clearance]").waitFor();
     assert.equal(await recycling.inputValue(), "100");
@@ -486,8 +520,8 @@ try {
     assert.equal(await canvas.getAttribute("data-camera"), chamber);
     await click("Back to section");
     await p.locator("canvas[data-target=red][data-tissue=splenic]").waitFor();
-    assert.equal(await canvas.getAttribute("data-camera"), pose);
-    assert.equal(await bar.inputValue(), "100");
+    await sameAngle(pose);
+    assert.equal(await bar.inputValue(), "64");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), originalTime);
     await click("Back to spleen");
     await p.locator("canvas[data-lens=Surface]").waitFor();
@@ -1436,6 +1470,42 @@ try {
   await p.locator('canvas[data-tissue=""][data-lens="Inside"]').waitFor();
   assert.ok(p.url().includes("view=hippocampi") && p.url().includes("compare=hemoglobin"));
   assert.equal(await canvas.getAttribute("data-camera"), brainPose);
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=spleen&view=splenic&compare=hemoglobin");
+    const cv = p.locator(".bodyScene canvas");
+    await p.locator("canvas[data-tissue=splenic]").waitFor();
+    const opening = p.getByLabel("Open spleen");
+    await opening.fill("61");
+    await p.getByTitle("Zoom in").click();
+    await click("Red pulp");
+    await p.locator("canvas[data-target=red]").waitFor();
+    const reopen = async (mode: string) => {
+      const pose = await cv.getAttribute("data-camera");
+      await click("Link to this view");
+      const href = await p.getByLabel("View link", { exact: true }).inputValue();
+      const dest = new URL(href);
+      assert.equal(dest.origin, new URL(url).origin);
+      assert.equal(dest.searchParams.get("compare"), "hemoglobin");
+      await p.goto(href);
+      await p.locator("canvas[data-tissue=" + mode + "]").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.ok(new URL(p.url()).searchParams.has("pose"));
+    };
+    await reopen("splenic");
+    assert.equal(await opening.inputValue(), "61");
+    assert.equal(await cv.getAttribute("data-target"), "red");
+    await click("Follow a red cell");
+    await p.getByLabel("Scrub red cell crossing").fill("42");
+    await click("Stiffer");
+    await p.locator("canvas[data-flex=low]").waitFor();
+    await reopen("slit");
+    await p.waitForTimeout(420);
+    assert.equal(await p.getByLabel("Scrub red cell crossing").inputValue(), "42");
+    assert.equal(await cv.getAttribute("data-flex"), "low");
+    await click("Back to section");
+    await p.locator("canvas[data-tissue=splenic]").waitFor();
+    assert.ok(!new URL(p.url()).searchParams.has("pose"));
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

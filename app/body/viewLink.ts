@@ -1,0 +1,38 @@
+import { cameraOrbit } from "./beat";
+
+// A camera is relative to its fitted bounds. The same link can be opened
+// on a taller screen without assuming the original canvas dimensions.
+function bounded(params: URLSearchParams, name: string, max: number) {
+  const raw = params.get(name)?.trim();
+  if (!raw) return;
+  const x = Number(raw);
+  if (Number.isFinite(x) && x >= 0 && x <= max) return x;
+}
+export function readView(params: URLSearchParams) {
+  const pose = cameraOrbit(params.get("pose"));
+  if (!pose) return;
+  return {
+    pose,
+    zone: params.get("angle") ?? "",
+    cut: bounded(params, "cut", 100),
+    fade: bounded(params, "fade", 100),
+    moment: bounded(params, "phase", 1),
+    wide: params.get("wide") === "1",
+    expanded: params.get("full") === "1",
+    frozen: params.get("still") === "1",
+  };
+}
+export type ViewMark = NonNullable<ReturnType<typeof readView>>;
+export function viewLink(url: string, mark: ViewMark) {
+  const href = new URL(url);
+  const q = href.searchParams;
+  q.set("pose", mark.pose.map((x) => Number(x.toFixed(8))).join(","));
+  if (mark.zone) q.set("angle", mark.zone);
+  if (mark.cut !== undefined) q.set("cut", String(mark.cut));
+  if (mark.fade !== undefined && mark.fade !== 75) q.set("fade", String(mark.fade));
+  if (mark.moment !== undefined) q.set("phase", String(Number(mark.moment.toFixed(6))));
+  if (mark.wide) q.set("wide", "1");
+  if (mark.expanded) q.set("full", "1");
+  if (mark.frozen) q.set("still", "1");
+  return href.href;
+}
