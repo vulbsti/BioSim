@@ -167,6 +167,8 @@ export type BodyState = {
   hormoneAmount: Record<Hormone, number[]>;
   transport: TransportState;
   enzymes: Enzymes;
+  /** Protein-equivalent grams partly cleaved here, in transit and to date. */
+  gastric: { fixedPH: 2 | 4 | null; short: number; intestinalShort: number; cleaved: number };
   digestionRates: { carbs: number; protein: number; fat: number };
   stomach: { carbs: number; protein: number; fat: number; water: number };
   gut: { carbs: number; protein: number; fat: number; water: number };
