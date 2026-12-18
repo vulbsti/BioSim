@@ -1,0 +1,26 @@
+import { intestineScene } from "./intestine";
+import { isletScene } from "./islet";
+import { storageScene } from "./storage";
+import { villusScene } from "./villus";
+import { stomachScene } from "./gastric";
+import type { InteriorScene } from "./tissue";
+import { micro } from "./micro";
+import type { StudyKind } from "./depth";
+import { nephronScene } from "./nephron";
+import { kidneyScene } from "./renal";
+
+// Share one scene constructor per mode. BodyView allocates them on first
+// visit, passes the same timeline frame and disposes them with the canvas.
+export const specimens: Record<StudyKind, () => InteriorScene> = {
+  "air-sac": () => micro(false),
+  fibres: () => micro(true),
+  cutaway: stomachScene,
+  passage: () => intestineScene(false),
+  tunnel: () => intestineScene(true),
+  villus: villusScene,
+  islet: isletScene,
+  reserve: () => storageScene(true),
+  lobule: () => storageScene(false),
+  kidney: kidneyScene,
+  nephron: nephronScene,
+};
