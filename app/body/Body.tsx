@@ -519,11 +519,19 @@ export default function Body() {
       select("pancreas");
       next = next.slice(0, -"~pancreas".length);
     }
+    if (depth?.kind === "nephron" && next.split("~")[0] === "pituitary") select("pituitary");
     if (depth?.kind === "pan-amylase" && next.split("~")[0] === "amylase") select("stomach");
     if (depth?.kind === "marrow" && next.split("~")[0] === "iron-export") select("spleen");
     study(next);
   }
   function follow() {
+    if (depth?.kind === "pituitary") {
+      select("kidneys");
+      study(address("nephron", view, "gate"));
+      pick("adh");
+      expand(false);
+      return;
+    }
     if (depth?.kind === "amylase") {
       clip?.pause();
       select("gut");
@@ -591,6 +599,7 @@ export default function Body() {
     }
     if (landmarkView) {
       if (preview) choose(null);
+      else if (focus === "pituitary") study(address("pituitary", view));
       else if (focus === "spleen") study(address("splenic", view));
       else if (focus === "gallbladder") study(address("biliary", view, "reservoir"));
       else inspect(focus, true);
@@ -788,43 +797,47 @@ export default function Body() {
           ? "Whole body"
           : undefined);
   const locateAction =
-    depth?.kind === "amylase"
-      ? "Later in the intestine"
-      : depth?.kind === "brush"
-        ? depth.blocked
-          ? "Restore sodium"
-          : "See the villus"
-        : depth?.kind === "pan-amylase"
+    depth?.kind === "pituitary"
+      ? "At the kidneys"
+      : depth?.kind === "amylase"
+        ? "Later in the intestine"
+        : depth?.kind === "brush"
           ? depth.blocked
-            ? "Restore the cut"
-            : "Follow maltose"
-          : depth?.kind === "chew"
-            ? "Swallow this bite"
-            : depth?.kind === "heme"
-              ? "Carry oxygen"
-              : depth?.kind === "island"
-                ? "Make heme"
-                : depth?.kind === "marrow"
-                  ? "Inside marrow"
-                  : depth?.kind === "iron-export"
-                    ? depth.blocked
-                      ? "Try free gate"
-                      : "To red marrow"
-                    : depth?.kind === "clearance"
-                      ? "Trace iron export"
-                      : depth?.kind === "slit"
-                        ? "Iron recycling"
-                        : depth?.kind === "splenic"
-                          ? "Follow a red cell"
-                          : landmarkView
-                            ? preview
-                              ? "Whole body"
-                              : focus === "spleen"
-                                ? "Open section"
-                                : focus === "gallbladder"
-                                  ? "See bile flow"
-                                  : "Locate in body"
-                            : undefined;
+            ? "Restore sodium"
+            : "See the villus"
+          : depth?.kind === "pan-amylase"
+            ? depth.blocked
+              ? "Restore the cut"
+              : "Follow maltose"
+            : depth?.kind === "chew"
+              ? "Swallow this bite"
+              : depth?.kind === "heme"
+                ? "Carry oxygen"
+                : depth?.kind === "island"
+                  ? "Make heme"
+                  : depth?.kind === "marrow"
+                    ? "Inside marrow"
+                    : depth?.kind === "iron-export"
+                      ? depth.blocked
+                        ? "Try free gate"
+                        : "To red marrow"
+                      : depth?.kind === "clearance"
+                        ? "Trace iron export"
+                        : depth?.kind === "slit"
+                          ? "Iron recycling"
+                          : depth?.kind === "splenic"
+                            ? "Follow a red cell"
+                            : landmarkView
+                              ? preview
+                                ? "Whole body"
+                                : focus === "pituitary"
+                                  ? "ADH release"
+                                  : focus === "spleen"
+                                    ? "Open section"
+                                    : focus === "gallbladder"
+                                      ? "See bile flow"
+                                      : "Locate in body"
+                              : undefined;
   const backInQuick =
     !!focus && !entered && !swallowing && !step && !fatAction && (!next || depth?.kind === "adipose");
   return (
@@ -1011,25 +1024,28 @@ export default function Body() {
                                                                       ? "Red pulp · separate example"
                                                                       : depth.kind === "slit"
                                                                         ? "Red pulp · one crossing"
-                                                                        : depth.kind === "splenic"
-                                                                          ? "Spleen · illustrated section"
-                                                                          : depth.kind === "kidney"
-                                                                            ? "Left kidney · illustrated section"
-                                                                            : depth.kind === "gland"
-                                                                              ? "Stomach body · representative gland"
-                                                                              : depth.kind === "antrum"
-                                                                                ? "Stomach · looking toward the outlet"
-                                                                                : depth.kind === "cutaway"
-                                                                                  ? "Stomach · Cutaway"
-                                                                                  : depth.kind ===
-                                                                                        "passage" ||
-                                                                                      depth.kind === "tunnel"
-                                                                                    ? "Small intestine · representative segment"
-                                                                                    : (focus
-                                                                                        ? organs[focus][0] +
-                                                                                          " · "
-                                                                                        : "") +
-                                                                                      "Representative tissue"}
+                                                                        : depth.kind === "pituitary"
+                                                                          ? "Brain & pituitary · enlarged fibres"
+                                                                          : depth.kind === "splenic"
+                                                                            ? "Spleen · illustrated section"
+                                                                            : depth.kind === "kidney"
+                                                                              ? "Left kidney · illustrated section"
+                                                                              : depth.kind === "gland"
+                                                                                ? "Stomach body · representative gland"
+                                                                                : depth.kind === "antrum"
+                                                                                  ? "Stomach · looking toward the outlet"
+                                                                                  : depth.kind === "cutaway"
+                                                                                    ? "Stomach · Cutaway"
+                                                                                    : depth.kind ===
+                                                                                          "passage" ||
+                                                                                        depth.kind ===
+                                                                                          "tunnel"
+                                                                                      ? "Small intestine · representative segment"
+                                                                                      : (focus
+                                                                                          ? organs[focus][0] +
+                                                                                            " · "
+                                                                                          : "") +
+                                                                                        "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -1195,6 +1211,7 @@ export default function Body() {
           startSwallow={startSwallow}
           swallow={swallowing ? replay : undefined}
           depth={depth}
+          follow={follow}
           view={guided ?? view}
           study={(next) => {
             if ((swallowing || depth?.kind === "chew") && next === "body") {
@@ -1798,6 +1815,17 @@ export default function Body() {
             >
               Kidney filtration
             </a>
+          </p>
+          <p>
+            In Pituitary choose ADH release. The brain makes vasopressin (ADH) and nerve endings release it in
+            the back lobe. Try a water load, then Heat. Amber flashes and green terminals represent the
+            model’s release drive. Timing, fibre size, lobe boundary and small vessels are illustrative. Fluid
+            concentration is an estimate from sodium and water in the model. Blood ADH includes transport and
+            clearance. See{" "}
+            <a href="https://www.ncbi.nlm.nih.gov/books/NBK279157/" target="_blank" rel="noreferrer">
+              Endotext on the posterior pituitary
+            </a>
+            .
           </p>
           <p>
             In Kidneys choose Section → One nephron. The section follows the outline of the left kidney. Its

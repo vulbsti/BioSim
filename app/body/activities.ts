@@ -35,6 +35,7 @@ const examples = {
   insulin: ["Weaker response · 1 h", meal + "&t=120&compare=sensitivity"],
   fibre: ["Fibre · 6 h", meal + "&t=120&later=360"],
   colon: ["Transit · 26 h", meal + "&t=120&later=1560"],
+  dilution: ["Water · 12 min", "case=drink&dose=600&t=24"],
   drink: ["Water · 1 h", water],
   heat: ["36°C · 48 min", "case=heat&dose=36&t=192"],
   knee: ["2 kg cuff", run + "&bend=72&cuff=2"],
@@ -471,6 +472,15 @@ export const destinations: Destination[] = [
     view: "inside",
     preset: "exercise",
     words: "vascular circulation vessel network artery",
+  },
+  {
+    subject: "Water & heat",
+    title: "Follow the water signal",
+    region: "pituitary",
+    view: "pituitary",
+    preset: "dilution",
+    words:
+      "brain pituitary hypothalamus neurons release ADH vasopressin circulating hormone fluid balance kidneys",
   },
   {
     subject: "Water & heat",

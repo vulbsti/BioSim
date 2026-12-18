@@ -67,11 +67,12 @@ export function incision(
   shell: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>,
   wall: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>,
   plane: T.Plane,
+  span?: readonly [number, number],
 ) {
   const g = shell.geometry;
   g.computeBoundingBox();
-  const x0 = g.boundingBox!.min.x - 0.5,
-    x1 = g.boundingBox!.max.x + 0.5;
+  const x0 = span?.[0] ?? g.boundingBox!.min.x - 0.5,
+    x1 = span?.[1] ?? g.boundingBox!.max.x + 0.5;
   const leadingEdge = new T.Plane(new T.Vector3(1, 0, 0), -x0);
   shell.material.clipIntersection = true;
   shell.material.clippingPlanes = [new T.Plane(new T.Vector3(0, 0, -1), 0), leadingEdge];

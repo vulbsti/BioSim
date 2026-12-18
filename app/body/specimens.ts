@@ -7,6 +7,7 @@ import { sternumScene } from "./sternum";
 import { ferroportinScene } from "./ferroportin";
 import { macrophageScene } from "./macrophage";
 import { filtrationScene } from "./filtration";
+import { pituitaryScene } from "./pituitary";
 import { spleenScene } from "./spleen";
 import { bronchioleScene } from "./bronchiole";
 import { uptakeScene } from "./uptake";
@@ -53,6 +54,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   "pan-amylase": () => amylaseScene(true),
   brush: brushScene,
   bronchiole: bronchioleScene,
+  pituitary: pituitaryScene,
   splenic: spleenScene,
   slit: filtrationScene,
   clearance: macrophageScene,

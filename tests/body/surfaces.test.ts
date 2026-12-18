@@ -1,3 +1,4 @@
+import { pituitaryScene, sagittal } from "../../app/body/pituitary";
 import { swallowScene } from "../../app/body/swallowScene";
 import { chewingScene } from "../../app/body/chewing";
 import { sternumFrame, sternumScene } from "../../app/body/sternum";
@@ -138,6 +139,26 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  {
+    const pit = pituitaryScene(body);
+    const baseline = snapshot(createBody());
+    const ray = (x: number, y: number) => new T.Raycaster(new T.Vector3(x, y, 20), new T.Vector3(0, 0, -1));
+    const g = sagittal(body.get("pituitary")!.geometry);
+    assert.equal(contour(g, "z", 0).length, 1);
+    for (const amount of [0, 0.28, 0.6, 1]) {
+      pit.update(baseline, 0, 0, "", amount);
+      pit.group.updateMatrixWorld(true);
+      assert.equal(pit.pick(ray(-6, -9)), "front");
+      if (amount === 0) assert.equal(pit.pick(ray(-1.4, -4)), "front");
+    }
+    const active = new Set<string | undefined>();
+    for (let i = 0; i < 55; i++)
+      for (let j = 0; j < 22; j++) active.add(pit.pick(ray(-2.3 + j * 0.13, -12.6 + i * 0.14)));
+    assert.ok(active.has("axon") && active.has("terminal") && active.has("blood"));
+    pit.dispose();
+    g.dispose();
+  }
+
   {
     const view = swallowScene(body),
       water = { ...snapshot(createBody()), water: 600 };
