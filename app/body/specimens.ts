@@ -1,3 +1,4 @@
+import { mixingScene } from "./duodenum";
 import { biliaryScene } from "./biliary";
 import { lymphScene } from "./lymph";
 import { adiposeScene } from "./adipose";
@@ -23,6 +24,7 @@ import { kidneyScene } from "./renal";
 // visit, passes the same timeline frame and disposes them with the canvas.
 export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene> = {
   biliary: biliaryScene,
+  mixing: mixingScene,
   lymph: lymphScene,
   adipose: adiposeScene,
   hemoglobin: hemoglobinScene,

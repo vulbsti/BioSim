@@ -350,10 +350,12 @@ export default function Body() {
       : depth?.kind === "villus" && (depth?.target === "lymph" || following === "Fat")
         ? "lymph"
         : undefined;
-  const secretions = depth?.kind === "biliary";
+  const secretions = depth?.kind === "biliary" || depth?.kind === "mixing";
   const fatAction = secretions
     ? mixed
-      ? "Follow into lymph"
+      ? depth?.kind === "biliary"
+        ? "Watch mixing"
+        : "Follow into lymph"
       : "Enter intestine"
     : fatPath === "lymph"
       ? "Follow into blood"
@@ -378,6 +380,12 @@ export default function Body() {
     if (secretions && !mixed) {
       choose("gut");
       study("passage");
+      expand(false);
+      return;
+    }
+    if (depth?.kind === "biliary" && mixed) {
+      study(address("mixing", view));
+      pick("fatSplit");
       expand(false);
       return;
     }
@@ -576,29 +584,31 @@ export default function Body() {
           )}
           {depth && (
             <div className="partOrigin">
-              {depth.kind === "biliary"
-                ? "Digestive ducts · illustrated join"
-                : depth.kind === "adipose"
-                  ? "Fat tissue · representative"
-                  : depth.kind === "lymph"
-                    ? "Illustrated duct · atlas veins"
-                    : depth.kind === "hemoglobin"
-                      ? "Red cell · molecular scale"
-                      : depth.kind === "swallow"
-                        ? "Before minute zero · illustrative"
-                        : depth.kind === "reservoir"
-                          ? "Bladder · illustrated section"
-                          : depth.kind === "kidney"
-                            ? "Left kidney · illustrated section"
-                            : depth.kind === "gland"
-                              ? "Stomach body · representative gland"
-                              : depth.kind === "antrum"
-                                ? "Stomach · looking toward the outlet"
-                                : depth.kind === "cutaway"
-                                  ? "Stomach · Cutaway"
-                                  : depth.kind === "passage" || depth.kind === "tunnel"
-                                    ? "Small intestine · representative segment"
-                                    : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
+              {depth.kind === "mixing"
+                ? "Duodenum · magnified cycle"
+                : depth.kind === "biliary"
+                  ? "Digestive ducts · illustrated join"
+                  : depth.kind === "adipose"
+                    ? "Fat tissue · representative"
+                    : depth.kind === "lymph"
+                      ? "Illustrated duct · atlas veins"
+                      : depth.kind === "hemoglobin"
+                        ? "Red cell · molecular scale"
+                        : depth.kind === "swallow"
+                          ? "Before minute zero · illustrative"
+                          : depth.kind === "reservoir"
+                            ? "Bladder · illustrated section"
+                            : depth.kind === "kidney"
+                              ? "Left kidney · illustrated section"
+                              : depth.kind === "gland"
+                                ? "Stomach body · representative gland"
+                                : depth.kind === "antrum"
+                                  ? "Stomach · looking toward the outlet"
+                                  : depth.kind === "cutaway"
+                                    ? "Stomach · Cutaway"
+                                    : depth.kind === "passage" || depth.kind === "tunnel"
+                                      ? "Small intestine · representative segment"
+                                      : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -739,6 +749,10 @@ export default function Body() {
                 }
               : undefined
           }
+          freeze={() => {
+            run(false);
+            animate(false);
+          }}
           digestion={{
             mixed,
             half: trial === "lipase",

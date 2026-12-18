@@ -1,3 +1,4 @@
+import { mixingSeconds, mixingLabel, mixStep } from "./mixingStudy";
 import { sampleAddress, address, entry, targetAddress, type Study, type StudyKind } from "./depth";
 import { bloodInput } from "../simulation/prepared";
 import { links } from "./explanation";
@@ -57,6 +58,7 @@ type Props = {
   bladderAction: { disabled: boolean; title: string; trigger: () => void };
   reference: Frame;
   acid?: { higher: boolean; change: (higher: boolean) => void; pending: boolean };
+  freeze: () => void;
   digestion: { mixed: boolean; half: boolean; action: (half: boolean) => void; pending: boolean };
   sensitivity?: { half: boolean; change: (half: boolean) => void; pending: boolean };
   focus: Region | null;
@@ -222,6 +224,10 @@ export function BodyView(props: Props) {
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [maximized, props.stage]);
+  const mixMoment = depth?.kind === "mixing" ? mixStep(depth.target, props.frame) : undefined;
+  const dropBar = useRef<HTMLInputElement>(null),
+    dropLabel = useRef<HTMLSpanElement>(null),
+    dropAt = useRef(0.36);
   const approach = useRef<HTMLInputElement>(null),
     travelTo = useRef((percent: number) => {});
   const marker = useRef<HTMLDivElement>(null);
@@ -372,6 +378,10 @@ export function BodyView(props: Props) {
           size = Math.max(566, 408 / camera.aspect);
         }
         camera.near = 0.25;
+      } else if (mode === "mixing") {
+        size = Math.max(145, 202 / camera.aspect);
+        center.set(0, 0, 0);
+        camera.near = 0.18;
       } else if (mode === "biliary") {
         size = Math.max(234, 263 / camera.aspect);
         center.set(-8, 1162, 31);
@@ -648,6 +658,7 @@ export function BodyView(props: Props) {
       oldLens: Lens | undefined,
       oldReveal = -1,
       oldOpening = -1,
+      oldDrop = -1,
       oldMouthful = -1,
       oldDelay = false,
       oldSelection: Detail | null = null,
@@ -783,6 +794,7 @@ export function BodyView(props: Props) {
         lens === oldLens &&
         reveal === oldReveal &&
         live.current.opening === oldOpening &&
+        (mode !== "mixing" || dropAt.current === oldDrop) &&
         (swallow?.frame ?? -1) === oldMouthful &&
         (swallow?.late ?? false) === oldDelay &&
         oldPreview === live.current.preview &&
@@ -813,6 +825,18 @@ export function BodyView(props: Props) {
         travel += dt;
         resp = (resp + (dt * f.breaths) / 60) % 1;
       }
+      if (mode === "mixing") {
+        if (moving) dropAt.current = (dropAt.current + dt / mixingSeconds) % 1;
+        oldDrop = dropAt.current;
+        const label = mixingLabel(oldDrop);
+        if (dropBar.current) {
+          dropBar.current.value = String(Math.round(oldDrop * 100));
+          if (dropBar.current.getAttribute("aria-valuetext") !== label)
+            dropBar.current.setAttribute("aria-valuetext", label);
+        }
+        if (dropLabel.current && dropLabel.current.textContent !== label)
+          dropLabel.current.textContent = label;
+      }
       const breath = (1 - Math.cos(Math.PI * 2 * resp)) / 2;
       const beat = Math.sin(Math.PI * Math.min(1, phase / 0.5)) ** 2;
       tracks.update(stage, f, moving ? dt : 0, breath, beat);
@@ -827,7 +851,7 @@ export function BodyView(props: Props) {
             breath,
             target,
             live.current.opening / 100,
-            swallow ? swallow.frame / 30 : travel,
+            mode === "mixing" ? oldDrop * mixingSeconds : swallow ? swallow.frame / 30 : travel,
             swallow?.late,
             depth ?? undefined,
           );
@@ -948,8 +972,8 @@ export function BodyView(props: Props) {
                   : "") +
         (depth
           ? " depthStudy" +
-            (depth.opening || depth.kind === "antrum" ? " cavity" : "") +
-            (swallowing ? " swallow" : depth.kind === "biliary" ? " bileView" : "")
+            (depth.opening || depth.kind === "antrum" || depth.kind === "mixing" ? " cavity" : "") +
+            (swallowing ? " swallow" : depth.kind === "biliary" || depth.kind === "mixing" ? " bileView" : "")
           : inside || layer
             ? " opened"
             : "") +
@@ -1028,7 +1052,7 @@ export function BodyView(props: Props) {
                   </button>
                 ))}
               </div>
-            ) : depth.kind === "biliary" ? (
+            ) : depth.kind === "biliary" || depth.kind === "mixing" ? (
               props.digestion.mixed ? (
                 <div
                   className="responseChoice heatChoice"
@@ -1189,6 +1213,36 @@ export function BodyView(props: Props) {
               <span>{depth.opening ? "Illustrated section" : "Enlarged · representative"}</span>
             )}
           </div>
+          {depth.kind === "mixing" && (
+            <div className="opening dropScrub">
+              {mixMoment !== undefined ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    props.freeze();
+                    dropAt.current = mixMoment;
+                  }}
+                >
+                  Show step
+                </button>
+              ) : (
+                <span>One drop</span>
+              )}
+              <input
+                type="range"
+                min={0}
+                max={100}
+                aria-label="Scrub fat digestion"
+                ref={dropBar}
+                defaultValue={Math.round(dropAt.current * 100)}
+                onInput={(e) => {
+                  props.freeze();
+                  dropAt.current = Number(e.currentTarget.value) / 100;
+                }}
+              />
+              <span ref={dropLabel}>{mixingLabel(dropAt.current)}</span>
+            </div>
+          )}
           {depth.kind === "antrum" && (
             <label className="opening">
               <span>Folds</span>

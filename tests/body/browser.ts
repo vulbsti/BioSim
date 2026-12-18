@@ -577,6 +577,33 @@ try {
   assert.ok((await lipase()) < 0.6 * enzyme);
   assert.equal(await canvas.getAttribute("data-camera"), ductPose);
   assert.equal(await canvas.getAttribute("data-target"), "juice");
+  await click("Watch mixing");
+  await p.locator("canvas[data-tissue=mixing]").waitFor();
+  const scrubOil = p.getByLabel("Scrub fat digestion");
+  await scrubOil.fill("18");
+  await click("Products");
+  await p.locator("canvas[data-target=products]").waitFor();
+  const mixingPose = await canvas.getAttribute("data-camera");
+  await click("Show step");
+  await p.waitForFunction(
+    () => document.querySelector<HTMLInputElement>('input[aria-label="Scrub fat digestion"]')?.value === "80",
+  );
+  await click("Products");
+  await p.locator('canvas[data-target=""]').waitFor();
+  const lessOilCut = await canvas.screenshot();
+  await click("Usual");
+  await ready();
+  assert.ok(!lessOilCut.equals(await canvas.screenshot()));
+  assert.equal(await scrubOil.inputValue(), "80");
+  assert.equal(await canvas.getAttribute("data-camera"), mixingPose);
+  await click("Half lipase");
+  await ready();
+  await click("Back to ducts");
+  await p.locator("canvas[data-tissue=biliary][data-target=juice]").waitFor();
+  assert.equal(await canvas.getAttribute("data-camera"), ductPose);
+  await click("Watch mixing");
+  assert.equal(await scrubOil.inputValue(), "80");
+  await click("Resume motion");
   await click("Follow into lymph");
   await p.locator("canvas[data-target=lymph]").waitFor();
   assert.ok(

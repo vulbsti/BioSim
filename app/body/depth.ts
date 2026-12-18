@@ -1,3 +1,4 @@
+import { mixingStudy } from "./mixingStudy";
 import { biliaryStudy } from "./biliaryStudy";
 import { fatStudy } from "./lipids";
 import { hemoglobinStudy, type BloodSample } from "./bloodStudy";
@@ -10,6 +11,7 @@ import { metabolicStudy } from "./metabolism";
 import type { Region } from "./organs";
 
 export type StudyKind =
+  | "mixing"
   | "biliary"
   | "adipose"
   | "lymph"
@@ -86,6 +88,8 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if ((focus === "gut" || focus === "pancreas" || focus === "liver") && name === "mixing")
+    return mixingStudy(mixed, parent, target);
   if ((focus === "gut" || focus === "pancreas" || focus === "liver") && name === "biliary")
     return biliaryStudy(focus, mixed, parent, target);
   if ((focus === "gut" || focus === "vessels") && (name === "lymph" || name === "adipose"))

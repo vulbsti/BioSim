@@ -2319,3 +2319,28 @@
     min-height: clamp(430px, 57svh, 530px);
   }
 }
+.dropScrub span:last-child {
+  width: 6em;
+  color: var(--accent);
+}
+.whole .study:has(.dropScrub) canvas {
+  border-radius: 16px;
+  mask-image: radial-gradient(ellipse 75% 75% at 50% 50%, #000 48%, #000c 78%, #0006);
+}
+@media (min-width: 961px) {
+  .whole .study:has(.dropScrub) canvas {
+    left: 6%;
+    width: 88%;
+  }
+}
+.dropScrub button {
+  border: 1px solid #41615c;
+  border-radius: 20px;
+  background: #193330;
+  color: #a5f7e0;
+  font-size: 11.5px;
+  font-weight: 650;
+  padding: 5px 9px;
+  margin: -6px 0;
+  white-space: nowrap;
+}
