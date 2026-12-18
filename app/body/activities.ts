@@ -3,13 +3,23 @@ import { organs } from "./organs";
 import type { Case } from "./model";
 import type { StudyKind } from "./depth";
 
-export const subjects = ["Digestion", "Fuel", "Breathing", "Blood", "Water & heat", "Movement"] as const;
+export const subjects = [
+  "Digestion",
+  "Fuel",
+  "Breathing",
+  "Blood",
+  "Water & heat",
+  "Movement",
+  "Senses",
+] as const;
 export type Subject = (typeof subjects)[number];
 
 const run = "case=run&dose=60&t=48";
 const meal = "case=meal&dose=75&food=mixed";
 const water = "case=drink&dose=600&t=120";
 const examples = {
+  eyes: ["Light pulse · 1.4 s", run + "&light=1400"],
+  optic: ["Light pulse · 0.5 s", run + "&light=500"],
   exercise: ["Exercise · 8 min", run],
   blood: ["Lower Hb · 8 min", run + "&compare=hemoglobin"],
   artery: ["Scan · 8 min", run + "&compare=scan"],
@@ -85,6 +95,22 @@ export const destinations: Destination[] = [
     view: "islet",
     preset: "insulin",
     words: "islets beta cell release glucose hormone signal blood sugar",
+  },
+  {
+    subject: "Senses",
+    title: "Shine light into one eye",
+    region: "brain",
+    view: "eyes",
+    preset: "eyes",
+    words: "irises iris pupil pupils retina cornea vision light reflex sight socket",
+  },
+  {
+    subject: "Senses",
+    title: "Follow the optic nerves",
+    region: "brain",
+    view: "optic",
+    preset: "optic",
+    words: "light reflex eyes vision pupil retina chiasm midbrain signal sensory pathway",
   },
   {
     subject: "Digestion",

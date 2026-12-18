@@ -940,6 +940,43 @@ try {
   await p.locator('canvas[data-part="FJ3259"]').waitFor();
   assert.equal(await p.getByLabel("Inspect one structure").inputValue(), "FJ3259");
   assert.equal(await p.getByLabel("Experiment time").inputValue(), "92");
+  await p.goto(new URL("?case=run&dose=60&t=62&compare=hemoglobin&organ=brain&view=hippocampi", url).href);
+  await ready();
+  await p.locator('canvas[data-lens="Inside"]').waitFor();
+  await p.waitForTimeout(380);
+  const brainPose = await canvas.getAttribute("data-camera");
+  await click("Pupils");
+  await p.locator('canvas[data-tissue="eyes"]').waitFor();
+  await click("Light at 0 ms");
+  await p.waitForTimeout(460);
+  const pair = await canvas.getAttribute("data-camera");
+  const dim = await canvas.screenshot();
+  const pupilReading = async () => p.locator(".swallowStatus b").allTextContents();
+  assert.deepEqual((await pupilReading()).slice(1, 3), ["5.4 mm", "5.4 mm"]);
+  await click("Light at 1450 ms");
+  assert.deepEqual((await pupilReading()).slice(1, 3), ["2.7 mm", "2.7 mm"]);
+  assert.ok(!dim.equals(await canvas.screenshot()));
+  await click("Iris");
+  await p.locator("canvas[data-target=iris]").waitFor();
+  assert.equal(await canvas.getAttribute("data-camera"), pair);
+  await click("Iris");
+  await p.locator(".lightStudy .depthTop").getByText("Intact", { exact: true }).click();
+  assert.deepEqual((await pupilReading()).slice(1, 3), ["5.4 mm", "5.4 mm"]);
+  await click("Right light");
+  assert.deepEqual((await pupilReading()).slice(1, 3), ["2.7 mm", "2.7 mm"]);
+  await p.locator(".lightStudy .depthTop").getByText("No input", { exact: true }).click();
+  assert.deepEqual((await pupilReading()).slice(1, 3), ["5.4 mm", "2.7 mm"]);
+  await click("Circuit");
+  await p.locator("canvas[data-tissue=optic]").waitFor();
+  assert.equal(await p.getByLabel("Light reflex replay").inputValue(), "1450");
+  await click("Midbrain");
+  await p.locator("canvas[data-target=brain]").waitFor();
+  assert.ok(p.url().includes("lamp=left") && p.url().includes("stop=return"));
+  await click("Back to brain");
+  await p.locator('canvas[data-lens="Inside"]').waitFor();
+  assert.ok(p.url().includes("view=hippocampi") && p.url().includes("compare=hemoglobin"));
+  assert.equal(await p.getByLabel("Experiment time").inputValue(), "62");
+  assert.equal(await canvas.getAttribute("data-camera"), brainPose);
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
@@ -947,7 +984,7 @@ try {
   await p.goto(new URL("?case=run&organ=brain", url).href);
   await p.locator(".bodyScene[data-state=ready]").waitFor();
   await heading("Brain");
-  assert.equal(await p.locator(".lenses button").count(), 2);
+  assert.deepEqual(await p.locator(".lenses button").allTextContents(), ["Surface", "Activity", "Pupils"]);
   await click("Activity");
   await p.locator('canvas[data-lens="Activity"]').waitFor();
   assert.deepEqual(errors, []);

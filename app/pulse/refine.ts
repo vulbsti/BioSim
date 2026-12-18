@@ -27,11 +27,14 @@ export function refine(source: T.BufferGeometry, levels = 2, displacementMetres?
     const out = points.map((p) => p.clone()),
       neighbors = points.map(() => new Set<number>()),
       edges = new Map<number, number>(),
+      incidence: number[] = [],
+      fixed = new Set<number>(),
       next: number[] = [];
     function edge(a: number, b: number, c: number) {
       const k = Math.min(a, b) * points.length + Math.max(a, b),
         e = edges.get(k);
       if (e !== undefined) {
+        incidence[e - points.length]++;
         out[e].addScaledVector(points[c], 0.125);
         return e;
       }
@@ -39,6 +42,7 @@ export function refine(source: T.BufferGeometry, levels = 2, displacementMetres?
       neighbors[b].add(a);
       const i = out.length;
       edges.set(k, i);
+      incidence.push(1);
       out.push(points[a].clone().add(points[b]).multiplyScalar(0.375).addScaledVector(points[c], 0.125));
       return i;
     }
@@ -51,9 +55,22 @@ export function refine(source: T.BufferGeometry, levels = 2, displacementMetres?
         ca = edge(c, a, b);
       next.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca);
     }
+    // Loop's 3/8 + 3/8 + 1/8 + 1/8 stencil assumes two incident faces.
+    // At an open seam or a junction keep the original boundary and bisect
+    // its edge. Otherwise the weights no longer sum to 1 and the result
+    // depends on the model's displacement from the world origin.
+    for (const [key, i] of edges) {
+      if (incidence[i - points.length] === 2) continue;
+      const a = Math.floor(key / points.length),
+        b = key % points.length;
+      fixed.add(a);
+      fixed.add(b);
+      out[i].lerpVectors(points[a], points[b], 0.5);
+    }
     for (let i = 0; i < points.length; i++) {
-      const n = neighbors[i].size,
-        w = n === 3 ? 3 / 16 : 3 / (8 * n);
+      const n = neighbors[i].size;
+      if (fixed.has(i) || !n) continue;
+      const w = n === 3 ? 3 / 16 : 3 / (8 * n);
       out[i].multiplyScalar(1 - n * w);
       for (const j of neighbors[i]) out[i].addScaledVector(points[j], w);
     }

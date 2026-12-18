@@ -1,3 +1,5 @@
+import { usePupils, PupilPlayer, PupilStatus, PupilCompare } from "./PupilPlayer";
+import { setLight } from "./visualStudy";
 import { Explore } from "./ActivityFinder";
 import { useReflex, ReflexPlayer, ReflexStatus, ReflexCompare } from "./ReflexPlayer";
 import { KneePlayer, KneeCompare, KneeStatus, useKnee } from "./KneePlayer";
@@ -304,6 +306,8 @@ export default function Body() {
     ["knee", "joint", "tap", "spinal"].includes(view.split("~")[0]) &&
     !preview &&
     !step;
+  const sight = focus === "brain" && ["eyes", "optic"].includes(view.split("~")[0]) && !preview && !step;
+  const light = usePupils(sight, params, moving);
   const involuntary = leg && ["tap", "spinal"].includes(view.split("~")[0]);
   const tap = useReflex(involuntary, params, moving);
   const knee = useKnee(leg && !involuntary, params);
@@ -327,6 +331,7 @@ export default function Body() {
     replay.query +
     passage.query +
     knee.query +
+    light.query +
     tap.query +
     (involuntary ? "&bend=" + knee.f.flexion + (knee.f.cuff ? "&cuff=2" : "") : "") +
     (step ? "&oxygen=" + step.name.toLowerCase() : "");
@@ -336,10 +341,11 @@ export default function Body() {
       !(swallowing && replay.playing) &&
       !(later && passage.playing) &&
       !knee.playing &&
+      !light.playing &&
       !tap.playing
     )
       history.replaceState(null, "", "?" + query + (view ? "&view=" + encodeURIComponent(view) : ""));
-  }, [query, play, view, replay.playing, passage.playing, knee.playing, tap.playing]);
+  }, [query, play, view, replay.playing, passage.playing, knee.playing, tap.playing, light.playing]);
   const reset = () => startCase("run");
   if (error || !data)
     return (
@@ -350,6 +356,7 @@ export default function Body() {
   const mixed = id === "meal" && data.recipe === "mixed";
   const nutrient = tracing(data.frames[i], wholeMetric);
   const depth = studyFor(step || preview ? null : focus, view, id, mixed);
+  if (sight && depth) setLight(depth, light.f);
   if (leg && depth) {
     depth.knee = involuntary ? tap.f.knee : knee.f;
     if (involuntary) depth.reflex = tap.f;
@@ -406,7 +413,7 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function follow() {
-    if (leg && depth) {
+    if ((leg || sight) && depth) {
       study(depth.parent);
       expand(false);
       return;
@@ -503,6 +510,7 @@ export default function Body() {
   const pauseClocks = () => {
     run(false);
     if (swallowing) replay.seek(replay.frame);
+    if (sight) light.seek(light.f.time);
     if (involuntary) tap.seek(tap.f.time);
     else if (leg) knee.seek(knee.f.flexion);
     if (later) passage.seek(passage.minute);
@@ -649,50 +657,54 @@ export default function Body() {
           )}
           {depth && (
             <div className="partOrigin">
-              {involuntary
-                ? depth.kind === "spinal"
-                  ? "Stretch reflex · enlarged circuit"
-                  : "Right leg · slow motion"
-                : leg
-                  ? "Right knee · guided movement"
-                  : later
-                    ? depth.kind === "flora"
-                      ? "Colonic lining · magnified"
-                      : passage.f.passed > 0.9999
-                        ? "Rectum · sample at exit"
-                        : "Large intestine · later sample"
-                    : depth.kind === "mixing"
-                      ? "Duodenum · magnified cycle"
-                      : depth.kind === "biliary"
-                        ? "Digestive ducts · illustrated join"
-                        : depth.kind === "adipose"
-                          ? "Fat tissue · representative"
-                          : depth.kind === "lymph"
-                            ? "Illustrated duct · atlas veins"
-                            : depth.kind === "hemoglobin"
-                              ? "Red cell · molecular scale"
-                              : depth.kind === "swallow"
-                                ? "Before minute zero · illustrative"
-                                : depth.kind === "reservoir"
-                                  ? "Bladder · illustrated section"
-                                  : depth.kind === "kidney"
-                                    ? "Left kidney · illustrated section"
-                                    : depth.kind === "gland"
-                                      ? "Stomach body · representative gland"
-                                      : depth.kind === "antrum"
-                                        ? "Stomach · looking toward the outlet"
-                                        : depth.kind === "cutaway"
-                                          ? "Stomach · Cutaway"
-                                          : depth.kind === "passage" || depth.kind === "tunnel"
-                                            ? "Small intestine · representative segment"
-                                            : (focus ? organs[focus][0] + " · " : "") +
-                                              "Representative tissue"}
+              {sight
+                ? depth.kind === "optic"
+                  ? "Visual pathway · atlas and illustration"
+                  : "Pupils · light response"
+                : involuntary
+                  ? depth.kind === "spinal"
+                    ? "Stretch reflex · enlarged circuit"
+                    : "Right leg · slow motion"
+                  : leg
+                    ? "Right knee · guided movement"
+                    : later
+                      ? depth.kind === "flora"
+                        ? "Colonic lining · magnified"
+                        : passage.f.passed > 0.9999
+                          ? "Rectum · sample at exit"
+                          : "Large intestine · later sample"
+                      : depth.kind === "mixing"
+                        ? "Duodenum · magnified cycle"
+                        : depth.kind === "biliary"
+                          ? "Digestive ducts · illustrated join"
+                          : depth.kind === "adipose"
+                            ? "Fat tissue · representative"
+                            : depth.kind === "lymph"
+                              ? "Illustrated duct · atlas veins"
+                              : depth.kind === "hemoglobin"
+                                ? "Red cell · molecular scale"
+                                : depth.kind === "swallow"
+                                  ? "Before minute zero · illustrative"
+                                  : depth.kind === "reservoir"
+                                    ? "Bladder · illustrated section"
+                                    : depth.kind === "kidney"
+                                      ? "Left kidney · illustrated section"
+                                      : depth.kind === "gland"
+                                        ? "Stomach body · representative gland"
+                                        : depth.kind === "antrum"
+                                          ? "Stomach · looking toward the outlet"
+                                          : depth.kind === "cutaway"
+                                            ? "Stomach · Cutaway"
+                                            : depth.kind === "passage" || depth.kind === "tunnel"
+                                              ? "Small intestine · representative segment"
+                                              : (focus ? organs[focus][0] + " · " : "") +
+                                                "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
           <h1 aria-live="polite">{title}</h1>
           <p>{note}</p>
-          {!swallowing && !later && !leg && (depth || currentPart) && (
+          {!swallowing && !later && !leg && !sight && (depth || currentPart) && (
             <div className="readingScope">{readingScope} · current readings</div>
           )}
           {preview && focus && (
@@ -700,7 +712,9 @@ export default function Body() {
               Enter {organs[focus][0].toLowerCase()} <ChevronRight size={16} />
             </button>
           )}
-          {involuntary ? (
+          {sight ? (
+            <PupilStatus s={light} />
+          ) : involuntary ? (
             <ReflexStatus s={tap} />
           ) : leg ? (
             <KneeStatus s={knee} />
@@ -785,6 +799,7 @@ export default function Body() {
         <BodyView
           selectionInfo={inspecting ? { title, note, scope: readingScope } : undefined}
           knee={leg && !involuntary ? knee : undefined}
+          light={sight ? light : undefined}
           reflex={involuntary ? tap : undefined}
           colon={later ? passage : undefined}
           startSwallow={startSwallow}
@@ -795,6 +810,10 @@ export default function Body() {
             if (swallowing && next === "body") {
               choose(null);
               return;
+            }
+            if (!sight && next.split("~")[0] === "eyes") {
+              run(false);
+              light.start();
             }
             if (!involuntary && next.split("~")[0] === "tap") {
               knee.seek(knee.f.flexion);
@@ -870,7 +889,17 @@ export default function Body() {
               : undefined
           }
           rest={data.resting[i]}
-          moving={involuntary ? tap.playing : leg ? knee.playing : swallowing ? replay.playing : moving}
+          moving={
+            sight
+              ? light.playing
+              : involuntary
+                ? tap.playing
+                : leg
+                  ? knee.playing
+                  : swallowing
+                    ? replay.playing
+                    : moving
+          }
           focus={preview ? null : focus}
           preview={preview ? focus : null}
           inspect={inspect}
@@ -898,17 +927,19 @@ export default function Body() {
             </button>
           ) : (
             <button className="launch" onClick={follow}>
-              {involuntary
-                ? "Back to knee"
-                : leg
-                  ? focus === "bones"
-                    ? "Back to bones"
-                    : "Back to muscles"
-                  : later
-                    ? "Back to meal"
-                    : swallowing
-                      ? "Stomach · 0:00"
-                      : (fatAction ?? (depth?.kind === "adipose" ? undefined : next?.[2]) ?? "Whole body")}
+              {sight
+                ? "Back to brain"
+                : involuntary
+                  ? "Back to knee"
+                  : leg
+                    ? focus === "bones"
+                      ? "Back to bones"
+                      : "Back to muscles"
+                    : later
+                      ? "Back to meal"
+                      : swallowing
+                        ? "Stomach · 0:00"
+                        : (fatAction ?? (depth?.kind === "adipose" ? undefined : next?.[2]) ?? "Whole body")}
             </button>
           )}
         </div>
@@ -993,7 +1024,7 @@ export default function Body() {
                 </button>
               </div>
             )}
-            {!step && !swallowing && !later && !leg && id !== "heat" && (
+            {!step && !swallowing && !later && !leg && !sight && id !== "heat" && (
               <div className="try">
                 {trial !== null ? (
                   <>
@@ -1039,7 +1070,13 @@ export default function Body() {
               </div>
             )}
           </div>
-          {involuntary && depth ? (
+          {sight && depth ? (
+            <PupilCompare
+              s={light}
+              inside={depth.kind === "optic"}
+              view={() => study(address(depth.kind === "eyes" ? "optic" : "eyes", depth.parent))}
+            />
+          ) : involuntary && depth ? (
             <ReflexCompare
               s={tap}
               inside={depth.kind === "spinal"}
@@ -1116,7 +1153,9 @@ export default function Body() {
           )}
         </aside>
       </main>
-      {involuntary ? (
+      {sight ? (
+        <PupilPlayer s={light} />
+      ) : involuntary ? (
         <ReflexPlayer s={tap} />
       ) : leg ? (
         <KneePlayer s={knee} />
@@ -1391,6 +1430,20 @@ export default function Body() {
             off is a thought experiment. The circuit shows the direct excitatory connection only.
           </p>
           <p>
+            In Brain → Pupils, a light shines in one eye. Interrupt the right input, then the right return. At
+            the same instant, switch which eye receives light. Read about the{" "}
+            <a href="https://www.ncbi.nlm.nih.gov/books/NBK553169/" target="_blank" rel="noreferrer">
+              two-sided reflex
+            </a>{" "}
+            and{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6634360/" target="_blank" rel="noreferrer">
+              its timing
+            </a>
+            . The orbits and main nerve paths use atlas anatomy. The moving irises, smaller connections and
+            changes in colour illustrate the mechanism. This sample uses a fixed 250 ms delay and a diameter
+            change from 5.4 to 2.7 mm.
+          </p>
+          <p>
             In Muscles or Bones, choose Knee. This seated right leg uses atlas bones and quadriceps. The
             tendon surfaces, muscle shortening and patella path are reconstructed. A 2 kg ankle cuff sits 32
             cm from the knee. Its additional torque at rest is weight times horizontal distance to the joint.
@@ -1402,7 +1455,15 @@ export default function Body() {
             <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5095937/" target="_blank" rel="noreferrer">
               patellar motion
             </a>
-            .
+            . Tap tendon replays one{" "}
+            <a href="https://www.ncbi.nlm.nih.gov/books/NBK551629/" target="_blank" rel="noreferrer">
+              spinal reflex
+            </a>
+            . The first muscle activity and movement times are based on{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3903356/" target="_blank" rel="noreferrer">
+              one human study
+            </a>
+            . The degree of swing is illustrative.
           </p>
           <p>
             In Meal, choose Intestine → Colon. Open Microbes to see an illustrative patch of the lining.

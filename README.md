@@ -16,6 +16,7 @@ Select **Exercise**, **Meal**, **Water** or **Heat**. Tap a reading to highlight
 
 Try these comparisons with one fictional adult.
 
+- [Light one eye](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=eyes&light=1400). Try **No input** and switch sides with **Right light**. Then choose **No return**. Which pupil still responds? Open **Circuit** at the same instant and scrub through **Signal** and **Narrow**. Right and left refer to the person facing you.
 - [Tap the tendon](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=tap~knee!FJ1433&ms=0). Press play, switch to **Nerve view** and scrub between **In**, **Cord**, **Out** and **Thigh**. Select **Kick** and **See leg**. Turn the relay off. Does the sensory signal still arrive at the spinal cord?
 - [Straighten the knee](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=knee~FJ1433&bend=72&cuff=2). Open **Knee** from Muscles or Bones. Compare **Bent** with **Straight**, then choose **Joint view** and inspect the kneecap, tendon or menisci. The torque reading covers the optional cuff alone. The angle is a separate guided movement.
 - [Exercise and recovery](http://localhost:3016/body/?case=run&dose=30&compare=60&t=123&trace=heartRate) compares two effort levels. Tap the time below the chart to switch between exercise and recovery. Compare the pulse with muscle oxygen use.

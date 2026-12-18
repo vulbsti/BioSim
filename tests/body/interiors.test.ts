@@ -639,3 +639,54 @@ test("Every Explore example opens a real scene and each in-place destination wor
   assert.equal(findScenes("microbes", null, "drink").length, 0);
   assert.equal(findScenes("scan", null, "run").length, 0);
 });
+
+import { pupilAt, restingDiameter, lightOn, lightOff, endOfPulse } from "../../app/simulation/lightResponse";
+import { eyeScene } from "../../app/body/eyes";
+test("Illuminating either eye drives both pupils with a delay. Input and motor interruptions have different signatures", () => {
+  for (const lit of ["right", "left"] as const) {
+    for (const block of ["none", "input", "return"] as const) {
+      const at = (time: number) => pupilAt(time, lit, block);
+      assert.equal(at(lightOn - 1).lamp, false);
+      const start = at(lightOn);
+      assert.equal(start[lit].lit, true);
+      assert.equal(start.right.lit, start.left.lit === false);
+      const both = lit === "left" || block !== "input";
+      assert.equal(at(lightOn + 100).midbrain, both);
+      for (const eye of ["left", "right"] as const) {
+        const works = both && (eye === "left" || block !== "return");
+        assert.equal(at(lightOn + 160)[eye].motor, works);
+        assert.equal(at(lightOn + 220)[eye].diameter, restingDiameter);
+        assert.equal(at(lightOff - 1)[eye].opening, works ? 0.25 : 1);
+        assert.equal(at(lightOff)[eye].lit, false);
+        assert.equal(at(endOfPulse)[eye].diameter, restingDiameter);
+      }
+    }
+  }
+});
+test("The right iris actually changes aperture while the sclera and iris root stay fixed", () => {
+  const s = eyeScene();
+  const d = studyFor("brain", "eyes", "run")!;
+  const iris = s.group.getObjectsByProperty("name", "iris").at(-1) as T.Mesh;
+  const p = iris.geometry.getAttribute("position");
+  const inspect = (time: number, stop: "none" | "input" | "return") => {
+    d.light = pupilAt(time, "right", stop);
+    s.update({} as Parameters<typeof s.update>[0], 0, 0, "", 1, 0, false, d);
+    let low = 999,
+      high = 0;
+    for (let i = 0; i < p.count; i++) {
+      const r = Math.hypot(p.getX(i), p.getY(i));
+      low = Math.min(low, r);
+      high = Math.max(high, r);
+    }
+    assert.ok(Math.abs(low * 2 - d.light.right.diameter) < 1e-5);
+    assert.ok(Math.abs(high - 6.88) < 1e-5);
+    s.group.updateMatrixWorld(true);
+    const ray = new T.Raycaster(new T.Vector3(-29.75 + 1.8, 0, 90), new T.Vector3(0, 0, -1));
+    return s.pick(ray);
+  };
+  assert.equal(inspect(0, "none"), "pupil");
+  assert.equal(inspect(1500, "none"), "iris");
+  assert.equal(inspect(1500, "return"), "pupil");
+  assert.equal(inspect(1500, "input"), "pupil");
+  s.dispose();
+});

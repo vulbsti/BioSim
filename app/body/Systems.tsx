@@ -3,6 +3,12 @@ import type { Subject } from "./activities";
 // Small landmarks for finding a system before opening a full 3D specimen.
 export function SystemMark({ subject }: { subject: Subject }) {
   const art: Record<Subject, [string, string, string, string]> = {
+    Senses: [
+      "#88e7e3",
+      "M2 24Q23 -3 46 24Q23 51 2 24ZM13 24A11 11 0 1 0 35 24A11 11 0 1 0 13 24Z",
+      "M19 24A5 5 0 1 0 29 24A5 5 0 1 0 19 24Z",
+      "M17 20L22 17",
+    ],
     Digestion: [
       "#ff947e",
       "M16 3L16 10Q16 15 20 15C26 14 26 9 33 10C50 11 47 38 31 41C22 42 18 35 13 35C9 35 9 38 9 42L4 42C2 30 9 27 17 29C27 31 27 21 19 20Q10 20 11 10L11 3Z",
