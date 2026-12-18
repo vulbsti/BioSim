@@ -482,7 +482,7 @@ const adh: Path = {
 const adrenaline: Path = {
   label: "Adrenaline",
   title: "Why does my pulse stay up?",
-  hint: "Scrub across 20 min. Compare secretion in the adrenal gland with adrenaline in blood as the heart slows.",
+  hint: "Compare secretion with adrenaline still circulating after 20 min. Try holding release steady at the same effort.",
   stops: [
     {
       region: "adrenals",

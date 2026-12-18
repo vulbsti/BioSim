@@ -5232,3 +5232,36 @@
     }
   }
 }
+.whole .pulsePair {
+  margin-top: 10px;
+}
+.whole .beatSpan {
+  font-size: 11px;
+  color: var(--muted);
+}
+.whole .rateRow {
+  margin-top: 7px;
+  color: var(--accent);
+}
+.whole .rateRow + .rateRow {
+  color: #93afcb;
+}
+.whole .rateRow .ends {
+  font-size: 12px;
+  line-height: 1.25;
+}
+.whole .rateRow svg {
+  width: 100%;
+  height: 27px;
+  display: block;
+  margin-top: 4px;
+}
+.whole .rateRow .ends span {
+  color: #c9d7e2;
+}
+.whole .comparison:has(.pulsePair) p {
+  margin-top: 8px;
+}
+.whole .pulsePair[aria-busy="true"] svg {
+  opacity: 0.55;
+}

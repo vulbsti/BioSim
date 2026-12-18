@@ -621,3 +621,32 @@ test("At exercise start the gland leads blood. During recovery the order reverse
   );
   assert.ok(adrSignals(water).salt < adrSignals(warm).salt);
 });
+
+import { aorticStrip } from "../../app/body/RateComparison";
+test("Holding epinephrine secretion steady preserves exercise, early neural response and circulating feedback", () => {
+  const query = new URLSearchParams("compare=adrenaline");
+  assert.equal(parseTrial("run", query), "adrenaline");
+  for (const other of ["heat", "drink", "meal"] as const) assert.equal(parseTrial(other, query), null);
+  const { frames: a, reference: b, resting } = simulate({ id: "run", dose: 60, trial: "adrenaline" });
+  assert.equal(a[0].adrenaline, b[0].adrenaline);
+  assert.ok(a.every((f) => f.epinephrineRelease === 1));
+  assert.ok(b[1].epinephrineRelease > 2.8);
+  assert.ok(a[1].heartRate > resting[1].heartRate + 10);
+  assert.ok(Math.abs(a[1].heartRate - b[1].heartRate) < 0.01);
+  assert.ok(a[48].adrenaline > 1 && a[48].adrenaline < 1.1 && b[48].adrenaline > 2.9);
+  assert.equal(Math.round(a[48].heartRate), 123);
+  assert.equal(Math.round(b[48].heartRate), 138);
+  assert.ok(a[48].muscleFlow < b[48].muscleFlow && a[48].sympathetic > b[48].sympathetic);
+  assert.equal(b[123].epinephrineRelease, 1);
+  assert.equal(Math.round(a[123].heartRate), 93);
+  assert.equal(Math.round(b[123].heartRate), 108);
+  assert.ok(Math.abs(a[240].heartRate - b[240].heartRate) < 0.1);
+  const beats = (f: (typeof a)[number]) => {
+    const strip = aorticStrip(heartCycle(f));
+    assert.equal(strip.length, 361);
+    assert.ok(strip.every((x) => x >= 0 && Number.isFinite(x)));
+    return strip.filter((v, i) => v > 0 && !strip[i - 1]).length;
+  };
+  assert.equal(beats(a[48]), 6);
+  assert.equal(beats(b[48]), 7);
+});

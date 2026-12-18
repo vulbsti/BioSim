@@ -1,3 +1,5 @@
+import { RateComparison } from "./RateComparison";
+import { adrenalComparison } from "./explanation";
 import { readView, viewLink } from "./viewLink";
 import { clockFor, ReplaySteps, ReplayPlayer, type SceneClock } from "./SceneReplay";
 import { traceRegion, flowNote } from "./flow";
@@ -492,22 +494,25 @@ export default function Body() {
           metric === "portalInsulin" || metric === "action" ? metric : "insulin",
           "mealMuscle",
         ]
-      : !focus && mixed && data.trial === "protease"
-        ? ["protease", "proteinProcessed", "proteinReady", "proteinUptake"]
-        : !focus && mixed && data.trial === "lipase"
-          ? ["fatSplit", "lipase", "gutFat", "fatUptake"]
-          : coronary
-            ? ["branchSupply", "output", "heartRate", "strokeVolume"]
-            : !focus && blood
-              ? ["content", "saturation", "carried", "delivery"]
-              : !focus && data.trial === "filtration"
-                ? ["gfr", "urine", "urineTotal", "bladder"]
-                : mixed && (!focus || focus === "stomach" || focus === "gut") && nutrient !== "Carbs"
-                  ? routeReadings[nutrient]
-                  : focus && organs[focus][2].length
-                    ? metricsFor(id, focus)
-                    : defaults[id]);
+      : !focus && data.trial === "adrenaline"
+        ? ["heartRate", "adrenaline", "epinephrineRelease", "output"]
+        : !focus && mixed && data.trial === "protease"
+          ? ["protease", "proteinProcessed", "proteinReady", "proteinUptake"]
+          : !focus && mixed && data.trial === "lipase"
+            ? ["fatSplit", "lipase", "gutFat", "fatUptake"]
+            : coronary
+              ? ["branchSupply", "output", "heartRate", "strokeVolume"]
+              : !focus && blood
+                ? ["content", "saturation", "carried", "delivery"]
+                : !focus && data.trial === "filtration"
+                  ? ["gfr", "urine", "urineTotal", "bladder"]
+                  : mixed && (!focus || focus === "stomach" || focus === "gut") && nutrient !== "Carbs"
+                    ? routeReadings[nutrient]
+                    : focus && organs[focus][2].length
+                      ? metricsFor(id, focus)
+                      : defaults[id]);
   const following = mixed && depth?.kind === "gland" ? "Protein" : mixed ? nutrient : "Carbs";
+  const adrenalTrial = id === "run" && (focus === "heart" || focus === "adrenals");
   const landmarkView = isLandmark(focus) && !depth && !step;
   const next = landmarkView ? undefined : nextStop(id, focus, following);
   const fatPath =
@@ -1648,17 +1653,19 @@ export default function Body() {
                         )}
                         <button onClick={() => compare(null)}>
                           Undo ·{" "}
-                          {trial === "protease"
-                            ? "usual protease"
-                            : trial === "lipase"
-                              ? "usual lipase"
-                              : arteryInput(trial) || bloodInput(trial) || trial === "filtration"
-                                ? "reference inputs"
-                                : typeof trial === "number"
-                                  ? "back to " + trial + " " + p.unit
-                                  : trial === "acidity"
-                                    ? "back to pH 2"
-                                    : "meal only"}
+                          {trial === "adrenaline"
+                            ? "usual release"
+                            : trial === "protease"
+                              ? "usual protease"
+                              : trial === "lipase"
+                                ? "usual lipase"
+                                : arteryInput(trial) || bloodInput(trial) || trial === "filtration"
+                                  ? "reference inputs"
+                                  : typeof trial === "number"
+                                    ? "back to " + trial + " " + p.unit
+                                    : trial === "acidity"
+                                      ? "back to pH 2"
+                                      : "meal only"}
                         </button>
                       </>
                     ) : id === "meal" ? (
@@ -1668,15 +1675,26 @@ export default function Body() {
                       </>
                     ) : (
                       <>
-                        <button onClick={() => compare(dose)}>
-                          {id === "run"
-                            ? dose <= p.lo
-                              ? "Try harder effort"
-                              : "Try lighter effort"
-                            : dose <= p.lo
-                              ? "Try a larger drink"
-                              : "Try a smaller drink"}
-                        </button>
+                        {adrenalTrial ? (
+                          <button
+                            onClick={() => {
+                              compare("adrenaline");
+                              pick(focus === "heart" ? "heartRate" : "epinephrineRelease");
+                            }}
+                          >
+                            Hold release steady
+                          </button>
+                        ) : (
+                          <button onClick={() => compare(dose)}>
+                            {id === "run"
+                              ? dose <= p.lo
+                                ? "Try harder effort"
+                                : "Try lighter effort"
+                              : dose <= p.lo
+                                ? "Try a larger drink"
+                                : "Try a smaller drink"}
+                          </button>
+                        )}
                         <button onClick={() => compare(id === "run" ? "hemoglobin" : "filtration")}>
                           {id === "run" ? "Less hemoglobin" : "Less filtration"}
                         </button>
@@ -1739,35 +1757,41 @@ export default function Body() {
                           : (n > 0 ? "+" : "") + n.toFixed(desc[2]) + " " + desc[1]}
                     </strong>
                   </div>
-                  {([frame, ref] as const).map((f, j) => (
-                    <div className="bar" key={j}>
-                      <div className="ends">
-                        <span>{labels[j]}</span>
-                        <span>
-                          {noInterval ? "—" : display(f, k)} {desc[1]}
-                        </span>
+                  {data.trial === "adrenaline" && k === "heartRate" && !step ? (
+                    <RateComparison held={frame} usual={ref} />
+                  ) : (
+                    ([frame, ref] as const).map((f, j) => (
+                      <div className="bar" key={j}>
+                        <div className="ends">
+                          <span>{labels[j]}</span>
+                          <span>
+                            {noInterval ? "—" : display(f, k)} {desc[1]}
+                          </span>
+                        </div>
+                        <div>
+                          <i style={{ width: (100 * f[k]) / Math.max(0.001, frame[k], ref[k]) + "%" }} />
+                        </div>
                       </div>
-                      <div>
-                        <i style={{ width: (100 * f[k]) / Math.max(0.001, frame[k], ref[k]) + "%" }} />
-                      </div>
-                    </div>
-                  ))}
+                    ))
+                  )}
                   {blood && (depth?.sample || k === "saturation" || k === "content" || k === "bound") && (
                     <BloodScale current={frame} other={ref} sample={depth?.sample} />
                   )}
                   <p>
                     {pending
                       ? "Calculating both runs…"
-                      : depth && !atStop
-                        ? depth.reading(frame)
-                        : step
-                          ? step.explain(frame, ref, labels[1])
-                          : ((!focus ? insight(data, i, k) : undefined) ??
-                            (watch && preview && focus === "pituitary"
-                              ? regulationNote(frame, k)
-                              : landmarkView
-                                ? "The graph follows the current experiment. This surface shows anatomy."
-                                : observation(id, focus, frame, data.resting[i], dose)))}
+                      : data.trial === "adrenaline" && !step && (!focus || adrenalTrial)
+                        ? adrenalComparison(frame, ref)
+                        : depth && !atStop
+                          ? depth.reading(frame)
+                          : step
+                            ? step.explain(frame, ref, labels[1])
+                            : ((!focus ? insight(data, i, k) : undefined) ??
+                              (watch && preview && focus === "pituitary"
+                                ? regulationNote(frame, k)
+                                : landmarkView
+                                  ? "The graph follows the current experiment. This surface shows anatomy."
+                                  : observation(id, focus, frame, data.resting[i], dose)))}
                   </p>
                   {step ? (
                     <div className="during">

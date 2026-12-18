@@ -275,11 +275,13 @@ export function snapshot(
 }
 export type Frame = ReturnType<typeof snapshot>;
 // Numeric comparison = keep the previous dose fixed as the dashed line.
-export type Trial = number | "walk" | SampleId | "acidity" | "protease" | "lipase" | "runoff" | null;
+export type Trial =
+  number | "adrenaline" | "walk" | SampleId | "acidity" | "protease" | "lipase" | "runoff" | null;
 export function parseTrial(id: Case, query: URLSearchParams): Trial {
   const value = query.get("compare");
   const source = sampleId(value);
   if (source && choices(id).includes(source)) return source;
+  if (id === "run" && value === "adrenaline") return value;
   if (id === "heat" && value === "runoff") return value;
   if (
     id === "meal" &&
@@ -304,6 +306,7 @@ export function timeline(
     interval = (experiments[id].minutes * 60) / steps;
   if (!rest) {
     // A controlled two-condition exercise. Never inferred from a lab result.
+    if (id === "run" && trial === "adrenaline") s.steadyEpinephrine = true;
     if (id === "meal" && trial === "protease") s.gastric.pancreaticActivity = 0.5;
     if (id === "meal" && trial === "lipase") s.duodenum.activity = 0.5;
     if (id === "meal") s.gastric.fixedPH = trial === "acidity" ? 4 : 2;

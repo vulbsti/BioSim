@@ -55,6 +55,14 @@ The two examples share a fictional blood LDL of 175 mg/dL. With no local observa
 
 Splitting protein before uptake also changes other nutrients. The enzymes, gallbladder and emptying rate respond to the amount of protein and fat still in the intestine. For a fictional meal of 75 g carbohydrate, 24 g protein and 18 g fat, delaying protein uptake raised the model's one-hour intestinal protein from 3.57 to 9.76 g between 0.5.7 and 0.5.8. Lipase rose from 1.43 to 1.66 times baseline. In 0.5.8 and 0.5.9 the one-hour totals are 6.90 g fat split, 3.87 g still in lymph and 9.1 mg stored. With half lipase they are 4.13 g, 2.36 g and 5.7 mg respectively. These are model outputs, not dietary predictions. Fat stored is included in what has already entered the blood.
 
+### Exercise with steady release in 0.5.10
+
+The optional Exercise comparison `compare=adrenaline` fixes only epinephrine release at its calibrated resting rate before exercise. The gland still releases hormone. All compartments continue moving and clearing it. Exercise, direct sympathetic input and pressure feedback still contribute to the heart rate. See [autonomic regulation of the heart](https://www.ncbi.nlm.nih.gov/books/NBK597441/) and [β1 effects](https://www.ncbi.nlm.nih.gov/books/NBK538180/). The coefficients in this teaching model and this imposed condition are illustrative.
+
+For 60% effort at eight minutes, the steady and usual release drives are 1.00 and 2.92 times resting. Arterial levels reach 1.03 and 3.02 times baseline. Pulse reaches 123 and 138 bpm. During recovery at 20:30 both release drives are 1.00, but arterial levels remain 1.02 and 2.82. Heart rate is then 93 and 108 bpm. The difference includes all downstream responses to altered release. It cannot quantify the contribution of adrenaline in an individual.
+
+[The two traces](../app/body/RateComparison.tsx) repeat the solved aortic outflow for the displayed instant, on a common vertical scale over three seconds. Both begin at the illustrated sinus node firing. A peak means blood ejection. These are simulated flows, separate from an ECG. The right-hand comparison uses the same pump calculation as Pulse.
+
 ### Exercise transitions in 0.5.9
 
 The model used to restore resting vascular resistance the instant exercise stopped, while cardiac output was still high. In the 60% experiment that produced a spurious mean pressure peak above 150 mmHg. The exercise contribution to systemic conductance and the relative weight of the muscle bed now share a state, `exerciseDilation`. It approaches the requested effort exponentially with a time constant of 24 seconds on the way up and 72 seconds on the way down. Muscle metabolic demand still follows the effort command. Muscle perfusion can therefore stay high as demand falls. This affects pressure-dependent feedback, including the renal drive to the adrenal glands.

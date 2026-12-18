@@ -36,6 +36,7 @@ export function comparison({ trial, dose, id, recipe }: Series) {
     const unit = id === "run" ? "%" : " mL";
     return [dose + unit, trial + unit];
   }
+  if (trial === "adrenaline") return ["Steady release", "Usual release"];
   if (trial === "protease") return ["Half protease", "Usual activity"];
   if (trial === "lipase") return ["Half activity", "Usual activity"];
   if (trial === "acidity") return ["Fixed pH 4", "Fixed pH 2"];
@@ -67,6 +68,7 @@ export function phase(id: Case, trial: Trial, f: Frame) {
   }
 }
 export function question(data: Series, f: Frame) {
+  if (data.trial === "adrenaline") return "What if adrenaline release stays steady?";
   if (data.trial === "ldl") return "Can LDL show a blockage?";
   if (data.trial === "scan") return "Can this branch keep up?";
   if (data.trial === "hemoglobin") return "Same effort, less oxygen?";
@@ -87,6 +89,8 @@ export function explain(data: Series, i: number, k: Metric) {
   const f = data.frames[i],
     r = data.reference[i];
   const pair = (key: Metric) => display(f, key) + " vs " + display(r, key);
+  if (data.trial === "adrenaline")
+    return "Keep the same effort. Hold adrenaline release at its resting rate from the start. Compare the blood level, pulse and output with the usual response.";
   const share = (a: Frame) => Math.round((100 * a.muscleFlow) / a.output) + "%";
   if (data.trial === "ldl")
     return `LDL is ${coronaryFinding(data.trial)?.ldl} mg/dL. No location or narrowing was supplied. Both runs assume an open artery. Add the fictional scan to see what changes.`;
@@ -199,7 +203,18 @@ export function explain(data: Series, i: number, k: Metric) {
     return "As water enters the blood, the signal to save it (ADH) can fall. The kidneys then let more water leave as urine.";
   }
 }
+export function adrenalComparison(f: Frame, r: Frame) {
+  if (!f.time) return "Same starting point. Only the adrenal response changes. Advance into the run.";
+  if (f.time <= 40)
+    return "The exercise and nerve signals reach the heart first. It takes time for extra adrenaline to reach the arteries.";
+  if (f.time > 1200 && r.adrenaline - f.adrenaline > 0.1)
+    return "Both glands are near resting release now. More adrenaline still circulates after the usual response.";
+  if (f.time > 1200)
+    return "The extra signal has mostly cleared. Compare the two runs just after 20 minutes.";
+  return "Same effort. With release held at rest, nerves and exercise still speed the heart.";
+}
 export function insight(data: Series, i: number, k: Metric) {
+  if (data.trial === "adrenaline") return adrenalComparison(data.frames[i], data.reference[i]);
   const f = data.frames[i],
     r = data.reference[i];
   if (data.trial === "ldl")
