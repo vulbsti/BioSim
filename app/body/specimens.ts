@@ -1,3 +1,4 @@
+import { islandScene } from "./erythroblasts";
 import { sternumScene } from "./sternum";
 import { ferroportinScene } from "./ferroportin";
 import { macrophageScene } from "./macrophage";
@@ -50,6 +51,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   clearance: macrophageScene,
   "iron-export": ferroportinScene,
   marrow: sternumScene,
+  island: islandScene,
   uptake: uptakeScene,
   hair: organOfCorti,
   ear: () => earScene(false),

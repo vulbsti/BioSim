@@ -4,6 +4,45 @@ import type { Study } from "./depth";
 // replay. The experiment clock and the scale of a particular clip differ.
 export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
+  if (d.kind === "island")
+    return [
+      {
+        start: 0,
+        at: 0.06,
+        name: "Start beside a helper",
+        what: "Find the large purple nucleus in the bright cell just right of the green macrophage. The front is cut away.",
+      },
+      {
+        start: 0.14,
+        at: 0.28,
+        name: "Build hemoglobin",
+        what: "The cell fills with oxygen-carrying protein. The nucleus shrinks and moves toward the helper.",
+      },
+      {
+        start: 0.34,
+        at: 0.46,
+        name: "Pinch off the nucleus",
+        what: "A narrow neck forms. Membrane wraps the nucleus on the left as it separates from the red cell.",
+      },
+      {
+        start: 0.52,
+        at: 0.6,
+        name: "Collect the nucleus",
+        what: "The macrophage takes in the discarded package. The young red cell without a nucleus is called a reticulocyte.",
+      },
+      {
+        start: 0.68,
+        at: 0.77,
+        name: "Enter the blood",
+        what: "The reticulocyte bends through the thin wall of a marrow blood channel called a sinus.",
+      },
+      {
+        start: 0.87,
+        at: 1,
+        name: "Mature in circulation",
+        what: "Later, the young cell sheds its last organelles and takes on the dimpled shape of a mature red cell.",
+      },
+    ];
   if (d.kind === "slit") {
     return [
       {

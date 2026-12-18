@@ -1393,3 +1393,34 @@ test("A local replay seeks every step independently of the body and other views"
   assert.equal(clockFor(cache, iron, true)!.current, iron.replay!.start);
   assert.equal(clockFor(cache, null, true), undefined);
 });
+import { formation, islandScene } from "../../app/body/erythroblasts";
+test("A developing cell leaves its nucleus at the island and passes through the sinus", () => {
+  const origin = address("marrow", address("iron-export", "clearance"), "marrow");
+  const focus = studyFor("bones", address("island", origin, "nucleus"), "run")!;
+  assert.equal(focus.parent, origin);
+  assert.equal(focus.replay?.moment, 0.46);
+  const pre = formation(0.06),
+    split = formation(0.46),
+    picked = formation(0.6),
+    through = formation(0.77),
+    end = formation(1);
+  assert.ok(pre.nucleus > split.nucleus && pre.radius > split.radius);
+  assert.ok(!split.detached && picked.detached && picked.cx < split.cx && picked.x > split.x);
+  assert.ok(picked.aperture === 0 && through.aperture > 3 && Math.abs(through.x - 7.6) < 0.9);
+  assert.ok(end.x - end.radius > 7.6 && end.aperture === 0 && end.cx < -6 && end.flatten === 1);
+  const scene = islandScene(),
+    frame = timeline("run", 60)[48];
+  const ray = (x: number, y: number) =>
+    scene.pick(new T.Raycaster(new T.Vector3(x, y, 50), new T.Vector3(0, 0, -1)));
+  for (const t of [0.46, 0.6, 0.77, 1, 0.46]) {
+    const d = formation(t);
+    scene.update(frame, 0, 0, "", 1, t);
+    scene.group.updateMatrixWorld(true);
+    assert.equal(ray(d.x, d.y), "cell");
+    assert.equal(ray(d.cx, d.cy), "nucleus");
+    assert.equal(ray(-13, 0), "nurse");
+    assert.equal(ray(-8, 11), "island");
+    assert.equal(ray(8, 8), "sinus");
+  }
+  scene.dispose();
+});
