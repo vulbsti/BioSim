@@ -293,7 +293,22 @@ try {
       assert.match(await p.locator(".measures").innerText(), /mL\/min/);
     }
     if (title === "Kidneys") {
-      await p.locator(".shares button").first().click();
+      await p.locator('canvas[data-tissue="kidney"]').waitFor();
+      const section = p.getByLabel("Open kidney section");
+      await section.fill("66");
+      await click("Medulla");
+      await p.locator('canvas[data-target="medulla"]').waitFor();
+      const previousAngle = await canvas.getAttribute("data-camera");
+      await click("One nephron");
+      await p.locator('canvas[data-tissue="nephron"]').waitFor();
+      await click("ADH");
+      await p.locator('canvas[data-target="gate"]').waitFor();
+      assert.match(await p.locator(".intro p").innerText(), /water channels/);
+      await click("Back to section");
+      await p.locator('canvas[data-tissue="kidney"][data-target="medulla"]').waitFor();
+      assert.equal(await canvas.getAttribute("data-camera"), previousAngle);
+      assert.equal(await section.inputValue(), "66");
+      await p.locator('button[title="Reabsorbed"]').click();
       assert.equal(await p.locator(".readout b").innerText(), "Reabsorbed");
     }
   }

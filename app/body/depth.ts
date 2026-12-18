@@ -1,9 +1,20 @@
 import { display, type Metric, type Frame, type Case } from "./model";
+import { kidneyStudy, nephronStudy } from "./water";
 import { metabolicStudy } from "./metabolism";
 import type { Region } from "./organs";
 
 export type StudyKind =
-  "air-sac" | "fibres" | "cutaway" | "passage" | "tunnel" | "villus" | "islet" | "lobule" | "reserve";
+  | "air-sac"
+  | "fibres"
+  | "cutaway"
+  | "passage"
+  | "tunnel"
+  | "villus"
+  | "islet"
+  | "lobule"
+  | "reserve"
+  | "kidney"
+  | "nephron";
 export type Site = { id: string; name: string; note: string; color?: string };
 export type Study = {
   kind: StudyKind;
@@ -19,6 +30,7 @@ export type Study = {
   reading: (f: Frame) => string;
 };
 export function entry(focus: Region | null): [StudyKind, string] | undefined {
+  if (focus === "kidneys") return ["kidney", "Section"];
   if (focus === "liver") return ["lobule", "Storage"];
   if (focus === "pancreas") return ["islet", "Islet"];
   if (focus === "gut") return ["passage", "Passage"];
@@ -44,8 +56,10 @@ export function studyFor(focus: Region | null, view: string, id: Case): Study | 
     (focus === "pancreas" && name === "islet")
   )
     return metabolicStudy(name, id, parent, target);
+  if (focus === "kidneys" && name === "nephron") return nephronStudy(parent, target);
   const option = entry(focus);
   if (!option || name !== option[0]) return null;
+  if (option[0] === "kidney") return kidneyStudy(parent, target);
   if (option[0] === "cutaway") return gastricStudy(id, parent, target);
   const kind = option[0],
     muscle = kind === "fibres";

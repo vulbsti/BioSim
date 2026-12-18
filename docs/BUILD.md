@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** The [heart section](https://github.com/vulbsti/BioSim/pull/30) connects the heartbeat to a moving cut through the ventricular wall, septum, valves and supports. The [meal](https://github.com/vulbsti/BioSim/pull/29) can be explored from stomach to intestinal wall to liver, islet and muscle. Independent comprehension and physical-device review remain open.
+**Current work.** [Water](https://github.com/vulbsti/BioSim/pull/31) now reaches a kidney section and a representative nephron. The [moving heart section](https://github.com/vulbsti/BioSim/pull/30) and the [meal route](https://github.com/vulbsti/BioSim/pull/29) are in the same build. Independent comprehension and physical-device review remain open.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the Water experiment from intestinal uptake through the kidney filter, water recovery and the collecting duct, then to the bladder. Verify the difference between the small and large drinks at the same time. Compare with Heat and open a working sweat gland.
+**Next visible work.** Open the bladder. Connect ureter inflow, stored volume and an explicit emptying event. Preserve cumulative production in both runs. Then open a working sweat gland and compare the water signal under Heat.
 
 **Open observations from the December 13 baseline.**
 
@@ -63,7 +63,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Lungs · lobes, 23 named airway groups, vessel groups, representative air sac | Branch to enlarged air sac and capillary implemented. Improve the intermediate bronchioles, local airflow and return from heart. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
 | Heart · moving section, valve poses and supports, phase-gated currents, blood-space comparison | Verify clips and leaflet contact through a beat. Connect the outflows to continuous arterial routes. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
 | Vessels and blood · graph, portal and mesenteric activity, markers and coronary teaching example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
-| Kidneys and bladder · aggregate filtration, urine rate, ureters and bladder filling | Cortex, medulla, representative nephron, filter and collecting system. Show recovery to blood and residual flow into bladder. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
+| Kidneys and bladder · section, representative filter, tubule, water channels, collecting system, ureters and bladder filling | Add a bladder cutaway, internal inflow and deliberate emptying. Validate renal timing, fluid accounting and the limits of prolonged storage. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · skin layers and sweat droplets | Cut through skin to gland, duct and surface. Connect capillary response, sweat formation and evaporation. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · brain anatomy and aggregate perfusion | Preserve regional identity, add supported cord and peripheral paths, sensory input and target response. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
 | Remaining systems · incomplete or unverified | Audit endocrine glands, adipose tissue, marrow and iron handling, lymphatic and immune organs, reproduction, sex and age variation, eyes and ears. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
@@ -123,6 +123,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### Trace the water the kidneys keep · [PR 31](https://github.com/vulbsti/BioSim/pull/31)
+
+- Open `/body/?case=drink&dose=600&t=120&organ=kidneys&view=kidney`. At 60 minutes, select the medulla. Choose **One nephron**, inspect the red filter, then tap **ADH**. Move from 600 mL to 100 mL. Fewer blue channels and stronger gold outflow accompany the larger drink. Returning restores the section, cut depth and selected structure. Checked a 390 px viewport, the three cut positions and matched frozen views.
+- The synthetic 100 and 600 mL cases filter 119.90 and 120.25 mL/min. At that minute 118.70 and 109.38 return to blood, leaving 1.19 and 10.88 as urine. The model uses aggregate rates for both kidneys. Calculations use unrounded values. The tubule is unfolded, the capillary route is representative and the blue ring count and gold width amplify differences for visibility. No individual molecule tracking, segment rates or solute gradient is inferred.
+- The outline follows transverse extents sampled from BodyParts3D FJ3145. The inner geometry is a reconstruction. See [kidney anatomy](https://openstax.org/books/anatomy-and-physiology/pages/25-3-gross-anatomy-of-the-kidney), [NIDDK on filtration and return](https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work) and [vasopressin and aquaporin-2](https://pubmed.ncbi.nlm.nih.gov/34238461/).
 
 ### A working heart section · [PR 30](https://github.com/vulbsti/BioSim/pull/30)
 

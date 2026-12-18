@@ -71,7 +71,7 @@ export function cell(seed: number) {
   g.finish();
   return g.g;
 }
-function disc() {
+export function disc() {
   const shape = [
     [0, 0.15],
     [0.22, 0.175],

@@ -2,13 +2,8 @@ import { address, entry, targetAddress, type Study, type StudyKind } from "./dep
 import { links } from "./explanation";
 import { transfers } from "./transfers";
 import type { Share } from "./balance";
-import { intestineScene } from "./intestine";
-import { isletScene } from "./islet";
-import { storageScene } from "./storage";
-import { villusScene } from "./villus";
-import { stomachScene } from "./gastric";
+import { specimens } from "./specimens";
 import type { InteriorScene } from "./tissue";
-import { micro } from "./micro";
 import { trails } from "./trails";
 import { gasLabel } from "./oxygen";
 import { useEffect, useRef, useState, useMemo } from "react";
@@ -310,7 +305,11 @@ export function BodyView(props: Props) {
       const stage = live.current.stage;
       const mode = live.current.depth?.kind;
       camera.fov = mode === "tunnel" ? 72 : 27;
-      if (mode === "lobule" || mode === "reserve" || mode === "islet") {
+      if (mode === "nephron") {
+        size = Math.max(139, 221 / camera.aspect);
+        center.set(0, 0, 0);
+        camera.near = 0.2;
+      } else if (mode === "lobule" || mode === "reserve" || mode === "islet") {
         size = Math.max(143, 238 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.25;
@@ -323,6 +322,10 @@ export function BodyView(props: Props) {
               : Math.max(132, 154 / camera.aspect);
         center.set(0, mode === "passage" ? -3 : 0, 0);
         camera.near = 0.15;
+      } else if (mode === "kidney") {
+        size = Math.max(127, 110 / camera.aspect);
+        center.set(0, -1, 0);
+        camera.near = 0.2;
       } else if (mode === "cutaway") {
         size = Math.max(171, 209 / camera.aspect);
         center.set(0, 0, 0);
@@ -631,18 +634,7 @@ export function BodyView(props: Props) {
           );
         }
         if (mode && !details.has(mode)) {
-          const specimen =
-            mode === "passage" || mode === "tunnel"
-              ? intestineScene(mode === "tunnel")
-              : mode === "villus"
-                ? villusScene()
-                : mode === "cutaway"
-                  ? stomachScene()
-                  : mode === "islet"
-                    ? isletScene()
-                    : mode === "reserve" || mode === "lobule"
-                      ? storageScene(mode === "reserve")
-                      : micro(mode === "fibres");
+          const specimen = specimens[mode]();
           scene.add(specimen.group);
           details.set(mode, specimen);
         }
@@ -862,6 +854,10 @@ export function BodyView(props: Props) {
                   One villus
                 </button>
               </>
+            ) : depth.kind === "kidney" ? (
+              <button className="depthBack" onClick={() => study(address("nephron", props.view))}>
+                One nephron
+              </button>
             ) : cellular && sensitivity ? (
               <div
                 className="responseChoice"

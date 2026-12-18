@@ -309,6 +309,7 @@ export default function Body() {
     choose(next?.[0] ?? null);
     if (next?.[0] === "stomach") study("cutaway");
     if (next?.[0] === "gut") study("passage");
+    if (next?.[0] === "kidneys") study("kidney");
     if (id === "meal" && next?.[0] === "pancreas") study("islet");
     if (id === "meal" && next?.[0] === "liver") study("lobule");
     if (id === "meal" && next?.[0] === "muscle") study("reserve~inside");
@@ -401,11 +402,13 @@ export default function Body() {
           )}
           {depth && (
             <div className="partOrigin">
-              {depth.kind === "cutaway"
-                ? "Stomach · Cutaway"
-                : depth.kind === "passage" || depth.kind === "tunnel"
-                  ? "Small intestine · representative segment"
-                  : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
+              {depth.kind === "kidney"
+                ? "Left kidney · illustrated section"
+                : depth.kind === "cutaway"
+                  ? "Stomach · Cutaway"
+                  : depth.kind === "passage" || depth.kind === "tunnel"
+                    ? "Small intestine · representative segment"
+                    : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -827,6 +830,16 @@ export default function Body() {
             >
               Kidney filtration
             </a>
+          </p>
+          <p>
+            In Kidneys choose Section → One nephron. The section follows the outline of the left kidney. Its
+            internal structures and this unfolded tubule are illustrative. Bright blue marks water moving
+            across the lining. Rings on the gold duct show the effect of ADH on water channels. The gold
+            stream widens as more urine leaves. The rates cover both kidneys together. See{" "}
+            <a href="https://pubmed.ncbi.nlm.nih.gov/34238461/" target="_blank" rel="noreferrer">
+              ADH and kidney water channels
+            </a>
+            .
           </p>
           <h3>Exploring anatomy</h3>
           <p>

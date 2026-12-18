@@ -108,3 +108,41 @@ test("Meal tracer and insulin distinguish delivery, release and tissue response"
     scene.dispose();
   }
 });
+import { waterState } from "../../app/body/water";
+import { kidneyScene } from "../../app/body/renal";
+import { nephronScene } from "../../app/body/nephron";
+test("one water balance controls filtration, return channels and urine at both scales", () => {
+  const small = timeline("drink", 100),
+    large = timeline("drink", 600);
+  for (const series of [small, large])
+    for (const f of series) {
+      const s = waterState(f);
+      assert.ok(Math.abs(s.filtered - s.recovered - s.leaving) < 1e-9);
+      assert.ok(s.fraction > 0 && s.fraction < 1);
+      assert.equal(s.stored, f.urineTotal);
+    }
+  const a = waterState(small[120]),
+    b = waterState(large[120]);
+  assert.ok(a.signal > b.signal && a.fraction > b.fraction && a.outflow < b.outflow && a.stored < b.stored);
+  const view = nephronScene();
+  const count = (f: (typeof large)[number]) => {
+    view.update(f, 0, 0, "", 1);
+    let active = 0;
+    view.group.traverseVisible((m) => {
+      if (m instanceof T.InstancedMesh) {
+        assert.ok(m.count <= m.instanceMatrix.count, m.name);
+        if (m.name === "gate") active += m.count;
+      }
+    });
+    return active;
+  };
+  const opened = count(small[120]);
+  assert.ok(opened > count(large[120]));
+  assert.equal(count(small[120]), opened);
+  view.dispose();
+  const section = kidneyScene();
+  for (const opening of [0, 0.5, 1]) section.update(small[120], 1, 0, "", opening);
+  section.group.updateMatrixWorld();
+  assert.equal(section.pick(new T.Raycaster(new T.Vector3(32, 4, 100), new T.Vector3(0, 0, -1))), "cortex");
+  section.dispose();
+});
