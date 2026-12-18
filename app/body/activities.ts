@@ -417,6 +417,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Blood",
+    title: "Make heme from iron",
+    region: "bones",
+    view: "heme",
+    preset: "exercise",
+    words: "transferrin receptor uptake marrow mitochondria ferrochelatase hemoglobin ring globin endosome",
+  },
+  {
+    subject: "Blood",
     title: "Look through a narrowed artery",
     region: "heart",
     view: "#artery/60/cross",

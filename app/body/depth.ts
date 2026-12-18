@@ -1,3 +1,4 @@
+import { hemeStudy } from "./hemeStudy";
 import { islandStudy } from "./islandStudy";
 import { marrowStudy } from "./marrowStudy";
 import { exportStudy } from "./exportStudy";
@@ -33,6 +34,7 @@ export type StudyKind =
   | "iron-export"
   | "marrow"
   | "island"
+  | "heme"
   | "uptake"
   | "ear"
   | "hair"
@@ -160,6 +162,7 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "bones" && name === "heme") return hemeStudy(parent, target);
   if (focus === "bones" && name === "island") return islandStudy(parent, target);
   if (focus === "bones" && name === "marrow") return marrowStudy(parent, target);
   if (focus === "spleen" && name === "iron-export") return exportStudy(parent, target, sample === "blocked");
@@ -197,7 +200,13 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
     return biliaryStudy(focus, mixed, parent, target);
   if ((focus === "gut" || focus === "vessels") && (name === "lymph" || name === "adipose"))
     return fatStudy(name, focus === "gut", mixed, parent, target);
-  if ((focus === "lungs" || focus === "muscle" || focus === "vessels") && name === "hemoglobin")
+  if (
+    (focus === "lungs" ||
+      focus === "muscle" ||
+      focus === "vessels" ||
+      (focus === "bones" && parent.split("~")[0] === "heme")) &&
+    name === "hemoglobin"
+  )
     return hemoglobinStudy(focus, parent, target, sample === "return");
   if (focus === "stomach" && name === "swallow" && (id === "meal" || id === "drink"))
     return swallowStudy(id === "drink", parent, target);

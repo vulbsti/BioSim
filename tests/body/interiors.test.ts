@@ -1424,3 +1424,38 @@ test("A developing cell leaves its nucleus at the island and passes through the 
   }
   scene.dispose();
 });
+import { hemeScene, ringAt } from "../../app/body/heme";
+import { uptakeAt } from "../../app/body/ironUptake";
+import complex from "../../app/body/transferrin.json" with { type: "json" };
+test("Carrier recycling leaves tracked iron on the heme of the globin chain", () => {
+  assert.deepEqual(
+    complex.chains.map((parts) => parts.reduce((n, p) => n + p.trace.length, 0)),
+    [638, 639, 515, 487],
+  );
+  assert.equal(complex.fe.length, 2);
+  const bound = uptakeAt(0.145),
+    inside = uptakeAt(0.446),
+    out = uptakeAt(0.62),
+    end = uptakeAt(1);
+  assert.ok(bound.bottom > 0 && bound.next.distanceTo(bound.loaded[0]) < 0.001);
+  assert.ok(inside.bottom < -10 && inside.acid > 0.9 && inside.angle === Math.PI);
+  assert.ok(out.next.x > 0 && out.second.x < -14 && out.loaded[0].y < 0);
+  assert.ok(end.acid === 0 && end.angle === 0 && end.loaded[0].y > bound.loaded[0].y);
+  const s = hemeScene(),
+    f = timeline("run", 60)[48];
+  for (const t of [0.145, 0.28, 0.45, 0.61, 0.791, 1, 0.145]) {
+    s.update(f, 0, 0, "", 1, t);
+    s.group.updateMatrixWorld(true);
+    const p = t < 0.71 ? uptakeAt(t).next : ringAt(t);
+    assert.equal(s.pick(new T.Raycaster(new T.Vector3(p.x, p.y, 32), new T.Vector3(0, 0, -1))), "iron");
+    const chain = s.group.children.find((c) => c.name === "globin")!;
+    const top = new T.Box3().setFromObject(chain, true).max.y;
+    assert.ok(top < 4.88, "Globin should stay below the membrane, got " + top);
+  }
+  s.dispose();
+  const origin = address("heme", address("island", "marrow", "cell"), "iron");
+  const oxygen = studyFor("bones", address("hemoglobin", origin), "run")!;
+  assert.equal(oxygen.back, "Back to heme");
+  assert.equal(oxygen.parent, origin);
+  assert.equal(studyFor("bones", "hemoglobin", "run"), null);
+});
