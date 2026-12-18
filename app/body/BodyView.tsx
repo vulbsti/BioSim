@@ -102,6 +102,7 @@ type Props = {
   pulse: string;
   view: string;
   study: (mode: string) => void;
+  experiment: number;
   id: Case;
   frame: Frame;
   rest: Frame;
@@ -177,7 +178,13 @@ export function BodyView(props: Props) {
     [openings, setOpenings] = useState<Partial<Record<StudyKind, number>>>(() =>
       props.depth && mark?.cut !== undefined ? { [props.depth.kind]: mark.cut } : {},
     ),
-    [reveal, setReveal] = useState(mark?.fade ?? 75);
+    [fades, setFades] = useState<Partial<Record<Region, number>>>(() =>
+      props.focus && mark?.fade !== undefined ? { [props.focus]: mark.fade } : {},
+    );
+  const reveal = props.focus ? (fades[props.focus] ?? 75) : 75;
+  const setReveal = (n: number) => {
+    if (props.focus) setFades((prev) => ({ ...prev, [props.focus!]: n }));
+  };
   const portion = tracing(props.frame, props.metric);
   const markers: Partial<Record<Region, Metric>> = bloodInput(props.series.trial)
     ? { lungs: "content", heart: "carried", muscle: "delivery" }
@@ -399,19 +406,34 @@ export function BodyView(props: Props) {
     } else setClose("");
     setFilter("");
   }, [selection, inside]);
-  // A nested trip can change organs without leaving the open tissue.
-  // Keep each cut until the experiment changes or we return outside.
+  // Keep cuts, context and chosen viewpoints through cross-organ jumps.
+  // Starting an experiment again clears both the fittings and the controls.
+  const formerExperiment = useRef(props.experiment);
   useEffect(() => {
-    if (!depth) setOpenings({});
-  }, [!!depth, props.id]);
-  const formerOrgan = useRef(organ);
-  useEffect(() => {
-    if (formerOrgan.current !== organ) {
-      setReveal(75);
-      setNeck(false);
-    }
-    formerOrgan.current = organ;
-  }, [organ]);
+    if (formerExperiment.current === props.experiment) return;
+    formerExperiment.current = props.experiment;
+    setOpenings({});
+    setFades({});
+    setNeck(false);
+    setClose("");
+    showAll(null);
+    seeSignal("conduction");
+    lookAt("route");
+    setSampleZoom("cycle");
+    seeVas("two-sides");
+    setInsideJunction(false);
+    seeCellSpot("adrenal-cell");
+    magnifySkin(false);
+    lookAdr("gland");
+    seeBend("duodenum");
+    seeSide("principal-cell");
+    setPeptideView("peptide-cell");
+    seePore("file");
+    setAcrossDuct(false);
+    setLobeClose(false);
+    setBrushZoom("lining-cell");
+    setTube("section");
+  }, [props.experiment]);
   useEffect(() => {
     if (!maximized) return;
     if (props.stage >= 0 && !depth) {
@@ -555,13 +577,11 @@ export function BodyView(props: Props) {
       );
     };
     type Pose = ReturnType<typeof pose>;
-    let routePose: Pose | undefined,
-      returnPose: Pose | undefined,
-      bodyPose: Pose | undefined,
-      parentPose: Pose | undefined;
-    const microViews = new Map<string, Pose>();
-    const depthViews = new Map<StudyKind, Pose>();
-    let previousStudy: Study | null | undefined;
+    // A fitted view is independent of the selected part and the route
+    // taken to reach it. Close-ups alone are fitted to individual parts.
+    const poses = new Map<string, Pose>();
+    let activeFit = "",
+      experiment = props.experiment;
     const restore = (saved: Pose) => {
       camera.position.copy(saved.position).multiplyScalar(distance).add(center);
       orbit.target.copy(saved.target).multiplyScalar(distance).add(center);
@@ -1135,15 +1155,27 @@ export function BodyView(props: Props) {
       orbit.update();
       dirty = true;
     }
+    // A controls change can resize the canvas just before a transition.
+    // Use the new dimensions on its very first frame, before advertising
+    // a new view or applying the saved orbit. The observer alone runs late.
+    let resizeNeeded = true,
+      fittedWidth = 0,
+      fittedHeight = 0;
     const observer = new ResizeObserver(() => {
-      const w = Math.max(1, canvas.clientWidth),
-        h = Math.max(1, canvas.clientHeight);
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      frame(live.current.focus, true);
+      resizeNeeded = true;
     });
     observer.observe(canvas);
+    function measure() {
+      resizeNeeded = false;
+      const w = Math.max(1, canvas.clientWidth),
+        h = Math.max(1, canvas.clientHeight);
+      if (w === fittedWidth && h === fittedHeight) return false;
+      fittedWidth = w;
+      fittedHeight = h;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      return true;
+    }
     zoom.current = (n) => {
       if (!n) frame(live.current.focus);
       else camera.position.sub(orbit.target).multiplyScalar(n).add(orbit.target);
@@ -1428,71 +1460,46 @@ export function BodyView(props: Props) {
               : zone === "pump"
                 ? (pumpKey(live.current.view.split("~")[1]) ?? "")
                 : (depth?.target ?? "");
-      if (
+      const restart = experiment !== live.current.experiment;
+      const changed =
+        restart ||
         was !== focus ||
         oldStage !== stage ||
         oldCase !== id ||
         detail !== wasDetail ||
         oldSelection !== selection ||
         oldZone !== zone ||
-        oldDepth !== mode
-      ) {
-        const sameOrgan = focus === was && stage === oldStage && detail === wasDetail;
-        const reframe = !sameOrgan || zone !== oldZone || oldDepth !== mode;
-        const linked =
-          oldDepth &&
-          mode &&
-          (previousStudy?.parent.split("~")[0] === mode || depth?.parent.split("~")[0] === oldDepth);
-        if (oldDepth && mode && (sameOrgan || linked) && oldDepth !== mode) depthViews.set(oldDepth, pose());
-        if (!mode || (!sameOrgan && !linked)) depthViews.clear();
-        previousStudy = depth;
-        if (depth && !oldDepth && sameOrgan) parentPose = pose();
-        if (was === null && focus && oldStage < 0 && distance > 0) bodyPose = pose();
-        if (zone === "close" && oldZone !== "close" && sameOrgan) returnPose = pose();
+        oldDepth !== mode;
+      const resized = (resizeNeeded || changed) && measure();
+      if (changed || resized) {
+        const sameOrgan = !restart && focus === was && stage === oldStage && detail === wasDetail;
+        const fit = [
+          stage,
+          focus ?? "body",
+          +detail,
+          mode ?? "outside",
+          zone,
+          zone === "close" ? selection?.id : "",
+        ].join("/");
+        if (restart) {
+          poses.clear();
+          activeFit = "";
+          experiment = live.current.experiment;
+        }
+        const reframe = fit !== activeFit;
+        if (reframe && activeFit && distance > 0) poses.set(activeFit, pose());
+        const back = reframe ? poses.get(fit) : undefined;
+        activeFit = fit;
         const wasRoute = oldZone.startsWith("route:"),
           nowRoute = zone.startsWith("route:");
-        if (nowRoute && !wasRoute && oldZone !== "close" && sameOrgan) routePose = pose();
-        if (!sameOrgan) routePose = undefined;
-        const changeAngle =
-          oldDepth === mode &&
-          oldZone !== zone &&
-          !!mode &&
-          [
-            "hair",
-            "uptake",
-            "bronchiole",
-            "brush",
-            "rhythm",
-            "chromaffin",
-            "adrenal",
-            "sweat",
-            "pituitary",
-            "collecting",
-            "v2",
-            "pore",
-            "reflux",
-            "swallow",
-            "principal",
-            "pept1",
-            "bend",
-          ].includes(mode);
-        if (changeAngle) microViews.set(oldZone, pose());
-        if (!sameOrgan || !mode) microViews.clear();
-        const back =
-          wasRoute && !nowRoute && zone !== "close" && sameOrgan
-            ? routePose
-            : changeAngle
-              ? microViews.get(zone)
-              : oldDepth && mode && oldDepth !== mode
-                ? depthViews.get(mode)
-                : sameOrgan && oldDepth && !mode
-                  ? parentPose
-                  : sameOrgan && oldZone === "close" && zone !== "close"
-                    ? returnPose
-                    : was && !focus && stage < 0
-                      ? bodyPose
-                      : undefined;
-        if (!sameOrgan || zone !== "close") returnPose = undefined;
+        const carryLens =
+          sameOrgan &&
+          !mode &&
+          !oldDepth &&
+          !nowRoute &&
+          !wasRoute &&
+          zone !== "close" &&
+          oldZone !== "close";
         dirty = true;
         if (oldSelection !== selection || oldZone !== zone) {
           if (enlarged) {
@@ -1557,13 +1564,12 @@ export function BodyView(props: Props) {
                 ? new T.Fog(0x2a0d0b, 23, 162)
                 : null;
         oldDepth = mode;
-        if (!mode) parentPose = undefined;
+
         oldStage = stage;
         canvas.dataset.stage = String(stage);
-        if (reframe) frame(focus, !mode && !nowRoute && !wasRoute && sameOrgan && zone !== "close" && !back);
+        if (reframe || resized) frame(focus, !reframe || (carryLens && !back));
         if (back) restore(back);
-        // A ResizeObserver can fit the empty canvas before the atlas
-        // arrives. Restore once the actual pump has its bounds and orbit.
+        // Shared views take precedence over a locally remembered pose.
         if (initialOrbit && (zone === "pump" || mode === "rhythm")) {
           restore({
             position: new T.Vector3().fromArray(initialOrbit),

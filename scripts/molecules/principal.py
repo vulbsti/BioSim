@@ -73,4 +73,3 @@ def pump():
 
 if __name__ == "__main__":
     print(json.dumps({"channel": channel(), **pump()}, separators=(",", ":")))
-

@@ -229,6 +229,7 @@ export default function Body() {
       : "",
   );
   const [stage, setStage] = useState(initialStage);
+  const [experiment, restart] = useState(0);
   const [part, setPart] = useState<Detail | null>(null);
   const [preview, previewAt] = useState(initialStage < 0 && !!initialFocus && params.get("scope") === "body");
   const [entered, rememberEntry] = useState(false);
@@ -309,6 +310,7 @@ export default function Body() {
     empty(0);
     setWatch(false);
     replays.clear();
+    restart((n) => n + 1);
     set({ id, dose: experiments[id].start, index: 48, trial: null, recipe: "carbs" });
     seek(48);
     choose(null);
@@ -1331,6 +1333,7 @@ export default function Body() {
           )}
         </section>
         <BodyView
+          experiment={experiment}
           watch={
             id === "meal" || id === "drink" || id === "heat"
               ? {

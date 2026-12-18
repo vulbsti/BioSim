@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [One sodium pump](https://github.com/vulbsti/BioSim/pull/101) closes the Salt path. At the duct select Salt pump. In the last steps the pump sends three sodium ions toward blood and two potassium ions into the cell. Withhold ATP and compare the same frame.
+**Current work.** [Return to a fitted view](https://github.com/vulbsti/BioSim/pull/102) restores each view’s angle, pan and zoom when you revisit it through Paths or another organ. Cuts and context fade survive leaving tissue. A new experiment resets them. The camera uses the new canvas dimensions before showing the first frame.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make trips between organs reversible at the current body time. Investigate a changing camera distance on the first frame back at the breastbone in the long browser walkthrough. Review the home and phone experience before adding more systems.
+**Next visible work.** Make a round trip possible without opening Paths again. Add previous and next views with the latest experiment time and inputs. Review finding and entering the digestive scenes from the opening screen on desktop and touch.
 
 **Open observations from the December 13 baseline.**
 
@@ -54,7 +54,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 
 | System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
 |---|---|---|
-| Whole body · 21 regions, 18 locations, nine visual starting points, live Paths across four experiments, searchable activities, layers, labels, selection-linked readings, supply and return on a partial vessel network and simultaneous islet and muscle samples or pituitary and duct samples | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
+| Whole body · 21 regions, 18 locations, nine visual starting points, live Paths across four experiments, searchable activities, layers, labels, saved framing across jumps, selection-linked readings, supply and return on a partial vessel network and simultaneous islet and muscle samples or pituitary and duct samples | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · muscle and bone selection, opening fibre with nuclei, myofibrils and mitochondria, cristae, complex IV, ATP synthase, capillary transfer, aggregate muscle use, slower recovery of muscle blood flow than demand, ATP and calcium in a sarcomere, filament overlap at the seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact, marrow detail and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · 28 teeth, jaw movement, grinding, saliva, starch cleavage, tongue collection, a tracked bite or sip, airway closure, moving esophagus, lower sphincter section, reflux and clearance, pH probe and local lining finding, delayed inlet and a fitted water surface, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · fitted first bend, opening pylorus, papilla, duct entry, cutaway, view inside, fat dispersal and cleavage, folds, opening villus, goblet cells, surface maltase, sodium-coupled glucose entry, peptide transport and cleavage inside the lining, capillaries, aggregate absorption and fat transport through a lacteal | Review the illustrated duct join and transport at the bend. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Return without a jump · [PR 102](https://github.com/vulbsti/BioSim/pull/102)
+
+- Measured a transient change from z = 160.555 to 172.224 in all four trips from a developing blood cell back to the breastbone. Switching controls changed canvas height from 466 to 422 px before the resize callback. The new first frame uses the current dimensions. Four repeat trips returned at 160.555 without the intermediate jump.
+- One saved camera per view and magnification replaces separate return rules for each route. In Heat, zoom the gland, set the cut to 64%, rotate the pore, choose salt and travel to the nephron through Paths. Hold kidney response, set the time across organs to 53 minutes and go back. Both saved angles, the cut, new comparison and later time survived in the browser. Starting Water cleared the cut and zoom.
+- Type check, production build and the focused browser trip passed. The longer three-part browser check is running. A shared URL captures a single view. Camera history remains local to the current experiment.
 
 ### 19 December · Two faces of a kidney cell · [PR 101](https://github.com/vulbsti/BioSim/pull/101)
 
