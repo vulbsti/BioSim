@@ -1,6 +1,7 @@
 import { links, phase, comparison, explain, question, insight } from "./explanation";
 import { Trend } from "./Trend";
-import { balance } from "./balance";
+import { additions, recipeFor } from "./recipe";
+import { balance, tracing, routeReadings } from "./balance";
 import { journey, parseStage } from "./oxygen";
 import { metricsFor, nextStop, observation } from "./routes";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -51,7 +52,11 @@ const initialTrial = parseTrial(start.id, params);
 const initialStage = start.id === "run" ? parseStage(params) : -1;
 const initialFocus = journey[initialStage]?.region ?? regions.find((k) => k === params.get("organ")) ?? null;
 const intervalMetric = (k: Metric) =>
-  k === "clearance" || k === "emptying" || k === "drinkOutflow" || k === "waterUptake";
+  k === "clearance" ||
+  k === "emptying" ||
+  k.endsWith("Outflow") ||
+  k.endsWith("Uptake") ||
+  k === "absorption";
 function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: (n: number) => void }) {
   const offset = intervalMetric(k) ? 1 : 0;
   const a = data.frames.slice(offset).map((f) => f[k]),
@@ -140,7 +145,7 @@ function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: 
   );
 }
 export default function Body() {
-  const [config, set] = useState({ ...start, trial: initialTrial }),
+  const [config, set] = useState({ ...start, trial: initialTrial, recipe: recipeFor(start.id, params) }),
     [source, load] = useState<Series>(),
     [emptyAt, empty] = useState(() => emptyingIndex(params)),
     [error, fail] = useState(false);
@@ -185,7 +190,7 @@ export default function Body() {
   latest.current = config;
   const worker = useRef<Worker | null>(null),
     dialog = useRef<HTMLDialogElement>(null);
-  const { id, dose, trial } = config,
+  const { id, dose, trial, recipe } = config,
     p = experiments[id];
   useEffect(() => {
     const w = new Worker(new URL("./series.worker.ts", import.meta.url), { type: "module" });
@@ -194,7 +199,8 @@ export default function Body() {
       if (
         e.data.id === latest.current.id &&
         e.data.dose === latest.current.dose &&
-        e.data.trial === latest.current.trial
+        e.data.trial === latest.current.trial &&
+        e.data.recipe === latest.current.recipe
       )
         load(e.data);
     };
@@ -202,10 +208,11 @@ export default function Body() {
     return () => w.terminate();
   }, []);
   useEffect(() => {
-    const timer = setTimeout(() => worker.current?.postMessage({ id, dose, trial }), 90);
+    const timer = setTimeout(() => worker.current?.postMessage({ id, dose, trial, recipe }), 90);
     return () => clearTimeout(timer);
-  }, [id, dose, trial]);
-  const pending = !data || data.id !== id || data.dose !== dose || data.trial !== trial;
+  }, [id, dose, trial, recipe]);
+  const pending =
+    !data || data.id !== id || data.dose !== dose || data.trial !== trial || data.recipe !== recipe;
   useEffect(() => {
     if (!play || pending) return;
     if (i === steps) {
@@ -231,7 +238,7 @@ export default function Body() {
   function startCase(id: typeof config.id) {
     if (matchMedia("(max-width:710px)").matches) window.scrollTo(0, 0);
     empty(0);
-    set({ id, dose: experiments[id].start, index: 48, trial: null });
+    set({ id, dose: experiments[id].start, index: 48, trial: null, recipe: "carbs" });
     seek(48);
     choose(null);
     saveMetric(null);
@@ -276,6 +283,7 @@ export default function Body() {
     id +
     "&dose=" +
     dose +
+    (recipe === "mixed" ? "&food=mixed" : "") +
     "&t=" +
     i +
     (emptyAt ? "&empty=" + emptyAt : "") +
@@ -295,17 +303,23 @@ export default function Body() {
         {error ? "Simulation unavailable. Reload to try again." : "Preparing a resting comparison…"}
       </div>
     );
-  const depth = studyFor(step || preview ? null : focus, view, id);
+  const mixed = id === "meal" && data.recipe === "mixed";
+  const nutrient = tracing(data.frames[i], wholeMetric);
+  const depth = studyFor(step || preview ? null : focus, view, id, mixed);
   const keys: Metric[] =
     depth?.metrics ??
     step?.metrics ??
-    (focus && organs[focus][2].length ? metricsFor(id, focus) : defaults[id]);
-  const next = nextStop(id, focus);
+    (mixed && (!focus || focus === "stomach" || focus === "gut") && nutrient !== "Carbs"
+      ? routeReadings[nutrient]
+      : focus && organs[focus][2].length
+        ? metricsFor(id, focus)
+        : defaults[id]);
+  const next = nextStop(id, focus, mixed ? nutrient : "Carbs");
   function follow() {
     choose(next?.[0] ?? null);
     if (id === "heat" && next?.[0] === "skin") study("sweat");
     if (next?.[0] === "stomach") study("cutaway");
-    if (next?.[0] === "gut") study("passage");
+    if (next?.[0] === "gut") study(mixed && nutrient === "Fat" ? "villus~passage~lymph" : "passage");
     if (next?.[0] === "kidneys") study("kidney");
     if (next?.[0] === "bladder") study("reservoir");
     if (id === "meal" && next?.[0] === "pancreas") study("islet");
@@ -313,7 +327,7 @@ export default function Body() {
     if (id === "meal" && next?.[0] === "muscle") study("reserve~inside");
     pick(next?.[1] ?? null);
   }
-  const shares = depth ? [] : balance(id, preview ? null : focus, data.frames[i]);
+  const shares = depth ? [] : balance(id, preview ? null : focus, data.frames[i], wholeMetric);
   const linked = !focus && id !== "heat";
   const labels = comparison(data);
   const k =
@@ -326,7 +340,13 @@ export default function Body() {
     ref = data.reference[i],
     desc = readings[k];
   const readingName = (m: Metric) =>
-    depth && focus === "gut" && (m === "drinkOutflow" || m === "emptying") ? "From stomach" : readings[m][0];
+    mixed && m === "emptying"
+      ? "Carbs leaving"
+      : mixed && m === "absorption"
+        ? "Carb uptake"
+        : depth && focus === "gut" && (m === "drinkOutflow" || m === "emptying")
+          ? "From stomach"
+          : readings[m][0];
   const noInterval = intervalMetric(k) && i === 0;
   const delta = Number(display(frame, k)) - Number(display(ref, k)),
     n = Number(delta.toFixed(desc[2]));
@@ -468,7 +488,7 @@ export default function Body() {
           >
             {keys.map((m) => (
               <button key={m} aria-pressed={m === k} onClick={() => trace(m)} title={readingName(m)}>
-                <span>{linked ? links[m]?.[1] : readingName(m)}</span>
+                <span>{linked ? (links[m]?.[1] ?? readingName(m)) : readingName(m)}</span>
                 {linked && <Trend data={data} k={m} i={i} />}
                 <b>
                   {intervalMetric(m) && frame.time === 0 ? "—" : display(frame, m)}{" "}
@@ -536,7 +556,10 @@ export default function Body() {
         <BodyView
           depth={depth}
           view={view}
-          study={study}
+          study={(next) => {
+            if (next.startsWith("villus") && next.endsWith("~lymph") && id === "meal") pick("lymphFat");
+            study(next);
+          }}
           pulse={pulse}
           stage={stage}
           shares={shares}
@@ -584,7 +607,9 @@ export default function Body() {
         />
         <div className="quick">
           <button aria-expanded={expanded} aria-controls="experiment" onClick={() => expand(!expanded)}>
-            {expanded ? "Hide controls" : p.name + " · " + dose + " " + p.unit + " ▾"}
+            {expanded
+              ? "Hide controls"
+              : (mixed ? "Mixed · " + dose + " g carbs" : p.name + " · " + dose + " " + p.unit) + " ▾"}
           </button>
           {step ? (
             <button onClick={() => seek(i <= 120 ? 123 : 48)}>
@@ -655,6 +680,25 @@ export default function Body() {
                 {p.hi} {p.unit}
               </span>
             </div>
+            {id === "meal" && !step && (
+              <button
+                className="recipe"
+                aria-pressed={recipe === "mixed"}
+                onClick={() => {
+                  const adding = recipe !== "mixed";
+                  set({ ...config, recipe: adding ? "mixed" : "carbs" });
+                  run(false);
+                  if (!adding && nutrient !== "Carbs") {
+                    pick(null);
+                    saveMetric(null);
+                  }
+                  expand(false);
+                }}
+              >
+                <i aria-hidden="true">{recipe === "mixed" ? "✓" : "+"}</i>
+                {additions.protein} g protein & {additions.fat} g fat
+              </button>
+            )}
             {!step && id === "heat" && depth?.kind !== "sweat" && (
               <div className="try">
                 <button disabled={pending} onClick={() => compare(trial === "runoff" ? null : "runoff")}>
@@ -780,7 +824,7 @@ export default function Body() {
             organ in place. Choose Enter to move closer. Select any reading to draw its curve. Follow the
             links below the comparison to move between organs without changing the time. In Meal, “From this
             meal” counts only carbohydrate currently stored as glycogen in that organ from this particular
-            meal. The dashed line repeats the same time span at rest until you choose a comparison.
+            meal. The dashed line follows the comparison printed beside it.
           </p>
           <p>
             Breathing and heartbeat illustrate the rates at the selected time, even when the timeline is
@@ -789,8 +833,10 @@ export default function Body() {
             stand for motion, not cell counts. Heart opens a single beat at this instant.
           </p>
           <p>
-            Exercise ends at 20 minutes. The meal is carbohydrate alone. Heat changes the air temperature for
-            one hour. The water experiment starts with one drink.
+            Exercise ends at 20 minutes. Meal starts with carbohydrate alone. You can add {additions.protein}{" "}
+            g protein and {additions.fat} g fat. The dashed line then compares the same carbohydrate dose
+            alone. A walk or sensitivity comparison keeps the selected composition in both runs. Heat changes
+            the air temperature for one hour. The water experiment starts with one drink.
           </p>
           <h3>What changes in a comparison?</h3>
           <p>
@@ -993,6 +1039,18 @@ export default function Body() {
             .
           </p>
           <p>
+            In a mixed meal, choose Carbs, Protein or Fat below the body. The balance counts only that
+            nutrient from this meal. In one villus, gold represents sugar and peach shows amino acids entering
+            small blood vessels. Cream-colored packages called chylomicrons carry fat from lining cells into
+            the central lymph vessel. The model groups all fat into this long-chain route. The lymph reading
+            covers the entire intestinal compartment. Glowing gold on the portal vein follows carbohydrate
+            only. See{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4956471/" target="_blank" rel="noreferrer">
+              intestinal absorption
+            </a>
+            .
+          </p>
+          <p>
             Open Stomach → Cutaway. The slider opens the wall. The clock changes the amount present. Motion is
             accelerated. The folds, pieces, fill level and beads of gastric juice illustrate mixing. No meal
             volume, pH, gastric disease or microbial state is inferred. Read about{" "}
@@ -1010,9 +1068,10 @@ export default function Body() {
             .
           </p>
           <p>
-            The meal bar accounts for the original carbohydrate. Digesting combines stomach and intestine. In
-            body counts sugar in blood and tissues outside storage. Stored includes reserves such as glycogen.
-            Used counts fuel consumed by the model. Totals can differ slightly due to rounding.
+            Digesting combines stomach and intestine. Blood and tissue counts material outside reserves. For
+            fat the bar separates intestinal lymph from material in blood and tissues. Stored includes
+            reserves such as glycogen. Used counts fuel consumed or converted by the model. Totals can differ
+            slightly due to rounding.
           </p>
           <p>
             In Water, the absorbed share includes all water that has crossed into plasma so far. The separate

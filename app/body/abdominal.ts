@@ -1,3 +1,4 @@
+import { foodLoad } from "./recipe";
 import type { Vector4 } from "three";
 import type { Case, Frame } from "./model";
 import type { Piece } from "./explore";
@@ -6,6 +7,7 @@ import type { Piece } from "./explore";
 // texture and brightness illustrate body-wide readings, never local speeds.
 // x = appearance, y = amount or strength, z = transfer rate, w = water.
 export function abdominalSignal(v: Vector4, k: Piece, id: Case, f: Frame) {
+  const food = foodLoad(f);
   const water = id === "drink",
     sat = (n: number) => Math.max(0, Math.min(1, n));
   v.set(0, 0, 0, Number(water));
@@ -13,15 +15,15 @@ export function abdominalSignal(v: Vector4, k: Piece, id: Case, f: Frame) {
   if (k === "stomach")
     v.set(
       1,
-      sat(water ? f.water / 1000 : f.stomach / 120),
-      sat(water ? f.drinkOutflow / 46 : f.emptying / 2.6),
+      sat(water ? f.water / 1000 : food.stomach / 120),
+      sat(water ? f.drinkOutflow / 46 : food.leaving / 2.6),
       +water,
     );
   if (k === "gut")
     v.set(
       2,
-      sat(water ? f.intestinalWater / 310 : f.gut / 46),
-      sat(water ? f.waterUptake / 20 : f.absorption / 1.1),
+      sat(water ? f.intestinalWater / 310 : food.gut / 46),
+      sat(water ? f.waterUptake / 20 : (food.blood + food.lymph) / 1.1),
       +water,
     );
   if (water) {

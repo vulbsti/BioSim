@@ -180,3 +180,21 @@ test("frozen skin shows a different balance of liquid and vapor at the same air 
   assert.deepEqual(count(dry), a);
   skin.dispose();
 });
+import { lymphState } from "../../app/body/villus";
+test("Lacteal distinguishes new uptake from the amount in transit and clears on a recipe switch", () => {
+  const frames = timeline("meal", 75, false, null, "mixed");
+  const plain = timeline("meal", 75);
+  const mid = lymphState(frames[90]),
+    late = lymphState(frames[240]);
+  assert.ok(mid.parcels > late.parcels && mid.transit < late.transit);
+  const tissue = villusScene();
+  for (const sample of [frames[0], frames[90], plain[90], frames[240]]) {
+    tissue.update(sample, 0, 0, "lymph", 0);
+    const packets = tissue.group.children.find(
+      (o) => o.name === "lymph" && o instanceof T.InstancedMesh,
+    ) as T.InstancedMesh;
+    assert.equal(packets.visible, sample.fatUptake > 0);
+    assert.equal(packets.count, lymphState(sample).parcels + lymphState(sample).transit);
+  }
+  tissue.dispose();
+});

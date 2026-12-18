@@ -1,3 +1,4 @@
+import { foodLoad } from "./recipe";
 import * as T from "three";
 import {
   v3,
@@ -20,9 +21,10 @@ import type { Frame } from "./model";
 
 export function intestinalState(f: Frame) {
   const water = f.water + f.intestinalWater + f.absorbed > 0;
-  const amount = water ? f.intestinalWater : f.gut;
-  const incoming = water ? f.drinkOutflow : f.emptying;
-  const uptake = water ? f.waterUptake : f.absorption;
+  const food = foodLoad(f);
+  const amount = water ? f.intestinalWater : food.gut;
+  const incoming = water ? f.drinkOutflow : food.leaving;
+  const uptake = water ? f.waterUptake : food.blood;
   return {
     water,
     amount,

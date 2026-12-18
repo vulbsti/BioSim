@@ -11,12 +11,19 @@ export const links: Partial<Record<Metric, [Region, string]>> = {
   glucose: ["pancreas", "Glucose"],
   insulin: ["pancreas", "Insulin"],
   mealLiver: ["liver", "In liver"],
+  stomachFat: ["stomach", "Stomach"],
+  gutFat: ["gut", "Intestine"],
+  fatUptake: ["gut", "Absorbing"],
+  lymphFat: ["gut", "In lymph"],
+  stomachProtein: ["stomach", "Stomach"],
+  gutProtein: ["gut", "Intestine"],
+  proteinUptake: ["gut", "Absorbing"],
   absorbed: ["gut", "Absorbed"],
   adh: ["kidneys", "ADH"],
   urine: ["kidneys", "Urine"],
   bladder: ["bladder", "Bladder"],
 };
-export function comparison({ trial, dose, id }: Series) {
+export function comparison({ trial, dose, id, recipe }: Series) {
   if (typeof trial === "number") {
     const unit = id === "run" ? "%" : " mL";
     return [dose + unit, trial + unit];
@@ -24,6 +31,7 @@ export function comparison({ trial, dose, id }: Series) {
   if (trial === "runoff") return ["25% evaporates", "75% evaporates"];
   if (trial === "walk") return ["Meal + walk", "Meal only"];
   if (trial === "sensitivity") return ["Half sensitivity", "Usual sensitivity"];
+  if (id === "meal" && recipe === "mixed") return ["Mixed meal", "Carbs only"];
   return [{ run: "Exercise", drink: "Water", meal: "Meal", heat: "Heat" }[id], "Rest"];
 }
 export function phase(id: Case, trial: Trial, f: Frame) {
@@ -50,6 +58,7 @@ export function question(data: Series, f: Frame) {
   if (data.trial === "runoff") return "More sweat, less cooling?";
   if (data.trial === "walk") return "What if I walk after eating?";
   if (data.trial === "sensitivity") return "What if insulin has less effect?";
+  if (data.recipe === "mixed") return "Where does each nutrient go?";
   if (data.id === "run" && f.time > 1200) return "Why does recovery take time?";
   if (typeof data.trial === "number")
     return data.id === "run" ? "What changes with effort?" : "Does drink size matter?";
@@ -92,6 +101,14 @@ export function explain(data: Series, i: number, k: Metric) {
   if (data.id === "meal") {
     if (k === "absorption")
       return "The intestine passes sugar into blood bound for the liver. Absorption is how many grams cross each minute.";
+    if (data.recipe === "mixed") {
+      if (k.endsWith("Fat") || k.startsWith("fat"))
+        return "Watch how much fat stays in the gut. Inside a villus, the lining repackages fat into pale droplets and releases them into lymph. From there it reaches the blood.";
+      if (k.endsWith("Protein") || k.startsWith("protein"))
+        return "Protein is broken into smaller pieces. Amino acids cross the intestinal lining and travel in blood. Used includes conversion to other fuels.";
+      if (data.trial === null)
+        return "Compare the same carbohydrate with added protein and fat. Choose a nutrient below the body, then follow it into the stomach.";
+    }
     if (k === "insulin")
       return "Teal marks the pancreas releasing insulin. Open its islet, then inspect muscle to see how much of this meal it has stored.";
     if (k === "mealLiver")
@@ -180,11 +197,25 @@ export function insight(data: Series, i: number, k: Metric) {
     );
   }
   if (data.id === "meal") {
+    if (data.recipe === "mixed" && (k.startsWith("fat") || k.endsWith("Fat")))
+      return (
+        display(f, "lymphFat") +
+        " g of fat is in lymph now. " +
+        display(f, "fatStored") +
+        " g has reached storage. In transit counts blood and tissues outside storage."
+      );
+    if (data.recipe === "mixed" && (k.startsWith("protein") || k.endsWith("Protein")))
+      return (
+        display(f, "proteinDigest") +
+        " g of protein remains in the stomach and intestine. " +
+        display(f, "proteinStored") +
+        " g is in reserves."
+      );
     if (data.trial === "sensitivity" || k === "insulin")
       return (
         "The body has stored " +
         display(f, "mealStored") +
-        " g from this meal versus " +
+        " g of carbohydrate versus " +
         display(r, "mealStored") +
         " g."
       );

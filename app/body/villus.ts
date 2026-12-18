@@ -18,6 +18,14 @@ import {
 import { intestinalState, instancedEnd } from "./intestine";
 import type { Frame } from "./model";
 
+export function lymphState(f: Frame) {
+  // Optical density illustrates the intestinal pool. Enlarged packages
+  // illustrate the rate at which fat enters it across the whole intestine.
+  const loading = sat(f.lymphFat / 4.5),
+    incoming = sat(f.fatUptake / 0.18);
+  return { loading, incoming, parcels: Math.round(31 * incoming), transit: Math.round(40 * loading) };
+}
+
 // A greatly enlarged section of one representative villus. Its epithelium,
 // capillary loops and lacteal are separate targets. Distances are illustrative.
 export function villusScene(): InteriorScene {
@@ -32,7 +40,12 @@ export function villusScene(): InteriorScene {
     nucleus = tissue(0xb8453b, "vessel", 0.36);
   const vessel = tissue(0xd23834, "vessel", 0.37),
     blood = tissue(0x993346, "vessel", 0.32);
-  const lymph = tissue(0x81cab1, "fluid", 0.3);
+  const lymph = tissue(0x81cab1, "fluid", 0.28);
+  const clearLymph = new T.Color(0x72c8b1),
+    chyle = new T.Color(0xffefbb);
+  lymph.transparent = true;
+  lymph.opacity = 0.57;
+  lymph.depthWrite = false;
   add("epithelium", new T.Mesh(mound.g, soft));
   const stream = new T.Group();
   group.add(stream);
@@ -211,6 +224,70 @@ export function villusScene(): InteriorScene {
       );
     }
   }
+  // Lymph has a blind tip. The stream runs back down to the base,
+  // alongside the capillary return. It cannot start at the blood loop.
+  const milk = tissue(0xffefab, "fluid", 0.2, 3);
+  milk.emissive.set(0xffda78);
+  milk.emissiveIntensity = 0.31;
+  const lipid = add("lymph", new T.InstancedMesh(cell, milk, 82));
+  const cream = tissue(0xffeda7, "fluid", 0.22);
+  const column = add("lymph", new T.Mesh(new T.TubeGeometry(lymphPath, 56, 2.6, 13), cream));
+  const surface = column.geometry.getAttribute("position") as T.BufferAttribute;
+  const original = surface.clone();
+  const knots = Array.from({ length: 57 }, (_, i) => lymphPath.getPointAt(i / 56));
+  const core = v3();
+  function fillLacteal(f: Frame, t: number) {
+    const { loading, incoming, parcels, transit } = lymphState(f);
+    lymph.color.copy(clearLymph).lerp(chyle, loading);
+    column.visible = loading > 0.002;
+    if (column.visible) {
+      for (let i = 0; i <= 56; i++) {
+        const u = i / 56;
+        const r =
+          (0.19 + 0.79 * sqrt(loading)) *
+          (0.88 + 0.17 * cos(18 * u + 3 * t)) *
+          (0.68 + 0.32 * smooth(0, 0.08, 1 - u));
+        for (let j = 0; j < 14; j++) {
+          const k = i * 14 + j;
+          core.fromBufferAttribute(original, k).lerp(knots[i], 1 - r);
+          surface.setXYZ(k, core.x, core.y, core.z);
+        }
+      }
+      surface.needsUpdate = true;
+      column.geometry.computeVertexNormals();
+      column.geometry.boundingSphere = null;
+    }
+    let n = 0;
+    for (let i = 0; i < parcels; i++) {
+      const u = (noise(i + 34) + t * 0.29) % 1;
+      const k = (i % 2 ? 49 : 3) + (i % 2 ? -1 : 1) * Math.floor(15 * noise(i + 119));
+      const { p, n: normal } = profile[k];
+      // The packet forms within the lining cell. Raw oil is not shown
+      // passing intact from the lumen straight into the vessel.
+      const to = lymphPath.getPointAt(sat((p.y + 60) / 88));
+      obj.position
+        .copy(p)
+        .addScaledVector(normal, 1.2)
+        .lerp(to, smooth(0.12, 1, u));
+      obj.position.z += 3.1 + sin(pi * u) * 2.9;
+      obj.position.y += sin(6 * u + i) * 1.3;
+      const size = smooth(0, 0.23, u) * smooth(1, 0.93, u) * (0.82 + noise(i + 8) * 0.68);
+      obj.scale.set(size * 1.09, size, size);
+      obj.updateMatrix();
+      lipid.setMatrixAt(n++, obj.matrix);
+    }
+    for (let i = 0; i < transit; i++) {
+      const u = 1 - ((noise(i + 37) + t * (0.093 + 0.084 * incoming)) % 1);
+      obj.position.copy(lymphPath.getPointAt(u));
+      obj.position.x += sin(i * 3.21 + 9 * u) * 2.29;
+      obj.position.z += 2.79 + cos(i + u * 18) * 0.55;
+      const size = (0.64 + noise(i + 8) * 0.86) * sat(min(u, 1 - u) * 10);
+      obj.scale.set(size, size * 1.12, size);
+      obj.updateMatrix();
+      lipid.setMatrixAt(n++, obj.matrix);
+    }
+    instancedEnd(lipid, n);
+  }
   const red = add("blood", new T.InstancedMesh(cell, tissue(0xf9725d, "fluid", 0.23), 28));
   const particles = add(
     "uptake",
@@ -220,12 +297,17 @@ export function villusScene(): InteriorScene {
       135,
     ),
   );
+  const aminoMaterial = tissue(0xff9778, "fluid", 0.28);
+  aminoMaterial.emissive.set(0xff6f55);
+  aminoMaterial.emissiveIntensity = 0.7;
+  const amino = add("uptake", new T.InstancedMesh(cell, aminoMaterial, 60));
   const absorbed = add("uptake", new T.InstancedMesh(cell, particles.material, 87));
   const flow = add("contents", new T.InstancedMesh(cell, tissue(0xffb44b, "fluid", 0.29), 59), stream);
   let time = 0;
   function update(f: Frame, dt: number, _breath: number, target: string) {
     time += dt;
     focus(target);
+    fillLacteal(f, time);
     const state = intestinalState(f);
     const glow = particles.material as T.MeshStandardMaterial;
     glow.color.set(state.water ? 0x8dd8ff : 0xffca55);
@@ -260,7 +342,9 @@ export function villusScene(): InteriorScene {
       flow.setMatrixAt(i, obj.matrix);
     }
     instancedEnd(flow, moving);
-    let n = 0;
+    let n = 0,
+      proteins = 0;
+    const aminoShare = state.uptake ? f.proteinUptake / state.uptake : 0;
     const count = Math.round(39 * state.flux);
     for (let i = 0; i < count; i++) {
       const u = (noise(i * 23) + time * 0.34) % 1;
@@ -273,9 +357,11 @@ export function villusScene(): InteriorScene {
       const size = (0.73 + 0.32 * noise(i + 55)) * sat(9 * min(1 - u, u));
       obj.scale.set(size, size * (1.1 + 0.77 * sin(pi * u)), size);
       obj.updateMatrix();
-      particles.setMatrixAt(n++, obj.matrix);
+      if (noise(i + 138) < aminoShare) amino.setMatrixAt(proteins++, obj.matrix);
+      else particles.setMatrixAt(n++, obj.matrix);
     }
     instancedEnd(particles, n);
+    let sugars = 0;
     const out = Math.round(19 * state.flux);
     for (let i = 0; i < out; i++) {
       const u = (time * rate + i / out) % 1;
@@ -284,9 +370,11 @@ export function villusScene(): InteriorScene {
       obj.position.x += 1.35 * sin(i * 41 + u * 6);
       obj.scale.setScalar(0.76 * sat(8 * min(u, 1 - u)));
       obj.updateMatrix();
-      absorbed.setMatrixAt(i, obj.matrix);
+      if (noise(i + 628) < aminoShare) amino.setMatrixAt(proteins++, obj.matrix);
+      else absorbed.setMatrixAt(sugars++, obj.matrix);
     }
-    instancedEnd(absorbed, out);
+    instancedEnd(amino, proteins);
+    instancedEnd(absorbed, sugars);
   }
   group.rotation.set(0.005, -0.09, 0);
   return { group, update, pick, dispose };
