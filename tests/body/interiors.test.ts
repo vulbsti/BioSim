@@ -1267,3 +1267,45 @@ test("Slit comparison keeps the section, selection and actual ray hits on the mo
   }
   view.dispose();
 });
+import { macrophageScene } from "../../app/body/macrophage";
+import { engulfment } from "../../app/body/engulf";
+test("The macrophage wraps before digestion, then the iron separates from the heme ring", () => {
+  const scene = macrophageScene(),
+    f = timeline("run", 60)[48];
+  const mesh = (id: string) => scene.group.getObjectByName(id) as T.Mesh;
+  const surface = mesh("macrophage"),
+    iron = mesh("iron"),
+    heme = mesh("heme"),
+    cell = mesh("cell");
+  function at(t: number) {
+    scene.update(f, 0, 0, "", 1, t);
+    scene.group.updateMatrixWorld(true);
+    const ray = new T.Raycaster(new T.Vector3(15, 0.165, -0.5), new T.Vector3(-1, 0, 0));
+    assert.ok(
+      surface.geometry.drawRange.count > 0 &&
+        surface.geometry.drawRange.count < surface.geometry.getAttribute("position").count,
+    );
+    return ray.intersectObject(surface).map((q) => q.point.x);
+  }
+  assert.ok(at(0.22)[0] < engulfment(0.22).cellX);
+  assert.ok(cell.visible && !iron.visible);
+  const [outer, inner, base] = at(0.41);
+  const throat = engulfment(0.41);
+  assert.ok(outer > inner && inner > throat.cellX + 4 && base < throat.cellX - 4);
+  assert.ok(cell.visible && !iron.visible);
+  at(0.53);
+  assert.ok((mesh("vesicle") as T.InstancedMesh).count > 0);
+  assert.equal(engulfment(0.53).digest, 0);
+  at(0.79);
+  assert.ok(!cell.visible && iron.visible && heme.visible);
+  assert.ok(heme.getWorldPosition(new T.Vector3()).distanceTo(iron.position) < 0.01);
+  at(1);
+  assert.ok(heme.getWorldPosition(new T.Vector3()).distanceTo(iron.position) > 4);
+  assert.ok(!cell.visible);
+  assert.ok(at(0.22)[0] < engulfment(0.22).cellX);
+  assert.ok(cell.visible && !iron.visible);
+  scene.dispose();
+  const d = studyFor("spleen", address("clearance", "slit~splenic!!red~wall~held", "iron"), "run")!;
+  assert.equal(d.replay?.moment, 0.99);
+  assert.equal(studyFor("spleen", d.parent, "run")!.held, true);
+});

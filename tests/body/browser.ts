@@ -349,6 +349,26 @@ try {
         ) < 30,
     );
     await pass.fill("50");
+    await click("Stiffer");
+    await click("Recycle iron");
+    const recycling = p.getByLabel("Scrub iron recycling");
+    await p.locator("canvas[data-tissue=clearance]").waitFor();
+    const seen = await canvas.getAttribute("data-camera");
+    await recycling.fill("26");
+    const reach = await canvas.screenshot();
+    await click("Heme");
+    await click("Show step");
+    await p.locator('input[aria-valuetext="Heme out"],input[aria-valuetext="Ring opens"]').waitFor();
+    assert.equal(await recycling.inputValue(), "80");
+    assert.equal(await canvas.getAttribute("data-camera"), seen);
+    await click("Heme");
+    await recycling.fill("100");
+    await p.locator('input[aria-valuetext="Free iron"]').waitFor();
+    assert.ok(!reach.equals(await canvas.screenshot()));
+    await click("Back to crossing");
+    await p.locator("canvas[data-tissue=slit][data-flex=low]").waitFor();
+    assert.equal(await pass.inputValue(), "50");
+    assert.equal(await canvas.getAttribute("data-camera"), chamber);
     await click("Back to section");
     await p.locator("canvas[data-target=red][data-tissue=splenic]").waitFor();
     assert.equal(await canvas.getAttribute("data-camera"), pose);

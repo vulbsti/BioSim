@@ -71,6 +71,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Blood",
+    title: "Recycle iron in a macrophage",
+    region: "spleen",
+    view: "clearance",
+    preset: "exercise",
+    words: "hemoglobin heme filter lysosome iron reuse red cell worn blood breakdown splenic pulp",
+  },
+  {
+    subject: "Blood",
     title: "Squeeze through the spleen",
     region: "spleen",
     view: "slit~splenic!!red",

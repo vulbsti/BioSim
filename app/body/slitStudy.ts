@@ -1,3 +1,4 @@
+import { passLabel } from "./redCell";
 import type { Site, Study } from "./depth";
 
 const sites: Site[] = [
@@ -43,6 +44,7 @@ export function slitStudy(parent: string, target: string, held: boolean): Study 
     scope: "Whole circulation",
     metrics: ["heartRate", "output", "content"],
     back: "Back to section",
+    replay: { name: "Scrub red cell crossing", start: 0.39, span: 6.8, label: (t) => passLabel(t, held) },
     reading: () =>
       "Slow illustration of one crossing. The two cell behaviors are examples. Neither blood counts nor ferritin specify how flexible an individual cell is.",
   };
