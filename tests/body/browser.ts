@@ -462,6 +462,26 @@ try {
         await heading(title);
         assert.equal(await canvas.getAttribute("data-camera"), camera);
       }
+      await cut.fill("74");
+      await click("Step inside");
+      await p.locator("canvas[data-tissue=antrum]").waitFor();
+      const approach = p.getByLabel("Approach the stomach outlet");
+      const far = await canvas.getAttribute("data-camera");
+      await approach.fill("88");
+      await p.waitForFunction(
+        (far) => document.querySelector(".bodyScene canvas")?.getAttribute("data-camera") !== far,
+        far,
+      );
+      const near = await canvas.getAttribute("data-camera");
+      await click("Outlet");
+      await p.locator("canvas[data-target=gate]").waitFor();
+      assert.equal(await canvas.getAttribute("data-camera"), near);
+      await click("Back to cutaway");
+      await p.locator("canvas[data-tissue=cutaway][data-target=meal]").waitFor();
+      await p.waitForTimeout(380);
+      assert.equal(await canvas.getAttribute("data-camera"), camera);
+      assert.equal(await cut.inputValue(), "74");
+      assert.equal(await clock.inputValue(), "48");
       await click("Contents");
       await click("Back to stomach");
       await p.locator('canvas[data-tissue=""]').waitFor();

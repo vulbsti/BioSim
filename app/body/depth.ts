@@ -8,6 +8,7 @@ export type StudyKind =
   | "air-sac"
   | "fibres"
   | "cutaway"
+  | "antrum"
   | "passage"
   | "tunnel"
   | "villus"
@@ -45,14 +46,50 @@ export function entry(focus: Region | null): [StudyKind, string] | undefined {
 }
 // Keep parent selection in the address. Picks and controls open the same view.
 export function address(kind: StudyKind, parent: string, target = "") {
-  return kind + (target || parent ? "~" + parent.replaceAll("~", "!") : "") + (target ? "~" + target : "");
+  return (
+    kind +
+    (target || parent
+      ? "~" + parent.replaceAll("%", "%25").replaceAll("!", "%21").replaceAll("~", "!")
+      : "") +
+    (target ? "~" + target : "")
+  );
 }
 export function targetAddress(d: Study, target: string) {
   return address(d.kind, d.parent, d.target === target ? "" : target);
 }
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = ""] = view.split("~");
-  const parent = encoded.replaceAll("!", "~");
+  const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "stomach" && name === "antrum") {
+    const cut = gastricStudy(id, parent, target, mixed);
+    const sites = cut.sites
+      .filter((s) => s.id !== "entry")
+      .map((s) =>
+        s.id === "muscle"
+          ? { ...s, id: "wall", name: "Wave" }
+          : s.id === "juice"
+            ? { ...s, name: "Juice" }
+            : s,
+      );
+    const site = sites.find((s) => s.id === target);
+    return {
+      ...cut,
+      kind: name,
+      sites,
+      title: site?.name ?? "Inside the stomach",
+      back: "Back to cutaway",
+      parent: parent || "cutaway",
+      target: site?.id ?? "",
+      opening: undefined,
+      note:
+        site?.note ??
+        (id === "drink"
+          ? "Look down the folds as a ripple of water passes the outlet. Move closer to see the muscular ring."
+          : id === "meal"
+            ? "Watch larger pieces roll back as the wall contracts. Move closer to the ring to see smaller fragments slip through."
+            : "Look down the folds toward the narrow outlet. Choose Meal or Water to see material arriving at the ring."),
+    };
+  }
   if (focus === "gut" && (name === "passage" || name === "tunnel" || name === "villus"))
     return gutStudy(id, name, parent, target, mixed);
   if (
