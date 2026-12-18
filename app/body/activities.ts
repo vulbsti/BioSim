@@ -221,6 +221,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Fuel",
+    title: "Inside a thyroid follicle",
+    region: "thyroid",
+    view: "follicle~thyroid!!follicles",
+    preset: "thyroid",
+    words: "colloid follicular cells T4 thyroglobulin hormones capillaries neck gland release",
+  },
+  {
+    subject: "Fuel",
     title: "Let sugar into a muscle",
     region: "muscle",
     view: "uptake~reserve!inside",
