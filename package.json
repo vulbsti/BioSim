@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3016",
     "build": "vite build",
+    "build:previews": "tsx scripts/scene-previews.mts",
     "build:vercel": "vite build",
     "check": "tsc --noEmit",
     "test:body": "tsx --test tests/body/model.test.ts tests/body/surfaces.test.ts tests/body/interiors.test.ts",

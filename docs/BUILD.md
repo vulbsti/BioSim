@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Iron to hemoglobin](https://github.com/vulbsti/BioSim/pull/74) connects membrane uptake by the developing red cell to heme formation, a globin chain and the circulating oxygen samples. All are accessible from Explore.
+**Current work.** [Visual Explore](https://github.com/vulbsti/BioSim/pull/75) now opens with nine previews across seven systems. Search still goes to the matching activities and locations. Examples use prepared cases. This experiment keeps the current inputs.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the opening experience, whole-body experiments and deep views on desktop and phone. Make working routes easy to discover, navigate and share. Return to uncovered endocrine, digestive and movement systems with those improvements in place.
+**Next visible work.** Make it easy to save and reopen a particular camera angle, wall opening and paused event. Check return paths across organ boundaries. Then continue endocrine feedback, digestive tissues and gaps in the whole-body view.
 
 **Open observations from the December 13 baseline.**
 
@@ -54,7 +54,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 
 | System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
 |---|---|---|
-| Whole body · 21 regions, 18 locations, searchable activities, layers, labels, selection-linked readings, supply and return on a partial vessel network and simultaneous islet and muscle samples | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
+| Whole body · 21 regions, 18 locations, nine visual starting points, searchable activities, layers, labels, selection-linked readings, supply and return on a partial vessel network and simultaneous islet and muscle samples | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · muscle and bone selection, opening fibre with nuclei, myofibrils and mitochondria, cristae, complex IV, ATP synthase, capillary transfer, aggregate muscle use, ATP and calcium in a sarcomere, filament overlap at the seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact, marrow detail and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · one swallow, moving esophagus, delayed inlet, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, villus, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
@@ -67,7 +67,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells and ribbon synapse | Extend coordinated movement and review spatial connections. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
-| Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, moving splenic section, red cell passage, clearance, iron export an opened breastbone, red cell formation, iron incorporation into heme and entry into blood | Build endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
+| Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, moving splenic section, red cell passage, clearance, iron export, an opened breastbone, red cell formation, iron incorporation into heme and entry into blood | Build endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
 | Remaining systems · incomplete or unverified | Audit reproduction, sex and age variation and balance. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
 ## One body, many working parts
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · Find a place to start · [PR 75](https://github.com/vulbsti/BioSim/pull/75)
+
+- A fresh visit exposed five consecutive blood scenes after the first stomach entry. The new first screen includes a stomach section, gas exchange, spleen, ear, islet, sweat gland, contraction, intestinal lining and red marrow. Each uses the actual scene in the link. Keep a text link for every activity, no duplicates, and preserve filtering, keyboard entry and in-place selection.
+- A first pass generated only five previews in 17 seconds on the test browser. A build can now prepare the images [once](../README.md#faster-explore-previews) outside the checkout. The preview set loads only on opening Examples. Without precomputation, links appear immediately and the worker fills the images where supported.
+- With the prepared set, observed nine loaded images 60 ms and 45 ms after the click at 1366 and 390 px on the test host. Both visits opened the stomach at 24 minutes. Those measurements exclude the initial page load and remote network latency. Checked search, keyboard navigation and keeping an existing comparison.
 
 ### 18 December · From circulating iron to an oxygen-binding site · [PR 74](https://github.com/vulbsti/BioSim/pull/74)
 

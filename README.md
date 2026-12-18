@@ -10,7 +10,7 @@ BioSim uses synthetic experiments today. A separate upstream system can eventual
 
 Run `npm ci` and `npm run dev`, then open [Body](http://localhost:3016/body/). The same view opens at `/`. The original atlas is at [Atlas](http://localhost:3016/atlas/). See [implementation progress, verification and gaps](docs/BUILD.md).
 
-Choose **Explore** or press `/` to find an activity by organ or process. Try **red cell**, **kick**, **sugar** or **microbes**. **Examples** opens a fictional case at a useful moment. Use the browser’s Back button to return. **This experiment** jumps into a scene with the current settings and time. Some mechanisms can be quiet in that experiment. Try the prepared example to see them active.
+Choose **Explore** or press `/` to find an activity by organ or process. Try **red cell**, **kick**, **sugar** or **microbes**. **Examples** shows nine illustrated starting points across seven systems, followed by the remaining activities. Each opens a fictional case at a useful moment. Use the browser’s Back button to return. **This experiment** jumps into a scene with the current settings and time. Some mechanisms can be quiet in that experiment. Try the prepared example to see them active.
 
 To find an organ in your current experiment, choose **Explore → Locate**. Type **adrenal** or [locate the pair](http://localhost:3016/body/?case=run&dose=60&t=48&organ=adrenals&scope=body). Choose **Enter adrenal glands** to see the kidneys underneath and **Isolate** to hide them. The new surfaces include the [gallbladder and the ducts it drains into](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gallbladder&view=biliary~~reservoir).
 
@@ -138,6 +138,17 @@ npm run dev
 ```
 
 Open http://localhost:3016.
+
+### Faster Explore previews
+
+The gallery offers its links immediately. Where a worker can use WebGL, it builds missing previews from the examples. For faster first loads, generate the small WebP set outside the checkout from a running, uncached local dev server with Playwright Chromium installed. Rebuild after changing the featured examples or their scene assets.
+
+```sh
+npm run build:previews -- /tmp/biosim-previews.json
+BIOSIM_GALLERY=/tmp/biosim-previews.json npm run build
+```
+
+The full set is loaded on demand when opening Examples. No screenshots of the interface, user measurements or browser history are saved.
 
 ## Check
 
