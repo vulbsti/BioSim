@@ -257,6 +257,7 @@ try {
     if (sac) {
       await click("CO₂");
       await p.locator('canvas[data-target="carbon"]').waitFor();
+      assert.equal(await p.locator(".readout b").innerText(), "CO₂ to air");
       await p.getByTitle("CO₂ to air").click();
       assert.equal(await p.locator(".readout b").innerText(), "CO₂ to air");
     }
@@ -511,6 +512,18 @@ try {
   await click("Droplet");
   await p.locator('canvas[data-target="reserve"]').waitFor();
   assert.match(await p.locator(".measures").innerText(), /11\.1/);
+  assert.equal(await p.locator(".readout b").innerText(), "Stored so far");
+  await p.setViewportSize({ width: 350, height: 660 });
+  await p.evaluate(() => window.scrollTo(0, 0));
+  await p.waitForTimeout(460);
+  const noteBox = await p.locator(".intro p").boundingBox();
+  assert.ok(noteBox && noteBox.y + noteBox.height <= 660, "Selection explanation is below the fold");
+  await p.getByTitle("Expand anatomy").click();
+  await p.locator(".spotInfo summary").click();
+  assert.match(await p.locator(".spotInfo p").innerText(), /amber layer/);
+  await p.getByTitle("Restore panels").click();
+  await p.setViewportSize({ width: 1366, height: 768 });
+  await p.waitForTimeout(440);
   await click("Back to lymph");
   await p.locator('canvas[data-target="angle"]').waitFor();
   assert.equal(await canvas.getAttribute("data-camera"), neckView);

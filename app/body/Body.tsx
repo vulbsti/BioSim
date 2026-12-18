@@ -45,7 +45,7 @@ import {
 import { studyText, regions, organs, type Region, layers } from "./organs";
 import { BodyView } from "./BodyView";
 import { isLayer, type Detail } from "./explore";
-import { address, studyFor } from "./depth";
+import { address, siteTrace, studyFor } from "./depth";
 import { functionOf, whatIsSelected } from "./inspect";
 const icons = [Activity, Utensils, GlassWater, Sun],
   layerIcons = [PersonStanding, Network, BicepsFlexed, Bone];
@@ -156,7 +156,12 @@ export default function Body() {
   const data = useMemo(() => source && emptyBladder(source, emptyAt), [source, emptyAt]);
   const [i, move] = useState(start.index),
     [focus, select] = useState<Region | null>(initialFocus),
-    [metric, pick] = useState<Metric | null>(params.get("trace") as Metric | null);
+    [metric, pick] = useState<Metric | null>(
+      () =>
+        siteTrace(
+          studyFor(initialFocus, params.get("view") ?? "", start.id, recipeFor(start.id, params) === "mixed"),
+        ) ?? (params.get("trace") as Metric | null),
+    );
   const [wholeMetric, saveMetric] = useState<Metric | null>(params.get("trace") as Metric | null);
   const [play, run] = useState(false),
     [moving, animate] = useState(!matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -417,6 +422,47 @@ export default function Body() {
       ? part
       : null;
   const localInfo = whatIsSelected(focus, view);
+  const inspecting = !!(depth?.target || currentPart || localInfo || preview);
+  const title =
+    depth?.title ??
+    currentPart?.name ??
+    localInfo?.name ??
+    step?.heading ??
+    (focus ? organs[focus][0] : pending ? p.question : (question(data, frame) ?? p.question));
+  const note = depth
+    ? depth.kind === "reservoir" && emptyAt && !depth.target
+      ? "Both runs empty at " +
+        timeLabel(data.frames[emptyAt].time) +
+        ". Scrub across the mark to see filling resume. Undo removes this event."
+      : depth.note
+    : currentPart
+      ? functionOf(currentPart)
+      : (localInfo?.text ??
+        step?.note ??
+        studyText(focus, view) ??
+        (id === "meal" && focus === "muscle"
+          ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
+          : undefined) ??
+        (id === "drink" && focus === "gut"
+          ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
+          : id === "drink" && focus === "kidneys"
+            ? "Most of the filtered fluid returns to the blood. Compare the reabsorbed flow with what leaves as urine."
+            : focus
+              ? organs[focus][1]
+              : pending
+                ? "Updating the body and comparison…"
+                : (explain(data, i, k) ?? p.note)));
+  const readingScope =
+    depth?.scope ??
+    (focus === "muscle"
+      ? "All skeletal muscles"
+      : focus === "lungs"
+        ? "Both lungs"
+        : currentPart
+          ? "Whole body"
+          : undefined);
+  const backInQuick =
+    !!focus && !entered && !swallowing && !step && !fatAction && (!next || depth?.kind === "adipose");
   return (
     <div className={"lab whole" + (step ? " journey" : "")} data-updating={pending}>
       <header>
@@ -476,7 +522,14 @@ export default function Body() {
         </div>
       </header>
       <main>
-        <section className={"intro" + (currentPart || depth ? " inspected" : "")}>
+        <section
+          className={
+            "intro" +
+            (currentPart || depth ? " inspected" : "") +
+            (inspecting ? " selectedNote" : "") +
+            (backInQuick ? " backInQuick" : "")
+          }
+        >
           {focus ? (
             <button className="back" onClick={() => (entered && focus ? inspect(focus) : choose(null))}>
               <ArrowLeft size={15} />
@@ -519,49 +572,10 @@ export default function Body() {
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
-          <h1 aria-live="polite">
-            {depth?.title ??
-              currentPart?.name ??
-              localInfo?.name ??
-              step?.heading ??
-              (focus ? organs[focus][0] : pending ? p.question : (question(data, frame) ?? p.question))}
-          </h1>
-          <p>
-            {depth
-              ? depth.kind === "reservoir" && emptyAt && !depth.target
-                ? "Both runs empty at " +
-                  timeLabel(data.frames[emptyAt].time) +
-                  ". Scrub across the mark to see filling resume. Undo removes this event."
-                : depth.note
-              : currentPart
-                ? functionOf(currentPart)
-                : (localInfo?.text ??
-                  step?.note ??
-                  studyText(focus, view) ??
-                  (id === "meal" && focus === "muscle"
-                    ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
-                    : undefined) ??
-                  (id === "drink" && focus === "gut"
-                    ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
-                    : id === "drink" && focus === "kidneys"
-                      ? "Most of the filtered fluid returns to the blood. Compare the reabsorbed flow with what leaves as urine."
-                      : focus
-                        ? organs[focus][1]
-                        : pending
-                          ? "Updating the body and comparison…"
-                          : (explain(data, i, k) ?? p.note)))}
-          </p>
+          <h1 aria-live="polite">{title}</h1>
+          <p>{note}</p>
           {!swallowing && (depth || currentPart) && (
-            <div className="readingScope">
-              {depth
-                ? depth.scope
-                : focus === "muscle"
-                  ? "All skeletal muscles"
-                  : focus === "lungs"
-                    ? "Both lungs"
-                    : "Whole body"}{" "}
-              · current readings
-            </div>
+            <div className="readingScope">{readingScope} · current readings</div>
           )}
           {preview && focus && (
             <button className="enterOrgan" onClick={enter}>
@@ -645,6 +659,7 @@ export default function Body() {
           )}
         </section>
         <BodyView
+          selectionInfo={inspecting ? { title, note, scope: readingScope } : undefined}
           startSwallow={startSwallow}
           swallow={swallowing ? replay : undefined}
           depth={depth}
@@ -654,7 +669,8 @@ export default function Body() {
               choose(null);
               return;
             }
-            if (next.startsWith("villus") && next.endsWith("~lymph") && id === "meal") pick("lymphFat");
+            const selectedTrace = siteTrace(studyFor(focus, next, id, mixed));
+            if (selectedTrace) pick(selectedTrace);
             study(next);
           }}
           pulse={pulse}

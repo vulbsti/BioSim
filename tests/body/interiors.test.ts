@@ -383,3 +383,28 @@ test("The meal moves beyond lymph. A new route preserves the exact villus and re
     scene.dispose();
   }
 });
+
+import { siteTrace } from "../../app/body/depth";
+test("Selection suggests a scoped measurement without fabricating site-level physiology", () => {
+  const selections = [
+    ["gut", "adipose", "reserve", "fatReserve"],
+    ["gut", "lymph", "angle", "lymphOutflow"],
+    ["lungs", "air-sac", "carbon", "clearance"],
+    ["kidneys", "nephron", "filter", "gfr"],
+    ["kidneys", "nephron", "duct", "urine"],
+    ["pancreas", "islet", "granules", "release"],
+    ["liver", "lobule", "glycogen", "mealLiver"],
+    ["muscle", "reserve", "action", "action"],
+    ["skin", "sweat", "mist", "cooling"],
+    ["stomach", "cutaway", "gate", "emptying"],
+    ["stomach", "gland", "protein", "intactProtein"],
+  ] as const;
+  for (const [organ, kind, site, metric] of selections) {
+    const d = studyFor(organ, address(kind, "", site), "meal", true)!;
+    assert.equal(siteTrace(d), metric, site);
+    assert.ok(d.metrics.includes(metric));
+  }
+  assert.equal(siteTrace(studyFor("gut", "villus~~lymph", "drink")), undefined);
+  assert.equal(siteTrace(studyFor("gut", "villus~~unknown", "meal", true)), undefined);
+  assert.equal(siteTrace(studyFor("stomach", "cutaway~~gate", "drink")), "drinkOutflow");
+});

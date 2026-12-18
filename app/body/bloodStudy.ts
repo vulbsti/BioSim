@@ -15,24 +15,28 @@ export function boundSites(f: Frame, sample: BloodSample = "arterial") {
 const globin: Site[] = [
   {
     id: "alpha",
+    trace: "hemoglobin",
     name: "Alpha",
     color: "#fca07c",
     note: "The two coral ribbons trace the alpha chains. Each wraps around a heme group that can hold one oxygen molecule.",
   },
   {
     id: "beta",
+    trace: "hemoglobin",
     name: "Beta",
     color: "#c9acff",
     note: "The two violet ribbons trace the beta chains. They pair with the alpha chains to form one hemoglobin molecule.",
   },
   {
     id: "heme",
+    trace: "capacity",
     name: "Heme",
     color: "#ffd574",
     note: "Each of the four gold rings holds one iron atom at its center. The protein folds around these sites.",
   },
   {
     id: "iron",
+    trace: "capacity",
     name: "Iron",
     color: "#ffae52",
     note: "Oxygen binds reversibly to iron in each heme. A serum ferritin result alone cannot tell us how much hemoglobin is present.",

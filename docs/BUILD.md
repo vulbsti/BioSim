@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Meal fat](https://github.com/vulbsti/BioSim/pull/41) now reaches blood and a representative fat cell. From a mixed meal enter Intestine → One villus → Lymph route → Junction view → Fat cell. Compare 0, 60 and 120 minutes and remove the added fat to test the same view. [Hemoglobin](https://github.com/vulbsti/BioSim/pull/40) is available in air sacs, muscle fibres and vessels.
+**Current work.** [Inspection](https://github.com/vulbsti/BioSim/pull/42) now suggests the relevant curve on selection. A short phone shows the selected part’s explanation beneath the clock. In expanded anatomy tap the part name for context. The [lymph route](https://github.com/vulbsti/BioSim/pull/41) and [oxygen binding](https://github.com/vulbsti/BioSim/pull/40) are available from tissue and vessel views.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the nearby explanation and reading follow the selected structure, especially on small screens. Then open the artery wall and plaque and show the difference between supply and speed at a narrow point. Keep an LDL observation and a hypothetical narrowing separate. Digestive ducts, colon, nerves and motion remain open.
+**Next visible work.** Open the artery wall and plaque and show the difference between supply and speed at a narrow point. Keep an LDL observation and a hypothetical narrowing separate. Digestive ducts, colon, nerves and motion remain open.
 
 **Open observations from the December 13 baseline.**
 
@@ -54,7 +54,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 
 | System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
 |---|---|---|
-| Whole body · 13 views, layers, labels, partial vessel network | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
+| Whole body · 13 views, layers, labels, selection-linked readings, partial vessel network | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · in-place muscle and bone selection, representative fibres, aggregate muscle use | Origins and insertions, joint action and recruitment. Add bone cortex, marrow and moving joints where supported. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · one swallow, moving esophagus, delayed inlet, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · cutaway, view inside, folds, villus, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
@@ -124,6 +124,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### A reading for the selected part · [PR 42](https://github.com/vulbsti/BioSim/pull/42)
+
+- In the [site descriptions](../app/body/depth.ts) a part can suggest a reading already available in that view. Select a filter to see filtration, a tubule for reabsorption, mist for cooling or a droplet for stored meal fat. Pick another curve manually at any time. Unsupported local values stay absent.
+- At 350 px a tap now shows the name and explanation under the clock. In **Expand anatomy** open the name above the model to see its function, scope and reading. Checked the droplet, right rectus femoris and carbon dioxide inside an air sac. The 60-minute droplet switches the trace to 11.1 mg in the mixed example and keeps the camera fixed. The muscle’s flow reading is still whole-muscle-system flow. A phone viewport in Chromium cannot establish physical-device performance.
 
 ### From a lacteal to stored fat · [PR 41](https://github.com/vulbsti/BioSim/pull/41)
 
