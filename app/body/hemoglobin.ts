@@ -25,9 +25,9 @@ export function assembly() {
 
 // Follow the observed CA trace. The radial curvature direction orients the
 // thin edge of each helical ribbon. Unstructured turns use a round cord.
-function ribbon(points: T.Vector3[], helices: number[][]) {
+export function ribbon(points: T.Vector3[], helices: number[][], samples = 6, columns = 12, weight = 1) {
   const curve = new T.CatmullRomCurve3(points);
-  const mesh = sheet(6 * (points.length - 1), 12);
+  const mesh = sheet(samples * (points.length - 1), columns);
   const previous = v3(0, 0, 1);
   for (let i = 0; i <= mesh.rows; i++) {
     const u = i / mesh.rows,
@@ -46,14 +46,15 @@ function ribbon(points: T.Vector3[], helices: number[][]) {
     previous.copy(n);
     const perp = t.clone().cross(n);
     const h = Math.max(
+      0,
       ...helices.map(([a, b]) => smooth(a - 0.4, a + 0.65, r) * (1 - smooth(b - 0.65, b + 0.35, r))),
     );
     for (let j = 0; j <= mesh.columns; j++) {
       const angle = (2 * Math.PI * j) / mesh.columns;
       const pos = p
         .clone()
-        .addScaledVector(n, (0.61 - 0.28 * h) * Math.cos(angle))
-        .addScaledVector(perp, (0.61 + 1.08 * h) * Math.sin(angle));
+        .addScaledVector(n, weight * (0.61 - 0.28 * h) * Math.cos(angle))
+        .addScaledVector(perp, weight * (0.61 + 1.08 * h) * Math.sin(angle));
       mesh.points.setXYZ(i * (mesh.columns + 1) + j, pos.x, pos.y, pos.z);
     }
   }

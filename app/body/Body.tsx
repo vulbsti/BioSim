@@ -723,32 +723,34 @@ export default function Body() {
                             : passage.f.passed > 0.9999
                               ? "Rectum · sample at exit"
                               : "Large intestine · later sample"
-                          : depth.kind === "mixing"
-                            ? "Duodenum · magnified cycle"
-                            : depth.kind === "biliary"
-                              ? "Digestive ducts · illustrated join"
-                              : depth.kind === "adipose"
-                                ? "Fat tissue · representative"
-                                : depth.kind === "lymph"
-                                  ? "Illustrated duct · atlas veins"
-                                  : depth.kind === "hemoglobin"
-                                    ? "Red cell · molecular scale"
-                                    : depth.kind === "swallow"
-                                      ? "Before minute zero · illustrative"
-                                      : depth.kind === "reservoir"
-                                        ? "Bladder · illustrated section"
-                                        : depth.kind === "kidney"
-                                          ? "Left kidney · illustrated section"
-                                          : depth.kind === "gland"
-                                            ? "Stomach body · representative gland"
-                                            : depth.kind === "antrum"
-                                              ? "Stomach · looking toward the outlet"
-                                              : depth.kind === "cutaway"
-                                                ? "Stomach · Cutaway"
-                                                : depth.kind === "passage" || depth.kind === "tunnel"
-                                                  ? "Small intestine · representative segment"
-                                                  : (focus ? organs[focus][0] + " · " : "") +
-                                                    "Representative tissue"}
+                          : depth.kind === "uptake"
+                            ? "Muscle membrane · illustrated cycle"
+                            : depth.kind === "mixing"
+                              ? "Duodenum · magnified cycle"
+                              : depth.kind === "biliary"
+                                ? "Digestive ducts · illustrated join"
+                                : depth.kind === "adipose"
+                                  ? "Fat tissue · representative"
+                                  : depth.kind === "lymph"
+                                    ? "Illustrated duct · atlas veins"
+                                    : depth.kind === "hemoglobin"
+                                      ? "Red cell · molecular scale"
+                                      : depth.kind === "swallow"
+                                        ? "Before minute zero · illustrative"
+                                        : depth.kind === "reservoir"
+                                          ? "Bladder · illustrated section"
+                                          : depth.kind === "kidney"
+                                            ? "Left kidney · illustrated section"
+                                            : depth.kind === "gland"
+                                              ? "Stomach body · representative gland"
+                                              : depth.kind === "antrum"
+                                                ? "Stomach · looking toward the outlet"
+                                                : depth.kind === "cutaway"
+                                                  ? "Stomach · Cutaway"
+                                                  : depth.kind === "passage" || depth.kind === "tunnel"
+                                                    ? "Small intestine · representative segment"
+                                                    : (focus ? organs[focus][0] + " · " : "") +
+                                                      "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -905,7 +907,8 @@ export default function Body() {
               knee.seek(knee.f.flexion);
               tap.start();
             }
-            if (["colon", "flora", "knee", "joint", "tap", "spinal"].includes(next.split("~")[0])) run(false);
+            if (["uptake", "colon", "flora", "knee", "joint", "tap", "spinal"].includes(next.split("~")[0]))
+              run(false);
             const selectedTrace = siteTrace(studyFor(focus, next, id, mixed));
             if (selectedTrace) pick(selectedTrace);
             study(next);
@@ -1516,6 +1519,27 @@ export default function Body() {
               insulin action
             </a>
             .
+          </p>
+          <p>
+            In Muscles → Storage → Membrane, compare one delivery of{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2838661/" target="_blank" rel="noreferrer">
+              glucose transporters
+            </a>
+            . Their illustrated number follows the extra insulin action above rest. Timing, sizes, fusion and
+            sugar movement are illustrative. Other pathways, including contraction, can also bring
+            transporters to the surface. The receptor exterior and insulin follow{" "}
+            <a href="https://www.rcsb.org/structure/6PXV" target="_blank" rel="noreferrer">
+              6PXV
+            </a>
+            . The kinase domains inside the cell use{" "}
+            <a href="https://www.rcsb.org/structure/1IR3" target="_blank" rel="noreferrer">
+              1IR3
+            </a>
+            . GLUT4 shows one inward-open shape from{" "}
+            <a href="https://www.rcsb.org/structure/7WSM" target="_blank" rel="noreferrer">
+              7WSM
+            </a>
+            . Only the resolved protein backbones are traced.
           </p>
           <p>
             Choose Meal, then open Pancreas → Islet, Liver → Storage or Muscles → Storage. Switch between

@@ -875,3 +875,67 @@ test("Bending uses the selected wave. Blocking release empties the cleft while t
   assert.ok(open.top.x > open.p.x && rest.top.x < rest.p.x);
   s.dispose();
 });
+import { recruitment, membraneProfile, deliverySeconds, vesicleRadius } from "../../app/body/recruitment";
+import { uptakeScene } from "../../app/body/uptake";
+import traces from "../../app/body/muscleProteins.json" with { type: "json" };
+
+test("A surface patch expands through a smooth neck without changing the vesicle wall area", () => {
+  const meal = timeline("meal", 75)[120];
+  for (const phase of [0, 0.28, 0.47, 0.54, 0.62, 0.77, 0.82, 1]) {
+    const m = membraneProfile(recruitment(meal, phase));
+    let area = 0;
+    for (let i = 0; i < 512; i++) {
+      const a = m.cap(i / 512),
+        b = m.cap((i + 1) / 512);
+      area += Math.PI * (a.r + b.r) * Math.hypot(b.y - a.y, b.r - a.r);
+    }
+    assert.ok(Math.abs(area / (4 * Math.PI * vesicleRadius ** 2) - 1) < 0.0001);
+    if (!m.opened) {
+      assert.equal(m.edge, 0);
+      continue;
+    }
+    const rim = m.cap(1),
+      start = m.neck(0),
+      end = m.neck(1);
+    assert.ok(Math.hypot(rim.r - start.r, rim.y - start.y, rim.theta - start.theta) < 1e-8);
+    assert.deepEqual(end, { r: m.edge, y: 0, theta: 0 });
+  }
+});
+test("Insulin stays outside as GLUT4 enters the membrane and sugar passes inside", () => {
+  const a = timeline("meal", 75),
+    weak = timeline("meal", 75, false, "sensitivity")[120],
+    f = a[120];
+  assert.ok(weak.insulin > f.insulin && weak.muscleChange < f.muscleChange && weak.mealMuscle < f.mealMuscle);
+  assert.ok(recruitment(f, 0.9).recruited > recruitment(weak, 0.9).recruited);
+  assert.equal(recruitment(a[0], 1).recruited, 0);
+  assert.equal(recruitment({ ...f, taggedArterial: 0 }, 1).sugar, false);
+  assert.equal(traces.glut[0].trace.length, 464);
+  assert.equal(traces.kinase[0].trace.length, 303);
+  const scene = uptakeScene();
+  const parts = (name: string) => scene.group.children.filter((m) => m.visible && m.name === name);
+  const seek = (t: number, frame = f) => {
+    scene.update(frame, 0, 0, "", 1, t * deliverySeconds);
+    scene.group.updateMatrixWorld();
+  };
+  seek(0.16);
+  assert.ok(parts("carrier").some((m) => m.position.y < -20));
+  assert.ok(parts("glucose").every((m) => m.position.y > 1));
+  seek(0.61);
+  assert.ok(parts("insulin").every((m) => new T.Box3().setFromObject(m).min.y > 1.6));
+  seek(1);
+  assert.ok(parts("carrier").every((m) => Math.abs(m.position.y) < 0.001));
+  assert.ok(parts("glucose").every((m) => m.position.y < -3));
+  const count = parts("carrier").length;
+  const first = parts("carrier")[0];
+  assert.equal(
+    scene.pick(new T.Raycaster(first.position.clone().add(new T.Vector3(0, 0, 31)), new T.Vector3(0, 0, -1))),
+    "carrier",
+  );
+  seek(1, weak);
+  assert.ok(parts("carrier").length < count);
+  seek(1, a[0]);
+  assert.equal(parts("insulin").length, 0);
+  assert.equal(parts("carrier").length, 3);
+  assert.equal(parts("glucose").length, 1);
+  scene.dispose();
+});

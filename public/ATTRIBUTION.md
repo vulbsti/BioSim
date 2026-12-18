@@ -90,3 +90,13 @@ Meshes were generated from those coordinates with `scripts/molecules/build.py` i
 Daniel Manuel Sieber, Peter Erfurt, Samuel John, Gabriel Ribeiro dos Santos, Daniel Schurzig, Mads Sølvsten Sørensen and Thomas Lenarz. [The OpenEar library of 3D models of the human temporal bone based on computed tomography and micro-slicing](https://doi.org/10.5281/zenodo.1473724), 2018. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the [source publication](https://doi.org/10.1038/sdata.2018.297).
 
 BioSim adapts eight surfaces from `ZETA.zip`, entries 01–05 and 08–10 of `07_3D_Models`. The geometry in `app/body/openEar.json` has been simplified, reoriented, translated, quantized and packed with `scripts/ear/prepare.py`. At runtime it is subdivided, shaded and animated. The basilar membrane is an illustrated fit to the space between the two cochlear segmentations. This is a separate specimen from the whole-body atlas.
+
+## Muscle membrane · insulin receptor and GLUT4
+
+BioSim uses Protein Data Bank coordinates under [CC0](https://www1.rcsb.org/pages/usage-policy).
+
+- Uchikawa et al. [6PXV](https://www.rcsb.org/structure/6PXV). Extracellular receptor chains A and C with insulin chains D, E, F and G. The animation moves the four insulin copies into their observed bound poses. This illustrates a structural example and does not estimate receptor occupancy.
+- S. R. Hubbard. [1IR3](https://www.rcsb.org/structure/1IR3). Two copies of the phosphorylated kinase domain, chain A, drawn without the bound ligands. Their relative positions, activation and connecting segments are illustrative.
+- Yuan et al. [7WSM](https://www.rcsb.org/structure/7WSM). GLUT4 chain A, in one inward-open, inhibitor-bound conformation. The inhibitor is omitted. Sugar transport is illustrated separately.
+
+`scripts/molecules/muscle.py` verifies both files, extracts resolved Cα runs and helix ranges, reorients them and rounds to 0.1 Å in `app/body/muscleProteins.json`. Ribbon widths, receptor anchors, membrane, vesicle size, counts, motions and positions relative to other molecules are illustrative.

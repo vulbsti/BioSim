@@ -94,6 +94,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Fuel",
+    title: "Let sugar into a muscle",
+    region: "muscle",
+    view: "uptake~reserve!inside",
+    preset: "insulin",
+    words: "glucose uptake insulin membrane receptor GLUT4 transport vesicle lipid docking fusion",
+  },
+  {
+    subject: "Fuel",
     title: "See insulin leave a cell",
     region: "pancreas",
     view: "islet",
@@ -358,6 +366,7 @@ export function sampleFor(d: Destination) {
   return { label, href };
 }
 export function available(d: Destination, id: Case) {
+  if (d.view.startsWith("uptake")) return id === "meal";
   if (d.preset === "colon" || d.preset === "fibre") return id === "meal";
   if (d.preset === "swallow") return id === "meal" || id === "drink";
   // The scan is a separate input, never imported by a jump within the current body.

@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Insulin response](https://github.com/vulbsti/BioSim/pull/56) puts the pancreas, the changing signal in blood and glucose storage in muscle together at the same body instant. Each circular sample uses the actual interactive tissue scene.
+**Current work.** [Muscle membrane](https://github.com/vulbsti/BioSim/pull/57) follows a meal into an individual delivery of glucose transporters. Move between the whole-body insulin comparison, storage and the membrane at the same minute.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Magnify one muscle membrane. Make the difference between a receptor sensing insulin and a transporter moving sugar visible. Show delivery of transporters and keep a biochemical comparison on the same meal and time. Then audit the outer body, heart and pulmonary circulation, and build missing systems.
+**Next visible work.** Revisit the oxygen journey, especially the independent blue trails over airways, the heart and the thigh. Show air and blood moving through credible structures, expose each handoff and verify the route back to the heart. Audit the rest of the outer body and extend missing systems.
 
 **Open observations from the December 13 baseline.**
 
@@ -60,7 +60,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, villus, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Lymph and fat · lacteal, illustrated thoracic duct, atlas veins, capillary and fat cells | Review the widened route, junction anatomy and timing. Extend to identified depots only with support. | Tagged meal uptake and intestinal lymph inventory → return to blood, transfer and fat reserve. Separate meal fat from the existing droplet. |
 | Colon and microbiome · atlas, opened wall, sample transit, water recovery, fibre fermentation, crypts, goblet cells, mucus, representative microbes, product uptake and storage in the rectum | Review the link between the open segment and atlas. Show regional rates only with support. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
-| Pancreas, liver and biliary system · ducts, gallbladder, lipase activity, islet secretion, portal insulin and glucose, arterial insulin and tagged liver and muscle storage | Review duct and lining alignment, enzyme and product scale. Extend to pancreatic protein and starch digestion. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
+| Pancreas, liver and biliary system · ducts, gallbladder, lipase activity, islet secretion, portal insulin and glucose, arterial insulin, receptor binding, muscle GLUT4 delivery and tagged liver and muscle storage | Review duct and lining alignment, enzyme and product scale. Extend to pancreatic protein and starch digestion. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
 | Lungs · lobes, 23 named airway groups, vessel groups, representative air sac, blood load and saturation | Branch to enlarged air sac and capillary implemented. Improve the intermediate bronchioles, local airflow and return from heart. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
 | Heart · moving section, valve poses and supports, phase-gated currents, blood-space comparison | Verify clips and leaflet contact through a beat. Connect the outflows to continuous arterial routes. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
 | Vessels and blood · graph, portal and mesenteric activity, hemoglobin input, molecular sites, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
@@ -124,6 +124,16 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### From insulin to sugar transport · [PR 57](https://github.com/vulbsti/BioSim/pull/57)
+
+Meal → Insulin response → Enter muscle storage → **Membrane**. Use the delivery slider. The top menu magnifies receptor binding or sugar transport independently of selection. Pause at the join and compare the same phase and body time under both sensitivities. The teal signal binds outside. A vesicle adds purple GLUT4 to the cell surface, allowing glucose to cross. A few carriers remain at the surface even at minute zero.
+
+One slow illustrative event samples the current body response. Number of added carriers is a rounded, capped visual scale of insulin action above baseline. Gold traffic at newly delivered carriers also requires circulating meal glucose and positive net storage of meal sugar. These are cues, not a solver of protein kinetics, receptor occupancy or local glucose flux. The real process also involves contraction and other signals. Grams on the panel cover all skeletal muscles. The membrane motion follows an equal-area patch on an opening spherical cap. The depicted vesicle is small relative to the proteins to keep the delivery readable. The orientation and smoothing of the joining membranes, the binding motion and the relative positions of structural fragments are illustrative.
+
+See [muscle glucose transport](https://pmc.ncbi.nlm.nih.gov/articles/PMC8074531/), [vesicle delivery](https://pmc.ncbi.nlm.nih.gov/articles/PMC2838661/) and [GLUT4 structure](https://www.nature.com/articles/s41467-022-30235-5). [Structure credits and limits](../public/ATTRIBUTION.md) cover 6PXV, 1IR3 and the single inward-open 7WSM shape. [Rebuild the traces](../scripts/molecules/muscle.py) from checksummed PDB sources.
+
+Verified area, neck continuity, protein placement, pick, glucose crossing and the zero-response counterexample. At 60 min the 75 g carbohydrate example has 3.79 g in muscle vs 2.49 g with half sensitivity. Reviewed full, binding and transport views and the 390 px layout. Exercised changes of selection, magnification, sensitivity and return to the exact parent pose.
 
 ### A meal in two tissues at once · [PR 56](https://github.com/vulbsti/BioSim/pull/56)
 
