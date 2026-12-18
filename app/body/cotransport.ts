@@ -9,8 +9,8 @@ const nano = (p: number[]) => v3().fromArray(p).multiplyScalar(0.01);
 export const carrierX = 3.32;
 // Move each cross section of a reference ribbon to the same residue
 // on the other two traces. Keeping the frame avoids twisting the strip.
-function carrierTrace() {
-  const segments = coords.transporter.map((run) => {
+export function carrierTrace(traces = coords.transporter) {
+  const segments = traces.map((run) => {
     const [open, held, inner] = run.trace.map((pts) => pts.map(nano));
     const g = ribbon(
       held.map((p) => p.clone().multiplyScalar(10)),
@@ -85,7 +85,7 @@ export function carrier(s: Section, plane: T.Plane) {
 
 // A small patch of one microvillus, cut toward the viewer. Marker
 // spacing and waviness serve to distinguish the two leaflets.
-export function brushMembrane(s: Section, plane: T.Plane) {
+export function brushMembrane(s: Section, plane: T.Plane, center = carrierX, radius2 = 7.92) {
   const lipid = (color: number) => {
     const p = spot(color, 0.045);
     p.clippingPlanes = [plane];
@@ -99,7 +99,7 @@ export function brushMembrane(s: Section, plane: T.Plane) {
         const k = i * 147 + j * 27 + sign;
         const x = 0.517 * i + sign * 0.054 + 0.075 * noise(k);
         const z = 0.511 * j + 0.135 * (i % 2) + 0.112 * noise(k + 0.44);
-        if ((x - carrierX) ** 2 + z * z < 7.92) continue;
+        if ((x - center) ** 2 + z * z < radius2) continue;
         const y = 0.14 * sin(0.67 * x) + 0.11 * cos(0.73 * z) + sign * (1.826 + 0.054 * sin(k));
         const r = 0.222 + 0.04 * noise(k + 0.66);
         heads.put(x, y, z, r, r * 0.97, r);

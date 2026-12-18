@@ -1,3 +1,4 @@
+import { peptideStudy } from "./pept1Study";
 import { proteinCuts } from "./peptides";
 import { refluxStudy } from "./refluxStudy";
 import { brushStudy } from "./brushStudy";
@@ -57,6 +58,7 @@ export type StudyKind =
   | "joint"
   | "colon"
   | "flora"
+  | "pept1"
   | "proteolysis"
   | "mixing"
   | "biliary"
@@ -175,6 +177,7 @@ export function receptorAddress(d: Study, off: boolean, target = d.target) {
   return variant(d, off ? "unbound" : "", off && target === "water" ? "" : target);
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.kind === "pept1") return variant(d, d.blocked ? "locked" : "", d.target === target ? "" : target);
   if (d.esophagus) return variant(d, d.esophagus.kind, d.target === target ? "" : target);
   if (d.kind === "v2") return receptorAddress(d, !!d.blocked, d.target === target ? "" : target);
   if (d.kind === "brush") return sodiumAddress(d, !!d.blocked, d.target === target ? "" : target);
@@ -246,6 +249,8 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
     name === "hemoglobin"
   )
     return hemoglobinStudy(focus, parent, target, sample === "return");
+  if (focus === "gut" && name === "pept1" && id === "meal")
+    return peptideStudy(parent, target, sample === "locked");
   if (focus === "gut" && name === "brush" && id === "meal")
     return brushStudy(parent, target, sample === "absent");
   if (focus === "stomach" && name === "amylase" && id === "meal")

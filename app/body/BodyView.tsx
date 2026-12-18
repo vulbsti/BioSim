@@ -290,6 +290,9 @@ export function BodyView(props: Props) {
     mark?.zone === "v2-pocket" || mark?.zone === "fusion" ? mark.zone : "two-sides",
   );
   const [insideJunction, setInsideJunction] = useState(mark?.zone === "down-inlet");
+  const [peptideView, setPeptideView] = useState(
+    mark?.zone === "peptide-pocket" || mark?.zone === "peptide-release" ? mark.zone : "peptide-cell",
+  );
   const [poreView, seePore] = useState(mark?.zone === "pores" ? "pores" : "file");
   const [acrossDuct, setAcrossDuct] = useState(mark?.zone === "across");
   const [lobeClose, setLobeClose] = useState(mark?.zone === "lobe");
@@ -302,51 +305,53 @@ export function BodyView(props: Props) {
   const strip = useRef<HTMLDivElement>(null);
   const airway = depth?.kind === "bronchiole";
   const zone =
-    depth?.kind === "reflux"
-      ? insideJunction
-        ? "down-inlet"
-        : "inlet-cut"
-      : depth?.kind === "v2"
-        ? vasZoom
-        : depth?.kind === "pore"
-          ? poreView
-          : depth?.kind === "collecting"
-            ? acrossDuct
-              ? "across"
-              : "duct"
-            : depth?.kind === "pituitary"
-              ? lobeClose
-                ? "lobe"
-                : "signal"
-              : carrying
-                ? "delivery"
-                : pumping
-                  ? "pump"
-                  : airway
-                    ? tubeView
-                    : breathing
-                      ? "breath"
-                      : depth?.kind === "brush"
-                        ? brushZoom
-                        : depth?.kind === "uptake"
-                          ? sampleZoom
-                          : monitoring
-                            ? waterResponse
-                              ? "adh"
-                              : "insulin"
-                            : swallowing
-                              ? zoomAt
-                              : depth?.kind === "hair"
-                                ? (props.sound?.detail ?? "patch")
-                                : depth?.kind === "lymph"
-                                  ? neck
-                                    ? "junction"
-                                    : "chest"
-                                  : close
-                                    ? "close"
-                                    : nearRoute
-                                      ? "route:" + bed
-                                      : extent(organ, lens);
+    depth?.kind === "pept1"
+      ? peptideView
+      : depth?.kind === "reflux"
+        ? insideJunction
+          ? "down-inlet"
+          : "inlet-cut"
+        : depth?.kind === "v2"
+          ? vasZoom
+          : depth?.kind === "pore"
+            ? poreView
+            : depth?.kind === "collecting"
+              ? acrossDuct
+                ? "across"
+                : "duct"
+              : depth?.kind === "pituitary"
+                ? lobeClose
+                  ? "lobe"
+                  : "signal"
+                : carrying
+                  ? "delivery"
+                  : pumping
+                    ? "pump"
+                    : airway
+                      ? tubeView
+                      : breathing
+                        ? "breath"
+                        : depth?.kind === "brush"
+                          ? brushZoom
+                          : depth?.kind === "uptake"
+                            ? sampleZoom
+                            : monitoring
+                              ? waterResponse
+                                ? "adh"
+                                : "insulin"
+                              : swallowing
+                                ? zoomAt
+                                : depth?.kind === "hair"
+                                  ? (props.sound?.detail ?? "patch")
+                                  : depth?.kind === "lymph"
+                                    ? neck
+                                      ? "junction"
+                                      : "chest"
+                                    : close
+                                      ? "close"
+                                      : nearRoute
+                                        ? "route:" + bed
+                                        : extent(organ, lens);
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -658,6 +663,18 @@ export function BodyView(props: Props) {
           center.set(0, -8.4, -1);
         }
         camera.near = 0.085;
+      } else if (mode === "pept1") {
+        if (live.current.zone === "peptide-pocket") {
+          size = Math.max(6.45, 8.2 / camera.aspect);
+          center.set(0.17, 0.26, 0.1);
+        } else if (live.current.zone === "peptide-release") {
+          size = Math.max(5.9, 7.1 / camera.aspect);
+          center.set(0, -4, 0.68);
+        } else {
+          size = Math.max(15.7, 13.6 / camera.aspect);
+          center.set(0.19, -0.23, 0.15);
+        }
+        camera.near = 0.05;
       } else if (mode === "proteolysis") {
         size = Math.max(5.85, 7.94 / camera.aspect);
         center.set(0.08, 0.1, -0.44);
@@ -1319,37 +1336,29 @@ export function BodyView(props: Props) {
           nowRoute = zone.startsWith("route:");
         if (nowRoute && !wasRoute && oldZone !== "close" && sameOrgan) routePose = pose();
         if (!sameOrgan) routePose = undefined;
-        if (
+        const changeAngle =
           oldDepth === mode &&
-          (mode === "hair" ||
-            mode === "uptake" ||
-            mode === "bronchiole" ||
-            mode === "brush" ||
-            mode === "pituitary" ||
-            mode === "collecting" ||
-            mode === "v2" ||
-            mode === "pore" ||
-            mode === "reflux" ||
-            mode === "swallow") &&
-          oldZone !== zone
-        )
-          microViews.set(oldZone, pose());
+          oldZone !== zone &&
+          !!mode &&
+          [
+            "hair",
+            "uptake",
+            "bronchiole",
+            "brush",
+            "pituitary",
+            "collecting",
+            "v2",
+            "pore",
+            "reflux",
+            "swallow",
+            "pept1",
+          ].includes(mode);
+        if (changeAngle) microViews.set(oldZone, pose());
         if (!sameOrgan || !mode) microViews.clear();
         const back =
           wasRoute && !nowRoute && zone !== "close" && sameOrgan
             ? routePose
-            : oldDepth === mode &&
-                (mode === "hair" ||
-                  mode === "uptake" ||
-                  mode === "bronchiole" ||
-                  mode === "brush" ||
-                  mode === "pituitary" ||
-                  mode === "collecting" ||
-                  mode === "v2" ||
-                  mode === "pore" ||
-                  mode === "reflux" ||
-                  mode === "swallow") &&
-                oldZone !== zone
+            : changeAngle
               ? microViews.get(zone)
               : oldDepth && mode && oldDepth !== mode
                 ? depthViews.get(mode)
@@ -1502,6 +1511,7 @@ export function BodyView(props: Props) {
       oldFlat = !!depth?.noGradient;
       oldHeld = !!depth?.held;
       oldBlocked = !!depth?.blocked;
+      canvas.dataset.peptide = mode === "pept1" ? (oldBlocked ? "held" : "free") : "";
       canvas.dataset.v2 = mode === "v2" ? (oldBlocked ? "off" : "on") : "";
       canvas.dataset.sodium = mode === "brush" ? (oldBlocked ? "off" : "on") : "";
       canvas.dataset.amylase =
@@ -1712,6 +1722,7 @@ export function BodyView(props: Props) {
         mode === "v2" ||
         mode === "pore" ||
         mode === "collecting" ||
+        mode === "pept1" ||
         mode === "brush" ||
         mode === "pituitary" ||
         mode === "marrow" ||
@@ -1984,6 +1995,7 @@ export function BodyView(props: Props) {
               <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
                 ‹{" "}
                 {depth.kind === "reflux" ||
+                depth.kind === "pept1" ||
                 depth.kind === "brush" ||
                 depth.kind === "v2" ||
                 depth.kind === "collecting"
@@ -2013,6 +2025,34 @@ export function BodyView(props: Props) {
                                     : depth.kind === "reserve"
                                       ? "Muscles"
                                       : depth.back}
+              </button>
+            )}
+            {depth.kind === "pept1" && (
+              <>
+                <select
+                  className="microscope"
+                  aria-label="Magnify PepT1"
+                  value={peptideView}
+                  onChange={(e) => setPeptideView(e.target.value)}
+                >
+                  <option value="peptide-cell">Full view</option>
+                  <option value="peptide-pocket">Pocket</option>
+                  <option value="peptide-release">Release</option>
+                </select>
+                <button
+                  className="depthBack"
+                  onClick={() => {
+                    passed?.pause();
+                    study(variant(depth, depth.blocked ? "" : "locked", depth.target));
+                  }}
+                >
+                  {depth.blocked ? "Release carrier" : "Hold closed"}
+                </button>
+              </>
+            )}
+            {depth.kind === "villus" && props.id === "meal" && depth.target === "uptake" && (
+              <button className="depthBack" onClick={() => study(address("pept1", props.view))}>
+                PepT1
               </button>
             )}
             {depth.esophagus && (

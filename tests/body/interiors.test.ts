@@ -1913,3 +1913,45 @@ test("A single five-residue substrate splits. Other encounters and uncut food de
   assert.equal(count("chain") + count("di") + count("bond"), 0);
   room.dispose();
 });
+import { crossingAt, pept1Scene } from "../../app/body/pept1";
+import transporter from "../../app/body/pept1.json" with { type: "json" };
+test("The pair crosses PepT1 before separation. A locked pocket prevents both release and cleavage", () => {
+  const d = studyFor("gut", "pept1~proteolysis!passage~~locked", "meal")!;
+  assert.equal(d.parent, "proteolysis~passage");
+  assert.equal(studyFor("gut", targetAddress(d, "link"), "meal")!.blocked, true);
+  assert.equal(studyFor("gut", "pept1", "run"), null);
+  const table = transporter.carrier;
+  assert.equal(
+    table.reduce((n, k) => n + k.trace[0].length, 0),
+    460,
+  );
+  for (const row of table) assert.ok(row.trace.every((t) => t.length === row.trace[0].length));
+  const open = crossingAt(0.09),
+    closed = crossingAt(0.462),
+    through = crossingAt(0.76),
+    final = crossingAt(0.998);
+  assert.ok(open.center.y > 3 && closed.center.y < 1 && through.center.y < -3);
+  assert.equal(through.split, 0);
+  assert.equal(final.split, 1);
+  for (let i = 0; i <= 100; i++) {
+    const a = crossingAt(i / 100),
+      b = crossingAt(i / 100, true);
+    assert.ok(a.outer + a.seal <= 1 + 1e-7 && (a.split === 0 || a.leave === 1));
+    assert.ok(b.center.y >= 0 && b.leave === 0 && b.split === 0);
+  }
+  const s = pept1Scene(),
+    frame = timeline("meal", 75, false, null, "mixed")[48];
+  const visible = (name: string) => s.group.getObjectByName(name)!.visible;
+  const spread = () =>
+    s.group.getObjectByName("ala")!.position.distanceTo(s.group.getObjectByName("phe")!.position);
+  s.update(frame, 0, 0, "", 1, 0.77);
+  assert.equal(spread(), 0);
+  assert.equal(visible("link"), true);
+  s.update(frame, 0, 0, "", 1, 0.98);
+  assert.ok(spread() > 2);
+  assert.equal(visible("link"), false);
+  s.update(frame, 0, 0, "", 1, 0.98, false, d);
+  assert.equal(spread(), 0);
+  assert.equal(visible("link"), true);
+  s.dispose();
+});
