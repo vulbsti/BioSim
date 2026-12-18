@@ -409,6 +409,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Blood",
+    title: "Watch a red cell form",
+    region: "bones",
+    view: "island",
+    preset: "exercise",
+    words: "erythroblast new erythrocyte reticulocyte iron marrow nucleus macrophage hemoglobin blood",
+  },
+  {
+    subject: "Blood",
     title: "Look through a narrowed artery",
     region: "heart",
     view: "#artery/60/cross",

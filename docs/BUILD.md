@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Marrow](https://github.com/vulbsti/BioSim/pull/72) opens a breastbone on a moving section. Follow the loaded iron carrier into the bone or enter directly from Bones. Return to the same gate, replay and camera.
+**Current work.** [Inside marrow](https://github.com/vulbsti/BioSim/pull/73) follows a red cell precursor and its nucleus to separate destinations. The moving cut, selected tissue and camera survive the return.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open a red marrow island. Watch one developing red cell acquire hemoglobin, lose its nucleus and pass through the wall of a venous channel. Connect delivery of iron to its use inside the cell.
+**Next visible work.** Show how transferrin brings iron into a developing red cell and where the iron ends up in hemoglobin. Let the person follow the protein onward to oxygen transport. Then review the whole experience from the front page.
 
 **Open observations from the December 13 baseline.**
 
@@ -67,7 +67,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells and ribbon synapse | Extend coordinated movement and review spatial connections. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
-| Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, moving splenic section, red cell passage, clearance, iron export and an opened breastbone | Build cellular iron reuse, endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
+| Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, moving splenic section, red cell passage, clearance, iron export an opened breastbone, red cell formation and entry into blood | Build intracellular iron transfer, endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
 | Remaining systems · incomplete or unverified | Audit reproduction, sex and age variation and balance. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
 ## One body, many working parts
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · One red cell forms · [PR 73](https://github.com/vulbsti/BioSim/pull/73)
+
+- Open Bones → Marrow → Inside marrow or search for “red cell form”. Inspect the large cell at the center of the island, the young cell beside it or its nucleus. On **Show step**, the selected feature stays highlighted. Each numbered step restores the whole scene.
+- Watch the shared surface narrow, the nucleus separate into a membrane-bound package on the left and the macrophage receive it. The young cell crosses the sinus on the right. Other cells keep flowing as the new cell gradually adopts a biconcave shape. See [island organization](https://pmc.ncbi.nlm.nih.gov/articles/PMC2481536/), [enucleation](https://pmc.ncbi.nlm.nih.gov/articles/PMC3383020/) and [reticulocyte maturation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4987209/).
+- Checked all six frames, picked both objects through separation, scrubbed backward, returned to the cut from the nested route and checked the crossing on a 390 px phone. Preserved the existing oxygen result for a general “red cell” search. Sizes, timing, contact and colors are explanatory. Several days and sites are combined and earlier divisions are omitted. No lab value predicts an individual cell’s development.
 
 ### 18 December · Into the breastbone · [PR 72](https://github.com/vulbsti/BioSim/pull/72)
 

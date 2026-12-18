@@ -484,8 +484,12 @@ export default function Body() {
     study(next);
   }
   function follow() {
-    if (depth?.kind === "marrow") {
+    if (depth?.kind === "island") {
       backTo(depth.parent);
+      return;
+    }
+    if (depth?.kind === "marrow") {
+      study(address("island", view));
       return;
     }
     if (depth?.kind === "iron-export") {
@@ -709,27 +713,29 @@ export default function Body() {
           ? "Whole body"
           : undefined);
   const locateAction =
-    depth?.kind === "marrow"
+    depth?.kind === "island"
       ? depth.back
-      : depth?.kind === "iron-export"
-        ? depth.blocked
-          ? "Try free gate"
-          : "To red marrow"
-        : depth?.kind === "clearance"
-          ? "Trace iron export"
-          : depth?.kind === "slit"
-            ? "Iron recycling"
-            : depth?.kind === "splenic"
-              ? "Follow a red cell"
-              : landmarkView
-                ? preview
-                  ? "Whole body"
-                  : focus === "spleen"
-                    ? "Open section"
-                    : focus === "gallbladder"
-                      ? "See bile flow"
-                      : "Locate in body"
-                : undefined;
+      : depth?.kind === "marrow"
+        ? "Inside marrow"
+        : depth?.kind === "iron-export"
+          ? depth.blocked
+            ? "Try free gate"
+            : "To red marrow"
+          : depth?.kind === "clearance"
+            ? "Trace iron export"
+            : depth?.kind === "slit"
+              ? "Iron recycling"
+              : depth?.kind === "splenic"
+                ? "Follow a red cell"
+                : landmarkView
+                  ? preview
+                    ? "Whole body"
+                    : focus === "spleen"
+                      ? "Open section"
+                      : focus === "gallbladder"
+                        ? "See bile flow"
+                        : "Locate in body"
+                  : undefined;
   const backInQuick =
     !!focus && !entered && !swallowing && !step && !fatAction && (!next || depth?.kind === "adipose");
   return (
@@ -896,30 +902,32 @@ export default function Body() {
                                                   ? "Before minute zero · illustrative"
                                                   : depth.kind === "reservoir"
                                                     ? "Bladder · illustrated section"
-                                                    : depth.kind === "marrow"
-                                                      ? "Sternum · middle section"
-                                                      : depth.kind === "iron-export"
-                                                        ? "Macrophage · enlarged membrane"
-                                                        : depth.kind === "clearance"
-                                                          ? "Red pulp · separate example"
-                                                          : depth.kind === "slit"
-                                                            ? "Red pulp · one crossing"
-                                                            : depth.kind === "splenic"
-                                                              ? "Spleen · illustrated section"
-                                                              : depth.kind === "kidney"
-                                                                ? "Left kidney · illustrated section"
-                                                                : depth.kind === "gland"
-                                                                  ? "Stomach body · representative gland"
-                                                                  : depth.kind === "antrum"
-                                                                    ? "Stomach · looking toward the outlet"
-                                                                    : depth.kind === "cutaway"
-                                                                      ? "Stomach · Cutaway"
-                                                                      : depth.kind === "passage" ||
-                                                                          depth.kind === "tunnel"
-                                                                        ? "Small intestine · representative segment"
-                                                                        : (focus
-                                                                            ? organs[focus][0] + " · "
-                                                                            : "") + "Representative tissue"}
+                                                    : depth.kind === "island"
+                                                      ? "Red marrow · one cell group"
+                                                      : depth.kind === "marrow"
+                                                        ? "Sternum · middle section"
+                                                        : depth.kind === "iron-export"
+                                                          ? "Macrophage · enlarged membrane"
+                                                          : depth.kind === "clearance"
+                                                            ? "Red pulp · separate example"
+                                                            : depth.kind === "slit"
+                                                              ? "Red pulp · one crossing"
+                                                              : depth.kind === "splenic"
+                                                                ? "Spleen · illustrated section"
+                                                                : depth.kind === "kidney"
+                                                                  ? "Left kidney · illustrated section"
+                                                                  : depth.kind === "gland"
+                                                                    ? "Stomach body · representative gland"
+                                                                    : depth.kind === "antrum"
+                                                                      ? "Stomach · looking toward the outlet"
+                                                                      : depth.kind === "cutaway"
+                                                                        ? "Stomach · Cutaway"
+                                                                        : depth.kind === "passage" ||
+                                                                            depth.kind === "tunnel"
+                                                                          ? "Small intestine · representative segment"
+                                                                          : (focus
+                                                                              ? organs[focus][0] + " · "
+                                                                              : "") + "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -2119,6 +2127,23 @@ export default function Body() {
             </a>
             . The individual supports, arteries, sinuses and fat were generated to explain the anatomy. Their
             distribution is not a scan.
+          </p>
+          <p>
+            Inside the red marrow, a{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2481536/" target="_blank" rel="noreferrer">
+              cluster of developing red cells
+            </a>{" "}
+            surrounds a macrophage. The replay compresses{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3383020/" target="_blank" rel="noreferrer">
+              loss of the nucleus
+            </a>
+            , entry into blood and{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5742207/" target="_blank" rel="noreferrer">
+              later maturation
+            </a>
+            . The green helper and purple nuclei use explanatory colors. Sizes, motion and the opening in the
+            vessel wall are illustrative. The tracked cell represents stages in a lineage. Other divisions and
+            travel between sites are omitted.
           </p>
           <h3>Oxygen journey</h3>
           <p>
