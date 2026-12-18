@@ -74,18 +74,18 @@ export function adrenalStudy(id: Case, parent: string, target: string): Study {
           ? "The purple branch stimulates cells in the center. Compare adrenaline release with its level in blood. Watch both when exercise stops at 20 minutes."
           : "Inspect the center for adrenaline or the outer layers for salt and cortisol. Try Exercise for a rapid change."),
     metrics: salt
-      ? ["aldoRelease", "aldo", "plasma", "urine"]
+      ? ["aldoRelease", "aldo", "saltResponse", "kidneySodium"]
       : target === "cords"
         ? ["cortisol", "adrenaline", "heartRate"]
         : ["epinephrineRelease", "adrenaline", "heartRate"],
-    back: "Back to adrenals",
-    scope: "Both glands and circulation",
+    back: parent.startsWith("sweat") ? "Back to sweat" : "Back to adrenals",
+    scope: salt ? "Both glands and kidneys" : "Both glands and circulation",
     opening: "Open the adrenal gland",
     reading: (f) =>
       salt
         ? "Aldosterone release is " +
           display(f, "aldoRelease") +
-          " times baseline. The modeled signal uses blood pressure, volume and sympathetic drive."
+          " times baseline. The hormone travels in blood. The kidneys adjust more slowly. Watch the response catch up over time."
         : "Adrenaline can speed the heart. Exercise and nerves also act directly in this model. " +
           (fast
             ? f.time > 1200

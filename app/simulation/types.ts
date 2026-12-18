@@ -198,7 +198,9 @@ export type BodyState = {
   urea: number;
   bladder: number;
   urineTotal: number;
+  /** All sodium losses, mmol. Urine and sweat remain separately available. */
   sodiumExcreted: number;
+  salt: import("./sodium").SodiumBalance;
   insensibleLoss: number;
   /** Subsets of insensibleLoss, mL. The remainder includes other vapour. */
   sweatLost: number;

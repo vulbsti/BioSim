@@ -845,7 +845,7 @@ try {
         volume = p.locator('button[title="Bladder volume"] b');
       await clock.fill("120");
       const before = await volume.innerText();
-      assert.match(before, /314\.8/);
+      assert.match(before, /304\.7/);
       await click("Empty now");
       assert.match(await volume.innerText(), /^0\.0/);
       await p.waitForURL(/empty=120/);
@@ -1780,13 +1780,13 @@ try {
     await p.getByLabel("Experiment time").fill("120");
     await click("Trace bladder");
     assert.match(await p.locator(".readout b").innerText(), /Bladder/);
-    assert.deepEqual(await chart.allTextContents(), ["0.08×", "0.09×", "10.88 mL/min", "314.8 mL"]);
+    assert.deepEqual(await chart.allTextContents(), ["0.32×", "0.15×", "6.90 mL/min", "304.7 mL"]);
     await click("Open bladder");
     await p.locator("canvas[data-tissue=reservoir]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
     await p.goto(url + "?case=heat&dose=36&t=192&watch=adh");
     await scene.waitFor();
-    assert.deepEqual(await chart.allTextContents(), ["2.01×", "1.86×", "0.53 mL/min", "34.9 mL"]);
+    assert.deepEqual(await chart.allTextContents(), ["1.99×", "1.85×", "0.53 mL/min", "35.0 mL"]);
     await click("Enter pituitary");
     await p.locator("canvas[data-tissue=pituitary]").waitFor();
     await click("Whole body");
@@ -2221,6 +2221,49 @@ try {
     await ready();
     await p.locator(".rhythmControl[data-bpm='108']").waitFor();
     assert.equal(await chart.count(), 0);
+  }
+  {
+    await p.goto(url + "?case=heat&dose=36&t=192&organ=skin&view=sweat");
+    const time = p.getByLabel("Experiment time");
+    const active = p.locator("canvas[data-extent=sweat-pore]");
+    await ready();
+    await p.locator("canvas[data-tissue=sweat]").waitFor();
+    await click("At the pore");
+    await active.waitFor();
+    await p.waitForTimeout(390);
+    const here = await active.getAttribute("data-camera");
+    await click("Salt");
+    const scale = p.locator(".sodiumScale");
+    await scale.waitFor();
+    assert.equal(await active.getAttribute("data-camera"), here);
+    assert.deepEqual(await scale.locator("span").allTextContents(), ["Sweat 139.2", "Urine 74.8"]);
+    await click("25%");
+    await ready();
+    assert.deepEqual(await scale.locator("span").allTextContents(), ["Sweat 147.5", "Urine 74.7"]);
+    await click("75%");
+    await ready();
+    await click("See salt control");
+    await p.locator("canvas[data-tissue=adrenal][data-target=salt]").waitFor();
+    const kidney = p.locator("button[title='Sodium to urine'] b");
+    assert.equal(parseFloat(await kidney.innerText()), 1.48);
+    await click("Hold kidney response");
+    await ready();
+    assert.equal(parseFloat(await kidney.innerText()), 1.59);
+    assert.match(await scale.innerText(), /76\.7/);
+    await click("At the kidneys");
+    await p.locator("canvas[data-tissue=nephron][data-target=duct]").waitFor();
+    assert.equal(await time.inputValue(), "192");
+    assert.equal(parseFloat(await kidney.innerText()), 1.59);
+    await click("Undo · usual response");
+    await ready();
+    assert.equal(parseFloat(await kidney.innerText()), 1.48);
+    await click("Back to salt layer");
+    await click("Back to sweat");
+    await active.waitFor();
+    assert.equal(await active.getAttribute("data-camera"), here);
+    assert.equal(await active.getAttribute("data-target"), "salt");
+    await time.fill("0");
+    assert.deepEqual(await scale.locator("span").allTextContents(), ["Sweat 0.0", "Urine 0.0"]);
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

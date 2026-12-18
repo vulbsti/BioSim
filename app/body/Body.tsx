@@ -1,3 +1,4 @@
+import { SodiumBalance } from "./SodiumBalance";
 import { RateComparison } from "./RateComparison";
 import { adrenalComparison } from "./explanation";
 import { readView, viewLink } from "./viewLink";
@@ -494,24 +495,31 @@ export default function Body() {
           metric === "portalInsulin" || metric === "action" ? metric : "insulin",
           "mealMuscle",
         ]
-      : !focus && data.trial === "adrenaline"
-        ? ["heartRate", "adrenaline", "epinephrineRelease", "output"]
-        : !focus && mixed && data.trial === "protease"
-          ? ["protease", "proteinProcessed", "proteinReady", "proteinUptake"]
-          : !focus && mixed && data.trial === "lipase"
-            ? ["fatSplit", "lipase", "gutFat", "fatUptake"]
-            : coronary
-              ? ["branchSupply", "output", "heartRate", "strokeVolume"]
-              : !focus && blood
-                ? ["content", "saturation", "carried", "delivery"]
-                : !focus && data.trial === "filtration"
-                  ? ["gfr", "urine", "urineTotal", "bladder"]
-                  : mixed && (!focus || focus === "stomach" || focus === "gut") && nutrient !== "Carbs"
-                    ? routeReadings[nutrient]
-                    : focus && organs[focus][2].length
-                      ? metricsFor(id, focus)
-                      : defaults[id]);
+      : !focus && data.trial === "aldosterone"
+        ? ["aldo", "saltResponse", "kidneySodium", "saltUrine"]
+        : !focus && data.trial === "adrenaline"
+          ? ["heartRate", "adrenaline", "epinephrineRelease", "output"]
+          : !focus && mixed && data.trial === "protease"
+            ? ["protease", "proteinProcessed", "proteinReady", "proteinUptake"]
+            : !focus && mixed && data.trial === "lipase"
+              ? ["fatSplit", "lipase", "gutFat", "fatUptake"]
+              : coronary
+                ? ["branchSupply", "output", "heartRate", "strokeVolume"]
+                : !focus && blood
+                  ? ["content", "saturation", "carried", "delivery"]
+                  : !focus && data.trial === "filtration"
+                    ? ["gfr", "urine", "urineTotal", "bladder"]
+                    : mixed && (!focus || focus === "stomach" || focus === "gut") && nutrient !== "Carbs"
+                      ? routeReadings[nutrient]
+                      : focus && organs[focus][2].length
+                        ? metricsFor(id, focus)
+                        : defaults[id]);
   const following = mixed && depth?.kind === "gland" ? "Protein" : mixed ? nutrient : "Carbs";
+  const saltPore = depth?.kind === "sweat" && depth.target === "salt";
+  const saltControl = depth?.metrics.includes("saltResponse");
+  const saltDetail = saltPore || saltControl || (!focus && data.trial === "aldosterone");
+  const saltTrial =
+    trial === "aldosterone" || ((id === "heat" || id === "drink") && trial === null && saltControl);
   const adrenalTrial = id === "run" && (focus === "heart" || focus === "adrenals");
   const landmarkView = isLandmark(focus) && !depth && !step;
   const next = landmarkView ? undefined : nextStop(id, focus, following);
@@ -541,6 +549,8 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function backTo(next: string) {
+    if (depth?.kind === "adrenal" && next.startsWith("sweat")) select("skin");
+    if (depth?.kind === "nephron" && next.startsWith("adrenal")) select("adrenals");
     if (depth?.kind === "rhythm" && next.startsWith("chromaffin")) select("adrenals");
     if (next.split("~")[0] === "bend" && focus === "stomach") select("gut");
     if (depth?.kind === "bend" && ["cutaway", "antrum"].includes(next.split("~")[0])) select("stomach");
@@ -558,6 +568,13 @@ export default function Body() {
     study(next);
   }
   function follow() {
+    if (saltPore) {
+      select("adrenals");
+      study(address("adrenal", view, "salt"));
+      pick("aldoRelease");
+      expand(false);
+      return;
+    }
     if (depth?.kind === "rhythm") {
       study(depth.parent.startsWith("activity") ? depth.parent : "activity");
       pick("heartRate");
@@ -625,8 +642,8 @@ export default function Body() {
     if (depth?.kind === "adrenal") {
       const kidneys = depth.metrics.includes("aldo");
       select(kidneys ? "kidneys" : "heart");
-      study(kidneys ? "nephron~kidney~duct" : "activity");
-      pick(kidneys ? "urine" : "heartRate");
+      study(kidneys ? address("nephron", view, "duct") : "activity");
+      pick(kidneys ? "kidneySodium" : "heartRate");
       expand(false);
       return;
     }
@@ -906,8 +923,9 @@ export default function Body() {
         : currentPart
           ? "Whole body"
           : undefined);
-  const locateAction =
-    depth?.kind === "rhythm"
+  const locateAction = saltPore
+    ? "See salt control"
+    : depth?.kind === "rhythm"
       ? "See the pump"
       : depth?.kind === "chromaffin"
         ? depth.blocked
@@ -1419,7 +1437,7 @@ export default function Body() {
               ? {
                   limited: trial === "runoff",
                   change: (limited: boolean) => compare(limited ? "runoff" : null),
-                  pending,
+                  pending: pending || trial === "aldosterone",
                 }
               : undefined
           }
@@ -1635,73 +1653,93 @@ export default function Body() {
                     {additions.protein} g protein & {additions.fat} g fat
                   </button>
                 )}
-                {!step && id === "heat" && depth?.kind !== "sweat" && (
+                {!step && saltTrial && (
+                  <div className="try">
+                    <button
+                      disabled={pending}
+                      onClick={() => {
+                        compare(trial === "aldosterone" ? null : "aldosterone");
+                        if (saltControl || !focus) pick("kidneySodium");
+                      }}
+                    >
+                      {trial === "aldosterone" ? "Undo · usual response" : "Hold kidney response"}
+                    </button>
+                  </div>
+                )}
+                {!step && !saltTrial && id === "heat" && depth?.kind !== "sweat" && (
                   <div className="try">
                     <button disabled={pending} onClick={() => compare(trial === "runoff" ? null : "runoff")}>
                       {trial === "runoff" ? "Back to 75% evaporation" : "Try 25% evaporation"}
                     </button>
                   </div>
                 )}
-                {!step && !swallowing && !later && !leg && !sight && !hearing && id !== "heat" && (
-                  <div className="try">
-                    {trial !== null ? (
-                      <>
-                        {arteryInput(trial) && (
-                          <button onClick={() => compare(trial === "ldl" ? "scan" : "ldl")}>
-                            {trial === "ldl" ? "Add scan" : "LDL only"}
+                {!step &&
+                  !swallowing &&
+                  !later &&
+                  !leg &&
+                  !sight &&
+                  !hearing &&
+                  !saltTrial &&
+                  id !== "heat" && (
+                    <div className="try">
+                      {trial !== null ? (
+                        <>
+                          {arteryInput(trial) && (
+                            <button onClick={() => compare(trial === "ldl" ? "scan" : "ldl")}>
+                              {trial === "ldl" ? "Add scan" : "LDL only"}
+                            </button>
+                          )}
+                          <button onClick={() => compare(null)}>
+                            Undo ·{" "}
+                            {trial === "adrenaline"
+                              ? "usual release"
+                              : trial === "protease"
+                                ? "usual protease"
+                                : trial === "lipase"
+                                  ? "usual lipase"
+                                  : arteryInput(trial) || bloodInput(trial) || trial === "filtration"
+                                    ? "reference inputs"
+                                    : typeof trial === "number"
+                                      ? "back to " + trial + " " + p.unit
+                                      : trial === "acidity"
+                                        ? "back to pH 2"
+                                        : "meal only"}
                           </button>
-                        )}
-                        <button onClick={() => compare(null)}>
-                          Undo ·{" "}
-                          {trial === "adrenaline"
-                            ? "usual release"
-                            : trial === "protease"
-                              ? "usual protease"
-                              : trial === "lipase"
-                                ? "usual lipase"
-                                : arteryInput(trial) || bloodInput(trial) || trial === "filtration"
-                                  ? "reference inputs"
-                                  : typeof trial === "number"
-                                    ? "back to " + trial + " " + p.unit
-                                    : trial === "acidity"
-                                      ? "back to pH 2"
-                                      : "meal only"}
-                        </button>
-                      </>
-                    ) : id === "meal" ? (
-                      <>
-                        <button onClick={() => compare("walk")}>Add a walk</button>
-                        <button onClick={() => compare("sensitivity")}>Weaker insulin action</button>
-                      </>
-                    ) : (
-                      <>
-                        {adrenalTrial ? (
-                          <button
-                            onClick={() => {
-                              compare("adrenaline");
-                              pick(focus === "heart" ? "heartRate" : "epinephrineRelease");
-                            }}
-                          >
-                            Hold release steady
+                        </>
+                      ) : id === "meal" ? (
+                        <>
+                          <button onClick={() => compare("walk")}>Add a walk</button>
+                          <button onClick={() => compare("sensitivity")}>Weaker insulin action</button>
+                        </>
+                      ) : (
+                        <>
+                          {adrenalTrial ? (
+                            <button
+                              onClick={() => {
+                                compare("adrenaline");
+                                pick(focus === "heart" ? "heartRate" : "epinephrineRelease");
+                              }}
+                            >
+                              Hold release steady
+                            </button>
+                          ) : (
+                            <button onClick={() => compare(dose)}>
+                              {id === "run"
+                                ? dose <= p.lo
+                                  ? "Try harder effort"
+                                  : "Try lighter effort"
+                                : dose <= p.lo
+                                  ? "Try a larger drink"
+                                  : "Try a smaller drink"}
+                            </button>
+                          )}
+                          <button onClick={() => compare(id === "run" ? "hemoglobin" : "filtration")}>
+                            {id === "run" ? "Less hemoglobin" : "Less filtration"}
                           </button>
-                        ) : (
-                          <button onClick={() => compare(dose)}>
-                            {id === "run"
-                              ? dose <= p.lo
-                                ? "Try harder effort"
-                                : "Try lighter effort"
-                              : dose <= p.lo
-                                ? "Try a larger drink"
-                                : "Try a smaller drink"}
-                          </button>
-                        )}
-                        <button onClick={() => compare(id === "run" ? "hemoglobin" : "filtration")}>
-                          {id === "run" ? "Less hemoglobin" : "Less filtration"}
-                        </button>
-                      </>
-                    )}
-                  </div>
-                )}
+                        </>
+                      )}
+                    </div>
+                  )}
               </div>
               {carrying && stage === 3 ? (
                 <OxygenBalance
@@ -1774,24 +1812,27 @@ export default function Body() {
                       </div>
                     ))
                   )}
+                  {saltDetail && <SodiumBalance f={frame} />}
                   {blood && (depth?.sample || k === "saturation" || k === "content" || k === "bound") && (
                     <BloodScale current={frame} other={ref} sample={depth?.sample} />
                   )}
                   <p>
                     {pending
                       ? "Calculating both runs…"
-                      : data.trial === "adrenaline" && !step && (!focus || adrenalTrial)
-                        ? adrenalComparison(frame, ref)
-                        : depth && !atStop
-                          ? depth.reading(frame)
-                          : step
-                            ? step.explain(frame, ref, labels[1])
-                            : ((!focus ? insight(data, i, k) : undefined) ??
-                              (watch && preview && focus === "pituitary"
-                                ? regulationNote(frame, k)
-                                : landmarkView
-                                  ? "The graph follows the current experiment. This surface shows anatomy."
-                                  : observation(id, focus, frame, data.resting[i], dose)))}
+                      : data.trial === "aldosterone" && saltControl
+                        ? "Aldosterone can still rise or fall. Hold the kidney’s response to it at baseline and compare how much sodium reaches urine each minute."
+                        : data.trial === "adrenaline" && !step && (!focus || adrenalTrial)
+                          ? adrenalComparison(frame, ref)
+                          : depth && !atStop
+                            ? depth.reading(frame)
+                            : step
+                              ? step.explain(frame, ref, labels[1])
+                              : ((!focus ? insight(data, i, k) : undefined) ??
+                                (watch && preview && focus === "pituitary"
+                                  ? regulationNote(frame, k)
+                                  : landmarkView
+                                    ? "The graph follows the current experiment. This surface shows anatomy."
+                                    : observation(id, focus, frame, data.resting[i], dose)))}
                   </p>
                   {step ? (
                     <div className="during">
@@ -2041,6 +2082,17 @@ export default function Body() {
             >
               Urine storage and release
             </a>
+          </p>
+          <p>
+            In Heat and Water → Paths → Salt, sodium leaves in urine and in sweat. This illustration sets
+            sweat sodium to 25 mmol/L. The wet rim dries on the skin. The crystals are enlarged. Actual sweat
+            composition varies. The model uses a fraction of the filtered sodium load and a slow response to{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4386267/" target="_blank" rel="noreferrer">
+              aldosterone
+            </a>{" "}
+            for both kidneys combined. It omits potassium balance and any direct effect of aldosterone on
+            sweat. Hold kidney response fixes only this renal adjustment at baseline. These are teaching
+            assumptions.
           </p>
           <p>
             In Heat → Skin → Gland, 75% and 25% are hypothetical fractions of sweat that evaporate. Runoff

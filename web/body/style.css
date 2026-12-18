@@ -5265,3 +5265,48 @@
 .whole .pulsePair[aria-busy="true"] svg {
   opacity: 0.55;
 }
+.sodiumScale {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid #b3e3f625;
+  color: #d1e5eb;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.sodiumScale > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sodiumScale .sodiumBar {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #53606b3d;
+  margin: 6px 0 4px;
+}
+.sodiumBar i {
+  height: 100%;
+  background: #83dfe8;
+}
+.sodiumBar i + i {
+  background: #ffd384;
+}
+.sodiumScale span {
+  color: #83dfe8;
+}
+.sodiumScale span + span {
+  color: #ffd384;
+}
+/* Close views can fill the canvas under the numbers in both side rails. */
+@media (min-width: 961px) {
+  .whole .bodyScene.study:not(.maximized) canvas {
+    mask-image: linear-gradient(
+      to right,
+      transparent 26px,
+      #000 58px,
+      #000 calc(100% - 58px),
+      transparent calc(100% - 26px)
+    );
+  }
+}

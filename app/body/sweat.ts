@@ -3,6 +3,9 @@ import type { Study, Site } from "./depth";
 import { sat } from "./tissue";
 export function glandState(f: Frame) {
   return {
+    // A relative indication of material left along the drying rim.
+    // The runoff fraction takes its dissolved sodium away with it.
+    residue: sat((f.saltSweat * f.efficiency) / 145),
     production: sat(f.sweat / 8),
     perfusion: sat((f.skinFlow - 0.29) / 0.16),
     cooling: sat(f.cooling / 210),
@@ -42,6 +45,13 @@ const parts: Site[] = [
     note: "Sweat emerges at the pore. Droplets that stay liquid or run off carry water away without the cooling effect of evaporation.",
   },
   {
+    id: "salt",
+    trace: "saltSweat",
+    name: "Salt",
+    color: "#fff0c9",
+    note: "Water evaporates and leaves salt behind. Runoff carries dissolved salt away. Both count as sodium lost from the body. Magnify the pore and scrub time to see the drying rim build up.",
+  },
+  {
     id: "mist",
     trace: "cooling",
     name: "Vapor",
@@ -63,13 +73,20 @@ export function sweatStudy(parent: string, target: string): Study {
     note:
       site?.note ??
       "Watch sweat rise through the coiled gland and bead at the pore. Compare fine vapor rising with water that runs down the surface.",
-    metrics: ["sweat", "cooling", "skinFlow", "temp"],
+    metrics:
+      target === "salt"
+        ? ["saltSweat", "saltUrine", "sodiumLoss", "cooling"]
+        : ["sweat", "cooling", "skinFlow", "temp"],
     reading: (f) =>
-      Math.round(f.efficiency * 100) +
-      "% evaporation assumed. " +
-      display(f, "cooling") +
-      " W of cooling. " +
-      display(f, "runoff") +
-      " mL of sweat has run off since the start.",
+      target === "salt"
+        ? "The whole skin loses " +
+          display(f, "saltSweat") +
+          " mg of sodium in sweat. The enlarged crystals illustrate drying. This example assumes 25 mmol of sodium per liter of sweat."
+        : Math.round(f.efficiency * 100) +
+          "% evaporation assumed. " +
+          display(f, "cooling") +
+          " W of cooling. " +
+          display(f, "runoff") +
+          " mL of sweat has run off since the start.",
   };
 }

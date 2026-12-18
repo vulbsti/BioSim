@@ -303,7 +303,62 @@ function eccrine(scene: Section) {
   };
 }
 
+// Successive drying fronts leave irregular arcs of enlarged salt crystals.
+// Only the back and lateral margins sit on the remaining cut surface.
+function dryingRim(scene: Section) {
+  const salt = new T.MeshPhysicalMaterial({
+    color: 0xfff7dc,
+    roughness: 0.28,
+    clearcoat: 0.6,
+    emissive: 0x9fc3bc,
+    emissiveIntensity: 0.16,
+  });
+  const grains = scatter(scene, "salt", new T.BoxGeometry(1, 1, 1), salt, 720);
+  const ring = scatter(
+    scene,
+    "salt",
+    smallBall(),
+    new T.MeshStandardMaterial({ color: 0xffeacc, transparent: true, opacity: 0.53, depthWrite: false }),
+    310,
+  );
+  let last = -1;
+  return (residue: number) => {
+    if (last === residue) return;
+    last = residue;
+    for (let i = 0; i < 140; i++) {
+      const coverage = smooth(0, 0.27, residue - 0.72 * noise(i + 742));
+      if (!coverage) continue;
+      const a = -0.13 + 3.39 * noise(i + 29);
+      const radius = 7.6 + 6 * noise(3 * i + 102) + 0.69 * sin(a * 8);
+      const x = poreX + radius * cos(a) + 3 * noise(i + 39),
+        z = poreZ - radius * sin(a) - 0.3;
+      const r = (0.22 + 0.61 * noise(i + 85)) * coverage;
+      ring.put(x, height(x, z) + 0.044, z, r * 1.34, r * 0.21, r * 0.94);
+      for (let j = 0; j < 5; j++) {
+        const k = 241 + i * 5 + j,
+          xx = x + 2.52 * (noise(k) - 0.5),
+          zz = z + 1.77 * (noise(k + 1514) - 0.5),
+          w = r * (0.27 + 0.71 * noise(k + 1133));
+        grains.put(
+          xx,
+          height(xx, zz) + w * 0.42,
+          zz,
+          w,
+          w * 0.68,
+          w * 0.95,
+          -0.34 + 0.62 * noise(k + 16),
+          0.18 + 0.51 * noise(k + 91),
+          noise(k + 73) * pi,
+        );
+      }
+    }
+    grains.end();
+    ring.end();
+  };
+}
+
 function surfaceSweat(scene: Section) {
+  const dry = dryingRim(scene);
   const shade = new T.MeshPhysicalMaterial({
     color: 0x79d9fc,
     emissive: 0x0b5479,
@@ -329,6 +384,7 @@ function surfaceSweat(scene: Section) {
     air = 0.11,
     run = 0;
   return (dt: number, state: ReturnType<typeof glandState>) => {
+    dry(state.residue);
     const { production, cooling, runoff } = state;
     phase = (phase + dt * (0.19 + 0.51 * production)) % 1;
     air += dt * 0.45;

@@ -1,3 +1,4 @@
+import { startSalt, restingSodium, sodiumMg, loseSodium } from "./sodium";
 import {
   HORMONES,
   type Action,
@@ -34,7 +35,7 @@ import { processFat, startDigestion } from "./fatDigestion";
 import { cleave, passProtein, processProtein } from "./gastricProtein";
 import { sweatFate, temperatureTarget, usualEvaporation } from "./thermal";
 
-export const MODEL_VERSION = "atlas-physiology-0.5.10";
+export const MODEL_VERSION = "atlas-physiology-0.5.11";
 export const INPUT_BOUNDS: Record<keyof Inputs, [number, number]> = {
   exercise: [0, 1],
   oxygen: [0.1, 0.3],
@@ -133,7 +134,8 @@ export function createBody(params: Partial<PersonalBaseline> = {}): BodyState {
     plasma: 3000,
     interstitial: 11000,
     intracellular: 28000,
-    sodium: 1960,
+    sodium: restingSodium,
+    salt: startSalt(120 * p.kidneyClearance),
     urea: 300,
     bladder: 0,
     urineTotal: 0,
@@ -252,7 +254,8 @@ export function applyAction(s: BodyState, action: Action, label?: string) {
     if (m.carbs + m.protein + m.fat > 0) s.lastFood = s.time;
     markMeal(s, m);
     // Sodium is a rapidly mixed extracellular pool; gut sodium transit is not resolved.
-    s.sodium += m.sodium / 22.99;
+    s.sodium += m.sodium / sodiumMg;
+    s.salt.ingested += m.sodium / sodiumMg;
     s.waterIn += m.water;
     s.carbIn += m.carbs;
     s.proteinIn += m.protein;
@@ -632,17 +635,15 @@ function fluidsAndHeat(s: BodyState, dt: number) {
   s.plasma += metabolic;
   const urine = Math.min(s.plasma * 0.01, s.urineRate * dt);
   const insensible = Math.min(s.plasma * 0.01, (s.sweatRate + 0.25 * (1 + exercise)) * dt);
+  const sweat = (insensible * s.sweatRate) / (s.sweatRate + 0.25 * (1 + exercise));
+  loseSodium(s, dt, urine, sweat);
   s.plasma -= urine + insensible;
   s.bladder += urine;
   s.urineTotal += urine;
   s.insensibleLoss += insensible;
-  const sweat = (insensible * s.sweatRate) / (s.sweatRate + 0.25 * (1 + exercise));
   const fate = sweatFate(sweat / dt, s.inputs.evaporation);
   s.sweatLost += sweat;
   s.sweatVapor += fate.vapor * dt;
-  const sodium = Math.min(s.sodium, (urine * 0.07) / h.aldosterone + insensible * 0.025);
-  s.sodium -= sodium;
-  s.sodiumExcreted += sodium;
   const glucoseLoss = transfer(
     s,
     "kidneys-blood",
