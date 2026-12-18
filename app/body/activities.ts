@@ -72,6 +72,14 @@ export const destinations: Destination[] = [
     words: "pylorus food outlet churn mixing inside waves gastric folds",
   },
   {
+    subject: "Digestion",
+    title: "Round the first bend",
+    region: "gut",
+    view: "bend~antrum!cutaway",
+    preset: "early",
+    words: "pylorus duodenum pancreatic bile ducts papilla small intestine passage chyme",
+  },
+  {
     subject: "Blood",
     title: "Open the breastbone",
     region: "bones",

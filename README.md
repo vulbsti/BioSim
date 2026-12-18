@@ -68,6 +68,8 @@ Run `npm run test:body` for numerical checks. For the interaction checks, use `B
 
 ## Meal, water and heat
 
+[Round the bend](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway) or choose **Past the outlet** inside the stomach. Compare **Pylorus** with **Papilla**. The first is the ring the food passes through. The second is where the ducts open. Tap the papilla to see the ducts feeding it, then clear the selection and **Continue to folds**. Try [water instead](http://localhost:3016/body/?case=drink&dose=600&t=24&organ=gut&view=bend~cutaway) at zero and twelve minutes.
+
 [Follow a pair](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=pept1~proteolysis!passage) across the intestinal lining. At **40%** of **Dipeptide entry**, magnify the pocket. At **77%**, look below the carrier and try **Hold closed**. Release the carrier and follow the red bond to the end of the replay. **See the villus** returns to tissue scale.
 
 [Split a peptide](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=proteolysis~passage) in a mixed meal. At 24 minutes, scrub **One cut** and watch the purple arm settle into the blue enzyme. Compare **Half protease** with **Usual**. The cut in front succeeds in both cases. Look for chains still joined around it. Check **Ready for uptake** and **Protein uptake** separately. Try the same comparison at two hours.

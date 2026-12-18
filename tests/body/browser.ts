@@ -2014,6 +2014,52 @@ try {
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     assert.match(p.url(), /compare=protease/);
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway");
+    await ready();
+    const origin = p.locator("canvas[data-tissue=antrum]");
+    await origin.waitFor();
+    await p.waitForTimeout(470);
+    const initial = await origin.getAttribute("data-camera");
+    await click("Past the outlet");
+    const bend = p.locator("canvas[data-tissue=bend]");
+    await bend.waitFor();
+    await ready();
+    const clock = p.getByLabel("Experiment time"),
+      zoom = p.getByLabel("Magnify duodenum"),
+      cut = p.getByLabel("Open the duodenum");
+    assert.equal(await clock.inputValue(), "48");
+    await p.waitForTimeout(490);
+    const pose = await bend.getAttribute("data-camera");
+    await click("Pylorus");
+    await p.locator("canvas[data-target=gate]").waitFor();
+    assert.equal(await bend.getAttribute("data-camera"), pose);
+    await click("Pylorus");
+    await zoom.selectOption("papilla");
+    await p.locator("canvas[data-extent=papilla]").waitFor();
+    assert.notEqual(await bend.getAttribute("data-camera"), pose);
+    await cut.fill("82");
+    await click("Papilla");
+    await click("Ducts");
+    await p.locator("canvas[data-tissue=biliary]").waitFor();
+    await click("Back to bend");
+    await p.locator("canvas[data-tissue=bend][data-target=papilla]").waitFor();
+    assert.equal(await cut.inputValue(), "82");
+    assert.equal(await zoom.inputValue(), "papilla");
+    await click("Papilla");
+    await zoom.selectOption("duodenum");
+    await p.locator("canvas[data-extent=duodenum]").waitFor();
+    assert.equal(await bend.getAttribute("data-camera"), pose);
+    await click("Continue to folds");
+    await p.locator("canvas[data-tissue=passage]").waitFor();
+    await click("Back to bend");
+    await bend.waitFor();
+    await click("Back inside stomach");
+    await origin.waitFor();
+    assert.equal(await clock.inputValue(), "48");
+    assert.equal(await origin.getAttribute("data-camera"), initial);
+    assert.match(p.url(), /organ=stomach/);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

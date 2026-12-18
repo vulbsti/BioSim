@@ -20,6 +20,7 @@ import { spinalScene } from "./spinal";
 import { legScene } from "./knee";
 import { floraScene } from "./mucus";
 import { colonScene } from "./colon";
+import { bendScene } from "./bend";
 import { pept1Scene } from "./pept1";
 import { proteaseScene } from "./trypsin";
 import { mixingScene } from "./duodenum";
@@ -81,6 +82,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   joint: legScene,
   flora: floraScene,
   colon: colonScene,
+  bend: bendScene,
   biliary: biliaryScene,
   mixing: mixingScene,
   pept1: pept1Scene,
@@ -123,6 +125,7 @@ const anatomical = new Set<StudyKind>([
   "optic",
   "splenic",
   "marrow",
+  "bend",
   "biliary",
   "pituitary",
   "tap",

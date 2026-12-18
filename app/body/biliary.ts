@@ -4,25 +4,10 @@ import type { BodyMeshes } from "./anatomy";
 import { diorama, tissue, v3, smooth, sat, type InteriorScene } from "./tissue";
 import { conduit, current, type Point } from "./ducts";
 import type { Frame } from "./model";
+import { bend } from "./inlet";
 
 // Atlas millimetres. FJ3079 spans the duct above AND below the cystic
 // junction. Do not identify the entire mesh as the common hepatic duct.
-// These knots approximate the centre of the duodenum (FJ2573).
-const bend: Point[] = [
-  [-28, 1140, 43],
-  [-41, 1140, 31],
-  [-49, 1135, 19],
-  [-54, 1124, 15],
-  [-54, 1111, 15],
-  [-53, 1098, 16],
-  [-49, 1085, 22],
-  [-41, 1075, 25],
-  [-29, 1075, 30],
-  [-15, 1077, 37],
-  [-4, 1080, 38],
-  [4, 1087, 40],
-  [14, 1097, 40],
-];
 const junction: Point = [-42, 1100, 20];
 export function ductState(f: Frame) {
   const amount = f.gut + f.gutFat + f.gutProtein;
@@ -33,6 +18,38 @@ export function ductState(f: Frame) {
     food: sat(amount / 13),
     flow: sat((f.emptying + f.proteinOutflow + f.fatOutflow) / 1.6),
   };
+}
+export function outerPaint(pancreas: boolean, color: number) {
+  const paint = tissue(color, "muscle", 0.34, 1.2, 0.24);
+  paint.vertexColors = false;
+  // A lobulated exocrine surface on the existing pancreatic outline.
+  if (pancreas) {
+    const base = paint.onBeforeCompile;
+    paint.customProgramCacheKey = () => "exocrine-lobules";
+    paint.onBeforeCompile = function (shader, r) {
+      base.call(this, shader, r);
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `
+        vec3 at=posLocal*.23+marbling;
+        float first=12.,second=12.;
+        for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){
+          vec3 id=vec3(i,j,k), pt=floor(at)+id;
+          vec3 feature=id-fract(at)+.1+.8*vec3(hashPatch(pt),hashPatch(pt+.31),hashPatch(pt+4.22));
+          float dist=dot(feature,feature);
+          second=min(second,max(first,dist)); first=min(first,dist);
+        }
+        float seams=1.-smoothstep(.01,.09,second-first+.035*(pores-.5));
+        float lobule=1.-smoothstep(.08,.8,first);
+        bumpHeight+=lobule*1.8-seams*.84;
+        diffuseColor.rgb*=.77+.29*lobule-.22*seams;
+        diffuseColor.rgb+=vec3(.11,.074,.038)*pow(seams,3.);
+        #include <roughnessmap_fragment>
+        `,
+      );
+    };
+  }
+  return paint;
 }
 export function biliaryScene(meshes?: BodyMeshes): InteriorScene {
   const scene = diorama();
@@ -50,35 +67,7 @@ export function biliaryScene(meshes?: BodyMeshes): InteriorScene {
     levels = 0,
   ) {
     if (!source) return;
-    const paint = tissue(color, "muscle", 0.34, 1.2, 0.24);
-    paint.vertexColors = false;
-    // A lobulated exocrine surface on the existing pancreatic outline.
-    if (key === "pancreas") {
-      const base = paint.onBeforeCompile;
-      paint.customProgramCacheKey = () => "exocrine-lobules";
-      paint.onBeforeCompile = function (shader, r) {
-        base.call(this, shader, r);
-        shader.fragmentShader = shader.fragmentShader.replace(
-          "#include <roughnessmap_fragment>",
-          `
-        vec3 at=posLocal*.23+marbling;
-        float first=12.,second=12.;
-        for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++){
-          vec3 id=vec3(i,j,k), pt=floor(at)+id;
-          vec3 feature=id-fract(at)+.1+.8*vec3(hashPatch(pt),hashPatch(pt+.31),hashPatch(pt+4.22));
-          float dist=dot(feature,feature);
-          second=min(second,max(first,dist)); first=min(first,dist);
-        }
-        float seams=1.-smoothstep(.01,.09,second-first+.035*(pores-.5));
-        float lobule=1.-smoothstep(.08,.8,first);
-        bumpHeight+=lobule*1.8-seams*.84;
-        diffuseColor.rgb*=.77+.29*lobule-.22*seams;
-        diffuseColor.rgb+=vec3(.11,.074,.038)*pow(seams,3.);
-        #include <roughnessmap_fragment>
-        `,
-        );
-      };
-    }
+    const paint = outerPaint(key === "pancreas", color);
     paint.side = T.FrontSide;
     paint.depthWrite = false;
     paint.transparent = true;

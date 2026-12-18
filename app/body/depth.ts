@@ -1,3 +1,4 @@
+import { bendStudy } from "./bendStudy";
 import { peptideStudy } from "./pept1Study";
 import { proteinCuts } from "./peptides";
 import { refluxStudy } from "./refluxStudy";
@@ -79,6 +80,7 @@ export type StudyKind =
   | "pan-amylase"
   | "chew"
   | "cutaway"
+  | "bend"
   | "antrum"
   | "gland"
   | "passage"
@@ -94,6 +96,46 @@ export type StudyKind =
   | "pore"
   | "reservoir"
   | "sweat";
+// The caption above a study names the location and scale, independently
+// of which structure has been picked in the view.
+export const locationCaptions: Partial<Record<StudyKind, string>> = {
+  uptake: "Muscle membrane · illustrated cycle",
+  pept1: "Peptide · one crossing",
+  proteolysis: "Duodenum · enlarged chain",
+  mixing: "Duodenum · magnified cycle",
+  biliary: "Digestive ducts · illustrated join",
+  adipose: "Fat tissue · representative",
+  lymph: "Illustrated duct · atlas veins",
+  sarcomere: "One sarcomere · slow replay",
+  crista: "Inner membrane · two proteins",
+  synthase: "Human ATP synthase · 8H9S",
+  mitochondrion: "Muscle cell · slow illustration",
+  hemoglobin: "Red cell · molecular scale",
+  amylase: "Saliva · one starch chain",
+  v2: "Kidney cell · compressed scale",
+  pore: "AQP2 · one crossing",
+  brush: "Intestinal lining · one transport cycle",
+  "pan-amylase": "Duodenum · one starch chain",
+  chew: "Mouth · before swallowing",
+  reflux: "Lower esophagus · fictional",
+  swallow: "Before minute zero · illustrative",
+  reservoir: "Bladder · illustrated section",
+  heme: "Red cell precursor · enlarged",
+  island: "Red marrow · one cell group",
+  marrow: "Sternum · middle section",
+  "iron-export": "Macrophage · enlarged membrane",
+  clearance: "Red pulp · separate example",
+  slit: "Red pulp · one crossing",
+  pituitary: "Brain & pituitary · enlarged fibres",
+  splenic: "Spleen · illustrated section",
+  kidney: "Left kidney · illustrated section",
+  gland: "Stomach body · representative gland",
+  antrum: "Stomach · looking toward the outlet",
+  cutaway: "Stomach · Cutaway",
+  tunnel: "Small intestine · representative segment",
+  passage: "Small intestine · representative segment",
+  bend: "Duodenum · fitted section",
+};
 export type Site = { id: string; name: string; note: string; color?: string; trace?: Metric };
 export type Study = {
   kind: StudyKind;
@@ -293,6 +335,7 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
             : "Look down the folds toward the narrow outlet. Choose Meal or Water to see material arriving at the ring."),
     };
   }
+  if (focus === "gut" && name === "bend") return bendStudy(id, mixed, parent, target);
   if (focus === "gut" && (name === "passage" || name === "tunnel" || name === "villus"))
     return gutStudy(id, name, parent, target, mixed);
   if (
@@ -615,7 +658,9 @@ function gutStudy(
           ? parent.startsWith("tunnel")
             ? "Back inside"
             : "Back to passage"
-          : "Back to intestine",
+          : parent.startsWith("bend")
+            ? "Back to bend"
+            : "Back to intestine",
     opening: villus ? "Open villus" : kind === "passage" ? "Open intestinal wall" : undefined,
     metrics:
       villus && site?.id === "lymph" && id === "meal"

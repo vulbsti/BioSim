@@ -52,15 +52,17 @@ export function biliaryStudy(origin: Region, mixed: boolean, parent: string, tar
     parent,
     target: site?.id ?? "",
     sites: channels,
-    back: parent.startsWith("passage")
-      ? "Back to passage"
-      : origin === "gut"
-        ? "Back to gut"
-        : origin === "liver"
-          ? "Back to liver"
-          : origin === "gallbladder"
-            ? "Back to gallbladder"
-            : "Back to pancreas",
+    back: parent.startsWith("bend")
+      ? "Back to bend"
+      : parent.startsWith("passage")
+        ? "Back to passage"
+        : origin === "gut"
+          ? "Back to gut"
+          : origin === "liver"
+            ? "Back to liver"
+            : origin === "gallbladder"
+              ? "Back to gallbladder"
+              : "Back to pancreas",
     title: site?.name ?? "Two fluids meet food",
     note:
       site?.note ??

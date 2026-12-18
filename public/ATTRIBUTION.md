@@ -162,3 +162,8 @@ The human PepT1 display uses [7PN1](https://www.rcsb.org/structure/7PN1), [7PMX]
 
 The traces omit the projecting extracellular domain, unresolved stretches and transporter side chains. The inward swing, proton marker and path, release trajectory, intracellular peptidase, cleavage and relative sizes are illustrations. See the [structure paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC8565842/) and [digestive physiology](https://pmc.ncbi.nlm.nih.gov/articles/PMC7176170/) for the distinction between peptide entry and breakdown inside a cell.
 
+### The first bend of the small intestine
+
+The section uses BodyParts3D (credit and license above). [inlet.ts](../app/body/inlet.ts) approximates centers and outer radii from transverse sections through the end of FJ2564 and the bend of FJ2573 toward FJ2606. The pancreas, FJ1896 and FJ3079 come from the packaged atlas. The last few millimetres of the duct junction, papilla, wall layers, folds, contractions and mixing are illustrations. The lumen shows the route of material at the selected minute. Color, volume in this segment, transit times and the proportions of each secretion are illustrative.
+
+See [duodenal anatomy and function](https://www.ncbi.nlm.nih.gov/books/NBK482390/) for the four segments, the pancreatic head and the entry of the secretions, and [NIDDK on digestion](https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works) for the mixing and absorption sequence.

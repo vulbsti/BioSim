@@ -63,6 +63,13 @@ const sugar: Path = {
     },
     {
       region: "gut",
+      view: "bend~antrum!cutaway",
+      name: "Round the bend",
+      measure: "From stomach",
+      metric: "emptying",
+    },
+    {
+      region: "gut",
       view: "tunnel~passage",
       name: "Enter the intestine",
       measure: "Carbs remaining here",
@@ -120,7 +127,7 @@ const protein: Path = {
     },
     {
       region: "gut",
-      view: "passage",
+      view: "bend~antrum!cutaway",
       name: "Enter the intestine",
       measure: "Protein remaining here",
       metric: "gutProtein",
@@ -153,6 +160,13 @@ const fat: Path = {
       name: "Mix the meal",
       measure: "Fat in stomach",
       metric: "stomachFat",
+    },
+    {
+      region: "gut",
+      view: "bend~cutaway~papilla",
+      name: "Meet the ducts",
+      measure: "Fat leaving stomach",
+      metric: "fatOutflow",
     },
     {
       region: "gallbladder",
@@ -400,7 +414,7 @@ const drink: Path = {
     },
     {
       region: "gut",
-      view: "passage",
+      view: "bend~cutaway",
       name: "Move into the gut",
       measure: "Drink in intestine",
       metric: "intestinalWater",
