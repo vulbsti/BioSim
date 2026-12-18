@@ -167,6 +167,16 @@ void main(){
  }
  gl_FragColor=vec4(shade,alpha);return;
  }
+ // The insulin overview renders every translucent muscle and vessel.
+ // Shade those layers directly instead of doing opaque tissue lighting
+ // and texture work behind every other surface.
+ if(transfer.x>8.5){
+  float side=clamp(dot(n,normalize(vec3(-.34,.58,.87))),0.,1.);
+  float a=0.;
+  vec3 c=paintTransfer(base*(.52+.47*side),P,edge,-1.,a,n);
+  gl_FragColor=vec4(c,a);
+  return;
+ }
  #ifdef SURFACE
  vec3 color=pigment(detail.x);
  if(abs(detail.x-13.)<.4){
@@ -429,6 +439,7 @@ export function paint(
   travel = 0,
   close = false,
   preview: Region | null = null,
+  insulinView = false,
 ) {
   const abdomen = stage < 0 && (id === "meal" || id === "drink") && lens === "Activity";
   const overview = abdomen && !focus && !preview;
@@ -549,6 +560,33 @@ export function paint(
       ghost = 1;
       shell = id === "meal" ? 1 : 0.52;
     }
+    if (insulinView && !focus) {
+      if (["pancreaticV", "portal", "mesenteric", "hepatic", "vessels", "veins"].includes(k)) {
+        obj.visible = true;
+        ghost = 1;
+        shell = 1;
+        obj.renderOrder = 2;
+      } else if (k === "muscle") {
+        obj.visible = true;
+        ghost = 1;
+        shell = 1;
+        obj.renderOrder = 3;
+      } else if (
+        k === "gut" ||
+        k === "stomach" ||
+        k === "kidneys" ||
+        k === "bladder" ||
+        k === "lungs" ||
+        k === "heart"
+      ) {
+        ghost = 1;
+        shell = k === "heart" ? 0.73 : 0.32;
+        obj.renderOrder = 1;
+      } else if (k === "liver") {
+        ghost = 1;
+        shell = 0.69;
+      } else if (k === "skin") ghost = 0.54;
+    }
     let dim = false;
     // Keep the venous inlet in the context of the bowel it drains.
     if (focus === "liver" && lens !== "Surface" && ["duodenum", "jejunum", "ileum", "pancreas"].includes(k)) {
@@ -571,7 +609,8 @@ export function paint(
       shell = -1;
     }
     if (!obj.visible) continue;
-    if (abdomen && (!preview || r === preview) && !dim) abdominalSignal(u.transfer.value, k, id, f);
+    if (abdomen && (!preview || r === preview) && !dim)
+      abdominalSignal(u.transfer.value, k, id, f, insulinView && !preview);
     else u.transfer.value.set(0, 0, 0, 0);
     u.shell.value = shell;
     u.context.value = dim ? -1 : preview === r || isolate === k ? 0.16 : 0;

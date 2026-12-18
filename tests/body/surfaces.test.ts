@@ -216,6 +216,41 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.ok(body.get(key)!.visible, key);
     assert.ok(body.get(key)!.material.uniforms.transfer.value.y > 0, key);
   }
+  const stimulated = {
+    ...loaded,
+    portalInsulin: 9.1,
+    venousInsulin: 3.1,
+    insulin: 2.9,
+    action: 2.5,
+    mealMuscle: 3.4,
+  };
+  paint(
+    body,
+    null,
+    stimulated,
+    rest,
+    0,
+    0,
+    -1,
+    "meal",
+    false,
+    "Activity",
+    75,
+    null,
+    null,
+    0,
+    false,
+    null,
+    true,
+  );
+  const effect = (key: "vessels" | "veins" | "portal" | "muscle") =>
+    body.get(key)!.material.uniforms.transfer.value;
+  assert.ok(body.get("vessels")!.visible && body.get("muscle")!.visible);
+  assert.equal(effect("portal").y, stimulated.portalInsulin / 14);
+  assert.equal(effect("vessels").y, stimulated.insulin / 4.7);
+  assert.equal(effect("veins").y, stimulated.venousInsulin / 4.7);
+  assert.equal(effect("muscle").y, stimulated.mealMuscle / 14);
+  assert.equal(effect("muscle").z, (stimulated.action - 1) / 2.65);
   paint(body, null, { ...rest, urine: 4 }, rest, 0, 0, -1, "drink", true);
   assert.equal(portal.visible, false);
   assert.ok(body.get("ureters")!.material.uniforms.transfer.value.y > 0);

@@ -3047,3 +3047,242 @@
     font-size: 11px;
   }
 }
+.whole .bodyScene.mealStage.accounting canvas,
+.whole .bodyScene.compareInsulin canvas {
+  top: 42px;
+  height: calc(100% - 176px);
+}
+.mealSwitch {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  background: #0d141cd9;
+  border: 1px solid #344250;
+  border-radius: 28px;
+  padding: 3px;
+  z-index: 3;
+  white-space: nowrap;
+}
+.mealSwitch button {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--muted);
+  padding: 7px 14px;
+  border-radius: 24px;
+}
+.mealSwitch button[aria-pressed="true"] {
+  background: #244642;
+  color: #a1f3df;
+}
+.mealSwitch button:hover {
+  color: white;
+}
+.compareInsulin .liveTissue {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  color: #6de6d4;
+}
+.compareInsulin .liveTissue[data-loupe="muscle"] {
+  color: #ffca7e;
+}
+.liveTissue > i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 1px;
+  background: currentColor;
+  transform-origin: left;
+  opacity: 0.9;
+}
+.liveTissue > i:after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  top: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 100%;
+  background: currentColor;
+  box-shadow: 0 0 10px currentColor;
+}
+.liveTissue .glass {
+  position: absolute;
+  inset: 0;
+  color: inherit;
+  border: 1px solid currentColor;
+  border-radius: 100%;
+  box-shadow: 0 5px 16px #040b144d;
+  pointer-events: auto;
+}
+.liveTissue .glass:hover,
+.liveTissue.focused .glass {
+  border: 3px solid currentColor;
+  box-shadow: 0 0 14px #62cfcd55;
+}
+.liveTissue .insideGlass {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-top: 4px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 2px;
+  text-align: center;
+  justify-items: center;
+  pointer-events: auto;
+  color: inherit;
+  font-size: 12px;
+  line-height: 1.23;
+  padding: 3px 6px;
+}
+.insideGlass span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: #ecf5fc;
+  font-size: 14px;
+  font-weight: 580;
+}
+.insideGlass:hover span {
+  text-decoration: underline;
+}
+.insideGlass b {
+  font-weight: 580;
+  font-variant-numeric: tabular-nums;
+}
+.liveTissue.muted {
+  opacity: 0.58;
+}
+.liveTissue.muted i {
+  visibility: hidden;
+}
+.whole .compareInsulin .camera {
+  bottom: 99px;
+}
+.liveReadings {
+  position: absolute;
+  bottom: 8px;
+  width: min(448px, 100%);
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-direction: column;
+}
+.liveReadings .responseChoice {
+  padding: 1px;
+  background: #0a131c;
+}
+.comparisonChain {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+.comparisonChain button {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 440;
+  color: var(--muted);
+  line-height: 1.27;
+  flex: 1;
+  justify-items: center;
+  padding: 6px 4px;
+  position: relative;
+}
+.comparisonChain button + button:before {
+  content: "›";
+  color: #578180;
+  position: absolute;
+  left: 0;
+  top: 10px;
+  font-size: 19px;
+}
+.comparisonChain b {
+  font-size: 14px;
+  color: #b4ede4;
+}
+.comparisonChain button:last-child b {
+  color: #ffd697;
+}
+.comparisonChain button[aria-pressed="true"],
+.comparisonChain button:hover {
+  background: #a1f3df0d;
+  border-radius: 10px;
+  color: white;
+}
+@media (max-width: 1060px) {
+  .mealSwitch button {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  .whole .bodyScene.mealStage.accounting canvas,
+  .whole .bodyScene.compareInsulin canvas {
+    height: calc(100% - 155px);
+    top: 39px;
+  }
+  .whole .compareInsulin .camera {
+    bottom: 86px;
+  }
+  .liveReadings {
+    gap: 3px;
+    bottom: 3px;
+  }
+}
+@media (max-width: 710px) {
+  .whole:not(.journey) .bodyScene.mealStage:not(.maximized) {
+    min-height: 383px;
+  }
+  .whole:not(.journey) .bodyScene.compareInsulin:not(.maximized) {
+    min-height: 417px;
+  }
+  .mealSwitch {
+    top: 1px;
+    width: max-content;
+    max-width: 100%;
+  }
+  .mealSwitch button {
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+  .liveTissue .insideGlass {
+    font-size: 11px;
+    margin-top: 2px;
+  }
+  .insideGlass span {
+    font-size: 12px;
+  }
+  .liveReadings .responseChoice button {
+    min-height: 26px;
+    font-size: 11px;
+  }
+  .comparisonChain b {
+    font-size: 12px;
+  }
+  .comparisonChain button {
+    font-size: 11px;
+    padding: 4px 2px;
+  }
+}
+
+.liveTissue .insideGlass small {
+  font-size: 11px;
+  line-height: 1.2;
+  color: #e0e8ed;
+  letter-spacing: 0;
+}
+.whole .mealStage .mealSwitch button:focus-visible,
+.whole .compareInsulin .glass:focus-visible {
+  outline: 2px solid #f6ad86;
+  outline-offset: 2px;
+}
+@media (max-width: 710px) {
+  .liveTissue .insideGlass small {
+    font-size: 10px;
+  }
+}

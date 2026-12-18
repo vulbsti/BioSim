@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Hair cells](https://github.com/vulbsti/BioSim/pull/55) connects pitch to one patch, a moving bundle and an enlarged nerve ending. Compare a change in tone, an interrupted joint and a loss of release.
+**Current work.** [Insulin response](https://github.com/vulbsti/BioSim/pull/56) puts the pancreas, the changing signal in blood and glucose storage in muscle together at the same body instant. Each circular sample uses the actual interactive tissue scene.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Bring the whole body back into focus. In the meal experiment, let someone watch the pancreas respond and the muscle store glucose at the same time. Compare the same meal at half sensitivity. Check what is legible before reading numbers. Then deepen insulin action at the membrane and extend the coverage audit.
+**Next visible work.** Magnify one muscle membrane. Make the difference between a receptor sensing insulin and a transporter moving sugar visible. Show delivery of transporters and keep a biochemical comparison on the same meal and time. Then audit the outer body, heart and pulmonary circulation, and build missing systems.
 
 **Open observations from the December 13 baseline.**
 
@@ -54,13 +54,13 @@ Each row starts with current assets or model behavior. The remaining columns des
 
 | System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
 |---|---|---|
-| Whole body · 13 views, searchable activities, layers, labels, selection-linked readings, partial vessel network | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
+| Whole body · 13 views, searchable activities, layers, labels, selection-linked readings, partial vessel network and simultaneous islet and muscle samples | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · muscle and bone selection, representative fibres, aggregate muscle use, seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact and extend to marrow and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · one swallow, moving esophagus, delayed inlet, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, villus, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Lymph and fat · lacteal, illustrated thoracic duct, atlas veins, capillary and fat cells | Review the widened route, junction anatomy and timing. Extend to identified depots only with support. | Tagged meal uptake and intestinal lymph inventory → return to blood, transfer and fat reserve. Separate meal fat from the existing droplet. |
 | Colon and microbiome · atlas, opened wall, sample transit, water recovery, fibre fermentation, crypts, goblet cells, mucus, representative microbes, product uptake and storage in the rectum | Review the link between the open segment and atlas. Show regional rates only with support. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
-| Pancreas, liver and biliary system · ducts, gallbladder, lipase activity, islet secretion, portal glucose and tagged liver and muscle storage | Review duct and lining alignment, enzyme and product scale. Extend to pancreatic protein and starch digestion. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
+| Pancreas, liver and biliary system · ducts, gallbladder, lipase activity, islet secretion, portal insulin and glucose, arterial insulin and tagged liver and muscle storage | Review duct and lining alignment, enzyme and product scale. Extend to pancreatic protein and starch digestion. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
 | Lungs · lobes, 23 named airway groups, vessel groups, representative air sac, blood load and saturation | Branch to enlarged air sac and capillary implemented. Improve the intermediate bronchioles, local airflow and return from heart. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
 | Heart · moving section, valve poses and supports, phase-gated currents, blood-space comparison | Verify clips and leaflet contact through a beat. Connect the outflows to continuous arterial routes. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
 | Vessels and blood · graph, portal and mesenteric activity, hemoglobin input, molecular sites, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
@@ -124,6 +124,16 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### A meal in two tissues at once · [PR 56](https://github.com/vulbsti/BioSim/pull/56)
+
+Meal → **Insulin response**. The two windows reuse the islet and skeletal muscle scenes in a shared renderer. Select either circle to locate the tissue. The linked name enters that tissue. Scrub, switch between usual and half sensitivity, or return to the torso. The samples show a representative process. The storage total covers all skeletal muscles.
+
+At 60 min after 75 g carbohydrate alone, switching to half sensitivity raised secretion from 2.61× to 3.39× and arterial insulin from 2.73× to 3.52×. Tissue action fell from 2.73× to 2.26×. Muscle held 2.49 g from this meal instead of 3.79 g. A second check with added protein and fat showed a smaller relative drop in storage. The comparison beside each sample uses the same meal and time. When the reference is zero the label avoids division.
+
+[Insulin clearance](https://pmc.ncbi.nlm.nih.gov/articles/PMC6734066/) and [tissue response](https://pmc.ncbi.nlm.nih.gov/articles/PMC6170977/) inform the route. Secretion is relative to basal secretion. Portal and arterial insulin use a common resting arterial reference. The engine models a gut drainage compartment, passage through liver and systemic blood, clearance and an aggregate action multiplier. Teal on the network illustrates those pools. Individual branch speeds, microscopic distribution and local muscle stores are unknown. The potential for confusion between those pools motivated distinct trace names.
+
+Checked matched samples, transfer uniforms, in-place selection and return. Reviewed at 350, 800, 1,050, 1,366, 1,530 and 1,920 px. Short frame samples on integrated graphics improved after avoiding opaque lighting work for translucent overlays. Sustained performance on handheld hardware is still unverified.
 
 ### How vibration reaches the nerve · [PR 55](https://github.com/vulbsti/BioSim/pull/55)
 

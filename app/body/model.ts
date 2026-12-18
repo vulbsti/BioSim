@@ -1,3 +1,4 @@
+import { hormoneIn } from "../simulation/endocrine";
 import { coronarySupply } from "../simulation/coronary";
 import { coronaryFinding, choices, samples, prepare, sampleId, type SampleId } from "../simulation/prepared";
 import { oxygenFraction, oxygenPressure, referenceHemoglobin } from "../simulation/transport";
@@ -142,6 +143,8 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance =
     glucose: a.glucose,
     portal: a.portalGlucose,
     insulin: s.hormones.insulin,
+    portalInsulin: hormoneIn(s, "insulin", "portal"),
+    venousInsulin: hormoneIn(s, "insulin", "venous"),
     release: s.secretion.insulin,
     action: insulinAction(s),
     // Tracer concentrations (mg/dL) use the actual blood compartment volumes.
@@ -351,6 +354,8 @@ export const readings = {
   glucose: ["Blood glucose", "mg/dL", 1],
   portal: ["Portal glucose", "mg/dL", 1],
   insulin: ["Insulin", "× baseline", 2],
+  portalInsulin: ["Portal insulin", "× resting artery", 2],
+  venousInsulin: ["Venous insulin", "× resting artery", 2],
   release: ["Insulin release", "× baseline", 2],
   action: ["Insulin action", "× baseline", 2],
   mealLiver: ["From this meal", "g", 2],

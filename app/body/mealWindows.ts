@@ -1,0 +1,106 @@
+import * as T from "three";
+import type { InteriorScene } from "./tissue";
+import type { Frame } from "./model";
+import type { Region } from "./organs";
+
+// Same live tissue objects as the corresponding detail views. Draw them
+// into one reusable buffer with the existing GL context, then composite
+// above the atlas. The buttons use exactly the same centre and diameter.
+export const windows = [
+  { key: "pancreas", kind: "islet", point: [-25, 1111, 22], scale: 119, name: "Pancreas" },
+  { key: "muscle", kind: "reserve", point: [75, 665, 34], scale: 129, name: "Muscle" },
+] as const;
+export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement) {
+  const target = new T.WebGLRenderTarget(1, 1, { samples: 2 });
+  const lens = new T.PerspectiveCamera(27, 1, 0.1, 900);
+  const plane = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2);
+  const face = new T.Mesh(
+    new T.PlaneGeometry(2, 2),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      uniforms: { drawing: { value: target.texture }, muted: { value: 0 } },
+      vertexShader: `varying vec2 at;void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+      fragmentShader: `
+ varying vec2 at;
+ uniform sampler2D drawing;
+ uniform float muted;
+ void main(){
+  float r=2.*length(at-vec2(.5));
+  if(r>1.)discard;
+  vec4 c=texture2D(drawing,at);
+  vec3 color=c.rgb+vec3(.018,.03,.04)*(1.-c.a);
+  color*=1.-.52*smoothstep(.68,1.,r);
+  gl_FragColor=vec4(color,(1.-smoothstep(.984,1.,r))*(1.-.73*muted));
+  #include <colorspace_fragment>
+ }`,
+    }),
+  );
+  const spot = new T.Vector3();
+  return {
+    draw(
+      camera: T.Camera,
+      container: HTMLElement,
+      f: Frame,
+      dt: number,
+      preview: Region | null,
+      get: (key: "islet" | "reserve") => InteriorScene,
+    ) {
+      const w = canvas.clientWidth,
+        h = canvas.clientHeight;
+      const side = Math.round(Math.min(w * 0.295, h * 0.432, 268));
+      const res = Math.round(side * renderer.getPixelRatio());
+      target.setSize(res, res);
+      const left = canvas.offsetLeft,
+        top = canvas.offsetTop;
+      const auto = renderer.autoClear;
+      for (const [i, item] of windows.entries()) {
+        const el = container.querySelector<HTMLElement>('[data-loupe="' + item.key + '"]');
+        if (!el) continue;
+        const detail = get(item.kind);
+        const cx = Math.round(w / 2 + (i ? 1 : -1) * Math.min(w * 0.322, side * 0.65 + w * 0.152)),
+          cy = Math.round(i ? Math.min(h * 0.573, h - 60 - side * 0.5) : h * 0.306);
+        const x = Math.round(cx - side / 2),
+          y = Math.round(cy - side / 2);
+        spot.set(item.point[0], item.point[1], item.point[2]).project(camera);
+        const dx = ((spot.x + 1) * w) / 2 - cx,
+          dy = ((1 - spot.y) * h) / 2 - cy;
+        const link = el.firstElementChild as HTMLElement;
+        if (el.dataset.rect !== [left + x, top + y, side].join()) {
+          el.style.left = left + x + "px";
+          el.style.top = top + y + "px";
+          el.style.width = side + "px";
+          el.style.height = side + "px";
+          el.dataset.rect = [left + x, top + y, side].join();
+        }
+        const len = Math.hypot(dx, dy) - side * 0.5;
+        link.hidden = len < 0 || Math.abs(spot.x) > 1 || Math.abs(spot.y) > 1 || spot.z > 1 || spot.z < 0;
+        if (!link.hidden) {
+          link.style.width = len + "px";
+          link.style.transform = "rotate(" + Math.atan2(dy, dx) + "rad) translateX(" + side * 0.5 + "px)";
+        }
+        const visible = detail.group.visible;
+        detail.group.visible = true;
+        detail.update(f, dt, 0, "", 1);
+        lens.position.set(0, 0, item.scale / (2 * Math.tan((lens.fov * Math.PI) / 360)));
+        renderer.setRenderTarget(target);
+        renderer.autoClear = true;
+        renderer.render(detail.group, lens);
+        detail.group.visible = visible;
+        renderer.setRenderTarget(null);
+        renderer.autoClear = false;
+        renderer.setViewport(x, h - y - side, side, side);
+        face.material.uniforms.muted.value = preview && preview !== item.key ? 1 : 0;
+        renderer.render(face, plane);
+      }
+      renderer.setViewport(0, 0, w, h);
+      renderer.autoClear = auto;
+    },
+    dispose() {
+      face.geometry.dispose();
+      face.material.dispose();
+      target.dispose();
+    },
+  };
+}
