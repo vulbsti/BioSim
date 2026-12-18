@@ -151,6 +151,16 @@ async function walk(p: Page, mobile: boolean) {
     assert.ok((await p.locator("footer").innerText()).includes(left));
     await press("Chambers");
     await p.getByText("Inspect ejection", { exact: false }).click();
+    // Force a resize before the atlas is available. An initial fit must
+    // not consume the camera sent back by the chamber inspector.
+    await p.route(
+      "**/models/**",
+      async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 320));
+        await route.continue();
+      },
+      { times: 1 },
+    );
     await p.getByRole("link", { name: "Body" }).click();
     await stage(2);
     await p.locator('.beatControl[data-part="lv"][data-phase="0.24"]').waitFor();

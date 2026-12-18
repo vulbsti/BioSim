@@ -882,13 +882,7 @@ export function BodyView(props: Props) {
       orbit.minDistance = distance * (insideInlet ? 0.945 : 0.25);
       orbit.maxDistance = distance * (inStomach ? 1 : mode === "tunnel" ? 1.09 : 1.7);
       orbit.target.copy(center);
-      if (initialOrbit && live.current.zone === "pump" && meshes) {
-        restore({
-          position: new T.Vector3().fromArray(initialOrbit),
-          target: new T.Vector3().fromArray(initialOrbit, 3),
-        });
-        initialOrbit = undefined;
-      } else if (relative) restore(relative);
+      if (relative) restore(relative);
       else if (mode === "reflux")
         camera.position
           .set(
@@ -1425,6 +1419,15 @@ export function BodyView(props: Props) {
         canvas.dataset.stage = String(stage);
         if (reframe) frame(focus, !mode && !nowRoute && !wasRoute && sameOrgan && zone !== "close" && !back);
         if (back) restore(back);
+        // A ResizeObserver can fit the empty canvas before the atlas
+        // arrives. Restore once the actual pump has its bounds and orbit.
+        if (initialOrbit && zone === "pump") {
+          restore({
+            position: new T.Vector3().fromArray(initialOrbit),
+            target: new T.Vector3().fromArray(initialOrbit, 3),
+          });
+          initialOrbit = undefined;
+        }
         if (initialView && initialView.zone === zone) {
           const v = initialView.pose;
           restore({ position: new T.Vector3().fromArray(v), target: new T.Vector3().fromArray(v, 3) });

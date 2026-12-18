@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Lower esophagus](https://github.com/vulbsti/BioSim/pull/89) can open in section or from above. Follow gastric liquid up and back, then watch saliva wash the folds. Toggle pH observations, a separate endoscopy finding and the symptom-only example at the same local time.
+**Current work.** [Return from the heart](https://github.com/vulbsti/BioSim/pull/90) preserves the phase and front or back view on the oxygen route even if the canvas fits before the body arrives. The previous milestone opened the lower esophagus.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Close the gap between gastric protein cleavage and uptake. Track long chains, fragments and absorbable products separately. Give the duodenum an active pancreatic handoff before extending systemic feedback.
+**Next visible work.** Replace aggregate protein uptake with successive intestinal cuts and entry of absorbable products. Show where the enzyme acts before following the smaller pieces through the wall.
 
 **Open observations from the December 13 baseline.**
 
@@ -125,6 +125,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Keep the chosen side of the heart · [PR 90](https://github.com/vulbsti/BioSim/pull/90)
+
+- The full Body and Pulse walks passed after Paths. The separate oxygen walk caught a reversed camera after turning the heart, inspecting ejection and returning to Body. The resize observer could consume the saved pose before the atlas loaded. Apply it once the pump view has its fitted bounds.
+- The regression test delays a model response and checks exact angle, target, heartbeat phase, output and effort on the return. The desktop route passed with the delay.
 
 ### 19 December · Reflux and the lining · [PR 89](https://github.com/vulbsti/BioSim/pull/89)
 
