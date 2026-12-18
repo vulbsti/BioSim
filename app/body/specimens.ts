@@ -1,3 +1,4 @@
+import { balanceScene } from "./headTurnScene";
 import { pacemakerScene } from "./pacemaker";
 import { chromaffinCell } from "./chromaffin";
 import { brushScene } from "./brush";
@@ -66,6 +67,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   brush: brushScene,
   bronchiole: bronchioleScene,
   pituitary: pituitaryScene,
+  balance: balanceScene,
   chromaffin: chromaffinCell,
   rhythm: pacemakerScene,
   adrenal: adrenalScene,
@@ -130,6 +132,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
 // direct link to one of them can run before downloading the rest of the body.
 const anatomical = new Set<StudyKind>([
   "eyes",
+  "balance",
   "optic",
   "rhythm",
   "adrenal",

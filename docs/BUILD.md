@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Oxygen transfer](https://github.com/vulbsti/BioSim/pull/105) places an air sac and a contracting fibre beside the breathing chest, pump and leg vessels. Select either sample, follow blood to the thigh or enter a tissue. Compare lower hemoglobin, then jump to 20:30.
+**Current work.** [One head turn](https://github.com/vulbsti/BioSim/pull/106) connects the paired inner ears, brainstem, eye muscles and gaze. Try Brain → Balance → Hold the target → Face view → Half response. Keep the position, reverse the turn and play through the corrective movement.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Add the missing balance pathway. Start with a head turn, the paired horizontal semicircular canals and the eyes compensating to hold a target. Make it possible to change the eye response and then inspect one ear. Reuse OpenEar and the existing globes. The atlas has male pelvic structures and no identified uterus or ovaries. Keep that coverage gap explicit.
+**Next visible work.** Open the canals from either ear at the same replay instant. Fit the paths to sections of the OpenEar vestibular surface, preserve the shared limb of the vertical canals, and show the fluid displacement against the horizontal cupula. Then enter a single sensor to see what changes there.
 
 **Open observations from the December 13 baseline.**
 
@@ -66,9 +66,9 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Vessels and blood · six regional traces on actual vessel walls, portal and mesenteric activity, systemic flow to the thighs and back, paired muscle samples, oxygen balance, hemoglobin input, molecular sites, heme formation, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · section, representative filter and tubule, opening collecting duct with channel redistribution and water return, ADH binding to V2 and vesicle fusion, four aquaporin pores in 4NEF, whole-kidney sodium loss with delayed aldosterone response, ENaC and ATP-driven sodium exchange in a principal cell, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor, runoff and salt residue at a magnified pore | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
-| Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells and ribbon synapse | Extend coordinated movement and review spatial connections. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
+| Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells, ribbon synapse and a horizontal vestibulo-ocular reflex | Open the semicircular canals and their sensor. Review the illustrated branch paths. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
 | Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, section through the hypothalamus and pituitary, release and circulation of ADH, a section through the left adrenal gland with adrenaline, aldosterone and cortisol, nerve stimulation and secretion from a chromaffin cell, moving splenic section, red cell passage, clearance, iron export, an opened breastbone, red cell formation, iron incorporation into heme and entry into blood | Build endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
-| Remaining systems · incomplete or unverified | The bundled pelvic atlas includes testes and prostate. No uterus, ovaries or uterine tubes were identified in the current manifests. Audit the missing references, sex and age variation and balance. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
+| Remaining systems · incomplete or unverified | The bundled pelvic atlas includes testes and prostate. No uterus, ovaries or uterine tubes were identified in the current manifests. Audit the missing references, sex and age variation, translation and gravity sensing. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
 ## One body, many working parts
 
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Keeping a point still · [PR 106](https://github.com/vulbsti/BioSim/pull/106)
+
+- A local head turn holds experiment time. The atlas skull turns with the ears. The existing globes counter-rotate independently in the sockets and four rectus muscles follow their moving insertions. Select a structure or deliberately switch to the face view. A fixed gold dot and moving ring show gaze error.
+- At 66%, a synthetic 18° turn elicits an 18° or 9° eye response. A later corrective movement brings the second example back to target. Checked the signed trajectories and both globes’ world axes, reversed the turn at fixed time in the production browser and returned to hearing. Reviewed 1366 and 375 px renders.
+- The [semicircular canal mechanism](https://www.ncbi.nlm.nih.gov/books/NBK10863/), [crossed circuit](https://www.ncbi.nlm.nih.gov/books/NBK10987/) and [gain and correction](https://pmc.ncbi.nlm.nih.gov/articles/PMC5465266/) inform the sequence. Turn timing, gain, colours, nerve curves and ideal distant target are illustrative. One enlarged OpenEar specimen is mirrored for bilateral context. Halving the response changes the illustrated motor output. It cannot locate a disorder.
 
 ### 19 December · Both ends of oxygen transport · [PR 105](https://github.com/vulbsti/BioSim/pull/105)
 

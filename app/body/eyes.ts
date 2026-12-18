@@ -88,11 +88,11 @@ function vessels() {
   paths.forEach((p) => p.dispose());
   return out;
 }
-export function globe(d: Setup, side: Eye, inside = false) {
-  const parent = new T.Group();
-  d.group.add(parent);
+export function globe(d: Setup, side: Eye, inside = false, mount?: T.Group) {
+  const parent = mount ?? new T.Group();
+  if (!mount) d.group.add(parent);
   parent.position.copy(eyeCentre(side));
-  const site = (part: string) => (inside ? "retina" : part);
+  const site = (part: string) => (mount ? "eyes" : inside ? "retina" : part);
   const sclera = new T.SphereGeometry(12.6, 104, 68, 0, 2 * pi, 0.554, pi - 0.554).rotateX(pi / 2);
   const white = tissue(0xc4c1b1, "vessel", 0.37, 4, 0.027);
   white.side = T.FrontSide;

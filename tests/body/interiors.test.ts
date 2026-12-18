@@ -2166,3 +2166,49 @@ test("Moving intestinal surface carries distinct contents and only shows active 
   assert.deepEqual(active(meal[0]), []);
   gut.dispose();
 });
+import { turnAt, readTurn, turnMode } from "../../app/simulation/headTurn";
+import { balanceScene } from "../../app/body/headTurnScene";
+test("Horizontal turn drives opposite canals, coupled eyes and a later correction", () => {
+  for (let i = 0; i <= 100; i++) {
+    const t = i / 100,
+      left = turnAt(t),
+      right = turnAt(t, readTurn("right")),
+      half = turnAt(t, readTurn("half"));
+    assert.ok(Math.abs(left.eye + right.eye) < 1e-8);
+    assert.ok(Math.abs(left.head + right.head) < 1e-8);
+    assert.equal(left.left, right.right);
+    assert.equal(left.stimulus, half.stimulus);
+    assert.equal(half.head, left.head);
+    if (i < 73) assert.equal(half.eye, left.eye / 2);
+    if (i > 10 && i < 60) assert.ok(left.left > left.right);
+    if (i >= 62) assert.equal(left.aim, 0);
+  }
+  assert.equal(turnAt(0.66, readTurn("half")).aim, 9);
+  assert.equal(turnAt(1, readTurn("right-half")).aim, 0);
+  assert.equal(turnAt(0.66, readTurn("right-half")).aim, -9);
+  const study = studyFor("brain", "balance~ear~left~right-half", "run")!;
+  assert.equal(study.back, "Back to hearing");
+  assert.equal(turnMode(study.turn!), "right-half");
+  const next = studyFor("brain", targetAddress(study, "eyes"), "run")!;
+  assert.deepEqual(study.turn, next.turn);
+  assert.equal(next.target, "eyes");
+  const scene = balanceScene(),
+    frame = timeline("run", 60)[48];
+  for (const [s, want] of [
+    [study, -9],
+    [studyFor("brain", "balance", "run")!, 0],
+  ] as const) {
+    scene.update(frame, 0, 0, s.target, 1, 0.66, false, s);
+    scene.group.updateMatrixWorld(true);
+    const eyes = new Set<T.Object3D>();
+    scene.group.traverse((obj) => {
+      if (obj.name === "eyes") eyes.add(obj.parent!);
+    });
+    assert.equal(eyes.size, 2);
+    for (const e of eyes) {
+      const axis = new T.Vector3(0, 0, 1).transformDirection(e.matrixWorld);
+      assert.ok(Math.abs((Math.atan2(axis.x, axis.z) * 180) / Math.PI - want) < 1e-5);
+    }
+  }
+  scene.dispose();
+});

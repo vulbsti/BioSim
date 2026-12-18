@@ -18,6 +18,7 @@ const run = "case=run&dose=60&t=48";
 const meal = "case=meal&dose=75&food=mixed";
 const water = "case=drink&dose=600&t=120";
 const examples = {
+  balance: ["One head turn", run],
   hair: ["500 Hz · open channels", run + "&hz=500&deg=147&siteHz=500"],
   ear: ["500 Hz tone", run + "&hz=500"],
   spiral: ["Low tone · 250 Hz", run + "&hz=250&deg=90"],
@@ -232,6 +233,14 @@ export const destinations: Destination[] = [
     view: "eyes",
     preset: "eyes",
     words: "irises iris pupil pupils retina cornea vision light reflex sight socket",
+  },
+  {
+    subject: "Senses",
+    title: "Keep a target still as the head turns",
+    region: "brain",
+    view: "balance",
+    preset: "balance",
+    words: "balance head gaze vestibulo ocular reflex semicircular canals eye muscles ear direction VOR",
   },
   {
     subject: "Senses",
