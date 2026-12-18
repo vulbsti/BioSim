@@ -52,6 +52,7 @@ type Props = {
   evaporation?: { limited: boolean; change: (limited: boolean) => void; pending: boolean };
   bladderAction: { disabled: boolean; title: string; trigger: () => void };
   reference: Frame;
+  acid?: { higher: boolean; change: (higher: boolean) => void; pending: boolean };
   sensitivity?: { half: boolean; change: (half: boolean) => void; pending: boolean };
   focus: Region | null;
   select: (id: Region | null) => void;
@@ -323,7 +324,11 @@ export function BodyView(props: Props) {
       orbit.maxAzimuthAngle = inStomach ? 0.29 : Infinity;
       orbit.minPolarAngle = inStomach ? Math.PI / 2 - 0.18 : 0;
       orbit.maxPolarAngle = inStomach ? Math.PI / 2 + 0.115 : Math.PI;
-      if (mode === "sweat") {
+      if (mode === "gland") {
+        size = Math.max(164, 220 / camera.aspect);
+        center.set(0, 0, 0);
+        camera.near = 0.2;
+      } else if (mode === "sweat") {
         size = Math.max(149, 217 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.2;
@@ -890,12 +895,31 @@ export function BodyView(props: Props) {
             <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
               ‹ {depth.back}
             </button>
-            {depth.kind === "cutaway" ? (
-              <button className="depthBack" onClick={() => study(address("antrum", props.view))}>
-                Step inside
-              </button>
-            ) : depth.kind === "antrum" ? (
-              <span>Illustrated view</span>
+            {depth.kind === "cutaway" || depth.kind === "antrum" ? (
+              <>
+                {depth.kind === "cutaway" && (
+                  <button className="depthBack" onClick={() => study(address("antrum", props.view))}>
+                    Step inside
+                  </button>
+                )}
+                <button className="depthBack" onClick={() => study(address("gland", props.view))}>
+                  One gland
+                </button>
+              </>
+            ) : depth.kind === "gland" && props.acid ? (
+              <div className="responseChoice heatChoice" role="group" aria-label="Assumed stomach pH">
+                <span>Fixed</span>
+                {[2, 4].map((ph) => (
+                  <button
+                    key={ph}
+                    disabled={props.acid?.pending}
+                    aria-pressed={props.acid!.higher === (ph === 4)}
+                    onClick={() => props.acid?.change(ph === 4)}
+                  >
+                    pH {ph}
+                  </button>
+                ))}
+              </div>
             ) : depth.kind === "passage" || depth.kind === "tunnel" ? (
               <>
                 <button

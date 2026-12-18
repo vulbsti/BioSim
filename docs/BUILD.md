@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Inside the stomach](https://github.com/vulbsti/BioSim/pull/36) opens from the section. The ring, folds and contents share the same moment and illustrative cycle. [Mixed meals](https://github.com/vulbsti/BioSim/pull/35) can be followed into intestinal lymph. Physical-device performance and independent comprehension remain open.
+**Current work.** [Gastric glands](https://github.com/vulbsti/BioSim/pull/37) open from the section or [inside the stomach](https://github.com/vulbsti/BioSim/pull/36). A [mixed meal](https://github.com/vulbsti/BioSim/pull/35) shows protein cutting at two fixed pH settings, then uptake at the intestinal lining. Physical-device performance and independent comprehension remain open.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open a representative gland of the stomach body. Separate acid from pepsinogen, the mucus barrier and protein breakdown. Show what makes a difference to protein digestion while tracking the carbohydrate and water controls. Keep unsupported concentrations unknown.
+**Next visible work.** Start above the stomach. Show swallowing, motion of the wall and the opening into the stomach. Keep a replay of a bite separate from the full dose. Then extend the downstream routes and the prepared input examples.
 
 **Open observations from the December 13 baseline.**
 
@@ -56,7 +56,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 |---|---|---|
 | Whole body · 13 views, layers, labels, partial vessel network | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · in-place muscle and bone selection, representative fibres, aggregate muscle use | Origins and insertions, joint action and recruitment. Add bone cortex, marrow and moving joints where supported. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
-| Mouth, esophagus and stomach · layered section, approach to pylorus, mixed food, water, visible mixing waves and model-driven emptying | Swallowing path, junctions, gland microanatomy and chemistry. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Acidity is still unknown. |
+| Mouth, esophagus and stomach · layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Swallowing path, junctions, acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · cutaway, view inside, folds, villus, capillaries, fat transport through a lacteal and aggregate absorption | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. Connect the lymph return and adipose storage to visible anatomy. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Colon and microbiome · gross anatomy | Distinct lumen, contents, water recovery and representative communities. Add substrate and fermentation behavior only with sources and a named model. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
 | Pancreas, liver and biliary system · vessels, ducts, islet secretion, portal glucose and tagged liver and muscle storage | Connect the microscopic views to visible anatomy at organ scale. Distinguish digestive secretion through ducts. Add gallbladder and bile paths. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
@@ -93,7 +93,7 @@ Write these answers beside the first implementation or in its PR. Use ordinary t
 - **Investigation.** What can be clicked, what it does, what is happening now, where to follow it and how to return. Keep local magnification, slow motion and anatomical uncertainty visible.
 - **Evidence.** Link anatomical and physiology references, mesh provenance, license, transformation and rebuild instructions. State assumptions and what data would be needed to improve them. A reference for a mechanism does not validate the numbers.
 
-**Worked boundary.** For a single 75 g carbohydrate meal with no later inputs, compute the stomach outflow over a sample interval from the model’s transferred amount or the loss of stomach contents. The intestine receives that same amount. Its net change also subtracts absorption. The visible outflow should follow the transfer rate, while remaining food follows the amount. A full motion loop at a paused time cannot add material. Snapshots give carbohydrate, protein and fat mass. Meal volume and pH remain unknown. Keep texture and fill illustrative until supported. The [digestive system reference](https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works) distinguishes mechanical mixing, digestive juices and absorption.
+**Worked boundary.** For a single 75 g carbohydrate meal with no later inputs, compute the stomach outflow over a sample interval from the model’s transferred amount or the loss of stomach contents. The intestine receives that same amount. Its net change also subtracts absorption. The visible outflow should follow the transfer rate, while remaining food follows the amount. A full motion loop at a paused time cannot add material. Snapshots give carbohydrate, protein and fat mass. Meal volume remains unknown. The meal comparison fixes pH at 2 or 4. Keep texture and fill illustrative until supported. The [digestive system reference](https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works) distinguishes mechanical mixing, digestive juices and absorption.
 
 **Worked comparison.** Run the same 75 g meal at usual and half model sensitivity. At 60 minutes on the baseline, the relative insulin signal was 2.73 and 3.52 respectively. Meal carbohydrate stored was 12.66 g and 10.13 g. Reproduce the direction with a stronger signal and less stored material visible at the destination. These are synthetic observations from a particular revision, never physiological targets. Keep a measured insulin result separate from this model multiplier.
 
@@ -123,6 +123,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### Inside a gastric gland · [PR 37](https://github.com/vulbsti/BioSim/pull/37)
+
+- Open **One gland** on the mixed meal at minute 24. Select mucus, parietal cells or chief cells. Change fixed pH from 2 to 4 without moving the camera. In this synthetic 24 g protein example, intact protein remaining changes from 6.78 to 11.33 g. The bond pattern changes at the same instant. **Follow absorption** goes to the villus. Return through the outlet approach to the same open wall.
+- The [gland section](../app/body/gland.ts) represents the gastric body. The [engine](../app/simulation/gastricProtein.ts) tracks shortened chains as a subset of protein. A pH clamp changes effective pepsin activity. The duration and cleavage rate are illustrative. There is no acid concentration or buffering solver. Zero dietary protein gives zero food cleavage, and a further meal adds intact mass.
+- [Duke histology](https://histology.oit.duke.edu/MBS/SysSci/SS-GItract/SS-GItract.html), [pepsin physiology](https://www.ncbi.nlm.nih.gov/books/NBK537005/) and [an assay of human pepsin](https://pmc.ncbi.nlm.nih.gov/articles/PMC12996343/) ground the mechanism. The rounded 40% coefficient depends on assay conditions and substrate. It does not predict an individual response.
 
 ### Look toward the pylorus · [PR 36](https://github.com/vulbsti/BioSim/pull/36)
 

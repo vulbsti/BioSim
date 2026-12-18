@@ -349,3 +349,52 @@ test("Each nutrient reconciles independently across the wall, in lymph and in st
   assert.equal(recipeFor("drink", new URLSearchParams("food=mixed")), "carbs");
   assert.equal(recipeFor("meal", new URLSearchParams("food=unknown")), "carbs");
 });
+import { proteinResidual } from "../../app/simulation/engine";
+test("A fixed pH comparison changes cleavage, not the amount swallowed or the enzyme supply at the start", () => {
+  const { frames: less, reference: base } = simulate({
+    id: "meal",
+    dose: 75,
+    recipe: "mixed",
+    trial: "acidity",
+  });
+  assert.equal(parseTrial("meal", new URLSearchParams("compare=acidity")), "acidity");
+  assert.equal(parseTrial("drink", new URLSearchParams("compare=acidity")), null);
+  for (const group of [base, less]) {
+    assert.equal(group[0].stomachProtein, 24);
+    assert.equal(group[0].intactProtein, 24);
+    for (const [i, f] of group.entries()) {
+      assert.equal(f.fixedPH, group === base ? 2 : 4);
+      assert.ok(Math.abs(f.stomachProtein - f.intactProtein - f.stomachPeptides) < 1e-8);
+      assert.ok(f.gutPeptides >= 0 && f.gutPeptides <= f.gutProtein + 1e-9);
+      assert.ok(f.cutProtein <= f.proteinIn && f.cutProtein >= f.stomachPeptides - 1e-9);
+      assert.ok(
+        Math.abs(f.proteinDigest + f.proteinCirculating + f.proteinStored + f.proteinUsed - 24) < 1e-7,
+      );
+      if (i) assert.ok(f.cutProtein >= group[i - 1].cutProtein);
+    }
+  }
+  assert.equal(base[0].pepsin, less[0].pepsin);
+  assert.ok(less[48].intactProtein > base[48].intactProtein);
+  assert.ok(less[48].proteinUptake < base[48].proteinUptake);
+  const carb = timeline("meal", 75, false, "acidity");
+  const control = timeline("meal", 75);
+  for (const [i, f] of carb.entries()) {
+    assert.equal(f.cutProtein, 0);
+    assert.equal(f.gutPeptides, 0);
+    assert.equal(f.glucose, control[i].glucose);
+    assert.equal(f.stomach, control[i].stomach);
+  }
+});
+test("A further meal adds intact protein and preserves previously split amounts", () => {
+  const body = createBody();
+  const meal = { kind: "meal", meal: { carbs: 70, protein: 30, fat: 20, water: 200, sodium: 100 } } as const;
+  applyAction(body, meal);
+  advance(body, 1800);
+  const cuts = body.gastric.short;
+  assert.ok(cuts > 0);
+  applyAction(body, meal);
+  assert.equal(body.gastric.short, cuts);
+  advance(body, 1800);
+  assert.ok(body.gastric.short <= body.stomach.protein);
+  assert.ok(Math.abs(proteinResidual(body)) < 1e-6);
+});

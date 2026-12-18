@@ -1,5 +1,6 @@
 import { display, type Metric, type Frame, type Case } from "./model";
 import { bladderStudy, kidneyStudy, nephronStudy } from "./water";
+import { glandStudy } from "./glandStudy";
 import { sweatStudy } from "./sweat";
 import { metabolicStudy } from "./metabolism";
 import type { Region } from "./organs";
@@ -9,6 +10,7 @@ export type StudyKind =
   | "fibres"
   | "cutaway"
   | "antrum"
+  | "gland"
   | "passage"
   | "tunnel"
   | "villus"
@@ -60,6 +62,7 @@ export function targetAddress(d: Study, target: string) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = ""] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "stomach" && name === "gland") return glandStudy(id, mixed, parent, target);
   if (focus === "stomach" && name === "antrum") {
     const cut = gastricStudy(id, parent, target, mixed);
     const sites = cut.sites
@@ -204,7 +207,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean):
       id: "juice",
       name: "Gastric juice",
       color: "#ffdf9a",
-      note: "Glands in the lining release gastric juice, including acid. The beads are enlarged. We do not model acidity or a secretion rate.",
+      note: "Glands release gastric juice. Open One gland to see the sources of acid and enzymes. Enlarged glints show the route. We do not measure secretion volume.",
     },
     {
       id: "gate",

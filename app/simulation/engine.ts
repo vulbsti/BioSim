@@ -21,9 +21,10 @@ import {
   updateBloodMeasurements,
 } from "./transport";
 
+import { activePepsin, cleave, passProtein } from "./gastricProtein";
 import { sweatFate, temperatureTarget, usualEvaporation } from "./thermal";
 
-export const MODEL_VERSION = "atlas-physiology-0.5.3";
+export const MODEL_VERSION = "atlas-physiology-0.5.4";
 export const INPUT_BOUNDS: Record<keyof Inputs, [number, number]> = {
   exercise: [0, 1],
   oxygen: [0.1, 0.3],
@@ -105,6 +106,7 @@ export function createBody(params: Partial<PersonalBaseline> = {}): BodyState {
     hormoneRate: {} as BodyState["hormoneRate"],
     secretion: Object.fromEntries(HORMONES.map((k) => [k, 1])) as BodyState["secretion"],
     enzymes: { amylase: 1, protease: 1, lipase: 1, pepsin: 1 },
+    gastric: { fixedPH: null, short: 0, intestinalShort: 0, cleaved: 0 },
     digestionRates: { carbs: 0, protein: 0, fat: 0 },
     stomach: { carbs: 0, protein: 0, fat: 0, water: 0 },
     gut: { carbs: 0, protein: 0, fat: 0, water: 0 },
@@ -290,21 +292,26 @@ function digest(s: BodyState, dt: number) {
   const tau = (35 * (1 + 0.14 * fatAndProtein + 0.1 * (h.glp1 - 1))) / vagal;
   // Solid food is churned for the first quarter hour before the stomach empties it at full pace.
   const mixing = s.lastFood < 0 ? 1 : clamp((s.time - s.lastFood) / 900, 0.15, 1);
+  cleave(s, dt, mixing);
   for (const k of ["carbs", "protein", "fat", "water"] as const) {
     const amount = s.stomach[k] * -Math.expm1(-dt / (k === "water" ? 12 : tau / mixing));
+    if (k === "protein") passProtein(s, amount);
     if (k !== "water") carryMark(s, "stomach", "intestinal lumen", NUTRIENT_OF[k], amount, s.stomach[k]);
     s.stomach[k] -= amount;
     s.gut[k] += amount;
   }
   const specs = {
     carbs: { v: 0.9, km: 15, e: s.enzymes.amylase },
-    protein: { v: 0.45, km: 12, e: s.enzymes.protease * Math.sqrt(s.enzymes.pepsin) },
+    // Preserve the model's aggregate gastric contribution at reference
+    // activity. It represents prior gastric action, not pepsin in the gut.
+    protein: { v: 0.45, km: 12, e: s.enzymes.protease * Math.sqrt(activePepsin(s)) },
     fat: { v: 0.3, km: 10, e: s.enzymes.lipase },
   };
   for (const k of ["carbs", "protein", "fat"] as const) {
     const p = specs[k],
       lumen = s.gut[k],
       amount = Math.min(s.gut[k], ((p.v * p.e * s.gut[k]) / (p.km + s.gut[k])) * dt);
+    if (k === "protein" && lumen > 0) s.gastric.intestinalShort *= 1 - amount / lumen;
     s.gut[k] -= amount;
     s.digestionRates[k] = amount / dt;
     // Absorbed food enters the blood evenly through the step, as transport carries it on.

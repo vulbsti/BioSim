@@ -237,3 +237,29 @@ test("Approaching the stomach outlet retains the parent selection and frozen cyc
     scene.dispose();
   }
 });
+import { glandSignal, glandScene } from "../../app/body/gland";
+test("The gastric gland returns through the same internal and wall selections", () => {
+  const cut = address("cutaway", "inside", "juice");
+  const within = address("antrum", cut, "gate");
+  const d = studyFor("stomach", address("gland", within, "chief"), "meal", true)!;
+  assert.equal(d.parent, within);
+  assert.equal(studyFor("stomach", d.parent, "meal")!.parent, cut);
+  assert.equal(studyFor("stomach", targetAddress(d, "protein"), "meal", true)!.target, "protein");
+  assert.equal(studyFor("stomach", targetAddress(d, "protein"), "meal", false)!.target, "");
+  const regular = timeline("meal", 75, false, null, "mixed")[48],
+    less = timeline("meal", 75, false, "acidity", "mixed")[48];
+  const carbs = timeline("meal", 75)[48];
+  assert.ok(glandSignal(less).split < glandSignal(regular).split);
+  assert.equal(glandSignal(carbs).protein, false);
+  const g = glandScene();
+  const bonds = g.group.children.find(
+    (o) => o.name === "protein" && o instanceof T.InstancedMesh && o.geometry.type === "CylinderGeometry",
+  ) as T.InstancedMesh;
+  g.update(regular, 0, 0, "", 1, 1);
+  const n = bonds.count;
+  g.update(less, 0, 0, "", 1, 1);
+  assert.ok(bonds.count > n);
+  g.update(carbs, 0, 0, "", 1, 1);
+  assert.equal(bonds.count, 0);
+  g.dispose();
+});

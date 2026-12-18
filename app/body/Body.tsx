@@ -314,12 +314,22 @@ export default function Body() {
       : focus && organs[focus][2].length
         ? metricsFor(id, focus)
         : defaults[id]);
-  const next = nextStop(id, focus, mixed ? nutrient : "Carbs");
+  const following = mixed && depth?.kind === "gland" ? "Protein" : mixed ? nutrient : "Carbs";
+  const next = nextStop(id, focus, following);
   function follow() {
     choose(next?.[0] ?? null);
     if (id === "heat" && next?.[0] === "skin") study("sweat");
     if (next?.[0] === "stomach") study("cutaway");
-    if (next?.[0] === "gut") study(mixed && nutrient === "Fat" ? "villus~passage~lymph" : "passage");
+    if (next?.[0] === "gut") {
+      if (following === "Protein") saveMetric("proteinUptake");
+      study(
+        following === "Fat"
+          ? "villus~passage~lymph"
+          : following === "Protein"
+            ? "villus~passage~uptake"
+            : "passage",
+      );
+    }
     if (next?.[0] === "kidneys") study("kidney");
     if (next?.[0] === "bladder") study("reservoir");
     if (id === "meal" && next?.[0] === "pancreas") study("islet");
@@ -424,13 +434,15 @@ export default function Body() {
                 ? "Bladder · illustrated section"
                 : depth.kind === "kidney"
                   ? "Left kidney · illustrated section"
-                  : depth.kind === "antrum"
-                    ? "Stomach · looking toward the outlet"
-                    : depth.kind === "cutaway"
-                      ? "Stomach · Cutaway"
-                      : depth.kind === "passage" || depth.kind === "tunnel"
-                        ? "Small intestine · representative segment"
-                        : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
+                  : depth.kind === "gland"
+                    ? "Stomach body · representative gland"
+                    : depth.kind === "antrum"
+                      ? "Stomach · looking toward the outlet"
+                      : depth.kind === "cutaway"
+                        ? "Stomach · Cutaway"
+                        : depth.kind === "passage" || depth.kind === "tunnel"
+                          ? "Small intestine · representative segment"
+                          : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -589,6 +601,15 @@ export default function Body() {
                 }
               : undefined
           }
+          acid={
+            id === "meal"
+              ? {
+                  higher: trial === "acidity",
+                  change: (higher: boolean) => compare(higher ? "acidity" : null),
+                  pending,
+                }
+              : undefined
+          }
           sensitivity={
             id === "meal" && (trial === "sensitivity" || trial === null)
               ? {
@@ -712,7 +733,12 @@ export default function Body() {
               <div className="try">
                 {trial !== null ? (
                   <button onClick={() => compare(null)}>
-                    Undo · {typeof trial === "number" ? "back to " + trial + " " + p.unit : "meal only"}
+                    Undo ·{" "}
+                    {typeof trial === "number"
+                      ? "back to " + trial + " " + p.unit
+                      : trial === "acidity"
+                        ? "back to pH 2"
+                        : "meal only"}
                   </button>
                 ) : id === "meal" ? (
                   <>
@@ -1057,7 +1083,7 @@ export default function Body() {
             accelerated. Choose Step inside and move from Folds to Outlet. The passage is straightened so you
             can look toward the pylorus. The same wave drives the two views. More solid pieces roll back as
             smaller fragments pass. The folds, pieces, fill level and beads of gastric juice illustrate
-            mixing. No meal volume, pH, gastric disease or microbial state is inferred. Read about{" "}
+            mixing. No meal volume, gastric disease or microbial state is inferred. Read about{" "}
             <a
               href="https://openstax.org/books/anatomy-and-physiology-2e/pages/23-4-the-stomach"
               target="_blank"
@@ -1074,6 +1100,35 @@ export default function Body() {
               mixing and sieving
             </a>
             .
+          </p>
+          <p>
+            Choose One gland in the stomach. The enlarged pit belongs to the stomach body, upstream of the
+            outlet. Amber shows acid secretion, violet marks pepsinogen and turquoise marks protective mucus.
+            The strand shows how pepsin splits protein into shorter chains. These remain part of the original
+            protein mass. Intestinal enzymes can act on both pools. Read about{" "}
+            <a
+              href="https://histology.oit.duke.edu/MBS/SysSci/SS-GItract/SS-GItract.html"
+              target="_blank"
+              rel="noreferrer"
+            >
+              gastric cell anatomy
+            </a>{" "}
+            and{" "}
+            <a href="https://www.ncbi.nlm.nih.gov/books/NBK537005/" target="_blank" rel="noreferrer">
+              pepsin
+            </a>
+            .
+          </p>
+          <p>
+            Meal uses a fictional stomach held at pH 2. The alternate run holds pH at 4. These are fixed
+            assumptions, independent of secretion or buffering. Real stomach acidity changes after a meal. At
+            pH 4 we use about 40% of the pH 2 activity for the same enzyme supply. This approximates one{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12996343/" target="_blank" rel="noreferrer">
+              human pepsin assay
+            </a>{" "}
+            at 37 °C. Cleavage time and the combined contribution of prior gastric action and intestinal
+            enzymes to uptake are teaching assumptions. No measured pH or individual absorption rate is
+            predicted.
           </p>
           <p>
             Digesting combines stomach and intestine. Blood and tissue counts material outside reserves. For

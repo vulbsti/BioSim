@@ -1,3 +1,4 @@
+import { activePepsin } from "../simulation/gastricProtein";
 import { sweatFate, usualEvaporation, reducedEvaporation } from "../simulation/thermal";
 import { portion, type Recipe } from "./recipe";
 import { mealFate } from "../physical/body-lens";
@@ -164,6 +165,12 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance =
     fatUptake: 0,
     fatOutflow: 0,
     pepsin: s.enzymes.pepsin,
+    activePepsin: activePepsin(s),
+    fixedPH: s.gastric.fixedPH,
+    intactProtein: Math.max(0, s.stomach.protein - s.gastric.short),
+    stomachPeptides: s.gastric.short,
+    gutPeptides: s.gastric.intestinalShort,
+    cutProtein: s.gastric.cleaved,
     absorption: s.digestionRates.carbs,
     emptying: 0,
     drinkOutflow: 0,
@@ -191,11 +198,11 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance =
 }
 export type Frame = ReturnType<typeof snapshot>;
 // Numeric comparison = keep the previous dose fixed as the dashed line.
-export type Trial = number | "walk" | "sensitivity" | "runoff" | null;
+export type Trial = number | "walk" | "sensitivity" | "acidity" | "runoff" | null;
 export function parseTrial(id: Case, query: URLSearchParams): Trial {
   const value = query.get("compare");
   if (id === "heat" && value === "runoff") return value;
-  if (id === "meal" && (value === "walk" || value === "sensitivity")) return value;
+  if (id === "meal" && (value === "walk" || value === "sensitivity" || value === "acidity")) return value;
   const n = Number(value),
     p = experiments[id];
   return (id === "drink" || id === "run") && n >= p.lo && n <= p.hi && (n - p.lo) % p.step === 0 ? n : null;
@@ -211,6 +218,8 @@ export function timeline(
   const s = createBody(meal && trial === "sensitivity" ? { insulinSensitivity: 0.5 } : {}),
     interval = (experiments[id].minutes * 60) / steps;
   if (!rest) {
+    // A controlled two-condition exercise. Never inferred from a lab result.
+    if (id === "meal") s.gastric.fixedPH = trial === "acidity" ? 4 : 2;
     if (id === "meal" || id === "drink")
       applyAction(s, {
         kind: "meal",
@@ -331,7 +340,11 @@ export const readings = {
   gutFat: ["Gut fat", "g", 1],
   fatUptake: ["Fat uptake", "g/min", 2],
   fatOutflow: ["Fat leaving", "g/min", 2],
-  pepsin: ["Pepsin signal", "× baseline", 2],
+  pepsin: ["Pepsin supply", "× baseline", 2],
+  activePepsin: ["Pepsin activity", "× baseline", 2],
+  intactProtein: ["Still intact", "g", 2],
+  stomachPeptides: ["Shorter chains", "g", 2],
+  cutProtein: ["Split so far", "g", 2],
   gut: ["Carbs in intestine", "g", 1],
   water: ["Stomach water", "mL", 0],
   plasma: ["Plasma volume", "mL", 0],

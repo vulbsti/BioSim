@@ -28,6 +28,7 @@ export function comparison({ trial, dose, id, recipe }: Series) {
     const unit = id === "run" ? "%" : " mL";
     return [dose + unit, trial + unit];
   }
+  if (trial === "acidity") return ["Fixed pH 4", "Fixed pH 2"];
   if (trial === "runoff") return ["25% evaporates", "75% evaporates"];
   if (trial === "walk") return ["Meal + walk", "Meal only"];
   if (trial === "sensitivity") return ["Half sensitivity", "Usual sensitivity"];
@@ -55,6 +56,7 @@ export function phase(id: Case, trial: Trial, f: Frame) {
   }
 }
 export function question(data: Series, f: Frame) {
+  if (data.trial === "acidity") return "How does acidity affect protein?";
   if (data.trial === "runoff") return "More sweat, less cooling?";
   if (data.trial === "walk") return "What if I walk after eating?";
   if (data.trial === "sensitivity") return "What if insulin has less effect?";
@@ -101,6 +103,10 @@ export function explain(data: Series, i: number, k: Metric) {
   if (data.id === "meal") {
     if (k === "absorption")
       return "The intestine passes sugar into blood bound for the liver. Absorption is how many grams cross each minute.";
+    if (data.trial === "acidity")
+      return f.proteinIn
+        ? "Follow protein to the stomach and enter a gland. Compare how much was split at the two fixed pH settings."
+        : "No protein was added. Switch on protein and fat to see what changes with the same food.";
     if (data.recipe === "mixed") {
       if (k.endsWith("Fat") || k.startsWith("fat"))
         return "Watch how much fat stays in the gut. Inside a villus, the lining repackages fat into pale droplets and releases them into lymph. From there it reaches the blood.";
@@ -210,6 +216,13 @@ export function insight(data: Series, i: number, k: Metric) {
         " g of protein remains in the stomach and intestine. " +
         display(f, "proteinStored") +
         " g is in reserves."
+      );
+    if (data.trial === "acidity")
+      return (
+        display(f, "cutProtein") +
+        " g of protein partly split at pH 4 vs " +
+        display(r, "cutProtein") +
+        " g at pH 2. This model holds pH fixed."
       );
     if (data.trial === "sensitivity" || k === "insulin")
       return (
