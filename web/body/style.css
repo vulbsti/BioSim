@@ -1460,3 +1460,86 @@
     margin-bottom: 5px;
   }
 }
+.depthTop,
+.sites {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  z-index: 2;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.depthTop {
+  top: 6px;
+  color: #95acbd;
+  font-size: 12px;
+}
+.depthBack,
+.sites button,
+.lenses .depthEntry {
+  border-radius: 22px;
+  background: #14232d;
+  color: #a6f0dd;
+  border: 1px solid #73e4d743;
+  font-size: 13px;
+  padding: 8px 13px;
+  font-weight: 650;
+}
+.sites {
+  bottom: 52px;
+}
+.sites button {
+  color: #d3e1eb;
+  font-size: 12px;
+  border-color: #a9b9cd44;
+  gap: 5px;
+}
+.sites button i {
+  width: 8px;
+  height: 8px;
+  border-radius: 100%;
+}
+.sites button[aria-pressed="true"],
+.sites button:hover,
+.depthBack:hover,
+.lenses .depthEntry:hover {
+  background: #8de6d7;
+  color: #0f2026;
+}
+.whole .study.depthStudy canvas {
+  height: calc(100% - 139px);
+}
+@media (max-width: 710px) {
+  .depthTop {
+    font-size: 11px;
+  }
+  .lenses button,
+  .lenses a,
+  .lenses .depthEntry {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .sites {
+    bottom: 41px;
+    gap: 3px;
+  }
+  .sites button {
+    font-size: 11px;
+    padding: 8px 6px;
+  }
+  .whole .study.depthStudy canvas {
+    height: calc(100% - 130px);
+  }
+}
+@media (max-width: 366px) {
+  .sites button {
+    padding: 7px 5px;
+    font-size: 10px;
+  }
+  .lenses button,
+  .lenses a,
+  .lenses .depthEntry {
+    padding: 6px 8px;
+  }
+}

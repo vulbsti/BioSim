@@ -23,6 +23,14 @@ Simulated time 0 is 08:00 (`CLOCK_START_HOUR`), so a run has a time of day: cort
 
 Thirteen blood compartments (arterial, venous, pulmonary, portal and nine organ beds: heart, brain, liver, gut, kidneys, muscle, skin, fat, other) hold 5 L at rest; nine tissue compartments hold 11 L of interstitial fluid. Blood moves between them with the organ flows; each bed exchanges with its tissue across a finite permeability. Water, carbohydrate, protein, fat, oxygen and CO₂ each balance exactly; the tests check the residuals.
 
+### Gas exchange in 0.5.2
+
+The model estimates CO₂ clearance from alveolar ventilation and the available pulmonary blood carbon dioxide. The old target could draw carbon from an unlimited supply of inspired gas when demand rose faster than ventilation. The room-air experiment assumes negligible inspired CO₂.
+
+Use the [alveolar ventilation equation](https://pmc.ncbi.nlm.nih.gov/articles/PMC1114160/) with both rates in mL/min. The teaching model approximates alveolar CO₂ pressure with the pressure calculated from pulmonary blood content using the same linear relation as its arterial readout. It holds ventilation fixed for each substep and integrates the resulting linear loss over that substep. Oxygen uses the previous arterial CO₂ estimate. The 150 mL dead space, single mixed pulmonary pool, pressure conversion, and respiratory quotient of 0.8 are simplifications. This is an illustrative transient approximation to a steady-state relationship. The values are uncalibrated.
+
+The air-sac view shows the change in cumulative gas transfer per minute over the preceding frame. There is no CO₂ interval at the initial instant. The initial oxygen estimate comes from resting consumption. The visual counts and cell speeds are scaled. See the [NHLBI respiratory system overview](https://www.nhlbi.nih.gov/health/lungs/respiratory-system) for the anatomical mechanism.
+
 ## Hormones
 
 Nine hormones, the ones a person's measurements can speak to and that drive something in the model:

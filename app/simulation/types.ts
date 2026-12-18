@@ -208,7 +208,6 @@ export type BodyState = {
   oxygenConsumption: number;
   oxygenDemand: number;
   lungOxygenTarget: number;
-  lungCO2Target: number;
   oxygenDelivered: number;
   oxygenDebt: number;
   inhaledOxygen: number;

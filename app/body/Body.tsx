@@ -39,6 +39,7 @@ import {
 import { studyText, regions, organs, type Region, layers } from "./organs";
 import { BodyView } from "./BodyView";
 import { isLayer, type Detail } from "./explore";
+import { studyFor } from "./depth";
 import { functionOf, whatIsSelected } from "./inspect";
 const icons = [Activity, Utensils, GlassWater, Sun],
   layerIcons = [PersonStanding, Network, BicepsFlexed, Bone];
@@ -48,8 +49,9 @@ const initialTrial = parseTrial(start.id, params);
 const initialStage = start.id === "run" ? parseStage(params) : -1;
 const initialFocus = journey[initialStage]?.region ?? regions.find((k) => k === params.get("organ")) ?? null;
 function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: (n: number) => void }) {
-  const a = data.frames.map((f) => f[k]),
-    b = data.reference.map((f) => f[k]);
+  const offset = k === "clearance" ? 1 : 0;
+  const a = data.frames.slice(offset).map((f) => f[k]),
+    b = data.reference.slice(offset).map((f) => f[k]);
   const lo = Math.min(...a, ...b),
     hi = Math.max(...a, ...b),
     pad = Math.max((hi - lo) * 0.1, Math.abs(hi) * 0.002, 0.001);
@@ -58,9 +60,9 @@ function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: 
     high = Math.max(...a);
   // A decreasing signal is often most interesting at its minimum.
   const rising = high - a[0] >= a[0] - low;
-  const extreme = a.indexOf(rising ? high : low);
+  const extreme = offset + a.indexOf(rising ? high : low);
   const line = (v: number[]) =>
-    v.map((x, j) => (j ? "L" : "M") + (j * 1000) / steps + " " + y(x).toFixed(2)).join("");
+    v.map((x, j) => (j ? "L" : "M") + ((j + offset) * 1000) / steps + " " + y(x).toFixed(2)).join("");
   return (
     <div className="timeline">
       <div className="plot">
@@ -83,12 +85,19 @@ function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: 
           <path d={line(b)} stroke="#93adbb" strokeWidth="1.8" strokeDasharray="6 5" fill="none" />
           <path d={line(a)} stroke="currentColor" strokeWidth="2.4" fill="none" />
         </svg>
-        <i className="sampleDot" style={{ left: (100 * i) / steps + "%", top: (y(a[i]) * 100) / 58 + "%" }} />
+        {i >= offset && (
+          <i
+            className="sampleDot"
+            style={{ left: (100 * i) / steps + "%", top: (y(a[i - offset]) * 100) / 58 + "%" }}
+          />
+        )}
         <input
           type="range"
           aria-label="Experiment time"
           aria-valuetext={
-            timeLabel(data.frames[i].time) + " · " + display(data.frames[i], k) + " " + readings[k][1]
+            timeLabel(data.frames[i].time) +
+            " · " +
+            (i < offset ? "no preceding interval" : display(data.frames[i], k) + " " + readings[k][1])
           }
           min={0}
           max={steps}
@@ -284,10 +293,13 @@ export default function Body() {
         {error ? "Simulation unavailable. Reload to try again." : "Preparing a resting comparison…"}
       </div>
     );
+  const depth = studyFor(step || preview ? null : focus, view, id);
   const keys: Metric[] =
-    step?.metrics ?? (focus && organs[focus][2].length ? metricsFor(id, focus) : defaults[id]);
+    depth?.metrics ??
+    step?.metrics ??
+    (focus && organs[focus][2].length ? metricsFor(id, focus) : defaults[id]);
   const next = nextStop(id, focus);
-  const shares = balance(id, preview ? null : focus, data.frames[i]);
+  const shares = depth ? [] : balance(id, preview ? null : focus, data.frames[i]);
   const linked = !focus && id !== "heat";
   const labels = comparison(data);
   const k =
@@ -299,6 +311,7 @@ export default function Body() {
     frame = data.frames[i],
     ref = data.reference[i],
     desc = readings[k];
+  const noInterval = k === "clearance" && i === 0;
   const delta = Number(display(frame, k)) - Number(display(ref, k)),
     n = Number(delta.toFixed(desc[2]));
   const pulse = "/pulse/?" + query + (view ? "&view=" + encodeURIComponent(view) : "");
@@ -352,7 +365,7 @@ export default function Body() {
         </div>
       </header>
       <main>
-        <section className={"intro" + (currentPart ? " inspected" : "")}>
+        <section className={"intro" + (currentPart || depth ? " inspected" : "")}>
           {focus ? (
             <button className="back" onClick={() => (entered && focus ? inspect(focus) : choose(null))}>
               <ArrowLeft size={15} />
@@ -369,35 +382,45 @@ export default function Body() {
               Oxygen · {stage + 1} of {journey.length}
             </div>
           )}
+          {depth && <div className="partOrigin">Representative tissue</div>}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
           <h1 aria-live="polite">
-            {currentPart?.name ??
+            {depth?.title ??
+              currentPart?.name ??
               localInfo?.name ??
               step?.heading ??
               (focus ? organs[focus][0] : pending ? p.question : (question(data, frame) ?? p.question))}
           </h1>
           <p>
-            {currentPart
-              ? functionOf(currentPart)
-              : (localInfo?.text ??
-                step?.note ??
-                studyText(focus, view) ??
-                (id === "meal" && focus === "muscle"
-                  ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
-                  : undefined) ??
-                (id === "drink" && focus === "gut"
-                  ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
-                  : id === "drink" && focus === "kidneys"
-                    ? "Most of the filtered fluid returns to the blood. Compare the reabsorbed flow with what leaves as urine."
-                    : focus
-                      ? organs[focus][1]
-                      : pending
-                        ? "Updating the body and comparison…"
-                        : (explain(data, i, k) ?? p.note)))}
+            {depth
+              ? depth.note
+              : currentPart
+                ? functionOf(currentPart)
+                : (localInfo?.text ??
+                  step?.note ??
+                  studyText(focus, view) ??
+                  (id === "meal" && focus === "muscle"
+                    ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
+                    : undefined) ??
+                  (id === "drink" && focus === "gut"
+                    ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
+                    : id === "drink" && focus === "kidneys"
+                      ? "Most of the filtered fluid returns to the blood. Compare the reabsorbed flow with what leaves as urine."
+                      : focus
+                        ? organs[focus][1]
+                        : pending
+                          ? "Updating the body and comparison…"
+                          : (explain(data, i, k) ?? p.note)))}
           </p>
-          {currentPart && (
+          {(depth || currentPart) && (
             <div className="readingScope">
-              {focus === "muscle" ? "All skeletal muscles" : focus === "lungs" ? "Both lungs" : "Whole body"}{" "}
+              {depth
+                ? depth.scope
+                : focus === "muscle"
+                  ? "All skeletal muscles"
+                  : focus === "lungs"
+                    ? "Both lungs"
+                    : "Whole body"}{" "}
               · current readings
             </div>
           )}
@@ -416,7 +439,7 @@ export default function Body() {
                 <span>{linked ? links[m]?.[1] : readings[m][0]}</span>
                 {linked && <Trend data={data} k={m} i={i} />}
                 <b>
-                  {display(frame, m)}{" "}
+                  {m === "clearance" && frame.time === 0 ? "—" : display(frame, m)}{" "}
                   <small>{linked && readings[m][1] === "× baseline" ? "×" : readings[m][1]}</small>
                 </b>
               </button>
@@ -479,6 +502,7 @@ export default function Body() {
           )}
         </section>
         <BodyView
+          depth={depth}
           view={view}
           study={study}
           pulse={pulse}
@@ -607,7 +631,11 @@ export default function Body() {
             <div className="heading">
               <h3>{desc[0]}</h3>
               <strong>
-                {pending ? "Updating…" : (n > 0 ? "+" : "") + n.toFixed(desc[2]) + " " + desc[1]}
+                {pending
+                  ? "Updating…"
+                  : noInterval
+                    ? "—"
+                    : (n > 0 ? "+" : "") + n.toFixed(desc[2]) + " " + desc[1]}
               </strong>
             </div>
             {([frame, ref] as const).map((f, j) => (
@@ -615,7 +643,7 @@ export default function Body() {
                 <div className="ends">
                   <span>{labels[j]}</span>
                   <span>
-                    {display(f, k)} {desc[1]}
+                    {noInterval ? "—" : display(f, k)} {desc[1]}
                   </span>
                 </div>
                 <div>
@@ -626,10 +654,12 @@ export default function Body() {
             <p>
               {pending
                 ? "Calculating both runs…"
-                : step
-                  ? step.explain(frame, ref, labels[1])
-                  : ((!focus ? insight(data, i, k) : undefined) ??
-                    observation(id, focus, frame, data.resting[i], dose))}
+                : depth
+                  ? depth.reading(frame)
+                  : step
+                    ? step.explain(frame, ref, labels[1])
+                    : ((!focus ? insight(data, i, k) : undefined) ??
+                      observation(id, focus, frame, data.resting[i], dose))}
             </p>
             {step ? (
               <div className="during">
@@ -838,9 +868,11 @@ export default function Body() {
           <h3>Oxygen journey</h3>
           <p>
             Blue markers show an illustrative path through the body. The enlarged air sac and muscle fibre
-            views use representative shapes. Marker counts and travel times are illustrative. Oxygen uptake
-            averages the preceding time interval and starts at an estimated resting rate. Delivery uses blood
-            flow times arterial oxygen content. Use is the amount consumed by modelled muscle metabolism.
+            views use representative shapes. Marker counts and travel times are illustrative. The blue pairs
+            mark oxygen. Amber groups in the air sac show CO₂ moving in the opposite direction. Both rates
+            average the preceding interval. The first frame has no measured interval for CO₂. Oxygen uptake
+            starts at an estimated resting rate. Delivery uses blood flow times arterial oxygen content. Use
+            is the amount consumed by modelled muscle metabolism.
           </p>
           <p>
             Background from NHLBI on{" "}

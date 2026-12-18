@@ -281,6 +281,9 @@ export function bloodEdges(s: BodyState) {
   return edges;
 }
 
+// Linear approximation shared by the arterial readout and pulmonary exchange.
+const CO2_SLOPE = 0.006;
+const CO2_BASE = 0.48 - 40 * CO2_SLOPE;
 const EXCHANGED = ["glucose", "aminoAcids", "lipids"] as const;
 export function transportSubstances(s: BodyState, dt: number) {
   const c = s.transport.compartments;
@@ -294,6 +297,11 @@ export function transportSubstances(s: BodyState, dt: number) {
   );
   const steps = Math.max(1, Math.ceil(maxFraction / 0.25)),
     subdt = dt / steps;
+  // Approximate alveolar PCO₂ by pulmonary blood PCO₂. Room air has
+  // negligible inspired CO₂ here. VCO₂ = VA * PCO₂ / 863 in mL/min.
+  // Integrate clearance across each substep with the linear content model.
+  const ventilation = s.respiratoryRate * Math.max(0, s.tidalVolume - 150);
+  const clearance = -Math.expm1(-ventilation * subdt / (863 * CO2_SLOPE * c["lungs-blood"].volume));
   // Compartments and their meal labels, looked up once per call.
   const pools = s.transport.mark.pools,
     marked = s.transport.mark.at >= 0;
@@ -397,23 +405,14 @@ export function transportSubstances(s: BodyState, dt: number) {
         -oxygen,
         "exchange",
       );
-    const co2 = (concentration(lungs, "carbonDioxide") - s.lungCO2Target) * lungs.volume * factor;
-    if (co2 >= 0)
+    const co2 = Math.max(0, lungs.amounts.carbonDioxide - CO2_BASE * lungs.volume) * clearance;
+    if (co2 > 0)
       s.transport.co2Exhaled += transfer(
         s,
         "lungs-blood",
         "expired air",
         "carbonDioxide",
         co2,
-        "exchange",
-      );
-    else
-      s.transport.co2Exhaled -= transfer(
-        s,
-        "inspired air",
-        "lungs-blood",
-        "carbonDioxide",
-        -co2,
         "exchange",
       );
   }
@@ -440,7 +439,7 @@ export function updateBloodMeasurements(s: BodyState) {
   }
   s.paO2 = (low + high) / 2;
   s.saturation = (100 * Math.pow(s.paO2, 2.7)) / (Math.pow(s.paO2, 2.7) + Math.pow(26.8, 2.7));
-  s.paCO2 = Math.max(1, 40 + (concentration(c.arterial, "carbonDioxide") - 0.48) / 0.006);
+  s.paCO2 = Math.max(1, (concentration(c.arterial, "carbonDioxide") - CO2_BASE) / CO2_SLOPE);
   s.oxygenDelivered = s.cardiacOutput * 1000 * content;
   for (const f of s.flows) {
     const comp = c[`${f.id}-blood`];

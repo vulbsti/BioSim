@@ -196,6 +196,27 @@ try {
     await p.locator('canvas:not([data-extent="close"])').waitFor();
     assert.equal(await canvas.getAttribute("data-camera"), before);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), t);
+    const sac = organ === "lungs";
+    await click(sac ? "Air sac" : "Fibres");
+    await p.locator('canvas[data-tissue="' + (sac ? "air-sac" : "fibres") + '"]').waitFor();
+    await p.waitForTimeout(500);
+    const tissueCamera = await canvas.getAttribute("data-camera");
+    const cutaway = await canvas.screenshot();
+    await click("Red cells");
+    await p.locator('canvas[data-target="cells"]').waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), tissueCamera);
+    assert.ok(!cutaway.equals(await canvas.screenshot()));
+    if (sac) {
+      await click("CO₂");
+      await p.locator('canvas[data-target="carbon"]').waitFor();
+      await p.getByTitle("CO₂ to air").click();
+      assert.equal(await p.locator(".readout b").innerText(), "CO₂ to air");
+    }
+    await click(sac ? "Back to lungs" : "Back to muscles");
+    await p.locator('canvas[data-tissue=""]').waitFor();
+    assert.equal(await pick.inputValue(), ids[1]);
+    assert.equal(await canvas.getAttribute("data-camera"), before);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), t);
     await click("Whole body");
   }
   // Compare paused frames. Neither a moving heartbeat nor an in-progress
