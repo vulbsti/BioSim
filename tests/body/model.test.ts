@@ -601,3 +601,23 @@ test("Exercise recovery keeps the muscle bed open while cardiac output falls", (
     }
   }
 });
+import { adrSignals } from "../../app/body/adrenal";
+test("At exercise start the gland leads blood. During recovery the order reverses", () => {
+  const a = timeline("run", 60),
+    [rest, first] = a;
+  const stop = a[120],
+    later = a[123];
+  assert.equal(adrSignals(rest).spark, 0);
+  assert.ok(first.epinephrineRelease > 2.7 && first.adrenaline < 1.15);
+  assert.ok(adrSignals(first).spark > adrSignals(first).blood);
+  assert.ok(stop.adrenaline > 2.5 && later.adrenaline > 2.5 && later.epinephrineRelease < 1.1);
+  assert.ok(adrSignals(later).spark < adrSignals(later).blood);
+  assert.ok(stop.heartRate > later.heartRate && later.heartRate > rest.heartRate);
+  assert.ok(stop.cortisol > 1 && later.cortisol > 1);
+  const water = timeline("drink", 600)[48],
+    warm = timeline("heat", 36)[192];
+  assert.ok(
+    water.aldoRelease < water.aldo && water.aldo < 1 && warm.aldoRelease > warm.aldo && warm.aldo > 1,
+  );
+  assert.ok(adrSignals(water).salt < adrSignals(warm).salt);
+});

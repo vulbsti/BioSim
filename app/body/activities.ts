@@ -81,6 +81,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Blood",
+    title: "Where adrenaline starts",
+    region: "adrenals",
+    view: "adrenal",
+    preset: "exercise",
+    words: "epinephrine adrenergic stress cortisol aldosterone adrenal medulla exercise heart hormone",
+  },
+  {
+    subject: "Blood",
     title: "Open the breastbone",
     region: "bones",
     view: "marrow",

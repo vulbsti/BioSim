@@ -1,3 +1,4 @@
+import { adrenalScene } from "../../app/body/adrenal";
 import { pituitaryScene, sagittal } from "../../app/body/pituitary";
 import { swallowScene } from "../../app/body/swallowScene";
 import { chewingScene } from "../../app/body/chewing";
@@ -292,6 +293,41 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.equal(original.getAttribute("position").count, 2511);
   }
 
+  {
+    const frame = snapshot(createBody()),
+      g = adrenalScene(body);
+    const xyz = [
+      [-14, 4],
+      [-10, -1],
+      [4, 17],
+      [4, 15],
+      [9, 10],
+      [4, 10],
+      [-5, 5.45],
+      [-3.6, 2.35],
+    ];
+    const sample = (cut: number, target = "") => {
+      g.update(frame, 0.05, 0, target, cut);
+      g.group.updateMatrixWorld(true);
+      return xyz.map(([x, y]) => g.pick(new T.Raycaster(new T.Vector3(x, y, 35), new T.Vector3(0, 0, -1))));
+    };
+    const open = ["cords", "supply", "salt", "cords", "net", "core", "nerve", "vein"];
+    assert.deepEqual(sample(0), Array(xyz.length).fill("capsule"));
+    assert.deepEqual(sample(0.5), [
+      "cords",
+      "supply",
+      "capsule",
+      "capsule",
+      "capsule",
+      "capsule",
+      "nerve",
+      "capsule",
+    ]);
+    assert.deepEqual(sample(1), open);
+    assert.deepEqual(sample(1, "core"), open);
+    assert.deepEqual(sample(0), Array(xyz.length).fill("capsule"));
+    g.dispose();
+  }
   {
     const f = snapshot(createBody()),
       scene = spleenScene(body);

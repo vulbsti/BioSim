@@ -328,6 +328,10 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   const retained = new Set([
     ...rightLegIds,
     "FJ3178", // body of sternum, red marrow section
+    "FJ3129",
+    "FJ3480",
+    "FJ3467",
+    "FJ3472", // left adrenal gland and the adjoining vessels
     "FJ2562",
     "FJ3640",
     "FJ3641",

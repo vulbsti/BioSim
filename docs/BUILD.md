@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Cross-checking the mixed meal](https://github.com/vulbsti/BioSim/pull/95) after the new protein processing step. At one hour 3.87 g of fat are in lymph in the usual run and 2.36 g with half lipase.
+**Current work.** [Left adrenal cutaway](https://github.com/vulbsti/BioSim/pull/96) links the medulla to adrenaline and the heart. Compare a 60% run at eight minutes with recovery at 20:30. Try Heat and Water for an opposing change in the salt layer.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open the left adrenal gland. Show where the fast and slow signals originate and how long the blood level can stay high after secretion falls.
+**Next visible work.** Move from the adrenal medulla to a releasing cell. Follow one nerve impulse into calcium entry, granule fusion and hormone release. Then see how the heart receives the signal and the kidney responds to aldosterone.
 
 **Open observations from the December 13 baseline.**
 
@@ -67,7 +67,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Kidneys and bladder · section, representative filter and tubule, opening collecting duct with channel redistribution and water return, ADH binding to V2 and vesicle fusion, four aquaporin pores in 4NEF, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells and ribbon synapse | Extend coordinated movement and review spatial connections. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
-| Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, section through the hypothalamus and pituitary, release and circulation of ADH, moving splenic section, red cell passage, clearance, iron export, an opened breastbone, red cell formation, iron incorporation into heme and entry into blood | Build endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
+| Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, section through the hypothalamus and pituitary, release and circulation of ADH, a section through the left adrenal gland with adrenaline, aldosterone and cortisol, moving splenic section, red cell passage, clearance, iron export, an opened breastbone, red cell formation, iron incorporation into heme and entry into blood | Build endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
 | Remaining systems · incomplete or unverified | Audit reproduction, sex and age variation and balance. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
 ## One body, many working parts
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Where adrenaline starts · [PR 96](https://github.com/vulbsti/BioSim/pull/96)
+
+- Inspect the [left gland](../public/ATTRIBUTION.md#the-left-adrenal-gland) on the actual cut through FJ3129 with portions of three neighboring vessels. Select a band or the central medulla, an artery, nerve or vein without moving the camera. Magnify the center or cortex explicitly. The branching nerve, fine vessels and representative tissues are illustrations.
+- At 8 minutes the simulated release is 2.92× baseline, circulating level 3.02× and heart rate 138 bpm. At 20:30 these are 1.00×, 2.82× and 108 bpm. Release and circulation have different clocks. Whole-body hormone values do not measure a single gland. No androgen output is modeled.
+- Tested ray hits on both sides of a half cut, the timing of secretion vs blood, and the slower aldosterone response to heat and water. Reviewed on desktop and phone, including camera preservation and the handoff to the pump.
 
 ### 19 December · Mixed-meal cross-check · [PR 95](https://github.com/vulbsti/BioSim/pull/95)
 

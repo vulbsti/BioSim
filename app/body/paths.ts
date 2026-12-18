@@ -479,6 +479,48 @@ const adh: Path = {
     bladder,
   ],
 };
+const adrenaline: Path = {
+  label: "Adrenaline",
+  title: "Why does my pulse stay up?",
+  hint: "Scrub across 20 min. Compare secretion in the adrenal gland with adrenaline in blood as the heart slows.",
+  stops: [
+    {
+      region: "adrenals",
+      view: "adrenal~~nerve",
+      name: "Stimulate the gland",
+      measure: "Adrenaline release",
+      metric: "epinephrineRelease",
+    },
+    {
+      region: "adrenals",
+      view: "adrenal~~core",
+      name: "Release adrenaline",
+      measure: "Adrenaline release",
+      metric: "epinephrineRelease",
+    },
+    {
+      region: "adrenals",
+      view: "adrenal~~vein",
+      name: "Enter circulation",
+      measure: "Adrenaline in arteries",
+      metric: "adrenaline",
+    },
+    {
+      region: "heart",
+      view: "activity",
+      name: "Speed the heart",
+      measure: "Heart rate",
+      metric: "heartRate",
+    },
+    {
+      region: "vessels",
+      view: "delivery",
+      name: "Deliver blood",
+      measure: "Muscle blood flow",
+      metric: "muscleFlow",
+    },
+  ],
+};
 const cooling: Path = {
   label: "Cooling",
   title: "Where does heat leave?",
@@ -516,7 +558,7 @@ export function pathsFor(id: Case, mixed: boolean): Path[] {
       ? [sugar, protein, fat, insulin]
       : [sugar, insulin]
     : id === "run"
-      ? [oxygen, muscle, iron]
+      ? [oxygen, muscle, iron, adrenaline]
       : id === "drink"
         ? [drink, adh]
         : [cooling, adh];
