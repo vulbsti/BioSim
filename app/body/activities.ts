@@ -229,6 +229,15 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Fuel",
+    title: "Free a thyroid hormone",
+    region: "thyroid",
+    view: "thyrocyte~follicle~~at-375000",
+    preset: "thyroid",
+    words:
+      "thyroxine T4 lysosome proteolysis thyroglobulin transport MCT8 thyroid follicle colloid protein enzyme secretion",
+  },
+  {
+    subject: "Fuel",
     title: "Let sugar into a muscle",
     region: "muscle",
     view: "uptake~reserve!inside",
