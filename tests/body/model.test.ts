@@ -578,3 +578,26 @@ test("Proteases change the distribution of the same meal. An uptake rate may cat
   assert.ok(frames[240].proteinUptake > reference[240].proteinUptake);
   assert.ok(frames[240].proteinProcessed < reference[240].proteinProcessed);
 });
+test("Exercise recovery keeps the muscle bed open while cardiac output falls", () => {
+  for (const dose of [10, 60, 90]) {
+    const frames = timeline("run", dose),
+      start = frames[0],
+      working = frames[120],
+      first = frames[121],
+      later = frames[126],
+      settled = frames[240];
+    const fraction = (i: number) => frames[i].muscleFlow / frames[i].output;
+    assert.ok(frames[1].map > start.map * 0.9);
+    assert.ok(working.output > first.output && first.output > later.output);
+    assert.ok(
+      fraction(120) > fraction(121) && fraction(121) > fraction(126) && fraction(126) > fraction(240),
+    );
+    assert.ok(first.muscleFlow > later.muscleFlow && later.muscleFlow > settled.muscleFlow);
+    assert.ok(Math.abs(start.muscleFlow - settled.muscleFlow) < 0.1);
+    assert.ok(Math.max(...frames.slice(121, 133).map((f) => f.map)) < working.map + 2);
+    if (dose === 60) {
+      assert.ok(frames[123].map < start.map && frames[123].muscleFlow > 3 * start.muscleFlow);
+      assert.ok(frames[123].heartRate > start.heartRate);
+    }
+  }
+});

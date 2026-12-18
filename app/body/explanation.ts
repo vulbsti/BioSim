@@ -101,8 +101,14 @@ export function explain(data: Series, i: number, k: Metric) {
   if (data.id === "run") {
     if (f.time === 0)
       return "Start both runs together. Working muscles will need oxygen. Watch how the heart and lungs respond.";
-    if (f.time > 1200)
-      return "Effort stopped at 20 min. Muscle oxygen use fell quickly. The heart slows more gradually as nerve and hormone signals settle.";
+    if (f.time > 1200 && f.time <= 1320)
+      return (
+        "Effort stopped at 20 min. Muscle vessels stay open for a while. They still receive " +
+        display(f, "muscleFlow") +
+        " L/min of blood as the pulse slows."
+      );
+    if (f.time > 1320)
+      return "During recovery, muscle blood flow and pulse settle toward rest. Compare them with the instant exercise ended at 20 min.";
     if (k === "heartRate")
       return (
         "Each beat moves blood. At " +

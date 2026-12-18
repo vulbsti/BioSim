@@ -15,16 +15,7 @@ export const HORMONES = [
 ] as const;
 export type Hormone = (typeof HORMONES)[number];
 export type Organ =
-  | "heart"
-  | "lungs"
-  | "brain"
-  | "liver"
-  | "gut"
-  | "kidneys"
-  | "muscle"
-  | "skin"
-  | "adipose"
-  | "endocrine";
+  "heart" | "lungs" | "brain" | "liver" | "gut" | "kidneys" | "muscle" | "skin" | "adipose" | "endocrine";
 /** What is happening to the body now. Imported data sets these over a day. */
 export type Inputs = {
   /** 0 resting to 1 hard exercise. */
@@ -62,9 +53,7 @@ export type PersonalBaseline = {
 };
 export type Meal = { carbs: number; protein: number; fat: number; water: number; sodium: number };
 export type Action =
-  | { kind: "meal"; meal: Meal }
-  | { kind: "environment"; values: Partial<Inputs> }
-  | { kind: "void" };
+  { kind: "meal"; meal: Meal } | { kind: "environment"; values: Partial<Inputs> } | { kind: "void" };
 export type ScheduledAction = { id: number; at: number; label: string; action: Action };
 export type Receipt = {
   id: number;
@@ -239,6 +228,8 @@ export type BodyState = {
   inhaledOxygen: number;
   exhaledCO2: number;
   coreTemperature: number;
+  /** Recruited muscle circulation, on the same scale as exercise (0 to 1). */
+  exerciseDilation: number;
   sympathetic: number;
   parasympathetic: number;
   fatigue: number;

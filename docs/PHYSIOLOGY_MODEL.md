@@ -51,6 +51,12 @@ The two examples share a fictional blood LDL of 175 mg/dL. With no local observa
 - The gastric pH example affects pepsin before emptying. Effective protease activity in the intestine is the current enzyme response times an assumed multiplier. The half-activity comparison fixes that multiplier at 0.5. Secretion can differ as gut load changes. Time constants at unit activity are 8 and 7 minutes, both fictional. The wall rate is at most 0.45 g/min, half that at 12 g ready. Only products present at the start of a calculation step can cross.
 - For 75 g of carbohydrate, 24 g of protein and 18 g of fat at minute 24, the usual and half-activity runs have 3.49 and 1.88 g ready. At 120 minutes the slower run can have a higher instantaneous uptake rate because it still has more available. This is a teaching model with a single intestinal compartment. It cannot identify enzyme deficiency, protein quality, individual amino acids or local uptake rates.
 
+### Exercise transitions in 0.5.9
+
+The model used to restore resting vascular resistance the instant exercise stopped, while cardiac output was still high. In the 60% experiment that produced a spurious mean pressure peak above 150 mmHg. The exercise contribution to systemic conductance and the relative weight of the muscle bed now share a state, `exerciseDilation`. It approaches the requested effort exponentially with a time constant of 24 seconds on the way up and 72 seconds on the way down. Muscle metabolic demand still follows the effort command. Muscle perfusion can therefore stay high as demand falls. This affects pressure-dependent feedback, including the renal drive to the adrenal glands.
+
+The [physiology of recovery](https://pmc.ncbi.nlm.nih.gov/articles/PMC5407206/) supports persistence of vasodilation into recovery. The time constants are teaching assumptions. This simple transition does not predict an individual's pressure, exercise capacity or postexercise symptoms. The model omits postural changes and the muscle pump.
+
 ### Blood crossing muscle in 0.5.7
 
 The [transport step](../app/simulation/transport.ts) accumulates mL of blood through the entire skeletal muscle bed and mL of oxygen entering and leaving it, using each substep’s source concentration and transported volume. [Metabolism](../app/simulation/engine.ts) records mL actually consumed. [Body](../app/body/model.ts) differences these counters and the oxygen held in the muscle blood compartment across the same sample interval. The underlying movement and consumption equations are unchanged.

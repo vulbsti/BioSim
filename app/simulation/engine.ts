@@ -7,7 +7,15 @@ import {
   type PersonalBaseline,
   type Sample,
 } from "./types";
-import { arousal, clamp, relax, reninDrive, restingSympathetic, startHormones, updateHormones } from "./endocrine";
+import {
+  arousal,
+  clamp,
+  relax,
+  reninDrive,
+  restingSympathetic,
+  startHormones,
+  updateHormones,
+} from "./endocrine";
 import {
   concentration,
   createTransport,
@@ -26,7 +34,7 @@ import { processFat, startDigestion } from "./fatDigestion";
 import { cleave, passProtein, processProtein } from "./gastricProtein";
 import { sweatFate, temperatureTarget, usualEvaporation } from "./thermal";
 
-export const MODEL_VERSION = "atlas-physiology-0.5.8";
+export const MODEL_VERSION = "atlas-physiology-0.5.9";
 export const INPUT_BOUNDS: Record<keyof Inputs, [number, number]> = {
   exercise: [0, 1],
   oxygen: [0.1, 0.3],
@@ -54,8 +62,7 @@ export const PARAM_BOUNDS: Record<keyof PersonalBaseline, [number, number]> = {
   restingHeartRate: [35, 110],
   autonomicTone: [-1, 1],
 };
-export const glucose = (s: BodyState) =>
-  concentration(s.transport.compartments.arterial, "glucose") * 100000;
+export const glucose = (s: BodyState) => concentration(s.transport.compartments.arterial, "glucose") * 100000;
 export const totalWater = (s: BodyState) =>
   s.plasma + s.interstitial + s.intracellular + s.stomach.water + s.gut.water;
 export const waterResidual = (s: BodyState) =>
@@ -72,13 +79,7 @@ export const carbohydrateResidual = (s: BodyState) =>
   s.carbIn -
   s.glucoseSynthesized;
 export const proteinResidual = (s: BodyState) =>
-  s.stomach.protein +
-  s.gut.protein +
-  s.aminoAcids +
-  s.proteinStore +
-  s.proteinUsed -
-  10030 -
-  s.proteinIn;
+  s.stomach.protein + s.gut.protein + s.aminoAcids + s.proteinStore + s.proteinUsed - 10030 - s.proteinIn;
 export const fatResidual = (s: BodyState) =>
   s.stomach.fat + s.gut.fat + s.lipids + s.fatStore + s.fatUsed - 12015 - s.fatIn;
 
@@ -109,7 +110,15 @@ export function createBody(params: Partial<PersonalBaseline> = {}): BodyState {
     secretion: Object.fromEntries(HORMONES.map((k) => [k, 1])) as BodyState["secretion"],
     enzymes: { amylase: 1, protease: 1, lipase: 1, pepsin: 1 },
     duodenum: startDigestion(),
-    gastric: { fixedPH: null, short: 0, intestinalShort: 0, cleaved: 0, ready: 0, processed: 0, pancreaticActivity: 1 },
+    gastric: {
+      fixedPH: null,
+      short: 0,
+      intestinalShort: 0,
+      cleaved: 0,
+      ready: 0,
+      processed: 0,
+      pancreaticActivity: 1,
+    },
     digestionRates: { carbs: 0, protein: 0, fat: 0 },
     stomach: { carbs: 0, protein: 0, fat: 0, water: 0 },
     gut: { carbs: 0, protein: 0, fat: 0, water: 0 },
@@ -159,6 +168,7 @@ export function createBody(params: Partial<PersonalBaseline> = {}): BodyState {
     inhaledOxygen: 0,
     exhaledCO2: 0,
     coreTemperature: 37,
+    exerciseDilation: 0,
     sympathetic: 0.15 + 0.12 * p.autonomicTone,
     parasympathetic: 0.7 - 0.2 * p.autonomicTone,
     fatigue: 0,
@@ -205,12 +215,7 @@ export function sample(s: BodyState): Sample {
     hormones: { ...s.hormones },
   };
 }
-function receipt(
-  s: BodyState,
-  title: string,
-  detail: string,
-  category: "input" | "response" = "input",
-) {
+function receipt(s: BodyState, title: string, detail: string, category: "input" | "response" = "input") {
   s.receipts.push({ id: s.nextId++, time: s.time, title, detail, category });
   // Receipts remain complete for replay; only the plotted history is bounded.
 }
@@ -306,15 +311,21 @@ function digest(s: BodyState, dt: number) {
   }
   for (const k of ["carbs", "protein", "fat"] as const) {
     const lumen = s.gut[k];
-    const amount = k === "fat"
-      ? processFat(s, dt)
-      : k === "protein"
-        ? processProtein(s, dt)
-        : Math.min(lumen, ((0.9 * s.enzymes.amylase * lumen) / (15 + lumen)) * dt);
+    const amount =
+      k === "fat"
+        ? processFat(s, dt)
+        : k === "protein"
+          ? processProtein(s, dt)
+          : Math.min(lumen, ((0.9 * s.enzymes.amylase * lumen) / (15 + lumen)) * dt);
     s.gut[k] -= amount;
     s.digestionRates[k] = amount / dt;
     // Absorbed food enters the blood evenly through the step, as transport carries it on.
-    s.transport.absorbing.push({ to: k === "fat" ? "lymph" : "portal", species: NUTRIENT_OF[k], amount, lumen });
+    s.transport.absorbing.push({
+      to: k === "fat" ? "lymph" : "portal",
+      species: NUTRIENT_OF[k],
+      amount,
+      lumen,
+    });
   }
   const water = s.gut.water * -Math.expm1(-dt / 15);
   s.gut.water -= water;
@@ -383,9 +394,7 @@ function metabolize(s: BodyState, dt: number) {
     "muscle-tissue",
     "protein reserve",
     "aminoAcids",
-    (Math.max(0, c["muscle-tissue"].amounts.aminoAcids - (c["muscle-tissue"].volume * 30) / 14000) *
-      dt) /
-      90,
+    (Math.max(0, c["muscle-tissue"].amounts.aminoAcids - (c["muscle-tissue"].volume * 30) / 14000) * dt) / 90,
     "reaction",
   );
   s.proteinStore += aminoStore;
@@ -394,9 +403,7 @@ function metabolize(s: BodyState, dt: number) {
     "adipose-tissue",
     "fat reserve",
     "lipids",
-    (Math.max(0, c["adipose-tissue"].amounts.lipids - (c["adipose-tissue"].volume * 15) / 14000) *
-      dt) /
-      60,
+    (Math.max(0, c["adipose-tissue"].amounts.lipids - (c["adipose-tissue"].volume * 15) / 14000) * dt) / 60,
     "reaction",
   );
   s.fatStore += lipidStore;
@@ -429,14 +436,11 @@ function metabolize(s: BodyState, dt: number) {
     const carbShare =
       id === "brain"
         ? 1
-        : clamp(
-            0.198 + exercise * 0.36 + insulinShare + 0.025 * (h.epinephrine - 1),
-            0.08,
-            0.9,
-          );
+        : clamp(0.198 + exercise * 0.36 + insulinShare + 0.025 * (h.epinephrine - 1), 0.08, 0.9);
     // Working muscle burns mostly its own glycogen, so exercise does not drain blood sugar at once.
     const carbNeed = ((demand * carbShare) / 746) * dt,
-      fromGlycogen = id === "muscle" ? Math.min(s.muscleGlycogen, carbNeed * clamp(exercise * 1.2, 0, 0.8)) : 0,
+      fromGlycogen =
+        id === "muscle" ? Math.min(s.muscleGlycogen, carbNeed * clamp(exercise * 1.2, 0, 0.8)) : 0,
       fromTissue = Math.min(tissue.amounts.glucose, carbNeed - fromGlycogen);
     let carb = fromGlycogen + fromTissue,
       lipid = Math.min(tissue.amounts.lipids, ((demand * (1 - carbShare)) / 2010) * dt);
@@ -518,9 +522,12 @@ function circulationAndBreathing(s: BodyState, dt: number) {
   s.heartRate = relax(s.heartRate, hrTarget, dt, 0.5);
   s.strokeVolume = relax(s.strokeVolume, clamp((70 + 35 * i.exercise) * volume, 30, 130), dt, 0.8);
   s.cardiacOutput = (s.heartRate * s.strokeVolume) / 1000;
+  // Vascular recruitment and recovery take time too. Dropping the
+  // conductance multiplier at the stop would send the still-elevated
+  // cardiac output into resting resistance in a single integration step.
+  s.exerciseDilation = relax(s.exerciseDilation, i.exercise, dt, i.exercise > s.exerciseDilation ? 0.4 : 1.2);
   const resistance =
-    (17.46 * (1 + 0.325 * nerves + 0.045 * (reninDrive(s) - 1))) /
-    (1 + 2.2 * i.exercise);
+    (17.46 * (1 + 0.325 * nerves + 0.045 * (reninDrive(s) - 1))) / (1 + 2.2 * s.exerciseDilation);
   s.map = relax(s.map, 5 + s.cardiacOutput * resistance, dt, 0.25);
   s.oxygenDemand =
     250 * (1 + 6 * i.exercise + 0.25 * (h.thyroid - 1) + 0.1 * Math.max(0, s.coreTemperature - 37));
@@ -546,15 +553,14 @@ function circulationAndBreathing(s: BodyState, dt: number) {
 }
 function updateFlows(s: BodyState) {
   const exercise = s.inputs.exercise,
-    gutLoad =
-      s.stomach.carbs + s.stomach.protein + s.stomach.fat + s.gut.carbs + s.gut.protein + s.gut.fat;
+    gutLoad = s.stomach.carbs + s.stomach.protein + s.stomach.fat + s.gut.carbs + s.gut.protein + s.gut.fat;
   const weights: Record<Exclude<Organ, "lungs">, number> = {
     heart: 0.04 * (1 + exercise * 2),
     brain: 0.14 * (1 + Math.max(0, s.paCO2 - 40) * 0.025),
     liver: 0.065,
     gut: 0.205 * (1 + Math.min(1, gutLoad / 100)),
     kidneys: 0.2,
-    muscle: 0.19 + exercise * 2,
+    muscle: 0.19 + s.exerciseDilation * 2,
     skin: 0.06 + Math.max(0, s.coreTemperature - 37) * 0.08,
     adipose: 0.06,
     endocrine: 0.04,
@@ -620,10 +626,7 @@ function fluidsAndHeat(s: BodyState, dt: number) {
     Math.max(0, s.inputs.temperature - 25) * 0.4 +
     Math.max(0, s.coreTemperature - 37) * 3;
   const metabolic =
-    Object.values(s.transport.metabolism).reduce(
-      (v, m) => v + m.glucose * 0.6 + m.lipids * 1.07,
-      0,
-    ) * dt;
+    Object.values(s.transport.metabolism).reduce((v, m) => v + m.glucose * 0.6 + m.lipids * 1.07, 0) * dt;
   s.metabolicWater += metabolic;
   s.plasma += metabolic;
   const urine = Math.min(s.plasma * 0.01, s.urineRate * dt);
@@ -632,7 +635,7 @@ function fluidsAndHeat(s: BodyState, dt: number) {
   s.bladder += urine;
   s.urineTotal += urine;
   s.insensibleLoss += insensible;
-  const sweat = insensible * s.sweatRate / (s.sweatRate + 0.25 * (1 + exercise));
+  const sweat = (insensible * s.sweatRate) / (s.sweatRate + 0.25 * (1 + exercise));
   const fate = sweatFate(sweat / dt, s.inputs.evaporation);
   s.sweatLost += sweat;
   s.sweatVapor += fate.vapor * dt;
@@ -644,10 +647,7 @@ function fluidsAndHeat(s: BodyState, dt: number) {
     "kidneys-blood",
     "urine",
     "glucose",
-    ((Math.max(
-      0,
-      concentration(s.transport.compartments["kidneys-blood"], "glucose") * 100000 - 180,
-    ) *
+    ((Math.max(0, concentration(s.transport.compartments["kidneys-blood"], "glucose") * 100000 - 180) *
       s.gfr) /
       100000) *
       dt,
@@ -726,8 +726,7 @@ export function advance(s: BodyState, seconds: number) {
   if (!Number.isInteger(seconds) || seconds < 0 || seconds > 86400)
     throw new Error("Advance by an integer number of seconds between 0 and 86400.");
   const target = s.time + seconds;
-  if (target > 7 * 86400)
-    throw new Error("This exploratory model is limited to seven simulated days.");
+  if (target > 7 * 86400) throw new Error("This exploratory model is limited to seven simulated days.");
   const due = () => {
     while (s.queue[0] && s.queue[0].at <= s.time) {
       const e = s.queue.shift()!;
