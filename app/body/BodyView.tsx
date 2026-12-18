@@ -1,3 +1,4 @@
+import { parathyroids } from "./calciumStudy";
 import { ThyroidSites } from "./ThyroidSites";
 import { InspectionHistory, type Visits } from "./InspectionHistory";
 import { RhythmControl, showRhythm } from "./RhythmControl";
@@ -238,6 +239,9 @@ export function BodyView(props: Props) {
   const [sensorView, seeSensor] = useState(
     mark?.zone === "bundle-tip" || mark?.zone === "nerve-ending" ? mark.zone : "sensor-cell",
   );
+  const [parathyroid, lookGland] = useState(
+    parathyroids.some(([id]) => id === mark?.zone) ? mark!.zone : "neck-back",
+  );
   const [axisAngle, seeAxis] = useState(
     mark?.zone === "tsh-cell" || mark?.zone === "portal-bed" ? mark.zone : "head-neck",
   );
@@ -364,7 +368,7 @@ export function BodyView(props: Props) {
   );
   const strip = useRef<HTMLDivElement>(null);
   const airway = depth?.kind === "bronchiole";
-  const zone =
+  const locationView =
     depth?.kind === "thyroid-axis"
       ? axisAngle
       : depth?.kind === "thyrocyte"
@@ -452,6 +456,7 @@ export function BodyView(props: Props) {
                                                                   : nearRoute
                                                                     ? "route:" + bed
                                                                     : extent(organ, lens);
+  const zone = depth?.kind === "parathyroid" ? parathyroid : locationView;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -1057,6 +1062,12 @@ export function BodyView(props: Props) {
         size = Math.max(15.4, 27.3 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.09;
+      } else if (mode === "parathyroid") {
+        const here = parathyroids.find(([key]) => key === live.current.zone);
+        size = here ? Math.max(8.7, 10.72 / camera.aspect) : Math.max(52, 59 / camera.aspect);
+        if (here) center.set(here[3], here[4], here[5]);
+        else center.set(0, 3, 1);
+        camera.near = 0.013;
       } else if (mode === "thyroid-axis") {
         const z = live.current.zone;
         if (z === "portal-bed") {
@@ -1228,6 +1239,7 @@ export function BodyView(props: Props) {
         camera.position.setLength(distance).add(center);
       } else if (mode === "sweat" && live.current.zone === "sweat-pore")
         camera.position.set(0.12, 1.03, 1).setLength(distance).add(center);
+      else if (mode === "parathyroid") camera.position.set(0.093, 0.057, 1).setLength(distance).add(center);
       else if (mode === "thyroid-axis") {
         const close = live.current.zone !== "head-neck";
         camera.position
@@ -1829,6 +1841,7 @@ export function BodyView(props: Props) {
         (mode !== "uptake" || deliveryAt.current === oldDrop) &&
         (swallow?.frame ?? -1) === oldMouthful &&
         (swallow?.late ?? false) === oldDelay &&
+        (depth?.calcium ?? "") === (canvas.dataset.calcium ?? "") &&
         (depth?.thyroid ?? "") === (canvas.dataset.thyroid ?? "") &&
         depth?.branch === oldBranch &&
         depth?.colon === oldColon &&
@@ -1853,6 +1866,7 @@ export function BodyView(props: Props) {
       oldHeld = !!depth?.held;
       oldBlocked = !!depth?.blocked;
       canvas.dataset.cleavage = mode === "thyrocyte" ? (oldBlocked ? "held" : "active") : "";
+      canvas.dataset.calcium = depth?.calcium ?? "";
       canvas.dataset.thyroid = depth?.thyroid ?? "";
       canvas.dataset.earSide = depth?.earLeft === undefined ? "" : depth.earLeft ? "left" : "right";
       canvas.dataset.turn = depth?.turn ? turnMode(depth.turn) : "";
@@ -2096,6 +2110,7 @@ export function BodyView(props: Props) {
         mode === "follicle" ||
         mode === "thyrocyte" ||
         mode === "thyroid-axis" ||
+        mode === "parathyroid" ||
         mode === "adrenal" ||
         mode === "pituitary" ||
         mode === "marrow" ||
@@ -2427,6 +2442,7 @@ export function BodyView(props: Props) {
                 depth.kind === "rhythm" ||
                 depth.turn ||
                 depth.thyroid ||
+                depth.calcium ||
                 depth.kind === "thyrocyte" ||
                 depth.kind === "chromaffin" ||
                 depth.kind === "principal" ||
@@ -2479,21 +2495,33 @@ export function BodyView(props: Props) {
                   <option value="thyroid-back">Rear view</option>
                   <option value="thyroid-follicles">Follicle field</option>
                 </select>
-                <button
-                  className="depthBack"
-                  onClick={() => {
-                    passed?.pause();
-                    study(
-                      variant(
-                        { ...depth, kind: "follicle", parent: props.view },
-                        depth.thyroid === "steady" ? "steady" : "",
-                        "",
-                      ),
-                    );
-                  }}
-                >
-                  One follicle
-                </button>
+                {depth.target === "calcium" ? (
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      passed?.pause();
+                      study(address("parathyroid", props.view));
+                    }}
+                  >
+                    Calcium
+                  </button>
+                ) : (
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      passed?.pause();
+                      study(
+                        variant(
+                          { ...depth, kind: "follicle", parent: props.view },
+                          depth.thyroid === "steady" ? "steady" : "",
+                          "",
+                        ),
+                      );
+                    }}
+                  >
+                    One follicle
+                  </button>
+                )}
                 <button
                   className="depthBack"
                   onClick={() => {
@@ -2511,6 +2539,38 @@ export function BodyView(props: Props) {
                 </button>
               </>
             )}
+            {depth.kind === "parathyroid" &&
+              (parathyroid === "neck-back" ? (
+                <button
+                  className="depthBack"
+                  onClick={() => {
+                    const key = parathyroids.find(([id]) => id === depth.target)?.[0] ?? parathyroids[0][0];
+                    if (depth.target === "thyroid") study(targetAddress(depth, depth.target));
+                    lookGland(key);
+                    cut(100);
+                  }}
+                >
+                  One gland
+                </button>
+              ) : (
+                <select
+                  aria-label="Parathyroid view"
+                  className="microscope"
+                  value={parathyroid}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    if (depth.target) study(targetAddress(depth, depth.target));
+                    lookGland(next);
+                  }}
+                >
+                  <option value="neck-back">All four</option>
+                  {parathyroids.map(([id, title]) => (
+                    <option value={id} key={id}>
+                      {title}
+                    </option>
+                  ))}
+                </select>
+              ))}
             {depth.kind === "thyroid-axis" &&
               (axisAngle === "head-neck" ? (
                 <button
@@ -3488,6 +3548,7 @@ export function BodyView(props: Props) {
             ) : depth.kind === "principal" ||
               depth.turn ||
               depth.thyroid ||
+              depth.calcium ||
               depth.kind === "thyrocyte" ? null : (
               <span>
                 {conduction
@@ -3677,6 +3738,14 @@ export function BodyView(props: Props) {
               </>
             ) : (
               depth.sites
+                .filter(
+                  (s) =>
+                    depth.kind !== "parathyroid" ||
+                    depth.target === s.id ||
+                    (parathyroid === "neck-back"
+                      ? !["chief", "fat", "bed"].includes(s.id)
+                      : ["chief", "fat", "bed", parathyroid].includes(s.id)),
+                )
                 .filter(
                   (s) =>
                     depth.kind !== "thyroid-axis" ||

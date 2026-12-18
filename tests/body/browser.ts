@@ -2760,6 +2760,48 @@ try {
     await p.getByRole("button", { name: "Inspect blood" }).waitFor({ timeout: 15000 });
     assert.equal(await p.getByRole("slider", { name: "Thyroid feedback" }).inputValue(), "38");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=thyroid&view=thyroid");
+    await ready();
+    await click("Parathyroids");
+    await click("Calcium");
+    const view = p.locator("canvas[data-tissue=parathyroid]");
+    await view.waitFor();
+    await p.locator(".stepList li button").nth(3).click();
+    const labels = p.locator(".calciumTrace b");
+    assert.deepEqual(await labels.allTextContents(), ["1.12 mmol/L", "2.80×", "2.72×", "1.18%"]);
+    const main = await view.getAttribute("data-camera");
+    await click("Right upper");
+    await heading("Right upper");
+    assert.equal(await view.getAttribute("data-camera"), main);
+    await click("One gland");
+    await p.locator("canvas[data-extent=upper-right]").waitFor();
+    const pose = await view.getAttribute("data-camera");
+    const bounds = (await view.boundingBox())!;
+    const center = () =>
+      p.screenshot({
+        clip: {
+          x: bounds.x + bounds.width / 2 - 64,
+          y: bounds.y + bounds.height / 2 - 82,
+          width: 128,
+          height: 164,
+        },
+      });
+    const before = await center();
+    await click("Hold PTH");
+    await p.locator("canvas[data-calcium=fixed]").waitFor();
+    assert.deepEqual(await labels.allTextContents(), ["1.12 mmol/L", "1.00×", "1.00×", "2.00%"]);
+    assert.equal(await view.getAttribute("data-camera"), pose);
+    assert.ok(!before.equals(await center()), "Visual response to PTH at a paused time");
+    await click("Capillaries");
+    await heading("Capillaries");
+    await click("Allow PTH");
+    await p.locator("canvas[data-calcium=responsive][data-target=bed]").waitFor();
+    await p.getByRole("combobox", { name: "Parathyroid view" }).selectOption("lower-left");
+    await p.getByRole("slider", { name: "Open parathyroid glands" }).fill("46");
+    await click("Back to thyroid");
+    await p.locator("canvas[data-tissue=thyroid][data-target=calcium]").waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

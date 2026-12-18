@@ -1,3 +1,4 @@
+import { parathyroidScene } from "./parathyroid";
 import { thyroidAxis } from "./thyroidAxis";
 import { thyrocyteScene } from "./thyrocyte";
 import { follicleScene } from "./follicle";
@@ -80,6 +81,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   rhythm: pacemakerScene,
   adrenal: adrenalScene,
   thyroid: thyroidScene,
+  parathyroid: parathyroidScene,
   "thyroid-axis": thyroidAxis,
   follicle: follicleScene,
   thyrocyte: thyrocyteScene,
@@ -150,6 +152,7 @@ const anatomical = new Set<StudyKind>([
   "adrenal",
   "thyroid",
   "thyroid-axis",
+  "parathyroid",
   "splenic",
   "marrow",
   "bend",

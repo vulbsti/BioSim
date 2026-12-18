@@ -1,3 +1,4 @@
+import { calciumStudy } from "./calciumStudy";
 import { axisStudy } from "./thyroidAxisStudy";
 import { thyrocyteStudy } from "./thyrocyteStudy";
 import { follicleStudy } from "./follicleStudy";
@@ -61,6 +62,7 @@ export type StudyKind =
   | "follicle"
   | "thyrocyte"
   | "thyroid-axis"
+  | "parathyroid"
   | "splenic"
   | "slit"
   | "clearance"
@@ -159,6 +161,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   thyroid: "Thyroid · model over 56 days",
   follicle: "Follicle · 95 micrometres",
   "thyroid-axis": "Head and neck · 56 days",
+  parathyroid: "Behind the thyroid · 60 min",
   thyrocyte: "One thyroid cell · enlarged",
   adrenal: "Left adrenal · illustrated layers",
   splenic: "Spleen · illustrated section",
@@ -185,6 +188,7 @@ export type Study = {
   noGradient?: boolean;
   turn?: Turn;
   earLeft?: boolean;
+  calcium?: import("../simulation/mineral").CalciumMode;
   thyroid?: import("../simulation/thyroid").ThyroidCase;
   releaseDay?: number;
   held?: boolean;
@@ -211,6 +215,7 @@ export function siteTrace(d: Study | null) {
 export function entry(focus: Region | null): [StudyKind, string] | undefined {
   if (focus === "brain") return ["eyes", "Pupils"];
   if (focus === "heart") return ["rhythm", "Pacemaker"];
+  if (focus === "parathyroids") return ["parathyroid", "Calcium response"];
   if (focus === "thyroid") return ["thyroid", "Open thyroid"];
   if (focus === "pituitary") return ["pituitary", "ADH release"];
   if (focus === "adrenals") return ["adrenal", "Open gland"];
@@ -271,6 +276,7 @@ export function releaseAddress(parent: string, day: number, blocked = false, tar
 export function targetAddress(d: Study, target: string) {
   if (d.kind === "thyrocyte")
     return releaseAddress(d.parent, d.releaseDay!, !!d.blocked, d.target === target ? "" : target);
+  if (d.calcium) return variant(d, d.calcium === "fixed" ? "fixed" : "", d.target === target ? "" : target);
   if (d.thyroid) return variant(d, d.thyroid === "steady" ? "steady" : "", d.target === target ? "" : target);
   if (d.turn) return turnAddress(d, d.turn, d.earLeft, d.target === target ? "" : target);
   if (d.kind === "principal" || d.kind === "pept1" || d.kind === "chromaffin")
@@ -298,6 +304,8 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "parathyroids" && name === "parathyroid")
+    return calciumStudy(parent, target, sample === "fixed" ? "fixed" : "responsive");
   if (focus === "thyroid" && name === "thyrocyte") {
     const prev = parent.split("~")[0] === "follicle" ? parent : "follicle";
     const d = studyFor("thyroid", prev, id)!;

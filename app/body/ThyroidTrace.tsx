@@ -24,25 +24,62 @@ export function ThyroidTrace({ clock, mode }: { clock: SceneClock; mode: Thyroid
         <small>Relative to start</small>
         <small>Day {Math.floor(cur.day)} / 56</small>
       </div>
-      {lines.map(([key, label, color, lo, hi], i) => {
-        const y = (x: number) => 32 - ((x - lo) / (hi - lo)) * 29;
-        return (
-          <div key={key} style={{ color }}>
-            <span>{label}</span>
-            <svg viewBox="0 0 224 36" preserveAspectRatio="none" aria-hidden="true">
-              <path stroke="#67778b" strokeDasharray="5 6" d={"M0 " + y(1) + "h224"} />
-              <path stroke={color} strokeWidth={2.3} fill="none" d={plots[mode][i]} />
-              <line x1={224 * clock.current} x2={224 * clock.current} y1={1} y2={34} stroke="white" />
-              <ellipse cx={224 * clock.current} cy={y(cur[key])} fill={color} rx={6} ry={4.5} />
-            </svg>
-            <b>{cur[key].toFixed(2)}×</b>
-          </div>
-        );
-      })}
+      {lines.map(([key, label, color, lo, hi], i) => (
+        <HistoryLine
+          key={key}
+          label={label}
+          color={color}
+          curve={plots[mode][i]}
+          low={lo}
+          high={hi}
+          start={1}
+          amount={cur[key]}
+          unit="×"
+          at={clock.current}
+        />
+      ))}
     </section>
   );
 }
 
+export function HistoryLine({
+  label,
+  color,
+  curve,
+  low,
+  high,
+  start,
+  amount,
+  unit,
+  at,
+}: {
+  label: string;
+  color: string;
+  curve: string;
+  low: number;
+  high: number;
+  start: number;
+  amount: number;
+  unit: string;
+  at: number;
+}) {
+  const y = (n: number) => 32 - ((n - low) * 29) / (high - low);
+  return (
+    <div style={{ color }}>
+      <span>{label}</span>
+      <svg viewBox="0 0 224 36" preserveAspectRatio="none" aria-hidden="true">
+        <path stroke="#67778b" strokeDasharray="5 6" d={"M0 " + y(start) + "h224"} />
+        <path stroke={color} strokeWidth={2.3} fill="none" d={curve} />
+        <line x1={224 * at} x2={224 * at} y1={1} y2={34} stroke="white" />
+        <ellipse cx={224 * at} cy={y(amount)} fill={color} rx={6} ry={4.5} />
+      </svg>
+      <b>
+        {amount.toFixed(2)}
+        {unit}
+      </b>
+    </div>
+  );
+}
 export function ThyroidNow({ time, mode }: { time: number; mode: ThyroidCase }) {
   const now = thyroidAt(time, mode);
   return (

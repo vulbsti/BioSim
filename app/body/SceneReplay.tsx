@@ -1,3 +1,4 @@
+import { CalciumNow } from "./CalciumTrace";
 import { ThyroidNow } from "./ThyroidTrace";
 import { useSyncExternalStore } from "react";
 import { ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
@@ -52,7 +53,7 @@ export class SceneClock {
 }
 export function clockFor(cache: Map<StudyKind, SceneClock>, d: Study | null, auto: boolean) {
   if (!d?.replay) return;
-  const key = d.turn ? "balance" : d.thyroid ? "thyroid" : d.kind;
+  const key = d.turn ? "balance" : d.thyroid ? "thyroid" : d.calcium ? "parathyroid" : d.kind;
   const cached = cache.get(key);
   if (cached) return cached;
   const clock = new SceneClock(d.replay, auto);
@@ -147,6 +148,7 @@ export function ReplayPlayer({ d, clock }: Clip) {
           />
         </div>
       </div>
+      {d.calcium && <CalciumNow time={clock.current} mode={d.calcium} />}
       {d.thyroid && <ThyroidNow time={clock.current} mode={d.thyroid} />}
       <div className="currentStep">
         <strong>{active.name}</strong>
