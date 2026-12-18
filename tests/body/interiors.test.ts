@@ -2498,3 +2498,43 @@ test("Same ionized calcium, a fast gland response, slower blood PTH and delayed 
   const d = studyFor("parathyroids", "parathyroid~~~fixed", "run")!;
   assert.equal(studyFor("parathyroids", targetAddress(d, "bed"), "run")!.calcium, "fixed");
 });
+import { distalScene } from "../../app/body/distal";
+import { remaining } from "../../app/body/calciumFlow";
+test("Late calcium recovery keeps the same inlet, returns the difference to blood and conserves the selected gland", () => {
+  const gland = address("parathyroid", "thyroid~~calcium", "upper-right");
+  const v = studyFor("kidneys", address("distal", gland, "cell") + "~fixed", "run")!;
+  const w = studyFor("parathyroids", v.parent, "run")!;
+  assert.equal(w.calcium, "fixed");
+  assert.equal(w.target, "upper-right");
+  assert.equal(w.parent, "thyroid~~calcium");
+  const active = studyFor("kidneys", address("distal", v.parent, "entry"), "run")!;
+  assert.equal(active.parent, gland);
+  const frame = timeline("run", 60)[48],
+    scene = distalScene();
+  const hit = (x: number, y: number) =>
+    scene.pick(new T.Raycaster(new T.Vector3(x, y, 51), new T.Vector3(0, 0, -1)));
+  for (let i = 0; i <= 120; i++) {
+    const t = i / 120;
+    const s = calciumAt(t);
+    if (t > 0.3) assert.ok(s.relativeTransit > calciumAt(t, "fixed").relativeTransit);
+    if (i > 0) assert.ok(s.relativeTransit > calciumAt((i - 1) / 120).relativeTransit);
+    assert.ok(Math.abs(s.uptake + s.escape - 8) < 1e-8);
+    assert.equal(remaining(s, 0), 8);
+    assert.ok(Math.abs(remaining(s, 1) - s.escape) < 1e-8);
+    assert.ok(Math.abs(92 + remaining(s, 0) - remaining(s, 1) - s.recovered) < 1e-8);
+    scene.update(frame, 0, 0, "", t, t, false, active);
+    scene.group.updateMatrixWorld(true);
+    scene.group.traverseVisible((o) => {
+      if (o instanceof T.InstancedMesh) {
+        assert.ok(o.count <= o.instanceMatrix.count, o.name);
+        assert.ok(o.instanceMatrix.array.every(Number.isFinite));
+      }
+    });
+    if (i === 0 || i === 60 || i === 120) {
+      assert.equal(hit(-18, 1), i ? "lumen" : "wall");
+      assert.equal(hit(18, 1), i === 120 ? "lumen" : "wall");
+      assert.equal(hit(0, -16.4), "blood");
+    }
+  }
+  scene.dispose();
+});

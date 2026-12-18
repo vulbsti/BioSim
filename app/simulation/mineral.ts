@@ -15,8 +15,10 @@ function ionized(minute:number){
 const steps=720;
 const dt=60/steps;
 const pthHalfLife=3; // min. Short circulating lifetime, Endotext NBK621186.
+// Per 100 filtered parts, both examples take back 92 upstream.
+export const distalSupply=8;
 function series(mode:CalciumMode){
- let pth=1,action=0;
+ let pth=1,action=0,relativeTransit=0;
  const frames=[];
  for(let i=0;i<=steps;i++){
    const calcium=ionized(i*dt);
@@ -25,7 +27,11 @@ function series(mode:CalciumMode){
    const fall=(1.25-calcium)/.13;
    const release=mode==="fixed"?1:1+1.8*fall;
    const escape=2-1.1*action;
-   frames.push({calcium,release,pth,escape,action});
+   const uptake=distalSupply-escape;
+   frames.push({calcium,release,pth,escape,action,uptake,relativeTransit});
+   // Integrate relative transport so changes in uptake alter the pace
+   // without jumps or reversals when replaying the illustrated cell.
+   relativeTransit+=uptake/(distalSupply-2)/steps;
    action+=((pth-1)/1.8-action)*-Math.expm1(-dt/6);
    pth+=(release-pth)*-Math.expm1(-Math.LN2*dt/pthHalfLife);
  }
@@ -36,5 +42,5 @@ export function calciumAt(t:number,mode:CalciumMode="responsive"){
  const at=Math.max(0,Math.min(1,t))*steps,i=Math.floor(at);
  const a=cases[mode][i],b=cases[mode][i+1]??a;
  const read=(key:keyof typeof a)=>a[key]+(b[key]-a[key])*(at-i);
- return {minute:Math.round(at/12*1e8)/1e8,calcium:read("calcium"),pth:read("pth"),release:read("release"),action:read("action"),escape:read("escape"),recovered:100-read("escape")}
+ return {minute:Math.round(at/12*1e8)/1e8,calcium:read("calcium"),pth:read("pth"),release:read("release"),action:read("action"),uptake:read("uptake"),relativeTransit:read("relativeTransit"),escape:read("escape"),recovered:100-read("escape")}
 }

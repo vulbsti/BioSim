@@ -1,3 +1,4 @@
+import { distalStudy } from "./distalStudy";
 import { calciumStudy } from "./calciumStudy";
 import { axisStudy } from "./thyroidAxisStudy";
 import { thyrocyteStudy } from "./thyrocyteStudy";
@@ -63,6 +64,7 @@ export type StudyKind =
   | "thyrocyte"
   | "thyroid-axis"
   | "parathyroid"
+  | "distal"
   | "splenic"
   | "slit"
   | "clearance"
@@ -162,6 +164,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   follicle: "Follicle · 95 micrometres",
   "thyroid-axis": "Head and neck · 56 days",
   parathyroid: "Behind the thyroid · 60 min",
+  distal: "Kidney · distal tubule",
   thyrocyte: "One thyroid cell · enlarged",
   adrenal: "Left adrenal · illustrated layers",
   splenic: "Spleen · illustrated section",
@@ -304,6 +307,16 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "kidneys" && name === "distal") {
+    const mode = sample === "fixed" ? "fixed" : "responsive";
+    if (parent.split("~")[0] === "nephron") return distalStudy(parent, target, mode);
+    const gland = studyFor(
+      "parathyroids",
+      parent.split("~")[0] === "parathyroid" ? parent : "parathyroid",
+      id,
+    )!;
+    return distalStudy(variant(gland, mode === "fixed" ? "fixed" : "", gland.target), target, mode);
+  }
   if (focus === "parathyroids" && name === "parathyroid")
     return calciumStudy(parent, target, sample === "fixed" ? "fixed" : "responsive");
   if (focus === "thyroid" && name === "thyrocyte") {
