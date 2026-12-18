@@ -4622,3 +4622,26 @@
     mask-image: linear-gradient(to right, transparent 4%, black 19%, black 83%, transparent 96%);
   }
 }
+.compareInsulin .liveTissue[data-loupe="kidneys"] {
+  color: #87d9ff;
+}
+.liveReadings .inspectBladder {
+  margin-inline: auto;
+  color: #ffcc83;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 13px;
+  padding: 5px 12px;
+  border: 1px solid #cca57260;
+  border-radius: 30px;
+}
+.liveReadings .inspectBladder:hover {
+  background: #e8bf861c;
+}
+@media (max-width: 680px) {
+  .liveReadings .inspectBladder {
+    font-size: 11px;
+  }
+}

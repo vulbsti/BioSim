@@ -1754,6 +1754,43 @@ try {
     await cv.waitFor();
     assert.equal(await slider.inputValue(), "35");
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=24");
+    await click("ADH response");
+    const scene = p.locator("canvas[data-extent=adh]");
+    await scene.waitFor();
+    await p.waitForFunction(() => document.querySelectorAll("[data-loupe][data-rect]").length === 2);
+    const pose = await scene.getAttribute("data-camera");
+    const chart = p.locator(".comparisonChain b");
+    assert.deepEqual(await chart.allTextContents(), ["0.16×", "0.73×", "1.50 mL/min", "13.9 mL"]);
+    await click("Select pituitary");
+    await p.locator("canvas[data-preview=pituitary]").waitFor();
+    assert.equal(await scene.getAttribute("data-camera"), pose);
+    await click("Select kidney duct");
+    await p.locator("canvas[data-preview=kidneys]").waitFor();
+    assert.equal(await scene.getAttribute("data-camera"), pose);
+    await click("Enter collecting duct");
+    await p.locator("canvas[data-tissue=collecting]").waitFor();
+    await click("Whole body");
+    await scene.waitFor();
+    assert.equal(await scene.getAttribute("data-camera"), pose);
+    await p.getByLabel("Experiment time").fill("120");
+    await click("Trace bladder");
+    assert.match(await p.locator(".readout b").innerText(), /Bladder/);
+    assert.deepEqual(await chart.allTextContents(), ["0.08×", "0.09×", "10.88 mL/min", "314.8 mL"]);
+    await click("Open bladder");
+    await p.locator("canvas[data-tissue=reservoir]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await p.goto(url + "?case=heat&dose=36&t=192&watch=adh");
+    await scene.waitFor();
+    assert.deepEqual(await chart.allTextContents(), ["2.01×", "1.86×", "0.53 mL/min", "34.9 mL"]);
+    await click("Enter pituitary");
+    await p.locator("canvas[data-tissue=pituitary]").waitFor();
+    await click("Whole body");
+    await scene.waitFor();
+    await click("Cooling");
+    await p.locator(".bodyScene:not(.compareInsulin)").waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

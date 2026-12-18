@@ -584,6 +584,7 @@ export function paint(
   ventilation?: Breath,
   supply?: import("./flow").FlowRegion,
   alone = false,
+  waterResponse = false,
 ) {
   const breathing = stage === 0 || (focus === "lungs" && lens === "Activity" && stage < 0);
   const abdomen = stage < 0 && (id === "meal" || id === "drink") && lens === "Activity";
@@ -693,6 +694,37 @@ export function paint(
       ghost = 1;
       shell = id === "meal" ? 1 : 0.52;
     }
+    if (waterResponse && !focus) {
+      // The water response spans the head and abdomen. Keep the gland and
+      // urine route visible through the rest of the body.
+      obj.visible = [
+        "pituitary",
+        "kidneys",
+        "ureters",
+        "bladder",
+        "skin",
+        "bones",
+        "brain",
+        "heart",
+        "lungs",
+        "vessels",
+        "veins",
+        "renalA",
+      ].includes(k);
+      if (k === "pituitary" || k === "kidneys" || k === "bladder" || k === "ureters") {
+        ghost = 0;
+        shell = -1;
+      } else if (k === "vessels" || k === "renalA" || k === "veins") {
+        ghost = 1;
+        shell = k === "veins" ? 0.09 : 1;
+        obj.renderOrder = 1;
+      } else if (k === "skin" || k === "bones") {
+        ghost = k === "skin" ? 0.5 : 0.16;
+      } else {
+        ghost = 1;
+        shell = k === "heart" ? 0.54 : k === "brain" ? 0.28 : 0.18;
+      }
+    }
     if (insulinView && !focus) {
       if (["pancreaticV", "portal", "mesenteric", "hepatic", "vessels", "veins"].includes(k)) {
         obj.visible = true;
@@ -744,12 +776,13 @@ export function paint(
       obj.visible = true;
       dim = true;
     }
-    if (preview && !(k in interior) && k !== "airway" && k !== "ureters") {
-      if (r === preview) {
+    if (preview && !(k in interior) && k !== "airway" && (k !== "ureters" || waterResponse)) {
+      if (r === preview || (waterResponse && k === "ureters" && preview === "kidneys")) {
         obj.visible = true;
         ghost = 0;
       } else dim = true;
     }
+    if (waterResponse && preview && k === "renalA" && preview !== "kidneys") dim = true;
     if (inside && isolate && focus !== "skin" && k in interior && isolate !== k) dim = true;
     if (breathing && isolate === "diaphragm" && k !== "diaphragm") dim = true;
     if (selection) {
@@ -823,7 +856,12 @@ export function paint(
     }
     if (isLandmark(k) && (stage >= 0 || insulinView)) obj.visible = false;
     if (!obj.visible) continue;
-    if (!supply && abdomen && (!preview || r === preview) && !dim)
+    if (waterResponse && !dim) {
+      if (k === "vessels" || k === "renalA") u.transfer.value.set(10, Math.min(1, f.adh / 2.25), 0, 0);
+      else if (k === "pituitary")
+        u.transfer.value.set(3, Math.min(1, f.adhRelease / 2.4), Math.min(1, f.adhRelease / 2.4), 0);
+      else abdominalSignal(u.transfer.value, k, "drink", f);
+    } else if (!supply && abdomen && (!preview || r === preview) && !dim)
       abdominalSignal(u.transfer.value, k, id, f, insulinView && !preview);
     else u.transfer.value.set(0, 0, 0, 0);
     u.air.value.set(breathing ? 1 : 0, breath, ventilation?.flow ?? 0);

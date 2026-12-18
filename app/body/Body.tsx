@@ -60,6 +60,7 @@ import {
 } from "./model";
 import { isLandmark, locations, nearby } from "./landmarks";
 import { studyText, regions, organs, type Region, layers } from "./organs";
+import { regulationNote, waterTrace } from "./Insulin";
 import { BodyView } from "./BodyView";
 import { isLayer, type Detail } from "./explore";
 import {
@@ -209,7 +210,11 @@ export default function Body() {
     return cache;
   });
   const bookmark = useRef<(() => string) | null>(null);
-  const [watch, setWatch] = useState(start.id === "meal" && params.get("watch") === "insulin");
+  const [watch, setWatch] = useState(
+    start.id === "meal"
+      ? params.get("watch") === "insulin"
+      : (start.id === "drink" || start.id === "heat") && params.get("watch") === "adh",
+  );
   const [wholeMetric, saveMetric] = useState<Metric | null>(params.get("trace") as Metric | null);
   const [play, run] = useState(false),
     [moving, animate] = useState(
@@ -387,7 +392,7 @@ export default function Body() {
     (recipe === "mixed" ? "&food=mixed" : "") +
     "&t=" +
     i +
-    (watch && id === "meal" ? "&watch=insulin" : "") +
+    (watch ? (id === "meal" ? "&watch=insulin" : "&watch=adh") : "") +
     (emptyAt ? "&empty=" + emptyAt : "") +
     (trial !== null ? "&compare=" + trial : "") +
     (wholeMetric && Object.hasOwn(readings, wholeMetric) ? "&trace=" + wholeMetric : "") +
@@ -461,11 +466,14 @@ export default function Body() {
   const coronary = arteryInput(data.trial) && (!focus || focus === "heart");
   const carrying =
     stage === 3 || (!step && !preview && focus === "vessels" && view.split("~")[0] === "delivery");
+  const waterOverview = watch && !focus && (id === "drink" || id === "heat");
   const hormoneOverview = watch && id === "meal" && !focus;
   const keys: Metric[] =
     depth?.metrics ??
     step?.metrics ??
     (carrying ? ["delivery", "muscleFlow", "muscleOutlet"] : undefined) ??
+    (watch && preview && focus === "pituitary" ? ["adhRelease", "adh", "osmolarity", "urine"] : undefined) ??
+    (waterOverview ? waterTrace.map(([m]) => m) : undefined) ??
     (hormoneOverview
       ? [
           "glucose",
@@ -689,10 +697,10 @@ export default function Body() {
     pick(next?.[1] ?? null);
   }
   const shares = depth ? [] : balance(id, preview ? null : focus, data.frames[i], wholeMetric);
-  const linked = !focus && id !== "heat";
+  const linked = !focus && (id !== "heat" || waterOverview);
   const labels = comparison(data);
   const k =
-      metric && (keys.includes(metric) || shares.some(([key]) => metric === key))
+      metric && (keys.includes(metric) || (!waterOverview && shares.some(([key]) => metric === key)))
         ? metric
         : linked
           ? keys.includes(p.focus)
@@ -756,48 +764,52 @@ export default function Body() {
     step?.heading ??
     (focus
       ? organs[focus][0]
-      : hormoneOverview
-        ? "How does insulin affect muscle?"
-        : pending
-          ? p.question
-          : (question(data, frame) ?? p.question));
-  const note = hormoneOverview
-    ? k === "action"
-      ? "Insulin in blood and its effect can differ. Half sensitivity halves the change in action above baseline for a given signal. Blood insulin itself can change."
-      : k === "portalInsulin"
-        ? "Insulin reaches the liver first. The liver removes some of it. Both blood readings use the same reference, the resting arterial level."
-        : data.trial === "sensitivity"
-          ? frame.release > ref.release + 0.005 && frame.mealMuscle < ref.mealMuscle - 0.005
-            ? "The pancreas releases more insulin, yet muscle stores less sugar from this meal. Compare the signal in blood with its effect on tissue."
-            : "Teal marks insulin. Gold shows sugar. Scrub forward and compare the pancreas and muscle at the same time."
-          : "Watch the pancreas release insulin into blood. Compare the signal with muscle’s response. Gold marks sugar. Tap either sample to locate it on the body."
-    : depth
-      ? depth.kind === "reservoir" && emptyAt && !depth.target
-        ? "Both runs empty at " +
-          timeLabel(data.frames[emptyAt].time) +
-          ". Scrub across the mark to see filling resume. Undo removes this event."
-        : depth.note
-      : currentPart
-        ? functionOf(currentPart)
-        : (localInfo?.text ??
-          (carrying ? deliveryIntro : pumping ? pumpIntro : step?.note) ??
-          (breathing
-            ? "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
-            : circulation
-              ? flowNote(traceRegion(view))
-              : studyText(focus, view)) ??
-          (id === "meal" && focus === "muscle"
-            ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
-            : undefined) ??
-          (id === "drink" && focus === "gut"
-            ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
-            : id === "drink" && focus === "kidneys"
-              ? "Most of the filtered fluid returns to the blood. Compare the reabsorbed flow with what leaves as urine."
-              : focus
-                ? organs[focus][1]
-                : pending
-                  ? "Updating the body and comparison…"
-                  : (explain(data, i, k) ?? p.note)));
+      : waterOverview
+        ? "When do the kidneys save water?"
+        : hormoneOverview
+          ? "How does insulin affect muscle?"
+          : pending
+            ? p.question
+            : (question(data, frame) ?? p.question));
+  const note = waterOverview
+    ? regulationNote(frame, k)
+    : hormoneOverview
+      ? k === "action"
+        ? "Insulin in blood and its effect can differ. Half sensitivity halves the change in action above baseline for a given signal. Blood insulin itself can change."
+        : k === "portalInsulin"
+          ? "Insulin reaches the liver first. The liver removes some of it. Both blood readings use the same reference, the resting arterial level."
+          : data.trial === "sensitivity"
+            ? frame.release > ref.release + 0.005 && frame.mealMuscle < ref.mealMuscle - 0.005
+              ? "The pancreas releases more insulin, yet muscle stores less sugar from this meal. Compare the signal in blood with its effect on tissue."
+              : "Teal marks insulin. Gold shows sugar. Scrub forward and compare the pancreas and muscle at the same time."
+            : "Watch the pancreas release insulin into blood. Compare the signal with muscle’s response. Gold marks sugar. Tap either sample to locate it on the body."
+      : depth
+        ? depth.kind === "reservoir" && emptyAt && !depth.target
+          ? "Both runs empty at " +
+            timeLabel(data.frames[emptyAt].time) +
+            ". Scrub across the mark to see filling resume. Undo removes this event."
+          : depth.note
+        : currentPart
+          ? functionOf(currentPart)
+          : (localInfo?.text ??
+            (carrying ? deliveryIntro : pumping ? pumpIntro : step?.note) ??
+            (breathing
+              ? "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
+              : circulation
+                ? flowNote(traceRegion(view))
+                : studyText(focus, view)) ??
+            (id === "meal" && focus === "muscle"
+              ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
+              : undefined) ??
+            (id === "drink" && focus === "gut"
+              ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
+              : id === "drink" && focus === "kidneys"
+                ? "Most of the filtered fluid returns to the blood. Compare the reabsorbed flow with what leaves as urine."
+                : focus
+                  ? organs[focus][1]
+                  : pending
+                    ? "Updating the body and comparison…"
+                    : (explain(data, i, k) ?? p.note)));
   const readingScope =
     depth?.scope ??
     (landmarkView ? "Entire experiment" : undefined) ??
@@ -1193,18 +1205,30 @@ export default function Body() {
         </section>
         <BodyView
           watch={
-            id === "meal"
+            id === "meal" || id === "drink" || id === "heat"
               ? {
                   active: watch && (!focus || preview),
+                  signal: id === "meal" ? "insulin" : "adh",
                   switch(show: boolean) {
                     if (preview) choose(null);
                     setWatch(show);
-                    const next = show ? "insulin" : "glucose";
+                    const next = show ? (id === "meal" ? "insulin" : "adh") : p.focus;
                     saveMetric(next);
                     pick(next);
                   },
                   open(organ) {
                     choose(organ);
+                    if (organ === "pituitary" || organ === "kidneys" || organ === "bladder") {
+                      study(
+                        organ === "pituitary"
+                          ? "pituitary"
+                          : organ === "kidneys"
+                            ? "collecting~nephron!kidney!gate"
+                            : "reservoir",
+                      );
+                      pick(organ === "pituitary" ? "adhRelease" : organ === "kidneys" ? "urine" : "bladder");
+                      return;
+                    }
                     study(organ === "pancreas" ? "islet" : "reserve~inside");
                     pick(organ === "pancreas" ? "release" : "mealMuscle");
                   },
@@ -1652,9 +1676,11 @@ export default function Body() {
                         : step
                           ? step.explain(frame, ref, labels[1])
                           : ((!focus ? insight(data, i, k) : undefined) ??
-                            (landmarkView
-                              ? "The graph follows the current experiment. This surface shows anatomy."
-                              : observation(id, focus, frame, data.resting[i], dose)))}
+                            (watch && preview && focus === "pituitary"
+                              ? regulationNote(frame, k)
+                              : landmarkView
+                                ? "The graph follows the current experiment. This surface shows anatomy."
+                                : observation(id, focus, frame, data.resting[i], dose)))}
                   </p>
                   {step ? (
                     <div className="during">

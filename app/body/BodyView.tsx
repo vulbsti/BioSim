@@ -12,8 +12,8 @@ import { BreathControls, breathingView, updateBreath } from "./Breath";
 import { breathAt, respiratoryHits, respiratoryPose } from "./breathing";
 import { deliverySeconds, deliveryStage, recruitment } from "./recruitment";
 import { followSwallow, swallowWindows } from "./swallowScene";
-import { mealWindows, windows } from "./mealWindows";
-import { InsulinControls, InsulinWindows, type WatchInsulin } from "./Insulin";
+import { mealWindows, windows, waterWindows } from "./mealWindows";
+import { InsulinControls, ResponseWindows, WaterControls, type WatchResponse } from "./Insulin";
 import { Pitch } from "./Sound";
 import { TargetDistance } from "./FocusPanel";
 import { inRightLeg } from "./movement";
@@ -80,7 +80,7 @@ type Props = {
   constrict: (value: number) => void;
   depth: Study | null;
   selectionInfo?: { title: string; note: string; scope?: string };
-  watch?: WatchInsulin;
+  watch?: WatchResponse;
   sound?: import("./Sound").Ear;
   lensControl?: import("./FocusPanel").Lens;
   light?: ReturnType<typeof import("./PupilPlayer").usePupils>;
@@ -279,6 +279,7 @@ export function BodyView(props: Props) {
   const replayReady = props.swallow?.setReady;
   const [neck, setNeck] = useState(mark?.zone === "junction");
   const monitoring = !!props.watch?.active;
+  const waterResponse = props.watch?.signal === "adh";
   const [sampleZoom, setSampleZoom] = useState(
     mark?.zone === "transport" || mark?.zone === "binding" ? mark.zone : "cycle",
   );
@@ -317,7 +318,9 @@ export function BodyView(props: Props) {
                     : depth?.kind === "uptake"
                       ? sampleZoom
                       : monitoring
-                        ? "insulin"
+                        ? waterResponse
+                          ? "adh"
+                          : "insulin"
                         : swallowing
                           ? zoomAt
                           : depth?.kind === "hair"
@@ -554,6 +557,10 @@ export function BodyView(props: Props) {
       if (live.current.zone === "breath") {
         center.set(0, 1270, 0);
         size = Math.max(446, 330 / camera.aspect);
+      }
+      if (live.current.zone === "adh") {
+        center.set(0, 1230, 2);
+        size = Math.max(1085, 882 / camera.aspect);
       }
       if (live.current.zone === "insulin") {
         center.set(0, 992, 2);
@@ -1051,8 +1058,9 @@ export function BodyView(props: Props) {
         // exposed tissue should reach it through that layer. In Water the
         // intestinal wall also recedes to show the kidneys and bladder.
         const through =
-          !focus && (zone === "insulin" || !live.current.preview) && lens === "Activity"
+          !focus && (zone === "insulin" || zone === "adh" || !live.current.preview) && lens === "Activity"
             ? hits.find((h) => {
+                if (zone === "adh") return ["pituitary", "kidneys", "bladder"].includes(h.object.name);
                 if (zone === "insulin" && h.object.name === "muscle")
                   return h.point.y < 887 || Math.abs(h.point.x) > 183;
                 if (h.object.name !== "gut") return true;
@@ -1527,7 +1535,13 @@ export function BodyView(props: Props) {
       if (enlarged) enlarged.visible = !mode;
       const trace = !mode && !carrying && focus === "vessels" && lens === "Activity";
       const overview =
-        !mode && focus === null && !live.current.preview && !detail && stage < 0 && zone !== "insulin";
+        !mode &&
+        focus === null &&
+        !live.current.preview &&
+        !detail &&
+        stage < 0 &&
+        zone !== "insulin" &&
+        zone !== "adh";
       const route = trace ? traceRegion(live.current.view) : "all";
       if (mode) {
         meshes.forEach((obj) => (obj.visible = false));
@@ -1574,6 +1588,7 @@ export function BodyView(props: Props) {
           cycle,
           trace ? route : undefined,
           live.current.view === "solo",
+          zone === "adh",
         );
       effects?.update(id, focus, f, moving ? dt : 0, lens === "Activity");
       if ((trace || overview) && vessels && !flow) flow = flowLayer(vessels, meshes);
@@ -1592,6 +1607,7 @@ export function BodyView(props: Props) {
         enlarged.material.uniforms.air.value.set(zone === "breath" ? 1 : 0, breath, cycle.flow);
       }
       renderer.localClippingEnabled =
+        zone === "adh" ||
         mode === "pore" ||
         mode === "collecting" ||
         mode === "brush" ||
@@ -1628,18 +1644,26 @@ export function BodyView(props: Props) {
           true,
         );
       }
-      if (zone === "insulin") {
+      if (zone === "insulin" || zone === "adh") {
         loupes ??= mealWindows(renderer, canvas);
-        loupes.draw(camera, board, f, moving ? dt : 0, live.current.preview, windows, (kind) => {
-          let q = details.get(kind);
-          if (!q) {
-            q = specimens[kind](meshes);
-            q.group.visible = false;
-            scene.add(q.group);
-            details.set(kind, q);
-          }
-          return q;
-        });
+        loupes.draw(
+          camera,
+          board,
+          f,
+          moving ? dt : 0,
+          live.current.preview,
+          zone === "adh" ? waterWindows : windows,
+          (kind) => {
+            let q = details.get(kind);
+            if (!q) {
+              q = specimens[kind](meshes);
+              q.group.visible = false;
+              scene.add(q.group);
+              details.set(kind, q);
+            }
+            return q;
+          },
+        );
       }
       const where = live.current.preview;
       const reference = where ? meshes.get(where) : undefined;
@@ -1671,6 +1695,7 @@ export function BodyView(props: Props) {
             mesh = meshes!.get(k);
           button.hidden =
             zone === "insulin" ||
+            zone === "adh" ||
             isLandmark(live.current.preview) ||
             y === undefined ||
             !!focus ||
@@ -2875,44 +2900,55 @@ export function BodyView(props: Props) {
       )}
       {props.watch && !organ && state === "ready" && (
         <>
-          <div className="mealSwitch" role="group" aria-label="Meal view">
-            <button
-              onClick={() => {
-                showAll(null);
-                props.watch?.switch(false);
-              }}
-              aria-pressed={detail}
-            >
-              Digestion
-            </button>
+          <div className="mealSwitch" role="group" aria-label={waterResponse ? "Water view" : "Meal view"}>
+            {props.id !== "heat" && (
+              <button
+                onClick={() => {
+                  showAll(null);
+                  props.watch?.switch(false);
+                }}
+                aria-pressed={detail}
+              >
+                {props.id === "drink" ? "Zoom to organs" : "Digestion"}
+              </button>
+            )}
             <button onClick={() => props.watch?.switch(true)} aria-pressed={monitoring}>
-              Insulin response
+              {waterResponse ? "ADH response" : "Insulin response"}
             </button>
             <button
               onClick={() => {
-                showAll("meal");
+                showAll(props.id);
                 props.watch?.switch(false);
               }}
               aria-pressed={!detail && !monitoring}
             >
-              Full body
+              {props.id === "heat" ? "Cooling" : "Full body"}
             </button>
           </div>
           {monitoring && (
             <>
-              <InsulinWindows
+              <ResponseWindows
                 reference={props.series.trial === "sensitivity" ? props.reference : undefined}
                 preview={props.preview}
                 watch={props.watch}
                 frame={props.frame}
                 inspect={props.inspect}
               />
-              <InsulinControls
-                s={props.sensitivity}
-                frame={props.frame}
-                trace={props.trace}
-                metric={props.metric}
-              />
+              {waterResponse ? (
+                <WaterControls
+                  frame={props.frame}
+                  trace={props.trace}
+                  metric={props.metric}
+                  open={() => props.watch?.open("bladder")}
+                />
+              ) : (
+                <InsulinControls
+                  s={props.sensitivity}
+                  frame={props.frame}
+                  trace={props.trace}
+                  metric={props.metric}
+                />
+              )}
             </>
           )}
         </>
