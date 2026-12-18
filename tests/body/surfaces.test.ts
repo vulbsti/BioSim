@@ -6,7 +6,15 @@ import { decodeLayers, decodeSurface, surfaces, type Surface } from "../../app/s
 
 import type { Atlas } from "../../app/anatomy";
 import { loadBody } from "../../app/body/anatomy";
-import { interior, detailsFor, picked, closeUp, sections } from "../../app/body/explore";
+import {
+  interior,
+  detailsFor,
+  picked,
+  closeUp,
+  sections,
+  groupBranches,
+  selectedPart,
+} from "../../app/body/explore";
 
 function asset(name: Surface | "layers") {
   const source = readFileSync("public/models/surfaces/" + name + ".bin.gz");
@@ -89,6 +97,30 @@ test("the assembled body retains every selectable range, group and connection", 
     sections.reduce((n, k) => n + body.get(k)!.geometry.index!.count, 0),
     body.get("gut")!.geometry.index!.count,
   );
+  const airway = body.get("bronchi")!.geometry;
+  const parts = detailsFor(airway);
+  const options = groupBranches(parts);
+  assert.equal(parts.length, 101);
+  assert.equal(options.length, 23);
+  for (const part of parts) {
+    const branch = selectedPart(options, part.id)!;
+    assert.equal(branch.name, part.name);
+    assert.ok(branch.pieces!.includes(part));
+    assert.ok(branch.bounds.containsBox(part.bounds));
+    const hit = picked(airway, part.start / 3);
+    assert.equal(hit?.id, part.id);
+    assert.equal(selectedPart(options, hit!.id), branch);
+  }
+  for (const branch of options) {
+    const copy = closeUp(airway, branch, false);
+    assert.equal(
+      copy.index!.count,
+      branch.pieces!.reduce((s, p) => s + p.count, 0),
+    );
+    assert.deepEqual(Object.keys(copy.attributes).sort(), Object.keys(airway.attributes).sort());
+    assert.ok(copy.getAttribute("normal").array.every(Number.isFinite));
+    copy.dispose();
+  }
   const ids = new Set<string>();
   for (const k of ["muscle", "bones", "vessels", "veins"] as const) {
     const g = body.get(k)!.geometry;

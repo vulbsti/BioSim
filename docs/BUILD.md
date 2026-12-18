@@ -2,20 +2,18 @@
 
 Read the [experience and quality principles](VISION.md) first. Use this page to resume work. It owns the current sequence, coverage and evidence. Earlier entries below the log divider describe past decisions. Their “next” items and pauses have expired.
 
-## Resume here · 13 December 2026
+## Resume here · 18 December 2026
 
-**Current state.** The application baseline is [PR 22](https://github.com/vulbsti/BioSim/pull/22) on main. It has a synthetic whole body, anatomical layers, organ surfaces and selected connections, a separate heartbeat inspector, an oxygen journey, four experiments and matched comparisons. The living interiors described below are a design target. No system has passed the new end-to-end bar. This checkpoint changes documentation only.
+**Current work.** The first [inspection pass](https://github.com/vulbsti/BioSim/pull/24) lets you select an organ or label in place and choose Enter. Muscles, bones, blood vessels and named airways share a picker, translucent context, optional close-up and pose restoration. Full-body Meal includes the pancreas. No system has passed the full end-to-end bar.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start the shared inspection behavior in Muscles. Use the same behavior for a lung branch to prove it generalizes. In parallel planning, specify the stomach–intestine boundary and gather licensed references for the first cutaway. These are entry points into one program of work. Keep the other routes on this board. Avoid waiting for an entire framework or finishing one organ to microscopic detail before connecting it.
+**Next visible work.** Connect a selected airway to air-sac exchange and back. Then open the stomach at minute 24, using the same transfer as the inlet of the intestine. Implement the reversible tissue view in the viewer. Preserve the selected structure, time, trial, angle and zoom.
 
-**Known failures to reproduce.**
+**Open observations from the December 13 baseline.**
 
-- Select a muscle today and the viewer reframes and isolates it. The requested default keeps the camera and neighboring anatomy. See [selection and framing](../app/body/BodyView.tsx) and [geometry visibility](../app/body/anatomy.ts).
 - In Meal at minute 24 with 75 g carbohydrate, Stomach → Connections → full reveal leaves surrounding structures and no visible meal. In the inspected build the model still held 48.1 g in the stomach. The shell fades. There is no open cavity.
-- At minute 45, comparing 15 g with 120 g changed the insulin and portal readings. Frozen render comparisons found identical pancreas interiors and identical liver interiors with overlays hidden. Recheck after changes. The gold path represents carbohydrate. Full body can omit the pancreas label even with insulin selected.
-- The atlas supplies 101 pieces under 23 airway names. [Grouping](../app/body/explore.ts) and [picking](../app/body/BodyView.tsx) collapse them into Airways. They are not 101 independently simulated branches.
+- At minute 45, comparing 15 g with 120 g changed the insulin and portal readings. Frozen render comparisons found identical pancreas interiors and identical liver interiors with overlays hidden. Recheck after changes. The gold path represents carbohydrate.
 - Heart → Chambers shows [blood-space casts](../app/pulse/chambers.ts) and a screen wipe. The [valve package](heart-package-provenance.json) is useful source material. The assembled moving inner wall is missing.
 - Heat is the reference for immediacy. [Droplets](../app/body/transfers.ts) originate at the skin and respond to sweat rate. Keep this quality while improving the underlying science. Skin color currently encodes the air setting.
 
@@ -58,12 +56,12 @@ Each row starts with current assets or model behavior. The remaining columns des
 | System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
 |---|---|---|
 | Whole body · 13 views, layers, labels, partial vessel network | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
-| Movement · selectable muscles and bones, aggregate muscle use | In-place muscle selection, origins and insertions, joint action, fibres and capillary exchange. Add bone cortex, marrow and moving joints where supported. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
+| Movement · in-place muscle and bone selection, aggregate muscle use | Origins and insertions, joint action, fibres and capillary exchange. Add bone cortex, marrow and moving joints where supported. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · connections, food and water totals, simplified emptying | Swallowing path, junctions, layered stomach wall, folds, glands, fluid, meal texture, mixing waves and outlet. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Add acidity and composition before quantitative claims. |
 | Small intestine · four gut regions including colon, aggregate absorption | Continuous passage, folds, villi, local blood and lymph routes. Show movement along the passage and transport across it separately. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Colon and microbiome · gross anatomy | Distinct lumen, contents, water recovery and representative communities. Add substrate and fermentation behavior only with sources and a named model. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
 | Pancreas, liver and biliary system · vessels, ducts, insulin and tagged stores | Separate gland secretion into blood from digestive secretion through ducts. Show endocrine islets, portal inflow, liver tissue and glycogen storage. Add gallbladder and bile paths. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
-| Lungs · lobes, combined airway and vessel groups, representative air sac | Preserve airway identities, inspect named branches in place, connect distal passages to an expanding alveolar surface and its capillary bed. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
+| Lungs · lobes, 23 named airway groups, vessel groups, representative air sac | Connect selected branches to an expanding alveolar surface and its capillary bed. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
 | Heart · external mesh, beat solver, valve poses, blood-space comparison | Build a coherent cut through wall and septum. Integrate valve leaflets, cords and supporting muscle with the contracting cavity and moving blood. Retain volume comparison as an optional view. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
 | Vessels and blood · graph, flow markers, coronary teaching example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · aggregate filtration, urine rate, ureters and bladder filling | Cortex, medulla, representative nephron, filter and collecting system. Show recovery to blood and residual flow into bladder. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
@@ -126,6 +124,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### Selection and camera · [PR 24](https://github.com/vulbsti/BioSim/pull/24)
+
+- Reproduce with `/body/?case=run&organ=muscle&view=FJ1433`. The selected part uses the original atlas positions. Other meshes stay pickable. Search, tap or use the keyboard. Close-up refines only that part. The body, camera target and zoom have separate return states. The selected identity survives reload. Camera positions are local to the session.
+- Test with `/body/?case=run&organ=lungs&view=bronchi`. All 101 airway pieces map back to 23 names. This is anatomical grouping. Measurements refer to both lungs. Muscle readings refer to all skeletal muscle. Function notes cover common groups, with explicit category-level fallbacks. Sources include [bronchial anatomy](https://www.ncbi.nlm.nih.gov/books/NBK537353/), [shoulder and arm](https://openstax.org/books/anatomy-and-physiology/pages/11-5-muscles-of-the-pectoral-girdle-and-upper-limbs) and [hip and leg muscles](https://openstax.org/books/anatomy-and-physiology/pages/11-6-appendicular-muscles-of-the-pelvic-girdle-and-lower-limbs).
+- Checked direct hits on the right sartorius and rectus femoris, the two positions of the zoom control, named airway selection, browser history links, and a 390 px touch viewport. Remaining work includes a physical phone and an independent comprehension review.
 
 <details>
 <summary>Earlier delivery notes, verification and former next steps</summary>

@@ -38,6 +38,8 @@ import {
 } from "./model";
 import { studyText, regions, organs, type Region, layers } from "./organs";
 import { BodyView } from "./BodyView";
+import { isLayer, type Detail } from "./explore";
+import { functionOf, whatIsSelected } from "./inspect";
 const icons = [Activity, Utensils, GlassWater, Sun],
   layerIcons = [PersonStanding, Network, BicepsFlexed, Bone];
 const params = new URLSearchParams(location.search),
@@ -126,8 +128,33 @@ export default function Body() {
   const [wholeMetric, saveMetric] = useState<Metric | null>(params.get("trace") as Metric | null);
   const [play, run] = useState(false),
     [moving, animate] = useState(!matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const [view, study] = useState(initialFocus && initialStage < 0 ? (params.get("view") ?? "") : "");
+  const [view, study] = useState(
+    initialFocus && initialStage < 0 ? (params.get("view") ?? (isLayer(initialFocus) ? "inside" : "")) : "",
+  );
   const [stage, setStage] = useState(initialStage);
+  const [part, setPart] = useState<Detail | null>(null);
+  const [preview, previewAt] = useState(initialStage < 0 && !!initialFocus && params.get("scope") === "body");
+  const [entered, rememberEntry] = useState(false);
+  function inspect(r: Region) {
+    if (preview && focus === r) {
+      choose(null);
+      return;
+    }
+    expand(false);
+    setStage(-1);
+    select(r);
+    pick(wholeMetric);
+    study("");
+    previewAt(true);
+    rememberEntry(false);
+  }
+  function enter() {
+    if (focus) {
+      previewAt(false);
+      rememberEntry(true);
+      study(isLayer(focus) ? "inside" : "");
+    }
+  }
   const step = journey[stage];
   const [expanded, expand] = useState(false);
   const quick = useRef<HTMLDivElement>(null);
@@ -177,9 +204,11 @@ export default function Body() {
     return () => clearTimeout(t);
   }, [play, pending, i]);
   function choose(r: Region | null) {
+    previewAt(false);
+    rememberEntry(false);
     expand(false);
     setStage(-1);
-    study("");
+    study(isLayer(r) ? "inside" : "");
     select(r);
     pick(r ? (wholeMetric && links[wholeMetric]?.[0] === r ? wholeMetric : null) : wholeMetric);
   }
@@ -213,6 +242,8 @@ export default function Body() {
     run(false);
   }
   function visit(n: number) {
+    previewAt(false);
+    rememberEntry(false);
     run(false);
     expand(false);
     if (n < 0 || n >= journey.length) {
@@ -240,6 +271,7 @@ export default function Body() {
     (trial !== null ? "&compare=" + trial : "") +
     (wholeMetric && Object.hasOwn(readings, wholeMetric) ? "&trace=" + wholeMetric : "") +
     (focus ? "&organ=" + focus : "") +
+    (preview ? "&scope=body" : "") +
     (step ? "&oxygen=" + step.name.toLowerCase() : "");
   useEffect(() => {
     if (!play)
@@ -255,7 +287,7 @@ export default function Body() {
   const keys: Metric[] =
     step?.metrics ?? (focus && organs[focus][2].length ? metricsFor(id, focus) : defaults[id]);
   const next = nextStop(id, focus);
-  const shares = balance(id, focus, data.frames[i]);
+  const shares = balance(id, preview ? null : focus, data.frames[i]);
   const linked = !focus && id !== "heat";
   const labels = comparison(data);
   const k =
@@ -269,7 +301,12 @@ export default function Body() {
     desc = readings[k];
   const delta = Number(display(frame, k)) - Number(display(ref, k)),
     n = Number(delta.toFixed(desc[2]));
-  const pulse = "/pulse/?" + query;
+  const pulse = "/pulse/?" + query + (view ? "&view=" + encodeURIComponent(view) : "");
+  const currentPart =
+    !step && focus && !preview && part && (part.id === view || part.pieces?.some((p) => p.id === view))
+      ? part
+      : null;
+  const localInfo = whatIsSelected(focus, view);
   return (
     <div className={"lab whole" + (step ? " journey" : "")} data-updating={pending}>
       <header>
@@ -315,11 +352,11 @@ export default function Body() {
         </div>
       </header>
       <main>
-        <section className="intro">
+        <section className={"intro" + (currentPart ? " inspected" : "")}>
           {focus ? (
-            <button className="back" onClick={() => choose(null)}>
+            <button className="back" onClick={() => (entered && focus ? inspect(focus) : choose(null))}>
               <ArrowLeft size={15} />
-              Whole body
+              {entered ? "Back to body" : "Whole body"}
             </button>
           ) : (
             <div className="eyebrow">
@@ -332,26 +369,43 @@ export default function Body() {
               Oxygen · {stage + 1} of {journey.length}
             </div>
           )}
-          <h1>
-            {step?.heading ??
+          {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
+          <h1 aria-live="polite">
+            {currentPart?.name ??
+              localInfo?.name ??
+              step?.heading ??
               (focus ? organs[focus][0] : pending ? p.question : (question(data, frame) ?? p.question))}
           </h1>
           <p>
-            {step?.note ??
-              studyText(focus, view) ??
-              (id === "meal" && focus === "muscle"
-                ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
-                : undefined) ??
-              (id === "drink" && focus === "gut"
-                ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
-                : id === "drink" && focus === "kidneys"
-                  ? "Most of the filtered fluid returns to the blood. Compare the reabsorbed flow with what leaves as urine."
-                  : focus
-                    ? organs[focus][1]
-                    : pending
-                      ? "Updating the body and comparison…"
-                      : (explain(data, i, k) ?? p.note))}
+            {currentPart
+              ? functionOf(currentPart)
+              : (localInfo?.text ??
+                step?.note ??
+                studyText(focus, view) ??
+                (id === "meal" && focus === "muscle"
+                  ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
+                  : undefined) ??
+                (id === "drink" && focus === "gut"
+                  ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
+                  : id === "drink" && focus === "kidneys"
+                    ? "Most of the filtered fluid returns to the blood. Compare the reabsorbed flow with what leaves as urine."
+                    : focus
+                      ? organs[focus][1]
+                      : pending
+                        ? "Updating the body and comparison…"
+                        : (explain(data, i, k) ?? p.note)))}
           </p>
+          {currentPart && (
+            <div className="readingScope">
+              {focus === "muscle" ? "All skeletal muscles" : focus === "lungs" ? "Both lungs" : "Whole body"}{" "}
+              · current readings
+            </div>
+          )}
+          {preview && focus && (
+            <button className="enterOrgan" onClick={enter}>
+              Enter {organs[focus][0].toLowerCase()} <ChevronRight size={16} />
+            </button>
+          )}
           <div
             aria-busy={pending}
             className={"measures" + (linked ? " linked" : "")}
@@ -438,7 +492,11 @@ export default function Body() {
           reference={ref}
           rest={data.resting[i]}
           moving={moving}
-          focus={focus}
+          focus={preview ? null : focus}
+          preview={preview ? focus : null}
+          inspect={inspect}
+          enter={enter}
+          onPart={setPart}
           select={choose}
         />
         <div className="quick" ref={quick}>
@@ -634,11 +692,11 @@ export default function Body() {
             </button>
           </div>
           <p>
-            Choose an experiment. Drag the timeline or play through it in 24 seconds. Tap a label to isolate
-            an organ. Select any reading to draw its curve. Follow the links below the comparison to move
-            between organs without changing the time. In Meal, “From this meal” counts only carbohydrate
-            currently stored as glycogen in that organ from this particular meal. The dashed line repeats the
-            same time span at rest until you choose a comparison.
+            Choose an experiment. Drag the timeline or play through it in 24 seconds. Tap a label to select an
+            organ in place. Choose Enter to move closer. Select any reading to draw its curve. Follow the
+            links below the comparison to move between organs without changing the time. In Meal, “From this
+            meal” counts only carbohydrate currently stored as glycogen in that organ from this particular
+            meal. The dashed line repeats the same time span at rest until you choose a comparison.
           </p>
           <p>
             Breathing and heartbeat illustrate the rates at the selected time, even when the timeline is
@@ -726,15 +784,39 @@ export default function Body() {
             follows the air setting and droplets follow sweat rate.
           </p>
           <p>
-            Open Inside, Connections or Sections. Tap a structure or its name to isolate it, then tap again to
-            restore its surroundings. Use the slider to fade the outer surface. The heart opens a single beat.
-            In Muscles, Bones and Vessels, tap a part or open Explore to search. Locate shows its position in
-            the body. The numbers still refer to the wider system.
+            Open Inside, Connections or Sections. Tap a structure or its name to highlight it in place, then
+            tap again to restore its surroundings. Use the slider to fade the outer surface. The heart opens a
+            single beat. In Muscles, Bones and Vessels, tap a part or search in Explore. In Lungs, choose
+            Inside and tap an airway or find one by name. Close-up moves to the selected part. Back to
+            position restores the previous view. The numbers still refer to the wider system.
           </p>
           <p>
-            Expand the model with the arrows beside Zoom in. Press Escape to restore the panels. Copy the
-            address to return to the same organ, experiment, time and structure. Camera angles and
-            transparency reset when you reopen it.
+            Read about the{" "}
+            <a href="https://www.ncbi.nlm.nih.gov/books/NBK537353/" target="_blank" rel="noreferrer">
+              bronchial tree
+            </a>
+            ,{" "}
+            <a
+              href="https://openstax.org/books/anatomy-and-physiology/pages/11-5-muscles-of-the-pectoral-girdle-and-upper-limbs"
+              target="_blank"
+              rel="noreferrer"
+            >
+              arm and shoulder muscles
+            </a>{" "}
+            and{" "}
+            <a
+              href="https://openstax.org/books/anatomy-and-physiology/pages/11-6-appendicular-muscles-of-the-pelvic-girdle-and-lower-limbs"
+              target="_blank"
+              rel="noreferrer"
+            >
+              leg and hip muscles
+            </a>
+            .
+          </p>
+          <p>
+            Drag to rotate. Use two fingers or a right drag to pan. Expand the model with the arrows beside
+            Zoom in. Press Escape to restore the panels. Copy the address to return to the same organ,
+            experiment, time and structure. Camera angles and transparency reset when you reopen it.
           </p>
           <p>
             The outer surfaces are smoothed from atlas parts. Shading, fat distribution and deformation are

@@ -131,15 +131,71 @@ try {
     await click("Expand anatomy");
     await p.locator(".maximized").waitFor();
     assert.ok(await p.getByLabel("Experiment time").isVisible());
-    await click("Locate");
-    await p.locator('canvas[data-extent="locator"]').waitFor();
     await p.locator(".locator").waitFor();
+    await p.waitForTimeout(450);
+    const position = await canvas.getAttribute("data-camera");
     await click("Close-up");
+    await p.locator('canvas[data-extent="close"]').waitFor();
+    assert.notEqual(await canvas.getAttribute("data-camera"), position);
+    await click("Back to position");
+    await p.locator('canvas:not([data-extent="close"])').waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), position);
     await p.keyboard.press("Escape");
     await p.locator(".maximized").waitFor({ state: "hidden" });
     assert.equal(await picker.inputValue(), part);
     await click("Show all");
     await p.locator('canvas[data-part=""]').waitFor();
+    await click("Whole body");
+  }
+  for (const organ of ["muscle", "lungs"]) {
+    await p.getByLabel("Inspect an organ").selectOption(organ);
+    if (organ === "lungs") {
+      await click("Inside");
+      await click("Airways");
+    }
+    const pick = p.getByLabel("Inspect one structure");
+    await pick.waitFor();
+    if (organ === "lungs") assert.equal(await pick.locator("option").count(), 24);
+    else {
+      // Hit two adjacent structures on the mesh, including a translucent neighbor.
+      await p.waitForTimeout(500);
+      const b = (await canvas.boundingBox())!;
+      const camera = await canvas.getAttribute("data-camera");
+      for (const [dx, dy, expected] of [
+        [-27, -0.014, "Right sartorius"],
+        [-29, 0.036, "Right rectus femoris"],
+      ] as const) {
+        await p.mouse.click(b.x + b.width / 2 + (dx * b.height) / 463, b.y + b.height * (0.5 + dy));
+        await heading(expected);
+        assert.equal(await canvas.getAttribute("data-camera"), camera);
+      }
+    }
+    const ids =
+      organ === "muscle"
+        ? ["FJ1433", "FJ1434"]
+        : await pick
+            .locator("option")
+            .evaluateAll((nodes) => nodes.slice(1, 3).map((e) => (e as HTMLOptionElement).value));
+    await p.waitForTimeout(520);
+    await p.getByTitle("Zoom in", { exact: true }).click();
+    await p.waitForTimeout(200);
+    const before = await canvas.getAttribute("data-camera");
+    const t = await p.getByLabel("Experiment time").inputValue();
+    for (const id of ids) {
+      await pick.selectOption(id);
+      await p.locator('canvas[data-part="' + id + '"]').waitFor();
+      assert.equal(await canvas.getAttribute("data-camera"), before);
+      assert.match(
+        await p.locator(".readingScope").innerText(),
+        organ === "muscle" ? /skeletal muscles/i : /both lungs/i,
+      );
+    }
+    await click("Close-up");
+    await p.locator('canvas[data-extent="close"]').waitFor();
+    await click("Back to position");
+    await p.locator('canvas:not([data-extent="close"])').waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), before);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), t);
     await click("Whole body");
   }
   // Compare paused frames. Neither a moving heartbeat nor an in-progress
@@ -175,8 +231,17 @@ try {
     await p.locator('canvas[data-lens="Surface"]').waitFor();
     await click("Whole body");
   }
+  await p.waitForTimeout(550);
+  const bodyPosition = await canvas.getAttribute("data-camera");
   await click("Heart");
+  await p.locator('canvas[data-preview="heart"]').waitFor();
+  assert.equal(await canvas.getAttribute("data-camera"), bodyPosition);
+  await click("Enter heart");
   assert.match((await p.locator(".lenses a").getAttribute("href")) ?? "", /pulse\/.*#chambers$/);
+  await p.locator('canvas[data-preview=""]').waitFor();
+  await click("Back to body");
+  await p.locator('canvas[data-preview="heart"]').waitFor();
+  assert.equal(await canvas.getAttribute("data-camera"), bodyPosition);
   await click("Whole body");
   for (const name of ["Heat", "Water", "Meal", "Exercise"]) {
     await click(name);
