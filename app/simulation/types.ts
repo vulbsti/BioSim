@@ -179,7 +179,15 @@ export type BodyState = {
     activity: number;
   };
   /** Protein-equivalent grams partly cleaved here, in transit and to date. */
-  gastric: { fixedPH: 2 | 4 | null; short: number; intestinalShort: number; cleaved: number };
+  gastric: {
+    fixedPH: 2 | 4 | null;
+    short: number;
+    intestinalShort: number;
+    cleaved: number;
+    ready: number;
+    processed: number;
+    pancreaticActivity: number;
+  };
   digestionRates: { carbs: number; protein: number; fat: number };
   stomach: { carbs: number; protein: number; fat: number; water: number };
   gut: { carbs: number; protein: number; fat: number; water: number };

@@ -1886,3 +1886,30 @@ test("At one frame, only the separate endoscopy changes the lower lining", () =>
   assert.ok(Math.max(...ys) > 50);
   scene.dispose();
 });
+import { proteaseScene, encounters } from "../../app/body/trypsin";
+test("A single five-residue substrate splits. Other encounters and uncut food depend on the intestinal state", () => {
+  const a = timeline("meal", 75, false, null, "mixed")[48],
+    b = timeline("meal", 75, false, "protease", "mixed")[48];
+  assert.ok(encounters(a).active > encounters(b).active);
+  const room = proteaseScene();
+  const part = (n: string) => room.group.getObjectByName(n) as T.Mesh;
+  const cut = studyFor("gut", "proteolysis~passage~bond", "meal", true)!;
+  assert.equal(cut.target, "bond");
+  assert.equal(cut.parent, "passage");
+  assert.equal(studyFor("gut", "proteolysis", "drink"), null);
+  room.update(a, 0, 0, "", 1, 4);
+  assert.equal(part("bond").visible, true);
+  assert.ok(part("chain").position.distanceTo(part("di").position) < 1e-7);
+  room.update(a, 0, 0, "", 1, 8);
+  assert.equal(part("bond").visible, false);
+  assert.ok(part("chain").position.distanceTo(part("di").position) > 2);
+  const count = (id: string) => room.group.getObjectsByProperty("name", id).filter((o) => o.visible).length;
+  assert.ok(count("chain") > 0);
+  const active = count("enzyme");
+  room.update(b, 0, 0, "", 1, 8);
+  assert.ok(count("enzyme") < active);
+  assert.ok(count("bond") > 0);
+  room.update({ ...a, gutProtein: 0, gutPeptides: 0, longProtein: 0 }, 0, 0, "", 1, 4);
+  assert.equal(count("chain") + count("di") + count("bond"), 0);
+  room.dispose();
+});

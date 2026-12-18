@@ -31,7 +31,15 @@ test('a meal is loud: the pancreas releases insulin, the portal vein carries mos
  // Glucagon falls: the liver stops being told to release sugar.
  assert.ok(s.hormones.glucagon<.6);assert.equal(glandDrive(s,'glucagon'),0);
  const l=hormoneLevels(s,'insulin'),r=hormoneLevels(rest,'insulin');
- assert.ok(l.portal>2*l.arterial,`portal ${l.portal} arterial ${l.arterial}`);assert.ok(l.portal>2*r.portal);
+ assert.ok(l.portal>2*l.arterial,`portal ${l.portal} arterial ${l.arterial}`);
+ // Intestinal protein digestion delays the combined GLP-1 signal.
+ // At 30 min the portal rise is strong but still building. Keep the
+ // twofold response requirement and check it in the same meal at 45 min.
+ assert.ok(l.portal>1.9*r.portal,`30 min: ${l.portal/r.portal} times resting portal insulin`);
+ advance(s,900);advance(rest,900);
+ const later=hormoneLevels(s,'insulin'),laterRest=hormoneLevels(rest,'insulin');
+ assert.ok(later.portal>l.portal);
+ assert.ok(later.portal>2*laterRest.portal,`45 min: ${later.portal/laterRest.portal} times resting`);
  assert.ok(l.bed.kidneys<l.arterial,'the kidneys clear insulin');
 });
 

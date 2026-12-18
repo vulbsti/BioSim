@@ -490,19 +490,21 @@ export default function Body() {
           metric === "portalInsulin" || metric === "action" ? metric : "insulin",
           "mealMuscle",
         ]
-      : !focus && mixed && data.trial === "lipase"
-        ? ["fatSplit", "lipase", "gutFat", "fatUptake"]
-        : coronary
-          ? ["branchSupply", "output", "heartRate", "strokeVolume"]
-          : !focus && blood
-            ? ["content", "saturation", "carried", "delivery"]
-            : !focus && data.trial === "filtration"
-              ? ["gfr", "urine", "urineTotal", "bladder"]
-              : mixed && (!focus || focus === "stomach" || focus === "gut") && nutrient !== "Carbs"
-                ? routeReadings[nutrient]
-                : focus && organs[focus][2].length
-                  ? metricsFor(id, focus)
-                  : defaults[id]);
+      : !focus && mixed && data.trial === "protease"
+        ? ["protease", "proteinProcessed", "proteinReady", "proteinUptake"]
+        : !focus && mixed && data.trial === "lipase"
+          ? ["fatSplit", "lipase", "gutFat", "fatUptake"]
+          : coronary
+            ? ["branchSupply", "output", "heartRate", "strokeVolume"]
+            : !focus && blood
+              ? ["content", "saturation", "carried", "delivery"]
+              : !focus && data.trial === "filtration"
+                ? ["gfr", "urine", "urineTotal", "bladder"]
+                : mixed && (!focus || focus === "stomach" || focus === "gut") && nutrient !== "Carbs"
+                  ? routeReadings[nutrient]
+                  : focus && organs[focus][2].length
+                    ? metricsFor(id, focus)
+                    : defaults[id]);
   const following = mixed && depth?.kind === "gland" ? "Protein" : mixed ? nutrient : "Carbs";
   const landmarkView = isLandmark(focus) && !depth && !step;
   const next = landmarkView ? undefined : nextStop(id, focus, following);
@@ -542,6 +544,12 @@ export default function Body() {
     study(next);
   }
   function follow() {
+    if (depth?.kind === "proteolysis") {
+      choose("gut");
+      study("villus~passage~uptake");
+      pick("proteinUptake");
+      return;
+    }
     if (depth?.kind === "reflux") {
       clip?.pause();
       study(depth.parent.startsWith("cutaway") ? depth.parent : "cutaway~~entry");
@@ -839,56 +847,58 @@ export default function Body() {
           ? "Whole body"
           : undefined);
   const locateAction =
-    depth?.kind === "reflux"
-      ? "Stomach entry"
-      : depth?.kind === "v2"
-        ? "Inside AQP2"
-        : depth?.kind === "collecting" &&
-            (depth.target === "gate" || depth.target === "cell" || depth.target === "return")
+    depth?.kind === "proteolysis"
+      ? "Reach the lining"
+      : depth?.kind === "reflux"
+        ? "Stomach entry"
+        : depth?.kind === "v2"
           ? "Inside AQP2"
-          : depth?.kind === "nephron" && (depth.target === "gate" || depth.target === "duct")
-            ? "Open collecting duct"
-            : depth?.kind === "pituitary"
-              ? "At the kidneys"
-              : depth?.kind === "amylase"
-                ? "Later in the intestine"
-                : depth?.kind === "brush"
-                  ? depth.blocked
-                    ? "Restore sodium"
-                    : "See the villus"
-                  : depth?.kind === "pan-amylase"
+          : depth?.kind === "collecting" &&
+              (depth.target === "gate" || depth.target === "cell" || depth.target === "return")
+            ? "Inside AQP2"
+            : depth?.kind === "nephron" && (depth.target === "gate" || depth.target === "duct")
+              ? "Open collecting duct"
+              : depth?.kind === "pituitary"
+                ? "At the kidneys"
+                : depth?.kind === "amylase"
+                  ? "Later in the intestine"
+                  : depth?.kind === "brush"
                     ? depth.blocked
-                      ? "Restore the cut"
-                      : "Follow maltose"
-                    : depth?.kind === "chew"
-                      ? "Swallow this bite"
-                      : depth?.kind === "heme"
-                        ? "Carry oxygen"
-                        : depth?.kind === "island"
-                          ? "Make heme"
-                          : depth?.kind === "marrow"
-                            ? "Inside marrow"
-                            : depth?.kind === "iron-export"
-                              ? depth.blocked
-                                ? "Try free gate"
-                                : "To red marrow"
-                              : depth?.kind === "clearance"
-                                ? "Trace iron export"
-                                : depth?.kind === "slit"
-                                  ? "Iron recycling"
-                                  : depth?.kind === "splenic"
-                                    ? "Follow a red cell"
-                                    : landmarkView
-                                      ? preview
-                                        ? "Whole body"
-                                        : focus === "pituitary"
-                                          ? "ADH release"
-                                          : focus === "spleen"
-                                            ? "Open section"
-                                            : focus === "gallbladder"
-                                              ? "See bile flow"
-                                              : "Locate in body"
-                                      : undefined;
+                      ? "Restore sodium"
+                      : "See the villus"
+                    : depth?.kind === "pan-amylase"
+                      ? depth.blocked
+                        ? "Restore the cut"
+                        : "Follow maltose"
+                      : depth?.kind === "chew"
+                        ? "Swallow this bite"
+                        : depth?.kind === "heme"
+                          ? "Carry oxygen"
+                          : depth?.kind === "island"
+                            ? "Make heme"
+                            : depth?.kind === "marrow"
+                              ? "Inside marrow"
+                              : depth?.kind === "iron-export"
+                                ? depth.blocked
+                                  ? "Try free gate"
+                                  : "To red marrow"
+                                : depth?.kind === "clearance"
+                                  ? "Trace iron export"
+                                  : depth?.kind === "slit"
+                                    ? "Iron recycling"
+                                    : depth?.kind === "splenic"
+                                      ? "Follow a red cell"
+                                      : landmarkView
+                                        ? preview
+                                          ? "Whole body"
+                                          : focus === "pituitary"
+                                            ? "ADH release"
+                                            : focus === "spleen"
+                                              ? "Open section"
+                                              : focus === "gallbladder"
+                                                ? "See bile flow"
+                                                : "Locate in body"
+                                        : undefined;
   const backInQuick =
     !!focus && !entered && !swallowing && !step && !fatAction && (!next || depth?.kind === "adipose");
   return (
@@ -1068,79 +1078,82 @@ export default function Body() {
                                 : "Large intestine · later sample"
                             : depth.kind === "uptake"
                               ? "Muscle membrane · illustrated cycle"
-                              : depth.kind === "mixing"
-                                ? "Duodenum · magnified cycle"
-                                : depth.kind === "biliary"
-                                  ? "Digestive ducts · illustrated join"
-                                  : depth.kind === "adipose"
-                                    ? "Fat tissue · representative"
-                                    : depth.kind === "lymph"
-                                      ? "Illustrated duct · atlas veins"
-                                      : depth.kind === "sarcomere"
-                                        ? "One sarcomere · slow replay"
-                                        : depth.kind === "crista"
-                                          ? "Inner membrane · two proteins"
-                                          : depth.kind === "synthase"
-                                            ? "Human ATP synthase · 8H9S"
-                                            : depth.kind === "mitochondrion"
-                                              ? "Muscle cell · slow illustration"
-                                              : depth.kind === "hemoglobin"
-                                                ? "Red cell · molecular scale"
-                                                : depth.kind === "amylase"
-                                                  ? "Saliva · one starch chain"
-                                                  : depth.kind === "v2"
-                                                    ? "Kidney cell · compressed scale"
-                                                    : depth.kind === "pore"
-                                                      ? "AQP2 · one crossing"
-                                                      : depth.kind === "brush"
-                                                        ? "Intestinal lining · one transport cycle"
-                                                        : depth.kind === "pan-amylase"
-                                                          ? "Duodenum · one starch chain"
-                                                          : depth.kind === "chew"
-                                                            ? "Mouth · before swallowing"
-                                                            : depth.kind === "reflux"
-                                                              ? "Lower esophagus · fictional"
-                                                              : depth.kind === "swallow"
-                                                                ? "Before minute zero · illustrative"
-                                                                : depth.kind === "reservoir"
-                                                                  ? "Bladder · illustrated section"
-                                                                  : depth.kind === "heme"
-                                                                    ? "Red cell precursor · enlarged"
-                                                                    : depth.kind === "island"
-                                                                      ? "Red marrow · one cell group"
-                                                                      : depth.kind === "marrow"
-                                                                        ? "Sternum · middle section"
-                                                                        : depth.kind === "iron-export"
-                                                                          ? "Macrophage · enlarged membrane"
-                                                                          : depth.kind === "clearance"
-                                                                            ? "Red pulp · separate example"
-                                                                            : depth.kind === "slit"
-                                                                              ? "Red pulp · one crossing"
-                                                                              : depth.kind === "pituitary"
-                                                                                ? "Brain & pituitary · enlarged fibres"
-                                                                                : depth.kind === "splenic"
-                                                                                  ? "Spleen · illustrated section"
-                                                                                  : depth.kind === "kidney"
-                                                                                    ? "Left kidney · illustrated section"
-                                                                                    : depth.kind === "gland"
-                                                                                      ? "Stomach body · representative gland"
-                                                                                      : depth.kind ===
-                                                                                          "antrum"
-                                                                                        ? "Stomach · looking toward the outlet"
+                              : depth.kind === "proteolysis"
+                                ? "Duodenum · enlarged chain"
+                                : depth.kind === "mixing"
+                                  ? "Duodenum · magnified cycle"
+                                  : depth.kind === "biliary"
+                                    ? "Digestive ducts · illustrated join"
+                                    : depth.kind === "adipose"
+                                      ? "Fat tissue · representative"
+                                      : depth.kind === "lymph"
+                                        ? "Illustrated duct · atlas veins"
+                                        : depth.kind === "sarcomere"
+                                          ? "One sarcomere · slow replay"
+                                          : depth.kind === "crista"
+                                            ? "Inner membrane · two proteins"
+                                            : depth.kind === "synthase"
+                                              ? "Human ATP synthase · 8H9S"
+                                              : depth.kind === "mitochondrion"
+                                                ? "Muscle cell · slow illustration"
+                                                : depth.kind === "hemoglobin"
+                                                  ? "Red cell · molecular scale"
+                                                  : depth.kind === "amylase"
+                                                    ? "Saliva · one starch chain"
+                                                    : depth.kind === "v2"
+                                                      ? "Kidney cell · compressed scale"
+                                                      : depth.kind === "pore"
+                                                        ? "AQP2 · one crossing"
+                                                        : depth.kind === "brush"
+                                                          ? "Intestinal lining · one transport cycle"
+                                                          : depth.kind === "pan-amylase"
+                                                            ? "Duodenum · one starch chain"
+                                                            : depth.kind === "chew"
+                                                              ? "Mouth · before swallowing"
+                                                              : depth.kind === "reflux"
+                                                                ? "Lower esophagus · fictional"
+                                                                : depth.kind === "swallow"
+                                                                  ? "Before minute zero · illustrative"
+                                                                  : depth.kind === "reservoir"
+                                                                    ? "Bladder · illustrated section"
+                                                                    : depth.kind === "heme"
+                                                                      ? "Red cell precursor · enlarged"
+                                                                      : depth.kind === "island"
+                                                                        ? "Red marrow · one cell group"
+                                                                        : depth.kind === "marrow"
+                                                                          ? "Sternum · middle section"
+                                                                          : depth.kind === "iron-export"
+                                                                            ? "Macrophage · enlarged membrane"
+                                                                            : depth.kind === "clearance"
+                                                                              ? "Red pulp · separate example"
+                                                                              : depth.kind === "slit"
+                                                                                ? "Red pulp · one crossing"
+                                                                                : depth.kind === "pituitary"
+                                                                                  ? "Brain & pituitary · enlarged fibres"
+                                                                                  : depth.kind === "splenic"
+                                                                                    ? "Spleen · illustrated section"
+                                                                                    : depth.kind === "kidney"
+                                                                                      ? "Left kidney · illustrated section"
+                                                                                      : depth.kind === "gland"
+                                                                                        ? "Stomach body · representative gland"
                                                                                         : depth.kind ===
-                                                                                            "cutaway"
-                                                                                          ? "Stomach · Cutaway"
+                                                                                            "antrum"
+                                                                                          ? "Stomach · looking toward the outlet"
                                                                                           : depth.kind ===
-                                                                                                "passage" ||
-                                                                                              depth.kind ===
-                                                                                                "tunnel"
-                                                                                            ? "Small intestine · representative segment"
-                                                                                            : (focus
-                                                                                                ? organs[
-                                                                                                    focus
-                                                                                                  ][0] + " · "
-                                                                                                : "") +
-                                                                                              "Representative tissue"}
+                                                                                              "cutaway"
+                                                                                            ? "Stomach · Cutaway"
+                                                                                            : depth.kind ===
+                                                                                                  "passage" ||
+                                                                                                depth.kind ===
+                                                                                                  "tunnel"
+                                                                                              ? "Small intestine · representative segment"
+                                                                                              : (focus
+                                                                                                  ? organs[
+                                                                                                      focus
+                                                                                                    ][0] +
+                                                                                                    " · "
+                                                                                                  : "") +
+                                                                                                "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -1415,10 +1428,10 @@ export default function Body() {
           }}
           digestion={{
             mixed,
-            half: trial === "lipase",
+            half: depth?.kind === "proteolysis" ? trial === "protease" : trial === "lipase",
             pending,
             action: (half) => {
-              if (mixed) compare(half ? "lipase" : null);
+              if (mixed) compare(half ? (depth?.kind === "proteolysis" ? "protease" : "lipase") : null);
               else {
                 run(false);
                 expand(false);
@@ -1629,15 +1642,17 @@ export default function Body() {
                         )}
                         <button onClick={() => compare(null)}>
                           Undo ·{" "}
-                          {trial === "lipase"
-                            ? "usual lipase"
-                            : arteryInput(trial) || bloodInput(trial) || trial === "filtration"
-                              ? "reference inputs"
-                              : typeof trial === "number"
-                                ? "back to " + trial + " " + p.unit
-                                : trial === "acidity"
-                                  ? "back to pH 2"
-                                  : "meal only"}
+                          {trial === "protease"
+                            ? "usual protease"
+                            : trial === "lipase"
+                              ? "usual lipase"
+                              : arteryInput(trial) || bloodInput(trial) || trial === "filtration"
+                                ? "reference inputs"
+                                : typeof trial === "number"
+                                  ? "back to " + trial + " " + p.unit
+                                  : trial === "acidity"
+                                    ? "back to pH 2"
+                                    : "meal only"}
                         </button>
                       </>
                     ) : id === "meal" ? (
@@ -2328,6 +2343,18 @@ export default function Body() {
             </a>
             . The model illustrates a few cycles with a cheek removed. The muscles that drive the jaw are
             omitted. Timing, fracture, contact and fluid paths are schematic.
+          </p>
+          <p>
+            In the duodenum, <b>Trypsin</b> illustrates one{" "}
+            <a href="https://pdb101.rcsb.org/motm/046" target="_blank" rel="noreferrer">
+              peptide cut
+            </a>
+            . The surrounding encounters reflect aggregate protease activity. The model groups the{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6900003/" target="_blank" rel="noreferrer">
+              different steps of protein digestion
+            </a>{" "}
+            into long chains, intermediates and absorbable fragments. The model rates and timing are
+            illustrative. A cut and a transfer are separate events.
           </p>
           <p>
             In the <b>Reflux</b> example, gold marks gastric liquid and a residual film. The{" "}

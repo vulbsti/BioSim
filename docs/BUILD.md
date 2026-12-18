@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Return from the heart](https://github.com/vulbsti/BioSim/pull/90) preserves the phase and front or back view on the oxygen route even if the canvas fits before the body arrives. The previous milestone opened the lower esophagus.
+**Current work.** [Protein digestion](https://github.com/vulbsti/BioSim/pull/91) separates pancreatic cuts from intestinal uptake. Choose Paths → Protein → Cut a peptide and compare usual with half enzyme activity at minute 24 and minute 120.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Replace aggregate protein uptake with successive intestinal cuts and entry of absorbable products. Show where the enzyme acts before following the smaller pieces through the wall.
+**Next visible work.** Enter the lining with a dipeptide. Keep it joined through the transporter, then show processing in the cell. Next tie the duodenum to the physical inlet and advance endocrine feedback.
 
 **Open observations from the December 13 baseline.**
 
@@ -60,7 +60,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, opening villus, goblet cells, surface maltase, sodium-coupled glucose entry, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Lymph and fat · lacteal, illustrated thoracic duct, atlas veins, capillary and fat cells | Review the widened route, junction anatomy and timing. Extend to identified depots only with support. | Tagged meal uptake and intestinal lymph inventory → return to blood, transfer and fat reserve. Separate meal fat from the existing droplet. |
 | Colon and microbiome · atlas, opened wall, sample transit, water recovery, fibre fermentation, crypts, goblet cells, mucus, representative microbes, product uptake and storage in the rectum | Review the link between the open segment and atlas. Show regional rates only with support. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
-| Pancreas, liver and biliary system · ducts, gallbladder, lipase activity, amylase, islet secretion, portal insulin and glucose, arterial insulin, receptor binding, muscle GLUT4 delivery and tagged liver and muscle storage | Review duct and lining alignment, enzyme and product scale. Extend to pancreatic protein digestion. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
+| Pancreas, liver and biliary system · ducts, gallbladder, lipase activity, amylase, trypsin and the intestinal protease response, islet secretion, portal insulin and glucose, arterial insulin, receptor binding, muscle GLUT4 delivery and tagged liver and muscle storage | Review duct and lining alignment, enzyme and product scale. Review enzyme activation and pancreatic drive. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
 | Lungs · five lobes, diaphragm, 23 named airway groups, illustrated extensions, scrubbed breath, airway narrowing, mucus and cilia, arterial and venous flow highlights, selectable air sac in the oxygen journey, blood load and saturation | Review vessel ends, intermediate branching and airway wall scale. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
 | Heart · moving section, valve poses and supports, phase-gated currents, blood spaces, reversible pulmonary return and ejection | Review leaflet contact, wall alignment and motion at vessel junctions. Complete small-vessel connections and review motion at the aortic root. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
 | Vessels and blood · six regional traces on actual vessel walls, portal and mesenteric activity, systemic flow to the thighs and back, paired muscle samples, oxygen balance, hemoglobin input, molecular sites, heme formation, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
@@ -125,6 +125,14 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Protein digestion before uptake · [PR 91](https://github.com/vulbsti/BioSim/pull/91)
+
+- In 0.5.8, the stomach hands over intact and partly cleaved protein. Intermediate fragments need further cleavage in the intestine. Only the ready pool feeds the portal route. See the [model notes and assumptions](PHYSIOLOGY_MODEL.md#dietary-protein-in-058). A control with no effective protease retains the protein in the gut even though gastric cleavage has occurred.
+- Trypsin in the passage or pancreas ducts shows the [1TRN fold and a synthetic chain](../public/ATTRIBUTION.md#a-peptide-at-human-trypsin). The red link breaks after lysine. Fewer surrounding encounters succeed at half activity. The single foreground cut is enlarged and compressed. Counts encode relative activity. A paused cycle does not spend another gram of the meal.
+- The 24 minute comparison gives 3.49 versus 1.88 g ready. Later the order of instantaneous uptake can reverse. Checked the 350 px view, direct picks, scrubbing, the empty state, matched cuts, molecular display, uptake route and mass identities. The production oxygen walk after PR 90 passed at both 1366 and 390 px.
+
+- A legacy mixed-meal check with 25 g protein, 20 g fat, 350 mL water and 600 mg sodium alongside the 75 g carbohydrate now produces a slower GLP-1 and portal insulin rise. Against resting portal insulin, 0.5.7 gave 2.001× at 30 minutes. In 0.5.8 this is 1.942× at 30 and 2.063× at 45. Keep a strong 30 minute response and the twofold test later in the same run. These ratios are regression checks, not physiological targets.
 
 ### 19 December · Keep the chosen side of the heart · [PR 90](https://github.com/vulbsti/BioSim/pull/90)
 

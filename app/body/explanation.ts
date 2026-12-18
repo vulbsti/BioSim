@@ -36,6 +36,7 @@ export function comparison({ trial, dose, id, recipe }: Series) {
     const unit = id === "run" ? "%" : " mL";
     return [dose + unit, trial + unit];
   }
+  if (trial === "protease") return ["Half protease", "Usual activity"];
   if (trial === "lipase") return ["Half activity", "Usual activity"];
   if (trial === "acidity") return ["Fixed pH 4", "Fixed pH 2"];
   if (trial === "runoff") return ["25% evaporates", "75% evaporates"];
@@ -71,6 +72,7 @@ export function question(data: Series, f: Frame) {
   if (data.trial === "hemoglobin") return "Same effort, less oxygen?";
   if (data.trial === "ferritin") return "What can ferritin tell us?";
   if (data.trial === "filtration") return "What if less fluid is filtered?";
+  if (data.trial === "protease") return "When can protein cross the wall?";
   if (data.trial === "lipase") return "What breaks down fat?";
   if (data.trial === "acidity") return "How does acidity affect protein?";
   if (data.trial === "runoff") return "More sweat, less cooling?";
@@ -129,6 +131,10 @@ export function explain(data: Series, i: number, k: Metric) {
   if (data.id === "meal") {
     if (k === "absorption")
       return "The intestine passes sugar into blood bound for the liver. Absorption is how many grams cross each minute.";
+    if (data.trial === "protease")
+      return data.recipe === "mixed"
+        ? "Compare the amount of meal protein in small pieces ready for uptake, then the rate at which the lining absorbs it."
+        : "There is no protein to split in this meal.";
     if (data.trial === "lipase")
       return data.recipe === "mixed"
         ? "Open the digestive ducts in the pancreas. Compare fat splitting and uptake with half the usual lipase activity."
@@ -266,6 +272,13 @@ export function insight(data: Series, i: number, k: Metric) {
     );
   }
   if (data.id === "meal") {
+    if (data.trial === "protease")
+      return data.recipe === "mixed"
+        ? display(f, "proteinProcessed") +
+            " g has reached absorbable size so far versus " +
+            display(r, "proteinProcessed") +
+            " g at usual activity. Ready for uptake counts only what is still in the intestine."
+        : "This meal contains no dietary protein.";
     if (data.trial === "lipase")
       return data.recipe === "mixed"
         ? display(f, "fatSplit") +

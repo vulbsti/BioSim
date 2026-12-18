@@ -534,3 +534,47 @@ test("Every oxygen sample uses the blood that crossed the muscle bed during its 
     assert.equal(Math.round(frames[48].muscleOutlet), trial ? 20 : 78);
   }
 });
+test("Protein must become available in the lumen before wall uptake, even with gastric cleavage", () => {
+  const body = createBody();
+  body.gastric.pancreaticActivity = 0;
+  applyAction(body, { kind: "meal", meal: { carbs: 75, protein: 24, fat: 18, water: 0, sodium: 0 } });
+  advance(body, 1450);
+  assert.ok(body.gastric.intestinalShort > 0);
+  assert.equal(body.gastric.ready, 0);
+  assert.equal(body.digestionRates.protein, 0);
+  assert.ok(Math.abs(body.stomach.protein + body.gut.protein - 24) < 1e-8);
+  body.gastric.pancreaticActivity = 1;
+  advance(body, 600);
+  assert.ok(body.gastric.ready > 0);
+  assert.ok(body.digestionRates.protein > 0);
+  assert.ok(Math.abs(proteinResidual(body)) < 1e-7);
+});
+test("Proteases change the distribution of the same meal. An uptake rate may catch up later", () => {
+  const { frames, reference } = simulate({ id: "meal", dose: 75, trial: "protease", recipe: "mixed" });
+  assert.equal(parseTrial("meal", new URLSearchParams("compare=protease")), "protease");
+  assert.equal(parseTrial("drink", new URLSearchParams("compare=protease")), null);
+  for (const run of [frames, reference]) {
+    for (const [i, f] of run.entries()) {
+      for (const n of [f.longProtein, f.gutPeptides, f.proteinReady, f.proteinProcessed])
+        assert.ok(n >= 0 && n <= 24 + 1e-8);
+      assert.ok(Math.abs(f.gutProtein - f.longProtein - f.gutPeptides - f.proteinReady) < 1e-8);
+      const crossed = f.proteinCirculating + f.proteinStored + f.proteinUsed;
+      assert.ok(Math.abs(f.proteinProcessed - f.proteinReady - crossed) < 1e-7);
+      if (i > 0) {
+        const last = run[i - 1];
+        const formed = f.proteinProcessed - last.proteinProcessed;
+        assert.ok(formed >= 0);
+        assert.ok(
+          Math.abs(
+            last.proteinReady + formed - f.proteinReady - (f.proteinUptake * (f.time - last.time)) / 60,
+          ) < 1e-7,
+        );
+      }
+    }
+  }
+  assert.ok(frames[48].longProtein > reference[48].longProtein);
+  assert.ok(frames[48].proteinReady < reference[48].proteinReady);
+  assert.ok(frames[48].proteinUptake < reference[48].proteinUptake);
+  assert.ok(frames[240].proteinUptake > reference[240].proteinUptake);
+  assert.ok(frames[240].proteinProcessed < reference[240].proteinProcessed);
+});

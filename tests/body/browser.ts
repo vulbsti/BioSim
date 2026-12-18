@@ -1943,6 +1943,42 @@ try {
     assert.equal(await cut.inputValue(), "74");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&t=48&food=mixed&organ=gut&view=passage");
+    await click("Trypsin");
+    const cv = p.locator("canvas[data-tissue=proteolysis]");
+    await cv.waitFor();
+    const bar = p.getByLabel("Scrub protein digestion");
+    await bar.fill("42");
+    await p.waitForTimeout(280);
+    const pose = await cv.getAttribute("data-camera");
+    const intact = await cv.screenshot();
+    await click("Lysine");
+    await p.locator("canvas[data-target=lysine]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Lysine");
+    const available = () => p.locator('button[title="Ready for uptake"] b').innerText().then(parseFloat);
+    assert.equal(await available(), 3.49);
+    await click("Half protease");
+    await ready();
+    assert.equal(await available(), 1.88);
+    assert.equal(await bar.inputValue(), "42");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await p.waitForTimeout(280);
+    const held = await cv.screenshot();
+    assert.ok(!intact.equals(held));
+    await bar.fill("80");
+    await p.waitForTimeout(310);
+    assert.ok(!held.equals(await cv.screenshot()));
+    await click("Back to passage");
+    await click("Trypsin");
+    await cv.waitFor();
+    assert.equal(await bar.inputValue(), "80");
+    await click("Reach the lining");
+    await p.locator("canvas[data-tissue=villus][data-target=uptake]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    assert.match(p.url(), /compare=protease/);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
