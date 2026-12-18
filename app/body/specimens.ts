@@ -1,3 +1,4 @@
+import { macrophageScene } from "./macrophage";
 import { filtrationScene } from "./filtration";
 import { spleenScene } from "./spleen";
 import { bronchioleScene } from "./bronchiole";
@@ -44,6 +45,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   bronchiole: bronchioleScene,
   splenic: spleenScene,
   slit: filtrationScene,
+  clearance: macrophageScene,
   uptake: uptakeScene,
   hair: organOfCorti,
   ear: () => earScene(false),

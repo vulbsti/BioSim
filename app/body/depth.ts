@@ -1,3 +1,4 @@
+import { clearanceStudy } from "./clearanceStudy";
 import { slitStudy } from "./slitStudy";
 import { splenicStudy } from "./splenicStudy";
 import { airwayStudy } from "./airwayStudy";
@@ -25,6 +26,7 @@ import type { Region } from "./organs";
 export type StudyKind =
   | "splenic"
   | "slit"
+  | "clearance"
   | "uptake"
   | "ear"
   | "hair"
@@ -78,6 +80,7 @@ export type Study = {
   opening?: string;
   noGradient?: boolean;
   held?: boolean;
+  replay?: { name: string; start: number; span: number; label: (t: number) => string; moment?: number };
   sample?: BloodSample;
   branch?: import("../simulation/smallAirway").Airway;
   lumen?: boolean;
@@ -142,6 +145,7 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "spleen" && name === "clearance") return clearanceStudy(parent, target);
   if (focus === "spleen" && name === "slit") return slitStudy(parent, target, sample === "held");
   if (focus === "spleen" && name === "splenic") return splenicStudy(parent, target);
   if (name === "sarcomere" && (focus === "muscle" || (focus === "bones" && fromKnee(parent))))

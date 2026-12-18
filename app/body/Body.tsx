@@ -476,8 +476,12 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function follow() {
-    if (depth?.kind === "slit") {
+    if (depth?.kind === "clearance") {
       study(depth.parent);
+      return;
+    }
+    if (depth?.kind === "slit") {
+      study(address("clearance", view));
       return;
     }
     if (depth?.kind === "splenic") {
@@ -682,19 +686,21 @@ export default function Body() {
           ? "Whole body"
           : undefined);
   const locateAction =
-    depth?.kind === "slit"
-      ? "Back to section"
-      : depth?.kind === "splenic"
-        ? "Follow a red cell"
-        : landmarkView
-          ? preview
-            ? "Whole body"
-            : focus === "spleen"
-              ? "Open section"
-              : focus === "gallbladder"
-                ? "See bile flow"
-                : "Locate in body"
-          : undefined;
+    depth?.kind === "clearance"
+      ? "Back to crossing"
+      : depth?.kind === "slit"
+        ? "Iron recycling"
+        : depth?.kind === "splenic"
+          ? "Follow a red cell"
+          : landmarkView
+            ? preview
+              ? "Whole body"
+              : focus === "spleen"
+                ? "Open section"
+                : focus === "gallbladder"
+                  ? "See bile flow"
+                  : "Locate in body"
+            : undefined;
   const backInQuick =
     !!focus && !entered && !swallowing && !step && !fatAction && (!next || depth?.kind === "adipose");
   return (
@@ -861,23 +867,26 @@ export default function Body() {
                                                   ? "Before minute zero · illustrative"
                                                   : depth.kind === "reservoir"
                                                     ? "Bladder · illustrated section"
-                                                    : depth.kind === "slit"
-                                                      ? "Red pulp · one crossing"
-                                                      : depth.kind === "splenic"
-                                                        ? "Spleen · illustrated section"
-                                                        : depth.kind === "kidney"
-                                                          ? "Left kidney · illustrated section"
-                                                          : depth.kind === "gland"
-                                                            ? "Stomach body · representative gland"
-                                                            : depth.kind === "antrum"
-                                                              ? "Stomach · looking toward the outlet"
-                                                              : depth.kind === "cutaway"
-                                                                ? "Stomach · Cutaway"
-                                                                : depth.kind === "passage" ||
-                                                                    depth.kind === "tunnel"
-                                                                  ? "Small intestine · representative segment"
-                                                                  : (focus ? organs[focus][0] + " · " : "") +
-                                                                    "Representative tissue"}
+                                                    : depth.kind === "clearance"
+                                                      ? "Red pulp · separate example"
+                                                      : depth.kind === "slit"
+                                                        ? "Red pulp · one crossing"
+                                                        : depth.kind === "splenic"
+                                                          ? "Spleen · illustrated section"
+                                                          : depth.kind === "kidney"
+                                                            ? "Left kidney · illustrated section"
+                                                            : depth.kind === "gland"
+                                                              ? "Stomach body · representative gland"
+                                                              : depth.kind === "antrum"
+                                                                ? "Stomach · looking toward the outlet"
+                                                                : depth.kind === "cutaway"
+                                                                  ? "Stomach · Cutaway"
+                                                                  : depth.kind === "passage" ||
+                                                                      depth.kind === "tunnel"
+                                                                    ? "Small intestine · representative segment"
+                                                                    : (focus
+                                                                        ? organs[focus][0] + " · "
+                                                                        : "") + "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -1982,6 +1991,24 @@ export default function Body() {
             (1.2 × 4 µm, 1.89 µm through the wall). Many openings are smaller. The path keeps cell volume
             nearly constant. Replay time, deformation and retention are illustrative. Real passage also
             depends on cell size, membrane area and pressure.
+          </p>
+          <p>
+            Recycle iron opens a separate example of a cell marked for removal. A macrophage surrounds it and
+            fuses enzyme sacs with the sealed compartment. The near half is open so you can see the process.
+            Hemoglobin breaks down. One heme from the same{" "}
+            <a href="https://www.rcsb.org/structure/2DN1" target="_blank" rel="noreferrer">
+              hemoglobin structure
+            </a>{" "}
+            is enlarged as it leaves the pocket. The enzyme heme oxygenase opens the ring. Green marks the
+            remaining pigment and gold marks liberated iron. The reaction is simplified. Read about{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6316009/" target="_blank" rel="noreferrer">
+              macrophages and iron
+            </a>{" "}
+            and{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4571939/" target="_blank" rel="noreferrer">
+              heme breakdown
+            </a>
+            .
           </p>
           <h3>Oxygen journey</h3>
           <p>

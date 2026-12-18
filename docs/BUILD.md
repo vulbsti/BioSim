@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Spleen → Follow a red cell](https://github.com/vulbsti/BioSim/pull/68) connects the moving cut to a slit in the sinus wall. Scrub one cell from approach to release and compare a second that stays in the cord.
+**Current work.** [Iron recycling](https://github.com/vulbsti/BioSim/pull/69) opens a red pulp macrophage. See the membrane close around a red cell, follow digestion inside the sealed pocket and watch iron separate from one enlarged heme.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open a separate red pulp macrophage example. Watch it surround a cell marked for removal, recover heme and release iron. Follow the carried iron into marrow. A delayed crossing does not by itself imply clearance.
+**Next visible work.** Follow that iron across the macrophage membrane. Compare an accessible exporter with one occupied by hepcidin. Carry exported iron on transferrin to red marrow. Keep the comparison separate from a single ferritin measurement.
 
 **Open observations from the December 13 baseline.**
 
@@ -67,7 +67,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells and ribbon synapse | Extend coordinated movement and review spatial connections. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
-| Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, moving splenic section and one red cell crossing | Build macrophage clearance, marrow, iron reuse, endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
+| Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, moving splenic section and one red cell crossing and macrophage clearance | Build iron export, marrow, iron reuse, endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
 | Remaining systems · incomplete or unverified | Audit reproduction, sex and age variation and balance. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
 ## One body, many working parts
@@ -125,6 +125,13 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · How is the iron recovered? · [PR 69](https://github.com/vulbsti/BioSim/pull/69)
+
+- Choose **Recycle iron** from a red cell crossing. This is a separate worn cell recognized for removal. A delayed cell is not assumed to be destroyed. Seek the replay or select a structure and use **Show step** to visit its event. Return to the same crossing, camera, comparison and phase.
+- The [cut membrane](../app/body/engulf.ts) forms a cup and seals around the cell. A sight line across the normally open side gains two wall intersections before digestion begins. [The pocket](../app/body/macrophage.ts) moves into the cytoplasm, lysosomes fuse, the disc fragments and one magnified heme ring emerges. It starts with the previously credited [2DN1](https://www.rcsb.org/structure/2DN1) alpha chain. The opening at the alpha bridge, pigment and separation of iron are visual simplifications. Co-products, enzyme steps and chemical intermediates are omitted.
+- Grounding includes [macrophage iron processing](https://pmc.ncbi.nlm.nih.gov/articles/PMC6316009/), [heme transport](https://pmc.ncbi.nlm.nih.gov/articles/PMC3582031/), [heme breakdown](https://pmc.ncbi.nlm.nih.gov/articles/PMC4571939/) and [uncertainty about red cell clearance](https://pmc.ncbi.nlm.nih.gov/articles/PMC8006275/). No cell age, splenic removal rate or systemic iron balance is computed.
+- Checked closure and reversible scrubbing on the meshes, the timing of the organelles, iron separating from the ring, touch controls at 360 px and the nested return. Two six-second desktop samples of the wrapping motion went from 218 to 264 frames after reducing surface work. These are local measurements.
 
 ### 18 December · How can a red cell fit? · [PR 68](https://github.com/vulbsti/BioSim/pull/68)
 
