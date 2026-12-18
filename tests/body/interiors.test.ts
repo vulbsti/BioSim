@@ -472,3 +472,54 @@ test("A moving oil surface separates without losing volume until cleavage. The d
   assert.ok(!oil.visible && !enzyme.visible && !products.visible);
   d.dispose();
 });
+import { arrivals, colonAt, carrier, fibreDose } from "../../app/simulation/colon";
+import { colonScene } from "../../app/body/colon";
+test("The later sample preserves the early gastric distribution and closes both balances", () => {
+  const run = timeline("meal", 75, false, null, "mixed"),
+    pulses = arrivals(run);
+  const early = (run[0].stomach - run[120].stomach) / (run[0].stomach - run[240].stomach);
+  assert.ok(Math.abs(colonAt(pulses, 5, false, true).filled - early) < 1e-8);
+  assert.equal(arrivals(timeline("drink", 600)).length, 0);
+  for (const fast of [false, true]) {
+    for (let t = 4; t <= 26; t += 1 / 12) {
+      const f = colonAt(pulses, t, fast, true);
+      assert.ok(Math.abs(carrier * f.filled - f.water - f.retained - f.recovered) < 1e-8);
+      assert.ok(Math.abs(fibreDose * f.filled - f.fibre - f.residue - f.fermented) < 1e-8);
+      assert.ok(f.fibre >= 0 && f.water >= 0 && f.breakdown >= 0 && f.uptake >= 0);
+    }
+  }
+  const end = colonAt(pulses, 26, false, true),
+    fast = colonAt(pulses, 26, true, true);
+  assert.ok(fast.retained > end.retained && fast.fermented < end.fermented && fast.residue > end.residue);
+  assert.equal(fast.uptake + end.uptake + fast.breakdown + end.breakdown, 0);
+  assert.equal(colonAt(pulses, 26, false, false).retained, end.retained);
+  assert.equal(colonAt(pulses, 26, false, false).fermented, 0);
+});
+test("Colon moves the sample into storage and suppresses gas when there is no substrate", () => {
+  const run = timeline("meal", 75),
+    pulses = arrivals(run),
+    s = colonScene();
+  const d = studyFor("gut", "colon", "meal")!;
+  assert.equal(studyFor("gut", "colon", "drink"), null);
+  const pool = s.group.getObjectByName("water") as T.Mesh;
+  const gas = s.group.getObjectByName("gas") as T.InstancedMesh;
+  const strands = s.group.getObjectByName("fibre") as T.InstancedMesh;
+  function draw(hour: number, fast = false, fibre = true) {
+    d.colon = colonAt(pulses, hour, fast, fibre);
+    s.update(run[48], 0, 0, "", 1, 2, false, d);
+    pool.geometry.computeBoundingBox();
+    return pool.geometry.boundingBox!.clone();
+  }
+  draw(4);
+  assert.ok(!pool.visible && !gas.visible && !strands.visible);
+  const arrived = draw(6);
+  assert.ok(pool.visible && gas.visible && strands.visible);
+  const stored = draw(26);
+  assert.ok(pool.visible && !gas.visible && strands.visible);
+  assert.ok(arrived.min.x < stored.min.x - 15);
+  assert.ok(draw(26, true).getSize(new T.Vector3()).y > stored.getSize(new T.Vector3()).y);
+  draw(6, false, false);
+  assert.ok(pool.visible && !gas.visible && !strands.visible);
+  assert.deepEqual(draw(6), arrived);
+  s.dispose();
+});

@@ -51,6 +51,14 @@ The starting gallbladder store is a normalized unit. Gut protein and fat stimula
 
 References for the route and mechanism include [NIDDK on bile ducts](https://www.niddk.nih.gov/health-information/digestive-diseases/gallstones/definition-facts), [intestinal lipid absorption](https://pmc.ncbi.nlm.nih.gov/articles/PMC2692399/) and [the roles of bile acids, lipase and colipase](https://pmc.ncbi.nlm.nih.gov/articles/PMC4513829/). Numerical parameters are illustrative.
 
+### Later colon sample
+
+In [the colon replay](../app/simulation/colon.ts), one fictional pulse consists of 150 mL of ileal fluid with an optional 8 g of fermentable fibre. Use the fractional distribution of solid gastric exits **during the first two hours** of the Meal experiment and add a four-hour small bowel delay. For each arrival, the fractions of water and fibre remaining after `a` contact hours are `exp(-a/9)` and `exp(-a/12)`. End contact after 20 or 8 hours. Water absorbed plus water remaining in the colon and passed to the rectum equals the fluid that has arrived so far. The fibre balance uses the quantity fermented in place of water absorbed. A gram of fibre used never denotes a gram of fatty acids produced.
+
+This is a local teaching model. The inputs, delay, residence times and time constants are deliberate assumptions. There is no new fluid or fermentable carbohydrate in the earlier body inventory. Rates stop at the handoff to the rectum. The view follows a sample through a straightened, compressed segment, with haustra giving way to a wider area of storage. Contents, gas size and the exposed surface area are illustrative. A realistic residence distribution, salt and fluid secretion, additional substrates, regional mixing, microbial composition, stool properties and their effects on the body are beyond the model.
+
+For anatomy, fluid recovery, fermentation and the change of structure at the rectum see [Physiology of lower gastrointestinal tract](https://pmc.ncbi.nlm.nih.gov/articles/PMC12278992/), [Physiology of intestinal absorption and secretion](https://pmc.ncbi.nlm.nih.gov/articles/PMC4956471/) and [Anatomy of the rectum](https://www.ncbi.nlm.nih.gov/sites/books/NBK537245/). [Methods for the assessment of small bowel and colonic transit](https://pmc.ncbi.nlm.nih.gov/articles/PMC3270312/) describes how transit estimates depend on the test and marker. The two residence times here illustrate the effect of contact duration.
+
 ## Hormones
 
 Nine hormones, the ones a person's measurements can speak to and that drive something in the model:

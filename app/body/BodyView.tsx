@@ -41,6 +41,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
 type Props = {
   depth: Study | null;
   selectionInfo?: { title: string; note: string; scope?: string };
+  colon?: ReturnType<typeof import("./ColonPlayer").useColon>;
   swallow?: ReturnType<typeof import("./SwallowPlayer").useSwallow>;
   startSwallow: (parent: string) => void;
   preview: Region | null;
@@ -415,6 +416,10 @@ export function BodyView(props: Props) {
         size = Math.max(143, 238 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.25;
+      } else if (mode === "colon") {
+        size = Math.max(119, 248 / camera.aspect);
+        center.set(0, 0, 0);
+        camera.near = 0.15;
       } else if (mode === "passage" || mode === "tunnel" || mode === "villus") {
         size =
           mode === "passage"
@@ -482,7 +487,7 @@ export function BodyView(props: Props) {
                       : focus
                         ? 0.32
                         : 0,
-            mode ? 0 : focus === "brain" ? 0.89 : focus === "heart" ? 0.16 : 0.015,
+            mode === "colon" ? 0.31 : mode ? 0 : focus === "brain" ? 0.89 : focus === "heart" ? 0.16 : 0.015,
             1,
           )
           .setLength(distance)
@@ -660,6 +665,7 @@ export function BodyView(props: Props) {
       oldOpening = -1,
       oldDrop = -1,
       oldMouthful = -1,
+      oldColon: Study["colon"],
       oldDelay = false,
       oldSelection: Detail | null = null,
       oldZone = "",
@@ -797,6 +803,7 @@ export function BodyView(props: Props) {
         (mode !== "mixing" || dropAt.current === oldDrop) &&
         (swallow?.frame ?? -1) === oldMouthful &&
         (swallow?.late ?? false) === oldDelay &&
+        depth?.colon === oldColon &&
         oldPreview === live.current.preview &&
         target === oldTarget &&
         (depth?.sample ?? "") === oldSample &&
@@ -813,6 +820,7 @@ export function BodyView(props: Props) {
       oldOpening = live.current.opening;
       oldMouthful = swallow?.frame ?? -1;
       oldDelay = swallow?.late ?? false;
+      oldColon = depth?.colon;
       oldIsolate = isolated;
       oldPreview = live.current.preview;
       canvas.dataset.lens = lens;
@@ -1038,7 +1046,19 @@ export function BodyView(props: Props) {
             <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
               ‹ {depth.back}
             </button>
-            {swallowing ? (
+            {props.colon ? (
+              <div className="responseChoice" role="group" aria-label="Time in colon">
+                {[false, true].map((short) => (
+                  <button
+                    key={String(short)}
+                    aria-pressed={props.colon?.f.fast === short}
+                    onClick={() => props.colon?.compare(short)}
+                  >
+                    {short ? "8 hours" : "20 hours"}
+                  </button>
+                ))}
+              </div>
+            ) : swallowing ? (
               <div className="responseChoice swallowZoom" role="group" aria-label="Swallow viewpoint">
                 {(
                   [
@@ -1288,7 +1308,11 @@ export function BodyView(props: Props) {
       )}
       {state === "ready" && organ && !depth && (
         <>
-          <div className="lenses" role="group" aria-label="Display mode">
+          <div
+            className={"lenses" + (organ === "gut" && props.id === "meal" ? " gutTabs" : "")}
+            role="group"
+            aria-label="Display mode"
+          >
             {(["Surface", "Activity"] as const)
               .filter((name) => name === "Surface" || active)
               .map((name) => (
@@ -1327,6 +1351,11 @@ export function BodyView(props: Props) {
             {organ === "vessels" && (
               <button className="depthEntry" onClick={() => study(address("lymph", view))}>
                 Lymph
+              </button>
+            )}
+            {organ === "gut" && props.id === "meal" && (
+              <button className="depthEntry" onClick={() => study(address("colon", view || "surface"))}>
+                Colon
               </button>
             )}
             {deeper && (
