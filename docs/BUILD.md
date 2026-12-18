@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Explore → Locate](https://github.com/vulbsti/BioSim/pull/66) finds 18 regions on a front projection. Eight organ groups have new in-place surfaces and context views. The gallbladder also enters the working biliary system.
+**Current work.** [Spleen](https://github.com/vulbsti/BioSim/pull/67) opens through the reference shell. Arterial pulses, immune islands, blood-filtering tissue and venous return can be selected at the moving cut.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open the spleen. Show blood reaching the red pulp and crossing into its venous channels, with white pulp around arterial branches. Continue into a red cell squeezing through a narrow slit. Compare passage and retention without using ferritin to infer a mechanical property.
+**Next visible work.** Follow one red cell through a slit in a collecting channel. Compare passage and retention, then follow a representative clearance event into iron reuse and bone marrow.
 
 **Open observations from the December 13 baseline.**
 
@@ -67,7 +67,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells and ribbon synapse | Extend coordinated movement and review spatial connections. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
-| Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus | Build spleen filtration, marrow, iron reuse, endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
+| Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, moving splenic section | Build cellular filtration, marrow, iron reuse, endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
 | Remaining systems · incomplete or unverified | Audit reproduction, sex and age variation and balance. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
 ## One body, many working parts
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · Where does the blood go inside the spleen? · [PR 67](https://github.com/vulbsti/BioSim/pull/67)
+
+- **Spleen → Section** moves the cut across [the organ](../app/body/spleen.ts). The [two cut faces](../app/body/incision.ts) follow the reference triangles. Picking applies the same clipping planes as rendering. A tap selects the capsule while closed, then the feature exposed beneath it. The chips can also reveal a covered target.
+- The shell and three vessel surfaces near the hilum come from BodyParts3D. [Internal branches and pulp](../app/body/pulp.ts) are a spatial illustration of [human splenic microanatomy](https://pmc.ncbi.nlm.nih.gov/articles/PMC4479533/) and [function](https://www.ncbi.nlm.nih.gov/books/NBK537307/). Small pale islands sit near arterial branches. An outward pulse follows the heart rate and venous highlighting travels toward the hilum. Color, relative scale and transit are illustrative. There is no estimate of splenic flow.
+- Compared the closed, partly open and open section. Five sight lines hit the capsule when closed and distinguish four underlying tissues once open. Checked the moving contour at 101 positions, selection without camera travel, return to the organ and reveal on a 390 px touch screen.
 
 ### 18 December · Where is this organ? · [PR 66](https://github.com/vulbsti/BioSim/pull/66)
 

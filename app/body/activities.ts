@@ -71,6 +71,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Blood",
+    title: "Look inside the spleen",
+    region: "spleen",
+    view: "splenic",
+    preset: "exercise",
+    words: "red white pulp immune veins splenic capsule filter red cells",
+  },
+  {
+    subject: "Blood",
     title: "Follow blood to an organ",
     region: "vessels",
     view: "activity",

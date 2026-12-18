@@ -302,6 +302,32 @@ try {
     await p.locator("canvas[data-lens=Surface]").waitFor();
     await click("Whole body");
   }
+  {
+    await p.getByLabel("Inspect an organ").selectOption("spleen");
+    await click("Section");
+    await p.locator("canvas[data-tissue=splenic]").waitFor();
+    const canvas = p.locator(".bodyScene canvas"),
+      bar = p.getByLabel("Open spleen");
+    await bar.fill("0");
+    await p.waitForTimeout(400);
+    const pose = await canvas.getAttribute("data-camera"),
+      closed = await canvas.screenshot();
+    await click("White pulp");
+    await click("Reveal tissue");
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>('input[aria-label="Open spleen"]')?.value === "100",
+    );
+    await click("White pulp");
+    await heading("Inside the spleen");
+    await p.waitForTimeout(350);
+    assert.ok(!closed.equals(await canvas.screenshot()));
+    await click("Red pulp");
+    await p.locator("canvas[data-target=red]").waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), pose);
+    await click("Back to spleen");
+    await p.locator("canvas[data-lens=Surface]").waitFor();
+    await click("Whole body");
+  }
   for (const r of regions) {
     await p.getByLabel("Inspect an organ").selectOption(r);
     await heading(organs[r][0]);

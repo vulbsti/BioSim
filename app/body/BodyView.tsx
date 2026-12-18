@@ -646,6 +646,10 @@ export function BodyView(props: Props) {
         center.set(0, 0, 0);
         size = Math.max(129, 132 / camera.aspect);
         camera.near = 0.22;
+      } else if (mode === "splenic") {
+        size = Math.max(90, 130 / camera.aspect);
+        center.set(-1, -4, -3);
+        camera.near = 0.2;
       } else if (mode === "kidney") {
         size = Math.max(127, 110 / camera.aspect);
         center.set(0, -1, 0);
@@ -712,6 +716,7 @@ export function BodyView(props: Props) {
         });
         initialOrbit = undefined;
       } else if (relative) restore(relative);
+      else if (mode === "splenic") camera.position.set(-0.212, 0.32, 1).setLength(distance).add(center);
       else if (mode === "sarcomere") camera.position.set(0.14, 0.184, 1).setLength(distance).add(center);
       else if (mode === "crista") camera.position.set(0.028, 0.162, 1).setLength(distance).add(center);
       else if (mode === "synthase") camera.position.set(-0.31, 0.21, 1).setLength(distance).add(center);
@@ -1386,6 +1391,7 @@ export function BodyView(props: Props) {
         enlarged.material.uniforms.breath.value = breath * Math.min(2, f.tidal / 500);
         enlarged.material.uniforms.air.value.set(zone === "breath" ? 1 : 0, breath, cycle.flow);
       }
+      renderer.localClippingEnabled = mode === "splenic";
       renderer.render(scene, camera);
       if (carrying) {
         loupes ??= mealWindows(renderer, canvas);
@@ -2029,6 +2035,10 @@ export function BodyView(props: Props) {
                 onClick={props.bladderAction.trigger}
               >
                 {props.bladderAction.title}
+              </button>
+            ) : depth.kind === "splenic" && depth.target && depth.target !== "capsule" && opening < 48 ? (
+              <button className="depthBack" onClick={() => cut(100)}>
+                Reveal tissue
               </button>
             ) : depth.kind === "kidney" ? (
               <button className="depthBack" onClick={() => study(address("nephron", props.view))}>
