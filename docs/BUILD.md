@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Water through AQP2](https://github.com/vulbsti/BioSim/pull/84) connects the duct wall to a single pore. Select Water and advance the local replay. From duct shows the four paths.
+**Current work.** [Water regulation from outside](https://github.com/vulbsti/BioSim/pull/85) shows the pituitary and collecting duct together in Water and Heat. Follow the four readings below the body.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Return to whole body scale. Let visitors see how release and the collecting duct respond at the same experiment minute, compare interacting tissues and follow the fluid that accumulates in the bladder.
+**Next visible work.** Explain the missing step in the duct wall. How does a hormone on the blood side get water channels to the other side? Contrast one response with the same moment without binding. Then return to the meal, its navigation and remaining digestive gaps.
 
 **Open observations from the December 13 baseline.**
 
@@ -54,7 +54,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 
 | System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
 |---|---|---|
-| Whole body · 21 regions, 18 locations, nine visual starting points, searchable activities, layers, labels, selection-linked readings, supply and return on a partial vessel network and simultaneous islet and muscle samples | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
+| Whole body · 21 regions, 18 locations, nine visual starting points, searchable activities, layers, labels, selection-linked readings, supply and return on a partial vessel network and simultaneous islet and muscle samples or pituitary and duct samples | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · muscle and bone selection, opening fibre with nuclei, myofibrils and mitochondria, cristae, complex IV, ATP synthase, capillary transfer, aggregate muscle use, ATP and calcium in a sarcomere, filament overlap at the seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact, marrow detail and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · 28 teeth, jaw movement, grinding, saliva, starch cleavage, tongue collection, a tracked bite or sip, airway closure, moving esophagus, delayed inlet and a fitted water surface, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, opening villus, goblet cells, surface maltase, sodium-coupled glucose entry, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · Water regulation from outside · [PR 85](https://github.com/vulbsti/BioSim/pull/85)
+
+- Open ADH response in Water or Heat. Existing tissue scenes run in two live windows attached to the pituitary and a kidney. Select in place, enter either site or inspect the bladder. Arteries show relative circulating ADH, the gold path follows urine from both kidneys. These are regional signals, with no particle tracking through mixed water.
+- At 12 min after 600 mL the synthetic release drive is 0.16×, arterial ADH 0.73× and urine 1.50 mL/min. At 60 min the bladder contains 314.8 mL. At 48 min in 36°C heat the drive is 2.01×, arterial ADH 1.86× and urine 0.53 mL/min. The bladder also collects water from other sources.
+- Reviewed both sizes and both contexts, selection and return, 100 Body tests and a production browser path through the two tissues and bladder. The windows reuse the same frame and GPU context.
 
 ### 18 December · Water through AQP2 · [PR 84](https://github.com/vulbsti/BioSim/pull/84)
 

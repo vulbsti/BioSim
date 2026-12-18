@@ -9,6 +9,24 @@ export const windows = [
   { key: "pancreas", kind: "islet", point: [-25, 1111, 22], scale: 119, name: "Pancreas" },
   { key: "muscle", kind: "reserve", point: [75, 665, 34], scale: 129, name: "Muscle" },
 ] as const;
+export const waterWindows = [
+  {
+    key: "pituitary",
+    kind: "pituitary",
+    point: [-0.6, 1605, 5],
+    scale: 13.8,
+    offset: [-2.7, -9.2, 0],
+    name: "Pituitary",
+  },
+  {
+    key: "kidneys",
+    kind: "collecting",
+    point: [62, 1104, -24],
+    scale: 32,
+    offset: [0, -7, 0],
+    name: "Kidney duct",
+  },
+] as const;
 export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement) {
   const target = new T.WebGLRenderTarget(1, 1, { samples: 2 });
   const lens = new T.PerspectiveCamera(27, 1, 0.1, 900);
@@ -49,6 +67,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         kind: Key;
         scale: number;
         point: readonly number[];
+        offset?: readonly number[];
         axis?: T.Vector3;
         center?: T.Vector3;
       }[],
@@ -119,7 +138,8 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           lens.lookAt(item.center);
         } else {
           detail.update(f, dt, 0, "", 1);
-          lens.position.set(0, 0, range);
+          const [x, y, z] = item.offset ?? [0, 0, 0];
+          lens.position.set(x, y, z + range);
           lens.quaternion.identity();
         }
         renderer.setRenderTarget(target);
