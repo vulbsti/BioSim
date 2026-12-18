@@ -1,3 +1,4 @@
+import { InspectionHistory, type Visits } from "./InspectionHistory";
 import { RhythmControl, showRhythm } from "./RhythmControl";
 import { pumpPhase, atEvent } from "./rhythm";
 import { viewLink, type ViewMark } from "./viewLink";
@@ -103,6 +104,7 @@ type Props = {
   view: string;
   study: (mode: string) => void;
   experiment: number;
+  visits: Visits;
   id: Case;
   frame: Frame;
   rest: Frame;
@@ -2825,9 +2827,11 @@ export function BodyView(props: Props) {
                   <option value="medulla">Medulla</option>
                   <option value="adrenal-edge">Cortex</option>
                 </select>
-                <button className="depthBack" onClick={() => study(address("chromaffin", props.view))}>
-                  One cell
-                </button>
+                {(!depth.target || depth.target === "core" || depth.target === "nerve") && (
+                  <button className="depthBack" onClick={() => study(address("chromaffin", props.view))}>
+                    {depth.target ? "One cell" : "Medulla cell"}
+                  </button>
+                )}
               </>
             ) : depth.kind === "pituitary" ? (
               <>
@@ -3623,6 +3627,15 @@ export function BodyView(props: Props) {
         </div>
       ) : (
         <div className="camera">
+          <InspectionHistory
+            key={props.experiment}
+            visits={props.visits}
+            close={close && !depth}
+            restore={(v) => {
+              savedClose.current = v;
+              setClose("");
+            }}
+          />
           <span>
             <Rotate3D size={16} />
             {depth?.kind === "antrum" ? "Drag to look around" : "Drag to rotate"}

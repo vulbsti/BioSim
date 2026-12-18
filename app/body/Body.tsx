@@ -1334,6 +1334,42 @@ export default function Body() {
         </section>
         <BodyView
           experiment={experiment}
+          visits={{
+            here: {
+              focus,
+              stage,
+              preview,
+              entered,
+              view,
+              watch,
+              metric,
+              wholeMetric,
+              name:
+                !focus && !step && !watch
+                  ? "Whole body"
+                  : preview
+                    ? "In body · " + title
+                    : focus && title !== organs[focus][0]
+                      ? organs[focus][0] + " · " + title
+                      : title,
+              kind: depth?.kind,
+            },
+            available: (v) =>
+              v.stage >= 0 || !v.kind || studyFor(v.focus, v.view, id, mixed)?.kind === v.kind,
+            returnTo: (v) => {
+              pauseClocks();
+              if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+              expand(false);
+              previewAt(v.preview);
+              rememberEntry(v.entered);
+              setStage(v.stage);
+              select(v.focus);
+              study(v.view);
+              setWatch(v.watch);
+              pick(v.metric);
+              saveMetric(v.wholeMetric);
+            },
+          }}
           watch={
             id === "meal" || id === "drink" || id === "heat"
               ? {
@@ -1493,7 +1529,10 @@ export default function Body() {
                 expand(false);
                 empty(0);
                 set({ ...config, id: "meal", dose: id === "meal" ? dose : 75, recipe: "mixed", trial: null });
-                if (id !== "meal") seek(48);
+                if (id !== "meal") {
+                  restart((n) => n + 1);
+                  seek(48);
+                }
               }
             },
           }}
@@ -2191,11 +2230,12 @@ export default function Body() {
             .
           </p>
           <p>
-            Drag to rotate. Use two fingers or a right drag to pan. Expand the model with the arrows beside
-            Zoom in. Press Escape to restore the panels. Choose <b>Link to this view</b> beside the zoom
-            controls to reopen the same angle, section, experiment and selected structure. Replays reopen
-            paused at the saved step. On a different screen the image fits the available space. Continuous
-            tissue motion may restart.
+            Drag to rotate. Use two fingers or a right drag to pan. The left and right arrows beside Zoom out
+            revisit the previous and next views. They keep your latest experiment time and inputs. Use the
+            diagonal arrows to expand the model. Press Escape to restore the panels. Choose{" "}
+            <b>Link to this view</b> beside the zoom controls to reopen the same angle, section, experiment
+            and selected structure. Replays reopen paused at the saved step. On a different screen the image
+            fits the available space. Continuous tissue motion may restart.
           </p>
           <p>
             The outer surfaces are smoothed from atlas parts. Shading, fat distribution and deformation are
