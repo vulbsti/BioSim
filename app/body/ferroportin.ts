@@ -21,17 +21,18 @@ export function traceProtein(runs: typeof chains.free, weight: number) {
   return joined;
 }
 
-function bilayer(s: Section) {
+export function bilayer(s: Section, cut?: T.Plane) {
   const heads = scatter(s, "lipids", new T.IcosahedronGeometry(1, 2), spot(0xc77762, 0.06), 1400);
   const inner = scatter(s, "lipids", new T.IcosahedronGeometry(1, 1), spot(0x93506a, 0.06), 2800);
   const tails = scatter(s, "lipids", new T.CylinderGeometry(1, 0.86, 1, 7), spot(0xa8655b, 0.07), 2800);
   for (const side of [-1, 1])
     for (let i = -15; i <= 15; i++)
-      for (let j = -9; j <= 5; j++) {
+      for (let j = -9; j <= (cut ? 9 : 5); j++) {
         const n = (side + 1) * 850 + i * 41 + j;
         const x = i * 0.53 + 0.11 * (noise(n) - 0.5),
           z = j * 0.53 + 0.13 * (noise(n + 0.2) - 0.5);
-        if (x * x + z * z < 8.46 || (z > 0.28 && Math.abs(x) < 3.45 + 0.68 * z)) continue;
+        if (x * x + z * z < (cut ? 13.92 : 8.46) || (!cut && z > 0.28 && Math.abs(x) < 3.45 + 0.68 * z))
+          continue;
         const height = 0.16 * sin(x * 0.88) + 0.065 * cos(z * 2.22) + 0.042 * cos(x * 2.54 + z);
         const y = height + side * (1.84 + 0.11 * noise(12 + n));
         const radius = 0.239 + 0.045 * noise(n + 0.48);
@@ -55,6 +56,9 @@ function bilayer(s: Section) {
   heads.end();
   inner.end();
   tails.end();
+  const surfaces = [heads.mesh, inner.mesh, tails.mesh];
+  if (cut) for (const mesh of surfaces) (mesh.material as T.MeshStandardMaterial).clippingPlanes = [cut];
+  return surfaces;
 }
 
 const fe = chains.iron.map(([x, y, z]) => v3(x * 0.01, y * 0.01, z * 0.01));

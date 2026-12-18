@@ -282,6 +282,7 @@ export function BodyView(props: Props) {
   const [sampleZoom, setSampleZoom] = useState(
     mark?.zone === "transport" || mark?.zone === "binding" ? mark.zone : "cycle",
   );
+  const [poreView, seePore] = useState(mark?.zone === "pores" ? "pores" : "file");
   const [acrossDuct, setAcrossDuct] = useState(mark?.zone === "across");
   const [lobeClose, setLobeClose] = useState(mark?.zone === "lobe");
   const [brushZoom, setBrushZoom] = useState(
@@ -293,41 +294,43 @@ export function BodyView(props: Props) {
   const strip = useRef<HTMLDivElement>(null);
   const airway = depth?.kind === "bronchiole";
   const zone =
-    depth?.kind === "collecting"
-      ? acrossDuct
-        ? "across"
-        : "duct"
-      : depth?.kind === "pituitary"
-        ? lobeClose
-          ? "lobe"
-          : "signal"
-        : carrying
-          ? "delivery"
-          : pumping
-            ? "pump"
-            : airway
-              ? tubeView
-              : breathing
-                ? "breath"
-                : depth?.kind === "brush"
-                  ? brushZoom
-                  : depth?.kind === "uptake"
-                    ? sampleZoom
-                    : monitoring
-                      ? "insulin"
-                      : swallowing
-                        ? zoomAt
-                        : depth?.kind === "hair"
-                          ? (props.sound?.detail ?? "patch")
-                          : depth?.kind === "lymph"
-                            ? neck
-                              ? "junction"
-                              : "chest"
-                            : close
-                              ? "close"
-                              : nearRoute
-                                ? "route:" + bed
-                                : extent(organ, lens);
+    depth?.kind === "pore"
+      ? poreView
+      : depth?.kind === "collecting"
+        ? acrossDuct
+          ? "across"
+          : "duct"
+        : depth?.kind === "pituitary"
+          ? lobeClose
+            ? "lobe"
+            : "signal"
+          : carrying
+            ? "delivery"
+            : pumping
+              ? "pump"
+              : airway
+                ? tubeView
+                : breathing
+                  ? "breath"
+                  : depth?.kind === "brush"
+                    ? brushZoom
+                    : depth?.kind === "uptake"
+                      ? sampleZoom
+                      : monitoring
+                        ? "insulin"
+                        : swallowing
+                          ? zoomAt
+                          : depth?.kind === "hair"
+                            ? (props.sound?.detail ?? "patch")
+                            : depth?.kind === "lymph"
+                              ? neck
+                                ? "junction"
+                                : "chest"
+                              : close
+                                ? "close"
+                                : nearRoute
+                                  ? "route:" + bed
+                                  : extent(organ, lens);
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -643,6 +646,11 @@ export function BodyView(props: Props) {
         size = Math.max(149, 217 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.2;
+      } else if (mode === "pore") {
+        const four = live.current.zone === "pores";
+        size = four ? Math.max(9.32, 11.6 / camera.aspect) : Math.max(8.15, 8.32 / camera.aspect);
+        center.set(0, 0, four ? 0 : 1.8);
+        camera.near = 0.035;
       } else if (mode === "collecting") {
         const close = live.current.zone === "across";
         size = close ? Math.max(18.8, 23.5 / camera.aspect) : Math.max(41, 73 / camera.aspect);
@@ -846,6 +854,13 @@ export function BodyView(props: Props) {
       else if (mode === "iron-export") camera.position.set(0.06, 0.143, 1).setLength(distance).add(center);
       else if (mode === "clearance") camera.position.set(0.12, 0.06, 1).setLength(distance).add(center);
       else if (mode === "slit") camera.position.set(0.08, 0.094, 1).setLength(distance).add(center);
+      else if (mode === "pore")
+        camera.position
+          .copy(
+            live.current.zone === "pores" ? new T.Vector3(0.015, 1, 0.107) : new T.Vector3(-0.042, 0.052, 1),
+          )
+          .setLength(distance)
+          .add(center);
       else if (mode === "collecting") camera.position.set(-0.13, 0.145, 1).setLength(distance).add(center);
       else if (mode === "pituitary") camera.position.set(-0.23, 0.05, 1).setLength(distance).add(center);
       else if (mode === "splenic") camera.position.set(-0.212, 0.32, 1).setLength(distance).add(center);
@@ -1240,6 +1255,7 @@ export function BodyView(props: Props) {
             mode === "brush" ||
             mode === "pituitary" ||
             mode === "collecting" ||
+            mode === "pore" ||
             mode === "swallow") &&
           oldZone !== zone
         )
@@ -1255,6 +1271,7 @@ export function BodyView(props: Props) {
                   mode === "brush" ||
                   mode === "pituitary" ||
                   mode === "collecting" ||
+                  mode === "pore" ||
                   mode === "swallow") &&
                 oldZone !== zone
               ? microViews.get(zone)
@@ -1403,7 +1420,8 @@ export function BodyView(props: Props) {
         mode === "amylase" || mode === "pan-amylase" ? (oldBlocked ? "off" : "on") : "";
       canvas.dataset.export = mode === "iron-export" ? (oldBlocked ? "blocked" : "free") : "";
       canvas.dataset.flex = mode === "slit" ? (oldHeld ? "low" : "usual") : "";
-      canvas.dataset.gradient = depth?.kind === "synthase" ? (oldFlat ? "off" : "on") : "";
+      canvas.dataset.gradient =
+        depth?.kind === "synthase" || depth?.kind === "pore" ? (oldFlat ? "off" : "on") : "";
       canvas.dataset.sample = oldSample;
       canvas.dataset.tissue = mode ?? "";
       canvas.dataset.target = target;
@@ -1574,6 +1592,7 @@ export function BodyView(props: Props) {
         enlarged.material.uniforms.air.value.set(zone === "breath" ? 1 : 0, breath, cycle.flow);
       }
       renderer.localClippingEnabled =
+        mode === "pore" ||
         mode === "collecting" ||
         mode === "brush" ||
         mode === "pituitary" ||
@@ -1759,6 +1778,7 @@ export function BodyView(props: Props) {
           : inside || layer
             ? " opened"
             : "") +
+        (depth?.kind === "pore" ? " waterPore" : "") +
         (organ === "lungs" && inside && !depth ? " airways" : "") +
         (layer ? " layer" : "") +
         (isolated === "bronchi" ? " branches" : "") +
@@ -2390,16 +2410,33 @@ export function BodyView(props: Props) {
                   With hepcidin
                 </button>
               </>
+            ) : depth.kind === "pore" ? (
+              <>
+                <button
+                  className="depthBack"
+                  onClick={() => seePore(poreView === "pores" ? "file" : "pores")}
+                >
+                  {poreView === "pores" ? "One pore" : "From duct"}
+                </button>
+                <button className="depthBack" onClick={() => study(motorAddress(depth, !depth.noGradient))}>
+                  {depth.noGradient ? "Restore gradient" : "No gradient"}
+                </button>
+              </>
             ) : depth.kind === "collecting" ? (
-              <button
-                className="depthBack"
-                onClick={() => {
-                  if (!acrossDuct && opening < 61) cut(100);
-                  setAcrossDuct(!acrossDuct);
-                }}
-              >
-                {acrossDuct ? "Whole duct" : opening < 61 ? "Reveal crossing" : "Across the wall"}
-              </button>
+              <>
+                <button
+                  className="depthBack"
+                  onClick={() => {
+                    if (!acrossDuct && opening < 61) cut(100);
+                    setAcrossDuct(!acrossDuct);
+                  }}
+                >
+                  {acrossDuct ? "Whole duct" : opening < 61 ? "Reveal crossing" : "Across the wall"}
+                </button>
+                <button className="depthBack" onClick={() => study(address("pore", props.view))}>
+                  Inside AQP2
+                </button>
+              </>
             ) : depth.kind === "nephron" ? (
               <button className="depthBack" onClick={() => study(address("collecting", props.view))}>
                 Open collecting duct

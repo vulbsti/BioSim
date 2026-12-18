@@ -1700,3 +1700,38 @@ test("Collecting duct currents end in blood and recoveries respond to the same A
   assert.equal(JSON.stringify(trial[120]), before);
   view.dispose();
 });
+
+import { waterCourses, travelPosition, aquaporinScene } from "../../app/body/aquaporin";
+import file84 from "../../app/body/aquaporin.json" with { type: "json" };
+test("4NEF has four separate water files. A balanced local example retains motion without net transfer", () => {
+  assert.deepEqual(
+    file84.map((unit) => unit.body.flatMap((run) => run.trace).length),
+    [239, 233, 236, 232],
+  );
+  assert.equal(waterCourses.length, 4);
+  for (const [i, path] of waterCourses.entries()) {
+    assert.ok(path.filter.y > path.middle.y);
+    assert.ok(path.course.getPointAt(travelPosition(0, false, i)).y > 2.8);
+    assert.ok(path.course.getPointAt(travelPosition(1, false, i)).y < -2.8);
+    assert.ok(path.course.getPointAt(travelPosition(0.35, false, i)).distanceTo(path.filter) < 0.47);
+    const samples = Array.from({ length: 81 }, (_, j) => travelPosition(j / 80, true, i));
+    assert.ok(Math.max(...samples) - Math.min(...samples) > 0.19);
+    assert.ok(Math.abs(samples[0] - samples[80]) < 0.0001);
+    for (let j = 0; j < i; j++) assert.ok(path.middle.distanceTo(waterCourses[j].middle) > 2);
+  }
+  const view = aquaporinScene(),
+    f = timeline("drink", 600)[24];
+  const parent = address("collecting", "nephron", "gate");
+  const d = studyFor("kidneys", address("pore", parent) + "~~flat", "drink")!;
+  assert.equal(d.parent, parent);
+  assert.ok(d.noGradient);
+  const before = JSON.stringify(f);
+  for (const u of [0, 0.327, 0.5, 1]) {
+    view.update(f, 0, 0, "", u, u, false, d);
+    view.group.traverse((m) => {
+      if (m instanceof T.InstancedMesh) assert.ok(m.count <= m.instanceMatrix.count);
+    });
+  }
+  assert.equal(JSON.stringify(f), before);
+  view.dispose();
+});

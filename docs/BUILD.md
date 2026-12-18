@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Open a collecting duct](https://github.com/vulbsti/BioSim/pull/83) in a nephron. Compare the surface channels after a drink and during heat. Across the wall brings the crossing close. One cell stays put as its neighbors fade.
+**Current work.** [Water through AQP2](https://github.com/vulbsti/BioSim/pull/84) connects the duct wall to a single pore. Select Water and advance the local replay. From duct shows the four paths.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open a channel. Show the four individual AQP2 pores and a water crossing, then show how a separate receptor on the blood side brings the channels to the surface. Preserve the same frame on return. Bring the water response back to body scale.
+**Next visible work.** Return to whole body scale. Let visitors see how release and the collecting duct respond at the same experiment minute, compare interacting tissues and follow the fluid that accumulates in the bladder.
 
 **Open observations from the December 13 baseline.**
 
@@ -64,7 +64,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Lungs · five lobes, diaphragm, 23 named airway groups, illustrated extensions, scrubbed breath, airway narrowing, mucus and cilia, arterial and venous flow highlights, selectable air sac in the oxygen journey, blood load and saturation | Review vessel ends, intermediate branching and airway wall scale. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
 | Heart · moving section, valve poses and supports, phase-gated currents, blood spaces, reversible pulmonary return and ejection | Review leaflet contact, wall alignment and motion at vessel junctions. Complete small-vessel connections and review motion at the aortic root. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
 | Vessels and blood · six regional traces on actual vessel walls, portal and mesenteric activity, systemic flow to the thighs and back, paired muscle samples, oxygen balance, hemoglobin input, molecular sites, heme formation, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
-| Kidneys and bladder · section, representative filter and tubule, opening collecting duct with channel redistribution and water return, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
+| Kidneys and bladder · section, representative filter and tubule, opening collecting duct with channel redistribution and water return, four aquaporin pores in 4NEF, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells and ribbon synapse | Extend coordinated movement and review spatial connections. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
 | Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, section through the hypothalamus and pituitary, release and circulation of ADH, moving splenic section, red cell passage, clearance, iron export, an opened breastbone, red cell formation, iron incorporation into heme and entry into blood | Build endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · Water through AQP2 · [PR 84](https://github.com/vulbsti/BioSim/pull/84)
+
+- Move from the collecting duct to a membrane patch. Look at a single file of water molecules from the side or compare the four channels from above. Select the tagged molecule, filter or center. Compare with balanced movement at the same instant. No gradient affects the magnification only.
+- The four chains use 940 alpha carbons from [human AQP2, 4NEF](https://pmc.ncbi.nlm.nih.gov/articles/PMC4035913/). Reproducible coordinate extraction and attribution accompany the scene. The water motion, orientation, membrane and timing are illustrations. No permeability calculation or molecular dynamics.
+- Checked the desktop and phone scenes, type check, production build, 100 Body tests and the browser path through the two viewpoints, filter selection, local comparison and return with preserved time.
 
 ### 18 December · Water in the duct or back in blood · [PR 83](https://github.com/vulbsti/BioSim/pull/83)
 

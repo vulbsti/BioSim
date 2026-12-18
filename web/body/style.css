@@ -4617,3 +4617,8 @@
     padding-inline: 4px;
   }
 }
+@media (min-width: 961px) {
+  .whole .waterPore canvas {
+    mask-image: linear-gradient(to right, transparent 4%, black 19%, black 83%, transparent 96%);
+  }
+}

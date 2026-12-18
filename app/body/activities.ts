@@ -492,6 +492,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Water & heat",
+    title: "Follow one water molecule",
+    region: "kidneys",
+    view: "pore~collecting!nephron!gate",
+    preset: "dilution",
+    words: "aquaporin AQP2 renal membrane osmosis water channel gradient pore protein",
+  },
+  {
+    subject: "Water & heat",
     title: "Watch water leave a duct",
     region: "kidneys",
     view: "collecting~nephron!kidney!gate",

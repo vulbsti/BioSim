@@ -7,6 +7,7 @@ import { marrowStudy } from "./marrowStudy";
 import { exportStudy } from "./exportStudy";
 import { clearanceStudy } from "./clearanceStudy";
 import { slitStudy } from "./slitStudy";
+import { poreStudy } from "./poreStudy";
 import { pituitaryStudy } from "./vasopressin";
 import { splenicStudy } from "./splenicStudy";
 import { airwayStudy } from "./airwayStudy";
@@ -82,6 +83,7 @@ export type StudyKind =
   | "kidney"
   | "nephron"
   | "collecting"
+  | "pore"
   | "reservoir"
   | "sweat";
 export type Site = { id: string; name: string; note: string; color?: string; trace?: Metric };
@@ -168,7 +170,8 @@ export function targetAddress(d: Study, target: string) {
     return enzymeAddress(d, !!d.blocked, d.target === target ? "" : target);
   if (d.kind === "iron-export") return exportAddress(d, !!d.blocked, d.target === target ? "" : target);
   if (d.kind === "slit") return cellAddress(d, !!d.held, d.target === target ? "" : target);
-  if (d.kind === "synthase") return motorAddress(d, !!d.noGradient, d.target === target ? "" : target);
+  if (d.kind === "synthase" || d.kind === "pore")
+    return motorAddress(d, !!d.noGradient, d.target === target ? "" : target);
   return sampleAddress(
     d,
     d.sample !== undefined && d.sample !== "arterial",
@@ -277,6 +280,7 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
     (focus === "pancreas" && name === "islet")
   )
     return metabolicStudy(name, id, parent, target);
+  if (focus === "kidneys" && name === "pore") return poreStudy(parent, target, sample === "flat");
   if (focus === "kidneys" && name === "collecting") return collectingStudy(parent, target);
   if (focus === "kidneys" && name === "nephron") return nephronStudy(parent, target);
   const option = entry(focus);

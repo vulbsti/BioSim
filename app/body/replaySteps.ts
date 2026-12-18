@@ -4,6 +4,55 @@ import type { Study } from "./depth";
 // replay. The experiment clock and the scale of a particular clip differ.
 export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
+  if (d.kind === "pore")
+    return d.noGradient
+      ? [
+          {
+            start: 0,
+            at: 0,
+            name: "Start in the middle",
+            what: "Follow the gold molecule in one file of water.",
+          },
+          {
+            start: 0.12,
+            at: 0.125,
+            name: "One direction",
+            what: "This file moves toward the cell. A neighboring file can go the other way.",
+          },
+          { start: 0.27, at: 0.375, name: "Back again", what: "Motion reverses. The passage remains open." },
+          {
+            start: 0.5,
+            at: 1,
+            name: "Balanced movement",
+            what: "There is no net transfer in this example. Restore the gradient to see a crossing.",
+          },
+        ]
+      : [
+          {
+            start: 0,
+            at: 0.086,
+            name: "From the duct",
+            what: "Follow the gold molecule. Blue water already occupies the pore.",
+          },
+          {
+            start: 0.28,
+            at: 0.348,
+            name: "Pass the filter",
+            what: "Four groups restrict the width and chemistry of this narrow region.",
+          },
+          {
+            start: 0.44,
+            at: 0.489,
+            name: "Move in single file",
+            what: "The molecule turns near the two purple asparagine groups. Water molecules cannot pass each other here.",
+          },
+          {
+            start: 0.65,
+            at: 0.96,
+            name: "Reach the cell",
+            what: "Water has entered the cell. Other channels on the far side allow it to leave toward blood.",
+          },
+        ];
   if (d.kind === "brush")
     return [
       {
