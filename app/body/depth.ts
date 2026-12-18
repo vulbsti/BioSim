@@ -1,4 +1,6 @@
 import { rhythmStudy } from "./rhythm";
+import { balanceStudy } from "./balanceStudy";
+import { turnMode, type Turn } from "../simulation/headTurn";
 import { chromaffinStudy } from "./chromaffinStudy";
 import { bendStudy } from "./bendStudy";
 import { principalStudy } from "./principalStudy";
@@ -44,6 +46,7 @@ import type { Region } from "./organs";
 export type StudyKind =
   | "pituitary"
   | "rhythm"
+  | "balance"
   | "chromaffin"
   | "adrenal"
   | "splenic"
@@ -137,6 +140,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   slit: "Red pulp · one crossing",
   pituitary: "Brain & pituitary · enlarged fibres",
   rhythm: "Heart · illustrated activation",
+  balance: "Inner ears & eyes · slow replay",
   chromaffin: "Adrenal medulla · enlarged cell",
   adrenal: "Left adrenal · illustrated layers",
   splenic: "Spleen · illustrated section",
@@ -161,6 +165,7 @@ export type Study = {
   back: string;
   opening?: string;
   noGradient?: boolean;
+  turn?: Turn;
   held?: boolean;
   blocked?: boolean;
   replay?: { name: string; start: number; span: number; label: (t: number) => string; moment?: number };
@@ -234,6 +239,7 @@ export function receptorAddress(d: Study, off: boolean, target = d.target) {
   return variant(d, off ? "unbound" : "", off && target === "water" ? "" : target);
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.turn) return variant(d, turnMode(d.turn), d.target === target ? "" : target);
   if (d.kind === "principal" || d.kind === "pept1" || d.kind === "chromaffin")
     return variant(d, d.blocked ? "locked" : "", d.target === target ? "" : target);
   if (d.esophagus) return variant(d, d.esophagus.kind, d.target === target ? "" : target);
@@ -268,6 +274,7 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
   if (focus === "spleen" && name === "iron-export") return exportStudy(parent, target, sample === "blocked");
   if (focus === "spleen" && name === "clearance") return clearanceStudy(parent, target);
   if (focus === "spleen" && name === "slit") return slitStudy(parent, target, sample === "held");
+  if (focus === "brain" && name === "balance") return balanceStudy(parent, target, sample);
   if (focus === "adrenals" && name === "chromaffin")
     return chromaffinStudy(parent, target, sample === "locked");
   if (focus === "adrenals" && name === "adrenal") return adrenalStudy(id, parent, target);

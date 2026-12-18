@@ -342,6 +342,13 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     ...Array.from({ length: 107 }, (_, i) => "FJ" + (2631 + i)), // Coronary vessels
     ...deliveryIds,
     ...opticIds,
+    "FJ3274",
+    "FJ3380",
+    "FJ3281",
+    "FJ3386",
+    "FJ3309",
+    "FJ1775",
+    "FJ1822", // skull and pons in the balance reflex
     "FJ1760",
     "FJ1808", // left and right hypothalamus, adjacent to FJ1796
     // Bile storage, extrahepatic ducts and the first bend of the intestine.

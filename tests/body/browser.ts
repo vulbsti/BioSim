@@ -2519,6 +2519,40 @@ try {
     await p.locator("canvas:not([data-extent=oxygen])").waitFor();
     assert.equal(await p.locator("[data-loupe=muscle]").count(), 0);
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=brain&view=balance");
+    await ready();
+    const head = p.locator("canvas[data-tissue=balance]");
+    await head.waitFor();
+    const step = p.getByRole("slider", { name: "Head turn" });
+    await step.fill("66");
+    const gaze = p.getByRole("group", { name: "Gaze relative to a fixed target" });
+    await gaze.getByText("On target", { exact: true }).waitFor();
+    await click("Face view");
+    await p.locator("canvas[data-extent=eye-motion]").waitFor();
+    const face = await head.getAttribute("data-camera");
+    await click("Half response");
+    await gaze.getByText("9.0° off", { exact: true }).waitFor();
+    assert.match(await gaze.innerText(), /18° left/);
+    await p.getByRole("combobox", { name: "Turn head" }).selectOption("right");
+    await p.locator('canvas[data-turn="right-half"]').waitFor();
+    await click("Eye muscles");
+    await heading("Eye muscles");
+    await p.locator("canvas[data-target=rectus]").waitFor();
+    assert.equal(await head.getAttribute("data-camera"), face);
+    assert.equal(await step.inputValue(), "66");
+    assert.match(await gaze.innerText(), /9° left/);
+    await step.fill("100");
+    await gaze.getByText("On target", { exact: true }).waitFor();
+    await click("Full head");
+    await click("Back to brain");
+    await click("Hearing");
+    await p.locator("canvas[data-tissue=ear]").waitFor();
+    await click("Balance");
+    await head.waitFor();
+    await click("Back to hearing");
+    await p.locator("canvas[data-tissue=ear]").waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

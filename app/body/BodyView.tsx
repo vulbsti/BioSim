@@ -14,6 +14,8 @@ import { regionAt } from "../simulation/smallAirway";
 import { BreathControls, breathingView, updateBreath } from "./Breath";
 import { breathAt, respiratoryHits, respiratoryPose } from "./breathing";
 import { deliverySeconds, deliveryStage, recruitment } from "./recruitment";
+import { turnMode } from "../simulation/headTurn";
+import { Gaze } from "./Gaze";
 import { followSwallow, swallowWindows } from "./swallowScene";
 import { mealWindows, windows, waterWindows, oxygenWindows } from "./mealWindows";
 import {
@@ -230,6 +232,7 @@ export function BodyView(props: Props) {
   const carrying = props.stage === 3 || (organ === "vessels" && !depth && view.split("~")[0] === "delivery");
   const pumping = props.stage === 2 || (organ === "heart" && !depth && view.split("~")[0] === "activity");
   const conduction = depth?.kind === "rhythm";
+  const [frontEyes, showFrontEyes] = useState(mark?.zone === "eye-motion");
   const [signalFocus, seeSignal] = useState(
     mark?.zone === "sa-node" || mark?.zone === "his-bundle" ? mark.zone : "conduction",
   );
@@ -343,73 +346,77 @@ export function BodyView(props: Props) {
   const strip = useRef<HTMLDivElement>(null);
   const airway = depth?.kind === "bronchiole";
   const zone =
-    depth?.kind === "tunnel"
-      ? atLining
-        ? "gut-lining"
-        : "gut-passage"
-      : conduction
-        ? signalFocus
-        : depth?.kind === "chromaffin"
-          ? cellSpot
-          : depth?.kind === "sweat"
-            ? atPore
-              ? "sweat-pore"
-              : "sweat-gland"
-            : depth?.kind === "adrenal"
-              ? adrView
-              : depth?.kind === "bend"
-                ? bendView
-                : depth?.kind === "principal"
-                  ? cellSide
-                  : depth?.kind === "pept1"
-                    ? peptideView
-                    : depth?.kind === "reflux"
-                      ? insideJunction
-                        ? "down-inlet"
-                        : "inlet-cut"
-                      : depth?.kind === "v2"
-                        ? vasZoom
-                        : depth?.kind === "pore"
-                          ? poreView
-                          : depth?.kind === "collecting"
-                            ? acrossDuct
-                              ? "across"
-                              : "duct"
-                            : depth?.kind === "pituitary"
-                              ? lobeClose
-                                ? "lobe"
-                                : "signal"
-                              : carrying
-                                ? "delivery"
-                                : pumping
-                                  ? "pump"
-                                  : airway
-                                    ? tubeView
-                                    : breathing
-                                      ? "breath"
-                                      : depth?.kind === "brush"
-                                        ? brushZoom
-                                        : depth?.kind === "uptake"
-                                          ? sampleZoom
-                                          : monitoring
-                                            ? oxygenResponse
-                                              ? "oxygen"
-                                              : waterResponse
-                                                ? "adh"
-                                                : "insulin"
-                                            : swallowing
-                                              ? zoomAt
-                                              : depth?.kind === "hair"
-                                                ? (props.sound?.detail ?? "patch")
-                                                : depth?.kind === "lymph"
-                                                  ? neck
-                                                    ? "junction"
-                                                    : "chest"
-                                                  : close
-                                                    ? "close"
-                                                    : nearRoute
-                                                      ? "route:" + bed
-                                                      : extent(organ, lens);
+    depth?.kind === "balance"
+      ? frontEyes
+        ? "eye-motion"
+        : "head-turn"
+      : depth?.kind === "tunnel"
+        ? atLining
+          ? "gut-lining"
+          : "gut-passage"
+        : conduction
+          ? signalFocus
+          : depth?.kind === "chromaffin"
+            ? cellSpot
+            : depth?.kind === "sweat"
+              ? atPore
+                ? "sweat-pore"
+                : "sweat-gland"
+              : depth?.kind === "adrenal"
+                ? adrView
+                : depth?.kind === "bend"
+                  ? bendView
+                  : depth?.kind === "principal"
+                    ? cellSide
+                    : depth?.kind === "pept1"
+                      ? peptideView
+                      : depth?.kind === "reflux"
+                        ? insideJunction
+                          ? "down-inlet"
+                          : "inlet-cut"
+                        : depth?.kind === "v2"
+                          ? vasZoom
+                          : depth?.kind === "pore"
+                            ? poreView
+                            : depth?.kind === "collecting"
+                              ? acrossDuct
+                                ? "across"
+                                : "duct"
+                              : depth?.kind === "pituitary"
+                                ? lobeClose
+                                  ? "lobe"
+                                  : "signal"
+                                : carrying
+                                  ? "delivery"
+                                  : pumping
+                                    ? "pump"
+                                    : airway
+                                      ? tubeView
+                                      : breathing
+                                        ? "breath"
+                                        : depth?.kind === "brush"
+                                          ? brushZoom
+                                          : depth?.kind === "uptake"
+                                            ? sampleZoom
+                                            : monitoring
+                                              ? oxygenResponse
+                                                ? "oxygen"
+                                                : waterResponse
+                                                  ? "adh"
+                                                  : "insulin"
+                                              : swallowing
+                                                ? zoomAt
+                                                : depth?.kind === "hair"
+                                                  ? (props.sound?.detail ?? "patch")
+                                                  : depth?.kind === "lymph"
+                                                    ? neck
+                                                      ? "junction"
+                                                      : "chest"
+                                                    : close
+                                                      ? "close"
+                                                      : nearRoute
+                                                        ? "route:" + bed
+                                                        : extent(organ, lens);
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -434,6 +441,7 @@ export function BodyView(props: Props) {
     setNeck(false);
     setClose("");
     showAll(null);
+    showFrontEyes(false);
     seeSignal("conduction");
     lookAt("route");
     setSampleZoom("cycle");
@@ -900,6 +908,11 @@ export function BodyView(props: Props) {
           center.set(-28, -15.4, 5.4);
         }
         camera.near = 0.05;
+      } else if (mode === "balance") {
+        const face = live.current.zone === "eye-motion";
+        size = face ? Math.max(61, 147 / camera.aspect) : Math.max(200, 198 / camera.aspect);
+        center.set(0, face ? 3 : -5, face ? 70 : 9);
+        camera.near = 0.5;
       } else if (mode === "ear" || mode === "cochlea") {
         size = mode === "ear" ? Math.max(20.9, 33 / camera.aspect) : Math.max(14.25, 16 / camera.aspect);
         if (mode === "ear") center.set(-0.2, 0.08, 0);
@@ -1123,6 +1136,11 @@ export function BodyView(props: Props) {
       else if (mode === "crista") camera.position.set(0.028, 0.162, 1).setLength(distance).add(center);
       else if (mode === "synthase") camera.position.set(-0.31, 0.21, 1).setLength(distance).add(center);
       else if (mode === "mitochondrion") camera.position.set(0.22, 0.085, 1).setLength(distance).add(center);
+      else if (mode === "balance")
+        camera.position
+          .set(0, live.current.zone === "eye-motion" ? 0.065 : 0.59, 1)
+          .setLength(distance)
+          .add(center);
       else if (mode === "fibres") camera.position.set(0.51, 0.092, 1).setLength(distance).add(center);
       else if (live.current.zone === "pump")
         camera.position.set(0.48, 0.12, -1).setLength(distance).add(center);
@@ -1675,6 +1693,7 @@ export function BodyView(props: Props) {
         depth?.optics === oldOptics &&
         depth?.light === oldLight &&
         depth?.knee === oldKnee &&
+        (depth?.turn ? turnMode(depth.turn) : "") === (canvas.dataset.turn ?? "") &&
         oldPreview === live.current.preview &&
         target === oldTarget &&
         (depth?.esophagus?.kind ?? "") === (canvas.dataset.esophagus ?? "") &&
@@ -1688,6 +1707,7 @@ export function BodyView(props: Props) {
       oldFlat = !!depth?.noGradient;
       oldHeld = !!depth?.held;
       oldBlocked = !!depth?.blocked;
+      canvas.dataset.turn = depth?.turn ? turnMode(depth.turn) : "";
       canvas.dataset.secretion = mode === "chromaffin" ? (oldBlocked ? "closed" : "ready") : "";
       canvas.dataset.principal = mode === "principal" ? (oldBlocked ? "stalled" : "ready") : "";
       canvas.dataset.peptide = mode === "pept1" ? (oldBlocked ? "held" : "free") : "";
@@ -2123,6 +2143,7 @@ export function BodyView(props: Props) {
             delivery ||
             pulling ||
             depth.kind === "rhythm" ||
+            depth.turn ||
             depth.opening ||
             depth.kind === "antrum" ||
             (depth.kind === "tunnel" && !atLining) ||
@@ -2216,6 +2237,7 @@ export function BodyView(props: Props) {
                 {depth.kind === "bend" ||
                 depth.kind === "reflux" ||
                 depth.kind === "rhythm" ||
+                depth.turn ||
                 depth.kind === "chromaffin" ||
                 depth.kind === "principal" ||
                 depth.kind === "pept1" ||
@@ -2281,6 +2303,46 @@ export function BodyView(props: Props) {
                 </select>
                 <button className="depthBack" onClick={() => study(cellAddress(depth, !depth.held))}>
                   {depth.held ? "See through" : "Show walls"}
+                </button>
+              </>
+            )}
+            {depth.turn && (
+              <>
+                <select
+                  className="microscope"
+                  aria-label="Turn head"
+                  value={depth.turn.left ? "left" : "right"}
+                  onChange={(e) => {
+                    passed?.pause();
+                    study(
+                      variant(
+                        depth,
+                        turnMode({ left: e.target.value === "left", reduced: depth.turn!.reduced }),
+                        depth.target,
+                      ),
+                    );
+                  }}
+                >
+                  <option value="left">Turn left</option>
+                  <option value="right">Turn right</option>
+                </select>
+                <button
+                  className="depthBack"
+                  onClick={() => {
+                    passed?.pause();
+                    study(
+                      variant(
+                        depth,
+                        turnMode({ left: depth.turn!.left, reduced: !depth.turn!.reduced }),
+                        depth.target,
+                      ),
+                    );
+                  }}
+                >
+                  {depth.turn.reduced ? "Full response" : "Half response"}
+                </button>
+                <button className="depthBack" onClick={() => showFrontEyes((v) => !v)}>
+                  {frontEyes ? "Full head" : "Face view"}
                 </button>
               </>
             )}
@@ -2503,6 +2565,11 @@ export function BodyView(props: Props) {
                 {depth.kind === "cochlea" && (
                   <button className="depthBack" onClick={() => study(address("hair", props.view))}>
                     Hair cells
+                  </button>
+                )}
+                {depth.kind === "ear" && (
+                  <button className="depthBack" onClick={() => study(address("balance", props.view))}>
+                    Balance
                   </button>
                 )}
                 {depth.kind === "ear" && (
@@ -3045,7 +3112,7 @@ export function BodyView(props: Props) {
                   </button>
                 ))}
               </div>
-            ) : depth.kind === "principal" ? null : (
+            ) : depth.kind === "principal" || depth.turn ? null : (
               <span>
                 {conduction
                   ? "Illustrated conduction"
@@ -3177,6 +3244,7 @@ export function BodyView(props: Props) {
               <span>{depth.kind === "tunnel" ? "Far" : "Outlet"}</span>
             </label>
           )}
+          {depth.turn && passed && <Gaze clock={passed} turn={depth.turn} />}
           {depth.opening && !(depth.esophagus && insideJunction) && (
             <label className="opening">
               <span>Closed</span>
@@ -3314,6 +3382,11 @@ export function BodyView(props: Props) {
             {organ === "gut" && props.id === "meal" && (
               <button className="depthEntry" onClick={() => study(address("colon", view || "surface"))}>
                 Colon
+              </button>
+            )}
+            {organ === "brain" && (
+              <button className="depthEntry" onClick={() => study(address("balance", view))}>
+                Balance
               </button>
             )}
             {organ === "brain" && (
