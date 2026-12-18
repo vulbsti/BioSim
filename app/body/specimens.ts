@@ -8,6 +8,7 @@ import { glandScene } from "./gland";
 import { gastricVista } from "./antrum";
 import { stomachScene } from "./gastric";
 import type { InteriorScene } from "./tissue";
+import { hemoglobinScene } from "./hemoglobin";
 import { micro } from "./micro";
 import type { StudyKind } from "./depth";
 import { nephronScene } from "./nephron";
@@ -18,6 +19,7 @@ import { kidneyScene } from "./renal";
 // Share one scene constructor per mode. BodyView allocates them on first
 // visit, passes the same timeline frame and disposes them with the canvas.
 export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene> = {
+  hemoglobin: hemoglobinScene,
   "air-sac": () => micro(false),
   fibres: () => micro(true),
   cutaway: stomachScene,

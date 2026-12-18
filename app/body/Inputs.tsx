@@ -1,3 +1,4 @@
+import { bloodSaturation, type BloodSample } from "./bloodStudy";
 import { useRef } from "react";
 import { ArrowRight, SlidersHorizontal, X } from "lucide-react";
 import { samples, sampleId, choices, describeInput, type SampleId } from "../simulation/prepared";
@@ -134,7 +135,15 @@ export function Inputs({
     </>
   );
 }
-export function BloodScale({ current, other }: { current: Frame; other: Frame }) {
+export function BloodScale({
+  current,
+  other,
+  sample,
+}: {
+  current: Frame;
+  other: Frame;
+  sample?: BloodSample;
+}) {
   const maximum = Math.max(current.capacity, other.capacity);
   return (
     <div className="bindingKey">
@@ -146,9 +155,9 @@ export function BloodScale({ current, other }: { current: Frame; other: Frame })
             style={{ width: (100 * f.capacity) / maximum + "%" }}
             title={f.capacity.toFixed(0) + " mL/L capacity"}
           >
-            <i style={{ width: f.saturation + "%" }} />
+            <i style={{ width: bloodSaturation(f, sample) + "%" }} />
           </i>
-          <b>{f.saturation.toFixed(1)}%</b>
+          <b>{bloodSaturation(f, sample).toFixed(1)}%</b>
         </div>
       ))}
     </div>

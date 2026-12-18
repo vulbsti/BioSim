@@ -1,0 +1,186 @@
+import * as T from "three";
+import chains from "./hemoglobin.json" with { type: "json" };
+import { diorama, sheet, smooth, v3, type InteriorScene } from "./tissue";
+import { boundSites } from "./bloodStudy";
+
+// Park et al. 2DN1. Coordinates in 0.1 Å. The second AB pair follows the
+// assembly transform recorded in the entry. See scripts/molecules/hemoglobin.py.
+export function assembly() {
+  const structure = [false, true].flatMap((copy) =>
+    chains.map((c, i) => {
+      const xyz = ([x, y, z]: number[]) => (copy ? v3(y, x, -z) : v3(x, y, z)).multiplyScalar(0.1);
+      return {
+        ...c,
+        name: i ? "beta" : "alpha",
+        trace: c.trace.map(xyz),
+        heme: c.heme.map(xyz),
+        oxygen: c.oxygen.map(xyz),
+      };
+    }),
+  );
+  const center = new T.Box3().setFromPoints(structure.flatMap((c) => c.trace)).getCenter(v3());
+  for (const c of structure) for (const p of [...c.trace, ...c.heme, ...c.oxygen]) p.sub(center);
+  return structure;
+}
+
+// Follow the observed CA trace. The radial curvature direction orients the
+// thin edge of each helical ribbon. Unstructured turns use a round cord.
+function ribbon(points: T.Vector3[], helices: number[][]) {
+  const curve = new T.CatmullRomCurve3(points);
+  const mesh = sheet(6 * (points.length - 1), 12);
+  const previous = v3(0, 0, 1);
+  for (let i = 0; i <= mesh.rows; i++) {
+    const u = i / mesh.rows,
+      r = u * (points.length - 1);
+    const p = curve.getPoint(u),
+      t = curve.getTangent(u);
+    const n = curve
+      .getPoint(Math.min(1, u + 0.78 / points.length))
+      .add(curve.getPoint(Math.max(0, u - 0.78 / points.length)))
+      .addScaledVector(p, -2);
+    n.addScaledVector(t, -n.dot(t));
+    if (n.lengthSq() < 0.0001) n.copy(previous).addScaledVector(t, -previous.dot(t));
+    if (n.dot(previous) < 0) n.negate();
+    n.normalize().lerp(previous, 0.22);
+    n.addScaledVector(t, -n.dot(t)).normalize();
+    previous.copy(n);
+    const perp = t.clone().cross(n);
+    const h = Math.max(
+      ...helices.map(([a, b]) => smooth(a - 0.4, a + 0.65, r) * (1 - smooth(b - 0.65, b + 0.35, r))),
+    );
+    for (let j = 0; j <= mesh.columns; j++) {
+      const angle = (2 * Math.PI * j) / mesh.columns;
+      const pos = p
+        .clone()
+        .addScaledVector(n, (0.61 - 0.28 * h) * Math.cos(angle))
+        .addScaledVector(perp, (0.61 + 1.08 * h) * Math.sin(angle));
+      mesh.points.setXYZ(i * (mesh.columns + 1) + j, pos.x, pos.y, pos.z);
+    }
+  }
+  mesh.finish();
+  return mesh.g;
+}
+const coat = (color: number, roughness = 0.38, emissive = 0) =>
+  new T.MeshStandardMaterial({ color, side: T.DoubleSide, roughness, emissive });
+export function hemoglobinScene(): InteriorScene {
+  const { group, add, focus, pick, dispose } = diorama();
+  const body = new T.Group();
+  group.add(body);
+  const gold = coat(0xf5a742, 0.34, 0x432002),
+    nitro = new T.Color(0xffdc89).multiplyScalar(1.35),
+    iron = coat(0xd75514, 0.24, 0x7a1e02),
+    oxy = coat(0x69f9ff, 0.15, 0x10bbc6);
+  // Gas symbols sit above the ribbons to expose occupied sites through the protein.
+  oxy.transparent = true;
+  oxy.depthTest = false;
+  oxy.depthWrite = false;
+  oxy.side = T.FrontSide;
+  const atom = new T.SphereGeometry(1, 18, 13);
+  const bond = new T.CylinderGeometry(1, 1, 1, 10);
+  const y = v3(0, 1, 0);
+  const atoms = new T.InstancedMesh(atom, gold, 168);
+  const bonds = new T.InstancedMesh(bond, gold, 200);
+  const temp = new T.Object3D();
+  add("heme", atoms, body);
+  add("heme", bonds, body);
+  const gas = assembly().map((c, i) => {
+    const paint = coat([0xe95748, 0x8975d4, 0xff9356, 0xaa88eb][i], 0.34);
+    add(c.name, new T.Mesh(ribbon(c.trace, c.helices), paint), body);
+    let idx = 42 * i;
+    const fe = c.heme[c.elements.indexOf("FE")];
+    for (let j = 0; j < c.heme.length; j++) {
+      if (c.elements[j] === "FE") {
+        const m = add("iron", new T.Mesh(atom, iron), body);
+        m.position.copy(fe);
+        m.scale.setScalar(1.13);
+        continue;
+      }
+      temp.position.copy(c.heme[j]);
+      temp.scale.setScalar(0.49);
+      temp.updateMatrix();
+      atoms.setMatrixAt(idx, temp.matrix);
+      atoms.setColorAt(idx++, c.elements[j] === "N" ? nitro : new T.Color(0xffffff));
+    }
+    c.bonds.forEach(([a, b], j) => {
+      const d = c.heme[a].clone().sub(c.heme[b]);
+      temp.position.copy(c.heme[a]).lerp(c.heme[b], 0.5);
+      temp.scale.set(0.245, d.length(), 0.245);
+      temp.quaternion.setFromUnitVectors(y, d.normalize());
+      temp.updateMatrix();
+      bonds.setMatrixAt(50 * i + j, temp.matrix);
+    });
+    const pair = c.oxygen.map((pos) => {
+      const m = add("oxygen", new T.Mesh(atom, oxy), body);
+      m.renderOrder = 5;
+      m.position.copy(pos);
+      return m;
+    });
+    const direction = c.oxygen[0].clone().sub(fe).normalize();
+    return { pair, direction, points: c.oxygen, occupancy: -1 };
+  });
+  const markers = gas.flatMap((g) => g.pair);
+  const shine = new T.ShaderMaterial({
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+    vertexShader:
+      "void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=42.;}",
+    fragmentShader:
+      "void main(){float x=max(0.,1.-2.*length(gl_PointCoord-.5));gl_FragColor=vec4(.025,.84,1.,.78*x*x);}",
+  });
+  const centers = new T.BufferAttribute(new Float32Array(12), 3);
+  const halo = new T.Points(new T.BufferGeometry().setAttribute("position", centers), shine);
+  halo.renderOrder = 6;
+  halo.frustumCulled = false;
+  body.add(halo);
+  return {
+    group,
+    pick(ray) {
+      if (
+        oxy.opacity > 0.4 &&
+        ray.intersectObjects(
+          markers.filter((m) => m.visible),
+          false,
+        ).length
+      )
+        return "oxygen";
+      return pick(ray);
+    },
+    dispose() {
+      halo.geometry.dispose();
+      shine.dispose();
+      dispose();
+    },
+    update(f, dt, _breath, target, _opening, _elapsed, _late, study) {
+      focus(target);
+      if (target === "heme") {
+        iron.opacity = 1;
+        oxy.opacity = 0.92;
+      }
+      let n = 0;
+      const count = boundSites(f, study?.sample);
+      gas.forEach((g, i) => {
+        const wanted = [0, 3, 2, 1][i] < count ? 1 : 0;
+        if (g.occupancy < 0 || !dt) g.occupancy = wanted;
+        else
+          g.occupancy +=
+            Math.sign(wanted - g.occupancy) * Math.min(1.45 * dt, Math.abs(wanted - g.occupancy));
+        const phase = smooth(0, 1, g.occupancy);
+        for (let j = 0; j < 2; j++) {
+          const m = g.pair[j];
+          m.position.copy(g.points[j]).addScaledVector(g.direction, 11 * (1 - phase));
+          m.visible = g.occupancy > 0.001;
+          m.scale.setScalar(1.13 * smooth(0, 0.32, phase));
+        }
+        if (g.occupancy > 0.32) {
+          const p = g.pair[0].position;
+          centers.setXYZ(n++, p.x, p.y, p.z);
+        }
+      });
+      centers.needsUpdate = true;
+      halo.geometry.setDrawRange(0, n);
+      halo.visible = oxy.opacity > 0.4;
+    },
+  };
+}

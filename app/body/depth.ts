@@ -1,3 +1,4 @@
+import { hemoglobinStudy, type BloodSample } from "./bloodStudy";
 import { display, type Metric, type Frame, type Case } from "./model";
 import { bladderStudy, kidneyStudy, nephronStudy } from "./water";
 import { swallowStudy } from "./swallow";
@@ -7,6 +8,7 @@ import { metabolicStudy } from "./metabolism";
 import type { Region } from "./organs";
 
 export type StudyKind =
+  | "hemoglobin"
   | "air-sac"
   | "fibres"
   | "swallow"
@@ -35,9 +37,11 @@ export type Study = {
   metrics: Metric[];
   back: string;
   opening?: string;
+  sample?: BloodSample;
   reading: (f: Frame) => string;
 };
 export function entry(focus: Region | null): [StudyKind, string] | undefined {
+  if (focus === "vessels") return ["hemoglobin", "Hemoglobin"];
   if (focus === "skin") return ["sweat", "Gland"];
   if (focus === "bladder") return ["reservoir", "Filling"];
   if (focus === "kidneys") return ["kidney", "Section"];
@@ -59,11 +63,21 @@ export function address(kind: StudyKind, parent: string, target = "") {
   );
 }
 export function targetAddress(d: Study, target: string) {
-  return address(d.kind, d.parent, d.target === target ? "" : target);
+  return sampleAddress(
+    d,
+    d.sample !== undefined && d.sample !== "arterial",
+    d.target === target ? "" : target,
+  );
+}
+export function sampleAddress(d: Study, returning: boolean, target = d.target) {
+  const path = address(d.kind, d.parent, target);
+  return returning ? path + (!target ? (d.parent ? "~" : "~~") : "") + "~return" : path;
 }
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
-  const [name, encoded = "", target = ""] = view.split("~");
+  const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if ((focus === "lungs" || focus === "muscle" || focus === "vessels") && name === "hemoglobin")
+    return hemoglobinStudy(focus, parent, target, sample === "return");
   if (focus === "stomach" && name === "swallow" && (id === "meal" || id === "drink"))
     return swallowStudy(id === "drink", parent, target);
   if (focus === "stomach" && name === "gland") return glandStudy(id, mixed, parent, target);

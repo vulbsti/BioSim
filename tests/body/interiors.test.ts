@@ -302,3 +302,47 @@ test("A delayed inlet affects one swallow without changing its origin or its des
   assert.equal(bolus.visible, false);
   view.dispose();
 });
+
+import { assembly, hemoglobinScene } from "../../app/body/hemoglobin";
+import { boundSites } from "../../app/body/bloodStudy";
+import { sampleAddress } from "../../app/body/depth";
+
+test("2DN1 preserves the paired traces and hemes. Sample oxygen changes without moving the protein", () => {
+  const chains = assembly();
+  assert.deepEqual(
+    chains.map((c) => c.trace.length),
+    [140, 145, 140, 145],
+  );
+  for (const c of chains) {
+    assert.equal(c.elements.filter((el) => el === "FE").length, 1);
+    assert.equal(c.heme.length, 43);
+    assert.equal(c.bonds.length, 50);
+    assert.ok(Math.abs(c.oxygen[0].distanceTo(c.oxygen[1]) - 1.2) < 0.2);
+    assert.ok(Math.abs(c.heme[c.elements.indexOf("FE")].distanceTo(c.oxygen[0]) - 1.8) < 0.2);
+  }
+  const site = address("fibres", "FJ1433", "cells");
+  const arterial = studyFor("muscle", address("hemoglobin", site), "run")!;
+  const muscle = studyFor("muscle", sampleAddress(arterial, true), "run")!;
+  const atom = studyFor("muscle", targetAddress(muscle, "iron"), "run")!;
+  assert.equal(atom.sample, "muscle");
+  assert.equal(atom.parent, site);
+  const tissue = studyFor("muscle", atom.parent, "run")!;
+  assert.equal(tissue.target, "cells");
+  assert.equal(tissue.parent, "FJ1433");
+  assert.equal(studyFor("muscle", targetAddress(atom, "iron"), "run")!.sample, "muscle");
+  assert.equal(studyFor("kidneys", sampleAddress(arterial, true), "run"), null);
+  const view = hemoglobinScene(),
+    f = timeline("run", 60, false, "hemoglobin")[48];
+  const markers = () => view.group.getObjectsByProperty("name", "oxygen").filter((m) => m.visible).length;
+  const alpha = view.group.getObjectByName("alpha") as T.Mesh;
+  const coordinates = () => Array.from(alpha.geometry.getAttribute("position").array);
+  const start = coordinates();
+  assert.ok(start.every(Number.isFinite));
+  view.update(f, 0, 0, "", 0, 0, false, arterial);
+  assert.equal(markers(), 8);
+  view.update(f, 0, 0, "iron", 0, 0, false, atom);
+  assert.ok(markers() < 8);
+  assert.equal(markers(), boundSites(f, "muscle") * 2);
+  assert.deepEqual(coordinates(), start);
+  view.dispose();
+});
