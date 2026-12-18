@@ -123,8 +123,6 @@ function tissue(color: number, rough: number, kind: number) {
  vec3 q=local;
  float grain=fract(sin(dot(floor(q*95.),vec3(45.213,35.771,8.91)))*4157.215);
  float mottle=sin(12.*q.y+cos(8.*q.z))*sin(q.x*19.+sin(7.*q.y));
- float bands=sin(q.x*36.+sin(4.*q.z)+.2*mottle);
- float fibres=sin(50.*q.y+28.*q.z+sin(q.x*2.));
 
     float seed=fleck(3.*q);
     float flecks=fleck(19.*q+seed);
@@ -132,14 +130,14 @@ function tissue(color: number, rough: number, kind: number) {
     float veinMask=1.-smoothstep(.015,.084,abs(fleck(q*2.6+.26*flecks)-.49));
     diffuseColor.rgb*=.80+.15*grain+.14*mottle+.31*seed+.09*pits;
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.052,.037),.12*veinMask);
-  ${kind === 1 ? "diffuseColor.rgb*=.94+.12*bands+.17*fibres;" : kind === 2 ? "diffuseColor.rgb*=mix(.48,1.23,smoothstep(-2.,1.2,q.z));" : ""}
+  ${kind === 2 ? "diffuseColor.rgb*=mix(.48,1.23,smoothstep(-2.,1.2,q.z));" : ""}
  `,
       );
   };
   m.customProgramCacheKey = () => "tissue-" + kind;
   return m;
 }
-export function micro(muscle: boolean) {
+export function airSac() {
   const group = new T.Group(),
     subject = new T.Group();
   group.add(subject);
@@ -159,7 +157,7 @@ export function micro(muscle: boolean) {
   }
   const membrane = tissue(0xbc6c64, 0.5, 0);
   const alveoli = new T.Group();
-  if (!muscle) {
+  {
     subject.add(alveoli);
     // A cut-open air sac and the cluster behind it. The opening faces +Z.
     const cut = 0.98;
@@ -190,37 +188,9 @@ export function micro(muscle: boolean) {
       mesh(web(r, i + 1), network, neighbor).name = "vessel";
     });
     alveoli.position.set(-0.08, 0.87, 0.09);
-  } else {
-    // Bundles and fine parallel fibres, with separated ends exposing the cross section.
-    const strand = tissue(0xaf4039, 0.56, 1),
-      section = tissue(0xf29371, 0.6, 1),
-      seam = tissue(0xe79176, 0.52, 1);
-    for (let j = 0; j < 3; j++)
-      for (let i = 0; i < 4; i++) {
-        const y = -0.98 - j * 0.92 - i * 0.055,
-          z = (i - 1.7) * 0.83;
-        const line = curve([
-          point(-4.6, y - 0.75, z - 0.68),
-          point(-2, y - 0.28, z - 0.3),
-          point(1.9, y + 0.24, z + 0.18),
-          point(3.3 + 0.23 * Math.sin(j * 7 + i), y + 0.4, z + 0.48),
-        ]);
-        const r = 0.43;
-        mesh(new T.TubeGeometry(line, 65, r, 30), strand);
-        const end = line.getPoint(1),
-          axis = line.getTangent(1);
-        const cap = mesh(new T.CircleGeometry(r, 36), section);
-        cap.position.copy(end);
-        cap.quaternion.setFromUnitVectors(point(0, 0, 1), axis);
-        for (let k = 0; k < 9; k++) {
-          const a = (2 * pi * k) / 9;
-          const filament = mesh(new T.TubeGeometry(line, 40, 0.018, 5), seam);
-          filament.position.set(-0.1 * Math.cos(a), r * Math.cos(a), r * Math.sin(a));
-        }
-      }
   }
   part = "vessel";
-  const height = muscle ? 0.83 : -1.77;
+  const height = -1.77;
   const channel = curve([
     point(-4.65, height + 0.58, -0.75),
     point(-3, height + 0.12, -0.23),
@@ -338,8 +308,8 @@ export function micro(muscle: boolean) {
     }
     time += dt;
     n = 0;
-    const use = muscle ? f.muscleUse : f.uptake;
-    const rate = muscle ? f.muscleFlow : f.output;
+    const use = f.uptake;
+    const rate = f.output;
     travel = (travel + dt * (0.061 + 0.055 * Math.sqrt(rate))) % 1;
     const active =
       target === "cells" || use === 0 ? 0 : Math.min(34, Math.round(1 + 0.68 * Math.sqrt(Math.abs(use))));
@@ -355,12 +325,11 @@ export function micro(muscle: boolean) {
         0.4 * Math.cos(i + 0.8 * time),
         -0.33 + 0.11 * Math.sin(i * 1.6 + time),
       );
-      const amount = bloodLoad(f, muscle, t).tint;
+      const amount = bloodLoad(f, false, t).tint;
       (c.material as T.MeshStandardMaterial).color.copy(low).lerp(high, amount);
     });
     // Net transfers are signed. Marker counts are scaled for visibility.
-    const count =
-      muscle || f.clearance === 0 ? 0 : Math.min(28, Math.round(0.51 * Math.sqrt(Math.abs(f.clearance))));
+    const count = f.clearance === 0 ? 0 : Math.min(28, Math.round(0.51 * Math.sqrt(Math.abs(f.clearance))));
     for (let i = 0; i < count; i++) {
       const t = (i * 0.75487766 + 0.42 * time) % 1;
 
@@ -385,14 +354,14 @@ export function micro(muscle: boolean) {
       const phase = (i * 0.618034 + time * 0.46) % 1;
       const t = use < 0 ? 1 - phase : phase;
       const x = Math.sin(i * 15.235) * 1.29;
-      const y = muscle ? 1.05 - 2.9 * t : 1.28 - 3.22 * t;
+      const y = 1.28 - 3.22 * t;
       const p = point(x + 0.18 * Math.sin(i * 4 + 8 * t) + 0.15 * t, y, 0.78 + 0.3 * Math.cos(6 * t + i));
       molecule(p, i, Math.min(1, t * 9, (1 - t) * 9) * (target === "oxygen" ? 1.28 : 0.9));
     }
     // A fraction of the oxygen remains in the outgoing blood.
     cells.forEach((c, i) => {
       const t = (travel + i / cells.length) % 1;
-      const count = bloodLoad(f, muscle, t).pairs;
+      const count = bloodLoad(f, false, t).pairs;
       for (let j = 0; j < count; j++) {
         const a = i + j * ((2 * pi) / count) + time * 0.47;
         molecule(
@@ -408,7 +377,7 @@ export function micro(muscle: boolean) {
     centres.needsUpdate = true;
     glow.geometry.setDrawRange(0, n);
   }
-  subject.rotation.set(0.055, muscle ? -0.24 : 0.12, muscle ? 0.04 : -0.08);
+  subject.rotation.set(0.055, 0.12, -0.08);
   return {
     group,
     pick,

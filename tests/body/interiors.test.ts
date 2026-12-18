@@ -1033,3 +1033,43 @@ test("The return trace, valve passage and chamber volume agree at every sample, 
   assert.equal(beatOrbit(new URLSearchParams("beat=.4&orbit=0,0,1,0,0,4000")), undefined);
   assert.deepEqual(beatOrbit(new URLSearchParams("beat=.4&orbit=0,0,1,0,0,0")), [0, 0, 1, 0, 0, 0]);
 });
+
+import { shortening, fibreScene } from "../../app/body/fibres";
+import { guidedStudy } from "../../app/body/oxygen";
+test("Exercise can shorten the specimen without changing its volume. Opening the sheath exposes separate sites", () => {
+  const rest = shortening(0, 0.25),
+    active = shortening(0.6, 0.25);
+  assert.equal(rest.long, 1);
+  assert.ok(active.long < 0.9 && active.width > 1);
+  assert.ok(Math.abs(active.long * active.width ** 2 - 1) < 1e-9);
+  const sim = timeline("run", 60),
+    scene = fibreScene();
+  const f = sim[48];
+  assert.ok(f.exercise > 0 && sim[123].exercise === 0);
+  scene.update(f, 0.775, 0, "", 0);
+  assert.equal(scene.group.scale.x, active.long);
+  function pick() {
+    scene.group.updateMatrixWorld(true);
+    return scene.pick(new T.Raycaster(new T.Vector3(0, -0.32, 10), new T.Vector3(0, 0, -1)));
+  }
+  assert.equal(pick(), "tissue");
+  scene.update(f, 0, 0, "", 1);
+  assert.ok(["contractile", "mitochondria"].includes(pick() ?? ""));
+  const position = scene.group.scale.toArray();
+  scene.update(f, 0, 0, "mitochondria", 1);
+  assert.deepEqual(scene.group.scale.toArray(), position);
+  for (const name of ["vessel", "cells", "nucleus", "contractile", "oxygen", "mitochondria"]) {
+    const part = scene.group.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.Material>;
+    assert.equal(part.material.opacity === 1, name === "mitochondria");
+  }
+  scene.update(sim[123], 0, 0, "", 1);
+  assert.equal(scene.group.scale.x, 1);
+  scene.dispose();
+});
+test("The guided view reopens a nested blood sample and rejects unrelated links", () => {
+  const view = address("hemoglobin", address("fibres", "", "cells"), "heme");
+  assert.equal(guidedStudy(4, view), view);
+  assert.equal(guidedStudy(1, view), "air-sac");
+  assert.equal(guidedStudy(4, "reserve"), "fibres");
+  assert.equal(guidedStudy(3, view), null);
+});

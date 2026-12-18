@@ -18,7 +18,7 @@ import { SwallowCompare, SwallowPlayer, SwallowStatus, useSwallow } from "./Swal
 import { Trend } from "./Trend";
 import { additions, recipeFor } from "./recipe";
 import { balance, tracing, routeReadings } from "./balance";
-import { journey, parseStage } from "./oxygen";
+import { journey, parseStage, guidedStudy } from "./oxygen";
 import { metricsFor, nextStop, observation } from "./routes";
 import { useState, useEffect, useRef, useMemo } from "react";
 import {
@@ -189,9 +189,7 @@ export default function Body() {
       resumeBeat === undefined && !matchMedia("(prefers-reduced-motion: reduce)").matches,
     );
   const [view, study] = useState(
-    initialFocus && (initialStage <= 0 || initialStage === 2 || initialStage === 3)
-      ? (params.get("view") ?? (isLayer(initialFocus) ? "inside" : ""))
-      : "",
+    initialFocus && initialStage !== 5 ? (params.get("view") ?? (isLayer(initialFocus) ? "inside" : "")) : "",
   );
   const [stage, setStage] = useState(initialStage);
   const [part, setPart] = useState<Detail | null>(null);
@@ -391,7 +389,9 @@ export default function Body() {
     );
   const mixed = id === "meal" && data.recipe === "mixed";
   const nutrient = tracing(data.frames[i], wholeMetric);
-  const depth = studyFor(step || preview ? null : focus, view, id, mixed);
+  const guided = guidedStudy(stage, view);
+  const depth = studyFor((step && !guided) || preview ? null : focus, guided ?? view, id, mixed);
+  const atStop = !!(step && guided && depth && depth.kind !== "hemoglobin" && !depth.target);
   if (branch.unit && depth) depth.branch = branch.unit;
   if (hearing && depth) depth.ear = sound.f;
   if (focusing && depth) depth.optics = lens.f;
@@ -590,7 +590,7 @@ export default function Body() {
       : whatIsSelected(focus, displayView);
   const inspecting = !!(depth?.target || currentPart || localInfo || preview);
   const title =
-    depth?.title ??
+    (atStop ? step?.heading : depth?.title) ??
     currentPart?.name ??
     localInfo?.name ??
     step?.heading ??
@@ -950,7 +950,7 @@ export default function Body() {
           startSwallow={startSwallow}
           swallow={swallowing ? replay : undefined}
           depth={depth}
-          view={view}
+          view={guided ?? view}
           study={(next) => {
             if (swallowing && next === "body") {
               choose(null);
@@ -1312,7 +1312,7 @@ export default function Body() {
               <p>
                 {pending
                   ? "Calculating both runs…"
-                  : depth
+                  : depth && !atStop
                     ? depth.reading(frame)
                     : step
                       ? step.explain(frame, ref, labels[1])

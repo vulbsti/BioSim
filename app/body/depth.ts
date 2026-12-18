@@ -227,11 +227,32 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
       name: "O₂",
       color: "#82faff",
       note: muscle
-        ? "Blue pairs mark oxygen leaving blood for the muscle. Compare delivery with use."
+        ? "Blue pairs mark oxygen leaving red cells, crossing the vessel wall and reaching mitochondria. Each pair represents part of a load."
         : "Blue pairs mark oxygen crossing into blood. Compare uptake with the volume of air breathed.",
     },
   ];
-  if (!muscle)
+  if (muscle)
+    sites.push(
+      {
+        id: "contractile",
+        name: "Myofibrils",
+        trace: "muscleUse",
+        note: "Inside one fibre, long strands pull on both ends as their repeating bands shorten. Each pull and release costs chemical energy from ATP.",
+      },
+      {
+        id: "mitochondria",
+        name: "Mitochondria",
+        color: "#ffbe6f",
+        trace: "muscleUse",
+        note: "These gold structures use oxygen to help make ATP, the fuel for repeated contractions. The reading covers all skeletal muscles.",
+      },
+      {
+        id: "nucleus",
+        name: "Nuclei",
+        note: "A single skeletal muscle fibre has many nuclei. They lie just under the outer membrane and help the cell build and repair its proteins.",
+      },
+    );
+  else
     sites.push({
       id: "carbon",
       trace: "clearance",
@@ -245,11 +266,12 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
     parent,
     target: site?.id ?? "",
     sites,
+    opening: muscle ? "Open muscle fibre" : undefined,
     title: site?.name ?? (muscle ? "Oxygen at work" : "Inside an air sac"),
     note:
       site?.note ??
       (muscle
-        ? "Watch oxygen leave passing red cells and enter the fibres. Tap a fibre, cell or vessel to follow its role."
+        ? "Follow the blue oxygen pairs from red cells into a muscle fibre. Open the fibre to find the gold mitochondria. Shortening is shown in slow motion during exercise."
         : "Watch oxygen enter passing red cells and carbon dioxide cross back. Tap a cell, the wall or either gas."),
     scope: muscle ? "All skeletal muscles" : target === "cells" ? "Systemic arterial blood" : "Both lungs",
     metrics: muscle

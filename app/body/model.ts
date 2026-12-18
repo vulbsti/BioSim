@@ -131,6 +131,7 @@ export function snapshot(
     beds: bedFlows(s),
     time: s.time,
     air: s.inputs.temperature,
+    exercise: s.inputs.exercise,
     efficiency: s.inputs.evaporation,
     cooling: sweatFate(s.sweatRate, s.inputs.evaporation).watts,
     vapor: s.sweatVapor,
