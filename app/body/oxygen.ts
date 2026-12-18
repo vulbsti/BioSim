@@ -50,9 +50,9 @@ export const journey: Stop[] = [
   },
   {
     name: "Deliver",
-    heading: "Out to the muscle",
+    heading: "What do muscles take from blood?",
     region: "vessels",
-    note: "Follow a highlighted route to the thigh. The readings combine all skeletal muscles. You can change effort without leaving this view.",
+    note: "Follow red arteries to the thigh and blue veins back. The two samples show oxygen in blood entering and leaving skeletal muscle.",
     metrics: ["delivery", "muscleFlow", "content"],
     explain: (f) =>
       display(f, "muscleFlow") +

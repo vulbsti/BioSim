@@ -152,6 +152,7 @@ export function createTransport(capacity = 1): TransportState {
     ),
     oxygenAbsorbed: 0,
     oxygenConsumed: 0,
+    musclePassage: { blood: 0, entering: 0, leaving: 0, used: 0 },
     co2Produced: 0,
     co2Exhaled: 0,
     initialOxygen: total("oxygen"),
@@ -306,6 +307,7 @@ export function transportSubstances(s: BodyState, dt: number) {
   distributeWaterVolumes(s);
   const q = (id: Organ) => (s.flows.find((f) => f.id === id)?.flow ?? 0) * 1000;
   const edges = bloodEdges(s);
+  const muscleFlow = q("muscle");
   const outgoing: Record<string, number> = {};
   for (const e of edges) outgoing[e.from] = (outgoing[e.from] ?? 0) + e.flow;
   const maxFraction = Math.max(
@@ -338,6 +340,14 @@ export function transportSubstances(s: BodyState, dt: number) {
     // Compute from the same old concentrations, then apply together: iteration order cannot bias transport.
     // The meal label moves with its share of each source, read from the same old state. Blood-to-blood
     // movement is not logged; the per-route ledger keeps exchange, absorption and reactions.
+    // Sample before advection from the same pools and substep as
+    // the transport update. Later metabolism changes the blood left in
+    // the bed and cannot change what already crossed its venous boundary.
+    const passage = s.transport.musclePassage;
+    const volume = muscleFlow * subdt;
+    passage.blood += volume;
+    passage.entering += concentration(c.arterial, "oxygen") * volume;
+    passage.leaving += concentration(c["muscle-blood"], "oxygen") * volume;
     let n = 0;
     for (const e of route) {
       for (const species of SUBSTANCES) {

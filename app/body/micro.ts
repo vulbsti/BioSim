@@ -77,6 +77,8 @@ export function web(r: number, seed: number, cut = 0) {
 // Cell number and cell shape do not follow a hemoglobin result.
 export function bloodLoad(f: Frame, muscle: boolean, t: number) {
   const u = T.MathUtils.smoothstep(t, 0.22, 0.78);
+  // Enter the capillary at the same current arterial sample as Exchange.
+  // Deliver separately compares the volume-weighted interval samples.
   const content = muscle
     ? T.MathUtils.lerp(f.content, f.muscleOutlet, u)
     : T.MathUtils.lerp(f.venousContent, f.content, u);

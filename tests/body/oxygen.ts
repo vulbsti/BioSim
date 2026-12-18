@@ -153,6 +153,43 @@ async function walk(p: Page, mobile: boolean) {
   await press("Resume motion");
   await press("Follow the artery");
   await stage(3);
+  {
+    const route = p.getByLabel("Inspect oxygen route");
+    await p.locator("[data-loupe=feed][data-rect]").waitFor();
+    const camera = await c.getAttribute("data-camera");
+    const box = (await c.boundingBox())!;
+    await press("Freeze motion");
+    await p.mouse.click(box.x + 0.5 * box.width - box.height * 0.094, box.y + 0.772 * box.height);
+    await p.locator('canvas[data-target="muscle"]').waitFor();
+    assert.equal(await route.inputValue(), "muscle");
+    const input = p.locator("[data-loupe=feed] .glass"),
+      output = p.locator("[data-loupe=drain] .glass");
+    await input.click();
+    await p.locator("canvas[data-target=feed]").waitFor();
+    assert.equal(await c.getAttribute("data-camera"), camera);
+    await output.click();
+    await p.locator("canvas[data-target=drain]").waitFor();
+    assert.equal(await c.getAttribute("data-camera"), camera);
+    const before = p.locator("[data-loupe=feed] b"),
+      after = p.locator("[data-loupe=drain] b");
+    assert.ok(parseInt(await before.innerText()) > parseInt(await after.innerText()));
+    if (!mobile) {
+      await route.selectOption("");
+      const old = await before.innerText();
+      await press("Less hemoglobin");
+      await ready();
+      assert.notEqual(await before.innerText(), old);
+      await press("Start");
+      await p.getByText("Drawn from blood", { exact: false }).waitFor();
+      await press("Recovery");
+      await p.getByText("Added to blood", { exact: false }).waitFor();
+      await press("Exercise");
+      await press("Restore hemoglobin");
+      await ready();
+      assert.equal(await before.innerText(), old);
+    }
+    await press("Resume motion");
+  }
   await press("Enter the muscle");
   await stage(4);
   const use = Number((await p.locator(".measures b").first().innerText()).split(" ")[0]);

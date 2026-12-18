@@ -43,6 +43,17 @@ The two examples share a fictional blood LDL of 175 mg/dL. With no local observa
 
 [Branch supply](../app/simulation/coronary.ts) reads instantaneous total pump output. Relative need is output divided by a reference 5.04 L/min. A segment with radius fraction r accounts for 4% of the assumed open, maximally dilated resistance. The rest stays fixed. Capacity is 4 / (0.96 + 0.04 / r⁴) in multiples of resting flow. The displayed percentage is the smaller of capacity and need divided by need. Changing the artery in Pulse overrides the drawing until restored. No edits flow back to the input or into the full circulation. No attempt is made to predict symptoms or actual perfusion.
 
+### Blood crossing muscle in 0.5.7
+
+The [transport step](../app/simulation/transport.ts) accumulates mL of blood through the entire skeletal muscle bed and mL of oxygen entering and leaving it, using each substep’s source concentration and transported volume. [Metabolism](../app/simulation/engine.ts) records mL actually consumed. [Body](../app/body/model.ts) differences these counters and the oxygen held in the muscle blood compartment across the same sample interval. The underlying movement and consumption equations are unchanged.
+
+```text
+oxygen entering − oxygen leaving − oxygen used = change in oxygen held in blood
+mL O₂ per litre in exiting blood = 1000 × mL O₂ leaving / mL blood passing
+```
+
+An endpoint concentration inside the bed can differ from the concentration that crossed its outlet, especially after a consumption step. The leaving-muscle sample, red-cell illustration and hemoglobin view now use the transported concentration. Initial samples use starting concentrations because no blood has yet crossed. Current delivery (arterial content times muscle flow) and use are instantaneous rates. The balance covers the previous interval, ten seconds for exercise. At onset the bed can draw on oxygen in blood already there. Recovery can replenish it. See [exercise blood flow and oxygenation](https://www.ncbi.nlm.nih.gov/books/NBK57139/).
+
 ### Dietary lipid digestion in 0.5.6
 
 In the [fat digestion model](../app/simulation/fatDigestion.ts) a single intestinal inventory holds three forms of the meal's fat. Coarse droplets disperse, lipase acts on dispersed triglycerides, then products are delivered to the wall. The units stay in grams of the original lipid. The model omits water incorporated by hydrolysis, individual molecular species and explicit reassembly. Splitting is a change of form. Only uptake removes fat from the gut. This teaching route combines uptake, packaging and entry into the intestinal lymph pool.

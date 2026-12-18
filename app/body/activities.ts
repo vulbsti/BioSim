@@ -46,7 +46,15 @@ export type Destination = {
   subject: Subject;
   title: string;
   region: Region;
-  view: StudyKind | `${StudyKind}~${string}` | "bronchi" | "inside" | "#chambers" | "#artery/60/cross";
+  view:
+    | StudyKind
+    | `${StudyKind}~${string}`
+    | "bronchi"
+    | "inside"
+    | "activity"
+    | "delivery"
+    | "#chambers"
+    | "#artery/60/cross";
   preset: keyof typeof examples;
   words: string;
 };
@@ -84,6 +92,22 @@ export const destinations: Destination[] = [
     view: "spinal~knee!FJ1433",
     preset: "nerve",
     words: "leg cord spinal nerves thigh kick stretch knee tap neuron spindle",
+  },
+  {
+    subject: "Breathing",
+    title: "Watch both sides of the heart",
+    region: "heart",
+    view: "activity",
+    preset: "exercise",
+    words: "pulmonary return pump flow heartbeat atrium ventricle heart aorta veins",
+  },
+  {
+    subject: "Blood",
+    title: "Follow oxygen to muscle",
+    region: "vessels",
+    view: "delivery",
+    preset: "exercise",
+    words: "arteries iliac femoral veins legs muscle oxygen use return hemoglobin",
   },
   {
     subject: "Breathing",
