@@ -1,0 +1,320 @@
+import type { Region } from "./organs";
+import { organs } from "./organs";
+import type { Case } from "./model";
+import type { StudyKind } from "./depth";
+
+export const subjects = ["Digestion", "Fuel", "Breathing", "Blood", "Water & heat", "Movement"] as const;
+export type Subject = (typeof subjects)[number];
+
+const run = "case=run&dose=60&t=48";
+const meal = "case=meal&dose=75&food=mixed";
+const water = "case=drink&dose=600&t=120";
+const examples = {
+  exercise: ["Exercise · 8 min", run],
+  blood: ["Lower Hb · 8 min", run + "&compare=hemoglobin"],
+  artery: ["Scan · 8 min", run + "&compare=scan"],
+  swallow: ["One mouthful", meal + "&t=48&swallow=122"],
+  early: ["Mixed meal · 24 min", meal + "&t=48"],
+  meal: ["Mixed meal · 1 h", meal + "&t=120"],
+  acid: ["Less acid · 24 min", meal + "&t=48&compare=acidity"],
+  insulin: ["Weaker response · 1 h", meal + "&t=120&compare=sensitivity"],
+  fibre: ["Fibre · 6 h", meal + "&t=120&later=360"],
+  colon: ["Transit · 26 h", meal + "&t=120&later=1560"],
+  drink: ["Water · 1 h", water],
+  heat: ["36°C · 48 min", "case=heat&dose=36&t=192"],
+  knee: ["2 kg cuff", run + "&bend=72&cuff=2"],
+  tap: ["Tendon tap · 0 ms", run + "&ms=0"],
+  nerve: ["Spindle · 5 ms", run + "&ms=5"],
+} as const;
+
+export type Destination = {
+  subject: Subject;
+  title: string;
+  region: Region;
+  view: StudyKind | `${StudyKind}~${string}` | "bronchi" | "inside" | "#chambers" | "#artery/60/cross";
+  preset: keyof typeof examples;
+  words: string;
+};
+// Lead with a mix of systems. Each example is a complete, shareable experiment.
+// A jump within the current body only changes the site of inspection.
+export const destinations: Destination[] = [
+  {
+    subject: "Digestion",
+    title: "Look down the stomach",
+    region: "stomach",
+    view: "antrum",
+    preset: "early",
+    words: "pylorus food outlet churn mixing inside waves gastric folds",
+  },
+  {
+    subject: "Blood",
+    title: "Watch the valves open",
+    region: "heart",
+    view: "#chambers",
+    preset: "exercise",
+    words: "pulse pumping heartbeat chambers mitral aortic tricuspid pulmonary",
+  },
+  {
+    subject: "Water & heat",
+    title: "Follow a drop of sweat",
+    region: "skin",
+    view: "sweat",
+    preset: "heat",
+    words: "duct sweat gland evaporate skin cooling temperature",
+  },
+  {
+    subject: "Movement",
+    title: "Trace a reflex to the spine",
+    region: "muscle",
+    view: "spinal~knee!FJ1433",
+    preset: "nerve",
+    words: "leg cord spinal nerves thigh kick stretch knee tap neuron spindle",
+  },
+  {
+    subject: "Breathing",
+    title: "Cross an air sac wall",
+    region: "lungs",
+    view: "air-sac~FJ2441",
+    preset: "exercise",
+    words: "alveoli alveolus airways gas exchange oxygen carbon dioxide blood capillary red cells",
+  },
+  {
+    subject: "Fuel",
+    title: "See insulin leave a cell",
+    region: "pancreas",
+    view: "islet",
+    preset: "insulin",
+    words: "islets beta cell release glucose hormone signal blood sugar",
+  },
+  {
+    subject: "Digestion",
+    title: "Follow a swallow",
+    region: "stomach",
+    view: "swallow",
+    preset: "swallow",
+    words: "food esophagus oesophagus teeth tongue saliva throat inlet mouth drink",
+  },
+  {
+    subject: "Digestion",
+    title: "Open the stomach wall",
+    region: "stomach",
+    view: "cutaway",
+    preset: "early",
+    words: "mixing food squeeze outlet cutaway pylorus esophagus",
+  },
+  {
+    subject: "Digestion",
+    title: "See acid and enzymes at work",
+    region: "stomach",
+    view: "gland~cutaway",
+    preset: "acid",
+    words: "pepsin mucus protein digestion gastric gland secretion juice ph lining",
+  },
+  {
+    subject: "Digestion",
+    title: "Follow bile and digestive juices",
+    region: "pancreas",
+    view: "biliary",
+    preset: "meal",
+    words: "pancreatic liver gallbladder bile ducts intestine secretions lipase duodenum fat",
+  },
+  {
+    subject: "Digestion",
+    title: "Break up a fat droplet",
+    region: "pancreas",
+    view: "mixing~biliary",
+    preset: "meal",
+    words: "enzyme pancreatic lipase liver duodenum intestine oil fat bile emulsion lipid",
+  },
+  {
+    subject: "Digestion",
+    title: "Watch a meal move along",
+    region: "gut",
+    view: "passage",
+    preset: "meal",
+    words: "small intestine absorption folds peristalsis cutaway water",
+  },
+  {
+    subject: "Digestion",
+    title: "Step inside the small intestine",
+    region: "gut",
+    view: "tunnel~passage",
+    preset: "meal",
+    words: "gut passage intestine intestinal wall lining carbohydrate food liquid",
+  },
+  {
+    subject: "Digestion",
+    title: "See nutrients cross the lining",
+    region: "gut",
+    view: "villus~passage",
+    preset: "meal",
+    words: "blood villi villus small intestine absorption lacteal fat protein sugar glucose uptake",
+  },
+  {
+    subject: "Digestion",
+    title: "Follow fibre to the rectum",
+    region: "gut",
+    view: "colon",
+    preset: "colon",
+    words: "colon large intestine bowel water transit stool fiber",
+  },
+  {
+    subject: "Digestion",
+    title: "Meet the gut microbes",
+    region: "gut",
+    view: "flora~colon",
+    preset: "fibre",
+    words:
+      "colon bacteria flora butyrate mucus lining fibre fiber fermentation gas microbiome large intestine",
+  },
+  {
+    subject: "Fuel",
+    title: "Store sugar in the liver",
+    region: "liver",
+    view: "lobule",
+    preset: "insulin",
+    words: "reserve portal blood glycogen glucose insulin uptake",
+  },
+  {
+    subject: "Fuel",
+    title: "Store sugar in muscle",
+    region: "muscle",
+    view: "reserve~inside",
+    preset: "insulin",
+    words: "reserve glycogen glucose insulin uptake muscle fibres",
+  },
+  {
+    subject: "Fuel",
+    title: "Follow fat through lymph",
+    region: "gut",
+    view: "lymph~villus!passage!lymph",
+    preset: "meal",
+    words: "veins thoracic duct small intestine villus lacteal chyle blood",
+  },
+  {
+    subject: "Fuel",
+    title: "See a fat cell fill",
+    region: "gut",
+    view: "adipose~lymph",
+    preset: "meal",
+    words: "adipose storage blood lymph fatty acids reserve",
+  },
+  {
+    subject: "Breathing",
+    title: "Find an airway branch",
+    region: "lungs",
+    view: "bronchi",
+    preset: "exercise",
+    words: "bronchus bronchi air diaphragm lung oxygen trachea",
+  },
+  {
+    subject: "Breathing",
+    title: "Watch muscle take up oxygen",
+    region: "muscle",
+    view: "fibres~FJ1433",
+    preset: "exercise",
+    words: "fibers fibres contraction blood exercise thigh capillary",
+  },
+  {
+    subject: "Blood",
+    title: "Step inside a red cell",
+    region: "lungs",
+    view: "hemoglobin~air-sac!!cells",
+    preset: "blood",
+    words: "iron oxygen haemoglobin hemoglobin heme binding molecular hb saturation",
+  },
+  {
+    subject: "Blood",
+    title: "Look through a narrowed artery",
+    region: "heart",
+    view: "#artery/60/cross",
+    preset: "artery",
+    words: "scan coronary plaque LDL cholesterol atherosclerosis vessel flow",
+  },
+  {
+    subject: "Blood",
+    title: "Trace arteries and veins",
+    region: "vessels",
+    view: "inside",
+    preset: "exercise",
+    words: "vascular circulation vessel network artery",
+  },
+  {
+    subject: "Water & heat",
+    title: "Open a kidney",
+    region: "kidneys",
+    view: "kidney",
+    preset: "drink",
+    words: "renal urine cutaway section cortex water ureter",
+  },
+  {
+    subject: "Water & heat",
+    title: "See how a kidney filters",
+    region: "kidneys",
+    view: "nephron~kidney",
+    preset: "drink",
+    words: "nephron ADH water filtration reabsorption renal glomerulus urine",
+  },
+  {
+    subject: "Water & heat",
+    title: "Fill and empty the bladder",
+    region: "bladder",
+    view: "reservoir",
+    preset: "drink",
+    words: "water urine collecting storage ureter urethra",
+  },
+  {
+    subject: "Movement",
+    title: "Straighten a weighted leg",
+    region: "muscle",
+    view: "knee~FJ1433",
+    preset: "knee",
+    words: "bones thigh foot knee cuff quadriceps torque extension",
+  },
+  {
+    subject: "Movement",
+    title: "Look behind the kneecap",
+    region: "bones",
+    view: "joint~inside",
+    preset: "knee",
+    words: "knee leg joint cartilage meniscus tendon ligament patella femur",
+  },
+  {
+    subject: "Movement",
+    title: "Tap the tendon",
+    region: "muscle",
+    view: "tap~knee!FJ1433",
+    preset: "tap",
+    words: "leg knee kick reflex nerve stretch thigh hammer",
+  },
+];
+export function sampleFor(d: Destination) {
+  const [label, q] = examples[d.preset];
+  const href =
+    d.view[0] === "#" ? "/pulse/?" + q + d.view : "/body/?" + q + "&organ=" + d.region + "&view=" + d.view;
+  return { label, href };
+}
+export function available(d: Destination, id: Case) {
+  if (d.preset === "colon" || d.preset === "fibre") return id === "meal";
+  if (d.preset === "swallow") return id === "meal" || id === "drink";
+  // The scan is a separate input, never imported by a jump within the current body.
+  return d.preset !== "artery";
+}
+function matches(d: Destination, query: string) {
+  const text = [d.subject, d.title, d.region, organs[d.region][0], d.view, d.words].join(" ").toLowerCase();
+  return query
+    .toLowerCase()
+    .trim()
+    .split(/\s+/)
+    .every((word) => text.includes(word));
+}
+export function findScenes(query: string, category: Subject | null, current?: Case) {
+  const q = query.trim().toLowerCase();
+  const found = destinations.filter(
+    (d) => (!category || d.subject === category) && matches(d, q) && (!current || available(d, current)),
+  );
+  // Typing "red cell" should open that cell before other scenes that mention it.
+  const score = (d: Destination) =>
+    d.title.toLowerCase().includes(q) ? 2 : organs[d.region][0].toLowerCase().includes(q) ? 1 : 0;
+  return q ? found.sort((a, b) => score(b) - score(a)) : found;
+}

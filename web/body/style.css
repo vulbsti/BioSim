@@ -2496,3 +2496,344 @@
     font-size: 9px;
   }
 }
+/* Finding a process should not depend on knowing its anatomical name. */
+.home {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2vw, 34px);
+}
+.discover {
+  border-radius: 24px;
+  color: #8fe6d8;
+  background: #57cfbc0e;
+  border: 1px solid #67d3c043;
+  padding: 9px 15px;
+}
+.discover:hover {
+  background: #57cfbc25;
+}
+.explorer {
+  width: min(740px, 95vw);
+  max-width: 100vw;
+  background: radial-gradient(ellipse 70% 50% at 50% 0, #22334455, transparent), #101821;
+  max-height: 94svh;
+  overflow: hidden;
+  box-shadow: 0 20px 90px #0009;
+}
+.exploreInner {
+  padding: 22px 26px;
+  display: flex;
+  flex-direction: column;
+  height: min(690px, 92svh);
+}
+.exploreTop,
+.exploreQuery,
+.exploreMode,
+.exploreMode > div {
+  display: flex;
+  align-items: center;
+}
+.exploreTop,
+.exploreMode {
+  justify-content: space-between;
+}
+.exploreTop h2 {
+  font-size: 25px;
+  letter-spacing: -0.04em;
+}
+.exploreTop button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--rule);
+  color: #ccd3df;
+}
+.exploreQuery {
+  margin-top: 15px;
+  padding: 0 13px;
+  border-radius: 12px;
+  color: #9eaebd;
+  background: #090f16;
+  border: 1px solid #ffffff24;
+  gap: 12px;
+}
+.exploreQuery:focus-within {
+  border-color: #77c5b8;
+}
+.exploreQuery input {
+  width: 100%;
+  height: 43px;
+  background: none;
+  border: 0;
+  font-size: 16px;
+  color: #fff;
+  outline: none;
+}
+.exploreQuery input::placeholder {
+  color: #9ba8b7;
+}
+.exploreMode {
+  margin: 16px 0;
+}
+.exploreMode > div {
+  padding: 3px;
+  border-radius: 25px;
+  background: #070e16;
+  border: 1px solid var(--rule);
+}
+.exploreMode button {
+  padding: 7px 14px;
+  color: #b8c4cf;
+  font-size: 13px;
+  border-radius: 20px;
+}
+.exploreMode button[aria-pressed="true"] {
+  color: #c2fff3;
+  background: #203f44;
+}
+.exploreMode > span {
+  font-size: 12px;
+  color: #b8c4cf;
+}
+.browse {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: 190px auto;
+  gap: 20px;
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+  flex: 1;
+}
+.systems,
+.discoveries {
+  overflow: auto;
+  scrollbar-color: #4c5966 transparent;
+  scrollbar-width: thin;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.systems {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.systems button {
+  padding: 9px;
+  justify-content: start;
+  gap: 13px;
+  border-radius: 11px;
+  color: #bbc8d7;
+}
+.systems button:hover,
+.exploreTop button:hover,
+.destination:hover {
+  background-color: #ffffff0a;
+  color: #fff;
+}
+.systems button[aria-pressed="true"] {
+  color: #fff;
+  background: #263644;
+}
+.systems button:first-child {
+  min-height: 52px;
+}
+.systems button svg {
+  flex-shrink: 0;
+}
+.explorer .destination {
+  display: flex;
+  text-align: left;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px;
+  font-size: 15px;
+  border-bottom: 1px solid var(--rule);
+  color: #f0f5f9;
+  gap: 12px;
+}
+.destination svg {
+  color: #8fc3cd;
+}
+.destination strong {
+  font-weight: 680;
+}
+.destination span {
+  display: block;
+  margin-top: 3px;
+  color: #a2b5c8;
+  font-size: 12px;
+  font-weight: 510;
+}
+.destination:hover strong {
+  color: #91eede;
+}
+.noActivity {
+  padding: 28px 10px;
+}
+.noActivity p {
+  color: #b7c3d0;
+  margin-bottom: 14px;
+}
+.noActivity button {
+  color: var(--green);
+}
+.systems button:focus-visible,
+.destination:focus-visible {
+  outline-offset: -2px;
+}
+@media (max-width: 1030px) {
+  .discover {
+    padding: 7px 10px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .home {
+    gap: 9px;
+  }
+}
+@media (min-width: 711px) and (max-width: 930px) {
+  .home .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  .home .brand img {
+    width: 28px;
+  }
+  .whole .steps button {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 390px) {
+  .home .brand {
+    gap: 4px;
+    font-size: 18px;
+  }
+  .home .brand img {
+    width: 23px;
+  }
+  .discover {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .home {
+    gap: 7px;
+  }
+  .whole .tools {
+    gap: 5px;
+  }
+}
+@media (max-width: 345px) {
+  .home .brand {
+    gap: 0;
+    font-size: 0;
+  }
+  .home .brand img {
+    width: 27px;
+  }
+}
+@media (max-width: 650px) {
+  .exploreInner {
+    padding: 14px;
+  }
+  .exploreTop h2 {
+    font-size: 22px;
+  }
+  .exploreQuery {
+    margin-top: 10px;
+  }
+  .exploreQuery input {
+    height: 40px;
+  }
+  .exploreMode {
+    flex-direction: column;
+    margin: 10px 0;
+    gap: 8px;
+  }
+  .exploreMode > div {
+    width: 100%;
+  }
+  .exploreMode button {
+    flex: 1;
+    padding: 7px 2px;
+  }
+  .browse {
+    display: flex;
+    flex-direction: column;
+    padding-top: 8px;
+    gap: 6px;
+  }
+  .systems {
+    flex-flow: row nowrap;
+    gap: 6px;
+    flex-shrink: 0;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .systems button {
+    white-space: nowrap;
+    flex-direction: column;
+    font-size: 11px;
+    gap: 3px;
+    min-width: 68px;
+    padding: 5px;
+  }
+  .systems button svg {
+    width: 29px;
+    height: 29px;
+  }
+  .explorer .destination {
+    padding: 11px 5px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 650px) and (min-height: 535px) {
+  .explorer .systems {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+    padding-bottom: 1px;
+  }
+  .explorer .systems button {
+    gap: 2px;
+    min-width: 0;
+    min-height: 0;
+    padding: 4px 0;
+    font-size: 10.5px;
+  }
+}
+@media (max-width: 365px) {
+  .explorer .systems button {
+    font-size: 9.5px;
+  }
+}
+@media (max-height: 535px) {
+  .explorer .exploreTop h2 {
+    font-size: 18px;
+  }
+  .explorer .exploreInner {
+    padding: 8px 16px;
+  }
+  .explorer .exploreQuery {
+    margin-top: 2px;
+  }
+  .explorer .exploreQuery input {
+    height: 34px;
+  }
+  .explorer .exploreMode {
+    margin: 5px 0;
+    gap: 4px;
+  }
+  .explorer .browse {
+    padding-top: 3px;
+  }
+  .explorer .systems button {
+    min-height: 30px;
+    gap: 4px;
+    flex-direction: row;
+    align-items: center;
+  }
+  .explorer .systems button svg {
+    height: 21px;
+    width: 21px;
+  }
+}

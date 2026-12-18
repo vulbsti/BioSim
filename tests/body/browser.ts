@@ -25,6 +25,23 @@ try {
   await heading("Same effort");
   assert.match(await p.locator(".measures b").first().innerText(), /134 mL/);
   assert.match(await p.locator(".bindingKey").innerText(), /93.8%/);
+  await click("Explore");
+  const look = p.getByLabel("Search activities");
+  await look.fill("kick");
+  assert.equal(await p.locator(".explorer .destination").count(), 2);
+  await look.press("Escape");
+  await p.locator("dialog.explorer").waitFor({ state: "hidden" });
+  assert.equal(await p.locator(".bodyScene canvas").getAttribute("data-camera"), mainPose);
+  await p.keyboard.press("/");
+  await click("This experiment");
+  await look.fill("red cell");
+  await look.press("Enter");
+  await p.locator("canvas[data-tissue=hemoglobin]").waitFor();
+  assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  assert.ok(p.url().includes("compare=hemoglobin"));
+  await click("Whole body");
+  await p.locator("canvas[data-tissue=hemoglobin]").waitFor({ state: "hidden" });
+  await p.waitForTimeout(600);
   await click("Body inputs");
   assert.match(await p.locator(".inputsPanel").innerText(), /10.5 g\/dL/);
   await click("Ferritin alone");
@@ -181,7 +198,7 @@ try {
     ["vessels", "aorta", "FJ3411"],
   ]) {
     await p.getByLabel("Inspect an organ").selectOption(organ);
-    await click("Explore");
+    await click("Parts");
     await p.getByLabel("Filter structures").fill(keyword);
     const picker = p.getByLabel("Inspect one structure");
     assert.ok((await picker.locator("option").count()) < 30);
@@ -899,6 +916,19 @@ try {
     await p.waitForTimeout(150);
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
   }
+  await click("Explore");
+  const systems = await p.locator(".systems").evaluate((e) => [e.scrollWidth, e.clientWidth]);
+  assert.equal(systems[0], systems[1]);
+  await click("Water & heat");
+  const sweatExample = p.locator(".explorer a").filter({ hasText: "Follow a drop of sweat" });
+  assert.match((await sweatExample.getAttribute("href"))!, /case=heat.*view=sweat/);
+  await sweatExample.click();
+  await p.locator("canvas[data-tissue=sweat]").waitFor();
+  assert.equal(await p.getByLabel("Experiment time").inputValue(), "192");
+  await p.goBack();
+  await ready();
+  assert.equal(await p.getByLabel("Experiment time").inputValue(), "92");
+  assert.equal(await p.locator("#dose").inputValue(), "80");
   await click("Play timeline");
   await p.waitForTimeout(430);
   await click("Pause timeline");

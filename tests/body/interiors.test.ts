@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
-import { timeline } from "../../app/body/model";
+import { destinations, sampleFor, findScenes, available } from "../../app/body/activities";
+import { ids, parseTrial, settings, timeline } from "../../app/body/model";
 import { address, studyFor, targetAddress } from "../../app/body/depth";
 import { intestinalState, intestineScene } from "../../app/body/intestine";
 import { storageScene, storageState } from "../../app/body/storage";
@@ -604,4 +605,37 @@ test("Switching off the relay preserves the visible afferent signal and eliminat
   assert.deepEqual(read(48, false).fibre, still.fibre);
   assert.deepEqual(read(540), still);
   s.dispose();
+});
+test("Every Explore example opens a real scene and each in-place destination works for that experiment", () => {
+  assert.ok(destinations.length > 24);
+  assert.equal(new Set(destinations.map((d) => d.title)).size, destinations.length);
+  for (const d of destinations) {
+    const url = new URL(sampleFor(d).href, "http://localhost");
+    const query = url.searchParams,
+      { id, dose, index } = settings(query);
+    assert.equal(dose, Number(query.get("dose")));
+    assert.equal(index, Number(query.get("t")));
+    if (query.has("compare")) assert.equal(parseTrial(id, query), query.get("compare"), d.title);
+    if (d.view[0] === "#") {
+      assert.equal(url.pathname, "/pulse/");
+      assert.equal(url.hash, d.view);
+      continue;
+    }
+    assert.equal(query.get("organ"), d.region);
+    assert.equal(query.get("view"), d.view);
+    if (d.view === "inside" || d.view === "bronchi") continue;
+    assert.equal(studyFor(d.region, d.view, id, query.has("food"))?.kind, d.view.split("~")[0], d.title);
+    for (const experiment of ids)
+      if (available(d, experiment))
+        assert.equal(
+          studyFor(d.region, d.view, experiment)?.kind,
+          d.view.split("~")[0],
+          d.title + " " + experiment,
+        );
+  }
+  assert.equal(findScenes("red cell", null)[0].preset, "blood");
+  assert.equal(findScenes("kick", null).length, 2);
+  assert.ok(findScenes("fibRE", null, "meal").some((d) => d.view === "flora~colon"));
+  assert.equal(findScenes("microbes", null, "drink").length, 0);
+  assert.equal(findScenes("scan", null, "run").length, 0);
 });

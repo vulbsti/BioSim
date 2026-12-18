@@ -48,9 +48,9 @@ export const studyLabels: Partial<Record<Region, string>> = {
   stomach: "Connections",
   gut: "Sections",
   skin: "Layers",
-  muscle: "Explore",
-  bones: "Explore",
-  vessels: "Explore",
+  muscle: "Parts",
+  bones: "Parts",
+  vessels: "Parts",
 };
 export const sections: Interior[] = ["duodenum", "jejunum", "ileum", "large"];
 export const isLayer = (k: Region | null) => k === "bones" || k === "muscle" || k === "vessels";

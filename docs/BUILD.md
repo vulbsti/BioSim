@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Knee reflex](https://github.com/vulbsti/BioSim/pull/50) adds the sensory path, spinal connection and motor response to the [moving right leg](https://github.com/vulbsti/BioSim/pull/49). Watch the same instant at the joint and the nerve, then interrupt the return signal.
+**Current work.** [Explore](https://github.com/vulbsti/BioSim/pull/51) puts illustrated system filters, activity search and prepared examples above the body. **This experiment** keeps the current time and settings. **Parts** searches the current layer. The [knee reflex](https://github.com/vulbsti/BioSim/pull/50) connects the leg to a spinal circuit.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make working interiors easy to discover from the body, with searchable activities and a choice between the current instant and a prepared example. Check discovery on a phone without needing a deep link. Then extend sensory input and target response through the eyes and brain.
+**Next visible work.** Connect the eyes to the brain. Light one eye and follow the response of both pupils, compare interruptions of input and return, and expose the relevant structures without conflating a sensory event with aggregate perfusion. Then inspect the optical path inside an eye.
 
 **Open observations from the December 13 baseline.**
 
@@ -54,7 +54,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 
 | System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
 |---|---|---|
-| Whole body · 13 views, layers, labels, selection-linked readings, partial vessel network | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
+| Whole body · 13 views, searchable activities, layers, labels, selection-linked readings, partial vessel network | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · muscle and bone selection, representative fibres, aggregate muscle use, seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact and extend to marrow and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · one swallow, moving esophagus, delayed inlet, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, villus, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
@@ -124,6 +124,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### Find an activity · [PR 51](https://github.com/vulbsti/BioSim/pull/51)
+
+Explore or press `/`. Choose a system or search for an action, organ or structure. **Examples** opens a prepared moment and keeps the previous page in browser history. **This experiment** travels with the current case, time and inputs. The separate **Parts** search selects a muscle, bone or vessel in place. Closing Explore keeps the camera. A full page reload can restore the synthetic link, not a manual camera rotation.
+
+All 31 example URLs were opened on the production build with a WebGL browser. Checked the resulting scenes, time and case parameters. Added tests for linked activities and eligible in-place visits. At 350 px all seven filters fit in two rows. Typing “red cell” opens the molecular view first. Caught and fixed Enter reopening the dialog when focus returned to the trigger and the collision with the old layer search name. This verifies reachability. Independent first-time discovery is still untested.
 
 ### Tap the tendon · [PR 50](https://github.com/vulbsti/BioSim/pull/50)
 
