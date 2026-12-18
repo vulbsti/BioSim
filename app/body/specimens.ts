@@ -1,3 +1,4 @@
+import { follicleScene } from "./follicle";
 import { thyroidScene } from "./thyroid";
 import { vestibularScene } from "./vestibularCell";
 import { canalScene } from "./canals";
@@ -77,6 +78,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   rhythm: pacemakerScene,
   adrenal: adrenalScene,
   thyroid: thyroidScene,
+  follicle: follicleScene,
   splenic: spleenScene,
   slit: filtrationScene,
   clearance: macrophageScene,

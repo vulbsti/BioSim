@@ -2352,3 +2352,55 @@ test("A temporary change in release comes before falling free T4 and the feedbac
   assert.equal(studyFor("thyroid", targetAddress(d, "follicles"), "run")!.thyroid, "steady");
   assert.equal(studyFor("brain", "thyroid", "run"), null);
 });
+import { follicleTiles } from "../../app/body/thyroidLining";
+import { capillaryPaths } from "../../app/body/follicleVessels";
+import { follicleScene } from "../../app/body/follicle";
+test("The follicle wraps one continuous layer around a pickable lumen and keeps vessels on the blood side", () => {
+  const tiles = follicleTiles(),
+    junctions = new Map<T.Vector3, number>();
+  assert.equal(tiles.length, 252);
+  for (const { n, corners } of tiles) {
+    assert.ok(n.length() > 0.99999 && (corners.length === 5 || corners.length === 6));
+    for (const v of corners) junctions.set(v, (junctions.get(v) ?? 0) + 1);
+  }
+  assert.equal(junctions.size, 500);
+  for (const count of junctions.values()) assert.equal(count, 3);
+  const [a, b, c, d] = capillaryPaths();
+  for (const route of [a, b, c, d]) {
+    for (const p of route.getSpacedPoints(200)) assert.ok(p.length() > 51.2);
+  }
+  for (const p of [c, d]) {
+    assert.ok(a.points.some((j) => j.distanceTo(p.getPoint(0)) < 1e-5));
+    assert.ok(b.points.some((j) => j.distanceTo(p.getPoint(1)) < 1e-5));
+  }
+  const scene = follicleScene(),
+    f = timeline("run", 60)[48];
+  const ray = (y: number) => scene.pick(new T.Raycaster(new T.Vector3(0, y, 100), new T.Vector3(0, 0, -1)));
+  for (const cut of [0, 0.19, 0.28, 0.35, 0.42, 0.69, 0.93, 1]) {
+    scene.update(f, 0, 0, "", cut, 0.375);
+    scene.group.updateMatrixWorld(true);
+    scene.group.traverseVisible((o) => {
+      if (o instanceof T.Mesh && o.geometry.attributes.localCell) {
+        const { position, localCell } = o.geometry.attributes;
+        assert.equal(position.count, localCell.count);
+        assert.ok(localCell.array.every(Number.isFinite));
+      }
+    });
+    assert.equal(
+      ray(0),
+      cut === 0.19 ? "basal" : cut === 0.35 ? "apical" : cut > 0.38 ? "colloid" : "lining",
+    );
+  }
+  assert.equal(ray(-42), "cell");
+  assert.equal(ray(-45.9), "basal");
+  assert.equal(ray(-36.82), "apical");
+  assert.equal(ray(-50), "red");
+  assert.equal(ray(-55.32), "vessel");
+  scene.dispose();
+  const first = studyFor("thyroid", "follicle~thyroid!!follicles~cell~steady", "run")!;
+  assert.equal(first.target, "cell");
+  assert.equal(first.thyroid, "steady");
+  assert.equal(first.parent, "thyroid~~follicles~steady");
+  assert.equal(studyFor("thyroid", "follicle~follicle", "run")!.parent, "thyroid");
+  assert.equal(studyFor("brain", "follicle", "run"), null);
+});

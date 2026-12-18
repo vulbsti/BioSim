@@ -1,3 +1,4 @@
+import { follicleStudy } from "./follicleStudy";
 import { thyroidStudy } from "./thyroidStudy";
 import { rhythmStudy } from "./rhythm";
 import { sensorStudy } from "./vestibularStudy";
@@ -55,6 +56,7 @@ export type StudyKind =
   | "chromaffin"
   | "adrenal"
   | "thyroid"
+  | "follicle"
   | "splenic"
   | "slit"
   | "clearance"
@@ -151,6 +153,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   balance: "Inner ears & eyes · slow replay",
   chromaffin: "Adrenal medulla · enlarged cell",
   thyroid: "Thyroid · model over 56 days",
+  follicle: "Follicle · 95 micrometres",
   adrenal: "Left adrenal · illustrated layers",
   splenic: "Spleen · illustrated section",
   kidney: "Left kidney · illustrated section",
@@ -282,6 +285,11 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "thyroid" && name === "follicle") {
+    const gland = studyFor("thyroid", parent.split("~")[0] === "thyroid" ? parent : "thyroid", id)!;
+    const mode = sample === "steady" ? "steady" : "reduced";
+    return follicleStudy(variant(gland, mode === "steady" ? "steady" : "", gland.target), target, mode);
+  }
   if (focus === "thyroid" && name === "thyroid")
     return thyroidStudy(parent, target, sample === "steady" ? "steady" : "reduced");
   if (focus === "bones" && name === "heme") return hemeStudy(parent, target);

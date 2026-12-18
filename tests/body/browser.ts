@@ -2652,6 +2652,40 @@ try {
     await scene.waitFor();
     assert.equal(await p.getByRole("slider", { name: "Thyroid feedback" }).inputValue(), "50");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=thyroid&view=thyroid~~follicles");
+    await ready();
+    await p.locator(".stepList li button").nth(3).click();
+    const gland = p.locator("canvas[data-tissue=thyroid]");
+    const angle = p.getByRole("combobox", { name: "Thyroid angle" });
+    await angle.selectOption("thyroid-right");
+    await click("Follicles");
+    await p.locator("canvas[data-extent=thyroid-right][data-target=follicles]").waitFor();
+    const old = await gland.getAttribute("data-camera");
+    await click("One follicle");
+    const scene = p.locator("canvas[data-tissue=follicle]");
+    await scene.waitFor();
+    assert.deepEqual(await p.locator(".thyroidTrace b").allTextContents(), ["2.75×", "0.73×", "0.74×"]);
+    const cut = p.getByRole("slider", { name: "Open thyroid follicle" });
+    await cut.fill("0");
+    await click("Cell edge");
+    await p.locator("canvas[data-extent=cell-edge]").waitFor();
+    assert.equal(await cut.inputValue(), "100");
+    const pose = await scene.getAttribute("data-camera");
+    await click("One cell");
+    await heading("One cell");
+    await click("Outer edge");
+    await heading("Outer edge");
+    assert.equal(await scene.getAttribute("data-camera"), pose);
+    await click("Usual capacity");
+    await p.locator("canvas[data-thyroid=steady][data-target=basal]").waitFor();
+    await click("Back to gland");
+    await p
+      .locator("canvas[data-extent=thyroid-right][data-thyroid=steady][data-target=follicles]")
+      .waitFor();
+    assert.equal(await gland.getAttribute("data-camera"), old);
+    assert.equal(await p.getByRole("slider", { name: "Thyroid feedback" }).inputValue(), "38");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

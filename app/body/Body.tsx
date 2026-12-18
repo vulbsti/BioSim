@@ -1533,6 +1533,7 @@ export default function Body() {
                 "canals",
                 "ampulla",
                 "thyroid",
+                "follicle",
                 "chromaffin",
                 "brush",
                 "v2",
