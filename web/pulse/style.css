@@ -1462,3 +1462,174 @@ dialog a {
     min-height: 4.4em;
   }
 }
+.pulseLab .coronary h1 {
+  font-size: clamp(27px, 2.55vw, 45px);
+  margin: 10px 0;
+}
+.arteryParts,
+.branchMode,
+.arteryWall {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: auto;
+}
+.arteryParts {
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+.branchMode,
+.arteryWall {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  background: #131a24e6;
+  border: 1px solid #313a45;
+  border-radius: 22px;
+  width: max-content;
+  justify-content: center;
+  max-width: 98%;
+  padding: 3px;
+}
+.branchMode {
+  top: 14px;
+}
+.arteryWall {
+  bottom: 50px;
+  color: #e3bbb1;
+  padding: 8px 12px;
+  gap: 9px;
+  font-size: 12px;
+}
+.arteryWall input[type="range"] {
+  width: 130px;
+  accent-color: var(--accent);
+}
+.branchMode button,
+.arteryParts button {
+  border: 1px solid transparent;
+  padding: 6px 10px;
+  border-radius: 18px;
+  font-size: 12px;
+  min-height: 32px;
+  white-space: nowrap;
+  color: #c0cdda;
+}
+.arteryParts button {
+  border-color: #354451;
+  background: #151d26;
+}
+.arteryParts button:disabled {
+  opacity: 0.43;
+  cursor: default;
+}
+.branchMode button[aria-pressed="true"],
+.arteryParts button[aria-pressed="true"] {
+  color: #ffdfda;
+  border-color: #d68372;
+  background: #5a2c25;
+}
+.branchNumbers {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  margin-top: 18px;
+}
+.branchNumbers strong {
+  display: block;
+  font-size: 27px;
+  line-height: 1.25;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.branchNumbers small,
+.speedNote {
+  font-size: 12px;
+  color: #b1bccc;
+}
+.speedNote {
+  display: block;
+  line-height: 1.45;
+  margin-top: 8px;
+}
+.pulseLab .coronary .start {
+  margin-top: 19px;
+}
+.pulseLab .scene.Artery canvas {
+  top: 54px;
+  height: calc(100% - 146px);
+}
+@media (max-width: 960px) {
+  .pulseLab .coronary h1 {
+    font-size: 24px;
+    margin: 0 0 4px;
+  }
+  .pulseLab .coronary .start {
+    display: none;
+  }
+  .pulseLab .coronary {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 12px;
+    display: grid;
+  }
+  .coronary :is(.eyebrow, h1, p) {
+    grid-column: 1;
+  }
+  .coronary .branchNumbers {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+    margin: 0;
+  }
+  .branchNumbers strong {
+    font-size: 19px;
+  }
+  .coronary :is(.speedNote, .arteryParts, .path) {
+    grid-column: 1/-1;
+    margin: 2px 0;
+  }
+  .speedNote {
+    font-size: 10.5px;
+  }
+  .arteryParts {
+    gap: 4px;
+  }
+  .arteryParts button {
+    min-height: 30px;
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .pulseLab .scene.Artery {
+    height: clamp(350px, 44svh, 460px);
+  }
+  .pulseLab .scene.Artery canvas {
+    top: 46px;
+    height: calc(100% - 124px);
+  }
+  .branchMode {
+    top: 2px;
+  }
+  .arteryWall {
+    bottom: 40px;
+    padding: 5px 12px;
+  }
+}
+@media (max-width: 385px) {
+  .arteryParts button {
+    padding: 4px 6px;
+    font-size: 10.5px;
+  }
+}
+.pulseLab .scene.Artery canvas[data-direction="inside"] {
+  border-radius: 18px;
+  mask-image: radial-gradient(ellipse 73% 78% at 50% 48%, black 48%, #000a 82%, #0004);
+}
+@media (min-width: 961px) {
+  .pulseLab .scene.Artery {
+    left: calc(var(--left) + var(--edge) + 16px);
+    right: calc(var(--panel) + var(--edge) + 16px);
+  }
+}
