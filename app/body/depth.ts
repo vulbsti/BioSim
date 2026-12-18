@@ -1,3 +1,4 @@
+import { exportStudy } from "./exportStudy";
 import { clearanceStudy } from "./clearanceStudy";
 import { slitStudy } from "./slitStudy";
 import { splenicStudy } from "./splenicStudy";
@@ -27,6 +28,7 @@ export type StudyKind =
   | "splenic"
   | "slit"
   | "clearance"
+  | "iron-export"
   | "uptake"
   | "ear"
   | "hair"
@@ -80,6 +82,7 @@ export type Study = {
   opening?: string;
   noGradient?: boolean;
   held?: boolean;
+  blocked?: boolean;
   replay?: { name: string; start: number; span: number; label: (t: number) => string; moment?: number };
   sample?: BloodSample;
   branch?: import("../simulation/smallAirway").Airway;
@@ -125,11 +128,19 @@ export function motorAddress(d: Study, flat: boolean, target = d.target) {
   const path = address(d.kind, d.parent, target);
   return flat ? path + (target ? "~flat" : "~~flat") : path;
 }
-export function cellAddress(d: Study, held: boolean, target = d.target) {
+function variant(d: Study, switchTo: string, target: string) {
   const path = address(d.kind, d.parent, target);
-  return held ? path + (target ? "~held" : "~~held") : path;
+  if (!switchTo) return path;
+  return path + (target ? "~" : d.parent ? "~~" : "~~~") + switchTo;
+}
+export function cellAddress(d: Study, held: boolean, target = d.target) {
+  return variant(d, held ? "held" : "", target);
+}
+export function exportAddress(d: Study, blocked: boolean, target = d.target) {
+  return variant(d, blocked ? "blocked" : "", !blocked && target === "signal" ? "" : target);
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.kind === "iron-export") return exportAddress(d, !!d.blocked, d.target === target ? "" : target);
   if (d.kind === "slit") return cellAddress(d, !!d.held, d.target === target ? "" : target);
   if (d.kind === "synthase") return motorAddress(d, !!d.noGradient, d.target === target ? "" : target);
   return sampleAddress(
@@ -145,6 +156,7 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "spleen" && name === "iron-export") return exportStudy(parent, target, sample === "blocked");
   if (focus === "spleen" && name === "clearance") return clearanceStudy(parent, target);
   if (focus === "spleen" && name === "slit") return slitStudy(parent, target, sample === "held");
   if (focus === "spleen" && name === "splenic") return splenicStudy(parent, target);

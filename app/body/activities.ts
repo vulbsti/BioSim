@@ -71,6 +71,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Blood",
+    title: "Let iron into blood",
+    region: "spleen",
+    view: "iron-export",
+    preset: "exercise",
+    words: "hepcidin transferrin ferroportin export hormone iron carrier block",
+  },
+  {
+    subject: "Blood",
     title: "Recycle iron in a macrophage",
     region: "spleen",
     view: "clearance",

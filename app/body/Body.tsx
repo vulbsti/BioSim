@@ -476,8 +476,12 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function follow() {
-    if (depth?.kind === "clearance") {
+    if (depth?.kind === "iron-export") {
       study(depth.parent);
+      return;
+    }
+    if (depth?.kind === "clearance") {
+      study(address("iron-export", view));
       return;
     }
     if (depth?.kind === "slit") {
@@ -686,21 +690,23 @@ export default function Body() {
           ? "Whole body"
           : undefined);
   const locateAction =
-    depth?.kind === "clearance"
-      ? "Back to crossing"
-      : depth?.kind === "slit"
-        ? "Iron recycling"
-        : depth?.kind === "splenic"
-          ? "Follow a red cell"
-          : landmarkView
-            ? preview
-              ? "Whole body"
-              : focus === "spleen"
-                ? "Open section"
-                : focus === "gallbladder"
-                  ? "See bile flow"
-                  : "Locate in body"
-            : undefined;
+    depth?.kind === "iron-export"
+      ? "Back to macrophage"
+      : depth?.kind === "clearance"
+        ? "Trace iron export"
+        : depth?.kind === "slit"
+          ? "Iron recycling"
+          : depth?.kind === "splenic"
+            ? "Follow a red cell"
+            : landmarkView
+              ? preview
+                ? "Whole body"
+                : focus === "spleen"
+                  ? "Open section"
+                  : focus === "gallbladder"
+                    ? "See bile flow"
+                    : "Locate in body"
+              : undefined;
   const backInQuick =
     !!focus && !entered && !swallowing && !step && !fatAction && (!next || depth?.kind === "adipose");
   return (
@@ -867,26 +873,28 @@ export default function Body() {
                                                   ? "Before minute zero · illustrative"
                                                   : depth.kind === "reservoir"
                                                     ? "Bladder · illustrated section"
-                                                    : depth.kind === "clearance"
-                                                      ? "Red pulp · separate example"
-                                                      : depth.kind === "slit"
-                                                        ? "Red pulp · one crossing"
-                                                        : depth.kind === "splenic"
-                                                          ? "Spleen · illustrated section"
-                                                          : depth.kind === "kidney"
-                                                            ? "Left kidney · illustrated section"
-                                                            : depth.kind === "gland"
-                                                              ? "Stomach body · representative gland"
-                                                              : depth.kind === "antrum"
-                                                                ? "Stomach · looking toward the outlet"
-                                                                : depth.kind === "cutaway"
-                                                                  ? "Stomach · Cutaway"
-                                                                  : depth.kind === "passage" ||
-                                                                      depth.kind === "tunnel"
-                                                                    ? "Small intestine · representative segment"
-                                                                    : (focus
-                                                                        ? organs[focus][0] + " · "
-                                                                        : "") + "Representative tissue"}
+                                                    : depth.kind === "iron-export"
+                                                      ? "Macrophage · enlarged membrane"
+                                                      : depth.kind === "clearance"
+                                                        ? "Red pulp · separate example"
+                                                        : depth.kind === "slit"
+                                                          ? "Red pulp · one crossing"
+                                                          : depth.kind === "splenic"
+                                                            ? "Spleen · illustrated section"
+                                                            : depth.kind === "kidney"
+                                                              ? "Left kidney · illustrated section"
+                                                              : depth.kind === "gland"
+                                                                ? "Stomach body · representative gland"
+                                                                : depth.kind === "antrum"
+                                                                  ? "Stomach · looking toward the outlet"
+                                                                  : depth.kind === "cutaway"
+                                                                    ? "Stomach · Cutaway"
+                                                                    : depth.kind === "passage" ||
+                                                                        depth.kind === "tunnel"
+                                                                      ? "Small intestine · representative segment"
+                                                                      : (focus
+                                                                          ? organs[focus][0] + " · "
+                                                                          : "") + "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -2009,6 +2017,25 @@ export default function Body() {
               heme breakdown
             </a>
             .
+          </p>
+          <p>
+            Iron export compares{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7906036/" target="_blank" rel="noreferrer">
+              two structures of ferroportin
+            </a>
+            . Both face outward. The bound structure includes hepcidin and used cobalt to locate metal sites.
+            The front is cut away. The gold ion tracks one possible route. It remains visible through protein.
+            An{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2913068/" target="_blank" rel="noreferrer">
+              enzyme such as ceruloplasmin
+            </a>{" "}
+            helps oxidize exported iron before{" "}
+            <a href="https://www.rcsb.org/structure/3V83" target="_blank" rel="noreferrer">
+              transferrin
+            </a>{" "}
+            carries it. The enzyme and proton exchange are omitted. We hold the carrier’s shape fixed and
+            compare two cases of occupancy. A single replay cannot estimate how much iron is available in
+            blood.
           </p>
           <h3>Oxygen journey</h3>
           <p>

@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Iron recycling](https://github.com/vulbsti/BioSim/pull/69) opens a red pulp macrophage. See the membrane close around a red cell, follow digestion inside the sealed pocket and watch iron separate from one enlarged heme.
+**Current work.** [Trace iron export](https://github.com/vulbsti/BioSim/pull/70) compares a free transporter with one occupied by hepcidin. At the end, the enlarged ion is either on transferrin or held by the exporter.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow that iron across the macrophage membrane. Compare an accessible exporter with one occupied by hepcidin. Carry exported iron on transferrin to red marrow. Keep the comparison separate from a single ferritin measurement.
+**Next visible work.** Replace the unrelated whole-body readout beside local cell replays with a step-by-step explanation and one clear playback control. Then follow transferrin into marrow. Keep the failed-transfer comparison intact.
 
 **Open observations from the December 13 baseline.**
 
@@ -67,7 +67,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells and ribbon synapse | Extend coordinated movement and review spatial connections. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
-| Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, moving splenic section and one red cell crossing and macrophage clearance | Build iron export, marrow, iron reuse, endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
+| Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, moving splenic section, red cell passage, clearance and iron export | Build marrow and iron reuse, endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
 | Remaining systems · incomplete or unverified | Audit reproduction, sex and age variation and balance. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
 ## One body, many working parts
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · Does the iron leave the cell? · [PR 70](https://github.com/vulbsti/BioSim/pull/70)
+
+- **Trace iron export** follows one ion in a cut through a macrophage membrane. Compare **Free gate** and **With hepcidin** at the end. In the first case, the tracked ion leaves the exporter, oxidizes and joins the other iron on the carrier in blood. With the peptide bound it stays at the transporter. Carrier movement and camera are identical.
+- [Extracted traces](../scripts/molecules/iron.py) follow [human apo ferroportin](https://www.rcsb.org/structure/6W4S), [hepcidin-bound ferroportin](https://www.rcsb.org/structure/6WBV) and [diferric transferrin](https://www.rcsb.org/structure/3V83). See [attribution and omissions](../public/ATTRIBUTION.md). The [motion](../app/body/ferroportin.ts) illustrates [direct obstruction of export](https://pmc.ncbi.nlm.nih.gov/articles/PMC7906036/) and [oxidation and loading](https://pmc.ncbi.nlm.nih.gov/articles/PMC2913068/). Membrane, paths, large iron markers and timing are illustrative. It omits the enzyme and long-term removal of the exporter.
+- Checked the four backbone lengths, site spacing, marker hits, absence of loading with hormone and final marker position at a carrier binding site. Compared matching desktop and 360 px phone views, including selecting the signal then switching it off. The signal is a local example. No systemic transport rate, iron balance or hormone level is inferred.
 
 ### 18 December · How is the iron recovered? · [PR 69](https://github.com/vulbsti/BioSim/pull/69)
 

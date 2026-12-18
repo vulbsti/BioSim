@@ -1,0 +1,116 @@
+"""Reduce human PDB structures to the BioSim iron export illustration.
+
+python3 scripts/molecules/iron.py [directory-of-cached-PDBs] > app/body/ironProteins.json
+Requires numpy. The rigid poses are for display only. See public/ATTRIBUTION.md.
+"""
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+from urllib.request import urlopen
+
+import numpy as np
+
+DIGEST = {
+    "6WBV": "33b5ba047f10d11c718437b01e96dc8f72e6b82e1a152690989693de4bea3c6d",
+    "6W4S": "05b8a2dc3496bae46d9035f6a676a9169862dac646d5ff6dc9cbd3ad5a09bd63",
+    "3V83": "d2507881cc36cd653b0908219703ceeed97075caa394af4d1738e799fa3da044",
+}
+
+
+def source(code):
+    if len(sys.argv) > 1:
+        raw = (Path(sys.argv[1]) / f"{code}.pdb").read_bytes()
+    else:
+        with urlopen(f"https://files.rcsb.org/download/{code}.pdb", timeout=40) as fh:
+            raw = fh.read()
+    if sha256(raw).hexdigest() != DIGEST[code]:
+        raise ValueError(f"Check new revision of {code} before rebuilding")
+    return raw.decode("ascii").splitlines()
+
+
+def point(row):
+    return np.array([float(row[k:k + 8]) for k in (30, 38, 46)])
+
+
+def pdb(lines, chain):
+    sites = {
+        int(r[22:26]): point(r) for r in lines if r.startswith("ATOM  ")
+        and r[12:16].strip() == "CA" and r[16] in " A" and r[21] == chain
+    }
+    helices = [(int(r[21:25]), int(r[33:37])) for r in lines
+               if r.startswith("HELIX ") and r[19] == chain]
+    return sites, helices
+
+
+def direction(v):
+    return v / np.linalg.norm(v)
+
+
+def xyz(b):
+    return np.array(list(b.values()))
+
+
+def projection(v):
+    return np.rint(10 * v).astype(int).tolist()
+
+
+def pieces(chain, helices, origin, view):
+    runs = []
+    last = -9
+    for i, v in chain.items():
+        if i != last + 1 or np.linalg.norm(v - chain[last]) > 5:
+            runs.append({"trace": [], "helices": []})
+            start = i
+        runs[-1]["trace"].append(projection((v - origin) @ view))
+        runs[-1]["helices"] = [[a - start, min(b, i) - start]
+                               for a, b in helices if start <= a <= i]
+        last = i
+    assert all(len(c["trace"]) > 1 for c in runs)
+    return runs
+
+
+def export():
+    blocked = source("6WBV")
+    bound, h = pdb(blocked, "A")
+    apo, h0 = pdb(source("6W4S"), "F")
+    pep, hp = pdb(blocked, "B")
+
+    # Orient the long transmembrane helices toward extracellular hepcidin.
+    mid = xyz(bound).mean(0)
+    out = xyz(pep).mean(0) - mid
+    axes = [direction(bound[b] - bound[a]) for a, b in h if b - a >= 20]
+    y = direction(sum(axis * np.sign(axis @ out) for axis in axes))
+    z = direction(np.cross(mid - xyz({i: p for i, p in bound.items() if i < 260}).mean(0), y))
+    x = np.cross(y, z)
+    view = np.array([x, y, z]).T
+    # Pair by observed residue number. Never interpolate through missing loops.
+    common = sorted(set(apo).intersection(bound))
+    moving, fixed = (np.array([d[i] for i in common]) for d in (apo, bound))
+    ca, cb = moving.mean(0), fixed.mean(0)
+    u, _, vt = np.linalg.svd((moving - ca).T @ (fixed - cb))
+    rotation = u @ vt
+    assert np.linalg.det(rotation) > .99
+    registered = {i: (v - ca) @ rotation + cb for i, v in apo.items()}
+
+    # Orient the two occupied sites horizontally on the carrier.
+    carrier = source("3V83")
+    tf, ht = pdb(carrier, "A")
+    iron = np.array([point(row) for row in carrier if row.startswith("HETATM")
+                     and row[21] == "A" and row[12:16].strip() == "FE"])
+    assert iron.shape == (2, 3)
+    origin = iron.mean(0)
+    across = direction(iron[1] - iron[0])
+    front = direction(np.cross(across, [0, 0, 1]))
+    plane = np.array([across, np.cross(front, across), front]).T
+    return {
+        "free": pieces(registered, h0, mid, view),
+        "bound": pieces(bound, h, mid, view),
+        "signal": pieces(pep, hp, mid, view),
+        "carrier": pieces(tf, ht, origin, plane),
+        "iron": projection((iron - origin) @ plane),
+    }
+
+
+if __name__ == "__main__":
+    print(json.dumps(export(), separators=(",", ":")))

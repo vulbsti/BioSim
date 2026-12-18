@@ -1309,3 +1309,51 @@ test("The macrophage wraps before digestion, then the iron separates from the he
   assert.equal(d.replay?.moment, 0.99);
   assert.equal(studyFor("spleen", d.parent, "run")!.held, true);
 });
+import { exportAddress } from "../../app/body/depth";
+import { ironAt, ferroportinScene } from "../../app/body/ferroportin";
+import ironSource from "../../app/body/ironProteins.json" with { type: "json" };
+test("Hepcidin occludes the displayed exporter. Only the free one loads the second site", () => {
+  const parent = address("clearance", "slit~splenic!!red~~held", "iron");
+  const open = studyFor("spleen", address("iron-export", parent), "run")!;
+  const blocked = studyFor("spleen", exportAddress(open, true), "run")!;
+  const hormone = studyFor("spleen", targetAddress(blocked, "signal"), "run")!;
+  assert.equal(hormone.parent, parent);
+  assert.equal(hormone.blocked, true);
+  assert.equal(hormone.target, "signal");
+  assert.equal(studyFor("spleen", exportAddress(hormone, false), "run")!.target, "");
+  assert.equal(studyFor("spleen", blocked.parent, "run")!.target, "iron");
+  assert.deepEqual(
+    [ironSource.free, ironSource.bound, ironSource.signal, ironSource.carrier].map((chains) =>
+      chains.reduce((sum, c) => sum + c.trace.length, 0),
+    ),
+    [421, 429, 25, 674],
+  );
+  const scene = ferroportinScene(),
+    f = timeline("run", 60)[48];
+  const visible = (name: string) =>
+    scene.group.children.filter((m) => m.name === name && m.visible) as T.Mesh[];
+  for (let i = 0; i <= 100; i++) {
+    const released = ironAt(i / 100, false),
+      held = ironAt(i / 100, true);
+    assert.ok(held.where.y < 0.2 && !held.loaded && !held.oxidized);
+    assert.ok(released.sites[1].distanceTo(held.sites[1]) < 1e-7);
+    assert.ok(Math.abs(held.sites[0].distanceTo(held.sites[1]) - 4.2) < 0.0001);
+    if (released.loaded) assert.ok(released.oxidized && released.sites[0].distanceTo(released.where) < 1e-6);
+  }
+  for (const d of [open, blocked, open]) {
+    scene.update(f, 0, 0, "", 1, 1, false, d);
+    scene.group.updateMatrixWorld(true);
+    assert.equal(visible("gate").length, 1);
+    assert.equal(visible("signal").length, d.blocked ? 1 : 0);
+    const transferrin = visible("carrier")[0],
+      ion = visible("iron")[0];
+    const binding = transferrin.localToWorld(new T.Vector3(-2.1, 0, 0));
+    const distance = binding.distanceTo(ion.position);
+    assert.ok(d.blocked ? distance > 6 : distance < 1e-6);
+    assert.equal(
+      scene.pick(new T.Raycaster(ion.position.clone().add(new T.Vector3(0, 0, 20)), new T.Vector3(0, 0, -1))),
+      "iron",
+    );
+  }
+  scene.dispose();
+});
