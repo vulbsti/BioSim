@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Seated knee extension](https://github.com/vulbsti/BioSim/pull/49) joins quadriceps, patella, shin and foot. Compare an unloaded leg with a 2 kg cuff at the same angle. [The colonic lining](https://github.com/vulbsti/BioSim/pull/48) shares the later sample clock.
+**Current work.** [Knee reflex](https://github.com/vulbsti/BioSim/pull/50) adds the sensory path, spinal connection and motor response to the [moving right leg](https://github.com/vulbsti/BioSim/pull/49). Watch the same instant at the joint and the nerve, then interrupt the return signal.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** From Knee, tap the patellar ligament, slow down the stretch reflex and inspect the spinal circuit. Compare sensory activation with and without a motor relay. Preserve the chosen voluntary pose and body trial. Then make the growing set of working interiors easier to discover from the body.
+**Next visible work.** Make working interiors easy to discover from the body, with searchable activities and a choice between the current instant and a prepared example. Check discovery on a phone without needing a deep link. Then extend sensory input and target response through the eyes and brain.
 
 **Open observations from the December 13 baseline.**
 
@@ -55,7 +55,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
 |---|---|---|
 | Whole body · 13 views, layers, labels, selection-linked readings, partial vessel network | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
-| Movement · muscle and bone selection, representative fibres, aggregate muscle use, seated right knee, attachment motion and extra cuff torque | Connect the spinal reflex, review joint contact and extend to marrow and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
+| Movement · muscle and bone selection, representative fibres, aggregate muscle use, seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact and extend to marrow and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · one swallow, moving esophagus, delayed inlet, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, villus, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Lymph and fat · lacteal, illustrated thoracic duct, atlas veins, capillary and fat cells | Review the widened route, junction anatomy and timing. Extend to identified depots only with support. | Tagged meal uptake and intestinal lymph inventory → return to blood, transfer and fat reserve. Separate meal fat from the existing droplet. |
@@ -66,7 +66,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Vessels and blood · graph, portal and mesenteric activity, hemoglobin input, molecular sites, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
-| Brain, nerves and senses · brain anatomy and aggregate perfusion | Preserve regional identity, add supported cord and peripheral paths, sensory input and target response. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
+| Brain, nerves and senses · brain anatomy, aggregate perfusion and one spinal stretch circuit | Preserve regional identity and connect sensory input to a visible target response. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
 | Remaining systems · incomplete or unverified | Audit endocrine glands, marrow and iron handling, lymphatic and immune organs, reproduction, sex and age variation, eyes and ears. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
 ## One body, many working parts
@@ -124,6 +124,14 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### Tap the tendon · [PR 50](https://github.com/vulbsti/BioSim/pull/50)
+
+Muscles → Knee → Tap tendon. Follow the hammer, spindle, sensory axon, spinal cord, motor terminal, activation and leg movement. Both views share a scrubber in milliseconds. The first 20 ms are greatly slowed. Selecting a structure keeps the camera in place. Turn the motor relay off at the same instant and follow the input again. Back restores the separate voluntary movement, cuff and part.
+
+The [stretch circuit](https://www.ncbi.nlm.nih.gov/books/NBK551629/) illustrates one direct excitatory path. A [human timing study](https://pmc.ncbi.nlm.nih.gov/articles/PMC3903356/) reported about 16 ms to muscle activation and 118 ms to detectable movement in its setup. Intermediate timing, the 24° excursion, color, enlarged anatomy and interrupted relay are illustrative. No inference of reflex function from a medical record. Inhibitory paths, voluntary control and stimulus strength are outside this demonstration.
+
+Verified the afferent signal survives interruption while terminal activation and leg motion disappear. A 350 px touch viewport showed 58° versus 82° at 242 ms and restored 72° with 2 kg on return. The production walk checks the end plate selection, leg image change and previous meniscus pose.
 
 ### How the thigh straightens the leg · [PR 49](https://github.com/vulbsti/BioSim/pull/49)
 

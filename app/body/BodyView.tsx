@@ -42,6 +42,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
 type Props = {
   depth: Study | null;
   selectionInfo?: { title: string; note: string; scope?: string };
+  reflex?: ReturnType<typeof import("./ReflexPlayer").useReflex>;
   knee?: ReturnType<typeof import("./KneePlayer").useKnee>;
   colon?: ReturnType<typeof import("./ColonPlayer").useColon>;
   swallow?: ReturnType<typeof import("./SwallowPlayer").useSwallow>;
@@ -418,11 +419,15 @@ export function BodyView(props: Props) {
         size = Math.max(143, 238 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.25;
+      } else if (mode === "spinal") {
+        size = Math.max(145, 282 / camera.aspect);
+        center.set(3, 4, 0);
+        camera.near = 0.25;
       } else if (mode === "joint") {
         size = Math.max(196, 262 / camera.aspect);
         center.set(0, -2, 0);
         camera.near = 0.35;
-      } else if (mode === "knee") {
+      } else if (mode === "knee" || mode === "tap") {
         size = Math.max(813, 1160 / camera.aspect);
         center.set(0, -137, 0);
         camera.near = 1;
@@ -1004,21 +1009,23 @@ export function BodyView(props: Props) {
         "bodyScene" +
         (maximized && state === "ready" ? " maximized" : "") +
         (organ ? " study" : "") +
-        (depth?.kind === "flora"
-          ? " floraView"
-          : depth?.kind === "colon"
-            ? " colView"
-            : depth?.kind === "antrum"
-              ? " inPassage inStomach"
-              : depth?.kind === "tunnel"
-                ? " inPassage"
-                : depth?.kind === "villus"
-                  ? " villous"
-                  : depth?.kind === "adipose"
-                    ? " cellular fatCells"
-                    : cellular
-                      ? " cellular"
-                      : "") +
+        (depth?.kind === "spinal"
+          ? " spinalView"
+          : depth?.kind === "flora"
+            ? " floraView"
+            : depth?.kind === "colon"
+              ? " colView"
+              : depth?.kind === "antrum"
+                ? " inPassage inStomach"
+                : depth?.kind === "tunnel"
+                  ? " inPassage"
+                  : depth?.kind === "villus"
+                    ? " villous"
+                    : depth?.kind === "adipose"
+                      ? " cellular fatCells"
+                      : cellular
+                        ? " cellular"
+                        : "") +
         (depth
           ? " depthStudy" +
             (depth.opening || depth.kind === "antrum" || depth.kind === "mixing" ? " cavity" : "") +
@@ -1085,9 +1092,21 @@ export function BodyView(props: Props) {
         <>
           <div className="depthTop">
             <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
-              ‹ {props.knee ? depth.back.replace("Back to ", "") : depth.back}
+              ‹ {props.reflex ? "Knee" : props.knee ? depth.back.replace("Back to ", "") : depth.back}
             </button>
-            {props.knee ? (
+            {props.reflex ? (
+              <>
+                <button
+                  className="depthBack"
+                  onClick={() => study(address(depth.kind === "tap" ? "spinal" : "tap", depth.parent))}
+                >
+                  {depth.kind === "tap" ? "Nerve view" : "See leg"}
+                </button>
+                <button className="depthBack" onClick={() => props.reflex?.compare(!props.reflex.f.relay)}>
+                  Relay {props.reflex.f.relay ? "on" : "off"}
+                </button>
+              </>
+            ) : props.knee ? (
               <>
                 <button
                   className="depthBack"
@@ -1097,12 +1116,8 @@ export function BodyView(props: Props) {
                 >
                   {depth.kind === "joint" ? "Full leg" : "Joint view"}
                 </button>
-                <button
-                  className="depthBack"
-                  aria-pressed={!!props.knee.f.cuff}
-                  onClick={() => props.knee?.load(!props.knee.f.cuff)}
-                >
-                  2 kg cuff
+                <button className="depthBack" onClick={() => study(address("tap", props.view))}>
+                  Tap tendon
                 </button>
               </>
             ) : props.colon ? (
@@ -1370,7 +1385,7 @@ export function BodyView(props: Props) {
             </label>
           )}
           <div className="sites" role="group" aria-label="Inspect the tissue">
-            {props.knee ? (
+            {props.knee || depth.kind === "tap" ? (
               <>
                 <select
                   className="kneeParts"

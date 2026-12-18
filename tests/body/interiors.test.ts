@@ -558,3 +558,50 @@ test("The mucus patch keeps microbes and secretory cells when the tagged substra
   assert.deepEqual(show(6), sample);
   s.dispose();
 });
+import { reflexAt, fromDisplay, toDisplay, startMs, endMs } from "../../app/simulation/stretchReflex";
+import { spinalScene } from "../../app/body/spinal";
+test("The sensory limb still fires with the motor relay off. Activation precedes motion.", () => {
+  const resting = reflexAt(startMs, true).knee;
+  for (let ms = startMs; ms <= endMs; ms += 0.5) {
+    const on = reflexAt(ms, true),
+      off = reflexAt(ms, false);
+    assert.ok(Math.abs(fromDisplay(toDisplay(ms)) - ms) < 1e-5);
+    assert.equal(off.stretch, on.stretch);
+    assert.equal(off.sensory, on.sensory);
+    assert.equal(off.motor + off.muscle, 0);
+    assert.equal(off.knee.flexion, resting.flexion);
+    if (ms <= 118) assert.equal(on.knee.flexion, resting.flexion);
+    assert.equal(on.knee.cuff, 0);
+  }
+  assert.ok(reflexAt(1, true).stretch > 0.9);
+  assert.equal(reflexAt(5, true).motor, 0);
+  assert.ok(reflexAt(13, true).motor > 0);
+  assert.equal(reflexAt(16, true).muscle, 0);
+  assert.ok(reflexAt(48, true).muscle > 0.8);
+  assert.equal(reflexAt(242, true).knee.flexion, 58);
+  assert.deepEqual(reflexAt(endMs, true).knee, resting);
+});
+test("Switching off the relay preserves the visible afferent signal and eliminates shortening", () => {
+  const s = spinalScene(),
+    frame = timeline("run", 60)[48];
+  const original = address("joint", "FJ1433", "meniscus");
+  const d = studyFor("muscle", address("spinal", original, "motor"), "run")!;
+  assert.equal(d.parent, original);
+  const m = s.group.getObjectByName("fibre") as T.InstancedMesh;
+  const sense = s.group.getObjectByName("sensory") as T.Mesh;
+  function read(ms: number, relay = true) {
+    d.reflex = reflexAt(ms, relay);
+    s.update(frame, 0, 0, "", 1, 0, false, d);
+    return {
+      fibre: m.instanceMatrix.array.slice(0, 16),
+      nerve: sense.geometry.getAttribute("color").array.slice(),
+    };
+  }
+  const still = read(-40);
+  assert.notDeepEqual(still.nerve, read(4).nerve);
+  assert.deepEqual(read(5), read(5, false));
+  assert.notDeepEqual(read(48).fibre, still.fibre);
+  assert.deepEqual(read(48, false).fibre, still.fibre);
+  assert.deepEqual(read(540), still);
+  s.dispose();
+});
