@@ -491,6 +491,12 @@ function gutStudy(
           note: "A sheet of cells covers this finger-like projection. Material crosses the lining to reach vessels within the villus.",
         },
         {
+          id: "goblet",
+          name: "Goblet cell",
+          color: "#e9cd9b",
+          note: "Pale pockets among the absorptive cells hold mucins. These help form the protective mucus on the surface.",
+        },
+        {
           id: "brush",
           name: "Brush border",
           note: "Tiny projections called microvilli increase the area of each cell that faces the contents.",
@@ -541,7 +547,7 @@ function gutStudy(
       note: water
         ? "Water crosses the intestinal wall and joins body water. You cannot trace a particular sip once it mixes."
         : mixed
-          ? "Gold marks sugars and peach marks amino acids reaching blood. Pale fat packages enter the central lymph vessel instead."
+          ? "Gold rings represent glucose and peach shapes represent amino acids entering blood. Pale fat packages enter the central lymph vessel."
           : "Gold marks sugar moving through the lining into the tiny blood vessels. This rate covers the entire intestine.",
     },
     {
@@ -566,7 +572,7 @@ function gutStudy(
       (empty
         ? "No food or drink was added in this experiment. Choose Meal or Water to follow the contents."
         : villus
-          ? "Follow the transfer across the brush border into the vessels. Tap a cell or the central lymph vessel."
+          ? "Slide the cut closed to see the lining. Open it to follow what enters the vessels. Select Brush border to look closer."
           : inside
             ? "Look along the folds. Drag to turn, zoom to travel and choose One villus for the next scale."
             : "The contents travel along the passage. Watch the lining take some up into blood, then enter the passage or inspect one villus."),
@@ -578,7 +584,7 @@ function gutStudy(
             ? "Back inside"
             : "Back to passage"
           : "Back to intestine",
-    opening: kind === "passage" ? "Open intestinal wall" : undefined,
+    opening: villus ? "Open villus" : kind === "passage" ? "Open intestinal wall" : undefined,
     metrics:
       villus && site?.id === "lymph" && id === "meal"
         ? ["lymphFat", "fatUptake", "fatStored"]
