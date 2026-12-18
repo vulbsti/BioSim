@@ -1,3 +1,4 @@
+import type { Angle, ArteryPart } from "./coronary";
 import { viewForValve, type HeartPart } from "./section";
 import { axes } from "./leaflets";
 
@@ -13,6 +14,10 @@ import type { HeartCycle, Chamber, Valve } from "../simulation/heart";
 
 export type Clock = { phase: number; travel: number; breath: number; listeners: Set<() => void> };
 type Props = {
+  direction: Angle;
+  changeDirection: (mode: Angle) => void;
+  vesselPart: ArteryPart | null;
+  selectVessel: (part: ArteryPart | null) => void;
   valve: Valve | null;
   available: (ready: boolean) => void;
   room: Chamber;
@@ -32,6 +37,10 @@ type Props = {
 export function Scene(props: Props) {
   const canvas = useRef<HTMLCanvasElement>(null),
     pin = useRef<HTMLButtonElement>(null);
+  const [arteryCut, openArtery] = useState(100);
+  const vesselOpening = useRef(arteryCut);
+  vesselOpening.current = arteryCut;
+  useEffect(() => openArtery(100), [props.reset]);
   const [cut, setCut] = useState(7);
   const wall = useRef(cut);
   wall.current = cut;
@@ -86,6 +95,7 @@ export function Scene(props: Props) {
     renderer.setPixelRatio(lite ? 1 : Math.min(Math.max(1.35, window.devicePixelRatio), 2));
     const home = new T.Vector3();
     let previous: View | undefined,
+      previousAngle: Angle | undefined,
       previousValve: Valve | null = null,
       reset = -1,
       original = 0,
@@ -97,6 +107,26 @@ export function Scene(props: Props) {
       hover = false;
     function frame(view: View) {
       const aspect = camera.aspect;
+      const angle = view === "Artery" ? current.current.direction : null;
+      camera.fov = angle === "inside" ? 54 : 29;
+      camera.near = angle === "inside" ? 0.032 : 0.1;
+      camera.updateProjectionMatrix();
+      orbit.minPolarAngle = angle === "inside" ? 1.43 : 0;
+      orbit.maxPolarAngle = angle === "inside" ? 1.71 : Math.PI;
+      orbit.minAzimuthAngle = angle === "inside" ? -1.71 : -Infinity;
+      orbit.maxAzimuthAngle = angle === "inside" ? -1.43 : Infinity;
+      if (angle === "cross" || angle === "inside") {
+        const inside = angle === "inside";
+        const distance = inside ? 3.24 : Math.max(6.7, 6.9 / aspect);
+        home.set(inside ? -distance : distance, inside ? 0.21 : 0, 0);
+        orbit.target.set(0, inside ? 0.53 : 0, 0);
+        orbit.minDistance = inside ? 1.74 : distance * 0.45;
+        orbit.maxDistance = inside ? 4.62 : distance * 1.7;
+        camera.position.copy(home);
+        original = distance;
+        orbit.update();
+        return;
+      }
       const valve = current.current.valve;
       if (valve && body?.valves) {
         const set = body.valves.sets.get(valve)!;
@@ -211,6 +241,18 @@ export function Scene(props: Props) {
     el.addEventListener(
       "pointerup",
       (e) => {
+        if (current.current.view === "Artery" && Math.hypot(down.x - e.clientX, down.y - e.clientY) <= 5) {
+          const rect = el.getBoundingClientRect();
+          ray.setFromCamera(
+            new T.Vector2(
+              (2 * (e.clientX - rect.left)) / rect.width - 1,
+              1 - (2 * (e.clientY - rect.top)) / rect.height,
+            ),
+            camera,
+          );
+          current.current.selectVessel(tube.pick(ray));
+          return;
+        }
         if (
           !body ||
           !!current.current.valve ||
@@ -257,10 +299,16 @@ export function Scene(props: Props) {
       dirty = true;
     orbit.addEventListener("change", () => (dirty = true));
     let beforeLens: T.Vector3 | null = null;
+    const vesselPoses = new Map<Angle, T.Vector3>();
     const draw = () => {
       const { view, model, clock, cycle } = current.current;
       const valve = current.current.valve;
-      const changed = previousValve !== valve || previous !== view || reset !== current.current.reset;
+      const angle = view === "Artery" ? current.current.direction : undefined;
+      const changed =
+        previousValve !== valve ||
+        previous !== view ||
+        reset !== current.current.reset ||
+        previousAngle !== angle;
       if (changed) {
         if (previous !== view || reset !== current.current.reset) beforeLens = null;
         else if (!previousValve && valve)
@@ -276,7 +324,16 @@ export function Scene(props: Props) {
             ],
             { duration: 450, easing: "ease-out" },
           );
+        if (reset !== current.current.reset || view !== "Artery") vesselPoses.clear();
+        else if (previousAngle && angle !== previousAngle)
+          vesselPoses.set(previousAngle, camera.position.clone().sub(orbit.target).divideScalar(original));
         frame(view);
+        const saved = angle && vesselPoses.get(angle);
+        if (saved) {
+          camera.position.copy(saved).multiplyScalar(original).add(orbit.target);
+          orbit.update();
+        }
+        previousAngle = angle;
         if (!valve && previousValve && beforeLens) {
           camera.position.copy(beforeLens).multiplyScalar(original).add(orbit.target);
           beforeLens = null;
@@ -313,6 +370,9 @@ export function Scene(props: Props) {
       const distance = orbit.getDistance();
       if (
         last === clock.phase &&
+        (!isTube ||
+          (el.dataset.structure === (current.current.vesselPart ?? "") &&
+            el.dataset.aperture === String(vesselOpening.current))) &&
         lastWall === wall.current &&
         el.dataset.mode === (showCasts.current ? "volumes" : "cut") &&
         el.dataset.focus === (current.current.focus ?? "") &&
@@ -358,14 +418,31 @@ export function Scene(props: Props) {
             current.current.focus,
           );
       }
-      if (isTube) tube.update(model, clock.travel);
+      if (isTube) {
+        el.dataset.structure = current.current.vesselPart ?? "";
+        el.dataset.aperture = String(vesselOpening.current);
+        el.dataset.direction = angle;
+        tube.update(
+          model,
+          clock.travel,
+          angle,
+          vesselOpening.current,
+          current.current.vesselPart,
+          camera.position.x,
+        );
+      }
       camera.updateMatrixWorld();
       if (isChest) point.set(14, -26, 45);
       else point.set(34, -36, 41);
       point.project(camera);
-      const angle = camera.position.clone().normalize().dot(home.clone().normalize());
+      const alignment = camera.position.clone().normalize().dot(home.clone().normalize());
       button.hidden =
-        view === "Chambers" || isTube || angle < 0.89 || distance < original * 0.73 || point.x > 0.62 || drag;
+        view === "Chambers" ||
+        isTube ||
+        alignment < 0.89 ||
+        distance < original * 0.73 ||
+        point.x > 0.62 ||
+        drag;
       button.style.left = (point.x + 1) * 50 + "%";
       button.style.top = (1 - point.y) * 50 + "%";
       renderer.render(scene, camera);
@@ -425,6 +502,41 @@ export function Scene(props: Props) {
         </span>
       </button>
 
+      {ready && props.view === "Artery" && (
+        <>
+          <div className="branchMode" role="group" aria-label="Artery viewpoint">
+            {(
+              [
+                ["length", "Along"],
+                ["cross", "Cross section"],
+                ["inside", "From inside"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                aria-pressed={key === props.direction}
+                onClick={() => props.changeDirection(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {props.direction === "length" && (
+            <label className="arteryWall">
+              Outside
+              <input
+                type="range"
+                aria-label="Open artery wall"
+                min="0"
+                max="100"
+                value={arteryCut}
+                onChange={(e) => openArtery(Number(e.target.value))}
+              />
+              Open
+            </label>
+          )}
+        </>
+      )}
       {ready && props.view === "Chambers" && !props.valve && (
         <div className="wallCompare" key={props.reset}>
           {!volumes && (

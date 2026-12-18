@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Inspection](https://github.com/vulbsti/BioSim/pull/42) now suggests the relevant curve on selection. A short phone shows the selected part’s explanation beneath the clock. In expanded anatomy tap the part name for context. The [lymph route](https://github.com/vulbsti/BioSim/pull/41) and [oxygen binding](https://github.com/vulbsti/BioSim/pull/40) are available from tissue and vessel views.
+**Current work.** [Coronary artery](https://github.com/vulbsti/BioSim/pull/43) now opens in three views. Select the blood or any wall layer. The local example changes available supply for the selected activity. [Inspection in Body](https://github.com/vulbsti/BioSim/pull/42) suggests a reading and shows part details near the phone clock.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open the artery wall and plaque and show the difference between supply and speed at a narrow point. Keep an LDL observation and a hypothetical narrowing separate. Digestive ducts, colon, nerves and motion remain open.
+**Next visible work.** Compare a fictional LDL reading with the same reading plus a localized scan finding. Keep assumed shape, reported diameter loss and local what-if separate. Continue with digestive ducts, colon, nerves and movement.
 
 **Open observations from the December 13 baseline.**
 
@@ -63,7 +63,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Pancreas, liver and biliary system · vessels, ducts, islet secretion, portal glucose and tagged liver and muscle storage | Connect the microscopic views to visible anatomy at organ scale. Distinguish digestive secretion through ducts. Add gallbladder and bile paths. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
 | Lungs · lobes, 23 named airway groups, vessel groups, representative air sac, blood load and saturation | Branch to enlarged air sac and capillary implemented. Improve the intermediate bronchioles, local airflow and return from heart. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
 | Heart · moving section, valve poses and supports, phase-gated currents, blood-space comparison | Verify clips and leaflet contact through a beat. Connect the outflows to continuous arterial routes. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
-| Vessels and blood · graph, portal and mesenteric activity, hemoglobin input, molecular sites, oxygen per litre and coronary teaching example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
+| Vessels and blood · graph, portal and mesenteric activity, hemoglobin input, molecular sites, oxygen per litre, layered coronary wall, section and lumen view | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · brain anatomy and aggregate perfusion | Preserve regional identity, add supported cord and peripheral paths, sensory input and target response. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
@@ -124,6 +124,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · Open a coronary artery · [PR 43](https://github.com/vulbsti/BioSim/pull/43)
+
+- Start at `/pulse/?case=run&dose=60&t=48#artery/60/length`. Open and close the wall. Switch to **Cross section** at the narrowest point. Select the cap or plaque. Try **From inside** and compare the open artery. All three views read the same branch profile, activity and heartbeat.
+- The section uses five [procedural wall layers](../app/pulse/artery.ts) and enlarges red cells. A round lumen with 60% diameter loss has 16% of the inlet area. At the same volume rate its mean speed there is 6.25 times inlet speed. The separate illustrative supply model reaches 64% of need at 8 minutes in this example. The texture, representative shape and selected territory are illustrative. See [artery wall and plaque anatomy](https://www.ncbi.nlm.nih.gov/books/NBK534258/).
+- Type check, eight Pulse tests and production browser walk passed. Verified cut faces, picking, blood containment, open comparison, preserved camera, slider and phase. Checked desktop and 390 px handset at 60% narrowing. The pulse screen still uses the simplified fallback without WebGL.
 
 ### A reading for the selected part · [PR 42](https://github.com/vulbsti/BioSim/pull/42)
 

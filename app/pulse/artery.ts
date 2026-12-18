@@ -1,80 +1,139 @@
 import * as T from "three";
 import { passage, radiusAt, start, end, type Circulation } from "./model";
+import { contour, shells, type Layer, type Angle, type ArteryPart } from "./coronary";
 
-/** Stylized longitudinal cut through a coronary branch, in reference radii. */
+const grain = `
+varying vec3 samplePoint;
+float h(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+float n(vec3 x){
+  vec3 p=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+  return mix(mix(mix(h(p),h(p+vec3(1,0,0)),f.x),mix(h(p+vec3(0,1,0)),h(p+vec3(1,1,0)),f.x),f.y),
+   mix(mix(h(p+vec3(0,0,1)),h(p+vec3(1,0,1)),f.x),mix(h(p+vec3(0,1,1)),h(p+1.),f.x),f.y),f.z);
+}
+`;
+function mural(name: Layer) {
+  const materials = { lining: 0xd66a60, cap: 0xffc09b, plaque: 0xf4af49, muscle: 0xb4464a, outer: 0xd9816d };
+  const paint = new T.MeshStandardMaterial({
+    color: materials[name],
+    side: T.DoubleSide,
+    roughness: name === "lining" ? 0.31 : name === "cap" ? 0.37 : 0.49,
+  });
+  paint.customProgramCacheKey = () => "coronary-" + name;
+  const detail = {
+    lining: `
+    vec3 c=p*vec3(2.7,8.,8.);
+    float edge=1.-smoothstep(0.,.13,abs(n(c)-.52)),center=smoothstep(.68,.9,n(c+.35));
+    diffuseColor.rgb*=1.-edge*.24;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.25,.04,.054),center*.7);
+    diffuseColor.rgb+=.062*pow(large,2.);
+   `,
+    muscle: `
+    float fibres=.5+.5*cos(124.*p.x+sin(24.*p.y+.54*medium)+22.*large);
+    diffuseColor.rgb*=.72+.46*fibres;
+    diffuseColor.rgb+=vec3(.14,.031,.022)*smoothstep(.4,.77,n(p*vec3(59.,6.,5.)));
+   `,
+    plaque: `
+    float pool=smoothstep(.4,.64,medium)*smoothstep(.21,.72,large);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.31,.02),pool);
+    diffuseColor.rgb+=vec3(.48,.39,.12)*smoothstep(.69,.87,n(26.*p+large));
+    diffuseColor.rgb*=.72+.44*small;
+   `,
+    outer: `
+    float vein=1.-smoothstep(.01,.035,abs(n(p*vec3(.82,2.,2.)+medium*.1)-.52));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.25,.013,.018),.52*vein);
+    diffuseColor.rgb*=.86+.14*sin(23.*p.x+31.*large);
+   `,
+    cap: `diffuseColor.rgb*=.93+.11*cos(104.*p.y+37.*large+8.*medium);`,
+  };
+  paint.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec3 samplePoint;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n samplePoint=position;",
+      );
+    shader.fragmentShader =
+      grain +
+      shader.fragmentShader
+        .replace(
+          "#include <color_fragment>",
+          `
+    #include <color_fragment>
+    vec3 p=samplePoint;
+    float large=n(3.7*p), medium=n(13.*p+large), small=n(54.*p+.6*medium);
+    diffuseColor.rgb*=.64+.24*large+.27*medium+.24*small;
+    ${detail[name]}
+    `,
+        )
+        .replace(
+          "#include <normal_fragment_maps>",
+          `
+    #include <normal_fragment_maps>
+    float relief=medium*.003+small*.002;
+    vec3 r1=cross(dFdy(-vViewPosition),normal),r2=cross(normal,dFdx(-vViewPosition));
+    float det=dot(dFdx(-vViewPosition),r1);
+    normal=normalize(normal-sign(det)*(r1*dFdx(relief)+r2*dFdy(relief))/max(.0000001,abs(det)));
+    `,
+        );
+  };
+  return paint;
+}
+
+// Connect adjacent contours to make separately inspectable solid layers.
+// Duplicate the borders at each cut to keep their normals crisp.
+function shell(layer: Layer, group: T.Group) {
+  const nx = 88,
+    nt = 52,
+    edge = shells.indexOf(layer);
+  const geo = new T.BufferGeometry(),
+    indices: number[] = [];
+  const corners: number[][] = [];
+  const grid = (rows: number, cols: number, corner: (i: number, j: number) => number[]) => {
+    for (let i = 0; i <= rows; i++)
+      for (let j = 0; j <= cols; j++) {
+        const k = corners.push(corner(i, j)) - 1;
+        if (i && j) indices.push(k - cols - 2, k - cols - 1, k, k, k - 1, k - cols - 2);
+      }
+  };
+  for (const k of [0, 1]) {
+    grid(nx, nt, (i, j) => [i, j, k]);
+    grid(nx, 1, (i, j) => [i, nt * k, j]);
+    grid(nt, 1, (i, j) => [nx * k, i, j]);
+  }
+  const xyz = new T.BufferAttribute(new Float32Array(3 * corners.length), 3).setUsage(T.DynamicDrawUsage);
+  geo.setAttribute("position", xyz);
+  geo.setIndex(indices);
+  const mesh = new T.Mesh(geo, mural(layer));
+  mesh.name = layer;
+  group.add(mesh);
+  return {
+    mesh,
+    shape(radius: number, arc: number, until: number) {
+      mesh.visible = radius < 1 || (layer !== "cap" && layer !== "plaque");
+      if (!mesh.visible) return;
+      const cross = Array.from({ length: nx + 1 }, (_, i) => {
+        const x = start + (i / nx) * (until - start);
+        return [contour(x, radius, edge), contour(x, radius, edge + 1)];
+      });
+      corners.forEach(([i, j, k], m) => {
+        const a = -arc + ((Math.PI + arc * 2) * j) / nt,
+          { r, y } = cross[i][k];
+        const x = start + (i / nx) * (until - start);
+        const relief = (0.005 + (0.012 * edge) / 5) * Math.sin(9 * x + 6 * a) * Math.sin(13 * x - 4 * a);
+        const rim =
+          edge === 1 || edge === 2 ? Math.min(0.00065, 0.06 * (cross[i][1].r - cross[i][0].r)) : 0.00065;
+        const d = r + (edge + k === 5 ? relief : 0) + (k ? -rim : rim);
+        xyz.setXYZ(m, x, y - d * Math.cos(a), -d * Math.sin(a));
+      });
+      xyz.needsUpdate = true;
+      geo.computeVertexNormals();
+      geo.boundingSphere = null;
+    },
+  };
+}
 export function artery() {
   const group = new T.Group();
-  const rows = 128,
-    sides = 70;
-  // Profile from inner lining around the cut edge and back to the outside.
-  const layers = [
-    [0, 0, 0xc76a60],
-    [0, 0.045, 0xf5b5a2],
-    [1, 0.07, 0xffc46d],
-    [1, 0.13, 0x9f342c],
-    [1, 0.27, 0xda5545],
-    [1, 0.35, 0x8e3934],
-    [1, 0.4, 0xc57465],
-  ];
-  const profile = [
-    ...Array.from({ length: sides + 1 }, (_, i) => [i / sides, 0]),
-    ...layers.slice(1, -1).map((_, i) => [1, i + 1]),
-    ...Array.from({ length: sides + 1 }, (_, i) => [1 - i / sides, layers.length - 1]),
-    ...layers.slice(1, -1).map((_, i) => [0, layers.length - 2 - i]),
-  ];
-  const stride = profile.length;
-  const wall = new T.BufferGeometry(),
-    coords = new T.BufferAttribute(new Float32Array((rows + 1) * stride * 3), 3);
-  const colors = new T.BufferAttribute(new Float32Array(coords.count * 3), 3);
-  const idx: number[] = [];
-  const color = new T.Color();
-  const plaque = new T.Color(0xffbb50);
-  function shape(radius: number) {
-    for (let j = 0; j <= rows; j++) {
-      const x = start + (j / rows) * (end - start),
-        r = radiusAt(x, radius);
-      for (let i = 0; i < stride; i++) {
-        const [f, k] = profile[i],
-          t = -0.52 + f * 3.82;
-        const [outer, d, hue] = layers[k];
-        const irregular =
-          0.018 * Math.sin(8 * x + t * 9) * Math.sin(x * 5 - 4 * t) + 0.009 * Math.cos(27 * x + t * 21);
-        const rad = (outer ? 1 : r) + d + irregular;
-        const y = (outer ? 0 : 1 - r) - rad * Math.cos(t),
-          z = -rad * Math.sin(t);
-        const a = j * stride + i;
-        coords.setXYZ(a, x, y, z);
-        color.setHex(hue);
-        if (k === 2) color.lerp(new T.Color(0xaf5744), 1 - Math.min(1, (1 - r) * 3));
-        if (k === 0) color.lerp(plaque, Math.min(0.72, (1 - r) * Math.max(0, Math.cos(t))));
-        color.multiplyScalar(0.85 + irregular * 4 + 0.08 * Math.sin(31 * t + 3 * x));
-        colors.setXYZ(a, color.r, color.g, color.b);
-      }
-    }
-    coords.needsUpdate = colors.needsUpdate = true;
-    wall.computeVertexNormals();
-  }
-  for (let j = 0; j < rows; j++)
-    for (let i = 0; i < stride; i++) {
-      const a = j * stride + i,
-        b = j * stride + ((i + 1) % stride);
-      idx.push(a, b, a + stride, b, b + stride, a + stride);
-    }
-  // Close the exposed annulus at both ends.
-  for (const base of [0, rows * stride]) {
-    const far = base + 2 * sides + layers.length - 1;
-    for (let i = 0; i < sides; i++) {
-      const a = base + i,
-        b = far - i;
-      idx.push(a, a + 1, b, b, a + 1, b - 1);
-    }
-  }
-  wall.setIndex(idx);
-  wall.setAttribute("position", coords);
-  wall.setAttribute("color", colors);
-  const lining = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.38 });
-  group.add(new T.Mesh(wall, lining));
-  group.rotation.z = -0.31;
+  const layers = shells.map((name) => shell(name, group));
   const path: T.Vector2[] = [];
   for (let i = 0; i <= 20; i++) {
     const t = (Math.PI * i) / 20;
@@ -87,8 +146,9 @@ export function artery() {
     emissive: 0x370306,
     side: T.DoubleSide,
   });
-  const cells = new T.InstancedMesh(geo, material, 325);
+  const cells = new T.InstancedMesh(geo, material, 505);
   cells.frustumCulled = false;
+  cells.name = "blood";
   group.add(cells);
   const ambient = new T.HemisphereLight(0xffdfd7, 0x4d1f21, 1.12);
   const key = new T.DirectionalLight(0xffe6de, 1.8);
@@ -107,37 +167,90 @@ export function artery() {
     spin: rand() - 0.5,
     size: 0.73 + rand() * 0.55,
   }));
-  let previous = -1,
+
+  const all = [...layers.map((l) => l.mesh), cells];
+  const lamp = new T.PointLight(0xffbc9d, 0, 7, 1.2);
+  lamp.position.set(-1.4, 0.05, 0.24);
+  group.add(lamp);
+  let previous = "",
+    chosen: ArteryPart | null = null,
     tube = passage(1);
   return {
     group,
-    update(model: Circulation, travel: number) {
+    pick(ray: T.Raycaster) {
+      const hits = ray.intersectObjects(
+        all.filter((o) => o.visible),
+        false,
+      );
+      return (hits[0]?.object.name as ArteryPart | undefined) ?? null;
+    },
+    update(
+      model: Circulation,
+      travel: number,
+      mode: Angle = "length",
+      opening = 100,
+      part: ArteryPart | null = null,
+      eye = -3.24,
+    ) {
       const { radius } = model;
-      if (previous !== radius) {
-        shape(radius);
+      const arc = 0.5 * Math.PI * (mode === "length" ? 1 - opening / 100 : 1);
+      const until = mode === "cross" ? 0 : end;
+      const profile = [radius, arc, mode].join("/");
+      if (profile !== previous) {
+        previous = profile;
+        for (const layer of layers) layer.shape(radius, arc, until);
+        group.rotation.z = mode === "length" ? -0.18 : 0;
+        lamp.intensity = mode === "inside" ? 1.46 : 0;
         tube = passage(radius);
-        previous = radius;
-        cells.count = Math.round((tracers.length * tube.total) / (end - start));
       }
-      for (let i = 0; i < cells.count; i++) {
+      if (chosen !== part) {
+        chosen = part;
+        for (const o of all) {
+          const fade = !!part && o.name !== part;
+          o.material.transparent = fade;
+          o.material.opacity = fade ? (o === cells ? 0.12 : 0.046) : 1;
+          o.material.depthWrite = !fade;
+          o.material.needsUpdate = true;
+        }
+      }
+      let n = 0;
+      const count = Math.round((tracers.length * tube.total) / (end - start));
+      for (let i = 0; i < count; i++) {
         const c = tracers[i];
         const x = tube.position((((c.u + (travel * (1.1 - 0.2 * c.r * c.r)) / tube.total) % 1) + 1) % 1);
-        const r = radiusAt(x, radius),
-          offset = c.r * (r - 0.14);
-        m.position.set(x, 1 - r + offset * Math.cos(c.angle), offset * Math.sin(c.angle));
+        if (x > until - 0.1 * c.size) continue;
+        const r = radiusAt(x, radius);
+        // The same radial margin keeps the enlarged discs away from the sloping shoulder.
+        const off = c.r * Math.max(0, r - 0.158 * c.size);
+        const z = off * Math.sin(c.angle);
+        if (mode === "length" && arc < 1.567 && z > off * Math.sin(arc) - 0.085 * c.size * Math.cos(arc))
+          continue;
+        // In the lumen, fade cells next to the lens rather than clipping them.
+        const near =
+          mode === "inside"
+            ? T.MathUtils.smoothstep(x - eye, 0.47, 1.86) *
+              (0.78 -
+                0.53 *
+                  (1 - T.MathUtils.smoothstep(c.r, 0.26, 0.7)) *
+                  (1 - T.MathUtils.smoothstep(x, -1.4, 0)))
+            : 1;
+        if (near === 0) continue;
+        m.position.set(x, 1 - r + off * Math.cos(c.angle), z);
         m.rotation.set(c.turn + c.spin * travel, c.angle, c.turn + 0.23 * travel);
-        m.scale.setScalar(c.size * Math.min(1, (x - start) * 6, (end - x) * 6));
+        m.scale.setScalar(c.size * near * Math.max(0, Math.min(1, (x - start) * 6, (until - x) * 6)));
         m.updateMatrix();
-        cells.setMatrixAt(i, m.matrix);
+        cells.setMatrixAt(n++, m.matrix);
       }
+      cells.count = n;
       cells.instanceMatrix.needsUpdate = true;
+      cells.boundingSphere = null;
     },
     dispose() {
+      for (const m of all) {
+        m.material.dispose();
+        m.geometry.dispose();
+      }
       cells.dispose();
-      geo.dispose();
-      material.dispose();
-      lining.dispose();
-      wall.dispose();
     },
   };
 }

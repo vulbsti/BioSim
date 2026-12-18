@@ -1,3 +1,5 @@
+import { ArteryPanel } from "./ArteryPanel";
+import { parseArtery, type Angle, type ArteryPart } from "./coronary";
 import { type HeartPart } from "./section";
 import { valveFor } from "./chambers";
 import { ValvePressures } from "./ValvePressures";
@@ -422,10 +424,19 @@ function About({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
           territory.
         </p>
         <p>
-          The artery is an enlarged example. Narrowing means loss of diameter. Flow can rise to four times
-          resting flow in the open example. A simplified resistance model caps delivery, while pump output
-          stands in for demand. Cells are enlarged and slowed. Their speed through a tight spot can rise even
-          as total delivery falls.
+          This is an enlarged, hypothetical segment. Drag the wall slider to reveal the layers. Cross section
+          opens the tightest point. From inside looks down the channel. The speed ratio compares mean speeds
+          at two areas along the same branch. Cells are enlarged and any cells in the removed half are hidden.
+          See{" "}
+          <a href="https://www.ncbi.nlm.nih.gov/books/NBK534258/" target="_blank" rel="noreferrer">
+            artery wall and plaque
+          </a>
+          .
+        </p>
+        <p>
+          Narrowing means loss of diameter. Flow can rise to four times resting flow in the open example. A
+          simplified resistance model caps delivery, while pump output stands in for demand. Cells are
+          enlarged and slowed. Their speed through a tight spot can rise even as total delivery falls.
         </p>
         <p>
           This is an educational model with illustrative constants. It cannot predict symptoms or diagnose
@@ -495,14 +506,18 @@ function AnatomyNote({ focus, room }: { focus: HeartPart; room: Chamber }) {
   );
 }
 
+const startVessel = parseArtery(location.hash);
 const initialValve = VALVES.find((k) => location.hash === "#" + k);
 export default function Pulse() {
   const linked = new URLSearchParams(location.search).has("case");
   const [snapshot, bind] = useState<Snapshot>();
   const [view, setView] = useState<View>(
-      initialValve || location.hash === "#chambers" ? "Chambers" : "Heart",
+      startVessel.active ? "Artery" : initialValve || location.hash === "#chambers" ? "Chambers" : "Heart",
     ),
-    [settings, setSettings] = useState<Settings>(linked ? { effort: 3, narrowing: 0 } : initial),
+    [settings, setSettings] = useState<Settings>({
+      effort: linked ? 3 : 0,
+      narrowing: startVessel.active ? startVessel.loss : 0,
+    }),
     [compare, toggle] = useState(false);
   const [paused, setPaused] = useState(
       () => !!initialValve || matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -514,6 +529,11 @@ export default function Pulse() {
   const [room, setRoom] = useState<Chamber>(
     initialValve === "pulmonary" || initialValve === "tricuspid" ? "rv" : "lv",
   );
+  const [direction, changeDirection] = useState<Angle>(startVessel.angle);
+  const [arteryFocus, mark] = useState<ArteryPart | null>(startVessel.part);
+  const loss = compare ? 0 : settings.narrowing;
+  const vesselPart = loss === 0 && (arteryFocus === "plaque" || arteryFocus === "cap") ? null : arteryFocus;
+  const selectVessel = (key: ArteryPart | null) => mark(key === vesselPart ? null : key);
   const [volumes, setVolumes] = useState(false);
   const [focus, setFocus] = useState<HeartPart>(null);
   const [showOpening, reveal] = useState<{ key: Valve } | null>(null);
@@ -549,10 +569,13 @@ export default function Pulse() {
   }, [available, cycle]);
   useEffect(() => {
     if (!available) return;
-    const hash = valve ?? (view === "Chambers" ? "chambers" : "");
+    const hash =
+      view === "Artery"
+        ? "artery/" + loss + "/" + direction + (vesselPart ? "/" + vesselPart : "")
+        : (valve ?? (view === "Chambers" ? "chambers" : ""));
     if (location.hash.slice(1) !== hash)
       history.replaceState(null, "", location.pathname + location.search + (hash ? "#" + hash : ""));
-  }, [valve, view, available]);
+  }, [valve, view, available, loss, direction, vesselPart]);
   function inspectValve(k: Valve) {
     setPaused(true);
     enlarge(k);
@@ -562,6 +585,8 @@ export default function Pulse() {
   }
   function explore(n: number) {
     setStep(n);
+    changeDirection("length");
+    mark(null);
     toggle(false);
     setPaused(matchMedia("(prefers-reduced-motion: reduce)").matches);
     setSpeed(1);
@@ -628,6 +653,8 @@ export default function Pulse() {
   function clear() {
     if (step) setView("Heart");
     setRoom("lv");
+    changeDirection("length");
+    mark(null);
     setFocus(null);
     enlarge(null);
     update(linked ? { effort: 3, narrowing: 0 } : initial);
@@ -669,10 +696,12 @@ export default function Pulse() {
         </div>
       </header>
       <main>
-        <section className={view === "Chambers" ? "intro inside" : "intro"}>
+        <section
+          className={view === "Artery" ? "intro coronary" : view === "Chambers" ? "intro inside" : "intro"}
+        >
           <div className="eyebrow">
             <i />
-            Circulation
+            {view === "Artery" ? "Coronary · what-if" : "Circulation"}
           </div>
           {valve ? (
             <>
@@ -687,7 +716,9 @@ export default function Pulse() {
             </>
           ) : (
             <>
-              {view === "Chambers" ? (
+              {view === "Artery" ? (
+                <ArteryPanel part={vesselPart} select={selectVessel} mode={direction} model={model} />
+              ) : view === "Chambers" ? (
                 volumes ? (
                   <>
                     <h1>Blood volumes</h1>
@@ -729,7 +760,7 @@ export default function Pulse() {
               )}
             </>
           )}
-          {valve && cycle ? (
+          {view === "Artery" ? null : valve && cycle ? (
             <ValvePressures {...{ cycle, clock, valve }} />
           ) : (
             <div className="metrics">
@@ -790,6 +821,7 @@ export default function Pulse() {
         </section>
         {cycle ? (
           <Scene
+            {...{ direction, changeDirection, vesselPart, selectVessel }}
             valve={valve}
             available={setAvailable}
             room={room}

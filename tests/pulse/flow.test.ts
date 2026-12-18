@@ -92,3 +92,62 @@ test("each visible current follows its own forward pressure interval at rest and
     }
   }
 });
+
+import * as THREE from "three";
+import { artery } from "../../app/pulse/artery";
+import { contour, parseArtery, throat } from "../../app/pulse/coronary";
+test("a one-sided coronary narrowing changes area and local velocity at the same flow", () => {
+  const q = circulation({ effort: 2, narrowing: 60 });
+  assert.ok(Math.abs(throat(q).area - 0.16) < 1e-9);
+  assert.ok(Math.abs(throat(q).speedRatio - 6.25) < 1e-9);
+  assert.ok(throat(q).delivered < 0.6);
+  for (const radius of [1, 0.4, 0.2])
+    for (let i = -80; i <= 80; i++) {
+      const x = i / 20;
+      let prev = contour(x, radius, 0);
+      assert.equal(prev.r, radiusAt(x, radius));
+      assert.ok(Math.abs(prev.r + prev.y - 1) < 1e-8);
+      for (let k = 1; k <= 5; k++) {
+        const current = contour(x, radius, k);
+        assert.ok(current.r - prev.r >= Math.abs(prev.y - current.y) - 1e-8);
+        prev = current;
+      }
+    }
+  assert.deepEqual(parseArtery("#artery/60/cross/plaque"), {
+    active: true,
+    angle: "cross",
+    loss: 60,
+    part: "plaque",
+  });
+  assert.equal(parseArtery("#artery/no/unset/toString").part, null);
+});
+test("artery sections keep visible cells in their lumen and remove the deposit when open", () => {
+  const vessel = artery(),
+    matrix = new THREE.Matrix4();
+  const mesh = vessel.group.getObjectByName("blood") as THREE.InstancedMesh;
+  for (const narrowing of [0, 60, 80]) {
+    const c = circulation({ narrowing, effort: 2 });
+    for (const direction of ["cross", "inside", "length"] as const) {
+      for (const travel of [0, 4.3, 12]) {
+        vessel.update(c, travel, direction);
+        vessel.group.updateMatrixWorld();
+        assert.ok(mesh.count > 24);
+        for (const key of ["cap", "plaque"])
+          assert.equal(vessel.group.getObjectByName(key)!.visible, narrowing > 0);
+        for (let i = 0; i < mesh.count; i++) {
+          mesh.getMatrixAt(i, matrix);
+          const [x, y, z] = matrix.elements.slice(12, 15);
+          const { y: center, r } = contour(x, c.radius, 0);
+          assert.ok(Math.hypot(y - center, z) + 0.105 * matrix.getMaxScaleOnAxis() <= r + 0.00001);
+          if (direction === "length") assert.ok(z <= 0);
+          if (direction === "cross") assert.ok(x <= 0);
+        }
+      }
+      if (direction === "cross" && narrowing >= 60) {
+        const ray = new THREE.Raycaster(new THREE.Vector3(5, -0.32, 0), new THREE.Vector3(-1, 0, 0));
+        assert.equal(vessel.pick(ray), "plaque");
+      }
+    }
+  }
+  vessel.dispose();
+});
