@@ -4,15 +4,15 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** The [meal response](https://github.com/vulbsti/BioSim/pull/28) continues the [stomach](https://github.com/vulbsti/BioSim/pull/26) and [intestinal uptake](https://github.com/vulbsti/BioSim/pull/27) through liver, pancreas and muscle. Choose Meal, follow the route, tap a structure and compare Usual with Half sensitivity. The enlarged views share the original experiment and [in-place controls](https://github.com/vulbsti/BioSim/pull/24). Independent comprehension and real-device review remain open.
+**Current work.** The [abdominal overview](https://github.com/vulbsti/BioSim/pull/29) shows stomach contents, small-intestine activity, pancreatic release, portal blood and liver storage on the anatomy. Follow Meal through the [stomach](https://github.com/vulbsti/BioSim/pull/26), [intestinal uptake](https://github.com/vulbsti/BioSim/pull/27) and [storage response](https://github.com/vulbsti/BioSim/pull/28). Water shows the two actual ureter meshes carrying urine. Independent comprehension and physical-device review are still open.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Replace the schematic paths across the abdomen. In the body overview, keep the stomach contents inside the wall, show the intestine working and relate pancreatic release and liver storage to the same meal. Use the available anatomical vessels and identify missing connections. Then address the cardiac cutaway and water route.
+**Next visible work.** Open the heart in a real section through the wall. Show the supporting muscles and leaflet motion in the same cutaway. Keep the blood-space comparison distinct. Verify which valves pass flow during filling and ejection, chamber picking, time and return. Then complete the water route and skin.
 
 **Open observations from the December 13 baseline.**
 
-- Matched minute 45 views now show pancreatic secretion and liver storage in the dedicated tissue views. The original anatomical vessel views remain separate. The gold path across the body is still schematic.
+- Matched minute 45 views now show pancreatic secretion and liver storage in the dedicated tissue views. The original anatomical vessel views remain separate. The abdominal activity view now uses available vessel meshes. Small-vessel connections remain partial.
 - Heart → Chambers shows [blood-space casts](../app/pulse/chambers.ts) and a screen wipe. The [valve package](heart-package-provenance.json) is useful source material. The assembled moving inner wall is missing.
 - Heat is the reference for immediacy. [Droplets](../app/body/transfers.ts) originate at the skin and respond to sweat rate. Keep this quality while improving the underlying science. Skin color currently encodes the air setting.
 
@@ -62,7 +62,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Pancreas, liver and biliary system · vessels, ducts, islet secretion, portal glucose and tagged liver and muscle storage | Connect the microscopic views to visible anatomy at organ scale. Distinguish digestive secretion through ducts. Add gallbladder and bile paths. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
 | Lungs · lobes, 23 named airway groups, vessel groups, representative air sac | Branch to enlarged air sac and capillary implemented. Improve the intermediate bronchioles, local airflow and return from heart. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
 | Heart · external mesh, beat solver, valve poses, blood-space comparison | Build a coherent cut through wall and septum. Integrate valve leaflets, cords and supporting muscle with the contracting cavity and moving blood. Retain volume comparison as an optional view. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
-| Vessels and blood · graph, flow markers, coronary teaching example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
+| Vessels and blood · graph, portal and mesenteric activity, markers and coronary teaching example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · aggregate filtration, urine rate, ureters and bladder filling | Cortex, medulla, representative nephron, filter and collecting system. Show recovery to blood and residual flow into bladder. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · skin layers and sweat droplets | Cut through skin to gland, duct and surface. Connect capillary response, sweat formation and evaporation. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · brain anatomy and aggregate perfusion | Preserve regional identity, add supported cord and peripheral paths, sensory input and target response. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
@@ -123,6 +123,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### Abdominal activity on atlas anatomy · [PR 29](https://github.com/vulbsti/BioSim/pull/29)
+
+- Replaced the digestive route lines and ureter beads with [activity on the meshes](../app/body/abdominal.ts). Gold highlights this meal, teal shows pancreatic release, and blue shows water before it mixes. Compare the meal at the start and at minute 45. Full body adds a muscle storage reading. In Water, gold marks urine from all sources.
+- Restored a portal trunk to the liver inspection and connected the available mesenteric, ileal and ileocolic vein geometry. Choose Liver → Inside → Gut veins. Adjacent bowel remains faintly visible. Some tributaries and the capillary bed are missing. The surface levels, glints, wave directions and speeds illustrate quantities or rates. This is not particle tracking or a local fluid solver.
+- Reviewed Meal and Water in the abdomen, full body, liver activity and a 350 px layout. Type checking, 33 Body tests and the production walkthrough passed, including a direct tap through the faded colon onto the pancreas.
 
 ### Islet and storage response · [PR 28](https://github.com/vulbsti/BioSim/pull/28)
 

@@ -38,6 +38,8 @@ Run `npm run test:body` for numerical checks. For the interaction checks, use `B
 
 ## Meal, water and heat
 
+Open [Meal at minute 45](http://localhost:3016/body/?case=meal&dose=75&t=90). Watch the gold contents, teal pancreatic activity and vessels carrying absorbed sugar to the liver. Choose **Liver → Inside → Gut veins** to inspect the available inlet. Choose **Full body** to see a muscle storage reading. The colors and waves illustrate the model on atlas surfaces.
+
 Try [a meal after 90 minutes](http://localhost:3016/body/?case=meal&dose=75&t=180). Select **Stored** in the breakdown to see reserves built from that meal. Compare this with **Liver glycogen**, which also includes pre-existing reserves. The bars use the engine’s nutrient tags. Values are rounded for display.
 
 In [Water](http://localhost:3016/body/?case=drink&dose=600&t=48), blue shows the stomach-to-intestine route and gold shows urine transport. Absorbed water mixes into the body pool. Open **Kidneys** to compare filtration, reabsorption and urine production. In [Heat](http://localhost:3016/body/?case=heat&dose=36&t=192), surface tint encodes the air setting and droplets illustrate sweat rate. The breakdown adds up cumulative water losses. The timeline shortcut jumps to the largest rise or fall from the first reading.

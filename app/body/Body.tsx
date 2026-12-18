@@ -901,6 +901,13 @@ export default function Body() {
           </p>
           <h3>Tracking food and water</h3>
           <p>
+            At body scale the stomach level, intestinal waves and glints in the liver represent the current
+            amounts. Teal marks pancreatic release. Gold pulses on the available intestinal and portal veins
+            illustrate delivery of sugar to the liver. Open Liver → Inside → Gut veins to see which branches
+            the atlas includes. Some small branches are absent. Direction is approximate and pulse speed is
+            illustrative.
+          </p>
+          <p>
             In Intestine → Passage, the open section, the view from inside and One villus illustrate different
             scales. The timing, folds, cells and transfer markers are representative. The rate is the total
             for the intestine. See{" "}
@@ -937,9 +944,9 @@ export default function Body() {
           </p>
           <p>
             In Water, the absorbed share includes all water that has crossed into plasma so far. The separate
-            gold paths carry urine from both kidneys. In Heat, the total includes sweat, other vapor and urine
-            made since the start. Surface color represents the selected air temperature uniformly. Paths and
-            drops illustrate direction and relative rates.
+            gold waves on the ureters show urine moving from both kidneys. In Heat, the total includes sweat,
+            other vapor and urine made since the start. Surface color represents the selected air temperature
+            uniformly. Paths and drops illustrate direction and relative rates.
           </p>
           <h3>Oxygen journey</h3>
           <p>

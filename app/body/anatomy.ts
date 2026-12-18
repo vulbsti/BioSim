@@ -1,4 +1,5 @@
 import { loadLayers, loadSurface, surfaces, type Surface } from "../surfaces/data";
+import { abdominalSignal, transportLight } from "./abdominal";
 import { lighting, motion } from "../surfaces/light";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -132,6 +133,7 @@ void main(){
 }`;
 const frag = `
 ${lighting}
+${transportLight}
 #ifdef SURFACE
 varying vec3 detail;
 #endif
@@ -154,7 +156,14 @@ void main(){
   return;
  }
  if(ghost>0.&&shell<0.){
- gl_FragColor=vec4(base+vec3(.35,.045,0.)*max(0.,signal),ghost*(.09+.63*edge));return;
+ vec3 shade=base+vec3(.35,.045,0.)*max(0.,signal);
+ float alpha=ghost*(.09+.63*edge);
+ if(transfer.x==6.) {
+   float leg=1.-smoothstep(720.,1040.,P.y);
+   alpha*=.08+leg*(2.+3.8*sqrt(transfer.y));
+   shade=mix(shade,vec3(1.,.76,.25),.71*sqrt(transfer.y));
+ }
+ gl_FragColor=vec4(shade,alpha);return;
  }
  #ifdef SURFACE
  vec3 color=pigment(detail.x);
@@ -188,9 +197,15 @@ void main(){
  #endif
  vec3 c=illuminate(P,E,N,color,coat,shadow,0.,-1.);
  #endif
- float activity=abs(signal);
+ float activity=transfer.x>.5?0.:abs(signal);
  c=mix(c,signal>0.?vec3(1.,.39,.18):vec3(.18,.46,.97),activity*(.2+.25*edge+.08*beat));
- gl_FragColor=vec4(mix(c,vec3(.26,.94,.84)*(.65+.6*length(c)),context),shell<0.?1.:clamp(shell*(.54+1.35*edge)+.43*shell*shell,0.,1.));
+ float alpha=shell<0.?1.:clamp(shell*(.54+1.35*edge)+.43*shell*shell,0.,1.);
+ float kind=-1.;
+ #ifdef SURFACE
+ kind=detail.x;
+ #endif
+ c=paintTransfer(c,P,edge,kind,alpha,n);
+ gl_FragColor=vec4(mix(c,vec3(.26,.94,.84)*(.65+.6*length(c)),context),alpha);
 }`;
 export async function loadBody(signal: AbortSignal, progress?: (n: number) => void) {
   const [a, display, shadows] = await Promise.all([
@@ -325,6 +340,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         shell: { value: -1 },
         context: { value: 0 },
         signal: { value: 0 },
+        transfer: { value: new T.Vector4(0, 0, 0, 0) },
         beat: { value: 0 },
         breath: { value: 0 },
         fill: { value: 1 },
@@ -368,6 +384,8 @@ export function paint(
   close = false,
   preview: Region | null = null,
 ) {
+  const abdomen = stage < 0 && (id === "meal" || id === "drink") && lens === "Activity";
+  const overview = abdomen && !focus && !preview;
   for (const [k, obj] of pieces) {
     const r = region(k),
       m = obj.material,
@@ -463,7 +481,34 @@ export function paint(
       ghost = 1;
       shell = 0.56;
     }
+    // Real vessels and neighboring walls remain at their atlas positions.
+    // In the activity view the near layers fade to show the underlying work.
+    obj.renderOrder = 0;
+    if (overview) {
+      if (k === "esophagus" && !detail) obj.visible = true;
+      if (id === "meal") {
+        if (k === "portal" || k === "mesenteric") obj.visible = true;
+        if (k === "muscle" && !detail && f.mealMuscle > 0) obj.visible = true;
+      }
+      if (k === "gut" || (k === "liver" && id === "meal")) {
+        ghost = 1;
+        shell = 1;
+        obj.renderOrder = k === "gut" ? 2 : 1;
+      }
+    }
+    if (lens === "Activity" && focus === "liver" && (k === "portal" || k === "mesenteric")) {
+      obj.visible = true;
+    }
+    if (lens === "Activity" && focus === "liver" && k === "liver") {
+      ghost = 1;
+      shell = id === "meal" ? 1 : 0.52;
+    }
     let dim = false;
+    // Keep the venous inlet in the context of the bowel it drains.
+    if (focus === "liver" && lens !== "Surface" && ["duodenum", "jejunum", "ileum", "pancreas"].includes(k)) {
+      obj.visible = true;
+      dim = true;
+    }
     if (preview && !(k in interior) && k !== "airway" && k !== "ureters") {
       if (r === preview) {
         obj.visible = true;
@@ -480,6 +525,8 @@ export function paint(
       shell = -1;
     }
     if (!obj.visible) continue;
+    if (abdomen && (!preview || r === preview) && !dim) abdominalSignal(u.transfer.value, k, id, f);
+    else u.transfer.value.set(0, 0, 0, 0);
     u.shell.value = shell;
     u.context.value = dim ? -1 : preview === r || isolate === k ? 0.16 : 0;
     m.transparent = !!ghost;

@@ -21,7 +21,7 @@ export const experiments = {
   meal: {
     name: "Meal",
     question: "Where does sugar go?",
-    note: "Follow the gold trail to the intestine and liver. Select a share below the model to trace its change over time.",
+    note: "Follow the gold sugar through the intestine and liver. Select a share below the model to trace its change over time.",
     control: "Carbohydrate",
     unit: "g",
     lo: 15,

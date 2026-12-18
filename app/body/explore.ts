@@ -8,6 +8,7 @@ import type { Frame, Metric, Case } from "./model";
 // Source IDs here refer to the bundled BodyParts3D 4.0 atlas.
 export const interior = {
   portal: ["liver", "#59d8ce", "Portal vein"],
+  mesenteric: ["liver", "#d89854", "Gut veins"],
   hepatic: ["liver", "#7599f7", "Hepatic veins"],
   ducts: ["liver", "#ffc75f", "Bile ducts"],
   supply: ["liver", "#f6755a", "Hepatic artery"],
@@ -66,6 +67,10 @@ export function connections(p: Part): Interior[] {
   const no = Number(id.slice(2));
   if (no >= 2441 && no <= 2541) return ["bronchi"];
   if (no >= 2881 && no <= 3070) return p.system === "arterial" ? ["pulmonaryA"] : ["pulmonaryV"];
+  // Include one copy of the pre-hepatic portal trunk and the available
+  // small-intestine tributaries. These also remain in the general vein layer.
+  if (id === "FJ1853") return ["portal"];
+  if (["FJ3438", "FJ3647", "FJ3415", "FJ3440"].includes(id)) return ["mesenteric"];
   if (id === "FJ3131") return ["diaphragm"];
   if (/\brenal artery$/i.test(name)) return ["renalA"];
   if (/\brenal vein$/i.test(name)) return ["renalV"];

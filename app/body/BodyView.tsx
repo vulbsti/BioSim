@@ -37,7 +37,7 @@ import { type Series, type Frame, type Case, type Metric, display, readings } fr
 import { flowLayer } from "./flow";
 const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
   run: { heart: "heartRate", muscle: "muscleFlow", lungs: "breaths" },
-  meal: { stomach: "stomach", gut: "gut", liver: "mealLiver", pancreas: "insulin" },
+  meal: { stomach: "stomach", gut: "gut", liver: "mealLiver", pancreas: "insulin", muscle: "mealMuscle" },
   drink: { stomach: "water", gut: "intestinalWater", kidneys: "urine", bladder: "bladder" },
   heat: { heart: "heartRate", skin: "sweat", kidneys: "urine" },
 };
@@ -96,6 +96,7 @@ const placement: Partial<Record<Case, Partial<Record<Region, number>>>> = {
   heat: { heart: 22, kidneys: 37, skin: 53 },
 };
 function extent(r: Region | null, lens: Lens) {
+  if (r === "liver" && lens !== "Surface") return "portal";
   if (r === "kidneys" && lens !== "Surface") return "urinary";
   if (lens === "Inside") {
     if (r === "bladder") return "bladder";
@@ -281,6 +282,7 @@ export function BodyView(props: Props) {
           if (focus === "muscle" && live.current.stage < 0) include.push("bones");
           if (focus === "vessels") include.push("veins");
           if (zone === "urinary") include.push("ureters", "bladder");
+          if (zone === "portal") include.push("portal", "mesenteric");
           if (zone === "chest") include.push("diaphragm");
           if (zone === "bladder") include.push("kidneys", "inflow", "outlet");
 
@@ -446,8 +448,23 @@ export function BodyView(props: Props) {
           );
         });
         const hits = ray.intersectObjects(candidates);
+        // The transverse colon is faded over the pancreas. A tap on the
+        // exposed tissue should reach it through that layer. In Water the
+        // intestinal wall also recedes to show the kidneys and bladder.
+        const through =
+          !focus && !live.current.preview && lens === "Activity"
+            ? hits.find((h) => {
+                if (h.object.name !== "gut") return true;
+                if (live.current.id === "drink") return false;
+                if (live.current.id !== "meal" || !h.face) return true;
+                const region = (h.object as T.Mesh).geometry.getAttribute("kind")?.getX(h.face.a);
+                return !(region === 17 && h.point.y > 1074 && Math.abs(h.point.x - 10) < 90);
+              })
+            : undefined;
         const hit =
-          (isolated === "bronchi" ? hits.find((h) => h.object.name === "bronchi") : undefined) ?? hits[0];
+          through ??
+          (isolated === "bronchi" ? hits.find((h) => h.object.name === "bronchi") : undefined) ??
+          hits[0];
         if (!hit) return;
         const key = hit.object.name as Piece;
         if (!focus) {
@@ -699,7 +716,7 @@ export function BodyView(props: Props) {
       effects?.update(id, focus, f, moving ? dt : 0, lens === "Activity");
       if (flow) {
         flow.points.visible =
-          (focus === null && !detail && id !== "heat") ||
+          (focus === null && !detail && id === "run") ||
           (focus === "vessels" && stage !== 3 && lens === "Activity");
         if (flow.points.visible)
           flow.draw(f, moving ? dt : 0, Math.sin(Math.PI * Math.min(1, phase / 0.5)) ** 2, !!focus);

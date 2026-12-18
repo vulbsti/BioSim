@@ -235,7 +235,7 @@ try {
     assert.ok(!shell.equals(all));
     const toggles = p.locator(".xray button");
     const seen = [all];
-    assert.equal(await toggles.count(), organ === "liver" ? 4 : 3);
+    assert.equal(await toggles.count(), organ === "liver" ? 5 : 3);
     for (const entry of await toggles.all()) {
       await entry.click();
       assert.equal(await entry.getAttribute("aria-pressed"), "true");
@@ -317,6 +317,13 @@ try {
     assert.ok(await p.locator(".shares").evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
   }
   await p.setViewportSize({ width: 1366, height: 768 });
+  await p.waitForTimeout(450);
+  const abdomen = (await canvas.boundingBox())!;
+  const bellyCamera = await canvas.getAttribute("data-camera");
+  await p.mouse.click(abdomen.x + abdomen.width * 0.46, abdomen.y + abdomen.height * 0.401);
+  await p.locator('canvas[data-preview="pancreas"]').waitFor({ timeout: 4800 });
+  assert.equal(await canvas.getAttribute("data-camera"), bellyCamera);
+  await click("Whole body");
   for (const title of ["Stomach", "Intestine", "Liver", "Pancreas", "Muscles"]) {
     await p.locator(".follow").click();
     await heading(title);
