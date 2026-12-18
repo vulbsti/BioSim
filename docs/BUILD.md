@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Hearing](https://github.com/vulbsti/BioSim/pull/54) uses eight aligned OpenEar surfaces. Move from the eardrum to the stirrup and into the cochlea. A change in tone moves the peak response along the spiral.
+**Current work.** [Hair cells](https://github.com/vulbsti/BioSim/pull/55) connects pitch to one patch, a moving bundle and an enlarged nerve ending. Compare a change in tone, an interrupted joint and a loss of release.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open a patch of sensory tissue at the current tone. Keep that location fixed while the tone changes. Show bundle bending, channel opening and the consequence at the nerve. Then review the whole body and cross-organ effects at normal viewing distance.
+**Next visible work.** Bring the whole body back into focus. In the meal experiment, let someone watch the pancreas respond and the muscle store glucose at the same time. Compare the same meal at half sensitivity. Check what is legible before reading numbers. Then deepen insulin action at the membrane and extend the coverage audit.
 
 **Open observations from the December 13 baseline.**
 
@@ -66,7 +66,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Vessels and blood · graph, portal and mesenteric activity, hemoglobin input, molecular sites, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
-| Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear and cochlear vibration | Add sensory cells and coordinated movement. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
+| Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells and ribbon synapse | Extend coordinated movement and review spatial connections. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
 | Remaining systems · incomplete or unverified | Audit endocrine glands, marrow and iron handling, lymphatic and immune organs, reproduction, sex and age variation and balance. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
 ## One body, many working parts
@@ -124,6 +124,14 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### How vibration reaches the nerve · [PR 55](https://github.com/vulbsti/BioSim/pull/55)
+
+Hearing → Cochlea → **Hair cells** visits a single enlarged [sensory patch](https://pmc.ncbi.nlm.nih.gov/articles/PMC9177625/). Change pitch. The probe stays at the old place. Compare with **Move to peak**. Returning to the spiral shows a turquoise mark when the probe and the peak differ. Keep pose, pitch and phase while moving between scales. The magnifier includes **All rows**, **Inner cell**, **Tips** and **Synapse**.
+
+The anatomical section, cell proportions and colours are illustrative. [Tip bending and ion flow](https://www.ncbi.nlm.nih.gov/books/NBK538335/) control a graded [electrical response](https://pmc.ncbi.nlm.nih.gov/articles/PMC5658794/). The [ribbon](https://pmc.ncbi.nlm.nih.gov/articles/PMC8127127/) shows a possible site of glutamate release. Phase offset, channel curve, calcium sensitivity and membrane profile are choices. A 2 kHz low-pass corner illustrates smoothing at high frequencies. Outer cell movement is shown without active feedback. The glow depicts relative sound-driven activity. There are no individual spike counts or predictions of audibility.
+
+At the 500 Hz site, 147° gives a large bend toward the tall edge. With release off, calcium still enters but glutamate no longer crosses the gap. Change the tone to 4,000 Hz and the old patch quiets even with release on. Checked the six tones, tip motion, crossing and picking, and navigated between the tips and contact with a 350 px viewport.
 
 ### From tone to a place in the cochlea · [PR 54](https://github.com/vulbsti/BioSim/pull/54)
 

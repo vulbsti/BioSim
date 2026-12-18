@@ -1,4 +1,4 @@
-import { useEar, EarCompare, EarStatus, EarPlayer } from "./Sound";
+import { useEar, EarCompare, EarStatus, EarPlayer, HairPanel } from "./Sound";
 import { FocusCompare, FocusStatus, LensPlayer, useLens } from "./FocusPanel";
 import { usePupils, PupilPlayer, PupilStatus, PupilCompare } from "./PupilPlayer";
 import { setLight } from "./visualStudy";
@@ -310,8 +310,9 @@ export default function Body() {
     !step;
   const sight =
     focus === "brain" && ["eyes", "optic", "focus"].includes(view.split("~")[0]) && !preview && !step;
-  const hearing = focus === "brain" && ["ear", "cochlea"].includes(view.split("~")[0]) && !preview && !step;
-  const sound = useEar(hearing, params, moving);
+  const hearing =
+    focus === "brain" && ["ear", "cochlea", "hair"].includes(view.split("~")[0]) && !preview && !step;
+  const sound = useEar(hearing, params, moving, hearing && view.split("~")[0] === "hair");
   const light = usePupils(sight, params, moving);
   const focusing = sight && view.split("~")[0] === "focus";
   const lens = useLens(light.f.right.diameter, params);
@@ -670,9 +671,11 @@ export default function Body() {
           {depth && (
             <div className="partOrigin">
               {hearing
-                ? depth.kind === "cochlea"
-                  ? "Cochlea · enlarged response"
-                  : "Middle ear · slow vibration"
+                ? sound.micro
+                  ? "Organ of Corti · " + sound.f.siteHz + " Hz patch"
+                  : depth.kind === "cochlea"
+                    ? "Cochlea · enlarged response"
+                    : "Middle ear · slow vibration"
                 : focusing
                   ? "Right eye · optical section"
                   : sight
@@ -959,9 +962,11 @@ export default function Body() {
           ) : (
             <button className="launch" onClick={follow}>
               {hearing
-                ? depth?.kind === "cochlea"
-                  ? "Back to ear"
-                  : "Back to brain"
+                ? sound.micro
+                  ? "Back to cochlea"
+                  : depth?.kind === "cochlea"
+                    ? "Back to ear"
+                    : "Back to brain"
                 : focusing
                   ? "Back to pupils"
                   : sight
@@ -1109,11 +1114,13 @@ export default function Body() {
               </div>
             )}
           </div>
-          {hearing && depth ? (
+          {sound.micro ? (
+            <HairPanel s={sound} />
+          ) : hearing && depth ? (
             <EarCompare
               s={sound}
               coil={depth.kind === "cochlea"}
-              view={() => study(depth.kind === "cochlea" ? depth.parent : address("cochlea", view))}
+              view={() => study(address(depth.kind === "cochlea" ? "hair" : "cochlea", view))}
             />
           ) : focusing ? (
             <FocusCompare s={lens} />
@@ -1492,6 +1499,19 @@ export default function Body() {
             gives a place along the hearing organ. Motion, wave shape and colour on the fitted ribbon are
             illustrative. One cycle takes the same screen time at every pitch. The speaker plays only the
             input. This example isolates the chain of bones and cannot predict hearing.
+          </p>
+          <p>
+            In Hair cells, keep one patch in view while changing pitch. In <b>Tips</b>, follow potassium entry
+            through the{" "}
+            <a href="https://www.ncbi.nlm.nih.gov/books/NBK538335/" target="_blank" rel="noreferrer">
+              mechanically gated channels
+            </a>
+            . In <b>Synapse</b>, blue marks calcium entry, amber shows glutamate and green shows drive to one
+            nerve ending. This is an enlarged{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8127127/" target="_blank" rel="noreferrer">
+              ribbon synapse
+            </a>
+            . Switch off release to isolate its role. The nerve colour does not count spikes.
           </p>
           <p>
             In Brain → Pupils, a light shines in one eye. Interrupt the right input, then the right return. At

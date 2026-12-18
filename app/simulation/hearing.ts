@@ -1,3 +1,4 @@
+import { transduction } from "./hairCell";
 // Positions refer to the fractional length of the organ of Corti from
 // the basal (high-frequency) end. Greenwood human frequency-place map.
 // This is a steady tone at a single illustrative level, not an audiogram.
@@ -8,7 +9,8 @@ export function fromBase(hz: number) {
 export function tunedTo(position: number) {
   return 165.4 * (10 ** (2.1 * (1 - position)) - 0.88);
 }
-export function hearAt(hz: number, phase: number, linked: boolean) {
+const delay = (u: number) => u * 1.1 + 1.2 * u * u;
+export function hearAt(hz: number, phase: number, linked: boolean, siteHz = hz, release = true) {
   const peak = fromBase(hz),
     angle = 2 * Math.PI * phase;
   const drive = Math.sin(angle);
@@ -21,8 +23,12 @@ export function hearAt(hz: number, phase: number, linked: boolean) {
     return Math.exp(-0.5 * (dx / (dx < 0 ? 0.121 : 0.043)) ** 2);
   }
   function displacement(at: number) {
-    return response(at) * Math.sin(angle - 2 * Math.PI * (at * 1.1 + 1.2 * at * at));
+    return response(at) * Math.sin(angle - 2 * Math.PI * delay(at));
   }
-  return { hz, phase, linked, drive, piston, peak, response, displacement };
+  const site = fromBase(siteHz),
+    at = delay(site);
+  const hair = transduction(hz, phase - at, response(site), release);
+  const openAngle = Math.round(360 * (at % 1)) % 360;
+  return { hz, phase, linked, drive, piston, peak, response, displacement, site, siteHz, openAngle, hair };
 }
 export type Hearing = ReturnType<typeof hearAt>;
