@@ -16,6 +16,7 @@ Select **Exercise**, **Meal**, **Water** or **Heat**. Tap a reading to highlight
 
 Try these comparisons with one fictional adult.
 
+- [Inside the ear](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=ear&hz=500&deg=90). Switch between **In** and **Out**. Select **Stirrup**, enter **Cochlea** and change pitch. Separate the last joint and go back. The speaker plays a short sample of the input tone.
 - [Inside the right eye](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=focus~eyes&object=near&lens=0&light=0). Open the wall, choose **Lens** and move from **Flatter** to **Rounder**. Switch to **Far** and press **Focus**. Return to the pupils to change the light and compare the blur at a different aperture.
 - [Light one eye](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=eyes&light=1400). Try **No input** and switch sides with **Right light**. Then choose **No return**. Which pupil still responds? Open **Circuit** at the same instant and scrub through **Signal** and **Narrow**. Right and left refer to the person facing you.
 - [Tap the tendon](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=tap~knee!FJ1433&ms=0). Press play, switch to **Nerve view** and scrub between **In**, **Cord**, **Out** and **Thigh**. Select **Kick** and **See leg**. Turn the relay off. Does the sensory signal still arrive at the spinal cord?
@@ -123,6 +124,8 @@ The browser suite renders the full-window 3D body. Under software rendering it i
 ## Anatomy data
 
 BodyParts3D 4.0 with 34 additive 4.3 thyroid, parathyroid and cranial venous meshes, plus five 3.0 lung lobe reference surfaces. The 4.0 archive is CC BY 4.0; the additional packages carry CC BY-SA 2.1 Japan terms. Full credits are in [ATTRIBUTION.md](public/ATTRIBUTION.md). Geometry rebuild scripts are in `scripts/` (`convert-anatomy.py`, `optimize-anatomy.mjs`, `compress-models.mjs`).
+
+The eight hearing surfaces come from [OpenEar ZETA](https://zenodo.org/records/1473724) under CC BY 4.0. Rebuild with `uv run scripts/ear/prepare.py`. The coiled sensory partition is an illustrative fit.
 
 ## License
 

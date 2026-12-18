@@ -2976,3 +2976,33 @@
     gap: 4px 10px;
   }
 }
+.whole .opening.pitch {
+  margin-top: 7px;
+  width: min(92%, 415px);
+  max-width: 100%;
+}
+.whole .pitch button {
+  white-space: nowrap;
+  color: #a4eedc;
+  background: #1a333a;
+  border: 1px solid #375e60;
+  border-radius: 19px;
+  min-width: 88px;
+  font-size: 12px;
+  padding: 8px;
+}
+.whole .soundTime .swallowRail button:nth-child(3) {
+  display: block;
+}
+@media (max-width: 650px) {
+  .whole .opening.pitch {
+    width: 96%;
+    gap: 7px;
+  }
+  .whole .study.soundView canvas {
+    height: calc(100% - 205px);
+  }
+  .whole .soundTime .readout strong {
+    font-size: 11px;
+  }
+}

@@ -1011,6 +1011,34 @@ try {
   assert.ok(p.url().includes("view=hippocampi") && p.url().includes("compare=hemoglobin"));
   assert.equal(await p.getByLabel("Experiment time").inputValue(), "62");
   assert.equal(await canvas.getAttribute("data-camera"), brainPose);
+
+  await click("Hearing");
+  await p.locator("canvas[data-tissue=ear]").waitFor();
+  await click("Vibration at 90 degrees");
+  await click("Stirrup");
+  await p.locator("canvas[data-target=stapes]").waitFor();
+  const earPose = await canvas.getAttribute("data-camera");
+  await click("Cochlea");
+  await p.locator("canvas[data-tissue=cochlea]").waitFor();
+  await p.waitForTimeout(500);
+  const low = await canvas.screenshot();
+  await p.getByLabel("Pitch").fill("5");
+  await p.waitForTimeout(420);
+  assert.equal(await p.locator(".soundTime .readout b").innerText(), "4000 Hz");
+  assert.ok(!low.equals(await canvas.screenshot()));
+  await click("Membrane");
+  await p.locator("canvas[data-target=partition]").waitFor();
+  await click("Joint intact");
+  assert.equal(await p.locator(".soundTime .readout strong").innerText(), "No transmitted wave");
+  await click("Back to ear");
+  await p.locator("canvas[data-tissue=ear][data-target=stapes]").waitFor();
+  assert.equal(await canvas.getAttribute("data-camera"), earPose);
+  assert.equal(await p.getByLabel("Sound cycle").inputValue(), "90");
+  assert.ok(p.url().includes("hz=4000") && p.url().includes("chain=off"));
+  await click("Back to brain");
+  await p.locator('canvas[data-lens="Inside"]').waitFor();
+  assert.ok(p.url().includes("view=hippocampi") && p.url().includes("compare=hemoglobin"));
+  assert.equal(await canvas.getAttribute("data-camera"), brainPose);
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
@@ -1018,7 +1046,12 @@ try {
   await p.goto(new URL("?case=run&organ=brain", url).href);
   await p.locator(".bodyScene[data-state=ready]").waitFor();
   await heading("Brain");
-  assert.deepEqual(await p.locator(".lenses button").allTextContents(), ["Surface", "Activity", "Pupils"]);
+  assert.deepEqual(await p.locator(".lenses button").allTextContents(), [
+    "Surface",
+    "Activity",
+    "Hearing",
+    "Pupils",
+  ]);
   await click("Activity");
   await p.locator('canvas[data-lens="Activity"]').waitFor();
   assert.deepEqual(errors, []);
