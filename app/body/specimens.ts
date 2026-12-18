@@ -1,3 +1,4 @@
+import { spleenScene } from "./spleen";
 import { bronchioleScene } from "./bronchiole";
 import { uptakeScene } from "./uptake";
 import { organOfCorti } from "./organOfCorti";
@@ -40,6 +41,7 @@ import { kidneyScene } from "./renal";
 // visit, passes the same timeline frame and disposes them with the canvas.
 export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene> = {
   bronchiole: bronchioleScene,
+  splenic: spleenScene,
   uptake: uptakeScene,
   hair: organOfCorti,
   ear: () => earScene(false),

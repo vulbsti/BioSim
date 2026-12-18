@@ -1,3 +1,5 @@
+import { spleenScene, splenicFrame } from "../../app/body/spleen";
+import { contour } from "../../app/body/incision";
 import { landmarks, extraOrgans, locationsList } from "../../app/body/landmarks";
 import { findLocations } from "../../app/body/Locations";
 import { type Piece } from "../../app/body/explore";
@@ -133,6 +135,33 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  {
+    const f = snapshot(createBody()),
+      scene = spleenScene(body);
+    const reference = splenicFrame(body.get("spleen")!.geometry);
+    const [cut] = contour(reference, "z", 0);
+    assert.ok(Math.abs(T.ShapeUtils.area(cut)) > 3000);
+    for (let x = -49; x < 52; x++)
+      assert.equal(contour(reference, "x", x).length, 1, "single cut through the central body");
+    reference.dispose();
+    const hits = (opening: number, target = "") => {
+      scene.update(f, 0.05, 0, target, opening);
+      scene.group.updateMatrixWorld(true);
+      return [
+        [-35, 1],
+        [36, 4],
+        [18, -9],
+        [0, 0],
+        [-42, 7],
+      ].map(([x, y]) => scene.pick(new T.Raycaster(new T.Vector3(x, y, 58), new T.Vector3(0, 0, -1))));
+    };
+    assert.deepEqual(hits(0), Array(5).fill("capsule"));
+    assert.deepEqual(hits(0.5), ["red", "capsule", "capsule", "capsule", "red"]);
+    assert.deepEqual(hits(1), ["red", "white", "artery", "vein", "red"]);
+    assert.deepEqual(hits(0.85, "vein"), hits(1));
+    assert.deepEqual(hits(0), Array(5).fill("capsule"));
+    scene.dispose();
+  }
   {
     const f = snapshot(createBody());
     for (const key of extraOrgans) {

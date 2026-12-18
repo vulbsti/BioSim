@@ -72,6 +72,8 @@ In [Water](http://localhost:3016/body/?case=drink&dose=600&t=48), blue shows the
 
 ## Oxygen journey
 
+[Open the spleen](http://localhost:3016/body/?case=run&dose=60&t=48&organ=spleen&view=splenic). Drag the cut and select **Arteries**, **White pulp**, **Red pulp** or **Veins**. The outer shape follows the anatomical reference. The internal section illustrates blood filtration and immune tissue.
+
 [Trace the circulation](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=activity). Select a destination below the body, then choose **See route**. Try [both kidneys](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=activity~kidneys~~near) or [both lungs](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=activity~lungs~~near). The warmer color follows blood carrying more oxygen. Notice which way it travels in the lungs. Tap a wall to identify it. **Back to flow** restores the route. Disconnected branches show anatomy only.
 
 [Scrub one contraction](http://localhost:3016/body/?case=run&dose=60&t=48&oxygen=use&view=sarcomere~fibres!!contractile). Compare **Relax** with **Pull**. The end plates come closer while the blue and coral filaments keep their lengths. Choose **ATP → Show ATP** to see where a head detaches. [Straighten the knee](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=sarcomere~knee!FJ1442!outer&bend=82&cuff=2) to inspect overlap in the same model. A cuff changes the torque required to hold a position. Only the angle changes the spacing in this illustrative sample.

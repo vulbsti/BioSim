@@ -476,8 +476,13 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function follow() {
+    if (depth?.kind === "splenic") {
+      study(depth.parent);
+      return;
+    }
     if (landmarkView) {
       if (preview) choose(null);
+      else if (focus === "spleen") study(address("splenic", view));
       else if (focus === "gallbladder") study(address("biliary", view, "reservoir"));
       else inspect(focus, true);
       return;
@@ -672,13 +677,18 @@ export default function Body() {
         : currentPart
           ? "Whole body"
           : undefined);
-  const locateAction = landmarkView
-    ? preview
-      ? "Whole body"
-      : focus === "gallbladder"
-        ? "See bile flow"
-        : "Locate in body"
-    : undefined;
+  const locateAction =
+    depth?.kind === "splenic"
+      ? "Back to spleen"
+      : landmarkView
+        ? preview
+          ? "Whole body"
+          : focus === "spleen"
+            ? "Open section"
+            : focus === "gallbladder"
+              ? "See bile flow"
+              : "Locate in body"
+        : undefined;
   const backInQuick =
     !!focus && !entered && !swallowing && !step && !fatAction && (!next || depth?.kind === "adipose");
   return (
@@ -845,19 +855,21 @@ export default function Body() {
                                                   ? "Before minute zero · illustrative"
                                                   : depth.kind === "reservoir"
                                                     ? "Bladder · illustrated section"
-                                                    : depth.kind === "kidney"
-                                                      ? "Left kidney · illustrated section"
-                                                      : depth.kind === "gland"
-                                                        ? "Stomach body · representative gland"
-                                                        : depth.kind === "antrum"
-                                                          ? "Stomach · looking toward the outlet"
-                                                          : depth.kind === "cutaway"
-                                                            ? "Stomach · Cutaway"
-                                                            : depth.kind === "passage" ||
-                                                                depth.kind === "tunnel"
-                                                              ? "Small intestine · representative segment"
-                                                              : (focus ? organs[focus][0] + " · " : "") +
-                                                                "Representative tissue"}
+                                                    : depth.kind === "splenic"
+                                                      ? "Spleen · illustrated section"
+                                                      : depth.kind === "kidney"
+                                                        ? "Left kidney · illustrated section"
+                                                        : depth.kind === "gland"
+                                                          ? "Stomach body · representative gland"
+                                                          : depth.kind === "antrum"
+                                                            ? "Stomach · looking toward the outlet"
+                                                            : depth.kind === "cutaway"
+                                                              ? "Stomach · Cutaway"
+                                                              : depth.kind === "passage" ||
+                                                                  depth.kind === "tunnel"
+                                                                ? "Small intestine · representative segment"
+                                                                : (focus ? organs[focus][0] + " · " : "") +
+                                                                  "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}

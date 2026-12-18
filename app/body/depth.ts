@@ -1,3 +1,4 @@
+import { splenicStudy } from "./splenicStudy";
 import { airwayStudy } from "./airwayStudy";
 import { uptakeStudy } from "./uptakeStudy";
 import { earStudy, hairStudy } from "./earStudy";
@@ -21,6 +22,7 @@ import { metabolicStudy } from "./metabolism";
 import type { Region } from "./organs";
 
 export type StudyKind =
+  | "splenic"
   | "uptake"
   | "ear"
   | "hair"
@@ -91,6 +93,7 @@ export function siteTrace(d: Study | null) {
 }
 export function entry(focus: Region | null): [StudyKind, string] | undefined {
   if (focus === "brain") return ["eyes", "Pupils"];
+  if (focus === "spleen") return ["splenic", "Section"];
   if (focus === "vessels") return ["hemoglobin", "Hemoglobin"];
   if (focus === "skin") return ["sweat", "Gland"];
   if (focus === "bladder") return ["reservoir", "Filling"];
@@ -131,6 +134,7 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "spleen" && name === "splenic") return splenicStudy(parent, target);
   if (name === "sarcomere" && (focus === "muscle" || (focus === "bones" && fromKnee(parent))))
     return bandStudy(parent, target);
   if (focus === "muscle" && name === "crista") return foldStudy(parent, target);
