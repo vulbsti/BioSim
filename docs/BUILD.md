@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [One breath](https://github.com/vulbsti/BioSim/pull/58) moves air along the named airway tree in Lungs → Activity and the oxygen journey. The diaphragm, airway, lobe and air-volume reading share the same phase. Picking follows the moving mesh.
+**Current work.** [Small airway](https://github.com/vulbsti/BioSim/pull/59) connects the lung tree to a representative contracting passage, its lining and an air sac. Diameter loss has a local effect. The airway and sac share a slowed or frozen breath with the lungs.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Look down a smaller airway. Show why a narrower opening changes the air reaching an expandable region and how mucus moves on the lining. Then address pulmonary return, pump, delivery to muscle and the rest of the outer body.
+**Next visible work.** Replace the floating oxygen trace at Pump and Deliver. Follow blood through actual pulmonary returns, working chambers and aorta, then out toward muscle. Keep the simple body view readable as the anatomy grows.
 
 **Open observations from the December 13 baseline.**
 
@@ -61,7 +61,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Lymph and fat · lacteal, illustrated thoracic duct, atlas veins, capillary and fat cells | Review the widened route, junction anatomy and timing. Extend to identified depots only with support. | Tagged meal uptake and intestinal lymph inventory → return to blood, transfer and fat reserve. Separate meal fat from the existing droplet. |
 | Colon and microbiome · atlas, opened wall, sample transit, water recovery, fibre fermentation, crypts, goblet cells, mucus, representative microbes, product uptake and storage in the rectum | Review the link between the open segment and atlas. Show regional rates only with support. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
 | Pancreas, liver and biliary system · ducts, gallbladder, lipase activity, islet secretion, portal insulin and glucose, arterial insulin, receptor binding, muscle GLUT4 delivery and tagged liver and muscle storage | Review duct and lining alignment, enzyme and product scale. Extend to pancreatic protein and starch digestion. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
-| Lungs · five lobes, diaphragm, 23 named airway groups, illustrated extensions, scrubbed breath, vessel groups, representative air sac, blood load and saturation | Branch to enlarged air sac and capillary implemented. Improve the intermediate bronchioles, local airflow and return from heart. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
+| Lungs · five lobes, diaphragm, 23 named airway groups, illustrated extensions, scrubbed breath, airway narrowing, mucus and cilia, vessel groups, representative air sac, blood load and saturation | Connect pulmonary return to the working heart and review intermediate branching and airway wall scale. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
 | Heart · moving section, valve poses and supports, phase-gated currents, blood-space comparison | Verify clips and leaflet contact through a beat. Connect the outflows to continuous arterial routes. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
 | Vessels and blood · graph, portal and mesenteric activity, hemoglobin input, molecular sites, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
@@ -124,6 +124,13 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### Inside a small airway · [PR 59](https://github.com/vulbsti/BioSim/pull/59)
+
+- Exercise 60%, 8 min → Lungs → Activity → select a branch → Small airway. Use Section, Look down and Lining view. Click muscle, lining, mucus, cilia, air or the downstream sacs. The wall folds as the passage tightens. Enlarged cilia make a strong stroke and lower return. Dust continues toward the throat during inhalation. Enter an air sac and go back to the same site, view, diameter and frozen phase.
+- At 40% diameter loss in the middle, the model moves about 70% as much air per breath at this effort. Scrub to 45%. Air is leaving the open example while the restricted one is still filling. At 12 and 32 breaths/min the restricted excursions are about 88% and 60% of open. Slower breathing gives the region more time. The whole-body experiment and gas markers retain the unmodified aggregate transfer.
+- [Resistance](https://www.ncbi.nlm.nih.gov/books/NBK542183/), [time constants](https://pmc.ncbi.nlm.nih.gov/articles/PMC8360707/) and [mucociliary transport](https://pmc.ncbi.nlm.nih.gov/articles/PMC9665957/) inform the illustration. The comparative volume comes from a periodic linear resistance and compliance model with a fixed pressure drive and an assumed 0.12 s baseline. The tube is idealized and the display compresses the distance to exchange tissue. The wall folds, film, particle motion, cilia speed and air-sac shapes are illustrations. No individual airway geometry, mucus velocity or disease severity is inferred.
+- Checks cover a full periodic breath, reversal and phase lag, rate dependence, changing geometry, clearance direction and an open versus narrowed canvas comparison. The oxygen browser path includes an airway → sac → cilia → selected branch round trip on desktop and phone.
 
 ### One breath in the anatomical tree · [PR 58](https://github.com/vulbsti/BioSim/pull/58)
 

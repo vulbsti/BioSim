@@ -1,3 +1,4 @@
+import { airwayStudy } from "./airwayStudy";
 import { uptakeStudy } from "./uptakeStudy";
 import { earStudy, hairStudy } from "./earStudy";
 import { focusStudy } from "./focusStudy";
@@ -36,6 +37,7 @@ export type StudyKind =
   | "adipose"
   | "lymph"
   | "hemoglobin"
+  | "bronchiole"
   | "air-sac"
   | "fibres"
   | "swallow"
@@ -65,6 +67,8 @@ export type Study = {
   back: string;
   opening?: string;
   sample?: BloodSample;
+  branch?: import("../simulation/smallAirway").Airway;
+  lumen?: boolean;
   ear?: import("../simulation/hearing").Hearing;
   optics?: import("../simulation/focus").Optics;
   light?: import("../simulation/lightResponse").LightResponse;
@@ -115,6 +119,7 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "lungs" && name === "bronchiole") return airwayStudy(parent, target);
   if (focus === "muscle" && id === "meal" && name === "uptake") return uptakeStudy(parent, target);
   if (focus === "brain" && name === "hair") return hairStudy(parent, target);
   if (focus === "brain" && (name === "ear" || name === "cochlea"))
@@ -252,7 +257,11 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
       : target === "cells"
         ? ["content", "saturation", "bound", "dissolved"]
         : ["uptake", "clearance", "ventilation"],
-    back: muscle ? "Back to muscles" : "Back to lungs",
+    back: muscle
+      ? "Back to muscles"
+      : parent.split("~")[0] === "bronchiole"
+        ? "Back to airway"
+        : "Back to lungs",
     reading: (f) =>
       !muscle && target === "cells"
         ? display(f, "bound") + " mL/L are bound to hemoglobin. A smaller amount travels dissolved in blood."

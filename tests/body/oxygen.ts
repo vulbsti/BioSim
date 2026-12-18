@@ -136,6 +136,48 @@ async function walk(p: Page, mobile: boolean) {
     await press("Follow this meal");
     await p.locator("h1").filter({ hasText: "Stomach" }).waitFor();
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=lungs&view=activity~FJ2458");
+    await ready();
+    await p.locator("canvas[data-part=FJ2458]").waitFor();
+    const lungCam = await c.getAttribute("data-camera");
+    await press("Small airway");
+    const narrow = p.getByLabel("Airway diameter loss"),
+      cam = p.getByLabel("Airway viewpoint"),
+      bar = p.getByLabel("Airway breath phase");
+    await bar.fill("45");
+    await p.locator('.airwayFlow[data-flow=out][data-phase="0.45"]').waitFor();
+    await cam.selectOption("bore");
+    await p.locator("canvas[data-extent=bore]").waitFor();
+    await p.waitForTimeout(280);
+    const open = await c.screenshot();
+    await narrow.fill("40");
+    await p.locator('.airwayFlow[data-flow=in][data-phase="0.45"]').waitFor();
+    await p.waitForTimeout(280);
+    const delta = await difference(open, await c.screenshot());
+    assert.ok(delta > 0.15, "folds should move into the airway");
+    assert.match(await p.locator(".pinching small").innerText(), /70%/);
+    await cam.selectOption("lining");
+    await p.locator("canvas[data-extent=lining]").waitFor();
+    const wallCamera = await c.getAttribute("data-camera");
+    await press("Cilia");
+    await p.locator("canvas[data-target=cilia]").waitFor();
+    assert.equal(await c.getAttribute("data-camera"), wallCamera);
+    await press("Air sac ›");
+    await p.locator('canvas[data-tissue="air-sac"]').waitFor();
+    assert.ok(p.url().includes("narrow=40"));
+    await press("Back to airway");
+    await p.locator("canvas[data-target=cilia][data-extent=lining]").waitFor();
+    assert.equal(await c.getAttribute("data-camera"), wallCamera);
+    assert.equal(await bar.inputValue(), "45");
+    assert.equal(await narrow.inputValue(), "40");
+    assert.equal(await rail.inputValue(), "48");
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), p.viewportSize()!.width);
+    await press("Back to lungs");
+    await p.locator("canvas[data-part=FJ2458]").waitFor();
+    assert.equal(await c.getAttribute("data-camera"), lungCam);
+    console.log({ delta });
+  }
   console.log("Passed the complete oxygen journey at " + p.viewportSize()!.width + " px");
   await p.close();
 }

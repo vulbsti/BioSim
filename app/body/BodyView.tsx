@@ -1,3 +1,5 @@
+import { Narrow, BreathStrip } from "./Airway";
+import { regionAt } from "../simulation/smallAirway";
 import { BreathControls, breathingView, updateBreath } from "./Breath";
 import { breathAt, respiratoryHits, respiratoryPose } from "./breathing";
 import { deliverySeconds, deliveryStage, recruitment } from "./recruitment";
@@ -47,6 +49,8 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
   heat: { heart: "heartRate", skin: "sweat", kidneys: "urine" },
 };
 type Props = {
+  breathDot: { current: SVGCircleElement | null };
+  constrict: (value: number) => void;
   depth: Study | null;
   selectionInfo?: { title: string; note: string; scope?: string };
   watch?: WatchInsulin;
@@ -212,23 +216,28 @@ export function BodyView(props: Props) {
   const [neck, setNeck] = useState(false);
   const monitoring = !!props.watch?.active;
   const [sampleZoom, setSampleZoom] = useState("cycle");
-  const zone = breathing
-    ? "breath"
-    : depth?.kind === "uptake"
-      ? sampleZoom
-      : monitoring
-        ? "insulin"
-        : swallowing
-          ? zoomAt
-          : depth?.kind === "hair"
-            ? (props.sound?.detail ?? "patch")
-            : depth?.kind === "lymph"
-              ? neck
-                ? "junction"
-                : "chest"
-              : close
-                ? "close"
-                : extent(organ, lens);
+  const [tubeView, setTube] = useState("section");
+  const strip = useRef<HTMLDivElement>(null);
+  const airway = depth?.kind === "bronchiole";
+  const zone = airway
+    ? tubeView
+    : breathing
+      ? "breath"
+      : depth?.kind === "uptake"
+        ? sampleZoom
+        : monitoring
+          ? "insulin"
+          : swallowing
+            ? zoomAt
+            : depth?.kind === "hair"
+              ? (props.sound?.detail ?? "patch")
+              : depth?.kind === "lymph"
+                ? neck
+                  ? "junction"
+                  : "chest"
+                : close
+                  ? "close"
+                  : extent(organ, lens);
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -404,7 +413,8 @@ export function BodyView(props: Props) {
       }
       const stage = live.current.stage;
       const mode = live.current.depth?.kind;
-      const inStomach = mode === "antrum";
+      const downAirway = mode === "bronchiole" && live.current.zone === "bore";
+      const inStomach = mode === "antrum" || downAirway;
       camera.fov = mode === "tunnel" || inStomach ? 72 : 27;
       orbit.enablePan = !inStomach;
       orbit.zoomToCursor = !inStomach;
@@ -425,6 +435,20 @@ export function BodyView(props: Props) {
           size = Math.max(566, 408 / camera.aspect);
         }
         camera.near = 0.25;
+      } else if (mode === "bronchiole") {
+        const lining = live.current.zone === "lining";
+        size = downAirway
+          ? 78
+          : lining
+            ? Math.max(19, 28 / camera.aspect)
+            : Math.max(93, 163 / camera.aspect);
+        if (lining) center.set(-27, -3, -14);
+        else center.set(0, 0, 0);
+        camera.near = 0.12;
+        if (downAirway) {
+          orbit.minAzimuthAngle = -0.205;
+          orbit.maxAzimuthAngle = 0.205;
+        }
       } else if (mode === "uptake") {
         const patch = live.current.zone;
         if (patch === "binding") {
@@ -576,54 +600,66 @@ export function BodyView(props: Props) {
       else
         camera.position
           .set(
-            mode === "swallow" && live.current.zone === "entrance"
-              ? -1.37
-              : mode === "ear"
-                ? 0.36
-                : mode === "hair"
-                  ? live.current.zone === "tips"
-                    ? -0.36
-                    : -0.125
-                  : mode === "cochlea"
-                    ? 0.31
-                    : stage === 2
-                      ? 0.55
-                      : stage >= 0 || mode
-                        ? 0
-                        : focus === "brain"
-                          ? 1.9
-                          : focus === "heart"
-                            ? 0.58
-                            : focus
-                              ? 0.32
-                              : 0,
-            mode === "uptake"
-              ? 0.125
-              : mode === "joint"
-                ? 0.48
-                : mode === "ear"
+            mode === "bronchiole"
+              ? live.current.zone === "section"
+                ? -0.14
+                : live.current.zone === "lining"
                   ? 0.22
+                  : 0
+              : mode === "swallow" && live.current.zone === "entrance"
+                ? -1.37
+                : mode === "ear"
+                  ? 0.36
                   : mode === "hair"
                     ? live.current.zone === "tips"
-                      ? 0.29
-                      : live.current.zone === "contact"
-                        ? -0.14
-                        : 0.12
+                      ? -0.36
+                      : -0.125
                     : mode === "cochlea"
-                      ? -0.09
-                      : mode === "knee"
-                        ? 0.12
-                        : mode === "flora"
-                          ? 0.22
-                          : mode === "colon"
-                            ? 0.31
-                            : mode
-                              ? 0
-                              : focus === "brain"
-                                ? 0.89
-                                : focus === "heart"
-                                  ? 0.16
-                                  : 0.015,
+                      ? 0.31
+                      : stage === 2
+                        ? 0.55
+                        : stage >= 0 || mode
+                          ? 0
+                          : focus === "brain"
+                            ? 1.9
+                            : focus === "heart"
+                              ? 0.58
+                              : focus
+                                ? 0.32
+                                : 0,
+            mode === "bronchiole"
+              ? downAirway
+                ? 0
+                : live.current.zone === "lining"
+                  ? -0.31
+                  : 0.09
+              : mode === "uptake"
+                ? 0.125
+                : mode === "joint"
+                  ? 0.48
+                  : mode === "ear"
+                    ? 0.22
+                    : mode === "hair"
+                      ? live.current.zone === "tips"
+                        ? 0.29
+                        : live.current.zone === "contact"
+                          ? -0.14
+                          : 0.12
+                      : mode === "cochlea"
+                        ? -0.09
+                        : mode === "knee"
+                          ? 0.12
+                          : mode === "flora"
+                            ? 0.22
+                            : mode === "colon"
+                              ? 0.31
+                              : mode
+                                ? 0
+                                : focus === "brain"
+                                  ? 0.89
+                                  : focus === "heart"
+                                    ? 0.16
+                                    : 0.015,
             1,
           )
           .setLength(distance)
@@ -824,6 +860,7 @@ export function BodyView(props: Props) {
       oldOpening = -1,
       oldDrop = -1,
       oldMouthful = -1,
+      oldBranch: Study["branch"],
       oldColon: Study["colon"],
       oldSound: Study["ear"],
       oldOptics: Study["optics"],
@@ -876,11 +913,17 @@ export function BodyView(props: Props) {
         if (depth && !oldDepth && sameOrgan) parentPose = pose();
         if (was === null && focus && oldStage < 0 && distance > 0) bodyPose = pose();
         if (zone === "close" && oldZone !== "close" && sameOrgan) returnPose = pose();
-        if (oldDepth === mode && (mode === "hair" || mode === "uptake") && oldZone !== zone)
+        if (
+          oldDepth === mode &&
+          (mode === "hair" || mode === "uptake" || mode === "bronchiole") &&
+          oldZone !== zone
+        )
           microViews.set(oldZone, pose());
         if (!sameOrgan || !mode) microViews.clear();
         const back =
-          oldDepth === mode && (mode === "hair" || mode === "uptake") && oldZone !== zone
+          oldDepth === mode &&
+          (mode === "hair" || mode === "uptake" || mode === "bronchiole") &&
+          oldZone !== zone
             ? microViews.get(zone)
             : oldDepth && mode && oldDepth !== mode
               ? depthViews.get(mode)
@@ -979,6 +1022,7 @@ export function BodyView(props: Props) {
         (mode !== "uptake" || deliveryAt.current === oldDrop) &&
         (swallow?.frame ?? -1) === oldMouthful &&
         (swallow?.late ?? false) === oldDelay &&
+        depth?.branch === oldBranch &&
         depth?.colon === oldColon &&
         depth?.ear === oldSound &&
         depth?.optics === oldOptics &&
@@ -1000,6 +1044,7 @@ export function BodyView(props: Props) {
       oldOpening = live.current.opening;
       oldMouthful = swallow?.frame ?? -1;
       oldDelay = swallow?.late ?? false;
+      oldBranch = depth?.branch;
       oldColon = depth?.colon;
       oldSound = depth?.ear;
       oldOptics = depth?.optics;
@@ -1035,6 +1080,24 @@ export function BodyView(props: Props) {
       oldResp = airPhase.current;
       const cycle = breathAt(f, oldResp),
         breath = cycle.full;
+      const local = depth?.branch ? regionAt(depth.branch, oldResp) : undefined;
+      if (local && mode === "bronchiole" && strip.current) {
+        const el = strip.current;
+        const label = local.flow >= 0 ? "Air in" : "Air out";
+        const dot = live.current.breathDot.current;
+        if (dot) {
+          dot.setAttribute("cx", String(oldResp * 240));
+          dot.setAttribute("cy", String(55 - 50 * local.fill));
+        }
+        const fill = Math.round(oldResp * 100) + "%";
+        el.querySelector("strong")!.textContent = label;
+        const range = el.querySelector("input")!;
+        range.value = String(Math.round(oldResp * 100));
+        range.setAttribute("aria-valuetext", label + " · " + Math.round(oldResp * 100) + "% of breath");
+        el.dataset.flow = local.flow >= 0 ? "in" : "out";
+        el.dataset.phase = String(oldResp);
+        el.querySelector("output")!.textContent = fill;
+      }
       if (zone === "breath") updateBreath(respiratoryBar.current, cycle);
       const beat = Math.sin(Math.PI * Math.min(1, phase / 0.5)) ** 2;
       tracks.update(stage, f, moving ? dt : 0, beat);
@@ -1046,7 +1109,7 @@ export function BodyView(props: Props) {
           .update(
             f,
             moving ? dt : 0,
-            breath,
+            local?.fill ?? breath,
             target,
             live.current.opening / 100,
             mode === "uptake"
@@ -1057,7 +1120,8 @@ export function BodyView(props: Props) {
                   ? swallow.frame / 30
                   : travel,
             swallow?.late,
-            depth ?? undefined,
+            mode === "bronchiole" && depth ? { ...depth, lumen: zone === "bore" } : (depth ?? undefined),
+            cycle,
           );
       } else
         paint(
@@ -1210,7 +1274,7 @@ export function BodyView(props: Props) {
                               : "") +
         (depth
           ? " depthStudy" +
-            (delivery || depth.opening || depth.kind === "antrum" || depth.kind === "mixing"
+            (airway || delivery || depth.opening || depth.kind === "antrum" || depth.kind === "mixing"
               ? " cavity"
               : "") +
             (swallowing ? " swallow" : depth.kind === "biliary" || depth.kind === "mixing" ? " bileView" : "")
@@ -1222,6 +1286,7 @@ export function BodyView(props: Props) {
         (isolated === "bronchi" ? " branches" : "") +
         (showBar && state !== "error" ? " accounting" : "") +
         (props.watch && !organ ? " mealStage" : "") +
+        (airway ? " airwayPatch cellular" : "") +
         (breathing ? " breathView" : "") +
         (monitoring ? " compareInsulin" : "")
       }
@@ -1280,25 +1345,27 @@ export function BodyView(props: Props) {
           <div className="depthTop">
             <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
               ‹{" "}
-              {props.sound
-                ? depth.kind === "hair"
-                  ? "Cochlea"
-                  : depth.kind === "cochlea"
-                    ? "Ear"
-                    : "Brain"
-                : props.lensControl
-                  ? "Pupils"
-                  : props.light
-                    ? "Brain"
-                    : props.reflex
-                      ? "Knee"
-                      : props.knee
-                        ? depth.back.replace("Back to ", "")
-                        : delivery
-                          ? "Storage"
-                          : depth.kind === "reserve"
-                            ? "Muscles"
-                            : depth.back}
+              {airway
+                ? "Lungs"
+                : props.sound
+                  ? depth.kind === "hair"
+                    ? "Cochlea"
+                    : depth.kind === "cochlea"
+                      ? "Ear"
+                      : "Brain"
+                  : props.lensControl
+                    ? "Pupils"
+                    : props.light
+                      ? "Brain"
+                      : props.reflex
+                        ? "Knee"
+                        : props.knee
+                          ? depth.back.replace("Back to ", "")
+                          : delivery
+                            ? "Storage"
+                            : depth.kind === "reserve"
+                              ? "Muscles"
+                              : depth.back}
             </button>
             {depth.kind === "reserve" && props.id === "meal" && (
               <button
@@ -1320,7 +1387,23 @@ export function BodyView(props: Props) {
                 <option value="transport">Transport</option>
               </select>
             )}
-            {props.sound?.micro ? (
+            {airway ? (
+              <>
+                <select
+                  className="microscope"
+                  aria-label="Airway viewpoint"
+                  value={tubeView}
+                  onChange={(e) => setTube(e.target.value)}
+                >
+                  <option value="section">Section</option>
+                  <option value="bore">Look down</option>
+                  <option value="lining">Lining view</option>
+                </select>
+                <button className="depthBack" onClick={() => study(address("air-sac", props.view))}>
+                  Air sac ›
+                </button>
+              </>
+            ) : props.sound?.micro ? (
               <>
                 <select
                   className="microscope"
@@ -1634,6 +1717,19 @@ export function BodyView(props: Props) {
             )}
           </div>
           {props.sound && <Pitch s={props.sound} />}
+          {airway && depth.branch && (
+            <>
+              <Narrow unit={depth.branch} change={props.constrict} />
+              <BreathStrip
+                control={strip}
+                seek={(phase) => {
+                  live.current.moving = false;
+                  props.freeze();
+                  airPhase.current = phase;
+                }}
+              />
+            </>
+          )}
           {(depth.kind === "mixing" || delivery) && (
             <div className={"opening dropScrub" + (delivery ? " deliveryBar" : "")}>
               {mixMoment !== undefined ? (
@@ -1737,7 +1833,11 @@ export function BodyView(props: Props) {
       {state === "ready" && organ && !depth && (
         <>
           <div
-            className={"lenses" + (organ === "gut" && props.id === "meal" ? " gutTabs" : "")}
+            className={
+              "lenses" +
+              (organ === "lungs" ? " lungTabs" : "") +
+              (organ === "gut" && props.id === "meal" ? " gutTabs" : "")
+            }
             role="group"
             aria-label="Display mode"
           >
@@ -1794,6 +1894,11 @@ export function BodyView(props: Props) {
             {organ === "brain" && (
               <button className="depthEntry" onClick={() => study(address("ear", view))}>
                 Hearing
+              </button>
+            )}
+            {organ === "lungs" && (
+              <button className="depthEntry" onClick={() => study(address("bronchiole", view || "surface"))}>
+                Small airway
               </button>
             )}
             {deeper && (

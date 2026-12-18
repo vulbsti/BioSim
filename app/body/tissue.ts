@@ -12,6 +12,7 @@ export type InteriorScene = {
     elapsed?: number,
     delayed?: boolean,
     study?: import("./depth").Study,
+    cycle?: import("./breathing").Breath,
   ) => void;
   dispose: () => void;
   pick: (ray: T.Raycaster) => string | undefined;

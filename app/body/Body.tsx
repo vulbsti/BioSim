@@ -1,3 +1,4 @@
+import { useSmallAirway, UnitCompare } from "./Airway";
 import { useEar, EarCompare, EarStatus, EarPlayer, HairPanel } from "./Sound";
 import { FocusCompare, FocusStatus, LensPlayer, useLens } from "./FocusPanel";
 import { usePupils, PupilPlayer, PupilStatus, PupilCompare } from "./PupilPlayer";
@@ -324,6 +325,14 @@ export default function Body() {
   const later =
     focus === "gut" && id === "meal" && ["colon", "flora"].includes(view.split("~")[0]) && !preview && !step;
   const passage = useColon(later, params, data?.frames);
+  const inTube = focus === "lungs" && !step && !preview && view.split("~")[0] === "bronchiole";
+  const fromTube =
+    focus === "lungs" &&
+    !step &&
+    !preview &&
+    (view.startsWith("air-sac~bronchiole") || view.startsWith("hemoglobin~air-sac!bronchiole"));
+  const breathDot = useRef<SVGCircleElement>(null);
+  const branch = useSmallAirway(inTube || fromTube, params, data?.frames[i]?.breaths ?? 12);
   const replay = useSwallow(swallowing, params, moving);
   const query =
     "case=" +
@@ -339,6 +348,7 @@ export default function Body() {
     (wholeMetric && Object.hasOwn(readings, wholeMetric) ? "&trace=" + wholeMetric : "") +
     (focus ? "&organ=" + focus : "") +
     (preview ? "&scope=body" : "") +
+    branch.query +
     replay.query +
     passage.query +
     knee.query +
@@ -369,6 +379,7 @@ export default function Body() {
   const mixed = id === "meal" && data.recipe === "mixed";
   const nutrient = tracing(data.frames[i], wholeMetric);
   const depth = studyFor(step || preview ? null : focus, view, id, mixed);
+  if (branch.unit && depth) depth.branch = branch.unit;
   if (hearing && depth) depth.ear = sound.f;
   if (focusing && depth) depth.optics = lens.f;
   else if (sight && depth) setLight(depth, light.f);
@@ -707,58 +718,60 @@ export default function Body() {
           )}
           {depth && (
             <div className="partOrigin">
-              {hearing
-                ? sound.micro
-                  ? "Organ of Corti · " + sound.f.siteHz + " Hz patch"
-                  : depth.kind === "cochlea"
-                    ? "Cochlea · enlarged response"
-                    : "Middle ear · slow vibration"
-                : focusing
-                  ? "Right eye · optical section"
-                  : sight
-                    ? depth.kind === "optic"
-                      ? "Visual pathway · atlas and illustration"
-                      : "Pupils · light response"
-                    : involuntary
-                      ? depth.kind === "spinal"
-                        ? "Stretch reflex · enlarged circuit"
-                        : "Right leg · slow motion"
-                      : leg
-                        ? "Right knee · guided movement"
-                        : later
-                          ? depth.kind === "flora"
-                            ? "Colonic lining · magnified"
-                            : passage.f.passed > 0.9999
-                              ? "Rectum · sample at exit"
-                              : "Large intestine · later sample"
-                          : depth.kind === "uptake"
-                            ? "Muscle membrane · illustrated cycle"
-                            : depth.kind === "mixing"
-                              ? "Duodenum · magnified cycle"
-                              : depth.kind === "biliary"
-                                ? "Digestive ducts · illustrated join"
-                                : depth.kind === "adipose"
-                                  ? "Fat tissue · representative"
-                                  : depth.kind === "lymph"
-                                    ? "Illustrated duct · atlas veins"
-                                    : depth.kind === "hemoglobin"
-                                      ? "Red cell · molecular scale"
-                                      : depth.kind === "swallow"
-                                        ? "Before minute zero · illustrative"
-                                        : depth.kind === "reservoir"
-                                          ? "Bladder · illustrated section"
-                                          : depth.kind === "kidney"
-                                            ? "Left kidney · illustrated section"
-                                            : depth.kind === "gland"
-                                              ? "Stomach body · representative gland"
-                                              : depth.kind === "antrum"
-                                                ? "Stomach · looking toward the outlet"
-                                                : depth.kind === "cutaway"
-                                                  ? "Stomach · Cutaway"
-                                                  : depth.kind === "passage" || depth.kind === "tunnel"
-                                                    ? "Small intestine · representative segment"
-                                                    : (focus ? organs[focus][0] + " · " : "") +
-                                                      "Representative tissue"}
+              {inTube
+                ? "Bronchiole · local example"
+                : hearing
+                  ? sound.micro
+                    ? "Organ of Corti · " + sound.f.siteHz + " Hz patch"
+                    : depth.kind === "cochlea"
+                      ? "Cochlea · enlarged response"
+                      : "Middle ear · slow vibration"
+                  : focusing
+                    ? "Right eye · optical section"
+                    : sight
+                      ? depth.kind === "optic"
+                        ? "Visual pathway · atlas and illustration"
+                        : "Pupils · light response"
+                      : involuntary
+                        ? depth.kind === "spinal"
+                          ? "Stretch reflex · enlarged circuit"
+                          : "Right leg · slow motion"
+                        : leg
+                          ? "Right knee · guided movement"
+                          : later
+                            ? depth.kind === "flora"
+                              ? "Colonic lining · magnified"
+                              : passage.f.passed > 0.9999
+                                ? "Rectum · sample at exit"
+                                : "Large intestine · later sample"
+                            : depth.kind === "uptake"
+                              ? "Muscle membrane · illustrated cycle"
+                              : depth.kind === "mixing"
+                                ? "Duodenum · magnified cycle"
+                                : depth.kind === "biliary"
+                                  ? "Digestive ducts · illustrated join"
+                                  : depth.kind === "adipose"
+                                    ? "Fat tissue · representative"
+                                    : depth.kind === "lymph"
+                                      ? "Illustrated duct · atlas veins"
+                                      : depth.kind === "hemoglobin"
+                                        ? "Red cell · molecular scale"
+                                        : depth.kind === "swallow"
+                                          ? "Before minute zero · illustrative"
+                                          : depth.kind === "reservoir"
+                                            ? "Bladder · illustrated section"
+                                            : depth.kind === "kidney"
+                                              ? "Left kidney · illustrated section"
+                                              : depth.kind === "gland"
+                                                ? "Stomach body · representative gland"
+                                                : depth.kind === "antrum"
+                                                  ? "Stomach · looking toward the outlet"
+                                                  : depth.kind === "cutaway"
+                                                    ? "Stomach · Cutaway"
+                                                    : depth.kind === "passage" || depth.kind === "tunnel"
+                                                      ? "Small intestine · representative segment"
+                                                      : (focus ? organs[focus][0] + " · " : "") +
+                                                        "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -886,6 +899,8 @@ export default function Body() {
                 }
               : undefined
           }
+          constrict={branch.constrict}
+          breathDot={breathDot}
           selectionInfo={inspecting ? { title, note, scope: readingScope } : undefined}
           knee={leg && !involuntary ? knee : undefined}
           sound={hearing ? sound : undefined}
@@ -1185,7 +1200,9 @@ export default function Body() {
               </div>
             )}
           </div>
-          {sound.micro ? (
+          {inTube && branch.unit ? (
+            <UnitCompare unit={branch.unit} marker={breathDot} />
+          ) : sound.micro ? (
             <HairPanel s={sound} />
           ) : hearing && depth ? (
             <EarCompare
@@ -1800,6 +1817,26 @@ export default function Body() {
             Paths and drops illustrate direction and relative rates.
           </p>
           <h3>Oxygen journey</h3>
+          <p>
+            Lungs → Small airway shows a representative bronchiole. The narrowing control is a local what-if.
+            The model holds driving pressure and compliance fixed, with the same breathing rhythm as the body.
+            It approximates the airway as short round tubes in series, uses an illustrative open time constant
+            of 0.12 s and ignores dynamic collapse. The graph compares the volume swing in one downstream
+            region. Both lungs and their blood gases are unchanged. See{" "}
+            <a href="https://www.ncbi.nlm.nih.gov/books/NBK542183/" target="_blank" rel="noreferrer">
+              airway resistance
+            </a>
+            ,{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8360707/" target="_blank" rel="noreferrer">
+              respiratory mechanics
+            </a>{" "}
+            and{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9665957/" target="_blank" rel="noreferrer">
+              mucus transport
+            </a>
+            . Layer thickness, moving air, cilia, dust and the downstream air sacs have different
+            magnifications. The short passage compresses several levels of branching.
+          </p>
           <p>
             In Lungs → Activity or Breathe, blue shows air going in and amber shows it coming out. The number
             beside the slider shows the air added since the last exhalation. Air still remains in the lungs at
