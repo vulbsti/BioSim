@@ -2060,6 +2060,45 @@ try {
     assert.equal(await origin.getAttribute("data-camera"), initial);
     assert.match(p.url(), /organ=stomach/);
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=adrenals&view=adrenal");
+    await ready();
+    const gland = p.locator("canvas[data-tissue=adrenal]");
+    await gland.waitFor();
+    const measure = (name: string) =>
+      p
+        .locator("button[title='" + name + "'] b")
+        .innerText()
+        .then(parseFloat);
+    const zoom = p.getByLabel("Magnify adrenal gland");
+    const cut = p.getByLabel("Open the adrenal gland");
+    await p.waitForTimeout(460);
+    const base = await gland.getAttribute("data-camera");
+    await click("Medulla");
+    await p.locator("canvas[data-target=core]").waitFor();
+    assert.equal(await gland.getAttribute("data-camera"), base);
+    await zoom.selectOption("medulla");
+    await p.locator("canvas[data-extent=medulla]").waitFor();
+    assert.notEqual(await gland.getAttribute("data-camera"), base);
+    assert.ok((await measure("Adrenaline release")) > 2.8);
+    await click("Medulla");
+    await p.getByLabel("Experiment time").fill("123");
+    assert.equal(await measure("Adrenaline release"), 1);
+    assert.ok((await measure("Adrenaline in blood")) > 2.5);
+    await cut.fill("26");
+    await click("Salt layer");
+    await p.locator("canvas[data-target=salt]").waitFor();
+    await click("Reveal tissue");
+    assert.equal(await cut.inputValue(), "100");
+    assert.ok((await measure("Aldosterone release")) > 1);
+    await click("Salt layer");
+    await zoom.selectOption("gland");
+    await p.locator("canvas[data-extent=gland]").waitFor();
+    assert.equal(await gland.getAttribute("data-camera"), base);
+    await click("At the heart");
+    await p.locator("canvas[data-extent=pump]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "123");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -8,6 +8,7 @@ import { ferroportinScene } from "./ferroportin";
 import { macrophageScene } from "./macrophage";
 import { filtrationScene } from "./filtration";
 import { pituitaryScene } from "./pituitary";
+import { adrenalScene } from "./adrenal";
 import { spleenScene } from "./spleen";
 import { bronchioleScene } from "./bronchiole";
 import { uptakeScene } from "./uptake";
@@ -62,6 +63,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   brush: brushScene,
   bronchiole: bronchioleScene,
   pituitary: pituitaryScene,
+  adrenal: adrenalScene,
   splenic: spleenScene,
   slit: filtrationScene,
   clearance: macrophageScene,
@@ -123,6 +125,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
 const anatomical = new Set<StudyKind>([
   "eyes",
   "optic",
+  "adrenal",
   "splenic",
   "marrow",
   "bend",

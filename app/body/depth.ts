@@ -14,6 +14,7 @@ import { slitStudy } from "./slitStudy";
 import { vasopressinStudy } from "./adhStudy";
 import { poreStudy } from "./poreStudy";
 import { pituitaryStudy } from "./vasopressin";
+import { adrenalStudy } from "./adrenalStudy";
 import { splenicStudy } from "./splenicStudy";
 import { airwayStudy } from "./airwayStudy";
 import { uptakeStudy } from "./uptakeStudy";
@@ -39,6 +40,7 @@ import type { Region } from "./organs";
 
 export type StudyKind =
   | "pituitary"
+  | "adrenal"
   | "splenic"
   | "slit"
   | "clearance"
@@ -127,6 +129,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   clearance: "Red pulp · separate example",
   slit: "Red pulp · one crossing",
   pituitary: "Brain & pituitary · enlarged fibres",
+  adrenal: "Left adrenal · illustrated layers",
   splenic: "Spleen · illustrated section",
   kidney: "Left kidney · illustrated section",
   gland: "Stomach body · representative gland",
@@ -172,6 +175,7 @@ export function siteTrace(d: Study | null) {
 export function entry(focus: Region | null): [StudyKind, string] | undefined {
   if (focus === "brain") return ["eyes", "Pupils"];
   if (focus === "pituitary") return ["pituitary", "ADH release"];
+  if (focus === "adrenals") return ["adrenal", "Open gland"];
   if (focus === "spleen") return ["splenic", "Section"];
   if (focus === "vessels") return ["hemoglobin", "Hemoglobin"];
   if (focus === "skin") return ["sweat", "Gland"];
@@ -249,6 +253,7 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
   if (focus === "spleen" && name === "iron-export") return exportStudy(parent, target, sample === "blocked");
   if (focus === "spleen" && name === "clearance") return clearanceStudy(parent, target);
   if (focus === "spleen" && name === "slit") return slitStudy(parent, target, sample === "held");
+  if (focus === "adrenals" && name === "adrenal") return adrenalStudy(id, parent, target);
   if (focus === "spleen" && name === "splenic") return splenicStudy(parent, target);
   if (name === "sarcomere" && (focus === "muscle" || (focus === "bones" && fromKnee(parent))))
     return bandStudy(parent, target);

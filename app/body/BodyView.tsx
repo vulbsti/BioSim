@@ -290,6 +290,9 @@ export function BodyView(props: Props) {
     mark?.zone === "v2-pocket" || mark?.zone === "fusion" ? mark.zone : "two-sides",
   );
   const [insideJunction, setInsideJunction] = useState(mark?.zone === "down-inlet");
+  const [adrView, lookAdr] = useState(
+    mark?.zone === "medulla" || mark?.zone === "adrenal-edge" ? mark.zone : "gland",
+  );
   const [bendView, seeBend] = useState(
     mark?.zone === "papilla" || mark?.zone === "pylorus" ? mark.zone : "duodenum",
   );
@@ -308,55 +311,57 @@ export function BodyView(props: Props) {
   const strip = useRef<HTMLDivElement>(null);
   const airway = depth?.kind === "bronchiole";
   const zone =
-    depth?.kind === "bend"
-      ? bendView
-      : depth?.kind === "pept1"
-        ? peptideView
-        : depth?.kind === "reflux"
-          ? insideJunction
-            ? "down-inlet"
-            : "inlet-cut"
-          : depth?.kind === "v2"
-            ? vasZoom
-            : depth?.kind === "pore"
-              ? poreView
-              : depth?.kind === "collecting"
-                ? acrossDuct
-                  ? "across"
-                  : "duct"
-                : depth?.kind === "pituitary"
-                  ? lobeClose
-                    ? "lobe"
-                    : "signal"
-                  : carrying
-                    ? "delivery"
-                    : pumping
-                      ? "pump"
-                      : airway
-                        ? tubeView
-                        : breathing
-                          ? "breath"
-                          : depth?.kind === "brush"
-                            ? brushZoom
-                            : depth?.kind === "uptake"
-                              ? sampleZoom
-                              : monitoring
-                                ? waterResponse
-                                  ? "adh"
-                                  : "insulin"
-                                : swallowing
-                                  ? zoomAt
-                                  : depth?.kind === "hair"
-                                    ? (props.sound?.detail ?? "patch")
-                                    : depth?.kind === "lymph"
-                                      ? neck
-                                        ? "junction"
-                                        : "chest"
-                                      : close
-                                        ? "close"
-                                        : nearRoute
-                                          ? "route:" + bed
-                                          : extent(organ, lens);
+    depth?.kind === "adrenal"
+      ? adrView
+      : depth?.kind === "bend"
+        ? bendView
+        : depth?.kind === "pept1"
+          ? peptideView
+          : depth?.kind === "reflux"
+            ? insideJunction
+              ? "down-inlet"
+              : "inlet-cut"
+            : depth?.kind === "v2"
+              ? vasZoom
+              : depth?.kind === "pore"
+                ? poreView
+                : depth?.kind === "collecting"
+                  ? acrossDuct
+                    ? "across"
+                    : "duct"
+                  : depth?.kind === "pituitary"
+                    ? lobeClose
+                      ? "lobe"
+                      : "signal"
+                    : carrying
+                      ? "delivery"
+                      : pumping
+                        ? "pump"
+                        : airway
+                          ? tubeView
+                          : breathing
+                            ? "breath"
+                            : depth?.kind === "brush"
+                              ? brushZoom
+                              : depth?.kind === "uptake"
+                                ? sampleZoom
+                                : monitoring
+                                  ? waterResponse
+                                    ? "adh"
+                                    : "insulin"
+                                  : swallowing
+                                    ? zoomAt
+                                    : depth?.kind === "hair"
+                                      ? (props.sound?.detail ?? "patch")
+                                      : depth?.kind === "lymph"
+                                        ? neck
+                                          ? "junction"
+                                          : "chest"
+                                        : close
+                                          ? "close"
+                                          : nearRoute
+                                            ? "route:" + bed
+                                            : extent(organ, lens);
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -859,6 +864,19 @@ export function BodyView(props: Props) {
         size = Math.max(15.4, 27.3 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.09;
+      } else if (mode === "adrenal") {
+        const spot = live.current.zone;
+        if (spot === "medulla") {
+          size = Math.max(18, 24 / camera.aspect);
+          center.set(1.7, 4.3, 0.6);
+        } else if (spot === "adrenal-edge") {
+          size = Math.max(13.4, 18.2 / camera.aspect);
+          center.set(5.5, 12.5, 0.4);
+        } else {
+          size = Math.max(47, 64 / camera.aspect);
+          center.set(-4.8, -1.4, 0.15);
+        }
+        camera.near = 0.11;
       } else if (mode === "pituitary") {
         const lobe = live.current.zone === "lobe";
         size = lobe ? Math.max(9.7, 12.6 / camera.aspect) : Math.max(33.2, 24 / camera.aspect);
@@ -961,6 +979,7 @@ export function BodyView(props: Props) {
           .setLength(distance)
           .add(center);
       else if (mode === "collecting") camera.position.set(-0.13, 0.145, 1).setLength(distance).add(center);
+      else if (mode === "adrenal") camera.position.set(-0.053, 0.187, 1).setLength(distance).add(center);
       else if (mode === "pituitary") camera.position.set(-0.23, 0.05, 1).setLength(distance).add(center);
       else if (mode === "splenic") camera.position.set(-0.212, 0.32, 1).setLength(distance).add(center);
       else if (mode === "sarcomere") camera.position.set(0.14, 0.184, 1).setLength(distance).add(center);
@@ -1367,6 +1386,7 @@ export function BodyView(props: Props) {
             "uptake",
             "bronchiole",
             "brush",
+            "adrenal",
             "pituitary",
             "collecting",
             "v2",
@@ -1747,6 +1767,7 @@ export function BodyView(props: Props) {
         mode === "collecting" ||
         mode === "pept1" ||
         mode === "brush" ||
+        mode === "adrenal" ||
         mode === "pituitary" ||
         mode === "marrow" ||
         mode === "splenic" ||
@@ -2580,13 +2601,29 @@ export function BodyView(props: Props) {
               >
                 {props.bladderAction.title}
               </button>
-            ) : (depth.kind === "pituitary" || depth.kind === "splenic" || depth.kind === "marrow") &&
+            ) : (depth.kind === "adrenal" ||
+                depth.kind === "pituitary" ||
+                depth.kind === "splenic" ||
+                depth.kind === "marrow") &&
               depth.target &&
               !["capsule", "cortex"].includes(depth.target) &&
               opening < 48 ? (
               <button className="depthBack" onClick={() => cut(100)}>
                 Reveal tissue
               </button>
+            ) : depth.kind === "adrenal" ? (
+              <>
+                <select
+                  className="microscope"
+                  aria-label="Magnify adrenal gland"
+                  value={adrView}
+                  onChange={(e) => lookAdr(e.target.value)}
+                >
+                  <option value="gland">Whole gland</option>
+                  <option value="medulla">Medulla</option>
+                  <option value="adrenal-edge">Cortex</option>
+                </select>
+              </>
             ) : depth.kind === "pituitary" ? (
               <>
                 <button className="depthBack" onClick={() => setLobeClose(!lobeClose)}>
