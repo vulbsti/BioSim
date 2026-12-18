@@ -18,6 +18,7 @@ import { TargetDistance } from "./FocusPanel";
 import { inRightLeg } from "./movement";
 import { mixingSeconds, mixingLabel, mixStep } from "./mixingStudy";
 import {
+  enzymeAddress,
   exportAddress,
   cellAddress,
   motorAddress,
@@ -686,6 +687,10 @@ export function BodyView(props: Props) {
         center.set(0, 0, 0);
         size = Math.max(129, 132 / camera.aspect);
         camera.near = 0.22;
+      } else if (mode === "amylase" || mode === "pan-amylase") {
+        size = Math.max(3.38, 5.45 / camera.aspect);
+        center.set(0.014, 0.13, 0.36);
+        camera.near = 0.015;
       } else if (mode === "chew") {
         size = Math.max(61, 97 / camera.aspect);
         center.set(0, 0, 0);
@@ -784,6 +789,8 @@ export function BodyView(props: Props) {
         });
         initialOrbit = undefined;
       } else if (relative) restore(relative);
+      else if (mode === "amylase" || mode === "pan-amylase")
+        camera.position.set(0.22, 0.55, 1).setLength(distance).add(center);
       else if (mode === "chew") camera.position.set(1, 0.117, 0.44).setLength(distance).add(center);
       else if (mode === "heme") camera.position.set(0.015, 0.112, 1).setLength(distance).add(center);
       else if (mode === "island") camera.position.set(0.024, 0.092, 1).setLength(distance).add(center);
@@ -1319,6 +1326,8 @@ export function BodyView(props: Props) {
       oldFlat = !!depth?.noGradient;
       oldHeld = !!depth?.held;
       oldBlocked = !!depth?.blocked;
+      canvas.dataset.amylase =
+        mode === "amylase" || mode === "pan-amylase" ? (oldBlocked ? "off" : "on") : "";
       canvas.dataset.export = mode === "iron-export" ? (oldBlocked ? "blocked" : "free") : "";
       canvas.dataset.flex = mode === "slit" ? (oldHeld ? "low" : "usual") : "";
       canvas.dataset.gradient = depth?.kind === "synthase" ? (oldFlat ? "off" : "on") : "";
@@ -1753,6 +1762,29 @@ export function BodyView(props: Props) {
                                   : depth.kind === "reserve"
                                     ? "Muscles"
                                     : depth.back}
+              </button>
+            )}
+            {depth.kind === "chew" && (
+              <button
+                className="depthBack"
+                onClick={() => {
+                  passed?.pause();
+                  study(address("amylase", props.view));
+                }}
+              >
+                Split starch
+              </button>
+            )}
+            {props.id === "meal" &&
+              (depth.kind === "villus" ||
+                (depth.kind === "biliary" && (organ === "pancreas" || organ === "gut"))) && (
+                <button className="depthBack" onClick={() => study(address("pan-amylase", props.view))}>
+                  Amylase
+                </button>
+              )}
+            {(depth.kind === "amylase" || depth.kind === "pan-amylase") && (
+              <button className="depthBack" onClick={() => study(enzymeAddress(depth, !depth.blocked))}>
+                {depth.blocked ? "Turn cutting on" : "Turn cutting off"}
               </button>
             )}
             {depth.kind === "reserve" && props.id === "meal" && (

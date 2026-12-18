@@ -1,3 +1,4 @@
+import { starchStudy } from "./starchStudy";
 import { chewStudy } from "./chewStudy";
 import { hemeStudy } from "./hemeStudy";
 import { islandStudy } from "./islandStudy";
@@ -62,6 +63,8 @@ export type StudyKind =
   | "crista"
   | "sarcomere"
   | "swallow"
+  | "amylase"
+  | "pan-amylase"
   | "chew"
   | "cutaway"
   | "antrum"
@@ -144,10 +147,15 @@ function variant(d: Study, switchTo: string, target: string) {
 export function cellAddress(d: Study, held: boolean, target = d.target) {
   return variant(d, held ? "held" : "", target);
 }
+export function enzymeAddress(d: Study, off: boolean, target = d.target) {
+  return variant(d, off ? "inactive" : "", target);
+}
 export function exportAddress(d: Study, blocked: boolean, target = d.target) {
   return variant(d, blocked ? "blocked" : "", !blocked && target === "signal" ? "" : target);
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.kind === "amylase" || d.kind === "pan-amylase")
+    return enzymeAddress(d, !!d.blocked, d.target === target ? "" : target);
   if (d.kind === "iron-export") return exportAddress(d, !!d.blocked, d.target === target ? "" : target);
   if (d.kind === "slit") return cellAddress(d, !!d.held, d.target === target ? "" : target);
   if (d.kind === "synthase") return motorAddress(d, !!d.noGradient, d.target === target ? "" : target);
@@ -210,6 +218,10 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
     name === "hemoglobin"
   )
     return hemoglobinStudy(focus, parent, target, sample === "return");
+  if (focus === "stomach" && name === "amylase" && id === "meal")
+    return starchStudy(false, parent, target, sample === "inactive");
+  if ((focus === "gut" || focus === "pancreas") && name === "pan-amylase" && id === "meal")
+    return starchStudy(true, parent, target, sample === "inactive");
   if (focus === "stomach" && name === "chew" && id === "meal") return chewStudy(parent, target);
   if (focus === "stomach" && name === "swallow" && (id === "meal" || id === "drink"))
     return swallowStudy(id === "drink", parent, target);

@@ -1501,3 +1501,48 @@ test("A shared view preserves the current angle and exact zeroes but rejects inv
     assert.equal(readView(invalid), undefined);
   }
 });
+
+import amylases from "../../app/body/amylases.json" with { type: "json" };
+import { poseRings, starchAt, units } from "../../app/body/starch";
+import { amylaseScene } from "../../app/body/amylase";
+import { enzymeAddress } from "../../app/body/depth";
+test("Binding preserves the five rings and four bridge lengths. One cut releases a trio and a pair.", () => {
+  for (const trace of [amylases.mouth, amylases.pancreas])
+    assert.equal(trace.flatMap((x) => x.trace).length, 495);
+  const folded = poseRings(0);
+  for (const [i, ring] of units.entries()) {
+    for (let k = 0; k < ring.length; k++) assert.ok(folded.read(i, k).distanceTo(ring[k]) < 1e-6);
+  }
+  for (let j = 0; j <= 50; j++) {
+    const pose = poseRings(j / 50);
+    for (let i = 0; i < 4; i++) {
+      const initial = units[i][0].distanceTo(units[i + 1][6]);
+      assert.ok(Math.abs(pose.read(i, 0).distanceTo(pose.read(i + 1, 6)) - initial) < 1e-6);
+    }
+    if (j === 50) for (let i = 0; i < 4; i++) assert.ok(pose.read(i + 1, 0).x - pose.read(i, 0).x > 0.36);
+  }
+  assert.deepEqual(starchAt(1).chains, [3, 2]);
+  assert.deepEqual(starchAt(1, true).chains, [5]);
+  const oral = address("chew", "body", "saliva");
+  const selected = studyFor("stomach", address("amylase", oral, "link"), "meal")!;
+  const control = studyFor("stomach", enzymeAddress(selected, true), "meal")!;
+  const gut = studyFor("gut", address("pan-amylase", enzymeAddress(selected, true)), "meal")!;
+  assert.ok(control.blocked);
+  assert.equal(gut.parent, enzymeAddress(selected, true));
+  assert.equal(studyFor("stomach", gut.parent, "meal")!.parent, oral);
+  assert.equal(studyFor("gut", "pan-amylase", "run"), null);
+  const [f] = timeline("meal", 75);
+  const scene = amylaseScene();
+  const parts: T.Mesh[] = [];
+  scene.group.traverse((o) => {
+    if (o instanceof T.Mesh) parts.push(o);
+  });
+  const visibleLinks = () => parts.filter((o) => o.name === "link" && o.visible).length;
+  scene.update(f, 0, 0, "", 0, 1, false, selected);
+  assert.equal(visibleLinks(), 1);
+  scene.update(f, 0, 0, "", 0, 1, false, control);
+  assert.equal(visibleLinks(), 2);
+  scene.update(f, 0, 0, "", 0, 0.32, false, selected);
+  assert.equal(visibleLinks(), 2);
+  scene.dispose();
+});

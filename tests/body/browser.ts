@@ -1534,6 +1534,36 @@ try {
     await p.locator('canvas[data-tissue=""]').waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=chew~body");
+    const bite = p.getByLabel("Scrub chewing");
+    await bite.fill("56");
+    await click("Saliva");
+    await click("Split starch");
+    const enzyme = p.getByLabel("Scrub starch digestion");
+    await enzyme.fill("100");
+    const mouth = p.locator("canvas[data-tissue=amylase]");
+    await mouth.waitFor();
+    const pose = await mouth.getAttribute("data-camera");
+    const trio = await mouth.screenshot();
+    await click("Turn cutting off");
+    await p.locator("canvas[data-amylase=off]").waitFor();
+    assert.equal(await enzyme.inputValue(), "100");
+    assert.equal(await mouth.getAttribute("data-camera"), pose);
+    assert.ok(!trio.equals(await mouth.screenshot()));
+    await click("Later in the intestine");
+    await p.locator("canvas[data-tissue=pan-amylase][data-amylase=on]").waitFor();
+    await click("Two rings");
+    await click("Show step");
+    assert.equal(await enzyme.inputValue(), "91");
+    await click("Back to saliva");
+    await p.locator("canvas[data-tissue=amylase][data-amylase=off]").waitFor();
+    assert.equal(await enzyme.inputValue(), "100");
+    assert.equal(await mouth.getAttribute("data-camera"), pose);
+    await click("Back to chewing");
+    await p.locator("canvas[data-tissue=chew][data-target=saliva]").waitFor();
+    assert.equal(await bite.inputValue(), "56");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
