@@ -3111,6 +3111,63 @@ try {
     await p.locator("canvas[data-tissue=antrum][data-target=meal]").waitFor();
     assert.equal(await clock.inputValue(), "24");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=90&organ=stomach&view=activity&pose=0,0,1,0,0,0&angle=emptying&phase=0.68&still=1",
+    );
+    const cv = p.locator("canvas[data-extent=emptying]");
+    const seek = p.getByLabel("Scrub stomach contraction");
+    const check = async () => {
+      await cv.waitFor();
+      await p.getByRole("button", { name: "The outlet opens", pressed: true }).waitFor();
+      await p.locator("[data-loupe=antrum][data-rect]").waitFor();
+      await p.waitForTimeout(530);
+      assert.equal(await seek.inputValue(), "68");
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "90");
+    };
+    await ready();
+    await check();
+    const camera = await cv.getAttribute("data-camera");
+    const one = (key: string) => p.locator("[data-loupe=" + key + "]");
+    const windowClip = async (key: string) => {
+      const r = await one(key).boundingBox();
+      assert.ok(r);
+      return p.screenshot({
+        clip: {
+          x: r.x + r.width * 0.25,
+          y: r.y + r.height * 0.25,
+          width: r.width * 0.5,
+          height: r.height * 0.5,
+        },
+      });
+    };
+    assert.match(await one("antrum").innerText(), /32.0 g carbs/);
+    assert.match(await one("bend").innerText(), /21.3 g carbs/);
+    const ring = await windowClip("antrum"),
+      down = await windowClip("bend");
+    await click("The outlet closes");
+    await p.getByRole("button", { name: "The outlet closes", pressed: true }).waitFor();
+    assert.ok(!ring.equals(await windowClip("antrum")) && !down.equals(await windowClip("bend")));
+    await click("The outlet opens");
+    await check();
+    assert.ok(ring.equals(await windowClip("antrum")) && down.equals(await windowClip("bend")));
+    for (const [from, select, enter] of [
+      ["bend", "Select first bend", "Enter first bend"],
+      ["antrum", "Select outlet", "Enter stomach outlet"],
+    ]) {
+      await click(select);
+      await one(from).locator(".glass[aria-pressed=true]").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      await click(enter);
+      await p.locator("canvas[data-tissue=" + from + "]").waitFor();
+      assert.equal(await seek.inputValue(), "68");
+      await click("Back to transfer");
+      await check();
+      await one(from).locator(".glass[aria-pressed=true]").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

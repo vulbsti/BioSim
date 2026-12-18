@@ -452,7 +452,7 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
       kind: name,
       sites,
       title: site?.name ?? "Inside the stomach",
-      back: "Back to cutaway",
+      back: parent.startsWith("activity") ? "Back to transfer" : "Back to cutaway",
       parent: parent || "cutaway",
       target: site?.id ?? "",
       opening: undefined,
@@ -667,7 +667,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean):
         ? ["stomach", "stomachProtein", "stomachFat", "emptying"]
         : ["stomach", "emptying", "gut"],
     scope: "Stomach & intestine",
-    back: "Back to stomach",
+    back: parent.startsWith("activity") ? "Back to transfer" : "Back to stomach",
     opening: "Open stomach wall",
     reading: (f) =>
       mixed && meal && site?.id === "meal"

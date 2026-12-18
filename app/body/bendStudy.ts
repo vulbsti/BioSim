@@ -64,13 +64,15 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
     scope: mixed ? "Outlet and bile release" : "Stomach and gut",
     opening: "Open the duodenum",
     back:
-      from === "antrum"
-        ? "Back inside stomach"
-        : from === "cutaway"
-          ? "Back to cutaway"
-          : from === "passage"
-            ? "Back to passage"
-            : "Back to intestine",
+      from === "activity"
+        ? "Back to transfer"
+        : from === "antrum"
+          ? "Back inside stomach"
+          : from === "cutaway"
+            ? "Back to cutaway"
+            : from === "passage"
+              ? "Back to passage"
+              : "Back to intestine",
     title: site?.name ?? "The first bend",
     note:
       site?.note ??

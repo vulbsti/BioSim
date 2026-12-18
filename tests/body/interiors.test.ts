@@ -2724,3 +2724,23 @@ test("Chewed mouthfuls split over the meal and turn back at the outlet. Water ca
     v.dispose();
   }
 });
+import { transferReading, emptyingTarget } from "../../app/body/GastricCycle";
+test("A gastric window carries the selected nutrient, water and return address across the opening", () => {
+  const f = timeline("meal", 75, false, null, "mixed")[90];
+  for (const portion of ["Carbs", "Protein", "Fat"] as const) {
+    const a = transferReading(f, portion, false, true),
+      b = transferReading(f, portion, false, false);
+    const key = portion === "Carbs" ? "mealDigest" : portion === "Protein" ? "proteinDigest" : "fatDigest";
+    assert.ok(a.endsWith(portion.toLowerCase()) && b.endsWith(portion.toLowerCase()));
+    assert.ok(Math.abs(parseFloat(a) + parseFloat(b) - f[key]) < 0.105);
+  }
+  const w = timeline("drink", 600)[15];
+  assert.equal(transferReading(w, "Carbs", true, false), "213 mL");
+  for (const key of ["bend", "antrum"] as const) {
+    const parent = "activity~" + key;
+    const study = studyFor(key === "antrum" ? "stomach" : "gut", address(key, parent), "meal", true)!;
+    assert.equal(study.parent, parent);
+    assert.equal(study.back, "Back to transfer");
+    assert.equal(emptyingTarget(study.parent), key);
+  }
+});

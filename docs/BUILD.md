@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [The changing meal](https://github.com/vulbsti/BioSim/pull/119) uses the fractured bite in the cutaway and inside the stomach. Hold the outlet open and compare 1, 12 and 45 minutes. Select Contents to read the separate protein calculation.
+**Current work.** [Across the stomach outlet](https://github.com/vulbsti/BioSim/pull/120) shows the moving bend in the body, with both sides of the ring magnified. Select a circle or the anatomy, then choose its name to travel.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Bring the visible transfer back to the person. Show where the stomach empties and which part receives the meal, preserve the opening on entry, and test closed versus open and water versus food. Review the pumping chambers next.
+**Next visible work.** Check the shared view of the spleen slit. A full browser run on #119 found that the first camera distance differed on reload. Reproduce with 61% open spleen, Red pulp, a saved view, Stiffer and 42% crossing. Then make the transfer discoverable on the body, carry the gastric pulse along the first bowel segment and review the beating chambers.
 
 **Open observations from the December 13 baseline.**
 
@@ -54,7 +54,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 
 | System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
 |---|---|---|
-| Whole body · 21 regions, 18 locations, nine visual starting points, adaptive phone replay controls, live Paths across four experiments, searchable activities, layers, labels, saved framing across jumps, previous and next visits, selection-linked readings, supply and return on a partial vessel network and simultaneous tissue samples for insulin, water conservation and oxygen transport | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
+| Whole body · 21 regions, 18 locations, nine visual starting points, adaptive phone replay controls, live Paths across four experiments, searchable activities, layers, labels, saved framing across jumps, previous and next visits, selection-linked readings, supply and return on a partial vessel network and simultaneous tissue samples for gastric emptying, insulin, water conservation and oxygen transport | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · muscle and bone selection, one trabecular remodeling cycle with a refill comparison, opening fibre with nuclei, myofibrils and mitochondria, cristae, complex IV, ATP synthase, capillary transfer, aggregate muscle use, slower recovery of muscle blood flow than demand, ATP and calcium in a sarcomere, filament overlap at the seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact, marrow detail and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · 28 teeth, jaw movement, grinding, saliva, starch cleavage, tongue collection, a tracked bite or sip, airway closure, moving esophagus, lower sphincter section, reflux and clearance, pH probe and local lining finding, delayed inlet and a fitted water surface, continuous outer wall, layered section, one seekable contraction, separating chewed mouthfuls, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · fitted first bend, opening pylorus, papilla, duct entry, cutaway, travel along moving folds and a view across the contact surface, fat dispersal and cleavage, folds, opening villus, goblet cells, surface maltase, sodium-coupled glucose entry, peptide transport and cleavage inside the lining, capillaries, aggregate absorption and fat transport through a lacteal | Review the illustrated duct join and transport at the bend. Check movement and absorption across different segments before assigning regional measurements. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Both sides of the ring · [PR 120](https://github.com/vulbsti/BioSim/pull/120)
+
+- In [Stomach Activity](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=90&organ=stomach&view=activity&pose=0,0,1,0,0,0&angle=emptying&phase=0.68&still=1), the duodenal section sits on the body next to the atlas stomach. The same section and the straightened gastric passage supply the moving enlargements and the full views. Selecting fades the surroundings. Entering and returning preserves the selected side, camera, minute and contraction.
+- At 45 minutes, the mixed meal labels follow the selected nutrient. Carbohydrate shows 32.0 g in the stomach and 21.3 g in the intestine. The water example shows 321 and 213 mL at 7½ minutes. Amounts cover the organs. The illustrated wave, color and direction do not assign these totals to a regional sample.
+- Reviewed 1366, 390, 320 and short landscape layouts. Checked production pixels at the opening, closure and reopening in both windows and both enter and return paths. Verified nutrient totals, water and return addresses. The separate full #119 walk exposed a saved-camera mismatch on a spleen replay.
 
 ### 19 December · What happened to the bite? · [PR 119](https://github.com/vulbsti/BioSim/pull/119)
 

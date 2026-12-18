@@ -1,4 +1,4 @@
-import { GastricCycle, locateSqueeze } from "./GastricCycle";
+import { GastricCycle, locateSqueeze, emptyingTarget, OutletWindows } from "./GastricCycle";
 import { squeezeSeconds } from "./gastric";
 import { parathyroids } from "./calciumStudy";
 import { ThyroidSites } from "./ThyroidSites";
@@ -21,7 +21,7 @@ import { deliverySeconds, deliveryStage, recruitment } from "./recruitment";
 import { turnMode } from "../simulation/headTurn";
 import { Gaze, NervePair } from "./Gaze";
 import { followSwallow, swallowWindows } from "./swallowScene";
-import { mealWindows, windows, waterWindows, oxygenWindows } from "./mealWindows";
+import { mealWindows, windows, waterWindows, oxygenWindows, emptyingWindows } from "./mealWindows";
 import {
   InsulinControls,
   ResponseWindows,
@@ -296,7 +296,13 @@ export function BodyView(props: Props) {
   const partPicker = layer || isolated === "bronchi";
   useEffect(() => props.onPart(selection), [props.onPart, selection]);
   const inside = !breathing && !!(selection || isolated || (view === "inside" && (layer || keys.length > 0)));
+  const emptying =
+    organ === "stomach" &&
+    !depth &&
+    view.split("~")[0] === "activity" &&
+    (props.id === "meal" || props.id === "drink");
   const lens: Lens =
+    emptying ||
     carrying ||
     pumping ||
     breathing ||
@@ -311,7 +317,11 @@ export function BodyView(props: Props) {
   // Activity and Connections retain the registered, in-body atlas.
   const stomachSurface = organ === "stomach" && !depth && lens === "Surface";
   const gastricPanel =
-    stomachSurface || depth?.kind === "cutaway" || depth?.kind === "antrum" || depth?.kind === "bend";
+    emptying ||
+    stomachSurface ||
+    depth?.kind === "cutaway" ||
+    depth?.kind === "antrum" ||
+    depth?.kind === "bend";
   const gastricBar = useRef<HTMLDivElement>(null);
   const gastricTime = useRef(gastricPanel && mark?.moment !== undefined ? mark.moment * squeezeSeconds : 0);
   const enterWall = (target: string, n = 0) => {
@@ -472,17 +482,19 @@ export function BodyView(props: Props) {
                                                                   : nearRoute
                                                                     ? "route:" + bed
                                                                     : extent(organ, lens);
-  const zone = depth?.refill
-    ? closerBone
-      ? "bone-cell"
-      : "bone-plate"
-    : depth?.kind === "parathyroid"
-      ? parathyroid
-      : depth?.kind === "distal"
-        ? crossDistal
-          ? "mineral-cell"
-          : "mineral-duct"
-        : locationView;
+  const zone = emptying
+    ? "emptying"
+    : depth?.refill
+      ? closerBone
+        ? "bone-cell"
+        : "bone-plate"
+      : depth?.kind === "parathyroid"
+        ? parathyroid
+        : depth?.kind === "distal"
+          ? crossDistal
+            ? "mineral-cell"
+            : "mineral-duct"
+          : locationView;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -743,6 +755,10 @@ export function BodyView(props: Props) {
           size *= 1.33;
           center.y += 8;
         }
+      }
+      if (live.current.zone === "emptying") {
+        center.set(17, 1151, 29);
+        size = Math.max(401, 557 / camera.aspect);
       }
       if (live.current.zone === "breath") {
         center.set(0, 1270, 0);
@@ -1503,6 +1519,14 @@ export function BodyView(props: Props) {
           study(breathingView(target && target !== live.current.view.split("~")[1] ? target : ""));
           return;
         }
+        if (zone === "emptying") {
+          const stomach = meshes.get("stomach");
+          const receiver = details.get("bend");
+          const hit =
+            stomach && ray.intersectObject(stomach).length ? "antrum" : receiver?.pick(ray) ? "bend" : "";
+          study(hit && hit !== emptyingTarget(live.current.view) ? "activity~" + hit : "activity");
+          return;
+        }
         if (live.current.stomachSurface) {
           const target = details.get("cutaway")?.pick(ray);
           if (target) live.current.enterWall(target);
@@ -1723,15 +1747,17 @@ export function BodyView(props: Props) {
       const replay = live.current.clip;
       const moving = replay?.playing ?? animation;
       const target =
-        isLandmark(focus) && !mode
-          ? live.current.view
-          : focus === "vessels" && !mode && lens === "Activity" && zone !== "delivery"
-            ? traceRegion(live.current.view)
-            : zone === "delivery"
-              ? (stationKey(live.current.view.split("~")[1]) ?? "")
-              : zone === "pump"
-                ? (pumpKey(live.current.view.split("~")[1]) ?? "")
-                : (depth?.target ?? "");
+        zone === "emptying"
+          ? emptyingTarget(live.current.view)
+          : isLandmark(focus) && !mode
+            ? live.current.view
+            : focus === "vessels" && !mode && lens === "Activity" && zone !== "delivery"
+              ? traceRegion(live.current.view)
+              : zone === "delivery"
+                ? (stationKey(live.current.view.split("~")[1]) ?? "")
+                : zone === "pump"
+                  ? (pumpKey(live.current.view.split("~")[1]) ?? "")
+                  : (depth?.target ?? "");
       const restart = experiment !== live.current.experiment;
       const changed =
         restart ||
@@ -2148,7 +2174,27 @@ export function BodyView(props: Props) {
           zone === "adh",
           zone === "oxygen",
           lastWave,
+          zone === "emptying" ? target : undefined,
         );
+      if (zone === "emptying") {
+        for (const { kind } of emptyingWindows) {
+          let q = details.get(kind);
+          if (!q) {
+            q = specimens[kind](meshes);
+            scene.add(q.group);
+            details.set(kind, q);
+          }
+          q.group.visible = kind === "bend";
+          q.update(
+            f,
+            moving ? dt : 0,
+            breath,
+            kind === "bend" && target === "antrum" ? "context" : "",
+            1,
+            lastWave,
+          );
+        }
+      }
       effects?.update(id, focus, f, moving ? dt : 0, lens === "Activity");
       if ((trace || overview) && vessels && !flow) flow = flowLayer(vessels, meshes);
       if (flow)
@@ -2256,6 +2302,10 @@ export function BodyView(props: Props) {
           (k) => (k === "before" ? (inlet ??= bloodSample(false)) : (outlet ??= bloodSample(true))),
           true,
         );
+      }
+      if (zone === "emptying") {
+        loupes ??= mealWindows(renderer, canvas);
+        loupes.draw(camera, board, f, 0, target || null, emptyingWindows, (kind) => details.get(kind)!);
       }
       if (zone === "insulin" || zone === "adh" || zone === "oxygen") {
         loupes ??= mealWindows(renderer, canvas);
@@ -2381,7 +2431,7 @@ export function BodyView(props: Props) {
             ? " bandLinks"
             : "") +
         (organ || depth ? " study" : "") +
-        (stomachSurface ? " cavity" : "") +
+        (emptying ? " emptying" : stomachSurface ? " cavity" : "") +
         (gastricPanel ? " gastricPanel fittedRows" : props.clip && depth ? " fittedRows" : "") +
         (props.sound
           ? " spinalView soundView cavity" + (props.sound.micro ? " hairView" : "")
@@ -4182,11 +4232,17 @@ export function BodyView(props: Props) {
               )}
             </div>
           )}
-          {!tracingBlood && !carrying && !pumping && !breathing && lens === "Activity" && active && (
-            <div className="tintKey">
-              {readings[active][0]} · {tint}
-            </div>
-          )}
+          {!emptying &&
+            !tracingBlood &&
+            !carrying &&
+            !pumping &&
+            !breathing &&
+            lens === "Activity" &&
+            active && (
+              <div className="tintKey">
+                {readings[active][0]} · {tint}
+              </div>
+            )}
         </>
       )}
       {carrying && state === "ready" && (
@@ -4231,6 +4287,16 @@ export function BodyView(props: Props) {
         aria-label="Rotate and explore the body"
         style={state === "ready" ? undefined : { visibility: "hidden" }}
       />
+      {emptying && state === "ready" && (
+        <OutletWindows
+          frame={props.frame}
+          nutrient={portion}
+          water={props.id === "drink"}
+          view={view}
+          onPick={study}
+          enter={(key) => study(address(key, view))}
+        />
+      )}
       {swallowing && zone === "route" && props.swallow && state === "ready" && (
         <>
           {(
