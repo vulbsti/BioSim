@@ -1,3 +1,4 @@
+import { deliveryIds } from "./trails";
 import { thoraxIds } from "./pump";
 import { airwaySurface, type Breath } from "./breathing";
 import { opticIds } from "./visualStudy";
@@ -278,6 +279,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   const retained = new Set([
     ...rightLegIds,
     ...thoraxIds,
+    ...deliveryIds,
     ...opticIds,
     // Bile storage, extrahepatic ducts and the first bend of the intestine.
     "FJ2817",
@@ -527,15 +529,6 @@ export function paint(
                 : 0;
     obj.visible = active || (!focus && (r !== "muscle" || f.muscleFlow > rest.muscleFlow * 1.1));
 
-    if (stage === 3 && r === "vessels") ghost = k === "veins" ? 0.44 : 0.65;
-    if (stage === 3 && r === "skin") {
-      obj.visible = true;
-      ghost = 0.45;
-    }
-    if (stage === 3 && r === "heart") {
-      obj.visible = true;
-      ghost = 0;
-    }
     if (focus === "kidneys" && r === "bladder" && lens === "Activity") {
       obj.visible = true;
       ghost = 0.76;
@@ -691,6 +684,29 @@ export function paint(
     if (stage === 2 || (focus === "heart" && lens === "Activity")) {
       obj.visible = k === "heart" || k === "lungs";
       ghost = k === "heart" ? 0.065 : 0.41;
+      shell = -1;
+    }
+    if (stage === 3) {
+      obj.visible =
+        k === "heart" ||
+        k === "lungs" ||
+        k === "bones" ||
+        k === "skin" ||
+        k === "muscle" ||
+        k === "vessels" ||
+        k === "veins";
+      ghost =
+        k === "heart"
+          ? 0
+          : k === "skin"
+            ? 0.45
+            : k === "muscle"
+              ? 0.11
+              : k === "lungs"
+                ? 0.32
+                : k === "bones"
+                  ? 0.21
+                  : 0.15;
       shell = -1;
     }
     if (!obj.visible) continue;

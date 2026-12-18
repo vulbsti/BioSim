@@ -26,7 +26,7 @@ import { processFat, startDigestion } from "./fatDigestion";
 import { activePepsin, cleave, passProtein } from "./gastricProtein";
 import { sweatFate, temperatureTarget, usualEvaporation } from "./thermal";
 
-export const MODEL_VERSION = "atlas-physiology-0.5.6";
+export const MODEL_VERSION = "atlas-physiology-0.5.7";
 export const INPUT_BOUNDS: Record<keyof Inputs, [number, number]> = {
   exercise: [0, 1],
   oxygen: [0.1, 0.3],
@@ -469,6 +469,7 @@ function metabolize(s: BodyState, dt: number) {
     transfer(s, "oxidative metabolism", blood.id, "carbonDioxide", producedCO2, "reaction");
     s.glucoseUsed += carb;
     s.fatUsed += lipid;
+    if (id === "muscle") s.transport.musclePassage.used += usedOxygen;
     totalOxygen += usedOxygen;
     totalCO2 += producedCO2;
     s.transport.metabolism[id] = {

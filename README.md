@@ -70,6 +70,8 @@ In [Water](http://localhost:3016/body/?case=drink&dose=600&t=48), blue shows the
 
 ## Oxygen journey
 
+[Trace oxygen through working muscle](http://localhost:3016/body/?case=run&dose=60&t=48&oxygen=deliver). Compare the arriving and leaving blood. Tap either sample, a visible vessel or the thigh. **Start**, **Exercise** and **Recovery** show the last ten seconds of oxygen use and the change in what the muscle’s blood holds. Try **Less hemoglobin**.
+
 [Follow blood from lungs to heart](http://localhost:3016/body/?case=run&dose=60&t=48&oxygen=pump). Inspect **Pulmonary veins**, **Left atrium**, **Left ventricle** and **Aorta**. Hold a point in the beat and compare how much is left in the ventricle with how much went through the valve. Use **Turn** or rotate the lungs. **Inspect this heartbeat** opens the larger heart at that instant.
 
 [Look inside a small airway](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458&narrow=40). Select **Look down** and change the diameter loss between 0% and 40%. At 45% of a breath the two examples move air in opposite directions. In **Lining view**, follow the dust moving toward the throat. **Air sac** leads to the next scale. This comparison affects a representative region only.

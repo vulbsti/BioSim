@@ -84,7 +84,31 @@ export function settings(query: URLSearchParams) {
   };
 }
 export const steps = 240;
-export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance = 0, localLoss = 0) {
+function boundary(s: BodyState) {
+  return {
+    ...s.transport.musclePassage,
+    held: s.transport.compartments["muscle-blood"].amounts.oxygen,
+    time: s.time,
+  };
+}
+function between(s: BodyState, before: ReturnType<typeof boundary>) {
+  const end = boundary(s);
+  return {
+    seconds: end.time - before.time,
+    blood: end.blood - before.blood,
+    entering: end.entering - before.entering,
+    leaving: end.leaving - before.leaving,
+    used: end.used - before.used,
+    held: end.held - before.held,
+  };
+}
+export function snapshot(
+  s: BodyState,
+  uptake = s.oxygenConsumption,
+  clearance = 0,
+  localLoss = 0,
+  passage?: ReturnType<typeof between>,
+) {
   const flow = (id: Organ) => s.flows.find((f) => f.id === id)!;
   const a = sample(s);
   const nutrients = s.transport.mark.eaten.glucose > 0 ? mealFate(s) : undefined;
@@ -94,7 +118,11 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance =
   const lymphFat = s.transport.mark.pools.lymph.lipids;
   const content = concentration(s.transport.compartments.arterial, "oxygen") * 1000;
   const venousContent = concentration(s.transport.compartments.venous, "oxygen") * 1000;
-  const muscleOutlet = concentration(s.transport.compartments["muscle-blood"], "oxygen") * 1000;
+  const muscleInlet = passage && passage.blood > 0 ? (1000 * passage.entering) / passage.blood : content;
+  const muscleOutlet =
+    passage && passage.blood > 0
+      ? (1000 * passage.leaving) / passage.blood
+      : concentration(s.transport.compartments["muscle-blood"], "oxygen") * 1000;
   const filled = (value: number) =>
     100 * oxygenFraction(oxygenPressure(value / 1000, s.params.oxygenCarrying));
   const delivery = flow("muscle").flow * content;
@@ -122,6 +150,9 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance =
     bound: Math.max(0, content - 0.03 * s.paO2),
     capacity: 201 * s.params.oxygenCarrying,
     venousContent,
+    passage,
+    muscleInlet,
+    inletSaturation: filled(muscleInlet),
     muscleOutlet,
     venousSaturation: filled(venousContent),
     muscleSaturation: filled(muscleOutlet),
@@ -284,6 +315,7 @@ export function timeline(
       if (minute === 20 || minute === 40)
         applyAction(s, { kind: "environment", values: { exercise: minute === 20 ? 0.25 : 0 } });
     }
+    const previousGas = boundary(s);
     const before = s.transport.oxygenAbsorbed,
       carbonBefore = s.transport.co2Exhaled;
     advance(s, interval);
@@ -294,6 +326,7 @@ export function timeline(
       ((s.transport.oxygenAbsorbed - before) * 60) / interval,
       ((s.transport.co2Exhaled - carbonBefore) * 60) / interval,
       localLoss,
+      between(s, previousGas),
     );
     const last = frames[i - 1];
     // Each experiment has one input at t=0. Loss from the stomach is

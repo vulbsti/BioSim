@@ -1,3 +1,4 @@
+import { legBlood, deliveryIds } from "../../app/body/trails";
 import { heartReturn, thoraxIds } from "../../app/body/pump";
 import { stations, alongRoute } from "../../app/body/vascular";
 import { heartCycle } from "../../app/simulation/heart";
@@ -266,6 +267,20 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.ok(d.array.every((v) => Number.isFinite(v) && (key === "toLeft" ? v <= 0 : v >= 0)));
     }
     circuit.dispose();
+    for (const id of deliveryIds) assert.ok(body.structures.has(id), id);
+    const route = legBlood(body.structures, graph);
+    const sample = snapshot(createBody());
+    route.update(sample, 0.25, 0.8, "drain");
+    const femoral = route.group.getObjectByName("feed") as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+    const returnVein = route.group.getObjectByName("drain") as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+    assert.ok(femoral.material.transparent && !returnVein.material.transparent);
+    assert.ok(returnVein.geometry.getAttribute("station").array.every((x) => x <= 0));
+    assert.ok(femoral.geometry.getAttribute("station").array.every((x) => x > 0));
+    const t = femoral.material.uniforms.sweep.value;
+    route.update(sample, 0, 0.8, "feed");
+    assert.ok(!femoral.material.transparent && returnVein.material.transparent);
+    assert.equal(t, femoral.material.uniforms.sweep.value);
+    route.dispose();
   }
   const leg = legScene(body),
     movement = kneeStudy(true, false, "FJ1433", "patella");

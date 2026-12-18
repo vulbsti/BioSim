@@ -1,3 +1,5 @@
+import { deliveryIntro, passageText } from "./trails";
+import { OxygenBalance } from "./Delivery";
 import { pumpName, pumpIntro, beatAt, beatOrbit } from "./beat";
 import { useSmallAirway, UnitCompare } from "./Airway";
 import { useEar, EarCompare, EarStatus, EarPlayer, HairPanel } from "./Sound";
@@ -187,7 +189,7 @@ export default function Body() {
       resumeBeat === undefined && !matchMedia("(prefers-reduced-motion: reduce)").matches,
     );
   const [view, study] = useState(
-    initialFocus && (initialStage <= 0 || initialStage === 2)
+    initialFocus && (initialStage <= 0 || initialStage === 2 || initialStage === 3)
       ? (params.get("view") ?? (isLayer(initialFocus) ? "inside" : ""))
       : "",
   );
@@ -406,10 +408,13 @@ export default function Body() {
   if (later && depth) atSample(depth, passage.f);
   const blood = bloodInput(data.trial);
   const coronary = arteryInput(data.trial) && (!focus || focus === "heart");
+  const carrying =
+    stage === 3 || (!step && !preview && focus === "vessels" && view.split("~")[0] === "delivery");
   const hormoneOverview = watch && id === "meal" && !focus;
   const keys: Metric[] =
     depth?.metrics ??
     step?.metrics ??
+    (carrying ? ["delivery", "muscleFlow", "muscleOutlet"] : undefined) ??
     (hormoneOverview
       ? [
           "glucose",
@@ -509,6 +514,7 @@ export default function Body() {
     }
     choose(next?.[0] ?? null);
     if (id === "heat" && next?.[0] === "skin") study("sweat");
+    if (id === "run" && next?.[0] === "vessels") study("delivery");
     if (id === "run" && (next?.[0] === "heart" || next?.[0] === "lungs")) study("activity");
     if (next?.[0] === "stomach") study("cutaway");
     if (next?.[0] === "gut") {
@@ -577,7 +583,11 @@ export default function Body() {
       : null;
   const pumping =
     stage === 2 || (focus === "heart" && !step && !preview && view.split("~")[0] === "activity");
-  const localInfo = pumping ? pumpName(view.split("~")[1]) : whatIsSelected(focus, displayView);
+  const localInfo = carrying
+    ? passageText(view.split("~")[1], frame)
+    : pumping
+      ? pumpName(view.split("~")[1])
+      : whatIsSelected(focus, displayView);
   const inspecting = !!(depth?.target || currentPart || localInfo || preview);
   const title =
     depth?.title ??
@@ -610,7 +620,7 @@ export default function Body() {
       : currentPart
         ? functionOf(currentPart)
         : (localInfo?.text ??
-          (pumping ? pumpIntro : step?.note) ??
+          (carrying ? deliveryIntro : pumping ? pumpIntro : step?.note) ??
           (breathing
             ? "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
             : studyText(focus, view)) ??
@@ -1229,7 +1239,19 @@ export default function Body() {
               </div>
             )}
           </div>
-          {inTube && branch.unit ? (
+          {carrying && stage === 3 ? (
+            <OxygenBalance
+              f={frame}
+              wait={pending}
+              lower={trial === "hemoglobin"}
+              jump={seek}
+              switchHb={
+                trial === null || trial === "hemoglobin"
+                  ? () => compare(trial === "hemoglobin" ? null : "hemoglobin")
+                  : undefined
+              }
+            />
+          ) : inTube && branch.unit ? (
             <UnitCompare unit={branch.unit} marker={breathDot} />
           ) : sound.micro ? (
             <HairPanel s={sound} />
@@ -1899,11 +1921,34 @@ export default function Body() {
             .
           </p>
           <p>
-            The enlarged air sac and muscle fibre views use representative shapes. Marker counts and travel
-            times are illustrative. The blue pairs mark oxygen. Amber groups in the air sac show CO₂ moving in
-            the opposite direction. Both rates average the preceding interval. The first frame has no measured
-            interval for CO₂. Oxygen uptake starts at an estimated resting rate. Delivery uses blood flow
-            times arterial oxygen content. Use is the amount consumed by modelled muscle metabolism.
+            In Deliver or Vessels → O₂ route, the arteries and veins of the thighs locate one example. The
+            blood samples show the combined skeletal muscle bed. Each sample averages the oxygen in blood that
+            actually crossed its boundary during the preceding interval. At the start both samples use the
+            initial pools. Cell color reflects saturation. The cells, speed and sizes are illustrations. A
+            hemoglobin input changes the carrying capacity per litre. It does not specify the number or shape
+            of red cells.
+          </p>
+          <p>
+            Deliver shows amounts in mL for the last ten seconds. Blood within the muscle can gain or lose
+            oxygen too. During the first seconds of exercise, cells can use oxygen already in that blood.
+            During recovery it refills. The readings at left give current rates. See{" "}
+            <a href="https://www.ncbi.nlm.nih.gov/books/NBK57139/" target="_blank" rel="noreferrer">
+              oxygen supply to working muscle
+            </a>{" "}
+            and the{" "}
+            <a href="https://www.ncbi.nlm.nih.gov/books/NBK538501/" target="_blank" rel="noreferrer">
+              femoral region
+            </a>
+            .
+          </p>
+          <p>
+            In the enlarged air sac and muscle capillary, the departing and arriving red cells share the
+            current arterial reading. The outlet uses the last sampled muscle return. The enlarged air sac and
+            muscle fibre views use representative shapes. Marker counts and travel times are illustrative. The
+            blue pairs mark oxygen. Amber groups in the air sac show CO₂ moving in the opposite direction.
+            Both rates average the preceding interval. The first frame has no measured interval for CO₂.
+            Oxygen uptake starts at an estimated resting rate. Delivery uses blood flow times arterial oxygen
+            content. Use is the amount consumed by modelled muscle metabolism.
           </p>
           <p>
             Background from NHLBI on{" "}

@@ -7,7 +7,7 @@ import { regionAt } from "../simulation/smallAirway";
 import { BreathControls, breathingView, updateBreath } from "./Breath";
 import { breathAt, respiratoryHits, respiratoryPose } from "./breathing";
 import { deliverySeconds, deliveryStage, recruitment } from "./recruitment";
-import { mealWindows } from "./mealWindows";
+import { mealWindows, windows } from "./mealWindows";
 import { InsulinControls, InsulinWindows, type WatchInsulin } from "./Insulin";
 import { Pitch } from "./Sound";
 import { TargetDistance } from "./FocusPanel";
@@ -20,7 +20,9 @@ import { transfers } from "./transfers";
 import { tracing, type Share } from "./balance";
 import { specimens } from "./specimens";
 import type { InteriorScene } from "./tissue";
-import { trails } from "./trails";
+import { legBlood, stationKey } from "./trails";
+import { bloodSample, bloodWindows } from "./bloodSample";
+import { Samples } from "./Delivery";
 import { gasLabel } from "./oxygen";
 import { useEffect, useRef, useState, useMemo } from "react";
 import * as T from "three";
@@ -170,6 +172,7 @@ export function BodyView(props: Props) {
   const view = depth?.parent ?? props.view,
     deeper = entry(organ);
   const breathing = props.stage === 0 || (organ === "lungs" && !depth && view.split("~")[0] === "activity");
+  const carrying = props.stage === 3 || (organ === "vessels" && !depth && view.split("~")[0] === "delivery");
   const pumping = props.stage === 2 || (organ === "heart" && !depth && view.split("~")[0] === "activity");
   const beatCycle = useCycle(pumping, props.frame);
   const beatPhase = useRef(props.resumeBeat ?? 0.72);
@@ -201,7 +204,7 @@ export function BodyView(props: Props) {
   useEffect(() => props.onPart(selection), [props.onPart, selection]);
   const inside = !breathing && !!(selection || isolated || (view === "inside" && (layer || keys.length > 0)));
   const lens: Lens =
-    pumping || breathing || !organ || (view === "activity" && active)
+    carrying || pumping || breathing || !organ || (view === "activity" && active)
       ? "Activity"
       : inside
         ? "Inside"
@@ -235,27 +238,29 @@ export function BodyView(props: Props) {
   const [tubeView, setTube] = useState("section");
   const strip = useRef<HTMLDivElement>(null);
   const airway = depth?.kind === "bronchiole";
-  const zone = pumping
-    ? "pump"
-    : airway
-      ? tubeView
-      : breathing
-        ? "breath"
-        : depth?.kind === "uptake"
-          ? sampleZoom
-          : monitoring
-            ? "insulin"
-            : swallowing
-              ? zoomAt
-              : depth?.kind === "hair"
-                ? (props.sound?.detail ?? "patch")
-                : depth?.kind === "lymph"
-                  ? neck
-                    ? "junction"
-                    : "chest"
-                  : close
-                    ? "close"
-                    : extent(organ, lens);
+  const zone = carrying
+    ? "delivery"
+    : pumping
+      ? "pump"
+      : airway
+        ? tubeView
+        : breathing
+          ? "breath"
+          : depth?.kind === "uptake"
+            ? sampleZoom
+            : monitoring
+              ? "insulin"
+              : swallowing
+                ? zoomAt
+                : depth?.kind === "hair"
+                  ? (props.sound?.detail ?? "patch")
+                  : depth?.kind === "lymph"
+                    ? neck
+                      ? "junction"
+                      : "chest"
+                    : close
+                      ? "close"
+                      : extent(organ, lens);
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -340,10 +345,11 @@ export function BodyView(props: Props) {
     const camera = new T.PerspectiveCamera(27, 1, 1, 11000),
       scene = new T.Scene(),
       orbit = new OrbitControls(camera, canvas);
-    const tracks = trails();
+    let tracks: ReturnType<typeof legBlood> | undefined;
+    let inlet: InteriorScene | undefined, outlet: InteriorScene | undefined;
     const details = new Map<StudyKind, InteriorScene>();
     let loupes: ReturnType<typeof mealWindows> | undefined;
-    scene.add(tracks.root);
+
     renderer.setPixelRatio(Math.min(1.65, Math.max(1.12, devicePixelRatio)));
     orbit.enableDamping = true;
     orbit.enablePan = true;
@@ -619,9 +625,9 @@ export function BodyView(props: Props) {
         camera.near = 0.1;
       } else {
         camera.near = 1;
-        if (stage === 3) {
-          size = Math.max(950, 590 / camera.aspect);
-          center.set(0, 1045, 0);
+        if (live.current.zone === "delivery") {
+          size = Math.max(993, 638 / camera.aspect);
+          center.set(0, 954, 0);
         }
         if (live.current.zone === "pump") {
           size = Math.max(303, 335 / camera.aspect);
@@ -770,7 +776,7 @@ export function BodyView(props: Props) {
           !meshes ||
           dragged ||
           pointer !== e.pointerId ||
-          (stage > 0 && zone !== "pump") ||
+          (stage > 0 && zone !== "pump" && zone !== "delivery") ||
           (zone === "close" && !live.current.depth) ||
           e.button !== 0 ||
           Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5
@@ -781,6 +787,11 @@ export function BodyView(props: Props) {
           new T.Vector2(((e.clientX - b.left) * 2) / b.width - 1, 1 - ((e.clientY - b.top) * 2) / b.height),
           camera,
         );
+        if (zone === "delivery") {
+          const key = tracks?.pick(ray);
+          study(key && key !== live.current.view.split("~")[1] ? "delivery~" + key : "delivery");
+          return;
+        }
         if (zone === "pump") {
           const target = pump?.pick(ray);
           study(breathingView(target && target !== live.current.view.split("~")[1] ? target : ""));
@@ -950,7 +961,11 @@ export function BodyView(props: Props) {
       const depth = live.current.depth;
       const mode = depth?.kind ?? (stage === 1 ? "air-sac" : stage === 4 ? "fibres" : undefined);
       const target =
-        zone === "pump" ? (pumpKey(live.current.view.split("~")[1]) ?? "") : (depth?.target ?? "");
+        zone === "delivery"
+          ? (stationKey(live.current.view.split("~")[1]) ?? "")
+          : zone === "pump"
+            ? (pumpKey(live.current.view.split("~")[1]) ?? "")
+            : (depth?.target ?? "");
       if (
         was !== focus ||
         oldStage !== stage ||
@@ -1069,6 +1084,7 @@ export function BodyView(props: Props) {
         !dirty &&
         previous === f &&
         oldResp === airPhase.current &&
+        (zone !== "delivery" || !!board.querySelector("[data-loupe=feed][data-rect]")) &&
         (zone !== "pump" ||
           (oldBeat === beatPhase.current &&
             oldCycle === beatCycle.current &&
@@ -1177,7 +1193,15 @@ export function BodyView(props: Props) {
         beat = (c.summary.endDiastolic.lv - c.volume.lv[j]) / Math.max(1, c.summary.strokeVolume);
       }
       if (pump) pump.group.visible = !!(pumping && beatCycle.current);
-      tracks.update(stage, f, moving ? dt : 0, beat);
+      const carrying = zone === "delivery";
+      if (carrying && vessels) {
+        if (!tracks) {
+          tracks = legBlood(meshes.structures, vessels);
+          scene.add(tracks.group);
+        }
+        tracks.update(f, moving ? dt : 0, beat, stationKey(target));
+      }
+      if (tracks) tracks.group.visible = carrying;
       if (enlarged) enlarged.visible = !mode;
       if (mode) {
         meshes.forEach((obj) => (obj.visible = false));
@@ -1208,7 +1232,7 @@ export function BodyView(props: Props) {
           rest,
           beat,
           breath,
-          stage,
+          carrying ? 3 : stage,
           id,
           detail,
           lens,
@@ -1225,7 +1249,7 @@ export function BodyView(props: Props) {
       if (flow) {
         flow.points.visible =
           (focus === null && !detail && id === "run") ||
-          (focus === "vessels" && stage !== 3 && lens === "Activity");
+          (focus === "vessels" && !carrying && lens === "Activity");
         if (flow.points.visible)
           flow.draw(f, moving ? dt : 0, Math.sin(Math.PI * Math.min(1, phase / 0.5)) ** 2, !!focus);
         board.dataset.flow = String(flow.points.geometry.drawRange.count);
@@ -1235,9 +1259,22 @@ export function BodyView(props: Props) {
         enlarged.material.uniforms.air.value.set(zone === "breath" ? 1 : 0, breath, cycle.flow);
       }
       renderer.render(scene, camera);
+      if (carrying) {
+        loupes ??= mealWindows(renderer, canvas);
+        loupes.draw(
+          camera,
+          board,
+          f,
+          moving ? dt : 0,
+          target || null,
+          bloodWindows,
+          (k) => (k === "before" ? (inlet ??= bloodSample(false)) : (outlet ??= bloodSample(true))),
+          true,
+        );
+      }
       if (zone === "insulin") {
         loupes ??= mealWindows(renderer, canvas);
-        loupes.draw(camera, board, f, moving ? dt : 0, live.current.preview, (kind) => {
+        loupes.draw(camera, board, f, moving ? dt : 0, live.current.preview, windows, (kind) => {
           let q = details.get(kind);
           if (!q) {
             q = specimens[kind](meshes);
@@ -1310,7 +1347,9 @@ export function BodyView(props: Props) {
       enlarged?.material.dispose();
       pump?.dispose();
       flow?.dispose();
-      tracks.dispose();
+      tracks?.dispose();
+      inlet?.dispose();
+      outlet?.dispose();
       effects?.dispose();
       loupes?.dispose();
       details.forEach((d) => d.dispose());
@@ -1366,6 +1405,7 @@ export function BodyView(props: Props) {
         (showBar && state !== "error" ? " accounting" : "") +
         (props.watch && !organ ? " mealStage" : "") +
         (airway ? " airwayPatch cellular" : "") +
+        (carrying ? " carrying" : "") +
         (breathing ? " breathView" : pumping ? " breathView pumpView" : "") +
         (monitoring ? " compareInsulin" : "")
       }
@@ -1914,6 +1954,7 @@ export function BodyView(props: Props) {
           <div
             className={
               "lenses" +
+              (organ === "vessels" ? " vesselTabs" : "") +
               (organ === "lungs" ? " lungTabs" : "") +
               (organ === "gut" && props.id === "meal" ? " gutTabs" : "")
             }
@@ -1925,7 +1966,7 @@ export function BodyView(props: Props) {
               .map((name) => (
                 <button
                   key={name}
-                  aria-pressed={lens === name}
+                  aria-pressed={!carrying && lens === name}
                   onClick={() => study(name === "Surface" ? "" : "activity")}
                 >
                   {name}
@@ -1958,6 +1999,11 @@ export function BodyView(props: Props) {
             {organ === "muscle" && (
               <button className="depthEntry" onClick={() => study(address("reserve", view))}>
                 Storage
+              </button>
+            )}
+            {organ === "vessels" && (
+              <button aria-pressed={carrying} className="depthEntry" onClick={() => study("delivery")}>
+                O₂ route
               </button>
             )}
             {organ === "vessels" && (
@@ -2044,12 +2090,19 @@ export function BodyView(props: Props) {
               )}
             </div>
           )}
-          {!pumping && !breathing && lens === "Activity" && active && (
+          {!carrying && !pumping && !breathing && lens === "Activity" && active && (
             <div className="tintKey">
               {readings[active][0]} · {tint}
             </div>
           )}
         </>
+      )}
+      {carrying && state === "ready" && (
+        <Samples
+          f={props.frame}
+          target={stationKey(view.split("~")[1])}
+          choose={(key) => study(key ? "delivery~" + key : "delivery")}
+        />
       )}
       {pumping && state === "ready" && (
         <Heartbeat

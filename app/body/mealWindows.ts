@@ -1,7 +1,6 @@
 import * as T from "three";
 import type { InteriorScene } from "./tissue";
 import type { Frame } from "./model";
-import type { Region } from "./organs";
 
 // Same live tissue objects as the corresponding detail views. Draw them
 // into one reusable buffer with the existing GL context, then composite
@@ -39,28 +38,36 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
   );
   const spot = new T.Vector3();
   return {
-    draw(
+    draw<Key extends string>(
       camera: T.Camera,
       container: HTMLElement,
       f: Frame,
       dt: number,
-      preview: Region | null,
-      get: (key: "islet" | "reserve") => InteriorScene,
+      preview: string | null,
+      items: readonly { key: string; kind: Key; scale: number; point: readonly number[] }[],
+      get: (key: Key) => InteriorScene,
+      blood = false,
     ) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
-      const side = Math.round(Math.min(w * 0.295, h * 0.432, 268));
+      const side = Math.round(
+        blood ? Math.min(w * 0.226, h * 0.317, 184) : Math.min(w * 0.295, h * 0.432, 268),
+      );
       const res = Math.round(side * renderer.getPixelRatio());
       target.setSize(res, res);
       const left = canvas.offsetLeft,
         top = canvas.offsetTop;
       const auto = renderer.autoClear;
-      for (const [i, item] of windows.entries()) {
+      for (const [i, item] of items.entries()) {
         const el = container.querySelector<HTMLElement>('[data-loupe="' + item.key + '"]');
         if (!el) continue;
         const detail = get(item.kind);
-        const cx = Math.round(w / 2 + (i ? 1 : -1) * Math.min(w * 0.322, side * 0.65 + w * 0.152)),
-          cy = Math.round(i ? Math.min(h * 0.573, h - 60 - side * 0.5) : h * 0.306);
+        const cx = Math.round(
+            w / 2 + (i ? 1 : -1) * (blood ? w * 0.305 : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
+          ),
+          cy = Math.round(
+            blood ? h * (i ? 0.566 : 0.38) : i ? Math.min(h * 0.573, h - 60 - side * 0.5) : h * 0.306,
+          );
         const x = Math.round(cx - side / 2),
           y = Math.round(cy - side / 2);
         spot.set(item.point[0], item.point[1], item.point[2]).project(camera);

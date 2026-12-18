@@ -512,3 +512,25 @@ test("Lipid splitting changes form before uptake. Original fat equivalents survi
   assert.equal(parseTrial("meal", new URLSearchParams("compare=lipase")), "lipase");
   assert.equal(parseTrial("drink", new URLSearchParams("compare=lipase")), null);
 });
+test("Every oxygen sample uses the blood that crossed the muscle bed during its own interval", () => {
+  for (const trial of [null, "hemoglobin"] as const) {
+    const frames = timeline("run", 60, false, trial);
+    assert.equal(frames[0].passage, undefined);
+    for (const f of frames.slice(1)) {
+      const p = f.passage!;
+      assert.ok(p && p.seconds === 10 && p.blood > 0 && p.entering > 0 && p.leaving > 0);
+      assert.ok(Math.abs(p.entering - p.leaving - p.used - p.held) < 1e-7);
+      assert.ok(Math.abs((f.muscleInlet * p.blood) / 1000 - p.entering) < 1e-7);
+      assert.ok(Math.abs((f.muscleOutlet * p.blood) / 1000 - p.leaving) < 1e-7);
+      assert.ok(f.muscleSaturation > 0 && f.muscleSaturation < 100);
+    }
+    const start = frames[1].passage!,
+      steady = frames[48].passage!,
+      recovery = frames[121].passage!;
+    assert.ok(start.held < -25 && start.used > start.entering);
+    assert.ok(Math.abs(steady.held) < 0.05);
+    assert.ok(Math.abs(steady.used - frames[48].muscleUse / 6) < 0.02);
+    assert.ok(recovery.held > 15);
+    assert.equal(Math.round(frames[48].muscleOutlet), trial ? 20 : 78);
+  }
+});

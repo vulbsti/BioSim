@@ -3625,3 +3625,183 @@
     width: 56px;
   }
 }
+.whole .bodyScene.carrying canvas {
+  top: 4px;
+  height: calc(100% - 82px);
+}
+.whole .bodyScene.carrying.study canvas {
+  top: 46px;
+  height: calc(100% - 134px);
+}
+.carrying .liveTissue {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  color: #ff9880;
+}
+.carrying .liveTissue[data-loupe="drain"] {
+  color: #83d7ff;
+}
+.carrying .liveTissue .glass {
+  background: transparent;
+}
+.whole .carrying .bloodCaption {
+  display: grid;
+  gap: 2px;
+  pointer-events: auto;
+  justify-items: center;
+  top: calc(100% + 5px);
+  width: 112%;
+  left: -6%;
+  position: absolute;
+  color: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.bloodCaption b {
+  color: #fff;
+  font-size: 17px;
+}
+.bloodCaption span {
+  font-size: 12px;
+  font-weight: 500;
+  color: #c5d6e1;
+}
+.deliveryFoot {
+  position: absolute;
+  bottom: 40px;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  font-size: 12px;
+  color: #c9dbe5;
+  z-index: 3;
+}
+.whole .deliveryFoot select {
+  font: inherit;
+  color: #dcf4fa;
+  background: #12212d;
+  border-radius: 18px;
+  padding: 6px;
+  border: 1px solid #466471;
+  max-width: 48%;
+}
+.whole .oxygenBalance .heading strong {
+  font-size: 12px;
+  color: #78e0cf;
+}
+.whole .oxygenBalance p {
+  line-height: 1.4;
+  margin: 0;
+  font-size: 13px;
+}
+.whole .oxygenBalance > .heading {
+  margin-bottom: 14px;
+}
+.whole .oxygenBalance > p {
+  margin-top: 10px;
+  color: #abbecc;
+}
+.whole .oxygenBalance div p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  line-height: 1.75;
+}
+.whole .oxygenBalance div p b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: #f4f8fa;
+}
+.oxygenTotal {
+  color: #ffc1ae;
+}
+.balanceLine {
+  display: flex;
+  width: 100%;
+  height: 7px;
+  border-radius: 5px;
+  margin: 8px 0;
+  overflow: hidden;
+}
+.balanceLine span,
+.balanceRows p::before {
+  background: #ff876b;
+}
+.balanceRows p::before {
+  content: "";
+  display: inline-block;
+  height: 7px;
+  width: 7px;
+  border-radius: 100%;
+}
+.balanceLine span:nth-child(2),
+.balanceRows p:nth-child(2)::before {
+  background: #79ccfc;
+}
+.balanceLine span:last-child,
+.balanceRows p:nth-child(3)::before {
+  background: #97edca;
+}
+.whole .oxygenBalance .during {
+  display: flex;
+  gap: 5px;
+  margin-top: 14px;
+}
+.whole .oxygenBalance .during button {
+  font-size: 11px;
+  padding-inline: 3px;
+  min-width: 0;
+  flex: auto;
+}
+.whole .oxygenBalance .switchHb {
+  color: #93f3df;
+  text-align: center;
+  display: block;
+  width: 100%;
+  margin: 10px auto 0;
+  font-size: 12px;
+}
+@media (max-width: 710px), (min-width: 961px) and (max-width: 1160px) {
+  .whole .carrying .bloodCaption {
+    font-size: 11px;
+  }
+  .whole .carrying .bloodCaption b {
+    font-size: 14px;
+  }
+  .bloodCaption span {
+    font-size: 10px;
+  }
+  .deliveryFoot {
+    gap: 9px;
+    font-size: 11px;
+  }
+  .whole .carrying .lenses button,
+  .whole .vesselTabs button {
+    font-size: 11px;
+    padding-inline: 7px;
+    white-space: nowrap;
+  }
+}
+
+.whole .vesselTabs .depthEntry[aria-pressed="true"] {
+  color: #102127;
+  background: #90ebd7;
+  border-color: #a7efdf;
+}
+.whole .vesselTabs {
+  gap: 3px;
+  max-width: 100%;
+}
+@media (max-width: 390px) {
+  .whole .vesselTabs button,
+  .whole .carrying .vesselTabs button {
+    padding-inline: 4px;
+    font-size: 10.5px;
+  }
+}
