@@ -939,3 +939,51 @@ test("Insulin stays outside as GLUT4 enters the membrane and sugar passes inside
   assert.equal(parts("glucose").length, 1);
   scene.dispose();
 });
+import { chamber, diameterFraction, regionAt } from "../../app/simulation/smallAirway";
+import { bronchioleScene, lumen } from "../../app/body/bronchiole";
+import { sweep, upstream } from "../../app/body/clearance";
+import { breathAt } from "../../app/body/breathing";
+test("A local restriction delays filling while the open example follows the same breath", () => {
+  const f = timeline("run", 60)[48];
+  const open = chamber(f.breaths, 0),
+    narrow = chamber(f.breaths, 40);
+  assert.ok(Math.abs(open.relative - 1) < 1e-10);
+  assert.equal(narrow.narrow, 40);
+  assert.equal(diameterFraction(0.5, 40), 0.6);
+  assert.equal(diameterFraction(0, 40), 1);
+  for (let i = 0; i <= 300; i++) {
+    const phase = i / 300;
+    assert.ok(Math.abs(regionAt(open, phase).fill - breathAt(f, phase).full) < 1e-10);
+  }
+  assert.ok(Math.abs(narrow.volume[0] - narrow.volume.at(-1)!) < 1e-10);
+  assert.ok(narrow.relative > 3 && narrow.relative < 4 && narrow.excursion < 0.75 && narrow.excursion > 0.65);
+  assert.ok(narrow.peak > open.peak && regionAt(narrow, 0.45).flow > 0 && regionAt(open, 0.45).flow < 0);
+  assert.ok(chamber(12, 40).excursion > narrow.excursion);
+  assert.ok(chamber(32, 40).excursion < narrow.excursion);
+  assert.ok(chamber(32, 50).excursion < chamber(32, 40).excursion);
+});
+test("The folds project into the bore, cilia return low and the mucus keeps moving upstream", () => {
+  for (let a = 0; a < 6.28; a += 0.01) {
+    assert.equal(lumen(0, a, 0), lumen(0, a, 40));
+    assert.ok(lumen(0.5, a, 0) > lumen(0.5, a, 40) && lumen(0.5, a, 50) > 6);
+  }
+  assert.ok(sweep(0.37).tilt < sweep(0).tilt && sweep(0.685).height < 0.65);
+  assert.deepEqual(sweep(0), sweep(1));
+  assert.ok(upstream(0.25, 2) < upstream(0.25, 1));
+  const f = timeline("run", 60)[48];
+  const d = studyFor("lungs", "bronchiole~activity!FJ2458~cilia", "run")!;
+  assert.equal(d.parent, "activity~FJ2458");
+  assert.equal(d.title, "Cilia");
+  const a = bronchioleScene();
+  d.branch = chamber(f.breaths, 40);
+  const render = (phase: number, inside = false) => {
+    a.update(f, 0, 0, "", 1, 0, false, { ...d, lumen: inside }, breathAt(f, phase));
+    a.group.updateMatrixWorld();
+    return new T.Box3().setFromObject(a.group.getObjectByName("sacs")!).getSize(new T.Vector3()).length();
+  };
+  assert.ok(render(0.51) > render(0.04));
+  render(0.51, true);
+  assert.equal(a.group.getObjectByName("sacs")!.visible, false);
+  assert.ok(a.group.getObjectByName("cilia")!.visible);
+  a.dispose();
+});

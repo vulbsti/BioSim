@@ -23,7 +23,7 @@ function pocket(t: number, a: number, r: number, seed: number) {
   const radius = r * (1 + bump);
   return point(x * radius * (1 + 0.03 * y), y * radius * (0.96 + 0.035 * z), z * radius);
 }
-function pocketGeometry(r: number, seed: number, cut = 0) {
+export function pocketGeometry(r: number, seed: number, cut = 0) {
   const g = new T.SphereGeometry(r, 104, 68, 0, pi * 2, cut, pi - cut);
   const pos = g.getAttribute("position"),
     uv = g.getAttribute("uv");
@@ -36,7 +36,7 @@ function pocketGeometry(r: number, seed: number, cut = 0) {
   g.computeVertexNormals();
   return g;
 }
-function web(r: number, seed: number, cut = 0) {
+export function web(r: number, seed: number, cut = 0) {
   const pieces: T.BufferGeometry[] = [];
   // Stagger junctions. Bias the web toward the exposed half.
   const count = seed === 0 ? 25 : 18;

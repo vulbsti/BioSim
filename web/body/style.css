@@ -3408,3 +3408,152 @@
     bottom: 100%;
   }
 }
+.whole .study.airwayPatch canvas {
+  top: 44px;
+  height: calc(100% - 191px);
+  border-radius: 16px;
+  mask-image: none;
+}
+.whole .airwayPatch .sites {
+  bottom: 114px;
+}
+.whole .airwayPatch .pinching {
+  bottom: 80px;
+}
+.whole .airwayFlow {
+  position: absolute;
+  bottom: 42px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(94%, 407px);
+  gap: 10px;
+  color: #94edf9;
+  font-size: 12px;
+  z-index: 4;
+}
+.whole .airwayFlow[data-flow="out"] {
+  color: #ffc47c;
+}
+.whole .airwayFlow output {
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  min-width: 66px;
+}
+.whole .airwayFlow input {
+  width: 54%;
+  min-width: 38px;
+  height: 6px;
+}
+.whole .airwayFlow strong {
+  width: 96px;
+  text-align: right;
+}
+.whole .pinching > span:first-child {
+  width: 94px;
+  text-align: right;
+}
+.whole .pinching > span:last-child {
+  width: 66px;
+}
+.whole .unitCompare svg {
+  width: 100%;
+  margin: 8px 0;
+  display: block;
+  fill: none;
+  stroke-width: 2;
+  background: #151f29;
+  border-radius: 8px;
+}
+.unitCompare .ends {
+  font-size: 11.5px;
+  color: #9fb7c8;
+  justify-content: space-between;
+  display: flex;
+}
+.unitCompare .ends span:first-child {
+  color: #79dbc7;
+}
+@media (max-width: 510px), (min-width: 961px) and (max-width: 1160px) {
+  .whole .lungTabs button {
+    padding-inline: 7px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .whole .study.airwayPatch canvas {
+    height: calc(100% - 212px);
+  }
+  .whole .airwayPatch .sites {
+    bottom: 105px;
+  }
+  .whole .airwayPatch .pinching {
+    bottom: 72px;
+  }
+  .whole .airwayFlow {
+    bottom: 42px;
+    font-size: 11px;
+    gap: 6px;
+  }
+  .whole .airwayPatch .depthTop button {
+    font-size: 11px;
+    padding-inline: 7px;
+  }
+}
+.whole .airwayFlow output {
+  min-width: 66px;
+}
+.whole .airwayPatch .pinching small {
+  position: absolute;
+  bottom: calc(100% + 82px);
+  right: 0;
+  display: none;
+  background: #0d1b26d9;
+  color: #d8e9f6;
+  border-radius: 7px;
+  padding: 4px 8px;
+  pointer-events: none;
+  font: 500 11px/1.2 system-ui;
+}
+.whole .airwayPatch .pinching small b {
+  color: #86e5cb;
+}
+@media (max-width: 960px) {
+  .whole .airwayPatch .pinching small {
+    display: block;
+    bottom: calc(100% + 94px);
+  }
+}
+.whole .unitCompare p {
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: 10px;
+}
+.whole .unitCompare strong {
+  color: #79dbc7;
+}
+.whole .study.airwayPatch canvas {
+  left: 5%;
+  width: 90%;
+}
+.whole .study.airwayPatch .sites {
+  bottom: 106px;
+}
+.whole .airwayPatch .pinching {
+  bottom: 72px;
+}
+@media (max-width: 710px) {
+  .whole .study.airwayPatch canvas {
+    left: 0;
+    width: 100%;
+    height: calc(100% - 220px);
+  }
+  .whole .study.airwayPatch .sites {
+    bottom: 101px;
+  }
+  .whole .airwayFlow output {
+    min-width: 50px;
+  }
+}

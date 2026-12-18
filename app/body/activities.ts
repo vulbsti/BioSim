@@ -24,6 +24,7 @@ const examples = {
   focus: ["Near target · 25 cm", run + "&light=0&object=near&lens=0"],
   eyes: ["Light pulse · 1.4 s", run + "&light=1400"],
   optic: ["Light pulse · 0.5 s", run + "&light=500"],
+  airway: ["Narrower by 40%", run + "&narrow=40"],
   exercise: ["Exercise · 8 min", run],
   blood: ["Lower Hb · 8 min", run + "&compare=hemoglobin"],
   artery: ["Scan · 8 min", run + "&compare=scan"],
@@ -83,6 +84,14 @@ export const destinations: Destination[] = [
     view: "spinal~knee!FJ1433",
     preset: "nerve",
     words: "leg cord spinal nerves thigh kick stretch knee tap neuron spindle",
+  },
+  {
+    subject: "Breathing",
+    title: "Look down a small airway",
+    region: "lungs",
+    view: "bronchiole~activity!FJ2458",
+    preset: "airway",
+    words: "bronchiole constriction breathing cilia mucus dust narrowing lungs",
   },
   {
     subject: "Breathing",

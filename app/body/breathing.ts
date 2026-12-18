@@ -1,18 +1,19 @@
+import { inhaleShare, inspiration } from "../simulation/smallAirway";
 import { extendTree } from "./arbor";
 import * as T from "three";
 import { refine } from "../pulse/refine";
 import type { Frame } from "./model";
-import { smooth, sin, cos, pi, sat } from "./tissue";
+import { smooth, sin, pi, sat } from "./tissue";
 
 // One illustrative breath. Integrating positive flow over the cycle
 // returns exactly the tidal volume in the current model frame. The time
 // split is an illustration, independent of the respiratory controller.
 export function breathAt(f: Pick<Frame, "tidal" | "breaths">, phase: number) {
   const p = sat(phase);
-  const inhaling = p < 0.42;
-  const duration = inhaling ? 0.42 : 0.58;
+  const inhaling = p < inhaleShare;
+  const duration = inhaling ? inhaleShare : 1 - inhaleShare;
   const angle = (pi * (inhaling ? p : 1 - p)) / duration;
-  const full = (1 - cos(angle)) * 0.5;
+  const full = inspiration(p);
   const air = full * f.tidal;
   const flow = ((inhaling ? 1 : -1) * sin(angle) * f.tidal * pi * f.breaths) / (120000 * duration);
   return {
