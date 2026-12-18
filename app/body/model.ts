@@ -76,7 +76,7 @@ export function settings(query: URLSearchParams) {
   };
 }
 export const steps = 240;
-export function snapshot(s: BodyState, uptake = s.oxygenConsumption) {
+export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance = 0) {
   const flow = (id: Organ) => s.flows.find((f) => f.id === id)!;
   const a = sample(s);
   const fate = s.transport.mark.eaten.glucose > 0 ? mealFate(s).glucose : undefined;
@@ -98,6 +98,7 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption) {
     oxygen: s.oxygenConsumption,
     ventilation: (s.respiratoryRate * s.tidalVolume) / 1000,
     uptake,
+    clearance,
     content,
     delivery,
     carried: s.cardiacOutput * content,
@@ -181,11 +182,18 @@ export function timeline(id: Case, dose: number, rest = false, trial: Trial = nu
       if (minute === 20 || minute === 40)
         applyAction(s, { kind: "environment", values: { exercise: minute === 20 ? 0.25 : 0 } });
     }
-    const before = s.transport.oxygenAbsorbed;
+    const before = s.transport.oxygenAbsorbed,
+      carbonBefore = s.transport.co2Exhaled;
     advance(s, interval);
     // Net gas transfer over the preceding interval, in mL/min. Use the
     // steady resting estimate only for the initial sample with no history.
-    frames.push(snapshot(s, ((s.transport.oxygenAbsorbed - before) * 60) / interval));
+    frames.push(
+      snapshot(
+        s,
+        ((s.transport.oxygenAbsorbed - before) * 60) / interval,
+        ((s.transport.co2Exhaled - carbonBefore) * 60) / interval,
+      ),
+    );
   }
   return frames;
 }
@@ -198,6 +206,7 @@ export const readings = {
   saturation: ["Oxygen saturation", "%", 1],
   ventilation: ["Air breathed", "L/min", 1],
   uptake: ["O₂ uptake", "mL/min", 0],
+  clearance: ["CO₂ to air", "mL/min", 0],
   content: ["O₂ per litre", "mL/L", 0],
   delivery: ["O₂ to muscle", "mL/min", 0],
   carried: ["O₂ pumped", "mL/min", 0],

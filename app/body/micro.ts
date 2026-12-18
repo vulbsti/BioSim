@@ -1,4 +1,5 @@
 import * as T from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Frame } from "./model";
 
 // Enlarged cutaway. Distances, cell spacing and particle counts are for
@@ -7,6 +8,69 @@ const pi = Math.PI;
 const point = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 function curve(points: T.Vector3[]) {
   return new T.CatmullRomCurve3(points, false, "centripetal");
+}
+
+// Irregular air pockets share a fine vascular web. The web and the exposed
+// sheets sample the same surface so both move together through inspiration.
+function pocket(t: number, a: number, r: number, seed: number) {
+  const x = Math.cos(t) * Math.sin(a),
+    y = Math.sin(t) * Math.sin(a),
+    z = Math.cos(a);
+  const bump =
+    0.045 * Math.sin(6 * x - 1.4 * y + seed) * Math.cos(5 * z + y) +
+    0.051 * Math.sin(3 * y + 4 * z + seed) +
+    0.027 * Math.sin(8 * y + 1.3 * x) * Math.sin(7 * z + 0.6 * seed);
+  const radius = r * (1 + bump);
+  return point(x * radius * (1 + 0.03 * y), y * radius * (0.96 + 0.035 * z), z * radius);
+}
+function pocketGeometry(r: number, seed: number, cut = 0) {
+  const g = new T.SphereGeometry(r, 104, 68, 0, pi * 2, cut, pi - cut);
+  const pos = g.getAttribute("position"),
+    uv = g.getAttribute("uv");
+  for (let j = 0; j < pos.count; j++) {
+    const t = pi * 2 * uv.getX(j),
+      a = pi - uv.getY(j) * (pi - cut);
+    const p = pocket(t, a, r, seed);
+    pos.setXYZ(j, p.x, p.y, p.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+function web(r: number, seed: number, cut = 0) {
+  const pieces: T.BufferGeometry[] = [];
+  // Stagger junctions. Bias the web toward the exposed half.
+  const count = seed === 0 ? 25 : 18;
+  const rows = seed === 0 ? 10 : 9;
+  const d = (2 * pi) / count;
+  function path(i: number, j: number) {
+    const t = d * (i + (j % 2) * 0.47 + 0.21 * Math.sin(i * d * 6 + j * 7 + seed));
+    const a = cut + 0.06 + ((j + 0.28 * Math.cos(t * 7 + seed + j * 13)) * (2.53 - cut)) / rows;
+    return [t, a];
+  }
+  function add(a: number[], b: number[], w: number) {
+    const line = Array.from({ length: 7 }, (_, k) => {
+      const u = k / 6;
+      const wave = Math.sin(u * pi) * 0.032;
+      return pocket(
+        T.MathUtils.lerp(a[0], b[0], u) + wave * Math.cos(seed + 9 * b[0]),
+        T.MathUtils.lerp(a[1], b[1], u) + wave * Math.sin(seed + 12 * a[1] + 3 * a[0]),
+        r + w * 0.26,
+        seed,
+      );
+    });
+    pieces.push(new T.TubeGeometry(curve(line), 7, w, 5));
+  }
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < count; i++) {
+      const a = path(i, j),
+        n = Math.sin(i * 22 + j * 78 + seed);
+      const w = r * (0.011 + 0.003 * n);
+      if (n < 0.9) add(a, path(i + 1, j), w);
+      if (n > -0.8) add(a, path(i, j + 1), w * 0.96);
+    }
+  const result = mergeGeometries(pieces);
+  pieces.forEach((g) => g.dispose());
+  return result;
 }
 function cellGeometry() {
   const path: T.Vector2[] = [];
@@ -25,7 +89,17 @@ function tissue(color: number, rough: number, kind: number) {
       "varying vec3 local;\n" +
       shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n local=position;");
     shader.fragmentShader =
-      "varying vec3 local;\n" +
+      `varying vec3 local;
+  float noisehash3(vec3 p){
+    vec3 a=fract(p*.1031);
+    a+=dot(a,a.yxz+33.33);
+    return fract((a.x+a.y)*a.z);
+  }
+  float fleck(vec3 x){
+    vec3 p=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+    return mix(mix(mix(noisehash3(p),noisehash3(p+vec3(1,0,0)),f.x),mix(noisehash3(p+vec3(0,1,0)),noisehash3(p+vec3(1,1,0)),f.x),f.y),
+    mix(mix(noisehash3(p+vec3(0,0,1)),noisehash3(p+vec3(1,0,1)),f.x),mix(noisehash3(p+vec3(0,1,1)),noisehash3(p+1.),f.x),f.y),f.z);
+  }\n` +
       shader.fragmentShader.replace(
         "#include <color_fragment>",
         `
@@ -35,7 +109,14 @@ function tissue(color: number, rough: number, kind: number) {
  float mottle=sin(12.*q.y+cos(8.*q.z))*sin(q.x*19.+sin(7.*q.y));
  float bands=sin(q.x*36.+sin(4.*q.z)+.2*mottle);
  float fibres=sin(50.*q.y+28.*q.z+sin(q.x*2.));
- diffuseColor.rgb*=.98+.07*grain+.064*mottle+${kind === 1 ? ".095*bands+.12*fibres" : ".035*bands"};
+
+    float seed=fleck(3.*q);
+    float flecks=fleck(19.*q+seed);
+    float pits=sin(27.*q.x+1.2*seed+sin(8.*q.y)+1.8*flecks)*sin(q.y*32.+q.z*21.+seed*4.);
+    float veinMask=1.-smoothstep(.015,.084,abs(fleck(q*2.6+.26*flecks)-.49));
+    diffuseColor.rgb*=.80+.15*grain+.14*mottle+.31*seed+.09*pits;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.052,.037),.12*veinMask);
+  ${kind === 1 ? "diffuseColor.rgb*=.94+.12*bands+.17*fibres;" : kind === 2 ? "diffuseColor.rgb*=mix(.48,1.23,smoothstep(-2.,1.2,q.z));" : ""}
  `,
       );
   };
@@ -53,79 +134,46 @@ export function micro(muscle: boolean) {
   const fill = new T.DirectionalLight(0xff9180, 1.35);
   fill.position.set(4, -3, 3);
   group.add(key, rim, fill, new T.HemisphereLight(0xffeee1, 0x65253c, 1.3));
+  let part = "tissue";
   function mesh(g: T.BufferGeometry, m: T.Material, parent = subject) {
     const obj = new T.Mesh(g, m);
+    obj.name = part;
     parent.add(obj);
     return obj;
   }
-  const membrane = tissue(0xbe6054, 0.54, 0),
-    vein = tissue(0x642b46, 0.45, 0),
-    arterial = tissue(0xb93437, 0.47, 0);
+  const membrane = tissue(0xbc6c64, 0.5, 0);
   const alveoli = new T.Group();
   if (!muscle) {
     subject.add(alveoli);
     // A cut-open air sac and the cluster behind it. The opening faces +Z.
-    const wall = new T.SphereGeometry(2.08, 88, 60, 0, 2 * pi, 0.95, pi - 0.95);
-    wall.rotateX(pi / 2);
-    mesh(wall, tissue(0xb85a51, 0.39, 0), alveoli);
-    const lip = mesh(
-      new T.TorusGeometry(2.08 * Math.sin(0.95), 0.067, 16, 90),
-      tissue(0xffb49a, 0.36, 0),
-      alveoli,
-    );
-    lip.position.z = 2.08 * Math.cos(0.95);
+    const cut = 0.98;
+    const lining = tissue(0xc56a60, 0.41, 2);
+    mesh(pocketGeometry(2.08, 0, cut), lining, alveoli);
+    const lip = curve(Array.from({ length: 129 }, (_, i) => pocket((pi * 2 * i) / 128, cut, 2.08, 0)));
+    mesh(new T.TubeGeometry(lip, 160, 0.068, 14, true), tissue(0xffbd99, 0.41, 0), alveoli);
+    const network = tissue(0x992b3b, 0.37, 0);
+    mesh(web(2.08, 0, cut), network, alveoli).name = "vessel";
     const sats = [
-      [-2.14, 0.29, -1.31, 1.58],
-      [-1.12, 1.77, -1.54, 1.45],
-      [1.41, 1.55, -1.63, 1.62],
-      [2.24, -0.23, -1.4, 1.52],
-      [-2.68, -1.24, -2.42, 1.2],
-      [0.18, 2.18, -2.27, 1.2],
+      [-1.99, 0.21, -1.5, 1.28],
+      [-1.12, 1.67, -1.47, 1.27],
+      [1.27, 1.57, -1.51, 1.18],
+      [2.17, 0.33, -1.34, 1.31],
+      [-2.44, -0.85, -2.45, 1.04],
+      [0.26, 2.08, -2.56, 1.15],
+      [2.77, -0.63, -2.13, 1.1],
+      [-2.43, 1.43, -2.65, 0.92],
     ];
-    for (const [x, y, z, r] of sats) {
-      const a = mesh(new T.SphereGeometry(r, 44, 28), membrane, alveoli);
-      a.position.set(x, y, z - 1.72);
-      // Fine surface vessels curve around each neighbouring sac.
-      for (let j = 0; j < 6; j++) {
-        const ring = curve(
-          Array.from({ length: 30 }, (_, k) => {
-            const t = (pi * 2 * k) / 29,
-              phi = 0.86 + j * 0.18 + 0.09 * Math.sin(t * 3 + x + y + j);
-            return point(
-              Math.cos(t) * Math.sin(phi),
-              Math.sin(t) * Math.sin(phi),
-              Math.cos(phi),
-            ).multiplyScalar(r + 0.018);
-          }),
-        );
-        const ringMesh = mesh(new T.TubeGeometry(ring, 72, 0.022, 6), j % 2 ? vein : arterial, alveoli);
-        ringMesh.position.copy(a.position);
-        ringMesh.scale.set(1, 0.92, 0.94);
-      }
-      a.scale.set(1, 0.92, 0.94);
-    }
-    // Capillary arcs follow the outer wall and neighboring sacs.
-    for (let i = 0; i < 9; i++) {
-      const pts = Array.from({ length: 42 }, (_, j) => {
-        const t = (2 * pi * j) / 41,
-          a = 1.024 + i * 0.095 + 0.028 * Math.sin(6 * t + i);
-        return point(
-          2.116 * Math.sin(a) * Math.cos(t),
-          2.116 * Math.sin(a) * Math.sin(t),
-          2.116 * Math.cos(a),
-        );
-      });
-      mesh(new T.TubeGeometry(curve(pts), 120, 0.032 + i * 0.002, 7), i % 3 ? arterial : vein, alveoli);
-    }
-    for (let i = 0; i < 18; i++) {
-      const pts = Array.from({ length: 18 }, (_, j) => {
-        const a = 1.01 + j * 0.05,
-          t = i * 0.349 + 0.052 * Math.sin(a * 11 + i);
-        return point(2.14 * Math.sin(a) * Math.cos(t), 2.14 * Math.sin(a) * Math.sin(t), 2.14 * Math.cos(a));
-      });
-      mesh(new T.TubeGeometry(curve(pts), 30, 0.023, 6), arterial, alveoli);
-    }
-    alveoli.position.set(-0.14, 1, -0.55);
+    sats.forEach(([x, y, z, r], i) => {
+      const neighbor = new T.Group();
+      neighbor.position.set(x * 1.02, y, z - 0.75);
+      // Keep the neighboring capillary mesh outside this open air space.
+      neighbor.position.setLength(Math.max(2.32 + r, neighbor.position.length()));
+      neighbor.rotation.z = i * 0.58;
+      alveoli.add(neighbor);
+      mesh(pocketGeometry(r, i + 1), membrane, neighbor);
+      mesh(web(r, i + 1), network, neighbor).name = "vessel";
+    });
+    alveoli.position.set(-0.08, 0.87, 0.09);
   } else {
     // Bundles and fine parallel fibres, with separated ends exposing the cross section.
     const strand = tissue(0xaf4039, 0.56, 1),
@@ -155,7 +203,8 @@ export function micro(muscle: boolean) {
         }
       }
   }
-  const height = muscle ? 1.2 : -1.85;
+  part = "vessel";
+  const height = muscle ? 0.83 : -1.77;
   const channel = curve([
     point(-4.65, height + 0.58, -0.75),
     point(-3, height + 0.12, -0.23),
@@ -196,7 +245,8 @@ export function micro(muscle: boolean) {
     depthWrite: false,
     shininess: 48,
   });
-  mesh(new T.TubeGeometry(channel, 104, 0.69, 44), glass);
+  mesh(new T.TubeGeometry(channel, 104, 0.69, 44), glass).name = "";
+  part = "cells";
   const cell = cellGeometry(),
     low = new T.Color(0x84102c),
     high = new T.Color(0xed3325);
@@ -207,6 +257,13 @@ export function micro(muscle: boolean) {
   const gas = new T.MeshBasicMaterial({ color: 0xa3ffff });
   const pairs = new T.InstancedMesh(globes, gas, 180);
   pairs.frustumCulled = false;
+  pairs.name = "oxygen";
+  const amber = new T.MeshBasicMaterial({ color: 0xffbb5c });
+  const carbon = new T.InstancedMesh(globes, amber, 84);
+  carbon.frustumCulled = false;
+  carbon.count = 0;
+  carbon.name = "carbon";
+  subject.add(carbon);
   subject.add(pairs);
   const halo = new T.ShaderMaterial({
     transparent: true,
@@ -218,6 +275,7 @@ export function micro(muscle: boolean) {
   const centres = new T.BufferAttribute(new Float32Array(90 * 3), 3);
   const glow = new T.Points(new T.BufferGeometry().setAttribute("position", centres), halo);
   glow.frustumCulled = false;
+  glow.name = "oxygen";
   subject.add(glow);
   const cursor = new T.Object3D();
   let n = 0,
@@ -238,13 +296,36 @@ export function micro(muscle: boolean) {
     }
     n++;
   }
-  function update(f: Frame, dt: number, breath: number) {
+  let previousTarget = "";
+  const objects: T.Mesh[] = [];
+  const materials = new Map<T.Material, { key: string; alpha: number }>();
+  subject.traverse((obj) => {
+    if (obj instanceof T.Mesh || obj instanceof T.Points) {
+      if (obj instanceof T.Mesh && obj.name) objects.push(obj);
+      materials.set(obj.material, { key: obj.name, alpha: obj.material.opacity });
+    }
+  });
+  function pick(ray: T.Raycaster) {
+    return ray.intersectObjects(objects, false)[0]?.object.name;
+  }
+  function update(f: Frame, dt: number, breath: number, target = "") {
+    if (target !== previousTarget) {
+      previousTarget = target;
+      glow.visible = !target || target === "oxygen";
+      for (const [m, { key, alpha }] of materials) {
+        const dim = !!target && key !== target;
+        m.opacity = alpha * (dim ? (key === "oxygen" || key === "carbon" ? 0.23 : 0.17) : 1);
+        m.transparent = dim || alpha < 1 || m === halo;
+        m.depthWrite = !m.transparent;
+        m.needsUpdate = true;
+      }
+    }
     time += dt;
     n = 0;
     const use = muscle ? f.muscleUse : f.uptake;
     const rate = muscle ? f.muscleFlow : f.output;
     travel = (travel + dt * (0.061 + 0.055 * Math.sqrt(rate))) % 1;
-    const active = Math.max(4, Math.min(34, Math.round(3 + 0.8 * Math.sqrt(Math.max(0, use)))));
+    const active = use === 0 ? 0 : Math.min(34, Math.round(1 + 0.68 * Math.sqrt(Math.abs(use))));
     const expansion = 1 + 0.08 * breath * Math.min(1.5, f.tidal / 650);
     alveoli.scale.setScalar(expansion);
     cells.forEach((c, i) => {
@@ -261,12 +342,36 @@ export function micro(muscle: boolean) {
       const amount = muscle ? 1 - transition * Math.min(1, f.extraction / 100) : 0.28 + 0.72 * transition;
       (c.material as T.MeshStandardMaterial).color.copy(low).lerp(high, amount);
     });
+    // Net transfers are signed. Marker counts are scaled for visibility.
+    const count =
+      muscle || f.clearance === 0 ? 0 : Math.min(28, Math.round(0.51 * Math.sqrt(Math.abs(f.clearance))));
+    for (let i = 0; i < count; i++) {
+      const t = (i * 0.75487766 + 0.42 * time) % 1;
+
+      const a = time * 3 + 8 * i;
+      const k = Math.min(1, 8 * t, 8 * (1 - t)) * (target === "carbon" ? 1.28 : 0.82);
+      const x = 1.12 * Math.sin(3.564 * i + 0.84) + 0.13 * Math.sin(a + 5 * t);
+      for (let j = -1; j <= 1; j++) {
+        cursor.position.set(
+          x + j * k * 0.105 * Math.cos(a),
+          -1.72 + t * 2.93 + j * k * 0.105 * Math.sin(a),
+          0.65 + 0.35 * t + 0.13 * Math.cos(i + t * 5),
+        );
+        cursor.scale.setScalar(k * (j === 0 ? 0.91 : 1));
+        cursor.updateMatrix();
+        carbon.setMatrixAt(i * 3 + j + 1, cursor.matrix);
+      }
+    }
+    carbon.count = count * 3;
+    carbon.instanceMatrix.needsUpdate = true;
+    carbon.boundingSphere = null;
     for (let i = 0; i < active; i++) {
-      const t = (i * 0.618034 + time * 0.46) % 1;
+      const phase = (i * 0.618034 + time * 0.46) % 1;
+      const t = use < 0 ? 1 - phase : phase;
       const x = Math.sin(i * 15.235) * 1.29;
       const y = muscle ? 1.05 - 2.9 * t : 1.28 - 3.22 * t;
       const p = point(x + 0.18 * Math.sin(i * 4 + 8 * t) + 0.15 * t, y, 0.78 + 0.3 * Math.cos(6 * t + i));
-      molecule(p, i, Math.min(1, t * 9, (1 - t) * 9));
+      molecule(p, i, Math.min(1, t * 9, (1 - t) * 9) * (target === "oxygen" ? 1.28 : 0.9));
     }
     // A fraction of the oxygen remains in the outgoing blood.
     cells.forEach((c, i) => {
@@ -285,15 +390,18 @@ export function micro(muscle: boolean) {
     });
     pairs.count = 2 * n;
     pairs.instanceMatrix.needsUpdate = true;
+    pairs.boundingSphere = null;
     centres.needsUpdate = true;
     glow.geometry.setDrawRange(0, n);
   }
   subject.rotation.set(0.055, muscle ? -0.24 : 0.12, muscle ? 0.04 : -0.08);
   return {
     group,
+    pick,
     update,
     dispose() {
       pairs.dispose();
+      carbon.dispose();
       group.traverse((o) => {
         if (o instanceof T.Mesh || o instanceof T.Points) {
           o.geometry.dispose();

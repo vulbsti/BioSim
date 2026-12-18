@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** The first [inspection pass](https://github.com/vulbsti/BioSim/pull/24) lets you select an organ or label in place and choose Enter. Muscles, bones, blood vessels and named airways share a picker, translucent context, optional close-up and pose restoration. Full-body Meal includes the pancreas. No system has passed the full end-to-end bar.
+**Current work.** [Selection](https://github.com/vulbsti/BioSim/pull/24) and [representative tissue](https://github.com/vulbsti/BioSim/pull/25) connect the body to in-place inspection of parts, a selected airway to gas exchange and a muscle to its blood supply. Both tissue views support direct inspection and return. The prototypes still need independent review. No system has passed the full end-to-end bar.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Connect a selected airway to air-sac exchange and back. Then open the stomach at minute 24, using the same transfer as the inlet of the intestine. Implement the reversible tissue view in the viewer. Preserve the selected structure, time, trial, angle and zoom.
+**Next visible work.** Open the stomach at minute 24. Drive outflow and intestinal inlet from one transfer. Show a layered rim, folded living wall, contents and downstream movement. Keep the tissue controls, shared experiment, reversible navigation and whole-body context.
 
 **Open observations from the December 13 baseline.**
 
@@ -56,12 +56,12 @@ Each row starts with current assets or model behavior. The remaining columns des
 | System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
 |---|---|---|
 | Whole body · 13 views, layers, labels, partial vessel network | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
-| Movement · in-place muscle and bone selection, aggregate muscle use | Origins and insertions, joint action, fibres and capillary exchange. Add bone cortex, marrow and moving joints where supported. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
+| Movement · in-place muscle and bone selection, representative fibres, aggregate muscle use | Origins and insertions, joint action and recruitment. Add bone cortex, marrow and moving joints where supported. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · connections, food and water totals, simplified emptying | Swallowing path, junctions, layered stomach wall, folds, glands, fluid, meal texture, mixing waves and outlet. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Add acidity and composition before quantitative claims. |
 | Small intestine · four gut regions including colon, aggregate absorption | Continuous passage, folds, villi, local blood and lymph routes. Show movement along the passage and transport across it separately. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Colon and microbiome · gross anatomy | Distinct lumen, contents, water recovery and representative communities. Add substrate and fermentation behavior only with sources and a named model. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
 | Pancreas, liver and biliary system · vessels, ducts, insulin and tagged stores | Separate gland secretion into blood from digestive secretion through ducts. Show endocrine islets, portal inflow, liver tissue and glycogen storage. Add gallbladder and bile paths. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
-| Lungs · lobes, 23 named airway groups, vessel groups, representative air sac | Connect selected branches to an expanding alveolar surface and its capillary bed. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
+| Lungs · lobes, 23 named airway groups, vessel groups, representative air sac | Branch to enlarged air sac and capillary implemented. Improve the intermediate bronchioles, local airflow and return from heart. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
 | Heart · external mesh, beat solver, valve poses, blood-space comparison | Build a coherent cut through wall and septum. Integrate valve leaflets, cords and supporting muscle with the contracting cavity and moving blood. Retain volume comparison as an optional view. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
 | Vessels and blood · graph, flow markers, coronary teaching example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · aggregate filtration, urine rate, ureters and bladder filling | Cortex, medulla, representative nephron, filter and collecting system. Show recovery to blood and residual flow into bladder. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
@@ -124,6 +124,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### Air sac and muscle · [PR 25](https://github.com/vulbsti/BioSim/pull/25)
+
+- Open `/body/?case=run&dose=60&t=48&organ=lungs&view=air-sac~FJ2441` or `/body/?case=run&dose=60&t=48&organ=muscle&view=fibres~FJ1433`. Pick a cell, vessel, wall or gas in place. Follow the tissue back to the original selection. A web of vessels and deforming air pockets share coordinates in [micro.ts](../app/body/micro.ts). The geometry is generated in code. Enlarged paths and counts illustrate whole-organ rates. They cannot identify the local exchange of the chosen branch or recruitment of a particular muscle.
+- The first exercise interval exposed a negative net CO₂ loss at 60% effort. [Model 0.5.2](PHYSIOLOGY_MODEL.md#gas-exchange-in-052) bases loss on ventilation and available pulmonary carbon. Checked the cumulative readout against the transport ledger through exercise and recovery. The model still simplifies gas pressures and transient exchange.
+- Checked in-place selection at the air-sac wall, red cells and CO₂ and return to the inferior lingular bronchial tree with the same camera. Compared the muscle view at desktop and 350 px. No physical-device or independent learner review yet.
 
 ### Selection and camera · [PR 24](https://github.com/vulbsti/BioSim/pull/24)
 

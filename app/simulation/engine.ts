@@ -21,7 +21,7 @@ import {
   updateBloodMeasurements,
 } from "./transport";
 
-export const MODEL_VERSION = "atlas-physiology-0.5.1";
+export const MODEL_VERSION = "atlas-physiology-0.5.2";
 export const INPUT_BOUNDS: Record<keyof Inputs, [number, number]> = {
   exercise: [0, 1],
   oxygen: [0.1, 0.3],
@@ -143,7 +143,6 @@ export function createBody(params: Partial<PersonalBaseline> = {}): BodyState {
     oxygenConsumption: 250,
     oxygenDemand: 250,
     lungOxygenTarget: oxygenContent(98),
-    lungCO2Target: 0.48,
     oxygenDelivered: 1000,
     oxygenDebt: 0,
     inhaledOxygen: 0,
@@ -522,10 +521,9 @@ function circulationAndBreathing(s: BodyState, dt: number) {
     dt,
     0.3,
   );
-  const alveolarVent = s.respiratoryRate * (s.tidalVolume - 150);
-  const co2Target = (40 * (s.oxygenDemand / 250) * 4200) / alveolarVent;
-  s.lungCO2Target = Math.max(0.1, 0.48 + (clamp(co2Target, 12, 100) - 40) * 0.006);
-  const alveolarO2 = i.oxygen * 713 - clamp(co2Target, 12, 100) / 0.8;
+  // Estimate alveolar oxygen from the last arterial CO₂ instead of
+  // imposing a second, demand-derived source of carbon on the blood.
+  const alveolarO2 = i.oxygen * 713 - clamp(s.paCO2, 12, 100) / 0.8;
   s.lungOxygenTarget = oxygenContent(clamp(alveolarO2 - 2, 10, 210)) * p.oxygenCarrying;
   s.inhaledOxygen += s.respiratoryRate * s.tidalVolume * i.oxygen * dt;
   updateFlows(s);

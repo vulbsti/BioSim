@@ -1,3 +1,5 @@
+import { createBody, advance, applyAction } from "../../app/simulation/engine";
+import { gasResiduals } from "../../app/simulation/transport";
 import { balance } from "../../app/body/balance";
 import { metricsFor, routes } from "../../app/body/routes";
 import { test } from "node:test";
@@ -89,6 +91,21 @@ test("every guided step has a selectable trace with a conserved meal label", () 
   assert.ok(run[120].mealLiver > 0 && run[120].mealMuscle > 0);
 });
 
+test("room air clears available carbon through effort transitions and agrees with the displayed rate", () => {
+  const frames = timeline("run", 90);
+  const body = createBody();
+  applyAction(body, { kind: "environment", values: { exercise: 0.9 } });
+  let total = 0;
+  for (let i = 1; i < frames.length; i++) {
+    if (i === 121) applyAction(body, { kind: "environment", values: { exercise: 0 } });
+    const elapsed = frames[i].time - frames[i - 1].time;
+    advance(body, elapsed);
+    total += (frames[i].clearance * elapsed) / 60;
+    assert.ok(frames[i].clearance > 0);
+    assert.ok(Math.abs(total - body.transport.co2Exhaled) < 1e-7);
+    assert.ok(Math.abs(gasResiduals(body).carbonDioxide) < 1e-6);
+  }
+});
 test("oxygen transport keeps up with sustained exercise and recovers", () => {
   const run = timeline("run", 60);
   for (const f of run) {
@@ -106,6 +123,10 @@ test("oxygen transport keeps up with sustained exercise and recovers", () => {
   assert.ok(active.muscleUse > rest.muscleUse * 10 && active.delivery > active.muscleUse);
   assert.ok(Math.abs(active.uptake - active.oxygen) < active.oxygen * 0.03);
   assert.ok(recovered.muscleUse < active.muscleUse * 0.15);
+  assert.ok(run.slice(1).every((f) => f.clearance > 0));
+  assert.equal(rest.clearance, 0);
+  assert.ok(active.clearance > recovered.clearance * 2);
+  assert.ok(recovered.clearance > 0);
 });
 
 test("the displayed shares account for the input and filtration at every instant", () => {
