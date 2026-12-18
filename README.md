@@ -70,6 +70,8 @@ In [Water](http://localhost:3016/body/?case=drink&dose=600&t=48), blue shows the
 
 ## Oxygen journey
 
+[Scrub one breath](http://localhost:3016/body/?case=run&dose=60&t=48&oxygen=breathe). Blue highlights air going in as the diaphragm drops. Amber highlights air going out. The slider reports how much air has been added since the last exhalation. Select a branch or the diaphragm without moving the camera. Rates and volumes cover both lungs. Fine branches extend the atlas by illustration, as described in [attribution](public/ATTRIBUTION.md).
+
 Choose **Follow oxygen** in Exercise. Visit the airways, an enlarged air sac, the heart, the route to a thigh and a muscle capillary. Switch to recovery or drag the curve across minute 20. The **Heart** link carries the selected time and effort into the single-beat view. **Body** returns to the same stop. On narrow screens tap the experiment and input value below the model for the controls.
 
 Oxygen uptake is the change in cumulative net lung transfer per minute over the preceding sample interval. At the initial instant the resting consumption estimate is used. Oxygen delivery to skeletal muscle equals muscle blood flow in L/min times arterial oxygen content in mL/L. The amount used comes from substrate oxidation. Their ratio is an instantaneous model comparison and can change quickly during a transition. The air sacs, capillary, fibres and highlighted paths are teaching illustrations. Particle counts and speeds are scaled for readability. See NHLBI on [lung gas exchange](https://www.nhlbi.nih.gov/health/lungs/respiratory-system) and [heart circulation](https://www.nhlbi.nih.gov/health/heart/blood-flow) for the underlying concepts.

@@ -177,7 +177,7 @@ export default function Body() {
   const [play, run] = useState(false),
     [moving, animate] = useState(!matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [view, study] = useState(
-    initialFocus && initialStage < 0 ? (params.get("view") ?? (isLayer(initialFocus) ? "inside" : "")) : "",
+    initialFocus && initialStage <= 0 ? (params.get("view") ?? (isLayer(initialFocus) ? "inside" : "")) : "",
   );
   const [stage, setStage] = useState(initialStage);
   const [part, setPart] = useState<Detail | null>(null);
@@ -542,11 +542,17 @@ export default function Body() {
     if (later) passage.seek(passage.minute);
   };
   const pulse = "/pulse/?" + query + (view ? "&view=" + encodeURIComponent(view) : "");
+  const breathing = stage === 0 || (focus === "lungs" && view.split("~")[0] === "activity" && !preview);
+  const displayView = breathing ? (view.split("~")[1] ?? "") : view;
   const currentPart =
-    !step && focus && !preview && part && (part.id === view || part.pieces?.some((p) => p.id === view))
+    (!step || breathing) &&
+    focus &&
+    !preview &&
+    part &&
+    (part.id === displayView || part.pieces?.some((p) => p.id === displayView))
       ? part
       : null;
-  const localInfo = whatIsSelected(focus, view);
+  const localInfo = whatIsSelected(focus, displayView);
   const inspecting = !!(depth?.target || currentPart || localInfo || preview);
   const title =
     depth?.title ??
@@ -580,7 +586,9 @@ export default function Body() {
         ? functionOf(currentPart)
         : (localInfo?.text ??
           step?.note ??
-          studyText(focus, view) ??
+          (breathing
+            ? "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
+            : studyText(focus, view)) ??
           (id === "meal" && focus === "muscle"
             ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
             : undefined) ??
@@ -1792,6 +1800,22 @@ export default function Body() {
             Paths and drops illustrate direction and relative rates.
           </p>
           <h3>Oxygen journey</h3>
+          <p>
+            In Lungs → Activity or Breathe, blue shows air going in and amber shows it coming out. The number
+            beside the slider shows the air added since the last exhalation. Air still remains in the lungs at
+            zero. Each breath uses this experiment’s rate and volume. Timing within it, diaphragm travel and
+            the moving highlights on individual branches are illustrative. Small branches beyond the atlas
+            were generated within the approximate lung lobes. Selecting a tip identifies the larger airway
+            from which the illustration grows. See{" "}
+            <a
+              href="https://www.nhlbi.nih.gov/health/lungs/respiratory-system"
+              target="_blank"
+              rel="noreferrer"
+            >
+              how breathing works
+            </a>
+            .
+          </p>
           <p>
             Blue markers show an illustrative path through the body. The enlarged air sac and muscle fibre
             views use representative shapes. Marker counts and travel times are illustrative. The blue pairs

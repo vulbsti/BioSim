@@ -1,0 +1,115 @@
+import { extendTree } from "./arbor";
+import * as T from "three";
+import { refine } from "../pulse/refine";
+import type { Frame } from "./model";
+import { smooth, sin, cos, pi, sat } from "./tissue";
+
+// One illustrative breath. Integrating positive flow over the cycle
+// returns exactly the tidal volume in the current model frame. The time
+// split is an illustration, independent of the respiratory controller.
+export function breathAt(f: Pick<Frame, "tidal" | "breaths">, phase: number) {
+  const p = sat(phase);
+  const inhaling = p < 0.42;
+  const duration = inhaling ? 0.42 : 0.58;
+  const angle = (pi * (inhaling ? p : 1 - p)) / duration;
+  const full = (1 - cos(angle)) * 0.5;
+  const air = full * f.tidal;
+  const flow = ((inhaling ? 1 : -1) * sin(angle) * f.tidal * pi * f.breaths) / (120000 * duration);
+  return {
+    full,
+    air,
+    flow,
+    phase: p,
+    label:
+      Math.abs(flow) < 0.001 ? (full < 0.5 ? "End exhale" : "End inhale") : inhaling ? "Inhale" : "Exhale",
+  };
+}
+export type Breath = ReturnType<typeof breathAt>;
+
+export function airwaySurface(raw: T.BufferGeometry, id: string) {
+  const g = extendTree(refine(raw, 1), id);
+  const points = g.getAttribute("position");
+  const distance = new Float32Array(points.count);
+  // A continuous travel coordinate on the airway wall. The atlas has
+  // distinct trees without a single measured centreline. Reference the
+  // windpipe, main bifurcation and approximate hilar regions in atlas mm.
+  for (let i = 0; i < distance.length; i++) {
+    const x = points.getX(i),
+      y = points.getY(i),
+      z = points.getZ(i);
+    if (id === "FJ2541") {
+      distance[i] = 1474 - y;
+      continue;
+    }
+    const left = x > 0;
+    const hx = left ? 42 : -31,
+      hy = left ? 1346 : 1347,
+      hz = left ? -20 : -16;
+    const root = 105 + Math.hypot(x, y - 1369, z + 13);
+    const hilum = 105 + Math.hypot(hx, hy - 1369, hz + 13);
+    const branch = hilum + Math.hypot(x - hx, y - hy, z - hz);
+    const weight = id === "FJ2450" || id === "FJ2539" ? smooth(hilum - 4, hilum + 21, root) : 1;
+    distance[i] = root * (1 - weight) + weight * branch;
+  }
+  g.setAttribute("airPath", new T.BufferAttribute(distance, 1));
+  return g;
+}
+
+// Keep a click and its label on the structure at its *displayed* pose.
+// This follows the expansion term in anatomy.ts, with lobe weight zero.
+export function respiratoryPose(p: T.Vector3, scale: number, diaphragm = false) {
+  const w = diaphragm ? smooth(1070, 1235, p.y) : 1 - smooth(1200, 1430, p.y);
+  const wide = 1 + (0.014 + 0.032 * w) * scale * (1 - smooth(1370, 1450, p.y));
+  p.x *= wide;
+  p.z *= wide;
+  p.y -= 16 * w * scale;
+  return p;
+}
+export function respiratoryHits(ray: T.Raycaster, objects: T.Mesh[], slop = 0) {
+  let nearby: T.Intersection | undefined;
+  const hits = objects
+    .flatMap((m) => {
+      if (!(m.material instanceof T.ShaderMaterial) || (m.name !== "bronchi" && m.name !== "diaphragm"))
+        return ray.intersectObject(m);
+      const scale = m.material.uniforms.breath.value;
+      if (!scale && !slop) return ray.intersectObject(m);
+      const g = new T.BufferGeometry(),
+        a = m.geometry.getAttribute("position"),
+        xyz = new Float32Array(a.count * 3);
+      const v = new T.Vector3();
+      let best = slop * slop,
+        closest = -1;
+      for (let i = 0; i < a.count; i++) {
+        respiratoryPose(v.fromBufferAttribute(a, i), scale, m.name === "diaphragm").toArray(xyz, i * 3);
+        if (slop && m.name === "bronchi") {
+          const distance = ray.ray.distanceSqToPoint(v) / ray.ray.origin.distanceToSquared(v);
+          if (distance < best) {
+            best = distance;
+            closest = i;
+          }
+        }
+      }
+      g.setAttribute("position", new T.BufferAttribute(xyz, 3));
+      g.setIndex(m.geometry.index);
+      const posed = new T.Mesh(g, m.material);
+      posed.matrixWorld.copy(m.matrixWorld);
+      const hits = ray.intersectObject(posed).map((h) => ({ ...h, object: m }));
+      // A narrow, visible terminal can be less than a pixel wide. If the
+      // exact ray misses everything, allow a small screen-space hit margin.
+      if (!hits.length && closest >= 0 && g.index) {
+        const entry = g.index.array.indexOf(closest);
+        const point = v.fromArray(xyz, closest * 3);
+        if (entry >= 0)
+          nearby = {
+            distance: ray.ray.origin.distanceTo(point),
+            point,
+            object: m,
+            faceIndex: Math.floor(entry / 3),
+          };
+      }
+      g.dispose();
+      return hits;
+    })
+    .sort((a, b) => a.distance - b.distance);
+  return nearby && !hits.length ? [nearby] : hits;
+}
