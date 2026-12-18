@@ -5515,3 +5515,53 @@
     display: inline;
   }
 }
+.thyroidTrace {
+  border-block: 1px solid #35424f;
+  padding: 8px 0;
+  margin-top: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.thyroidTrace > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 27px;
+  font-size: 13px;
+}
+.thyroidTrace > div:first-child {
+  color: #a0b5c9;
+  min-height: 21px;
+}
+.thyroidTrace span {
+  min-width: 65px;
+}
+.thyroidTrace svg {
+  min-width: 0;
+  flex: 1;
+  height: 24px;
+  overflow: visible;
+}
+.thyroidTrace b {
+  font-weight: 600;
+  min-width: 43px;
+  text-align: right;
+}
+
+.thyroidNow {
+  display: none;
+}
+@media (max-width: 710px) {
+  .thyroidNow {
+    display: flex;
+    grid-column: 1/-1;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 0;
+    font-size: clamp(10px, 2.94vw, 12px);
+    font-variant-numeric: tabular-nums;
+  }
+  .thyroidNow b {
+    font-weight: 650;
+  }
+}

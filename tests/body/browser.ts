@@ -2619,6 +2619,39 @@ try {
     await p.locator("canvas[data-tissue=balance][data-turn=right]").waitFor();
     assert.equal(await step.inputValue(), "35");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=thyroid&view=thyroid");
+    await ready();
+    const scene = p.locator("canvas[data-tissue=thyroid]");
+    await scene.waitFor();
+    await p.locator(".stepList li button").nth(3).click();
+    const chart = p.locator(".thyroidTrace b");
+    assert.deepEqual(await chart.allTextContents(), ["2.75×", "0.73×", "0.74×"]);
+    const open = p.getByRole("slider", { name: "Open thyroid lobes" });
+    await open.fill("0");
+    const angle = p.getByRole("combobox", { name: "Thyroid angle" });
+    await angle.selectOption("thyroid-back");
+    await click("Parathyroids");
+    await heading("Parathyroids");
+    await angle.selectOption("thyroid-follicles");
+    await click("Follicles");
+    await p.locator("canvas[data-extent=thyroid-follicles][data-target=follicles]").waitFor();
+    assert.equal(await open.inputValue(), "100");
+    const pose = await scene.getAttribute("data-camera");
+    await click("Usual capacity");
+    await p.locator("canvas[data-thyroid=steady]").waitFor();
+    assert.deepEqual(await chart.allTextContents(), ["1.00×", "1.00×", "1.00×"]);
+    assert.equal(await scene.getAttribute("data-camera"), pose);
+    assert.equal(await scene.getAttribute("data-target"), "follicles");
+    await click("Half capacity");
+    await p.locator(".stepList li button").nth(4).click();
+    assert.deepEqual(await chart.allTextContents(), ["2.82×", "1.48×", "0.74×"]);
+    await click("Back to thyroid");
+    await heading("Thyroid");
+    await click("Open thyroid");
+    await scene.waitFor();
+    assert.equal(await p.getByRole("slider", { name: "Thyroid feedback" }).inputValue(), "50");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

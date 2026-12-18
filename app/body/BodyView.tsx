@@ -236,6 +236,11 @@ export function BodyView(props: Props) {
   const [sensorView, seeSensor] = useState(
     mark?.zone === "bundle-tip" || mark?.zone === "nerve-ending" ? mark.zone : "sensor-cell",
   );
+  const [thyroidView, seeThyroid] = useState(
+    ["thyroid-back", "thyroid-left", "thyroid-right", "thyroid-follicles"].includes(mark?.zone ?? "")
+      ? mark!.zone
+      : "thyroid-front",
+  );
   const [nearCup, seeCup] = useState(mark?.zone === "cupula");
   const [frontEyes, showFrontEyes] = useState(mark?.zone === "eye-motion");
   const [signalFocus, seeSignal] = useState(
@@ -351,83 +356,85 @@ export function BodyView(props: Props) {
   const strip = useRef<HTMLDivElement>(null);
   const airway = depth?.kind === "bronchiole";
   const zone =
-    depth?.kind === "ampulla"
-      ? sensorView
-      : depth?.kind === "canals"
-        ? nearCup
-          ? "cupula"
-          : "labyrinth"
-        : depth?.kind === "balance"
-          ? frontEyes
-            ? "eye-motion"
-            : "head-turn"
-          : depth?.kind === "tunnel"
-            ? atLining
-              ? "gut-lining"
-              : "gut-passage"
-            : conduction
-              ? signalFocus
-              : depth?.kind === "chromaffin"
-                ? cellSpot
-                : depth?.kind === "sweat"
-                  ? atPore
-                    ? "sweat-pore"
-                    : "sweat-gland"
-                  : depth?.kind === "adrenal"
-                    ? adrView
-                    : depth?.kind === "bend"
-                      ? bendView
-                      : depth?.kind === "principal"
-                        ? cellSide
-                        : depth?.kind === "pept1"
-                          ? peptideView
-                          : depth?.kind === "reflux"
-                            ? insideJunction
-                              ? "down-inlet"
-                              : "inlet-cut"
-                            : depth?.kind === "v2"
-                              ? vasZoom
-                              : depth?.kind === "pore"
-                                ? poreView
-                                : depth?.kind === "collecting"
-                                  ? acrossDuct
-                                    ? "across"
-                                    : "duct"
-                                  : depth?.kind === "pituitary"
-                                    ? lobeClose
-                                      ? "lobe"
-                                      : "signal"
-                                    : carrying
-                                      ? "delivery"
-                                      : pumping
-                                        ? "pump"
-                                        : airway
-                                          ? tubeView
-                                          : breathing
-                                            ? "breath"
-                                            : depth?.kind === "brush"
-                                              ? brushZoom
-                                              : depth?.kind === "uptake"
-                                                ? sampleZoom
-                                                : monitoring
-                                                  ? oxygenResponse
-                                                    ? "oxygen"
-                                                    : waterResponse
-                                                      ? "adh"
-                                                      : "insulin"
-                                                  : swallowing
-                                                    ? zoomAt
-                                                    : depth?.kind === "hair"
-                                                      ? (props.sound?.detail ?? "patch")
-                                                      : depth?.kind === "lymph"
-                                                        ? neck
-                                                          ? "junction"
-                                                          : "chest"
-                                                        : close
-                                                          ? "close"
-                                                          : nearRoute
-                                                            ? "route:" + bed
-                                                            : extent(organ, lens);
+    depth?.kind === "thyroid"
+      ? thyroidView
+      : depth?.kind === "ampulla"
+        ? sensorView
+        : depth?.kind === "canals"
+          ? nearCup
+            ? "cupula"
+            : "labyrinth"
+          : depth?.kind === "balance"
+            ? frontEyes
+              ? "eye-motion"
+              : "head-turn"
+            : depth?.kind === "tunnel"
+              ? atLining
+                ? "gut-lining"
+                : "gut-passage"
+              : conduction
+                ? signalFocus
+                : depth?.kind === "chromaffin"
+                  ? cellSpot
+                  : depth?.kind === "sweat"
+                    ? atPore
+                      ? "sweat-pore"
+                      : "sweat-gland"
+                    : depth?.kind === "adrenal"
+                      ? adrView
+                      : depth?.kind === "bend"
+                        ? bendView
+                        : depth?.kind === "principal"
+                          ? cellSide
+                          : depth?.kind === "pept1"
+                            ? peptideView
+                            : depth?.kind === "reflux"
+                              ? insideJunction
+                                ? "down-inlet"
+                                : "inlet-cut"
+                              : depth?.kind === "v2"
+                                ? vasZoom
+                                : depth?.kind === "pore"
+                                  ? poreView
+                                  : depth?.kind === "collecting"
+                                    ? acrossDuct
+                                      ? "across"
+                                      : "duct"
+                                    : depth?.kind === "pituitary"
+                                      ? lobeClose
+                                        ? "lobe"
+                                        : "signal"
+                                      : carrying
+                                        ? "delivery"
+                                        : pumping
+                                          ? "pump"
+                                          : airway
+                                            ? tubeView
+                                            : breathing
+                                              ? "breath"
+                                              : depth?.kind === "brush"
+                                                ? brushZoom
+                                                : depth?.kind === "uptake"
+                                                  ? sampleZoom
+                                                  : monitoring
+                                                    ? oxygenResponse
+                                                      ? "oxygen"
+                                                      : waterResponse
+                                                        ? "adh"
+                                                        : "insulin"
+                                                    : swallowing
+                                                      ? zoomAt
+                                                      : depth?.kind === "hair"
+                                                        ? (props.sound?.detail ?? "patch")
+                                                        : depth?.kind === "lymph"
+                                                          ? neck
+                                                            ? "junction"
+                                                            : "chest"
+                                                          : close
+                                                            ? "close"
+                                                            : nearRoute
+                                                              ? "route:" + bed
+                                                              : extent(organ, lens);
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -1033,6 +1040,20 @@ export function BodyView(props: Props) {
         size = Math.max(15.4, 27.3 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.09;
+      } else if (mode === "thyroid") {
+        const z = live.current.zone;
+        const side = z === "thyroid-left" || z === "thyroid-right";
+        if (z === "thyroid-follicles") {
+          size = Math.max(8.38, 10.5 / camera.aspect);
+          center.set(-13.32, -3.43, 3.21);
+        } else if (side) {
+          size = Math.max(55, 48 / camera.aspect);
+          center.set(z === "thyroid-left" ? 13 : -13, -1, 0);
+        } else {
+          size = Math.max(77, 64 / camera.aspect);
+          center.set(0, 1, 1);
+        }
+        camera.near = 0.032;
       } else if (mode === "adrenal") {
         const spot = live.current.zone;
         if (spot === "medulla") {
@@ -1159,7 +1180,14 @@ export function BodyView(props: Props) {
         camera.position.setLength(distance).add(center);
       } else if (mode === "sweat" && live.current.zone === "sweat-pore")
         camera.position.set(0.12, 1.03, 1).setLength(distance).add(center);
-      else if (mode === "adrenal") camera.position.set(-0.053, 0.187, 1).setLength(distance).add(center);
+      else if (mode === "thyroid") {
+        const z = live.current.zone;
+        const side = z === "thyroid-right" || z === "thyroid-follicles" ? -1 : z === "thyroid-left" ? 1 : 0;
+        camera.position
+          .set(side ? 1.57 * side : -0.115, side ? -0.11 : 0.05, z === "thyroid-back" ? -1 : 1)
+          .setLength(distance)
+          .add(center);
+      } else if (mode === "adrenal") camera.position.set(-0.053, 0.187, 1).setLength(distance).add(center);
       else if (mode === "pituitary") camera.position.set(-0.23, 0.05, 1).setLength(distance).add(center);
       else if (mode === "splenic") camera.position.set(-0.212, 0.32, 1).setLength(distance).add(center);
       else if (mode === "sarcomere") camera.position.set(0.14, 0.184, 1).setLength(distance).add(center);
@@ -1733,6 +1761,7 @@ export function BodyView(props: Props) {
         (mode !== "uptake" || deliveryAt.current === oldDrop) &&
         (swallow?.frame ?? -1) === oldMouthful &&
         (swallow?.late ?? false) === oldDelay &&
+        (depth?.thyroid ?? "") === (canvas.dataset.thyroid ?? "") &&
         depth?.branch === oldBranch &&
         depth?.colon === oldColon &&
         depth?.ear === oldSound &&
@@ -1755,6 +1784,7 @@ export function BodyView(props: Props) {
       oldFlat = !!depth?.noGradient;
       oldHeld = !!depth?.held;
       oldBlocked = !!depth?.blocked;
+      canvas.dataset.thyroid = depth?.thyroid ?? "";
       canvas.dataset.earSide = depth?.earLeft === undefined ? "" : depth.earLeft ? "left" : "right";
       canvas.dataset.turn = depth?.turn ? turnMode(depth.turn) : "";
       canvas.dataset.secretion = mode === "chromaffin" ? (oldBlocked ? "closed" : "ready") : "";
@@ -1993,6 +2023,7 @@ export function BodyView(props: Props) {
         mode === "principal" ||
         mode === "pept1" ||
         mode === "brush" ||
+        mode === "thyroid" ||
         mode === "adrenal" ||
         mode === "pituitary" ||
         mode === "marrow" ||
@@ -2287,6 +2318,7 @@ export function BodyView(props: Props) {
                 depth.kind === "reflux" ||
                 depth.kind === "rhythm" ||
                 depth.turn ||
+                depth.thyroid ||
                 depth.kind === "chromaffin" ||
                 depth.kind === "principal" ||
                 depth.kind === "pept1" ||
@@ -2320,6 +2352,25 @@ export function BodyView(props: Props) {
                                       ? "Muscles"
                                       : depth.back}
               </button>
+            )}
+            {depth.kind === "thyroid" && (
+              <>
+                <select
+                  className="microscope"
+                  aria-label="Thyroid angle"
+                  value={thyroidView}
+                  onChange={(e) => {
+                    seeThyroid(e.target.value);
+                    if (e.target.value === "thyroid-follicles") cut(100);
+                  }}
+                >
+                  <option value="thyroid-front">Both lobes</option>
+                  <option value="thyroid-left">Left section</option>
+                  <option value="thyroid-right">Right section</option>
+                  <option value="thyroid-back">Rear view</option>
+                  <option value="thyroid-follicles">Follicle field</option>
+                </select>
+              </>
             )}
             {depth.kind === "bend" && (
               <>
@@ -3220,7 +3271,7 @@ export function BodyView(props: Props) {
                   </button>
                 ))}
               </div>
-            ) : depth.kind === "principal" || depth.turn ? null : (
+            ) : depth.kind === "principal" || depth.turn || depth.thyroid ? null : (
               <span>
                 {conduction
                   ? "Illustrated conduction"

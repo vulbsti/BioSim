@@ -95,6 +95,8 @@ Open [Meal at minute 45](http://localhost:3016/body/?case=meal&dose=75&t=90). Wa
 
 Try [a meal after 90 minutes](http://localhost:3016/body/?case=meal&dose=75&t=180). Select **Stored** in the breakdown to see reserves built from that meal. Compare this with **Liver glycogen**, which also includes pre-existing reserves. The bars use the engine’s nutrient tags. Values are rounded for display.
 
+[Open both thyroid lobes](http://localhost:3016/body/?case=run&dose=60&t=48&organ=thyroid&view=thyroid). Choose **Compare the outputs** to pause on day 21. Try **Follicle field** and **Usual capacity**. Return to **Half capacity** and choose **Capacity returns**. Which changes first, today's release or the amount already in blood? This fictional experiment runs on a separate 56-day clock.
+
 Open [the water signal](http://localhost:3016/body/?case=drink&dose=600&t=24&organ=pituitary&view=pituitary) from Explore or Pituitary → ADH release. Choose **Magnify lobe**. At twelve minutes after drinking, compare how much hormone the nerve endings release with how much remains in blood. Follow **At the kidneys**. Return and try [the same view in heat](http://localhost:3016/body/?case=heat&dose=36&t=120&organ=pituitary&view=pituitary).
 
 Compare [ADH after a drink](http://localhost:3016/body/?case=drink&dose=600&t=24&watch=adh) with [ADH during heat](http://localhost:3016/body/?case=heat&dose=36&t=192&watch=adh). The two round windows show the pituitary and collecting duct at the same moment. Tap a window to locate the organ, its caption to enter. Select a reading underneath to trace the delay between release, blood levels and urine production. **Open bladder** shows what has accumulated.

@@ -1,3 +1,4 @@
+import { ThyroidTrace } from "./ThyroidTrace";
 import { SodiumBalance } from "./SodiumBalance";
 import { RateComparison } from "./RateComparison";
 import { adrenalComparison } from "./explanation";
@@ -78,6 +79,7 @@ import {
   studyFor,
   targetAddress,
   turnAddress,
+  variant,
   type StudyKind,
   locationCaptions,
 } from "./depth";
@@ -575,6 +577,12 @@ export default function Body() {
     study(next);
   }
   function follow() {
+    if (depth?.thyroid) {
+      clip?.pause();
+      study(variant(depth, depth.thyroid === "reduced" ? "steady" : "", depth.target));
+      expand(false);
+      return;
+    }
     if (depth?.kind === "ampulla") {
       clip?.pause();
       const canals = studyFor("brain", depth.parent, id)!;
@@ -762,6 +770,7 @@ export default function Body() {
     }
     if (landmarkView) {
       if (preview) choose(null);
+      else if (focus === "thyroid") study(address("thyroid", view));
       else if (focus === "pituitary") study(address("pituitary", view));
       else if (focus === "adrenals") study(address("adrenal", view));
       else if (focus === "spleen") study(address("splenic", view));
@@ -970,8 +979,16 @@ export default function Body() {
         : currentPart
           ? "Whole body"
           : undefined);
+  const thyroidAction = depth?.thyroid
+    ? depth.thyroid === "reduced"
+      ? "Usual capacity"
+      : "Half capacity"
+    : landmarkView && !preview && focus === "thyroid"
+      ? "Open thyroid"
+      : undefined;
   const locateAction =
-    depth?.kind === "ampulla"
+    thyroidAction ??
+    (depth?.kind === "ampulla"
       ? "Follow to head"
       : depth?.kind === "canals"
         ? "Compare ears"
@@ -1059,7 +1076,7 @@ export default function Body() {
                                                                       : focus === "gallbladder"
                                                                         ? "See bile flow"
                                                                         : "Locate in body"
-                                                                : undefined;
+                                                                : undefined);
   const backInQuick =
     !!focus && !entered && !swallowing && !step && !fatAction && (!next || depth?.kind === "adipose");
   return (
@@ -1260,6 +1277,7 @@ export default function Body() {
               Enter {organs[focus][0].toLowerCase()} <ChevronRight size={16} />
             </button>
           )}
+          {clip && depth?.thyroid && <ThyroidTrace clock={clip} mode={depth.thyroid} />}
           {clip && depth?.esophagus && <AcidTrace input={depth.esophagus} clock={clip} />}
           {clip ? (
             <div className="heldBody">
@@ -1514,6 +1532,7 @@ export default function Body() {
                 "balance",
                 "canals",
                 "ampulla",
+                "thyroid",
                 "chromaffin",
                 "brush",
                 "v2",

@@ -1,7 +1,6 @@
 import * as T from "three";
-import { unzlibSync } from "three/examples/jsm/libs/fflate.module.js";
+import { packedSurface } from "./packedSurface";
 import packed from "./openEar.json";
-import { refine } from "../pulse/refine";
 import { hearAt } from "../simulation/hearing";
 import { cochlea } from "./cochlea";
 import { diorama, v3, smooth, tissue, type InteriorScene } from "./tissue";
@@ -9,22 +8,7 @@ import { diorama, v3, smooth, tissue, type InteriorScene } from "./tissue";
 // OpenEar ZETA, Sieber et al., CC BY 4.0. Inverse of scripts/ear/prepare.py.
 // All eight pieces share a single millimetre coordinate system.
 export function earMesh(id: keyof typeof packed) {
-  const raw = unzlibSync(Uint8Array.from(atob(packed[id]), (ch) => ch.charCodeAt(0)));
-  const n = raw[0] + 256 * raw[1],
-    length = (raw.length - 2) / 2;
-  const values = new Int16Array(length);
-  for (let i = 0, acc = 0; i < length; i++) {
-    acc = (acc + raw[2 + i] + 256 * raw[2 + length + i]) & 65535;
-    values[i] = acc;
-  }
-  const p = new T.BufferAttribute(new Float32Array(n * 3), 3);
-  for (let i = 0; i < n; i++) p.setXYZ(i, values[i] / 100, values[n + i] / 100, values[n * 2 + i] / 100);
-  const g = new T.BufferGeometry();
-  g.setAttribute("position", p);
-  g.setIndex(new T.BufferAttribute(Uint16Array.from(values.subarray(n * 3)), 1));
-  const result = refine(g, 1);
-  g.dispose();
-  return result;
+  return packedSurface(packed[id]);
 }
 export function earScene(coil: boolean): InteriorScene {
   const d = diorama();
