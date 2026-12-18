@@ -1,5 +1,5 @@
 import { choices, samples, prepare, sampleId, type SampleId } from "../simulation/prepared";
-import { referenceHemoglobin } from "../simulation/transport";
+import { oxygenFraction, oxygenPressure, referenceHemoglobin } from "../simulation/transport";
 import { activePepsin } from "../simulation/gastricProtein";
 import { sweatFate, usualEvaporation, reducedEvaporation } from "../simulation/thermal";
 import { portion, type Recipe } from "./recipe";
@@ -90,6 +90,10 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance =
     fat = nutrients?.lipids;
   const lymphFat = s.transport.mark.pools.lymph.lipids;
   const content = concentration(s.transport.compartments.arterial, "oxygen") * 1000;
+  const venousContent = concentration(s.transport.compartments.venous, "oxygen") * 1000;
+  const muscleOutlet = concentration(s.transport.compartments["muscle-blood"], "oxygen") * 1000;
+  const filled = (value: number) =>
+    100 * oxygenFraction(oxygenPressure(value / 1000, s.params.oxygenCarrying));
   const delivery = flow("muscle").flow * content;
 
   return {
@@ -113,8 +117,10 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance =
     dissolved: 0.03 * s.paO2,
     bound: Math.max(0, content - 0.03 * s.paO2),
     capacity: 201 * s.params.oxygenCarrying,
-    venousContent: concentration(s.transport.compartments.venous, "oxygen") * 1000,
-    muscleOutlet: concentration(s.transport.compartments["muscle-blood"], "oxygen") * 1000,
+    venousContent,
+    muscleOutlet,
+    venousSaturation: filled(venousContent),
+    muscleSaturation: filled(muscleOutlet),
     oxygen: s.oxygenConsumption,
     ventilation: (s.respiratoryRate * s.tidalVolume) / 1000,
     uptake,
@@ -295,6 +301,10 @@ export const readings = {
   ventilation: ["Air breathed", "L/min", 1],
   uptake: ["O₂ uptake", "mL/min", 0],
   clearance: ["CO₂ to air", "mL/min", 0],
+  venousContent: ["Returning O₂", "mL/L", 0],
+  muscleOutlet: ["Leaving muscle", "mL/L", 0],
+  venousSaturation: ["Return saturation", "%", 1],
+  muscleSaturation: ["Exit saturation", "%", 1],
   content: ["O₂ per litre", "mL/L", 0],
   hemoglobin: ["Hemoglobin", "g/dL", 1],
   bound: ["Bound O₂", "mL/L", 1],

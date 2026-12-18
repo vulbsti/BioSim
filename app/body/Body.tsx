@@ -476,21 +476,23 @@ export default function Body() {
           )}
           {depth && (
             <div className="partOrigin">
-              {depth.kind === "swallow"
-                ? "Before minute zero · illustrative"
-                : depth.kind === "reservoir"
-                  ? "Bladder · illustrated section"
-                  : depth.kind === "kidney"
-                    ? "Left kidney · illustrated section"
-                    : depth.kind === "gland"
-                      ? "Stomach body · representative gland"
-                      : depth.kind === "antrum"
-                        ? "Stomach · looking toward the outlet"
-                        : depth.kind === "cutaway"
-                          ? "Stomach · Cutaway"
-                          : depth.kind === "passage" || depth.kind === "tunnel"
-                            ? "Small intestine · representative segment"
-                            : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
+              {depth.kind === "hemoglobin"
+                ? "Red cell · molecular scale"
+                : depth.kind === "swallow"
+                  ? "Before minute zero · illustrative"
+                  : depth.kind === "reservoir"
+                    ? "Bladder · illustrated section"
+                    : depth.kind === "kidney"
+                      ? "Left kidney · illustrated section"
+                      : depth.kind === "gland"
+                        ? "Stomach body · representative gland"
+                        : depth.kind === "antrum"
+                          ? "Stomach · looking toward the outlet"
+                          : depth.kind === "cutaway"
+                            ? "Stomach · Cutaway"
+                            : depth.kind === "passage" || depth.kind === "tunnel"
+                              ? "Small intestine · representative segment"
+                              : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -851,8 +853,8 @@ export default function Body() {
                   </div>
                 </div>
               ))}
-              {blood && (k === "saturation" || k === "content" || k === "bound") && (
-                <BloodScale current={frame} other={ref} />
+              {blood && (depth?.sample || k === "saturation" || k === "content" || k === "bound") && (
+                <BloodScale current={frame} other={ref} sample={depth?.sample} />
               )}
               <p>
                 {pending

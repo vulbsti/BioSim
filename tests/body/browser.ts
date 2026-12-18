@@ -241,6 +241,19 @@ try {
     await p.locator('canvas[data-target="cells"]').waitFor();
     assert.equal(await canvas.getAttribute("data-camera"), tissueCamera);
     assert.ok(!cutaway.equals(await canvas.screenshot()));
+    await click("Hemoglobin");
+    await p.locator('canvas[data-tissue="hemoglobin"]').waitFor();
+    const moleculeCamera = await canvas.getAttribute("data-camera");
+    await click("Heme");
+    await click(sac ? "After tissues" : "After muscle");
+    await p
+      .locator('canvas[data-target="heme"][data-sample="' + (sac ? "venous" : "muscle") + '"]')
+      .waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), moleculeCamera);
+    assert.match(await p.locator(".readingScope").innerText(), sac ? /venous/i : /leaving skeletal/i);
+    await click(sac ? "Back to air sac" : "Back to fibres");
+    await p.locator('canvas[data-target="cells"]').waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), tissueCamera);
     if (sac) {
       await click("CO₂");
       await p.locator('canvas[data-target="carbon"]').waitFor();

@@ -1,4 +1,4 @@
-import { address, entry, targetAddress, type Study, type StudyKind } from "./depth";
+import { sampleAddress, address, entry, targetAddress, type Study, type StudyKind } from "./depth";
 import { bloodInput } from "../simulation/prepared";
 import { links } from "./explanation";
 import { transfers } from "./transfers";
@@ -397,6 +397,10 @@ export function BodyView(props: Props) {
         size = 130;
         center.set(0, 2.8, 0);
         camera.near = 0.14;
+      } else if (mode === "hemoglobin") {
+        size = Math.max(78, 78 / camera.aspect);
+        center.set(0, 0, 0);
+        camera.near = 0.18;
       } else if (mode === "cutaway") {
         size = Math.max(171, 209 / camera.aspect);
         center.set(0, 0, 0);
@@ -520,7 +524,7 @@ export function BodyView(props: Props) {
         if (d) {
           const target = details.get(d.kind)?.pick(ray);
           if (target) study(targetAddress(d, target));
-          else if (d.target) study(address(d.kind, d.parent));
+          else if (d.target) study(targetAddress(d, d.target));
           return;
         }
         if (focus && lens !== "Inside" && !isLayer(focus)) return;
@@ -621,6 +625,7 @@ export function BodyView(props: Props) {
       oldZone = "",
       oldDepth: StudyKind | undefined,
       oldTarget = "",
+      oldSample = "",
       oldPreview: Region | null = null,
       oldIsolate: Interior | null = null;
     const p = new T.Vector3();
@@ -753,10 +758,13 @@ export function BodyView(props: Props) {
         (swallow?.late ?? false) === oldDelay &&
         oldPreview === live.current.preview &&
         target === oldTarget &&
+        (depth?.sample ?? "") === oldSample &&
         isolated === oldIsolate
       )
         return;
       oldTarget = target;
+      oldSample = depth?.sample ?? "";
+      canvas.dataset.sample = oldSample;
       canvas.dataset.tissue = mode ?? "";
       canvas.dataset.target = target;
       oldLens = lens;
@@ -792,6 +800,7 @@ export function BodyView(props: Props) {
             live.current.opening / 100,
             swallow ? swallow.frame / 30 : travel,
             swallow?.late,
+            depth ?? undefined,
           );
       } else
         paint(
@@ -965,6 +974,23 @@ export function BodyView(props: Props) {
                 ).map(([name, label]) => (
                   <button key={name} aria-pressed={name === zoomAt} onClick={() => lookAt(name)}>
                     {label}
+                  </button>
+                ))}
+              </div>
+            ) : depth.kind === "air-sac" || depth.kind === "fibres" ? (
+              <button className="depthBack" onClick={() => study(address("hemoglobin", props.view))}>
+                Hemoglobin
+              </button>
+            ) : depth.kind === "hemoglobin" ? (
+              <div className="responseChoice heatChoice" role="group" aria-label="Blood sample">
+                {[false, true].map((back) => (
+                  <button
+                    key={String(back)}
+                    type="button"
+                    aria-pressed={back === (depth.sample !== "arterial")}
+                    onClick={() => study(sampleAddress(depth, back))}
+                  >
+                    {!back ? "From lungs" : organ === "muscle" ? "After muscle" : "After tissues"}
                   </button>
                 ))}
               </div>

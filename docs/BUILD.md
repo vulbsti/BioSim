@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Prepared inputs](https://github.com/vulbsti/BioSim/pull/39) compare two fictional adults at the same instant. Open Inputs in Exercise, Meal or Water to see the source and model role. At eight minutes of exercise, select **Red cells** in the air sac and switch between less hemoglobin and the reference. The same input follows oxygen into muscle.
+**Current work.** [Inside a red cell](https://github.com/vulbsti/BioSim/pull/40) opens from the air sac, working fibres and vessels. Select Heme or O₂. Compare the systemic arterial sample with mixed venous blood or the muscle outlet at the same instant. [Prepared inputs](https://github.com/vulbsti/BioSim/pull/39) distinguish the amount of hemoglobin from the fraction of sites filled.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Look inside a red cell and switch between outgoing and returning blood. Make the difference between fewer occupied sites and less carrying capacity visible. Then work through the lacteal → circulation → fat storage connection and vessel sections. Independent comprehension and physical-device performance remain open.
+**Next visible work.** Continue a mixed meal past a lacteal. Show lymph returning to a vein in anatomical context, then how fat reaches a storage cell. Reconcile the part that crossed with the changing amount still in lymph. Check the zero-fat case. Keep the vascular section and unresolved broader coverage in view.
 
 **Open observations from the December 13 baseline.**
 
@@ -62,7 +62,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Pancreas, liver and biliary system · vessels, ducts, islet secretion, portal glucose and tagged liver and muscle storage | Connect the microscopic views to visible anatomy at organ scale. Distinguish digestive secretion through ducts. Add gallbladder and bile paths. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
 | Lungs · lobes, 23 named airway groups, vessel groups, representative air sac, blood load and saturation | Branch to enlarged air sac and capillary implemented. Improve the intermediate bronchioles, local airflow and return from heart. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
 | Heart · moving section, valve poses and supports, phase-gated currents, blood-space comparison | Verify clips and leaflet contact through a beat. Connect the outflows to continuous arterial routes. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
-| Vessels and blood · graph, portal and mesenteric activity, hemoglobin input, oxygen per litre and coronary teaching example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
+| Vessels and blood · graph, portal and mesenteric activity, hemoglobin input, molecular sites, oxygen per litre and coronary teaching example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · brain anatomy and aggregate perfusion | Preserve regional identity, add supported cord and peripheral paths, sensory input and target response. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
@@ -123,6 +123,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### Inside a red cell · [PR 40](https://github.com/vulbsti/BioSim/pull/40)
+
+- Choose **Hemoglobin** from an air sac, muscle fibres or vessels. Compare **From lungs** and **After tissues** at minute 8 of 60% exercise with the lower hemoglobin example. 93.8% of the arterial sample and 29.8% of the mixed venous sample are occupied. The nearest whole sites on one example are four and one. The muscle view uses the muscle bed outlet. All three represent different blood compartments at one instant.
+- The [ribbons and hemes](../app/body/hemoglobin.ts) use Park et al., [2DN1](https://www.rcsb.org/structure/2DN1), [CC0 archive data](https://www.rcsb.org/pages/usage-policy). The [rebuild script](../scripts/molecules/hemoglobin.py) keeps observed alpha carbon traces, helices, heme bonds and oxygen coordinates rounded to 0.1 Å. It omits the unresolved first residues. The viewer applies the biological assembly transform and centers the traces. See [gas transport](https://openstax.org/books/biology-2e/pages/39-4-transport-of-gases-in-human-bodily-fluids).
+- The backbone remains the oxygenated structure. Enlarged oxygen symbols show through the folds. The order of release, transit and site choice are illustrations. No molecular dynamics, individual cell contents or new blood pool. Checked the four groups, marker counts, frozen poses, 350 px layout and the return to the exact cell and muscle.
 
 ### Prepared inputs and oxygen delivery · [PR 39](https://github.com/vulbsti/BioSim/pull/39)
 

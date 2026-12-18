@@ -1,0 +1,85 @@
+import type { Site, Study } from "./depth";
+import type { Frame } from "./model";
+
+export type BloodSample = "arterial" | "venous" | "muscle";
+
+export function bloodSaturation(f: Frame, sample: BloodSample = "arterial") {
+  return sample === "arterial" ? f.saturation : sample === "muscle" ? f.muscleSaturation : f.venousSaturation;
+}
+// One illustrative tetramer. Keep the continuous population value in the
+// readings and chart, even when two fractions round to the same four sites.
+export function boundSites(f: Frame, sample: BloodSample = "arterial") {
+  return Math.max(0, Math.min(4, Math.round(bloodSaturation(f, sample) / 25)));
+}
+
+const globin: Site[] = [
+  {
+    id: "alpha",
+    name: "Alpha",
+    color: "#fca07c",
+    note: "The two coral ribbons trace the alpha chains. Each wraps around a heme group that can hold one oxygen molecule.",
+  },
+  {
+    id: "beta",
+    name: "Beta",
+    color: "#c9acff",
+    note: "The two violet ribbons trace the beta chains. They pair with the alpha chains to form one hemoglobin molecule.",
+  },
+  {
+    id: "heme",
+    name: "Heme",
+    color: "#ffd574",
+    note: "Each of the four gold rings holds one iron atom at its center. The protein folds around these sites.",
+  },
+  {
+    id: "iron",
+    name: "Iron",
+    color: "#ffae52",
+    note: "Oxygen binds reversibly to iron in each heme. A serum ferritin result alone cannot tell us how much hemoglobin is present.",
+  },
+  {
+    id: "oxygen",
+    name: "O₂",
+    color: "#82faff",
+    note: "Each blue pair is one oxygen molecule. Switch between the two blood samples to see oxygen loading and release. The symbols are enlarged.",
+  },
+];
+
+export function hemoglobinStudy(
+  focus: "vessels" | "lungs" | "muscle",
+  parent: string,
+  target: string,
+  returning: boolean,
+): Study {
+  const site = globin.find((s) => s.id === target),
+    muscle = focus === "muscle";
+  const sample: BloodSample = returning ? (muscle ? "muscle" : "venous") : "arterial";
+  return {
+    kind: "hemoglobin",
+    parent: parent || (focus === "lungs" ? "air-sac~~cells" : muscle ? "fibres~~cells" : ""),
+    sample,
+    target: site?.id ?? "",
+    sites: globin,
+    title: site?.name ?? "Hemoglobin",
+    note:
+      site?.note ??
+      "Inside a red cell, one hemoglobin molecule can carry up to four oxygen molecules. Switch blood samples and watch the blue pairs.",
+    scope: returning
+      ? muscle
+        ? "Leaving skeletal muscle"
+        : "Mixed venous blood"
+      : "Systemic arterial blood",
+    metrics: [
+      returning ? (muscle ? "muscleOutlet" : "venousContent") : "content",
+      returning ? (muscle ? "muscleSaturation" : "venousSaturation") : "saturation",
+      "hemoglobin",
+      "capacity",
+    ],
+    back: focus === "lungs" ? "Back to air sac" : muscle ? "Back to fibres" : "Back to vessels",
+    reading: (f) =>
+      boundSites(f, sample) +
+      " of 4 sites filled on this example. Across the sample, " +
+      bloodSaturation(f, sample).toFixed(1) +
+      "% of sites carry oxygen.",
+  };
+}

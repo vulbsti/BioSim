@@ -11,6 +11,7 @@ export type InteriorScene = {
     opening: number,
     elapsed?: number,
     delayed?: boolean,
+    study?: import("./depth").Study,
   ) => void;
   dispose: () => void;
   pick: (ray: T.Raycaster) => string | undefined;
