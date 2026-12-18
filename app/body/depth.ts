@@ -611,7 +611,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean):
     {
       id: "muscle",
       name: "Wall",
-      note: "A wave of muscle contraction travels toward the outlet. It mixes the contents and pushes some back when the outlet narrows.",
+      note: "A wave of muscle contraction travels toward the outlet. It mixes the contents and pushes some back as the outlet narrows. The surface vessels are illustrated.",
     },
     {
       id: "lining",

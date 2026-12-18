@@ -2961,6 +2961,56 @@ try {
     assert.equal(await p.getByRole("slider", { name: "Calcium response" }).inputValue(), "13");
     await p.setViewportSize({ width: 1366, height: 768 });
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=90&organ=stomach");
+    await ready();
+    const c = p.getByLabel("Open stomach wall");
+    await c.waitFor();
+    const frame = p.locator(".bodyScene canvas");
+    await click("Freeze motion");
+    const bounds = (await frame.boundingBox())!;
+    const camera = await frame.getAttribute("data-camera");
+    const section = () =>
+      p.screenshot({
+        clip: { x: bounds.x + bounds.width * 0.5 - 165, y: bounds.y + 78, width: 330, height: 250 },
+      });
+    const closed = await section();
+    const handle = (await c.boundingBox())!;
+    await p.mouse.move(handle.x + 9, handle.y + 3);
+    await p.mouse.down();
+    await p.mouse.move(handle.x + handle.width * 0.73, handle.y + 3, { steps: 7 });
+    await p.mouse.up();
+    await p.locator("canvas[data-tissue=cutaway]").waitFor();
+    assert.ok(Math.abs(Number(await c.inputValue()) - 74) < 3, "Opening continued through transition");
+    assert.equal(await frame.getAttribute("data-camera"), camera);
+    assert.deepEqual(await frame.boundingBox(), bounds);
+    assert.ok(!closed.equals(await section()), "A real opening appeared in the same place");
+    await click("Back to stomach");
+    await p.locator('canvas[data-tissue=""]').waitFor();
+    assert.ok(closed.equals(await section()), "Closed surface and cut share the same tissue");
+    await frame.click({ position: { x: bounds.width / 2 + 64, y: bounds.height * 0.39 } });
+    await heading("Wall");
+    assert.equal(await c.inputValue(), "0");
+    assert.equal(await frame.getAttribute("data-camera"), camera);
+    await click("Outlet");
+    await heading("Outlet");
+    await c.fill("73");
+    await click("Past the outlet");
+    await p.locator("canvas[data-tissue=bend]").waitFor();
+    await click("Back to cutaway");
+    await heading("Outlet");
+    assert.equal(await c.inputValue(), "73");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "90");
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.waitForTimeout(540);
+    const phone = await frame.boundingBox();
+    assert.ok(phone && phone.height >= 251);
+    await click("Back to stomach");
+    await p.waitForTimeout(500);
+    assert.deepEqual(await frame.boundingBox(), phone);
+    assert.ok((await p.locator(".lenses").boundingBox())!.x >= 0);
+    await p.setViewportSize({ width: 1366, height: 768 });
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -62,7 +62,7 @@ export const organs = {
   ],
   stomach: [
     "Stomach",
-    "A meal or drink first fills the stomach. Watch its contents fall as material moves on to the intestine.",
+    "Watch the wall squeeze toward the outlet. Select the wall or slide it open to follow the contents. Connections shows the atlas vessels.",
     ["stomach", "water", "gut"],
   ],
   pancreas: [
