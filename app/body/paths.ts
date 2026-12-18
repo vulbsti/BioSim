@@ -500,6 +500,12 @@ const adrenaline: Path = {
     },
     {
       region: "adrenals",
+      view: "chromaffin~adrenal!!core",
+      name: "Open a granule",
+      measure: "One releasing cell",
+    },
+    {
+      region: "adrenals",
       view: "adrenal~~vein",
       name: "Enter circulation",
       measure: "Adrenaline in arteries",

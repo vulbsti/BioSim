@@ -1,3 +1,4 @@
+import { chromaffinCell } from "./chromaffin";
 import { brushScene } from "./brush";
 import { amylaseScene } from "./amylase";
 import { chewingScene } from "./chewing";
@@ -63,6 +64,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   brush: brushScene,
   bronchiole: bronchioleScene,
   pituitary: pituitaryScene,
+  chromaffin: chromaffinCell,
   adrenal: adrenalScene,
   splenic: spleenScene,
   slit: filtrationScene,
