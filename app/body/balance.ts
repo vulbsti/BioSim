@@ -14,7 +14,9 @@ const drink: Share[] = [
   ["absorbed", "Absorbed", "#64dfb0"],
 ];
 const heat: Share[] = [
-  ["evaporated", "Sweat + vapor", "#67dcff"],
+  ["vapor", "Evaporated", "#8ef4ee"],
+  ["runoff", "Runoff", "#5cb4f5"],
+  ["otherVapor", "Other vapor", "#b49feb"],
   ["urineTotal", "Urine", "#ffd07b"],
 ];
 const filtered: Share[] = [

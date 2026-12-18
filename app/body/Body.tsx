@@ -248,7 +248,7 @@ export default function Body() {
     pick(null);
   }
   function compare(next: Trial) {
-    const inspecting = !!focus && !!studyFor(focus, view, id);
+    const inspecting = id === "heat" || (!!focus && !!studyFor(focus, view, id));
     if (!inspecting) choose(null);
     const previous = typeof trial === "number" ? trial : dose;
     const smaller = Math.max(p.lo, p.step * Math.round(dose / 2 / p.step));
@@ -321,6 +321,7 @@ export default function Body() {
   const next = nextStop(id, focus);
   function follow() {
     choose(next?.[0] ?? null);
+    if (id === "heat" && next?.[0] === "skin") study("sweat");
     if (next?.[0] === "stomach") study("cutaway");
     if (next?.[0] === "gut") study("passage");
     if (next?.[0] === "kidneys") study("kidney");
@@ -572,6 +573,15 @@ export default function Body() {
             },
           }}
           reference={ref}
+          evaporation={
+            id === "heat"
+              ? {
+                  limited: trial === "runoff",
+                  change: (limited: boolean) => compare(limited ? "runoff" : null),
+                  pending,
+                }
+              : undefined
+          }
           sensitivity={
             id === "meal" && (trial === "sensitivity" || trial === null)
               ? {
@@ -663,6 +673,13 @@ export default function Body() {
                 {p.hi} {p.unit}
               </span>
             </div>
+            {!step && id === "heat" && depth?.kind !== "sweat" && (
+              <div className="try">
+                <button disabled={pending} onClick={() => compare(trial === "runoff" ? null : "runoff")}>
+                  {trial === "runoff" ? "Back to 75% evaporation" : "Try 25% evaporation"}
+                </button>
+              </div>
+            )}
             {!step && id !== "heat" && (
               <div className="try">
                 {trial !== null ? (
@@ -884,11 +901,27 @@ export default function Body() {
               Urine storage and release
             </a>
           </p>
+          <p>
+            In Heat → Skin → Gland, 75% and 25% are hypothetical fractions of sweat that evaporate. Runoff
+            still costs water. Only evaporated sweat contributes to the displayed cooling power. We use about
+            2,426 joules per gram evaporated. The core responds gradually to temperature, effort and cooling
+            in a simplified model. It cannot predict a person's response or heat safety. There is no
+            measurement of skin temperature, humidity or wind in these scenarios. See{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6773238/" target="_blank" rel="noreferrer">
+              sweat gland function
+            </a>{" "}
+            and{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6397408/" target="_blank" rel="noreferrer">
+              evaporative heat loss
+            </a>
+            .
+          </p>
           <h3>Exploring anatomy</h3>
           <p>
             Surface shows anatomy. Activity adds the selected experiment’s signal. A multiple compares the
             reading with rest at the same time. The stomach shows contents directly. In Heat, skin color
-            follows the air setting and droplets follow sweat rate.
+            reflects blood flow to the skin. Fine blue mist represents evaporation and falling drops show
+            runoff.
           </p>
           <p>
             Open Inside, Connections or Sections. Tap a structure or its name to highlight it in place, then
@@ -1001,8 +1034,8 @@ export default function Body() {
           <p>
             In Water, the absorbed share includes all water that has crossed into plasma so far. The separate
             gold waves on the ureters show urine moving from both kidneys. In Heat, the total includes sweat,
-            other vapor and urine made since the start. Surface color represents the selected air temperature
-            uniformly. Paths and drops illustrate direction and relative rates.
+            other vapor and urine made since the start. Surface color reflects skin blood flow uniformly.
+            Paths and drops illustrate direction and relative rates.
           </p>
           <h3>Oxygen journey</h3>
           <p>

@@ -21,11 +21,14 @@ import {
   updateBloodMeasurements,
 } from "./transport";
 
-export const MODEL_VERSION = "atlas-physiology-0.5.2";
+import { sweatFate, temperatureTarget, usualEvaporation } from "./thermal";
+
+export const MODEL_VERSION = "atlas-physiology-0.5.3";
 export const INPUT_BOUNDS: Record<keyof Inputs, [number, number]> = {
   exercise: [0, 1],
   oxygen: [0.1, 0.3],
   temperature: [5, 40],
+  evaporation: [0, 1],
   sleep: [0, 1],
   stress: [0, 1],
 };
@@ -92,6 +95,7 @@ export function createBody(params: Partial<PersonalBaseline> = {}): BodyState {
       exercise: 0,
       oxygen: 0.2095,
       temperature: 22,
+      evaporation: usualEvaporation,
       sleep: 0,
       stress: 0,
     },
@@ -121,6 +125,8 @@ export function createBody(params: Partial<PersonalBaseline> = {}): BodyState {
     urineTotal: 0,
     sodiumExcreted: 0,
     insensibleLoss: 0,
+    sweatLost: 0,
+    sweatVapor: 0,
     metabolicWater: 0,
     waterIn: 0,
     carbIn: 0,
@@ -619,6 +625,10 @@ function fluidsAndHeat(s: BodyState, dt: number) {
   s.bladder += urine;
   s.urineTotal += urine;
   s.insensibleLoss += insensible;
+  const sweat = insensible * s.sweatRate / (s.sweatRate + 0.25 * (1 + exercise));
+  const fate = sweatFate(sweat / dt, s.inputs.evaporation);
+  s.sweatLost += sweat;
+  s.sweatVapor += fate.vapor * dt;
   const sodium = Math.min(s.sodium, (urine * 0.07) / h.aldosterone + insensible * 0.025);
   s.sodium -= sodium;
   s.sodiumExcreted += sodium;
@@ -649,8 +659,7 @@ function fluidsAndHeat(s: BodyState, dt: number) {
   s.interstitial += cellularShift;
   s.lymphRate = 2 * clamp(s.interstitial / 11000, 0.5, 2);
   s.csf = relax(s.csf, 150 + Math.max(0, s.map - 110) * 0.05, dt, 60);
-  const heatTarget =
-    37 + exercise * 0.75 + (s.inputs.temperature - 22) * 0.015 - 0.05 * (s.sweatRate - 0.3);
+  const heatTarget = temperatureTarget(s.inputs.temperature, exercise, fate.watts);
   s.coreTemperature = relax(s.coreTemperature, heatTarget, dt, 20);
   s.fatigue = clamp(s.fatigue + dt * (0.0008 + 0.015 * exercise - 0.02 * s.inputs.sleep), 0, 1);
 }

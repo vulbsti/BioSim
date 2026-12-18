@@ -1,3 +1,4 @@
+import { sweatFate, usualEvaporation, reducedEvaporation } from "../simulation/thermal";
 import { mealFate } from "../physical/body-lens";
 import { concentration } from "../simulation/transport";
 import { bedFlows } from "../physical/vessel-flow";
@@ -47,7 +48,7 @@ export const experiments = {
   heat: {
     name: "Heat",
     question: "How does the body cool?",
-    note: "Change the air temperature. Color shows the air temperature. Blue drops show sweat leaving the surface.",
+    note: "Warm the air. A redder surface shows more blood reaching the skin. Watch the fine blue mist and the drops that run down.",
     control: "Air temperature",
     unit: "°C",
     lo: 24,
@@ -87,6 +88,11 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance =
     beds: bedFlows(s),
     time: s.time,
     air: s.inputs.temperature,
+    efficiency: s.inputs.evaporation,
+    cooling: sweatFate(s.sweatRate, s.inputs.evaporation).watts,
+    vapor: s.sweatVapor,
+    runoff: Math.max(0, s.sweatLost - s.sweatVapor),
+    otherVapor: Math.max(0, s.insensibleLoss - s.sweatLost),
     heartRate: s.heartRate,
     strokeVolume: s.strokeVolume,
     map: s.map,
@@ -158,9 +164,10 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance =
 }
 export type Frame = ReturnType<typeof snapshot>;
 // Numeric comparison = keep the previous dose fixed as the dashed line.
-export type Trial = number | "walk" | "sensitivity" | null;
+export type Trial = number | "walk" | "sensitivity" | "runoff" | null;
 export function parseTrial(id: Case, query: URLSearchParams): Trial {
   const value = query.get("compare");
+  if (id === "heat" && value === "runoff") return value;
   if (id === "meal" && (value === "walk" || value === "sensitivity")) return value;
   const n = Number(value),
     p = experiments[id];
@@ -185,7 +192,10 @@ export function timeline(id: Case, dose: number, rest = false, trial: Trial = nu
     else
       applyAction(s, {
         kind: "environment",
-        values: id === "run" ? { exercise: dose / 100 } : { temperature: dose },
+        values:
+          id === "run"
+            ? { exercise: dose / 100 }
+            : { temperature: dose, evaporation: trial === "runoff" ? reducedEvaporation : usualEvaporation },
       });
   }
   const frames = [snapshot(s)];
@@ -267,6 +277,10 @@ export const readings = {
   absorbed: ["Water absorbed", "mL", 0],
   reclaimed: ["Reabsorbed", "mL/min", 2],
   evaporated: ["Sweat + vapor", "mL", 1],
+  vapor: ["Sweat evaporated", "mL", 1],
+  runoff: ["Sweat runoff", "mL", 1],
+  otherVapor: ["Other vapor", "mL", 1],
+  cooling: ["Sweat cooling", "W", 0],
   urineTotal: ["Urine made", "mL", 1],
   stomach: ["Carbs in stomach", "g", 1],
   gut: ["Carbs in intestine", "g", 1],
@@ -286,7 +300,7 @@ export const defaults: Record<Case, Metric[]> = {
   run: ["muscleUse", "heartRate", "breaths", "muscleFlow"],
   meal: ["absorption", "glucose", "insulin", "mealLiver"],
   drink: ["absorbed", "adh", "urine", "bladder"],
-  heat: ["sweat", "skinFlow", "temp"],
+  heat: ["sweat", "cooling", "skinFlow", "temp"],
 };
 export type TrialInput = { id: Case; dose: number; trial: Trial };
 export type Series = TrialInput & { emptyAt?: number; frames: Frame[]; reference: Frame[]; resting: Frame[] };

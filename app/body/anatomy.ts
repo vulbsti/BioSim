@@ -431,7 +431,7 @@ export function paint(
     if (lens === "Activity" && id === "heat" && (!focus || focus === "skin")) {
       if (r === "skin") {
         ghost = 0.93;
-        const t = Math.min(1, Math.max(0, (f.air - 24) / 16));
+        const t = Math.min(1, Math.max(0, (f.skinFlow / Math.max(0.001, rest.skinFlow) - 1) / 0.48));
         u.base.value.setRGB(0.29 + 0.71 * t, 0.64 - 0.38 * t, 0.93 - 0.82 * t);
       } else if (obj.visible) ghost = r === "bones" ? 0.22 : r === "vessels" ? 0.34 : 0.23;
     } else if (r === "skin") u.base.value.set(colors.skin).convertLinearToSRGB();

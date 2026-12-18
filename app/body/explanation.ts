@@ -21,6 +21,7 @@ export function comparison({ trial, dose, id }: Series) {
     const unit = id === "run" ? "%" : " mL";
     return [dose + unit, trial + unit];
   }
+  if (trial === "runoff") return ["25% evaporates", "75% evaporates"];
   if (trial === "walk") return ["Meal + walk", "Meal only"];
   if (trial === "sensitivity") return ["Half sensitivity", "Usual sensitivity"];
   return [{ run: "Exercise", drink: "Water", meal: "Meal", heat: "Heat" }[id], "Rest"];
@@ -46,6 +47,7 @@ export function phase(id: Case, trial: Trial, f: Frame) {
   }
 }
 export function question(data: Series, f: Frame) {
+  if (data.trial === "runoff") return "More sweat, less cooling?";
   if (data.trial === "walk") return "What if I walk after eating?";
   if (data.trial === "sensitivity") return "What if insulin has less effect?";
   if (data.id === "run" && f.time > 1200) return "Why does recovery take time?";
@@ -135,6 +137,28 @@ export function explain(data: Series, i: number, k: Metric) {
 export function insight(data: Series, i: number, k: Metric) {
   const f = data.frames[i],
     r = data.reference[i];
+  if (data.id === "heat") {
+    if (k === "otherVapor")
+      return "This includes water vapor lost with each breath and other background losses.";
+    if (k === "runoff" || k === "vapor")
+      return (
+        display(f, "vapor") +
+        " mL of sweat evaporated. " +
+        display(f, "runoff") +
+        " mL ran off. Both remove water from the body."
+      );
+    if (k === "urineTotal")
+      return "Urine adds to the water lost in sweat. Follow the signal to the kidney to see how much water returns to blood.";
+    if (data.trial === "runoff")
+      return (
+        "Same air temperature. Reducing evaporation gives " +
+        display(f, "cooling") +
+        " W of cooling versus " +
+        display(r, "cooling") +
+        " W."
+      );
+    return "We assume 75% of sweat evaporates. Try 25% to see what happens when more runs off the skin.";
+  }
   if (data.id === "run") {
     if (f.time > 1200)
       return (

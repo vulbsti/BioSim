@@ -36,7 +36,7 @@ export function metricsFor(id: Case, r: Region): Metric[] {
   if (id === "drink" && r === "gut") return ["absorbed", "intestinalWater", "plasma"];
   if (id === "drink" && r === "kidneys") return ["urine", "gfr", "adh"];
   if (id === "meal" && r === "gut") return ["gut", "absorption", "portal"];
-  if (id === "heat" && r === "skin") return ["sweat", "evaporated", "skinFlow"];
+  if (id === "heat" && r === "skin") return ["sweat", "cooling", "skinFlow", "temp"];
   return organs[r][2];
 }
 export function nextStop(id: Case, focus: Region | null) {

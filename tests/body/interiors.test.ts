@@ -164,3 +164,19 @@ test("the bladder contracts around its contents and the exposed lining wrinkles"
   assert.equal(scene.group.getObjectByName("urine")?.visible, false);
   scene.dispose();
 });
+import { sweatScene } from "../../app/body/skin";
+test("frozen skin shows a different balance of liquid and vapor at the same air temperature", () => {
+  const skin = sweatScene();
+  const count = (f: ReturnType<typeof timeline>[number]) => {
+    skin.update(f, 0, 0, "", 1);
+    const read = (key: string) => (skin.group.getObjectByName(key) as T.InstancedMesh).count;
+    return { drops: read("drop"), vapor: read("mist") };
+  };
+  const dry = timeline("heat", 36)[192],
+    wet = timeline("heat", 36, false, "runoff")[192];
+  const a = count(dry),
+    b = count(wet);
+  assert.ok(a.drops < b.drops && a.vapor > b.vapor);
+  assert.deepEqual(count(dry), a);
+  skin.dispose();
+});
