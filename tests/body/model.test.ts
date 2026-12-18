@@ -11,6 +11,8 @@ import {
   timeline,
   simulate,
   parseTrial,
+  emptyBladder,
+  emptyingIndex,
   settings,
   readings,
   type Metric,
@@ -250,4 +252,32 @@ test("muscle oxygen use falls before heart rate fully recovers for both efforts"
     assert.ok(f[123].muscleUse < 0.25 * f[120].muscleUse);
     assert.ok(f[120].heartRate > f[123].heartRate && f[123].heartRate > resting[123].heartRate + 5);
   }
+});
+test("emptying replays the engine event without changing either kidney curve", () => {
+  const source = simulate({ id: "drink", dose: 600, trial: 100 });
+  const i = 120,
+    series = emptyBladder(source, i);
+  const model = createBody();
+  applyAction(model, { kind: "meal", meal: { water: 600, carbs: 0, protein: 0, fat: 0, sodium: 0 } });
+  for (let j = 1; j <= steps; j++) {
+    advance(model, 30);
+    if (j === i) applyAction(model, { kind: "void" });
+    for (const key of ["frames", "reference", "resting"] as const) {
+      const result = series[key][j],
+        initial = source[key][j];
+      if (j < i) assert.equal(result, initial);
+      if (j === i) assert.equal(result.bladder, 0);
+      if (j > i) assert.ok(result.bladder > 0);
+      assert.ok(Math.abs(result.voided + result.bladder - initial.urineTotal) < 1e-8);
+      assert.equal(result.urine, initial.urine);
+      assert.equal(initial.voided, 0);
+    }
+    assert.ok(Math.abs(series.frames[j].bladder - model.bladder) < 1e-8);
+    assert.equal(series.frames[j].urineTotal, model.urineTotal);
+  }
+  assert.equal(emptyBladder(source, 0), source);
+  assert.equal(emptyBladder(source, 241), source);
+  assert.equal(emptyingIndex(new URLSearchParams("empty=120")), 120);
+  for (const bad of [-1, 1.2, 246, "test"])
+    assert.equal(emptyingIndex(new URLSearchParams("empty=" + bad)), 0);
 });

@@ -150,6 +150,7 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance =
     adh: s.hormones.adh,
     urine: s.urineRate,
     bladder: s.bladder,
+    voided: s.urineTotal - s.bladder,
     gfr: s.gfr,
     sweat: s.sweatRate,
     temp: s.coreTemperature,
@@ -273,7 +274,8 @@ export const readings = {
   plasma: ["Plasma volume", "mL", 0],
   adh: ["Water signal (ADH)", "× baseline", 2],
   urine: ["Urine production", "mL/min", 2],
-  bladder: ["Bladder volume", "mL", 0],
+  bladder: ["Bladder volume", "mL", 1],
+  voided: ["Emptied", "mL", 1],
   gfr: ["Filtration", "mL/min", 1],
   sweat: ["Sweat rate", "mL/min", 1],
   temp: ["Core temperature", "°C", 2],
@@ -287,7 +289,7 @@ export const defaults: Record<Case, Metric[]> = {
   heat: ["sweat", "skinFlow", "temp"],
 };
 export type TrialInput = { id: Case; dose: number; trial: Trial };
-export type Series = TrialInput & { frames: Frame[]; reference: Frame[]; resting: Frame[] };
+export type Series = TrialInput & { emptyAt?: number; frames: Frame[]; reference: Frame[]; resting: Frame[] };
 export function simulate(input: TrialInput, resting = timeline(input.id, input.dose, true)): Series {
   const { id, dose, trial } = input;
   return {
@@ -295,6 +297,27 @@ export function simulate(input: TrialInput, resting = timeline(input.id, input.d
     resting,
     frames: timeline(id, dose, false, trial),
     reference: trial === null ? resting : timeline(id, typeof trial === "number" ? trial : dose),
+  };
+}
+export function emptyingIndex(params: URLSearchParams) {
+  const i = Number(params.get("empty"));
+  return Number.isInteger(i) && i > 0 && i <= steps ? i : 0;
+}
+// As in engine.applyAction({kind:"void"}), the only state affected is
+// bladder volume. Replay from the original series for an instant undo.
+// This equivalence is tested against advancing a body through the event.
+export function emptyBladder(source: Series, i: number): Series {
+  if (!Number.isInteger(i) || i < 1 || i > steps) return source;
+  function apply(frames: Frame[]) {
+    const out = frames[i].urineTotal;
+    return frames.map((f, j) => (j < i ? f : { ...f, bladder: f.urineTotal - out, voided: out }));
+  }
+  return {
+    ...source,
+    emptyAt: i,
+    frames: apply(source.frames),
+    reference: apply(source.reference),
+    resting: apply(source.resting),
   };
 }
 export const timeLabel = (s: number) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");

@@ -123,3 +123,57 @@ export function nephronStudy(parent: string, target: string): Study {
       " mL/min continues to the bladder.",
   };
 }
+const bladder: Site[] = [
+  {
+    id: "wall",
+    name: "Wall",
+    note: "The muscular wall accommodates incoming urine. During emptying the muscle squeezes and the outlet relaxes.",
+  },
+  {
+    id: "lining",
+    name: "Folds",
+    note: "The lining forms folds when the bladder is empty. As it fills, those folds flatten and the dome expands.",
+  },
+  {
+    id: "ureters",
+    name: "Ureters",
+    note: "These two tubes bring urine from the kidneys into the back of the bladder. Bright pulses illustrate the arrivals.",
+  },
+  {
+    id: "urine",
+    name: "Urine",
+    color: "#ffce6b",
+    note: "Urine collects continuously, even before a drink is absorbed. It contains water from across the body.",
+  },
+  {
+    id: "outlet",
+    name: "Outlet",
+    note: "The urethra carries urine out. Try Empty now and rewind to see the change in stored volume.",
+  },
+];
+export function bladderStudy(parent: string, target: string): Study {
+  const site = bladder.find((s) => s.id === target);
+  return {
+    kind: "reservoir",
+    sites: bladder,
+    parent,
+    target: site?.id ?? "",
+    title: site?.name ?? "Bladder",
+    scope: "Stored and released",
+    back: "Back to bladder",
+    opening: "Open bladder wall",
+    note:
+      site?.note ??
+      "Scrub forward to see the dome stretch. Choose Empty now to release the stored urine at this instant. Both runs keep making urine.",
+    metrics: ["bladder", "urine", "urineTotal", "voided"],
+    reading: (f) =>
+      f.bladder > 640
+        ? "Long run. The model keeps collecting until you empty it. The drawing limits stretch."
+        : display(f, "urineTotal") +
+          " mL produced. " +
+          display(f, "bladder") +
+          " mL stored and " +
+          display(f, "voided") +
+          " mL emptied.",
+  };
+}

@@ -3,7 +3,7 @@ import { Trend } from "./Trend";
 import { balance } from "./balance";
 import { journey, parseStage } from "./oxygen";
 import { metricsFor, nextStop, observation } from "./routes";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import {
   Activity,
   GlassWater,
@@ -26,6 +26,8 @@ import {
   type Series,
   type Trial,
   parseTrial,
+  emptyBladder,
+  emptyingIndex,
   type Metric,
   experiments,
   settings,
@@ -83,6 +85,14 @@ function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: 
           {data.trial === "walk" && (
             <rect x={1000 / 6} width={1000 / 6} height="58" fill="#75e3cf" opacity=".17" />
           )}
+          {data.emptyAt && k === "bladder" && (
+            <path
+              d={"M" + (1000 * data.emptyAt) / steps + " 0v58"}
+              stroke="#ffcb72"
+              strokeWidth="3"
+              strokeDasharray="4 3"
+            />
+          )}
           <path d={line(a) + "V58H0Z"} fill="url(#wash)" />
           <path d={line(b)} stroke="#93adbb" strokeWidth="1.8" strokeDasharray="6 5" fill="none" />
           <path d={line(a)} stroke="currentColor" strokeWidth="2.4" fill="none" />
@@ -131,8 +141,10 @@ function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: 
 }
 export default function Body() {
   const [config, set] = useState({ ...start, trial: initialTrial }),
-    [data, load] = useState<Series>(),
+    [source, load] = useState<Series>(),
+    [emptyAt, empty] = useState(() => emptyingIndex(params)),
     [error, fail] = useState(false);
+  const data = useMemo(() => source && emptyBladder(source, emptyAt), [source, emptyAt]);
   const [i, move] = useState(start.index),
     [focus, select] = useState<Region | null>(initialFocus),
     [metric, pick] = useState<Metric | null>(params.get("trace") as Metric | null);
@@ -228,6 +240,7 @@ export default function Body() {
     if (!focus) saveMetric(m);
   }
   function startCase(id: typeof config.id) {
+    empty(0);
     set({ id, dose: experiments[id].start, index: 48, trial: null });
     seek(48);
     choose(null);
@@ -283,6 +296,7 @@ export default function Body() {
     dose +
     "&t=" +
     i +
+    (emptyAt ? "&empty=" + emptyAt : "") +
     (trial !== null ? "&compare=" + trial : "") +
     (wholeMetric && Object.hasOwn(readings, wholeMetric) ? "&trace=" + wholeMetric : "") +
     (focus ? "&organ=" + focus : "") +
@@ -310,6 +324,7 @@ export default function Body() {
     if (next?.[0] === "stomach") study("cutaway");
     if (next?.[0] === "gut") study("passage");
     if (next?.[0] === "kidneys") study("kidney");
+    if (next?.[0] === "bladder") study("reservoir");
     if (id === "meal" && next?.[0] === "pancreas") study("islet");
     if (id === "meal" && next?.[0] === "liver") study("lobule");
     if (id === "meal" && next?.[0] === "muscle") study("reserve~inside");
@@ -402,13 +417,15 @@ export default function Body() {
           )}
           {depth && (
             <div className="partOrigin">
-              {depth.kind === "kidney"
-                ? "Left kidney · illustrated section"
-                : depth.kind === "cutaway"
-                  ? "Stomach · Cutaway"
-                  : depth.kind === "passage" || depth.kind === "tunnel"
-                    ? "Small intestine · representative segment"
-                    : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
+              {depth.kind === "reservoir"
+                ? "Bladder · illustrated section"
+                : depth.kind === "kidney"
+                  ? "Left kidney · illustrated section"
+                  : depth.kind === "cutaway"
+                    ? "Stomach · Cutaway"
+                    : depth.kind === "passage" || depth.kind === "tunnel"
+                      ? "Small intestine · representative segment"
+                      : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -421,7 +438,11 @@ export default function Body() {
           </h1>
           <p>
             {depth
-              ? depth.note
+              ? depth.kind === "reservoir" && emptyAt && !depth.target
+                ? "Both runs empty at " +
+                  timeLabel(data.frames[emptyAt].time) +
+                  ". Scrub across the mark to see filling resume. Undo removes this event."
+                : depth.note
               : currentPart
                 ? functionOf(currentPart)
                 : (localInfo?.text ??
@@ -541,6 +562,15 @@ export default function Body() {
           id={data.id}
           frame={frame}
           series={data}
+          bladderAction={{
+            disabled: pending || (!emptyAt && !i),
+            title: emptyAt ? "Undo · " + timeLabel(data.frames[emptyAt].time) : "Empty now",
+            trigger: () => {
+              run(false);
+              empty(emptyAt ? 0 : i);
+              pick("bladder");
+            },
+          }}
           reference={ref}
           sensitivity={
             id === "meal" && (trial === "sensitivity" || trial === null)
@@ -840,6 +870,19 @@ export default function Body() {
               ADH and kidney water channels
             </a>
             .
+          </p>
+          <p>
+            In Bladder → Filling, the dome grows as urine collects and the folds flatten. Empty now sets the
+            stored amount to zero at that time in both runs. The event stays when you rewind, change the drink
+            or reopen a shared link. Undo removes it. The animation compresses the event. The illustration
+            limits the stretch for long runs. The experiment has no automatic urge or capacity limit.{" "}
+            <a
+              href="https://www.niddk.nih.gov/health-information/urologic-diseases/urinary-tract-how-it-works"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Urine storage and release
+            </a>
           </p>
           <h3>Exploring anatomy</h3>
           <p>

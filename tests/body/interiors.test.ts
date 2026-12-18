@@ -146,3 +146,21 @@ test("one water balance controls filtration, return channels and urine at both s
   assert.equal(section.pick(new T.Raycaster(new T.Vector3(32, 4, 100), new T.Vector3(0, 0, -1))), "cortex");
   section.dispose();
 });
+import { bladderScene, fullness } from "../../app/body/bladder";
+test("the bladder contracts around its contents and the exposed lining wrinkles", () => {
+  const empty = fullness(0),
+    full = fullness(400);
+  assert.ok(empty.fold > full.fold && empty.radius < full.radius && empty.height < full.height);
+  const scene = bladderScene(),
+    sample = timeline("drink", 600);
+  const ray = new T.Raycaster(new T.Vector3(0, 0, 95), new T.Vector3(0, 0, -1));
+  scene.update(sample[120], 0, 0, "", 0);
+  scene.group.updateMatrixWorld();
+  assert.equal(scene.pick(ray), "wall");
+  scene.update(sample[120], 0, 0, "", 1);
+  scene.group.updateMatrixWorld();
+  assert.equal(scene.pick(ray), "urine");
+  scene.update(sample[0], 0, 0, "", 1);
+  assert.equal(scene.group.getObjectByName("urine")?.visible, false);
+  scene.dispose();
+});

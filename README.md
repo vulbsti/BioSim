@@ -16,7 +16,7 @@ Try these comparisons with one fictional adult.
 
 - [Exercise and recovery](http://localhost:3016/body/?case=run&dose=30&compare=60&t=123&trace=heartRate) compares two effort levels. Tap the time below the chart to switch between exercise and recovery. Compare the pulse with muscle oxygen use.
 - [Walking after a meal](http://localhost:3016/body/?case=meal&dose=75&compare=walk&t=60) adds 25% effort from minute 20 to 40 to the same carbohydrate meal. The band shows when. Jump to minute 50 to see whether the difference lasts. [Weaker insulin action](http://localhost:3016/body/?case=meal&dose=75&compare=sensitivity&t=120) halves the model’s insulin sensitivity instead. Check how much carbohydrate gets stored.
-- [A smaller drink](http://localhost:3016/body/?case=drink&dose=300&compare=600&t=90&trace=adh) holds the original volume fixed while you adjust the new one. Compare the signal to conserve water (ADH) with urine production. Bladder volume counts water from all sources.
+- [A smaller drink](http://localhost:3016/body/?case=drink&dose=300&compare=600&t=90&trace=adh) holds the original volume fixed while you adjust the new one. Compare the signal to conserve water (ADH) with urine production. Bladder volume counts water from all sources. In [Filling](http://localhost:3016/body/?case=drink&dose=600&t=120&organ=bladder&view=reservoir), choose **Empty now**. Scrub across the vertical mark and forward to see refilling. Undo removes the event from both runs.
 
 The Guide links the mechanisms to background reading. Exact numbers, timing, effort and sensitivity are simulation choices. No measured data was used to fit these comparisons.
 
