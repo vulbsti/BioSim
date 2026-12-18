@@ -51,10 +51,11 @@ export class SceneClock {
 }
 export function clockFor(cache: Map<StudyKind, SceneClock>, d: Study | null, auto: boolean) {
   if (!d?.replay) return;
-  const cached = cache.get(d.kind);
+  const key = d.turn ? "balance" : d.kind;
+  const cached = cache.get(key);
   if (cached) return cached;
   const clock = new SceneClock(d.replay, auto);
-  cache.set(d.kind, clock);
+  cache.set(key, clock);
   return clock;
 }
 type Clip = { d: Study; clock: SceneClock };

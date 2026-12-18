@@ -1,3 +1,4 @@
+import { canalScene } from "./canals";
 import { balanceScene } from "./headTurnScene";
 import { pacemakerScene } from "./pacemaker";
 import { chromaffinCell } from "./chromaffin";
@@ -68,6 +69,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   bronchiole: bronchioleScene,
   pituitary: pituitaryScene,
   balance: balanceScene,
+  canals: canalScene,
   chromaffin: chromaffinCell,
   rhythm: pacemakerScene,
   adrenal: adrenalScene,

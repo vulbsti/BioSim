@@ -2553,6 +2553,37 @@ try {
     await click("Back to hearing");
     await p.locator("canvas[data-tissue=ear]").waitFor();
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=brain&view=balance");
+    await ready();
+    await p.locator("canvas[data-tissue=balance]").waitFor();
+    const step = p.getByRole("slider", { name: "Head turn" });
+    await step.fill("35");
+    await click("Right ear");
+    await click("Half response");
+    await click("Canals");
+    const side = p.getByRole("combobox", { name: "Inspect ear" });
+    const cut = p.getByRole("slider", { name: "Open canal walls" });
+    await p.locator("canvas[data-tissue=canals][data-ear-side=right]").waitFor();
+    assert.equal(await step.inputValue(), "35");
+    await p.getByText("Right · less signal", { exact: true }).waitFor();
+    await cut.fill("0");
+    await click("At the sensor");
+    await p.locator("[data-extent=cupula]").waitFor();
+    assert.equal(await cut.inputValue(), "100");
+    const pose = await p.locator(".bodyScene canvas").getAttribute("data-camera");
+    await click("Cupula");
+    await heading("Cupula");
+    assert.equal(await side.inputValue(), "right");
+    await click("Compare ears");
+    await p.getByText("Left · more signal", { exact: true }).waitFor();
+    await p.getByRole("combobox", { name: "Turn head" }).selectOption("right");
+    await p.getByText("Left · less signal", { exact: true }).waitFor();
+    assert.equal(await p.locator(".bodyScene canvas").getAttribute("data-camera"), pose);
+    await click("Back to head");
+    await p.locator("canvas[data-tissue=balance][data-turn=right-half][data-target=right]").waitFor();
+    assert.equal(await step.inputValue(), "35");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

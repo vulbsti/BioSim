@@ -244,6 +244,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Senses",
+    title: "Inside the balance canals",
+    region: "brain",
+    view: "canals~balance",
+    preset: "balance",
+    words: "semicircular ducts fluid endolymph inner ear ampulla cupula vestibule turn canal",
+  },
+  {
+    subject: "Senses",
     title: "Follow sound through the ear",
     region: "brain",
     view: "ear",

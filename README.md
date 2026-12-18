@@ -22,6 +22,7 @@ Select **Exercise**, **Meal**, **Water** or **Heat**. Tap a reading to highlight
 
 Try these comparisons with one fictional adult.
 
+- [Open the three balance canals](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=canals~balance). At **35%**, choose **At the sensor → Cupula → Compare ears**. The centre of the gold sheet bows in the opposite direction. Use **Back to head** to see both sides of that turn.
 - [Keep a point in view](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=balance). Choose **Hold the target**, then **Face view** and **Half response**. The gold dot stays still. Where does the ring end up? Change the direction and resume the replay to see the correction.
 - [Inside a hearing cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=hair~cochlea!ear&hz=500&siteHz=500&deg=147&detail=contact). Toggle **Release on**. The cell still bends but the nerve loses its input. Restore release, raise the pitch, then use **Move to peak**. The menu above the section switches between the tips and the nerve contact.
 - [Inside the ear](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=ear&hz=500&deg=90). Switch between **In** and **Out**. Select **Stirrup**, enter **Cochlea** and change pitch. Separate the last joint and go back. The speaker plays a short sample of the input tone.

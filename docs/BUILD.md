@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [One head turn](https://github.com/vulbsti/BioSim/pull/106) connects the paired inner ears, brainstem, eye muscles and gaze. Try Brain → Balance → Hold the target → Face view → Half response. Keep the position, reverse the turn and play through the corrective movement.
+**Current work.** [Open a semicircular canal](https://github.com/vulbsti/BioSim/pull/107) from Brain → Balance → Canals. Pause at 35% and choose At the sensor → Cupula → Compare ears. Watch the gold partition bow the other way and return to the same head turn.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open the canals from either ear at the same replay instant. Fit the paths to sections of the OpenEar vestibular surface, preserve the shared limb of the vertical canals, and show the fluid displacement against the horizontal cupula. Then enter a single sensor to see what changes there.
+**Next visible work.** Follow the gold cupula into the sensory ridge. Tie bundle deflection, the nerve contact and a paired signal comparison to the same instant. Keep the button labels and the selected ear readable on a phone.
 
 **Open observations from the December 13 baseline.**
 
@@ -66,7 +66,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Vessels and blood · six regional traces on actual vessel walls, portal and mesenteric activity, systemic flow to the thighs and back, paired muscle samples, oxygen balance, hemoglobin input, molecular sites, heme formation, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · section, representative filter and tubule, opening collecting duct with channel redistribution and water return, ADH binding to V2 and vesicle fusion, four aquaporin pores in 4NEF, whole-kidney sodium loss with delayed aldosterone response, ENaC and ATP-driven sodium exchange in a principal cell, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor, runoff and salt residue at a magnified pore | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
-| Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells, ribbon synapse and a horizontal vestibulo-ocular reflex | Open the semicircular canals and their sensor. Review the illustrated branch paths. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
+| Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells, ribbon synapse, a horizontal vestibulo-ocular reflex, opening semicircular canals and an anchored cupula | Open the sensory ridge. Review the illustrated branch paths. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
 | Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, section through the hypothalamus and pituitary, release and circulation of ADH, a section through the left adrenal gland with adrenaline, aldosterone and cortisol, nerve stimulation and secretion from a chromaffin cell, moving splenic section, red cell passage, clearance, iron export, an opened breastbone, red cell formation, iron incorporation into heme and entry into blood | Build endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
 | Remaining systems · incomplete or unverified | The bundled pelvic atlas includes testes and prostate. No uterus, ovaries or uterine tubes were identified in the current manifests. Audit the missing references, sex and age variation, translation and gravity sensing. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · What moves inside a canal? · [PR 107](https://github.com/vulbsti/BioSim/pull/107)
+
+- The [OpenEar ZETA specimen](https://zenodo.org/records/1473724) supplies the surface, reused in the same orientation for both ears. [Section landmarks](../app/body/canalPaths.ts) follow the three loops and shared limb. Inspect the vestibule, cochlea, loops, shared limb and cupula. Visible cutting and picking use the same interpolated surface attribute.
+- The [direction of deflection](https://www.ncbi.nlm.nih.gov/books/NBK10863/) and [fluid mechanics](https://pmc.ncbi.nlm.nih.gov/articles/PMC6520623/) inform the motion. The illustration isolates the horizontal pair during a brief turn. Duct sizes, texture motion, utricle, ridge, signal intensity and the exaggerated movement against a fixed rim are illustrative. The wall is a cast of the space in bone. The replay does not predict a response to prolonged rotation.
+- Sampled radial rays against the cast caught a protrusion in the posterior duct. Refit and checked 65 sections per path with 14 rays each. Unit tests retain a subset plus triangle coverage, the common junction, deflection and the fixed rim. Checked the opening, swap, focus, reverse direction and return in the browser. A reopened link held 35%, right ear, Cupula and the sensor angle. Reviewed desktop and phone frames.
 
 ### 19 December · Keeping a point still · [PR 106](https://github.com/vulbsti/BioSim/pull/106)
 
