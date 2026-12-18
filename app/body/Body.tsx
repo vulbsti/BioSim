@@ -1584,6 +1584,11 @@ export default function Body() {
           reflex={involuntary ? tap : undefined}
           colon={later ? passage : undefined}
           startSwallow={startSwallow}
+          seeEmptying={() => {
+            run(false);
+            choose("stomach");
+            study("activity");
+          }}
           swallow={swallowing ? replay : undefined}
           depth={depth}
           follow={follow}
