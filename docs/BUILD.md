@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Left adrenal cutaway](https://github.com/vulbsti/BioSim/pull/96) links the medulla to adrenaline and the heart. Compare a 60% run at eight minutes with recovery at 20:30. Try Heat and Water for an opposing change in the salt layer.
+**Current work.** [Adrenaline secretion](https://github.com/vulbsti/BioSim/pull/97) connects the nerve in the medulla to a single chromaffin cell. Magnify Release. Compare step five with and without calcium, then go back to the same cut through the gland.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Move from the adrenal medulla to a releasing cell. Follow one nerve impulse into calcium entry, granule fusion and hormone release. Then see how the heart receives the signal and the kidney responds to aldosterone.
+**Next visible work.** Show where a heartbeat starts, how it reaches the muscle, and how much of the change in heart rate comes from circulating adrenaline in this model. Connect the salt signal to the kidney. Review discovery and the return journey between organs.
 
 **Open observations from the December 13 baseline.**
 
@@ -67,7 +67,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Kidneys and bladder · section, representative filter and tubule, opening collecting duct with channel redistribution and water return, ADH binding to V2 and vesicle fusion, four aquaporin pores in 4NEF, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells and ribbon synapse | Extend coordinated movement and review spatial connections. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
-| Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, section through the hypothalamus and pituitary, release and circulation of ADH, a section through the left adrenal gland with adrenaline, aldosterone and cortisol, moving splenic section, red cell passage, clearance, iron export, an opened breastbone, red cell formation, iron incorporation into heme and entry into blood | Build endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
+| Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, section through the hypothalamus and pituitary, release and circulation of ADH, a section through the left adrenal gland with adrenaline, aldosterone and cortisol, nerve stimulation and secretion from a chromaffin cell, moving splenic section, red cell passage, clearance, iron export, an opened breastbone, red cell formation, iron incorporation into heme and entry into blood | Build endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
 | Remaining systems · incomplete or unverified | Audit reproduction, sex and age variation and balance. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
 ## One body, many working parts
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · One nerve impulse · [PR 97](https://github.com/vulbsti/BioSim/pull/97)
+
+- Open **Exercise → Paths → Adrenaline → Open a granule** or choose **One cell** in the gland. Inspect the [nerve ending, cell, granule and vessel](../app/body/chromaffin.ts). At the same release step, **Block calcium** leaves the packet shut. The nerve still releases acetylcholine. Allow calcium and watch the two membranes become continuous as the contents disperse into blood.
+- The [six steps](../app/body/chromaffinStudy.ts) replay one representative event. Fusion reuses the lipid membrane section. The times, sizes, spacing and gold color are illustrative. The calcium switch changes the local replay only. It has no effect on the experiment clock or on the actual release term in the model.
+- Compared the full cell, nerve tip and magnified opening on desktop and phone. Checked the release order, an interrupted signal, picking inside the granule, and the position of the cloud in the vessel. Browser check covers the held frame, target switching and return to the same medulla at minute eight.
 
 ### 19 December · Where adrenaline starts · [PR 96](https://github.com/vulbsti/BioSim/pull/96)
 

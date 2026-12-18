@@ -81,6 +81,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Blood",
+    title: "Release adrenaline",
+    region: "adrenals",
+    view: "chromaffin~adrenal!!core",
+    preset: "exercise",
+    words: "nerve synapse chromaffin adrenal calcium granule exocytosis acetylcholine epinephrine medulla",
+  },
+  {
+    subject: "Blood",
     title: "Where adrenaline starts",
     region: "adrenals",
     view: "adrenal",

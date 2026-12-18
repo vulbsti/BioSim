@@ -2099,6 +2099,41 @@ try {
     await p.locator("canvas[data-extent=pump]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "123");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=adrenals&view=adrenal~~core");
+    await ready();
+    const gland = p.locator("canvas[data-tissue=adrenal]");
+    await gland.waitFor();
+    await p.getByLabel("Open the adrenal gland").fill("78");
+    await p.getByLabel("Magnify adrenal gland").selectOption("medulla");
+    await p.locator("canvas[data-extent=medulla]").waitFor();
+    await p.waitForTimeout(400);
+    const pose = await gland.getAttribute("data-camera");
+    await click("One cell");
+    const seek = p.getByLabel("Adrenaline secretion", { exact: true });
+    await seek.fill("70");
+    await p.getByLabel("Magnify secretion").selectOption("granule-pore");
+    const cell = p.locator("canvas[data-extent=granule-pore]");
+    await cell.waitFor();
+    await p.waitForTimeout(430);
+    const zoom = await cell.getAttribute("data-camera");
+    await click("Block calcium");
+    await p.locator("canvas[data-secretion=closed]").waitFor();
+    await click("Granule");
+    await p.locator("canvas[data-target=vesicle]").waitFor();
+    assert.equal(await seek.inputValue(), "70");
+    assert.equal(await cell.getAttribute("data-camera"), zoom);
+    assert.equal(await seek.getAttribute("aria-valuetext"), "No fusion");
+    await click("Allow calcium");
+    await p.locator("canvas[data-secretion=ready]").waitFor();
+    assert.equal(await seek.getAttribute("aria-valuetext"), "Pore opens");
+    await click("Back to adrenal");
+    await gland.waitFor();
+    assert.equal(await gland.getAttribute("data-target"), "core");
+    assert.equal(await gland.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Open the adrenal gland").inputValue(), "78");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

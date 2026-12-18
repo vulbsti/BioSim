@@ -171,3 +171,6 @@ See [duodenal anatomy and function](https://www.ncbi.nlm.nih.gov/books/NBK482390
 ### The left adrenal gland
 
 The [section](../app/body/adrenal.ts) uses the principal plane of BodyParts3D FJ3129. FJ3480, FJ3467 and FJ3472 retain their atlas positions in the cut. The layer boundaries are estimated inward from the cut edge. Cell groups, incoming nerve, small drainage tributaries and signal highlights are illustrated. These positions do not constitute a tissue measurement. See [Endotext on the adrenal cortex](https://www.ncbi.nlm.nih.gov/books/NBK278945/), [the adrenal medulla](https://pmc.ncbi.nlm.nih.gov/articles/PMC13070227/), [catecholamine physiology](https://www.ncbi.nlm.nih.gov/books/NBK507716/) and [renin and aldosterone](https://www.ncbi.nlm.nih.gov/books/NBK470410/).
+
+The [cell view](../app/body/chromaffin.ts) illustrates acetylcholine, excitation, calcium entry and release from a dense-core granule in one chromaffin cell. See [the local control of catecholamine release](https://pubmed.ncbi.nlm.nih.gov/18005392/) and [chromaffin cell physiology](https://pmc.ncbi.nlm.nih.gov/articles/PMC13070227/). Membrane fusion uses the same area-preserving spherical cap as the insulin view. The particle sizes, colors, durations, spacing and transit to the neighboring vessel are explanatory. The local calcium switch leaves the circulating values unchanged.
+

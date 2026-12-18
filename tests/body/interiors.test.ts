@@ -2004,3 +2004,57 @@ test("One gate between stomach and duodenum, before and during delivery", () => 
   assert.ok(visible("portion") > 0);
   s.dispose();
 });
+
+import { releaseAt } from "../../app/body/granule";
+import { chromaffinCell } from "../../app/body/chromaffin";
+test("One nerve can reach a chromaffin cell without opening its granule", () => {
+  const view = address("chromaffin", "adrenal~~core");
+  const normal = studyFor("adrenals", view, "run")!;
+  const held = studyFor("adrenals", view + "~~locked", "run")!;
+  const selected = studyFor("adrenals", targetAddress(held, "vesicle"), "run")!;
+  assert.equal(selected.target, "vesicle");
+  assert.ok(selected.blocked && selected.parent === "adrenal~~core");
+  assert.equal(studyFor("heart", view, "run"), null);
+  const steps = stepsOf(normal);
+  assert.equal(steps.length, 6);
+  assert.equal(stepsOf(held).length, 4);
+  for (let i = 0; i <= 200; i++) {
+    const t = i / 200;
+    const a = releaseAt(t),
+      b = releaseAt(t, true);
+    assert.equal(b.impulse, a.impulse);
+    assert.equal(b.arrival, a.arrival);
+    assert.ok(!b.calcium && !b.opened && !b.empty && !b.inBlood);
+    if (a.impulse > 0) assert.equal(a.arrival, 1);
+    if (a.advance > 0) assert.ok(a.calcium > 0.9);
+    if (a.opened) assert.equal(a.advance, 1);
+    if (a.empty > 0) assert.ok(a.opened);
+    if (a.inBlood > 0) assert.ok(a.empty > 0.7);
+  }
+  const scene = chromaffinCell(),
+    f = timeline("run", 60)[48];
+  const cloud = scene.group.children.find(
+    (o) =>
+      o.name === "hormone" &&
+      o.type === "Mesh" &&
+      (o as T.Mesh<T.BufferGeometry, T.Material>).material.transparent,
+  )!;
+  const visibleAt = (t: number, d: typeof normal) => {
+    scene.update(f, 0, 0, "", 1, t, false, d);
+    scene.group.updateMatrixWorld(true);
+    return cloud.visible;
+  };
+  assert.equal(visibleAt(steps[3].at, normal), false);
+  assert.equal(visibleAt(steps[4].at, normal), true);
+  assert.equal(visibleAt(steps[5].at, normal), true);
+  const poly = (cloud as T.Mesh).geometry;
+  poly.computeBoundingBox();
+  assert.ok(poly.boundingBox!.min.y < -14.2);
+  assert.equal(visibleAt(steps[5].at, held), false);
+  assert.equal(
+    scene.pick(new T.Raycaster(new T.Vector3(-1.58, -6.69, 20), new T.Vector3(0, 0, -1))),
+    "hormone",
+  );
+  assert.ok(visibleAt(steps[5].at, normal));
+  scene.dispose();
+});
