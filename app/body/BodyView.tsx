@@ -38,6 +38,8 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
 };
 type Props = {
   depth: Study | null;
+  swallow?: ReturnType<typeof import("./SwallowPlayer").useSwallow>;
+  startSwallow: (parent: string) => void;
   preview: Region | null;
   inspect: (id: Region) => void;
   onPart: (part: Detail | null) => void;
@@ -173,7 +175,11 @@ export function BodyView(props: Props) {
       </>
     );
   }, [options, inside, filter, selection]);
-  const zone = close ? "close" : extent(organ, lens);
+  const [zoomAt, lookAt] = useState("route");
+  const [swallowCut, setSwallowCut] = useState(86);
+  const swallowing = depth?.kind === "swallow";
+  const replayReady = props.swallow?.setReady;
+  const zone = swallowing ? zoomAt : close ? "close" : extent(organ, lens);
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -209,7 +215,16 @@ export function BodyView(props: Props) {
     live = useRef({ ...props, detail: false, lens, reveal, isolated, selection, zone, opening });
   const [wide, showAll] = useState<Case | null>(null);
   const detail = !props.focus && wide !== props.id && (props.id === "meal" || props.id === "drink");
-  live.current = { ...props, detail, lens, reveal, isolated, selection, zone, opening };
+  live.current = {
+    ...props,
+    detail,
+    lens,
+    reveal,
+    isolated,
+    selection,
+    zone,
+    opening: swallowing ? swallowCut : opening,
+  };
   const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
   const showBar = props.shares.length > 0 && !inside;
   const heading = props.focus
@@ -221,6 +236,10 @@ export function BodyView(props: Props) {
         : "Water lost";
   const [state, set] = useState("loading"),
     [percent, progress] = useState(0);
+  useEffect(() => {
+    replayReady?.(state === "ready");
+    if (!swallowing) lookAt("route");
+  }, [state, swallowing, replayReady]);
   useEffect(() => {
     const canvas = ref.current!,
       board = root.current!,
@@ -324,7 +343,20 @@ export function BodyView(props: Props) {
       orbit.maxAzimuthAngle = inStomach ? 0.29 : Infinity;
       orbit.minPolarAngle = inStomach ? Math.PI / 2 - 0.18 : 0;
       orbit.maxPolarAngle = inStomach ? Math.PI / 2 + 0.115 : Math.PI;
-      if (mode === "gland") {
+      if (mode === "swallow") {
+        const view = live.current.zone;
+        if (view === "oral") {
+          center.set(-24, 1510, 12);
+          size = Math.max(154, 190 / camera.aspect);
+        } else if (view === "entrance") {
+          center.set(-15, 1201, 55);
+          size = Math.max(202, 225 / camera.aspect);
+        } else {
+          center.set(0, 1355, 0);
+          size = Math.max(566, 408 / camera.aspect);
+        }
+        camera.near = 0.25;
+      } else if (mode === "gland") {
         size = Math.max(164, 220 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.2;
@@ -390,17 +422,19 @@ export function BodyView(props: Props) {
       else
         camera.position
           .set(
-            stage === 2
-              ? 0.55
-              : stage >= 0 || mode
-                ? 0
-                : focus === "brain"
-                  ? 1.9
-                  : focus === "heart"
-                    ? 0.58
-                    : focus
-                      ? 0.32
-                      : 0,
+            mode === "swallow" && live.current.zone === "entrance"
+              ? -1.37
+              : stage === 2
+                ? 0.55
+                : stage >= 0 || mode
+                  ? 0
+                  : focus === "brain"
+                    ? 1.9
+                    : focus === "heart"
+                      ? 0.58
+                      : focus
+                        ? 0.32
+                        : 0,
             mode ? 0 : focus === "brain" ? 0.89 : focus === "heart" ? 0.16 : 0.015,
             1,
           )
@@ -553,6 +587,7 @@ export function BodyView(props: Props) {
     loadBody(ctl.signal, progress)
       .then((data) => {
         if (ctl.signal.aborted) {
+          data.structures.forEach((g) => g.dispose());
           data.forEach((m) => {
             m.geometry.dispose();
             m.material.dispose();
@@ -576,6 +611,8 @@ export function BodyView(props: Props) {
       oldLens: Lens | undefined,
       oldReveal = -1,
       oldOpening = -1,
+      oldMouthful = -1,
+      oldDelay = false,
       oldSelection: Detail | null = null,
       oldZone = "",
       oldDepth: StudyKind | undefined,
@@ -601,6 +638,7 @@ export function BodyView(props: Props) {
       const dt = last ? Math.min(0.1, (now - last) * 0.001) : 0;
       last = now;
       if (!meshes) return;
+      const swallow = live.current.swallow;
       const depth = live.current.depth;
       const mode = depth?.kind ?? (stage === 1 ? "air-sac" : stage === 4 ? "fibres" : undefined);
       const target = depth?.target ?? "";
@@ -680,7 +718,7 @@ export function BodyView(props: Props) {
           );
         }
         if (mode && !details.has(mode)) {
-          const specimen = specimens[mode]();
+          const specimen = specimens[mode](meshes);
           scene.add(specimen.group);
           details.set(mode, specimen);
         }
@@ -707,6 +745,8 @@ export function BodyView(props: Props) {
         lens === oldLens &&
         reveal === oldReveal &&
         live.current.opening === oldOpening &&
+        (swallow?.frame ?? -1) === oldMouthful &&
+        (swallow?.late ?? false) === oldDelay &&
         oldPreview === live.current.preview &&
         target === oldTarget &&
         isolated === oldIsolate
@@ -718,6 +758,8 @@ export function BodyView(props: Props) {
       oldLens = lens;
       oldReveal = reveal;
       oldOpening = live.current.opening;
+      oldMouthful = swallow?.frame ?? -1;
+      oldDelay = swallow?.late ?? false;
       oldIsolate = isolated;
       oldPreview = live.current.preview;
       canvas.dataset.lens = lens;
@@ -736,7 +778,17 @@ export function BodyView(props: Props) {
       if (enlarged) enlarged.visible = !mode;
       if (mode) {
         meshes.forEach((obj) => (obj.visible = false));
-        details.get(mode)!.update(f, moving ? dt : 0, breath, target, live.current.opening / 100, travel);
+        details
+          .get(mode)!
+          .update(
+            f,
+            moving ? dt : 0,
+            breath,
+            target,
+            live.current.opening / 100,
+            swallow ? swallow.frame / 30 : travel,
+            swallow?.late,
+          );
       } else
         paint(
           meshes,
@@ -827,6 +879,7 @@ export function BodyView(props: Props) {
       tracks.dispose();
       effects?.dispose();
       details.forEach((d) => d.dispose());
+      meshes?.structures.forEach((g) => g.dispose());
       meshes?.forEach((m) => {
         m.geometry.dispose();
         m.material.dispose();
@@ -850,7 +903,9 @@ export function BodyView(props: Props) {
                 ? " cellular"
                 : "") +
         (depth
-          ? " depthStudy" + (depth.opening || depth.kind === "antrum" ? " cavity" : "")
+          ? " depthStudy" +
+            (depth.opening || depth.kind === "antrum" ? " cavity" : "") +
+            (swallowing ? " swallow" : "")
           : inside || layer
             ? " opened"
             : "") +
@@ -895,9 +950,30 @@ export function BodyView(props: Props) {
             <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
               ‹ {depth.back}
             </button>
-            {depth.kind === "cutaway" || depth.kind === "antrum" ? (
+            {swallowing ? (
+              <div className="responseChoice swallowZoom" role="group" aria-label="Swallow viewpoint">
+                {(
+                  [
+                    ["route", "Route"],
+                    ["oral", "Mouth"],
+                    ["entrance", "Inlet view"],
+                  ] as const
+                ).map(([name, label]) => (
+                  <button key={name} aria-pressed={name === zoomAt} onClick={() => lookAt(name)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            ) : depth.kind === "cutaway" || depth.kind === "antrum" ? (
               <>
-                {depth.kind === "cutaway" && (
+                {depth.kind === "cutaway" &&
+                  depth.target === "entry" &&
+                  (props.id === "meal" || props.id === "drink") && (
+                    <button className="depthBack" onClick={() => props.startSwallow(props.view)}>
+                      Swallow
+                    </button>
+                  )}
+                {depth.kind === "cutaway" && depth.target !== "entry" && (
                   <button className="depthBack" onClick={() => study(address("antrum", props.view))}>
                     Step inside
                   </button>
@@ -1013,10 +1089,10 @@ export function BodyView(props: Props) {
               <input
                 type="range"
                 aria-label={depth.opening}
-                value={opening}
+                value={swallowing ? swallowCut : opening}
                 min={0}
                 max={100}
-                onChange={(e) => cut(Number(e.target.value))}
+                onChange={(e) => (swallowing ? setSwallowCut : cut)(Number(e.target.value))}
               />
               <span>Open</span>
             </label>
@@ -1057,6 +1133,11 @@ export function BodyView(props: Props) {
                   {studyLabels[organ] ?? "Inside"}
                 </button>
               )
+            )}
+            {organ === "stomach" && (props.id === "meal" || props.id === "drink") && (
+              <button className="depthEntry" onClick={() => props.startSwallow(view || "surface")}>
+                Swallow
+              </button>
             )}
             {organ === "muscle" && (
               <button className="depthEntry" onClick={() => study(address("reserve", view))}>
@@ -1207,6 +1288,11 @@ export function BodyView(props: Props) {
               <b>
                 {heading} · {total.toFixed(props.focus ? 1 : 0)} {readings[props.shares[0][0]][1]}
               </b>
+            )}
+            {state === "ready" && !props.focus && (props.id === "meal" || props.id === "drink") && (
+              <button className="replayBite" onClick={() => props.startSwallow("body")}>
+                Swallow
+              </button>
             )}
             {state === "ready" && !props.focus && props.id !== "heat" && (
               <button onClick={() => showAll(detail ? props.id : null)}>

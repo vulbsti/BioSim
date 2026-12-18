@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Gastric glands](https://github.com/vulbsti/BioSim/pull/37) open from the section or [inside the stomach](https://github.com/vulbsti/BioSim/pull/36). A [mixed meal](https://github.com/vulbsti/BioSim/pull/35) shows protein cutting at two fixed pH settings, then uptake at the intestinal lining. Physical-device performance and independent comprehension remain open.
+**Current work.** [One swallow](https://github.com/vulbsti/BioSim/pull/38) connects the mouth and stomach before the two-hour experiment. From Meal or Water choose Swallow, then Mouth or Inlet view. The [gland](https://github.com/vulbsti/BioSim/pull/37), outlet, villus and storage routes share the main clock. Independent comprehension and physical-device performance remain open.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Start above the stomach. Show swallowing, motion of the wall and the opening into the stomach. Keep a replay of a bite separate from the full dose. Then extend the downstream routes and the prepared input examples.
+**Next visible work.** Let a fictional prepared input change what is visible. Distinguish oxygen content from saturation, and a supplied hemoglobin level from iron storage context. Verify that the adjusted blood starts in a consistent state and compare delivery to working muscle. Continue downstream from the lacteal into storage.
 
 **Open observations from the December 13 baseline.**
 
@@ -56,7 +56,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 |---|---|---|
 | Whole body · 13 views, layers, labels, partial vessel network | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · in-place muscle and bone selection, representative fibres, aggregate muscle use | Origins and insertions, joint action and recruitment. Add bone cortex, marrow and moving joints where supported. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
-| Mouth, esophagus and stomach · layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Swallowing path, junctions, acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
+| Mouth, esophagus and stomach · one swallow, moving esophagus, delayed inlet, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · cutaway, view inside, folds, villus, capillaries, fat transport through a lacteal and aggregate absorption | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. Connect the lymph return and adipose storage to visible anatomy. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Colon and microbiome · gross anatomy | Distinct lumen, contents, water recovery and representative communities. Add substrate and fermentation behavior only with sources and a named model. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
 | Pancreas, liver and biliary system · vessels, ducts, islet secretion, portal glucose and tagged liver and muscle storage | Connect the microscopic views to visible anatomy at organ scale. Distinguish digestive secretion through ducts. Add gallbladder and bile paths. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
@@ -123,6 +123,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### One swallow · [PR 38](https://github.com/vulbsti/BioSim/pull/38)
+
+- Select **Swallow** from the Meal or Water balance, a stomach view or its selected inlet. The [replay](../app/body/swallow.ts) shows one mouthful before time zero. Move the wall slider, select the tongue and follow a contraction. Compare usual and delayed opening at 8.3 seconds. Back retains the earlier experiment minute. **Open stomach at 0:00** deliberately starts with the full input. No replay adds mass.
+- The [moving section](../app/body/swallowScene.ts) follows transverse levels of BodyParts3D FJ2563. The atlas supplies teeth, tongue, jaw, laryngeal cartilage, external context and stomach. The pharynx and deforming wall are illustrative. Times and the late opening are assumed. There is no pressure or swallowing disorder prediction. See [feeding and swallowing](https://pmc.ncbi.nlm.nih.gov/articles/PMC2597750/) and [esophageal function](https://pmc.ncbi.nlm.nih.gov/articles/PMC3889860/).
+- Inspected the moving passage at eight instants, the delayed handoff and the controls at 350 px. With a fictional 600 mL drink, a link restored the held sip. Starting digestion showed 600 mL in the stomach and zero in the intestine. The entry comparison leaves the camera fixed.
 
 ### Inside a gastric gland · [PR 37](https://github.com/vulbsti/BioSim/pull/37)
 

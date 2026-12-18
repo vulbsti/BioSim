@@ -263,3 +263,42 @@ test("The gastric gland returns through the same internal and wall selections", 
   assert.equal(bonds.count, 0);
   g.dispose();
 });
+import { swallowAt } from "../../app/body/swallow";
+import { swallowScene } from "../../app/body/swallowScene";
+test("A delayed inlet affects one swallow without changing its origin or its destination", () => {
+  const cut = address("cutaway", "esophagus", "entry");
+  const route = address("swallow", cut, "inlet");
+  assert.equal(studyFor("stomach", route, "drink")!.parent, cut);
+  assert.equal(studyFor("stomach", route, "heat"), null);
+  for (const late of [true, false]) {
+    let prev = -200;
+    for (let i = 0; i <= 330; i++) {
+      const q = swallowAt(i / 30, late);
+      assert.ok(q.place >= prev);
+      if (q.place >= -47 && q.place <= 0) assert.ok(q.airway > 0.8);
+      if (q.place >= -11 && q.place <= 7) assert.ok(q.upper > 0.65);
+      if (q.place >= 261 && q.place < 277) assert.ok(q.open > 0.8);
+      prev = q.place;
+    }
+  }
+  assert.equal(swallowAt(8.3).arrived, true);
+  assert.equal(swallowAt(8.3, true).waiting, true);
+  assert.equal(swallowAt(8.3, true).open, 0);
+  assert.equal(swallowAt(11, true).place, swallowAt(11).place);
+  const view = swallowScene();
+  const rec = timeline("meal", 75, false, null, "mixed")[48];
+  const before = JSON.stringify(rec);
+  const bolus = view.group.getObjectByName("bolus") as T.Mesh;
+  const position = () => Array.from(bolus.geometry.getAttribute("position").array);
+  view.update(rec, 0, 0, "", 1, 8.3);
+  const arrived = position();
+  view.update(rec, 0, 0, "inlet", 1, 8.3, true);
+  assert.notDeepEqual(position(), arrived);
+  view.update(rec, 0, 0, "inlet", 1, 8.3);
+  assert.deepEqual(position(), arrived);
+  assert.equal(JSON.stringify(rec), before);
+  assert.equal(bolus.visible, true);
+  view.update(timeline("drink", 600)[0], 0, 0, "", 1, 0);
+  assert.equal(bolus.visible, false);
+  view.dispose();
+});
