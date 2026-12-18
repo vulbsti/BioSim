@@ -1,4 +1,4 @@
-import { colonStudy } from "./colonStudy";
+import { colonStudy, floraStudy } from "./colonStudy";
 import { mixingStudy } from "./mixingStudy";
 import { biliaryStudy } from "./biliaryStudy";
 import { fatStudy } from "./lipids";
@@ -13,6 +13,7 @@ import type { Region } from "./organs";
 
 export type StudyKind =
   | "colon"
+  | "flora"
   | "mixing"
   | "biliary"
   | "adipose"
@@ -91,6 +92,7 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "gut" && id === "meal" && name === "flora") return floraStudy(parent, target);
   if (focus === "gut" && id === "meal" && name === "colon") return colonStudy(parent, target);
   if ((focus === "gut" || focus === "pancreas" || focus === "liver") && name === "mixing")
     return mixingStudy(mixed, parent, target);

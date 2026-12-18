@@ -296,7 +296,8 @@ export default function Body() {
     view.split("~")[0] === "swallow" &&
     !preview &&
     !step;
-  const later = focus === "gut" && id === "meal" && view.split("~")[0] === "colon" && !preview && !step;
+  const later =
+    focus === "gut" && id === "meal" && ["colon", "flora"].includes(view.split("~")[0]) && !preview && !step;
   const passage = useColon(later, params, data?.frames);
   const replay = useSwallow(swallowing, params, moving);
   const query =
@@ -377,7 +378,9 @@ export default function Body() {
   }
   function follow() {
     if (later && depth) {
-      study(depth.parent);
+      study(
+        depth.kind === "flora" ? studyFor(focus, depth.parent, id, mixed)?.parent || "large" : depth.parent,
+      );
       expand(false);
       return;
     }
@@ -597,9 +600,11 @@ export default function Body() {
           {depth && (
             <div className="partOrigin">
               {later
-                ? passage.f.passed > 0.9999
-                  ? "Rectum · sample at exit"
-                  : "Large intestine · later sample"
+                ? depth.kind === "flora"
+                  ? "Colonic lining · magnified"
+                  : passage.f.passed > 0.9999
+                    ? "Rectum · sample at exit"
+                    : "Large intestine · later sample"
                 : depth.kind === "mixing"
                   ? "Duodenum · magnified cycle"
                   : depth.kind === "biliary"
@@ -728,7 +733,7 @@ export default function Body() {
               choose(null);
               return;
             }
-            if (next.split("~")[0] === "colon") run(false);
+            if (["colon", "flora"].includes(next.split("~")[0])) run(false);
             const selectedTrace = siteTrace(studyFor(focus, next, id, mixed));
             if (selectedTrace) pick(selectedTrace);
             study(next);
@@ -1286,11 +1291,25 @@ export default function Body() {
             illustrative.
           </p>
           <p>
-            In Meal, choose Intestine → Colon. This later sample follows a fictional 150 mL of intestinal
-            fluid and an optional 8 g of fermentable fibre. They arrive with a four-hour delay after stomach
-            emptying. The sample does not change the earlier body totals. Transit, contact rates, the
-            straightened pouches and the scale of the strands are illustrative. The apparatus tracks fibre
-            used and water absorbed. See{" "}
+            In Meal, choose Intestine → Colon. Open Microbes to see an illustrative patch of the lining.
+            Groups of shapes represent commensal microbes and a short-chain fatty acid. Sizes, colours and
+            spacing are illustrative. The rate for fibre counts the whole sample. No individual microbe count
+            or butyrate quantity is known. Read about{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3063600/" target="_blank" rel="noreferrer">
+              the mucus barrier
+            </a>{" "}
+            and{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8304699/" target="_blank" rel="noreferrer">
+              butyrate and the lining
+            </a>
+            .
+          </p>
+          <p>
+            {" "}
+            This later sample follows a fictional 150 mL of intestinal fluid and an optional 8 g of
+            fermentable fibre. They arrive with a four-hour delay after stomach emptying. The sample does not
+            change the earlier body totals. Transit, contact rates, the straightened pouches and the scale of
+            the strands are illustrative. The apparatus tracks fibre used and water absorbed. See{" "}
             <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12278992/" target="_blank" rel="noreferrer">
               large bowel function
             </a>{" "}

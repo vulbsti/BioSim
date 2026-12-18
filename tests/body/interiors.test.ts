@@ -523,3 +523,38 @@ test("Colon moves the sample into storage and suppresses gas when there is no su
   assert.deepEqual(draw(6), arrived);
   s.dispose();
 });
+import { floraScene } from "../../app/body/mucus";
+import { atSample } from "../../app/body/colonStudy";
+test("The mucus patch keeps microbes and secretory cells when the tagged substrate is absent", () => {
+  const frames = timeline("meal", 75),
+    pulses = arrivals(frames),
+    s = floraScene();
+  const onset = address("colon", "large", "lining"),
+    d = studyFor("gut", address("flora", onset, "fuel"), "meal")!;
+  assert.equal(d.parent, onset);
+  const instances = (name: string) =>
+    s.group.children.filter((c) => c.name === name && c instanceof T.InstancedMesh) as T.InstancedMesh[];
+  const amount = (name: string) => instances(name).reduce((a, m) => a + m.count, 0);
+  function show(time: number, fibre = true) {
+    atSample(d, colonAt(pulses, time, false, fibre));
+    s.update(frames[48], 0, 0, d.target, 1, 1.2, false, d);
+    assert.ok(amount("goblet") > 0 && amount("cells") > 0);
+    const matrix = new T.Matrix4();
+    for (const m of instances("flora"))
+      for (let i = 0; i < m.count; i++) {
+        m.getMatrixAt(i, matrix);
+        assert.ok(matrix.elements[13] >= 7.9);
+      }
+    const strands = s.group.children.filter(
+      (c) => c.name === "fibre" && c instanceof T.Mesh && !(c instanceof T.InstancedMesh),
+    );
+    assert.ok(strands.length > 0 && strands.every((m) => m.visible === d.colon!.fibre > 0));
+    return [amount("flora"), amount("fuel"), amount("fibre")];
+  }
+  const sample = show(6),
+    later = show(21);
+  assert.ok(sample[1] > later[1] && later[1] > 0 && sample[2] > later[2]);
+  for (const now of [show(6, false), show(4), show(26)]) assert.deepEqual(now, [sample[0], 0, 0]);
+  assert.deepEqual(show(6), sample);
+  s.dispose();
+});

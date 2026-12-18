@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [The later colon sample](https://github.com/vulbsti/BioSim/pull/47) uses the selected meal's gastric emptying curve. Scrub 4–26 hours. Change the time in the colon, remove the fibre and compare what reaches the rectum. [One droplet](https://github.com/vulbsti/BioSim/pull/46) remains available under Secretions.
+**Current work.** [The colonic lining](https://github.com/vulbsti/BioSim/pull/48) follows the same [later sample](https://github.com/vulbsti/BioSim/pull/47) from the open organ to a crypt field, goblet cells, mucus, microbial activity and a representative product crossing to the lining. **Remove fibre** turns off the tagged effect.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Enter a patch of colonic lining. Show how microbial activity changes the strands and how the lining takes up products. Make the mucus boundary visible. Use the same sample clock and a fibre-free control. Movement and a nerve circuit follow.
+**Next visible work.** From a selected quadriceps or bone, show a supported knee extension and return to the same selection. Compare two loads at a fixed angle. Show the patellar reflex and explicitly separate its sensory and motor signals from the exercise trial.
 
 **Open observations from the December 13 baseline.**
 
@@ -59,7 +59,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Mouth, esophagus and stomach · one swallow, moving esophagus, delayed inlet, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, villus, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Lymph and fat · lacteal, illustrated thoracic duct, atlas veins, capillary and fat cells | Review the widened route, junction anatomy and timing. Extend to identified depots only with support. | Tagged meal uptake and intestinal lymph inventory → return to blood, transfer and fat reserve. Separate meal fat from the existing droplet. |
-| Colon and microbiome · atlas, opened wall, sample transit, water recovery, fibre fermentation and storage in the rectum | Add crypts, mucus, representative communities and product uptake. Review the link between the open segment and atlas. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
+| Colon and microbiome · atlas, opened wall, sample transit, water recovery, fibre fermentation, crypts, goblet cells, mucus, representative microbes, product uptake and storage in the rectum | Review the link between the open segment and atlas. Show regional rates only with support. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
 | Pancreas, liver and biliary system · ducts, gallbladder, lipase activity, islet secretion, portal glucose and tagged liver and muscle storage | Review duct and lining alignment, enzyme and product scale. Extend to pancreatic protein and starch digestion. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
 | Lungs · lobes, 23 named airway groups, vessel groups, representative air sac, blood load and saturation | Branch to enlarged air sac and capillary implemented. Improve the intermediate bronchioles, local airflow and return from heart. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
 | Heart · moving section, valve poses and supports, phase-gated currents, blood-space comparison | Verify clips and leaflet contact through a beat. Connect the outflows to continuous arterial routes. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
@@ -124,6 +124,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### How fibre feeds the lining · [PR 48](https://github.com/vulbsti/BioSim/pull/48)
+
+- Choose **Microbes** at hour six. Orbit above the patch to see the crypt openings. Select **Goblet cells**, **Mucus** or **Butyrate**. Compare with **Remove fibre**. Inspect the same site at different hours, then return to the colon and original meal. The frayed bundle and production cues track the sample still present and the rate of fibre fermentation.
+- Checked the positive and fibre-free controls, pre-arrival, later substrate loss, the endpoint, return and selections. Tapped microbes and goblet cells directly at 350 px. The mucus layer and crypts are compressed and the microbial shapes and products enlarged. The flux describes overall fibre use. It supplies no species abundances, gas volume or individual fatty acid yield.
+- The [mucus layer overview](https://pmc.ncbi.nlm.nih.gov/articles/PMC3063600/), [lower gut physiology](https://pmc.ncbi.nlm.nih.gov/articles/PMC12278992/) and [butyrate review](https://pmc.ncbi.nlm.nih.gov/articles/PMC8304699/) support the illustrated roles. The geometry in [mucus.ts](../app/body/mucus.ts) is original and representative.
 
 ### What reaches the rectum · [PR 47](https://github.com/vulbsti/BioSim/pull/47)
 

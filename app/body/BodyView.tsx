@@ -416,6 +416,10 @@ export function BodyView(props: Props) {
         size = Math.max(143, 238 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.25;
+      } else if (mode === "flora") {
+        size = Math.max(125, 206 / camera.aspect);
+        center.set(0, 3, 0);
+        camera.near = 0.1;
       } else if (mode === "colon") {
         size = Math.max(119, 248 / camera.aspect);
         center.set(0, 0, 0);
@@ -487,7 +491,17 @@ export function BodyView(props: Props) {
                       : focus
                         ? 0.32
                         : 0,
-            mode === "colon" ? 0.31 : mode ? 0 : focus === "brain" ? 0.89 : focus === "heart" ? 0.16 : 0.015,
+            mode === "flora"
+              ? 0.22
+              : mode === "colon"
+                ? 0.31
+                : mode
+                  ? 0
+                  : focus === "brain"
+                    ? 0.89
+                    : focus === "heart"
+                      ? 0.16
+                      : 0.015,
             1,
           )
           .setLength(distance)
@@ -779,11 +793,13 @@ export function BodyView(props: Props) {
         }
         for (const [n, d] of details) d.group.visible = n === mode;
         scene.fog =
-          mode === "antrum"
-            ? new T.Fog(0x391011, 48, 157)
-            : mode === "tunnel"
-              ? new T.Fog(0x2a0d0b, 23, 162)
-              : null;
+          mode === "flora"
+            ? new T.Fog(0x281319, 0, 120)
+            : mode === "antrum"
+              ? new T.Fog(0x391011, 48, 157)
+              : mode === "tunnel"
+                ? new T.Fog(0x2a0d0b, 23, 162)
+                : null;
         oldDepth = mode;
         if (!mode) parentPose = undefined;
         oldStage = stage;
@@ -793,6 +809,10 @@ export function BodyView(props: Props) {
         was = focus;
       }
       orbit.update();
+      if (mode === "flora" && scene.fog instanceof T.Fog) {
+        scene.fog.near = orbit.getDistance() - 14;
+        scene.fog.far = scene.fog.near + 108;
+      }
       if (
         !moving &&
         !dirty &&
@@ -967,17 +987,21 @@ export function BodyView(props: Props) {
         "bodyScene" +
         (maximized && state === "ready" ? " maximized" : "") +
         (organ ? " study" : "") +
-        (depth?.kind === "antrum"
-          ? " inPassage inStomach"
-          : depth?.kind === "tunnel"
-            ? " inPassage"
-            : depth?.kind === "villus"
-              ? " villous"
-              : depth?.kind === "adipose"
-                ? " cellular fatCells"
-                : cellular
-                  ? " cellular"
-                  : "") +
+        (depth?.kind === "flora"
+          ? " floraView"
+          : depth?.kind === "colon"
+            ? " colView"
+            : depth?.kind === "antrum"
+              ? " inPassage inStomach"
+              : depth?.kind === "tunnel"
+                ? " inPassage"
+                : depth?.kind === "villus"
+                  ? " villous"
+                  : depth?.kind === "adipose"
+                    ? " cellular fatCells"
+                    : cellular
+                      ? " cellular"
+                      : "") +
         (depth
           ? " depthStudy" +
             (depth.opening || depth.kind === "antrum" || depth.kind === "mixing" ? " cavity" : "") +
@@ -1047,17 +1071,35 @@ export function BodyView(props: Props) {
               ‹ {depth.back}
             </button>
             {props.colon ? (
-              <div className="responseChoice" role="group" aria-label="Time in colon">
-                {[false, true].map((short) => (
-                  <button
-                    key={String(short)}
-                    aria-pressed={props.colon?.f.fast === short}
-                    onClick={() => props.colon?.compare(short)}
-                  >
-                    {short ? "8 hours" : "20 hours"}
+              depth.kind === "flora" ? (
+                <>
+                  <button className="depthBack" onClick={props.colon.tag}>
+                    {props.colon.f.withFibre ? "Remove fibre" : "Add fibre"}
                   </button>
-                ))}
-              </div>
+                  {!props.colon.f.breakdown && props.colon.f.withFibre && (
+                    <button className="depthBack" onClick={() => props.colon?.seek(360)}>
+                      Go to 6h
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <button className="depthBack" onClick={() => study(address("flora", props.view))}>
+                    Microbes
+                  </button>
+                  <div className="responseChoice" role="group" aria-label="Time in colon">
+                    {[false, true].map((short) => (
+                      <button
+                        key={String(short)}
+                        aria-pressed={props.colon?.f.fast === short}
+                        onClick={() => props.colon?.compare(short)}
+                      >
+                        {short ? "8 hours" : "20 hours"}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )
             ) : swallowing ? (
               <div className="responseChoice swallowZoom" role="group" aria-label="Swallow viewpoint">
                 {(
