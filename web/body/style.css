@@ -3040,6 +3040,7 @@
 .mealSwitch button:hover {
   color: white;
 }
+.swallow .liveTissue,
 .compareInsulin .liveTissue {
   position: absolute;
   pointer-events: none;
@@ -4588,5 +4589,31 @@
 @media (min-width: 711px) and (max-width: 960px) {
   .whole.localScene .study.depthStudy.cavity canvas {
     height: calc(100% - 219px);
+  }
+}
+.whole .swallow:has(.liveTissue) canvas {
+  mask-image: none;
+}
+.swallow .liveTissue[data-loupe="travelling"] {
+  color: #ffca7e;
+}
+.swallow .insideGlass {
+  background: #0a131dc9;
+  border-radius: 10px;
+  margin-top: 1px;
+  line-height: 1.1;
+}
+.swallow .insideGlass span {
+  font-size: 13px;
+}
+@media (max-width: 660px), (max-height: 730px) {
+  .swallow .insideGlass,
+  .swallow .insideGlass span {
+    font-size: 10.5px;
+  }
+}
+@media (max-width: 375px) {
+  .whole .swallow .swallowZoom button {
+    padding-inline: 4px;
   }
 }

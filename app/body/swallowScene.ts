@@ -1,5 +1,6 @@
 import * as T from "three";
 import { v3, sheet, tissue, diorama, sin, cos, pi, bump, noise, smooth, type InteriorScene } from "./tissue";
+import { contour, section } from "./incision";
 import { refine } from "../pulse/refine";
 import type { BodyMeshes } from "./anatomy";
 import { swallowAt } from "./swallow";
@@ -38,6 +39,40 @@ const route = new T.CatmullRomCurve3([
 function point(s: number) {
   return s < 0 ? oral.getPointAt(Math.max(0, 1 + s / 112)) : route.getPointAt(Math.min(1, s / 340));
 }
+const sideViewAngle = -1.07;
+const inBody = (p: T.Vector3) => p.applyAxisAngle(v3(0, 1, 0), sideViewAngle);
+const pathDistance = (place: number) => (place < 0 ? place * 0.86 : place);
+const settlement = (water: boolean) => (water ? v3(27, 1129, 70) : v3(30, 1128.7, 70));
+
+// The two lenses see the same moving meshes. Use the centre of the mouthful,
+// including its descent in the stomach, for both the pin and the follow camera.
+export function followSwallow(place: number, water: boolean) {
+  const s = pathDistance(place);
+  return inBody(point(s).lerp(settlement(water), smooth(285, 319, s)));
+}
+export function swallowWindows(place: number, water: boolean) {
+  const at = followSwallow(place, water);
+  const junction = inBody(point(266));
+  const turn = smooth(217, 296, place);
+  return [
+    {
+      key: "travelling",
+      kind: "swallow",
+      scale: 78 + 32 * (1 - smooth(-48, 6, place)) + 54 * turn,
+      point: at.toArray(),
+      axis: v3(-1.28 * turn, 0, 1),
+      center: at,
+    },
+    {
+      key: "junction",
+      kind: "swallow",
+      scale: 141,
+      point: junction.toArray(),
+      axis: v3(-1.27, 0, 1),
+      center: junction.clone().add(v3(-2, -9, 4)),
+    },
+  ] as const;
+}
 const eye = v3(0.877, 0, 0.48);
 function axes(s: number) {
   const center = point(s),
@@ -48,10 +83,54 @@ function axes(s: number) {
     out = dir.clone().cross(across).normalize();
   return { center, dir, across, out };
 }
+// Use the actual stomach triangles below a horizontal cross-section, capped
+// by the corresponding contour. Both the raycaster and fragment shading
+// see the same bowl. This is an illustrative sip, not the full dose.
+function poolBelow(g: T.BufferGeometry, horizontal: T.BufferGeometry, height: number) {
+  const waterline = section(contour(horizontal, "z", height))
+    .rotateX(-Math.PI / 2)
+    .translate(0, height, 0);
+  const p = g.getAttribute("position"),
+    idx = g.index!.array;
+  const x = v3(),
+    y = v3(),
+    z = v3(),
+    out: number[] = [];
+  const cap = waterline.getAttribute("position");
+  for (const k of waterline.index!.array) out.push(cap.getX(k), height, cap.getZ(k));
+  waterline.dispose();
+  const add = (a: T.Vector3, b: T.Vector3, c: T.Vector3) =>
+    out.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+  const edge = (a: T.Vector3, b: T.Vector3, c: T.Vector3) => {
+    const u = a.clone().lerp(b, (height - a.y) / (b.y - a.y)),
+      v = a.clone().lerp(c, (height - a.y) / (c.y - a.y));
+    if (a.y < height) add(a, u, v);
+    else {
+      add(b, c, v);
+      add(v, u, b);
+    }
+  };
+  for (let i = 0; i < idx.length; i += 3) {
+    x.fromBufferAttribute(p, idx[i]);
+    y.fromBufferAttribute(p, idx[i + 1]);
+    z.fromBufferAttribute(p, idx[i + 2]);
+    const A = x.y < height,
+      B = y.y < height,
+      C = z.y < height;
+    if (A === B && B === C) {
+      if (A) add(x, y, z);
+    } else if (B === C) edge(x, y, z);
+    else if (A === C) edge(y, z, x);
+    else edge(z, x, y);
+  }
+  const surface = new T.BufferGeometry().setAttribute("position", new T.Float32BufferAttribute(out, 3));
+  surface.computeVertexNormals();
+  return surface;
+}
 export function swallowScene(meshes?: BodyMeshes): InteriorScene {
   const { add, focus, dispose, group, pick } = diorama();
   const root = new T.Group();
-  root.rotation.y = -1.07;
+  root.rotation.y = sideViewAngle;
   group.add(root);
   const shared: T.Material[] = [];
   for (const [name, alpha] of [
@@ -79,26 +158,11 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     m.vertexColors = false;
     return m;
   }
-  const level = { value: 0 };
+  let level = 0;
   const g = meshes?.get("stomach")?.geometry;
   if (g) {
     const wall = solid(0x973f3b, "muscle");
     wall.side = T.BackSide;
-    const tissueShader = wall.onBeforeCompile;
-    wall.customProgramCacheKey = () => "swallow-lining";
-    wall.onBeforeCompile = (shader, renderer) => {
-      tissueShader.call(wall, shader, renderer);
-      shader.uniforms.pooled = level;
-      shader.fragmentShader =
-        "uniform float pooled;\n" +
-        shader.fragmentShader.replace(
-          "#include <roughnessmap_fragment>",
-          `
-      float fill=smoothstep(posLocal.y-1.,posLocal.y+1.,1115.+pooled*15.);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.078,.38,.68),fill);
-      #include <roughnessmap_fragment>`,
-        );
-    };
     add("stomach", new T.Mesh(g.clone(), wall), root);
     const coat = solid(0xd8896a, "muscle");
     coat.side = T.FrontSide;
@@ -212,6 +276,14 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     new T.InstancedMesh(new T.SphereGeometry(1, 10, 6), solid(0xffdb8d, "morsel"), 57),
     root,
   );
+  const horizontal = g?.clone().rotateX(Math.PI / 2);
+  const glaze = solid(0x58b8ea, "fluid");
+  glaze.emissive.setHex(0x144969);
+  glaze.polygonOffset = true;
+  glaze.polygonOffsetFactor = -1;
+  glaze.polygonOffsetUnits = -1;
+  const pool = add("bolus", new T.Mesh(new T.BufferGeometry(), glaze), root);
+  pool.userData.pool = true;
   const dot = new T.Object3D();
   const loc = v3();
   let last = -1,
@@ -235,7 +307,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     prevLate = late;
     prevCut = opening;
     const q = swallowAt(elapsed, late);
-    const s = q.place < 0 ? q.place * 0.86 : q.place,
+    const s = pathDistance(q.place),
       flip = q.airway;
     airway.position.set(0, 7 * flip, 3 * flip);
     tilt.rotation.x = -1.24 * flip;
@@ -302,20 +374,39 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       edges.forEach((e) => e.finish());
     }
     food.visible = flecks.visible = !drink;
-    sip.visible = drink;
     const length = (drink ? 24 : 17.25) * (0.65 + 0.35 * smooth(-82, -40, s));
     const end = smooth(285, 319, s);
-    level.value = drink ? end : 0;
+    const pooled = drink ? smooth(298, 320, s) : 0;
+    const fillHeight = 1120 + 11 * Math.sqrt(pooled);
+    sip.visible = drink && (!g || pooled < 0.999);
+    pool.visible = !!g && pooled > 0;
+    if (pool.visible && horizontal && g && pooled !== level) {
+      level = pooled;
+      pool.geometry.dispose();
+      pool.geometry = poolBelow(g, horizontal, fillHeight);
+    }
     // Leave the tubular shape behind as the mouthful settles against the
     // lower wall. A sip spreads into a shallow basin, a bite stays cohesive.
-    const settled = v3();
+    const settled = v3(),
+      base = settlement(drink);
     const restAtBottom = (v: T.Vector3, r: number, a: number, t: number) => {
-      if (!end) return;
+      if (!drink && !end) return;
       const wave = (1 - t * t) * sin(t * 9 + 3 * cos(a) - 15 * elapsed);
-      if (drink)
-        settled.set(37 + 4.55 * r * sin(a), 1129 - 2 * Math.max(0, t) + 0.74 * wave, 66 + 2.59 * r * cos(a));
-      else settled.set(43 + 1.28 * r * sin(a), 1131 - 8 * t + 0.39 * wave, 66 + 1.09 * r * cos(a));
-      v.lerp(settled, end);
+      if (drink) {
+        // The leading end lands first. As the rest pours in, shorten
+        // the jet into the rising surface instead of flattening a ball.
+        const fall = smooth(271 + (1 - t) * 10, 298 + (1 - t) * 11, s);
+        const spread = 0.49 * r;
+        settled.set(
+          25 + spread * sin(a),
+          fillHeight - 0.37 + (1 - t) * (1 - pooled) * 5 + 0.6 * wave,
+          71 + spread * cos(a),
+        );
+        v.lerp(settled, fall);
+        return;
+      }
+      settled.set(1.28 * r * sin(a), -8 * t + 0.39 * wave, 0.93 * r * cos(a));
+      v.lerp(settled.add(base), end);
     };
     function envelope(t: number, a: number) {
       const irregular = drink
@@ -368,6 +459,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     update,
     dispose: () => {
       dispose();
+      horizontal?.dispose();
       shared.forEach((m) => m.dispose());
     },
   };

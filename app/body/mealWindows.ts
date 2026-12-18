@@ -44,14 +44,26 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       f: Frame,
       dt: number,
       preview: string | null,
-      items: readonly { key: string; kind: Key; scale: number; point: readonly number[] }[],
+      items: readonly {
+        key: string;
+        kind: Key;
+        scale: number;
+        point: readonly number[];
+        axis?: T.Vector3;
+        center?: T.Vector3;
+      }[],
       get: (key: Key) => InteriorScene,
       blood = false,
     ) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
+      const swallow = !!items[0]?.axis;
       const side = Math.round(
-        blood ? Math.min(w * 0.226, h * 0.317, 184) : Math.min(w * 0.295, h * 0.432, 268),
+        swallow
+          ? Math.min(w * 0.267, h * 0.374, 246)
+          : blood
+            ? Math.min(w * 0.226, h * 0.317, 184)
+            : Math.min(w * 0.295, h * 0.432, 268),
       );
       const res = Math.round(side * renderer.getPixelRatio());
       target.setSize(res, res);
@@ -63,10 +75,22 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         if (!el) continue;
         const detail = get(item.kind);
         const cx = Math.round(
-            w / 2 + (i ? 1 : -1) * (blood ? w * 0.305 : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
+            w / 2 +
+              (i ? 1 : -1) *
+                (swallow
+                  ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
+                  : blood
+                    ? w * 0.305
+                    : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
-            blood ? h * (i ? 0.566 : 0.38) : i ? Math.min(h * 0.573, h - 60 - side * 0.5) : h * 0.306,
+            swallow
+              ? h * (i ? 0.64 : 0.305)
+              : blood
+                ? h * (i ? 0.566 : 0.38)
+                : i
+                  ? Math.min(h * 0.573, h - 60 - side * 0.5)
+                  : h * 0.306,
           );
         const x = Math.round(cx - side / 2),
           y = Math.round(cy - side / 2);
@@ -89,8 +113,15 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         }
         const visible = detail.group.visible;
         detail.group.visible = true;
-        detail.update(f, dt, 0, "", 1);
-        lens.position.set(0, 0, item.scale / (2 * Math.tan((lens.fov * Math.PI) / 360)));
+        const range = item.scale / (2 * Math.tan((lens.fov * Math.PI) / 360));
+        if (item.axis && item.center) {
+          lens.position.copy(item.axis).setLength(range).add(item.center);
+          lens.lookAt(item.center);
+        } else {
+          detail.update(f, dt, 0, "", 1);
+          lens.position.set(0, 0, range);
+          lens.quaternion.identity();
+        }
         renderer.setRenderTarget(target);
         renderer.autoClear = true;
         renderer.render(detail.group, lens);
