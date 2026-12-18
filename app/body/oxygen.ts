@@ -75,7 +75,7 @@ export const journey: Stop[] = [
       display(r, "muscleUse") +
       " for " +
       label +
-      ". The dots illustrate transfer.",
+      ". Shortening illustrates one active fibre.",
   },
   {
     name: "Recover",
@@ -99,5 +99,12 @@ export function parseStage(query: URLSearchParams) {
   const name = query.get("oxygen");
   return journey.findIndex((s) => s.name.toLowerCase() === name);
 }
-export const gasLabel = (stage: number) =>
-  stage === 1 ? ["Air sac", "Blood gains O₂"] : ["Blood releases O₂", "Muscle fibres"];
+
+// Preserve the step when opening a detail or reloading its link.
+export function guidedStudy(stage: number, view: string) {
+  const root = stage === 1 ? "air-sac" : stage === 4 ? "fibres" : null;
+  if (!root) return null;
+  const [name, source = ""] = view.split("~");
+  if (name === root || (name === "hemoglobin" && source.split("!")[0] === root)) return view;
+  return root;
+}

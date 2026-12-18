@@ -469,42 +469,6 @@
   border-color: #84e4d588;
   color: #84e4d5;
 }
-.microKey {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.microKey span,
-.microKey small {
-  position: absolute;
-  font-size: 12px;
-  color: #dae6ef;
-  font-weight: 600;
-}
-.microKey span {
-  border: 1px solid #ffffff2a;
-  border-radius: 18px;
-  padding: 7px 12px;
-  background: #0d1420d6;
-}
-.microKey span:first-child {
-  left: 10%;
-  top: 9%;
-}
-.microKey span:nth-child(2) {
-  right: 10%;
-  bottom: 16%;
-}
-.microKey small {
-  right: 5%;
-  top: 5%;
-  color: #b2c7d7;
-  font-size: 11px;
-}
-.microKey b {
-  color: #82faff;
-  text-shadow: 0 0 8px #41cfff;
-}
 .whole[data-updating="true"] .timeline {
   opacity: 0.32;
 }
@@ -540,19 +504,10 @@
   .journey .flip {
     margin: 0 0 0 12px;
   }
-  .microKey span:first-child {
-    top: 11%;
-  }
 }
 @media (max-width: 710px) {
   .whole .steps button {
     padding: 8px 2px;
-    font-size: 10px;
-  }
-  .whole .microKey span {
-    font-size: 11px;
-  }
-  .whole .microKey small {
     font-size: 10px;
   }
   .whole .stepper .launch {
@@ -708,9 +663,6 @@
   }
 
   .whole .routeTitle {
-    font-size: 10px;
-  }
-  .whole .microKey span {
     font-size: 10px;
   }
 }

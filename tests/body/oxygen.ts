@@ -94,6 +94,14 @@ async function walk(p: Page, mobile: boolean) {
   const frozen = await difference(stopped, await c.screenshot());
   console.log({ playing, frozen });
   assert.ok(frozen < 0.0001, "motion freeze should hold the same frame");
+  {
+    const angle = await c.getAttribute("data-camera");
+    await press("Air sac wall");
+    await p.locator('canvas[data-target="tissue"]').waitFor();
+    assert.equal(await c.getAttribute("data-camera"), angle);
+    await press("Air sac wall");
+    await p.locator('canvas[data-target=""]').waitFor();
+  }
   await press("Resume motion");
   if (mobile) await p.locator(".quick button").first().click();
   const old = await p.locator(".measures b").first().innerText();
@@ -192,6 +200,37 @@ async function walk(p: Page, mobile: boolean) {
   }
   await press("Enter the muscle");
   await stage(4);
+  {
+    const bar = p.getByLabel("Open muscle fibre"),
+      angle = await c.getAttribute("data-camera");
+    await press("Freeze motion");
+    await p.waitForTimeout(320);
+    const opened = await c.screenshot();
+    await bar.fill("0");
+    await p.waitForTimeout(220);
+    const reveal = await difference(opened, await c.screenshot());
+    assert.ok(reveal > 0.06, "the cut should reveal the core of the fibre");
+    await bar.fill("84");
+    await p.waitForTimeout(200);
+    const rect = (await c.boundingBox())!;
+    await c.click({ position: { x: rect.width * 0.5, y: rect.height * 0.5 } });
+    await p.locator('canvas:is([data-target="contractile"],[data-target="mitochondria"])').waitFor();
+    if ((await c.getAttribute("data-target")) !== "mitochondria") await press("Mitochondria");
+    await p.locator('canvas[data-target="mitochondria"]').waitFor();
+    assert.equal(await c.getAttribute("data-camera"), angle);
+    await press("Hemoglobin");
+    await p.locator("canvas[data-tissue=hemoglobin]").waitFor();
+    await press("After muscle");
+    await p.locator('canvas[data-sample="muscle"]').waitFor();
+    await press("Back to fibres");
+    await p.locator('canvas[data-target="mitochondria"]').waitFor();
+    assert.equal(await c.getAttribute("data-camera"), angle);
+    assert.equal(await bar.inputValue(), "84");
+    assert.equal(await rail.inputValue(), "48");
+    await press("Mitochondria");
+    await press("Resume motion");
+    console.log({ reveal });
+  }
   const use = Number((await p.locator(".measures b").first().innerText()).split(" ")[0]);
   await press("See recovery");
   await stage(5);

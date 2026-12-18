@@ -23,7 +23,6 @@ import type { InteriorScene } from "./tissue";
 import { legBlood, stationKey } from "./trails";
 import { bloodSample, bloodWindows } from "./bloodSample";
 import { Samples } from "./Delivery";
-import { gasLabel } from "./oxygen";
 import { useEffect, useRef, useState, useMemo } from "react";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -618,10 +617,10 @@ export function BodyView(props: Props) {
         size = Math.max(171, 209 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.45;
-      } else if (stage === 1 || stage === 4 || mode) {
-        const sac = stage === 1 || mode === "air-sac";
-        size = Math.max(sac ? 8.7 : 8.1, 11.5 / camera.aspect);
-        center.set(0, sac ? 0.47 : -0.4, 0);
+      } else if (mode) {
+        const sac = mode === "air-sac";
+        size = Math.max(sac ? 8.7 : 7.7, 11.5 / camera.aspect);
+        center.set(sac ? 0 : 0.45, sac ? 0.47 : -0.16, 0);
         camera.near = 0.1;
       } else {
         camera.near = 1;
@@ -646,6 +645,7 @@ export function BodyView(props: Props) {
         });
         initialOrbit = undefined;
       } else if (relative) restore(relative);
+      else if (mode === "fibres") camera.position.set(0.51, 0.092, 1).setLength(distance).add(center);
       else if (live.current.zone === "pump")
         camera.position.set(0.48, 0.12, -1).setLength(distance).add(center);
       else
@@ -776,7 +776,7 @@ export function BodyView(props: Props) {
           !meshes ||
           dragged ||
           pointer !== e.pointerId ||
-          (stage > 0 && zone !== "pump" && zone !== "delivery") ||
+          (stage > 0 && zone !== "pump" && zone !== "delivery" && !live.current.depth) ||
           (zone === "close" && !live.current.depth) ||
           e.button !== 0 ||
           Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5
@@ -959,7 +959,7 @@ export function BodyView(props: Props) {
       if (!meshes) return;
       const swallow = live.current.swallow;
       const depth = live.current.depth;
-      const mode = depth?.kind ?? (stage === 1 ? "air-sac" : stage === 4 ? "fibres" : undefined);
+      const mode = depth?.kind;
       const target =
         zone === "delivery"
           ? (stationKey(live.current.view.split("~")[1]) ?? "")
@@ -1366,7 +1366,7 @@ export function BodyView(props: Props) {
       className={
         "bodyScene" +
         (maximized && state === "ready" ? " maximized" : "") +
-        (organ ? " study" : "") +
+        (organ || depth ? " study" : "") +
         (props.sound
           ? " spinalView soundView cavity" + (props.sound.micro ? " hairView" : "")
           : props.lensControl
@@ -1462,30 +1462,32 @@ export function BodyView(props: Props) {
       {state === "ready" && depth && (
         <>
           <div className="depthTop">
-            <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
-              ‹{" "}
-              {airway
-                ? "Lungs"
-                : props.sound
-                  ? depth.kind === "hair"
-                    ? "Cochlea"
-                    : depth.kind === "cochlea"
-                      ? "Ear"
-                      : "Brain"
-                  : props.lensControl
-                    ? "Pupils"
-                    : props.light
-                      ? "Brain"
-                      : props.reflex
-                        ? "Knee"
-                        : props.knee
-                          ? depth.back.replace("Back to ", "")
-                          : delivery
-                            ? "Storage"
-                            : depth.kind === "reserve"
-                              ? "Muscles"
-                              : depth.back}
-            </button>
+            {(props.stage < 0 || depth.kind === "hemoglobin") && (
+              <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
+                ‹{" "}
+                {airway
+                  ? "Lungs"
+                  : props.sound
+                    ? depth.kind === "hair"
+                      ? "Cochlea"
+                      : depth.kind === "cochlea"
+                        ? "Ear"
+                        : "Brain"
+                    : props.lensControl
+                      ? "Pupils"
+                      : props.light
+                        ? "Brain"
+                        : props.reflex
+                          ? "Knee"
+                          : props.knee
+                            ? depth.back.replace("Back to ", "")
+                            : delivery
+                              ? "Storage"
+                              : depth.kind === "reserve"
+                                ? "Muscles"
+                                : depth.back}
+              </button>
+            )}
             {depth.kind === "reserve" && props.id === "meal" && (
               <button
                 className="depthBack membraneEntry"
@@ -1727,7 +1729,7 @@ export function BodyView(props: Props) {
                     aria-pressed={back === (depth.sample !== "arterial")}
                     onClick={() => study(sampleAddress(depth, back))}
                   >
-                    {!back ? "From lungs" : organ === "muscle" ? "After muscle" : "After tissues"}
+                    {!back ? "From lungs" : props.focus === "muscle" ? "After muscle" : "After tissues"}
                   </button>
                 ))}
               </div>
@@ -2210,21 +2212,6 @@ export function BodyView(props: Props) {
           </button>
         );
       })}
-      {state === "ready" && (props.stage === 1 || props.stage === 4) && (
-        <div className="microKey">
-          {gasLabel(props.stage).map((label) => (
-            <span key={label}>{label}</span>
-          ))}
-          <small>
-            Enlarged view · <b>●</b> Oxygen{" "}
-            {props.stage === 1 && (
-              <>
-                <b style={{ color: "#ffca70" }}>●</b> CO₂
-              </>
-            )}
-          </small>
-        </div>
-      )}
       {state !== "loading" && showBar && (
         <div className="balance">
           <div className="sum">

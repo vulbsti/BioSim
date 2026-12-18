@@ -70,6 +70,8 @@ In [Water](http://localhost:3016/body/?case=drink&dose=600&t=48), blue shows the
 
 ## Oxygen journey
 
+[Open the muscle fibre](http://localhost:3016/body/?case=run&dose=60&t=48&oxygen=use). Drag from Closed to Open. Find the oxygen pairs leaving blood for the gold mitochondria. Tap **Myofibrils** to see the strands shorten, or **Red cells** and then **Hemoglobin** to see what the blood carries. Both **Exchange** and **Use** allow in-place inspection while you follow the route.
+
 [Trace oxygen through working muscle](http://localhost:3016/body/?case=run&dose=60&t=48&oxygen=deliver). Compare the arriving and leaving blood. Tap either sample, a visible vessel or the thigh. **Start**, **Exercise** and **Recovery** show the last ten seconds of oxygen use and the change in what the muscle’s blood holds. Try **Less hemoglobin**.
 
 [Follow blood from lungs to heart](http://localhost:3016/body/?case=run&dose=60&t=48&oxygen=pump). Inspect **Pulmonary veins**, **Left atrium**, **Left ventricle** and **Aorta**. Hold a point in the beat and compare how much is left in the ventricle with how much went through the valve. Use **Turn** or rotate the lungs. **Inspect this heartbeat** opens the larger heart at that instant.

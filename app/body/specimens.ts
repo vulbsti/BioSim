@@ -24,7 +24,8 @@ import { gastricVista } from "./antrum";
 import { stomachScene } from "./gastric";
 import type { InteriorScene } from "./tissue";
 import { hemoglobinScene } from "./hemoglobin";
-import { micro } from "./micro";
+import { airSac } from "./micro";
+import { fibreScene } from "./fibres";
 import type { StudyKind } from "./depth";
 import { nephronScene } from "./nephron";
 import { bladderScene } from "./bladder";
@@ -53,8 +54,8 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   lymph: lymphScene,
   adipose: adiposeScene,
   hemoglobin: hemoglobinScene,
-  "air-sac": () => micro(false),
-  fibres: () => micro(true),
+  "air-sac": airSac,
+  fibres: fibreScene,
   cutaway: stomachScene,
   swallow: swallowScene,
   antrum: gastricVista,
