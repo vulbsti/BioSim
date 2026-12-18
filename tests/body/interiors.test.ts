@@ -1357,3 +1357,39 @@ test("Hepcidin occludes the displayed exporter. Only the free one loads the seco
   }
   scene.dispose();
 });
+import { clockFor, type SceneClock } from "../../app/body/SceneReplay";
+import { stepsOf, stepAt } from "../../app/body/replaySteps";
+import type { StudyKind } from "../../app/body/depth";
+
+test("A local replay seeks every step independently of the body and other views", () => {
+  const cache = new Map<StudyKind, SceneClock>();
+  for (const view of [
+    "slit",
+    "slit~splenic~~held",
+    "clearance",
+    "iron-export",
+    "iron-export~clearance~~blocked",
+  ]) {
+    const d = studyFor("spleen", view, "run")!;
+    const steps = stepsOf(d);
+    const clock = clockFor(cache, d, true)!;
+    assert.ok(steps.length > 2);
+    assert.equal(steps[0].start, 0);
+    for (let i = 0; i < steps.length; i++) {
+      clock.seek(steps[i].at);
+      assert.equal(clock.playing, false);
+      assert.equal(stepAt(steps, clock.current), i);
+    }
+    clock.replay();
+    assert.ok(clock.playing);
+    clock.current = 1.02;
+    assert.equal(clock.playing, false);
+    assert.equal(clock.current, 1);
+    clock.seek(d.replay!.start);
+  }
+  assert.equal(cache.size, 3);
+  const iron = studyFor("spleen", "clearance~~iron", "run")!;
+  assert.equal(clockFor(new Map(), iron, true)!.current, 0.99);
+  assert.equal(clockFor(cache, iron, true)!.current, iron.replay!.start);
+  assert.equal(clockFor(cache, null, true), undefined);
+});

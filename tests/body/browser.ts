@@ -303,6 +303,7 @@ try {
     await click("Whole body");
   }
   {
+    const originalTime = await p.getByLabel("Experiment time").inputValue();
     await p.getByLabel("Inspect an organ").selectOption("spleen");
     await click("Section");
     await p.locator("canvas[data-tissue=splenic]").waitFor();
@@ -365,6 +366,28 @@ try {
     await recycling.fill("100");
     await p.locator('input[aria-valuetext="Free iron"]').waitFor();
     assert.ok(!reach.equals(await canvas.screenshot()));
+    await click("Lysosomes");
+    await click("Show step");
+    assert.equal(await recycling.inputValue(), "48");
+    await p.locator(".stepList li button").last().click();
+    await p.locator('canvas[data-tissue=clearance][data-target=""]').waitFor();
+    assert.equal(await recycling.inputValue(), "100");
+    assert.equal(await p.locator(".currentStep strong").innerText(), "Release the iron");
+    assert.equal(await p.locator(".stepList [aria-current=step]").count(), 1);
+    await p.getByTitle("Expand anatomy").click();
+    await p.getByRole("button", { name: "Play replay", exact: true }).click();
+    await p.waitForFunction(
+      () =>
+        Number(document.querySelector<HTMLInputElement>('input[aria-label="Scrub iron recycling"]')?.value) <
+        40,
+    );
+    await click("Pause replay");
+    const stopped = await recycling.inputValue();
+    await p.waitForTimeout(250);
+    assert.equal(await recycling.inputValue(), stopped);
+    await p.getByTitle("Restore panels").click();
+    await recycling.fill("100");
+    await p.waitForTimeout(400);
     await click("Trace iron export");
     const exportBar = p.getByLabel("Scrub iron export");
     await p.locator("canvas[data-export=free]").waitFor();
@@ -393,6 +416,7 @@ try {
     await p.locator("canvas[data-target=red][data-tissue=splenic]").waitFor();
     assert.equal(await canvas.getAttribute("data-camera"), pose);
     assert.equal(await bar.inputValue(), "100");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), originalTime);
     await click("Back to spleen");
     await p.locator("canvas[data-lens=Surface]").waitFor();
     await click("Whole body");

@@ -1,3 +1,4 @@
+import { clockFor, ReplaySteps, ReplayPlayer, type SceneClock } from "./SceneReplay";
 import { traceRegion, flowNote } from "./flow";
 import { deliveryIntro, passageText } from "./trails";
 import { OxygenBalance } from "./Delivery";
@@ -60,7 +61,7 @@ import { isLandmark, locations, nearby } from "./landmarks";
 import { studyText, regions, organs, type Region, layers } from "./organs";
 import { BodyView } from "./BodyView";
 import { isLayer, type Detail } from "./explore";
-import { address, siteTrace, studyFor } from "./depth";
+import { address, siteTrace, studyFor, targetAddress, type StudyKind } from "./depth";
 import { functionOf, whatIsSelected } from "./inspect";
 const icons = [Activity, Utensils, GlassWater, Sun],
   layerIcons = [PersonStanding, Network, BicepsFlexed, Bone];
@@ -183,6 +184,7 @@ export default function Body() {
           studyFor(initialFocus, params.get("view") ?? "", start.id, recipeFor(start.id, params) === "mixed"),
         ) ?? (params.get("trace") as Metric | null),
     );
+  const [replays] = useState(() => new Map<StudyKind, SceneClock>());
   const bookmark = useRef<(() => string) | null>(null);
   const [watch, setWatch] = useState(start.id === "meal" && params.get("watch") === "insulin");
   const [wholeMetric, saveMetric] = useState<Metric | null>(params.get("trace") as Metric | null);
@@ -252,13 +254,13 @@ export default function Body() {
     !data || data.id !== id || data.dose !== dose || data.trial !== trial || data.recipe !== recipe;
   useEffect(() => {
     if (!play || pending) return;
-    if (i === steps) {
+    if (i === steps || studyFor(focus, view, id)?.replay) {
       run(false);
       return;
     }
     const t = setTimeout(() => move(i + 1), 100);
     return () => clearTimeout(t);
-  }, [play, pending, i]);
+  }, [play, pending, i, focus, view, id]);
   function choose(r: Region | null) {
     previewAt(false);
     rememberEntry(false);
@@ -276,6 +278,7 @@ export default function Body() {
     if (matchMedia("(max-width:710px)").matches) window.scrollTo(0, 0);
     empty(0);
     setWatch(false);
+    replays.clear();
     set({ id, dose: experiments[id].start, index: 48, trial: null, recipe: "carbs" });
     seek(48);
     choose(null);
@@ -397,6 +400,7 @@ export default function Body() {
   const nutrient = tracing(data.frames[i], wholeMetric);
   const guided = guidedStudy(stage, view);
   const depth = studyFor((step && !guided) || preview ? null : focus, guided ?? view, id, mixed);
+  const clip = clockFor(replays, depth, moving);
   const atStop = !!(
     step &&
     guided &&
@@ -599,6 +603,7 @@ export default function Body() {
     n = Number(delta.toFixed(desc[2]));
   const pauseClocks = () => {
     run(false);
+    clip?.pause();
     if (swallowing) replay.seek(replay.frame);
     if (hearing) sound.run(false);
     if (sight) light.seek(light.f.time);
@@ -711,7 +716,7 @@ export default function Body() {
     !!focus && !entered && !swallowing && !step && !fatAction && (!next || depth?.kind === "adipose");
   return (
     <div
-      className={"lab whole" + (step ? " journey" : "")}
+      className={"lab whole" + (step ? " journey" : "") + (clip ? " localScene" : "")}
       data-updating={pending}
       onClickCapture={(e) => {
         if (!pumping || !bookmark.current || !(e.target instanceof Element)) return;
@@ -900,7 +905,7 @@ export default function Body() {
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
           <h1 aria-live="polite">{title}</h1>
           <p>{note}</p>
-          {!swallowing && !later && !leg && !sight && !hearing && (depth || currentPart) && (
+          {!clip && !swallowing && !later && !leg && !sight && !hearing && (depth || currentPart) && (
             <div className="readingScope">{readingScope} · current readings</div>
           )}
           {landmarkView && <div className="readingScope">Anatomy · {locations[focus][1]}</div>}
@@ -909,7 +914,14 @@ export default function Body() {
               Enter {organs[focus][0].toLowerCase()} <ChevronRight size={16} />
             </button>
           )}
-          {landmarkView ? (
+          {clip ? (
+            <div className="heldBody">
+              <span>Local replay</span>
+              <b>
+                {p.name} paused at {timeLabel(frame.time)}
+              </b>
+            </div>
+          ) : landmarkView ? (
             <section className="around">
               <span>Find nearby</span>
               {nearby[focus].map((other) => (
@@ -1115,10 +1127,7 @@ export default function Body() {
                 }
               : undefined
           }
-          replayLocal={() => {
-            run(false);
-            animate(true);
-          }}
+          clip={clip}
           freeze={() => {
             run(false);
             animate(false);
@@ -1169,10 +1178,24 @@ export default function Body() {
           select={choose}
         />
         <div className="quick">
-          <button aria-expanded={expanded} aria-controls="experiment" onClick={() => expand(!expanded)}>
-            {expanded
-              ? "Hide controls"
-              : (mixed ? "Mixed · " + dose + " g carbs" : p.name + " · " + dose + " " + p.unit) + " ▾"}
+          <button
+            aria-expanded={expanded}
+            aria-controls="experiment"
+            onClick={() => {
+              expand(!expanded);
+              if (clip && !expanded)
+                requestAnimationFrame(() =>
+                  document.getElementById("experiment")?.scrollIntoView({ block: "nearest" }),
+                );
+            }}
+          >
+            {clip
+              ? expanded
+                ? "Hide steps"
+                : "All steps ▾"
+              : expanded
+                ? "Hide controls"
+                : (mixed ? "Mixed · " + dose + " g carbs" : p.name + " · " + dose + " " + p.unit) + " ▾"}
           </button>
           {step ? (
             <button onClick={() => seek(i <= 120 ? 123 : 48)}>
@@ -1216,245 +1239,267 @@ export default function Body() {
           )}
         </div>
         <aside id="experiment" className={"experiment" + (expanded ? " open" : "")}>
-          <div className="part">
-            <div className="heading">
-              <h2>{step ? "Exercise" : "Experiment"}</h2>
-              <button onClick={reset}>
-                <RotateCcw size={14} />
-                Reset
-              </button>
-            </div>
-            {!step && (
-              <div className="cases">
-                {ids.map((c, j) => {
-                  const Icon = icons[j];
-                  return (
-                    <button
-                      key={c}
-                      aria-pressed={c === id}
-                      onClick={() => {
-                        startCase(c);
-                      }}
-                    >
-                      <Icon size={18} />
-                      {experiments[c].name}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-            <div className="narrow">
-              <label htmlFor="dose">{p.control}</label>
-              <output>
-                {dose} {p.unit}
-              </output>
-            </div>
-            <input
-              id="dose"
-              type="range"
-              min={p.lo}
-              max={p.hi}
-              step={p.step}
-              value={dose}
-              onChange={(e) => {
-                set({ ...config, dose: +e.target.value });
-                run(false);
+          {clip && depth ? (
+            <ReplaySteps
+              d={depth}
+              clock={clip}
+              reading={depth.reading(frame)}
+              next={locateAction}
+              follow={() => {
+                expand(false);
+                follow();
               }}
-              style={{ backgroundSize: (100 * (dose - p.lo)) / (p.hi - p.lo) + "% 100%" }}
+              close={() => {
+                if (depth.target) study(targetAddress(depth, depth.target));
+                expand(false);
+                if (matchMedia("(max-width:710px)").matches) window.scrollTo(0, 0);
+              }}
             />
-            <div className="ends">
-              <span>
-                {p.lo} {p.unit}
-              </span>
-              <span>
-                {p.hi} {p.unit}
-              </span>
-            </div>
-            {id === "meal" && !step && (
-              <button
-                className="recipe"
-                aria-pressed={recipe === "mixed"}
-                onClick={() => {
-                  const adding = recipe !== "mixed";
-                  set({ ...config, recipe: adding ? "mixed" : "carbs" });
-                  run(false);
-                  if (!adding && nutrient !== "Carbs") {
-                    pick(null);
-                    saveMetric(null);
-                  }
-                  expand(false);
-                }}
-              >
-                <i aria-hidden="true">{recipe === "mixed" ? "✓" : "+"}</i>
-                {additions.protein} g protein & {additions.fat} g fat
-              </button>
-            )}
-            {!step && id === "heat" && depth?.kind !== "sweat" && (
-              <div className="try">
-                <button disabled={pending} onClick={() => compare(trial === "runoff" ? null : "runoff")}>
-                  {trial === "runoff" ? "Back to 75% evaporation" : "Try 25% evaporation"}
-                </button>
-              </div>
-            )}
-            {!step && !swallowing && !later && !leg && !sight && !hearing && id !== "heat" && (
-              <div className="try">
-                {trial !== null ? (
-                  <>
-                    {arteryInput(trial) && (
-                      <button onClick={() => compare(trial === "ldl" ? "scan" : "ldl")}>
-                        {trial === "ldl" ? "Add scan" : "LDL only"}
-                      </button>
+          ) : (
+            <>
+              <div className="part">
+                <div className="heading">
+                  <h2>{step ? "Exercise" : "Experiment"}</h2>
+                  <button onClick={reset}>
+                    <RotateCcw size={14} />
+                    Reset
+                  </button>
+                </div>
+                {!step && (
+                  <div className="cases">
+                    {ids.map((c, j) => {
+                      const Icon = icons[j];
+                      return (
+                        <button
+                          key={c}
+                          aria-pressed={c === id}
+                          onClick={() => {
+                            startCase(c);
+                          }}
+                        >
+                          <Icon size={18} />
+                          {experiments[c].name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                <div className="narrow">
+                  <label htmlFor="dose">{p.control}</label>
+                  <output>
+                    {dose} {p.unit}
+                  </output>
+                </div>
+                <input
+                  id="dose"
+                  type="range"
+                  min={p.lo}
+                  max={p.hi}
+                  step={p.step}
+                  value={dose}
+                  onChange={(e) => {
+                    set({ ...config, dose: +e.target.value });
+                    run(false);
+                  }}
+                  style={{ backgroundSize: (100 * (dose - p.lo)) / (p.hi - p.lo) + "% 100%" }}
+                />
+                <div className="ends">
+                  <span>
+                    {p.lo} {p.unit}
+                  </span>
+                  <span>
+                    {p.hi} {p.unit}
+                  </span>
+                </div>
+                {id === "meal" && !step && (
+                  <button
+                    className="recipe"
+                    aria-pressed={recipe === "mixed"}
+                    onClick={() => {
+                      const adding = recipe !== "mixed";
+                      set({ ...config, recipe: adding ? "mixed" : "carbs" });
+                      run(false);
+                      if (!adding && nutrient !== "Carbs") {
+                        pick(null);
+                        saveMetric(null);
+                      }
+                      expand(false);
+                    }}
+                  >
+                    <i aria-hidden="true">{recipe === "mixed" ? "✓" : "+"}</i>
+                    {additions.protein} g protein & {additions.fat} g fat
+                  </button>
+                )}
+                {!step && id === "heat" && depth?.kind !== "sweat" && (
+                  <div className="try">
+                    <button disabled={pending} onClick={() => compare(trial === "runoff" ? null : "runoff")}>
+                      {trial === "runoff" ? "Back to 75% evaporation" : "Try 25% evaporation"}
+                    </button>
+                  </div>
+                )}
+                {!step && !swallowing && !later && !leg && !sight && !hearing && id !== "heat" && (
+                  <div className="try">
+                    {trial !== null ? (
+                      <>
+                        {arteryInput(trial) && (
+                          <button onClick={() => compare(trial === "ldl" ? "scan" : "ldl")}>
+                            {trial === "ldl" ? "Add scan" : "LDL only"}
+                          </button>
+                        )}
+                        <button onClick={() => compare(null)}>
+                          Undo ·{" "}
+                          {trial === "lipase"
+                            ? "usual lipase"
+                            : arteryInput(trial) || bloodInput(trial) || trial === "filtration"
+                              ? "reference inputs"
+                              : typeof trial === "number"
+                                ? "back to " + trial + " " + p.unit
+                                : trial === "acidity"
+                                  ? "back to pH 2"
+                                  : "meal only"}
+                        </button>
+                      </>
+                    ) : id === "meal" ? (
+                      <>
+                        <button onClick={() => compare("walk")}>Add a walk</button>
+                        <button onClick={() => compare("sensitivity")}>Weaker insulin action</button>
+                      </>
+                    ) : (
+                      <>
+                        <button onClick={() => compare(dose)}>
+                          {id === "run"
+                            ? dose <= p.lo
+                              ? "Try harder effort"
+                              : "Try lighter effort"
+                            : dose <= p.lo
+                              ? "Try a larger drink"
+                              : "Try a smaller drink"}
+                        </button>
+                        <button onClick={() => compare(id === "run" ? "hemoglobin" : "filtration")}>
+                          {id === "run" ? "Less hemoglobin" : "Less filtration"}
+                        </button>
+                      </>
                     )}
-                    <button onClick={() => compare(null)}>
-                      Undo ·{" "}
-                      {trial === "lipase"
-                        ? "usual lipase"
-                        : arteryInput(trial) || bloodInput(trial) || trial === "filtration"
-                          ? "reference inputs"
-                          : typeof trial === "number"
-                            ? "back to " + trial + " " + p.unit
-                            : trial === "acidity"
-                              ? "back to pH 2"
-                              : "meal only"}
-                    </button>
-                  </>
-                ) : id === "meal" ? (
-                  <>
-                    <button onClick={() => compare("walk")}>Add a walk</button>
-                    <button onClick={() => compare("sensitivity")}>Weaker insulin action</button>
-                  </>
-                ) : (
-                  <>
-                    <button onClick={() => compare(dose)}>
-                      {id === "run"
-                        ? dose <= p.lo
-                          ? "Try harder effort"
-                          : "Try lighter effort"
-                        : dose <= p.lo
-                          ? "Try a larger drink"
-                          : "Try a smaller drink"}
-                    </button>
-                    <button onClick={() => compare(id === "run" ? "hemoglobin" : "filtration")}>
-                      {id === "run" ? "Less hemoglobin" : "Less filtration"}
-                    </button>
-                  </>
+                  </div>
                 )}
               </div>
-            )}
-          </div>
-          {carrying && stage === 3 ? (
-            <OxygenBalance
-              f={frame}
-              wait={pending}
-              lower={trial === "hemoglobin"}
-              jump={seek}
-              switchHb={
-                trial === null || trial === "hemoglobin"
-                  ? () => compare(trial === "hemoglobin" ? null : "hemoglobin")
-                  : undefined
-              }
-            />
-          ) : inTube && branch.unit ? (
-            <UnitCompare unit={branch.unit} marker={breathDot} />
-          ) : sound.micro ? (
-            <HairPanel s={sound} />
-          ) : hearing && depth ? (
-            <EarCompare
-              s={sound}
-              coil={depth.kind === "cochlea"}
-              view={() => study(address(depth.kind === "cochlea" ? "hair" : "cochlea", view))}
-            />
-          ) : focusing ? (
-            <FocusCompare s={lens} />
-          ) : sight && depth ? (
-            <PupilCompare
-              s={light}
-              inside={depth.kind === "optic"}
-              view={() => study(address(depth.kind === "eyes" ? "optic" : "eyes", depth.parent))}
-            />
-          ) : involuntary && depth ? (
-            <ReflexCompare
-              s={tap}
-              inside={depth.kind === "spinal"}
-              view={() => study(address(depth.kind === "tap" ? "spinal" : "tap", depth.parent))}
-            />
-          ) : leg ? (
-            <KneeCompare s={knee} sarcomere={depth?.kind === "sarcomere"} />
-          ) : later ? (
-            <ColonCompare s={passage} back={follow} />
-          ) : swallowing ? (
-            <SwallowCompare s={replay} open={follow} />
-          ) : (
-            <div className="part comparison" aria-busy={pending}>
-              <div className="heading">
-                <h3>{readingName(k)}</h3>
-                <strong>
-                  {pending
-                    ? "Updating…"
-                    : noInterval
-                      ? "—"
-                      : (n > 0 ? "+" : "") + n.toFixed(desc[2]) + " " + desc[1]}
-                </strong>
-              </div>
-              {([frame, ref] as const).map((f, j) => (
-                <div className="bar" key={j}>
-                  <div className="ends">
-                    <span>{labels[j]}</span>
-                    <span>
-                      {noInterval ? "—" : display(f, k)} {desc[1]}
-                    </span>
-                  </div>
-                  <div>
-                    <i style={{ width: (100 * f[k]) / Math.max(0.001, frame[k], ref[k]) + "%" }} />
-                  </div>
-                </div>
-              ))}
-              {blood && (depth?.sample || k === "saturation" || k === "content" || k === "bound") && (
-                <BloodScale current={frame} other={ref} sample={depth?.sample} />
-              )}
-              <p>
-                {pending
-                  ? "Calculating both runs…"
-                  : depth && !atStop
-                    ? depth.reading(frame)
-                    : step
-                      ? step.explain(frame, ref, labels[1])
-                      : ((!focus ? insight(data, i, k) : undefined) ??
-                        (landmarkView
-                          ? "The graph follows the current experiment. This surface shows anatomy."
-                          : observation(id, focus, frame, data.resting[i], dose)))}
-              </p>
-              {step ? (
-                <div className="during">
-                  <button aria-pressed={i <= 120} onClick={() => seek(48)}>
-                    Exercise
-                  </button>
-                  <button aria-pressed={i > 120} onClick={() => seek(123)}>
-                    Recovery
-                  </button>
-                </div>
-              ) : coronary ? (
-                <a className="launch" href={pulse + "#artery"}>
-                  Open artery <ChevronRight size={14} />
-                </a>
-              ) : id === "run" && !focus ? (
-                <button className="launch" onClick={() => visit(0)}>
-                  Follow oxygen <ChevronRight size={16} />
-                </button>
+              {carrying && stage === 3 ? (
+                <OxygenBalance
+                  f={frame}
+                  wait={pending}
+                  lower={trial === "hemoglobin"}
+                  jump={seek}
+                  switchHb={
+                    trial === null || trial === "hemoglobin"
+                      ? () => compare(trial === "hemoglobin" ? null : "hemoglobin")
+                      : undefined
+                  }
+                />
+              ) : inTube && branch.unit ? (
+                <UnitCompare unit={branch.unit} marker={breathDot} />
+              ) : sound.micro ? (
+                <HairPanel s={sound} />
+              ) : hearing && depth ? (
+                <EarCompare
+                  s={sound}
+                  coil={depth.kind === "cochlea"}
+                  view={() => study(address(depth.kind === "cochlea" ? "hair" : "cochlea", view))}
+                />
+              ) : focusing ? (
+                <FocusCompare s={lens} />
+              ) : sight && depth ? (
+                <PupilCompare
+                  s={light}
+                  inside={depth.kind === "optic"}
+                  view={() => study(address(depth.kind === "eyes" ? "optic" : "eyes", depth.parent))}
+                />
+              ) : involuntary && depth ? (
+                <ReflexCompare
+                  s={tap}
+                  inside={depth.kind === "spinal"}
+                  view={() => study(address(depth.kind === "tap" ? "spinal" : "tap", depth.parent))}
+                />
+              ) : leg ? (
+                <KneeCompare s={knee} sarcomere={depth?.kind === "sarcomere"} />
+              ) : later ? (
+                <ColonCompare s={passage} back={follow} />
+              ) : swallowing ? (
+                <SwallowCompare s={replay} open={follow} />
               ) : (
-                <button className="follow" disabled={pending} onClick={follow}>
-                  {locateAction ??
-                    fatAction ??
-                    (depth?.kind === "adipose" ? undefined : next?.[2]) ??
-                    "Return to the body"}{" "}
-                  <ChevronRight size={15} />
-                </button>
+                <div className="part comparison" aria-busy={pending}>
+                  <div className="heading">
+                    <h3>{readingName(k)}</h3>
+                    <strong>
+                      {pending
+                        ? "Updating…"
+                        : noInterval
+                          ? "—"
+                          : (n > 0 ? "+" : "") + n.toFixed(desc[2]) + " " + desc[1]}
+                    </strong>
+                  </div>
+                  {([frame, ref] as const).map((f, j) => (
+                    <div className="bar" key={j}>
+                      <div className="ends">
+                        <span>{labels[j]}</span>
+                        <span>
+                          {noInterval ? "—" : display(f, k)} {desc[1]}
+                        </span>
+                      </div>
+                      <div>
+                        <i style={{ width: (100 * f[k]) / Math.max(0.001, frame[k], ref[k]) + "%" }} />
+                      </div>
+                    </div>
+                  ))}
+                  {blood && (depth?.sample || k === "saturation" || k === "content" || k === "bound") && (
+                    <BloodScale current={frame} other={ref} sample={depth?.sample} />
+                  )}
+                  <p>
+                    {pending
+                      ? "Calculating both runs…"
+                      : depth && !atStop
+                        ? depth.reading(frame)
+                        : step
+                          ? step.explain(frame, ref, labels[1])
+                          : ((!focus ? insight(data, i, k) : undefined) ??
+                            (landmarkView
+                              ? "The graph follows the current experiment. This surface shows anatomy."
+                              : observation(id, focus, frame, data.resting[i], dose)))}
+                  </p>
+                  {step ? (
+                    <div className="during">
+                      <button aria-pressed={i <= 120} onClick={() => seek(48)}>
+                        Exercise
+                      </button>
+                      <button aria-pressed={i > 120} onClick={() => seek(123)}>
+                        Recovery
+                      </button>
+                    </div>
+                  ) : coronary ? (
+                    <a className="launch" href={pulse + "#artery"}>
+                      Open artery <ChevronRight size={14} />
+                    </a>
+                  ) : id === "run" && !focus ? (
+                    <button className="launch" onClick={() => visit(0)}>
+                      Follow oxygen <ChevronRight size={16} />
+                    </button>
+                  ) : (
+                    <button className="follow" disabled={pending} onClick={follow}>
+                      {locateAction ??
+                        fatAction ??
+                        (depth?.kind === "adipose" ? undefined : next?.[2]) ??
+                        "Return to the body"}{" "}
+                      <ChevronRight size={15} />
+                    </button>
+                  )}
+                </div>
               )}
-            </div>
+            </>
           )}
         </aside>
       </main>
-      {hearing ? (
+      {clip && depth ? (
+        <ReplayPlayer d={depth} clock={clip} />
+      ) : hearing ? (
         <EarPlayer s={sound} />
       ) : focusing ? (
         <LensPlayer s={lens} />
