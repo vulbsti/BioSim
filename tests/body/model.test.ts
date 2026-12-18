@@ -281,3 +281,31 @@ test("emptying replays the engine event without changing either kidney curve", (
   for (const bad of [-1, 1.2, 246, "test"])
     assert.equal(emptyingIndex(new URLSearchParams("empty=" + bad)), 0);
 });
+import { sweatFate } from "../../app/simulation/thermal";
+test("liquid runoff costs water while evaporated sweat carries heat away", () => {
+  const dry = sweatFate(6, 1),
+    wet = sweatFate(6, 0);
+  assert.ok(Math.abs(dry.watts - 242.6) < 1e-8);
+  assert.equal(wet.watts, 0);
+  for (const s of [dry, wet]) assert.equal(s.runoff + s.vapor, 6);
+  const { frames, reference } = simulate({ id: "heat", dose: 36, trial: "runoff" });
+  for (const [j, a] of frames.entries()) {
+    const b = reference[j];
+    assert.equal(a.air, b.air);
+    assert.equal(a.efficiency, 0.25);
+    assert.equal(b.efficiency, 0.75);
+    for (const f of [a, b]) {
+      assert.ok(Math.abs(f.vapor + f.runoff + f.otherVapor - f.evaporated) < 1e-9);
+      assert.ok(Math.abs(f.cooling - (f.sweat * f.efficiency * 2426) / 60) < 1e-9);
+    }
+    if (j > 5) {
+      assert.ok(a.runoff > b.runoff && a.cooling < b.cooling);
+      assert.ok(a.temp > b.temp && a.skinFlow > b.skinFlow);
+    }
+  }
+  const cool = timeline("heat", 26),
+    hot = timeline("heat", 40);
+  assert.ok(hot[192].temp > reference[192].temp && reference[192].temp > cool[192].temp);
+  assert.equal(parseTrial("heat", new URLSearchParams("compare=runoff")), "runoff");
+  assert.equal(parseTrial("meal", new URLSearchParams("compare=runoff")), null);
+});

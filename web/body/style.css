@@ -1729,3 +1729,17 @@
     padding: 6px;
   }
 }
+.heatChoice {
+  align-items: center;
+}
+.heatChoice span {
+  font-size: 12px;
+  padding-inline: 6px 9px;
+  color: #b6c9d9;
+}
+@media (max-width: 710px) {
+  .heatChoice span {
+    font-size: 10.5px;
+    padding: 0 4px;
+  }
+}

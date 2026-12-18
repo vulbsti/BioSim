@@ -36,9 +36,12 @@ export function transfers(meshes: BodyMeshes) {
       for (let i = 0; i < drops.count; i++) {
         const t = (elapsed + i * 0.3917) % 1,
           [point, normal] = sites[i];
-        m.position.copy(point).addScaledVector(normal, 4 + 58 * t * t);
-        m.position.y += 26 * t * t;
-        m.scale.setScalar(Math.sin(t * Math.PI) ** 0.65);
+        const vapor = (i * 0.754877666) % 1 < f.efficiency;
+        m.position.copy(point).addScaledVector(normal, 4 + (vapor ? 58 : 13) * t * t);
+        m.position.y += (vapor ? 26 : -122) * t * t;
+        const radius = Math.sin(t * Math.PI) ** 0.65;
+        if (vapor) m.scale.setScalar(radius * (1.2 - 0.69 * t));
+        else m.scale.set(radius, radius * (1 + 1.86 * t), radius);
         m.updateMatrix();
         drops.setMatrixAt(i, m.matrix);
       }

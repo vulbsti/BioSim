@@ -4,17 +4,17 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** The [Water route](https://github.com/vulbsti/BioSim/pull/32) runs from stomach through absorption, plasma, [kidney and nephron](https://github.com/vulbsti/BioSim/pull/31) to bladder storage and reversible emptying. The [heart section](https://github.com/vulbsti/BioSim/pull/30) and the [meal route](https://github.com/vulbsti/BioSim/pull/29) share its clock. Independent comprehension and physical-device review remain open.
+**Current work.** [Heat](https://github.com/vulbsti/BioSim/pull/33) connects sweat production, evaporation and runoff through the skin section and body water balance. [Water](https://github.com/vulbsti/BioSim/pull/32), [heart](https://github.com/vulbsti/BioSim/pull/30) and [meal](https://github.com/vulbsti/BioSim/pull/29) have connected views. Independent comprehension and physical-device review remain open.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Heat. Make sweat formation, evaporation, runoff and skin blood flow visible together. Check the old thermal response, which can cool the model more in hotter air. Compare two evaporation assumptions at one air temperature and show the different water and cooling consequences.
+**Next visible work.** Keep the clock, playback and motion controls within reach while watching a part on a small screen. Then deepen digestion and contrast supplied conditions with explicitly fictional assumptions.
 
 **Open observations from the December 13 baseline.**
 
 - Matched minute 45 views now show pancreatic secretion and liver storage in the dedicated tissue views. The original anatomical vessel views remain separate. The abdominal activity view now uses available vessel meshes. Small-vessel connections remain partial.
 - Heart → Chambers now opens a moving wall. The [blood-space casts](../app/pulse/chambers.ts) are separate. Exact valve contact, vessel continuity and wall motion still need anatomical review.
-- Heat is the reference for immediacy. [Droplets](../app/body/transfers.ts) originate at the skin and respond to sweat rate. Keep this quality while improving the underlying science. Skin color currently encodes the air setting.
+- [Sweat](../app/body/skin.ts) now shows the split between evaporation and runoff. Keep the visible physical feedback as other systems develop. Check the motion and controls on smaller screens.
 
 ## How a session resumes
 
@@ -64,7 +64,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Heart · moving section, valve poses and supports, phase-gated currents, blood-space comparison | Verify clips and leaflet contact through a beat. Connect the outflows to continuous arterial routes. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
 | Vessels and blood · graph, portal and mesenteric activity, markers and coronary teaching example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
-| Skin and temperature · skin layers and sweat droplets | Cut through skin to gland, duct and surface. Connect capillary response, sweat formation and evaporation. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
+| Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · brain anatomy and aggregate perfusion | Preserve regional identity, add supported cord and peripheral paths, sensory input and target response. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
 | Remaining systems · incomplete or unverified | Audit endocrine glands, adipose tissue, marrow and iron handling, lymphatic and immune organs, reproduction, sex and age variation, eyes and ears. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
@@ -123,6 +123,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### From gland to cooling · [PR 33](https://github.com/vulbsti/BioSim/pull/33)
+
+- Open `/body/?case=heat&dose=36&t=192&organ=skin&view=sweat`. Slide through skin, select the coil and follow the duct. Toggle 75% to 25%. Rising mist stands in for vapor. Water rolls over the surface and the loss breakdown separates it from evaporated sweat, other losses and urine. The outer skin responds to skin perfusion.
+- In the synthetic 36 °C experiment at minute 48, modeled cooling fell from 157 to 57 W despite sweat increasing from 5.19 to 5.64 mL/min. The old air gain could reverse the response to hotter air. Updated the illustrative thermal response and retained the 22 °C rest calibration. Checked heat, loss accounting, switching scenarios, and rendered mobile and desktop controls. A 360 px view left part of the timeline below the fold.
+- [Gland function](https://pmc.ncbi.nlm.nih.gov/articles/PMC6773238/) and [evaporative heat loss](https://pmc.ncbi.nlm.nih.gov/articles/PMC6397408/) inform the section and conversion. Sweat fractions are assumed. Airflow, humidity and clothing remain outside the model. No claim about safe exposure or local skin temperature.
 
 ### Compare storage with urine production · [PR 32](https://github.com/vulbsti/BioSim/pull/32)
 

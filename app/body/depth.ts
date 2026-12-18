@@ -1,5 +1,6 @@
 import { display, type Metric, type Frame, type Case } from "./model";
 import { bladderStudy, kidneyStudy, nephronStudy } from "./water";
+import { sweatStudy } from "./sweat";
 import { metabolicStudy } from "./metabolism";
 import type { Region } from "./organs";
 
@@ -15,7 +16,8 @@ export type StudyKind =
   | "reserve"
   | "kidney"
   | "nephron"
-  | "reservoir";
+  | "reservoir"
+  | "sweat";
 export type Site = { id: string; name: string; note: string; color?: string };
 export type Study = {
   kind: StudyKind;
@@ -31,6 +33,7 @@ export type Study = {
   reading: (f: Frame) => string;
 };
 export function entry(focus: Region | null): [StudyKind, string] | undefined {
+  if (focus === "skin") return ["sweat", "Gland"];
   if (focus === "bladder") return ["reservoir", "Filling"];
   if (focus === "kidneys") return ["kidney", "Section"];
   if (focus === "liver") return ["lobule", "Storage"];
@@ -61,6 +64,7 @@ export function studyFor(focus: Region | null, view: string, id: Case): Study | 
   if (focus === "kidneys" && name === "nephron") return nephronStudy(parent, target);
   const option = entry(focus);
   if (!option || name !== option[0]) return null;
+  if (option[0] === "sweat") return sweatStudy(parent, target);
   if (option[0] === "reservoir") return bladderStudy(parent, target);
   if (option[0] === "kidney") return kidneyStudy(parent, target);
   if (option[0] === "cutaway") return gastricStudy(id, parent, target);

@@ -33,6 +33,8 @@ export type Inputs = {
   oxygen: number;
   /** Air temperature, °C. */
   temperature: number;
+  /** Fraction of sweat evaporating on the skin. An explicit scenario assumption. */
+  evaporation: number;
   /** 0 awake, 1 asleep. */
   sleep: number;
   /** 0 calm to 1 acute stress (a fright, pain, a deadline). */
@@ -186,6 +188,9 @@ export type BodyState = {
   urineTotal: number;
   sodiumExcreted: number;
   insensibleLoss: number;
+  /** Subsets of insensibleLoss, mL. The remainder includes other vapour. */
+  sweatLost: number;
+  sweatVapor: number;
   metabolicWater: number;
   waterIn: number;
   carbIn: number;

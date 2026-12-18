@@ -1,0 +1,381 @@
+import * as T from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { diorama, tissue, sheet, pi, sin, cos, smooth, noise, v3, type InteriorScene } from "./tissue";
+import { type Point, conduit, current } from "./ducts";
+import { scatter, smallBall, type Section } from "./cells";
+import { glandState } from "./sweat";
+
+// An enlarged section of skin around a single eccrine pore. A gentle
+// downslope lets the viewer distinguish surface runoff from evaporation.
+const poreX = -14,
+  poreZ = 3;
+function height(x: number, z: number) {
+  return (
+    24 -
+    0.129 * x +
+    1.15 * cos(x * 0.14 + z * 0.1) +
+    0.44 * sin(x * 0.48 + z * 0.21) -
+    0.73 * Math.cos(0.61 * x + 0.17 * z + 0.3 * cos(0.34 * z)) ** 6 -
+    1.5 * Math.exp(-((x - poreX) ** 2 + (z - poreZ) ** 2) / 14)
+  );
+}
+function skinTissue(scene: Section) {
+  const top = sheet(114, 52),
+    bottom = sheet(36, 24),
+    shell = sheet(110, 42);
+  const flanks = [sheet(34, 36), sheet(34, 36)],
+    back = sheet(46, 28);
+  const epidermis = tissue(0xe29574, "mucosa", 0.41, 0.74);
+  const cut = tissue(0xd67659, "edge", 0.41, 1.16);
+  const layers = [top, shell, bottom, ...flanks, back];
+  for (const piece of layers) scene.add("skin", new T.Mesh(piece.g, piece === top ? epidermis : cut));
+  let last = -1;
+  function position(row: number, depth: number, v: number, opening: number) {
+    const x = (row - 0.5) * 181;
+    const zNear = 34 - opening * (28 + 15 * smooth(0.01, 0.18, depth));
+    const z = -36 + (zNear + 36) * v;
+    const papilla = 1.45 * sin(0.61 * x + 0.26 * sin(z)) + 0.73 * sin(0.93 * x + 0.11 * z);
+    const y = height(x, z) * (1 - depth) - 55 * depth + papilla * Math.exp(-((depth - 0.135) ** 2) / 0.009);
+    return [x, y, z] as const;
+  }
+  return (opening: number) => {
+    if (opening === last) return;
+    last = opening;
+    for (const g of layers) {
+      for (let i = 0; i <= g.rows; i++) {
+        const a = i / g.rows;
+        for (let j = 0; j <= g.columns; j++) {
+          const b = j / g.columns,
+            k = i * (g.columns + 1) + j;
+          const end = g === flanks[0] || g === flanks[1];
+          const depth = g === top ? 0 : g === bottom ? 1 : b;
+          const [x, y, z] = position(
+            end ? (g === flanks[0] ? 0 : 1) : a,
+            depth,
+            end ? a : g === top || g === bottom ? b : g === shell ? 1 : 0,
+            opening,
+          );
+          g.points.setXYZ(k, x, y, z);
+          const stratum = 1 - smooth(0.017, 0.054, depth);
+          const edge = Math.exp(-((depth - 0.136) ** 2) / 0.00085);
+          const subcutis = smooth(0.66, 0.8, depth + 0.036 * sin(0.2 * x));
+          const mottling = 0.88 + 0.19 * noise(k) + 0.035 * sin(0.4 * x - 0.23 * z + 0.54 * y);
+          g.color.setXYZ(
+            k,
+            mottling * (1 - 0.25 * edge + 0.11 * stratum + 0.24 * subcutis),
+            mottling * (0.91 - 0.5 * edge + 0.12 * stratum + 0.45 * subcutis),
+            mottling * (0.85 - 0.15 * edge + 0.18 * stratum - 0.18 * subcutis),
+          );
+        }
+      }
+      g.finish();
+    }
+  };
+}
+
+function fat(scene: Section) {
+  const cells = scatter(
+    scene,
+    "skin",
+    new T.SphereGeometry(1, 14, 12),
+    tissue(0xe9a053, "vessel", 0.52, 0.7),
+    120,
+  );
+  for (let i = 0; i < 24; i++) {
+    for (let j = 0; j < 4; j++) {
+      const k = i + j * 31;
+      const x = -84 + i * 7.2 + (noise(k) - 0.5) * 3;
+      const y = -51 + j * 6.9 + noise(5 + k) * 3.2 + 2.5 * sin(0.16 * x);
+      if (Math.hypot((x + 14) / 25, (y + 26) / 21) < 1) continue;
+      cells.put(
+        x,
+        y,
+        -5 + 3 * noise(k + 71),
+        3.7 + noise(38 + k) * 2.2,
+        4 + 1.8 * noise(204 + k),
+        3.6 + 1.6 * noise(k),
+        1.5 * sin(k),
+      );
+    }
+  }
+  cells.end();
+}
+
+function plexus(scene: Section) {
+  const arterial = current(0xb02727, 0xff8472, 7),
+    venous = current(0x673450, 0x9b6177, 6);
+  const red: T.BufferGeometry[] = [],
+    blue: T.BufferGeometry[] = [];
+  const ridge = (x: number) => height(x, 0) - 19 + 0.75 * sin(x * 0.57);
+  const arterialLine = (x: number, n: number, z: number): Point => [
+    x,
+    ridge(x) - n + 1.4 * sin(x * 0.18 + n * 0.5),
+    z + 1.2 * cos(x * 0.26),
+  ];
+  const fork = (x: number) => {
+    const y = ridge(x);
+    const n = 2.6 + 0.7 * sin(0.34 * x);
+    const crown = y + 6 + sin(x * 0.42);
+    red.push(
+      conduit(
+        [
+          arterialLine(x - 2, 5.8, -3),
+          [x - 0.73, y + 2, -2],
+          [x - 0.3, crown, -1],
+          [x + 0.76, crown + 0.5, -1],
+        ],
+        0.56,
+        12,
+        7,
+      ),
+    );
+    blue.push(
+      conduit(
+        [
+          [x + 0.76, crown + 0.5, -1],
+          [x + n * 0.78, crown - 0.6, -1],
+          [x + n, y - 1, -2],
+          arterialLine(x + n + 1.2, 9, -3.2),
+        ],
+        0.66,
+        12,
+        7,
+      ),
+    );
+  };
+  for (let i = 0; i < 17; i++) {
+    const x = -79 + i * 9.8 + sin(19.83 * i) * 1.5;
+    if (Math.abs(x - poreX) > 5) fork(x);
+  }
+  const branch = (n: number, z: number) =>
+    Array.from({ length: 41 }, (_, i) => {
+      const x = i * 4.33 - 86.6;
+      return arterialLine(x, n, z);
+    });
+  red.push(conduit(branch(5.8, -3), 1.35, 96, 10));
+  blue.push(conduit(branch(9, -3.2).reverse(), 1.74, 96, 10));
+  red.push(
+    conduit(
+      [
+        [-87, -35, 3],
+        [-70, -28, 2],
+        [-47, -28, 3],
+        [-36, -24, 6],
+        [-31, -17, 8],
+        [-22, -12, 5],
+        [-16, -5, 1],
+      ],
+      1.53,
+    ),
+  );
+  blue.push(
+    conduit(
+      [
+        [17, -7, -2],
+        [19, -18, 3],
+        [6, -35, 0.2],
+        [9, -42, 4],
+        [49, -35, 3],
+        [86, -43, 1],
+      ],
+      2.1,
+    ),
+  );
+  for (const [x, side] of [
+    [-64, -1],
+    [44, 1],
+    [73, 1],
+  ]) {
+    red.push(
+      conduit(
+        [
+          [x, -45, -3],
+          [x + 0.7, -32, 1],
+          [x + side * 5, -16, 1],
+          [x, ridge(x) - 6, -2],
+        ],
+        (t) => 1.7 - 0.57 * t,
+      ),
+    );
+    blue.push(
+      conduit(
+        [
+          [x + 4, ridge(x) - 8, -3.2],
+          [x + 9, -17, -0.6],
+          [x + 6, -28, -1],
+          [x + 9, -43, 1],
+        ],
+        (t) => 1.17 + 0.9 * t,
+      ),
+    );
+  }
+  for (const [arr, shade] of [
+    [red, arterial],
+    [blue, venous],
+  ] as const) {
+    const g = mergeGeometries(arr);
+    scene.add("vessel", new T.Mesh(g, shade.paint));
+    for (const tube of arr) tube.dispose();
+  }
+  return (seconds: number, flow: number) => {
+    arterial.update(seconds, 0.14 + 0.72 * flow, 0.72 + 3.45 * flow);
+    venous.update(seconds, 0.26 + 0.51 * flow, 0.63 + 2.91 * flow);
+  };
+}
+
+function eccrine(scene: Section) {
+  const end = height(poreX, poreZ);
+  const coil: Point[] = Array.from({ length: 152 }, (_, i) => {
+    const u = i / 151,
+      a = u * 2 * pi * 3.46 - 1.24 + 0.18 * cos(14 * u),
+      b = 2 * pi * 8.53 * u + 1.4 * cos(18 * u);
+    const r = 12.65 + 6.5 * sin(b) + 2.7 * cos(0.64 * b);
+    return [poreX + r * cos(a), -28 + r * 0.86 * sin(a), 5 + 6.1 * cos(b) + 3.5 * sin(a * 1.1)] as Point;
+  });
+  const duct: Point[] = [coil[coil.length - 1], [-15, -13, 8], [-10, -8, 6.4], [-12, -2, 5], [-16, 9, 3]];
+  for (let j = 0; j <= 28; j++) {
+    const t = j / 28;
+    duct.push([
+      poreX - 1.77 * cos(4 * pi * t) * (1 - 0.88 * t),
+      10 + t * (end - 10),
+      poreZ + 1.84 * sin(4 * pi * t),
+    ]);
+  }
+  const passage = current(0x308994, 0x9bf6fb, 3.5);
+  const gland = current(0x39788c, 0xadecf6, 10);
+  for (const [pts, id, r, paint, n] of [
+    [coil, "coil", 2.38, gland, 138],
+    [duct, "passage", 1.68, passage, 42],
+  ] as const) {
+    const path = new T.CatmullRomCurve3(pts.map((p) => v3(...p)));
+    const sheath = tissue(0xefb281, "vessel", 0.29, 0.71);
+    sheath.transparent = true;
+    sheath.opacity = 0.28;
+    sheath.depthWrite = false;
+    scene.add(
+      id,
+      new T.Mesh(
+        conduit(pts, (t) => r * (1.06 + 0.06 * sin(n * 2 * pi * t)), n * 3, 12),
+        sheath,
+      ),
+    );
+    const lumen = conduit(pts, r * 0.71, n * 2, 13);
+    scene.add(id, new T.Mesh(lumen, paint.paint));
+    const nuclei = scatter(scene, id, smallBall(), tissue(0x9e4d4d, "vessel", 0.32, 0.9), n * 2);
+    const epithelium = scatter(
+      scene,
+      id,
+      new T.SphereGeometry(1, 8, 6),
+      tissue(0xf3b78f, "vessel", 0.36, 0.7),
+      n * 2,
+    );
+    for (let j = 0; j < n; j++) {
+      const t = j / n,
+        p = path.getPointAt(t),
+        dir = path.getTangentAt(t);
+      const side = v3(-dir.y, dir.x, 0).normalize();
+      for (const s of [-1, 1]) {
+        const a = p.clone().addScaledVector(side, r * 0.89 * s);
+        const tilt = Math.atan2(dir.y, dir.x);
+        epithelium.put(a.x, a.y, a.z, (path.getLength() / n) * 0.68, r * 0.34, r * 0.58, tilt);
+        nuclei.put(a.x, a.y, a.z + r * 0.51, r * 0.23, r * 0.17, r * 0.13, tilt);
+      }
+    }
+    nuclei.end();
+    epithelium.end();
+  }
+  const lip = scene.add(
+    "passage",
+    new T.Mesh(new T.TorusGeometry(2.74, 0.74, 10, 24), tissue(0xf6b88f, "vessel", 0.33, 0.72)),
+  );
+  lip.position.set(poreX, end + 0.45, poreZ);
+  lip.rotation.x = pi / 2;
+  lip.rotation.y = -0.12;
+  const exit = scene.add(
+    "passage",
+    new T.Mesh(new T.SphereGeometry(2.1, 14, 8), tissue(0x523027, "vessel", 0.38, 0.69)),
+  );
+  exit.scale.y = 0.29;
+  exit.position.set(poreX, end + 0.31, poreZ);
+  return (dt: number, production: number) => {
+    passage.update(dt, production, production * 2.3);
+    gland.update(dt, production, production * 2.94);
+  };
+}
+
+function surfaceSweat(scene: Section) {
+  const shade = new T.MeshPhysicalMaterial({
+    color: 0x79d9fc,
+    emissive: 0x0b5479,
+    emissiveIntensity: 0.42,
+    roughness: 0.12,
+    clearcoat: 0.92,
+    clearcoatRoughness: 0.18,
+    transparent: true,
+    opacity: 0.81,
+    depthWrite: false,
+  });
+  const drop = scatter(scene, "drop", new T.SphereGeometry(1, 26, 20), shade, 35);
+  drop.mesh.renderOrder = 3;
+  const vapor = scatter(
+    scene,
+    "mist",
+    smallBall(),
+    new T.MeshBasicMaterial({ color: 0xb9faff, transparent: true, opacity: 0.78, depthWrite: false }),
+    112,
+  );
+  vapor.mesh.renderOrder = 4;
+  let phase = 0.43,
+    air = 0.11,
+    run = 0;
+  return (dt: number, state: ReturnType<typeof glandState>) => {
+    const { production, cooling, runoff } = state;
+    phase = (phase + dt * (0.19 + 0.51 * production)) % 1;
+    air += dt * 0.45;
+    run += dt * 0.19;
+    const top = height(poreX, poreZ);
+    const size = (1.4 + 6.3 * production) * (0.79 + 0.21 * sin(phase * pi * 2));
+    drop.put(poreX, top + size * 0.51, poreZ, size, size * 0.89, size, 0.03);
+    // A tapering trail along the skin. More liquid reaches the edge
+    // of the patch when a smaller fraction of it can evaporate.
+    const n = Math.floor(2 + 17 * runoff);
+    for (let i = 0; i < n; i++) {
+      const t = (run + i / n + 0.029 * noise(i + 23)) % 1;
+      const x = poreX + (23 + 86 * runoff) * t,
+        z = 1.7 + 2.5 * sin(7 * t + i);
+      const r = (1.1 + 3.4 * noise(i + 13)) * Math.sqrt(runoff) * (0.44 + 0.56 * sin(pi * t));
+      drop.put(x, height(x, z) + 0.34 * r, z, r * 1.44, r * 0.83, r * 1.05, -0.14);
+    }
+    drop.end();
+    for (let i = 0; i < Math.round(cooling * 88); i++) {
+      const t = (air + i * 0.4132) % 1,
+        drift = noise(i + 57) - 0.51;
+      const x = poreX + drift * (8 + t * 43) + 3.6 * sin(7 * t + 2 * i);
+      const r = (0.62 + 0.54 * noise(i + 19)) * (1 - t) ** 0.61;
+      vapor.put(x, top + size + 28 * t, poreZ + 9 * noise(163 + i) - 4, r, r * 1.12, r);
+    }
+    vapor.end();
+  };
+}
+export function sweatScene(): InteriorScene {
+  const scene = diorama(),
+    cut = skinTissue(scene);
+  fat(scene);
+  const circulation = plexus(scene),
+    gland = eccrine(scene),
+    drops = surfaceSweat(scene);
+  scene.group.rotation.x = 0.17;
+  return {
+    group: scene.group,
+    dispose: scene.dispose,
+    pick: scene.pick,
+    update(f, dt, _, target, opening) {
+      const state = glandState(f);
+      cut(opening);
+      scene.focus(target);
+      circulation(dt, state.perfusion);
+      gland(dt, state.production);
+      drops(dt, state);
+    },
+  };
+}

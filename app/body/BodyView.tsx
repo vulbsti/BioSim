@@ -49,6 +49,7 @@ type Props = {
   frame: Frame;
   rest: Frame;
   series: Series;
+  evaporation?: { limited: boolean; change: (limited: boolean) => void; pending: boolean };
   bladderAction: { disabled: boolean; title: string; trigger: () => void };
   reference: Frame;
   sensitivity?: { half: boolean; change: (half: boolean) => void; pending: boolean };
@@ -306,7 +307,11 @@ export function BodyView(props: Props) {
       const stage = live.current.stage;
       const mode = live.current.depth?.kind;
       camera.fov = mode === "tunnel" ? 72 : 27;
-      if (mode === "nephron") {
+      if (mode === "sweat") {
+        size = Math.max(149, 217 / camera.aspect);
+        center.set(0, 0, 0);
+        camera.near = 0.2;
+      } else if (mode === "nephron") {
         size = Math.max(139, 221 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.2;
@@ -859,6 +864,27 @@ export function BodyView(props: Props) {
                   One villus
                 </button>
               </>
+            ) : depth.kind === "sweat" && props.evaporation ? (
+              <div
+                className="responseChoice heatChoice"
+                role="group"
+                aria-label="Assumed evaporation"
+                aria-busy={props.evaporation.pending}
+              >
+                {[false, true].map((limited) => (
+                  <button
+                    key={String(limited)}
+                    aria-pressed={props.evaporation!.limited === limited}
+                    disabled={props.evaporation!.pending}
+                    onClick={() =>
+                      limited !== props.evaporation!.limited && props.evaporation!.change(limited)
+                    }
+                  >
+                    {limited ? "25%" : "75%"}
+                  </button>
+                ))}
+                <span>evaporates</span>
+              </div>
             ) : depth.kind === "reservoir" ? (
               <button
                 className="depthBack voidAction"
