@@ -206,6 +206,10 @@ test("lower sensitivity changes storage while the insulin signal responds", () =
     b = reference[120];
   assert.equal(frames[0].mealDigest, reference[0].mealDigest);
   assert.ok(a.glucose > b.glucose && a.insulin > b.insulin && a.mealStored < b.mealStored);
+  assert.ok(a.portalInsulin > a.insulin && a.venousInsulin > b.venousInsulin && a.release > b.release);
+  assert.ok(a.action < b.action && a.mealMuscle < b.mealMuscle);
+  assert.ok(Math.abs(a.action - 1 - (a.insulin - 1) / 2) < 1e-8);
+  assert.equal(frames[0].portalInsulin, reference[0].portalInsulin);
   assert.ok(b.glucose > reference[240].glucose);
 });
 test("each stomach transfer enters the gut and each wall transfer leaves it exactly once", () => {

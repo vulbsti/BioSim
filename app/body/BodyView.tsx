@@ -1,3 +1,5 @@
+import { mealWindows } from "./mealWindows";
+import { InsulinControls, InsulinWindows, type WatchInsulin } from "./Insulin";
 import { Pitch } from "./Sound";
 import { TargetDistance } from "./FocusPanel";
 import { inRightLeg } from "./movement";
@@ -44,6 +46,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
 type Props = {
   depth: Study | null;
   selectionInfo?: { title: string; note: string; scope?: string };
+  watch?: WatchInsulin;
   sound?: import("./Sound").Ear;
   lensControl?: import("./FocusPanel").Lens;
   light?: ReturnType<typeof import("./PupilPlayer").usePupils>;
@@ -197,17 +200,20 @@ export function BodyView(props: Props) {
   const swallowing = depth?.kind === "swallow";
   const replayReady = props.swallow?.setReady;
   const [neck, setNeck] = useState(false);
-  const zone = swallowing
-    ? zoomAt
-    : depth?.kind === "hair"
-      ? (props.sound?.detail ?? "patch")
-      : depth?.kind === "lymph"
-        ? neck
-          ? "junction"
-          : "chest"
-        : close
-          ? "close"
-          : extent(organ, lens);
+  const monitoring = !!props.watch?.active;
+  const zone = monitoring
+    ? "insulin"
+    : swallowing
+      ? zoomAt
+      : depth?.kind === "hair"
+        ? (props.sound?.detail ?? "patch")
+        : depth?.kind === "lymph"
+          ? neck
+            ? "junction"
+            : "chest"
+          : close
+            ? "close"
+            : extent(organ, lens);
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -247,7 +253,8 @@ export function BodyView(props: Props) {
     zoom = useRef((n: number) => {}),
     live = useRef({ ...props, detail: false, lens, reveal, isolated, selection, zone, opening });
   const [wide, showAll] = useState<Case | null>(null);
-  const detail = !props.focus && wide !== props.id && (props.id === "meal" || props.id === "drink");
+  const detail =
+    !props.focus && !monitoring && wide !== props.id && (props.id === "meal" || props.id === "drink");
   live.current = {
     ...props,
     detail,
@@ -259,7 +266,7 @@ export function BodyView(props: Props) {
     opening: swallowing ? swallowCut : opening,
   };
   const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
-  const showBar = props.shares.length > 0 && !inside;
+  const showBar = props.shares.length > 0 && !inside && !monitoring;
   const heading = props.focus
     ? "Kidney filtration"
     : props.id === "meal"
@@ -289,6 +296,7 @@ export function BodyView(props: Props) {
       orbit = new OrbitControls(camera, canvas);
     const tracks = trails();
     const details = new Map<StudyKind, InteriorScene>();
+    let loupes: ReturnType<typeof mealWindows> | undefined;
     scene.add(tracks.root);
     renderer.setPixelRatio(Math.min(1.65, Math.max(1.12, devicePixelRatio)));
     orbit.enableDamping = true;
@@ -362,6 +370,10 @@ export function BodyView(props: Props) {
           size *= 1.33;
           center.y += 8;
         }
+      }
+      if (live.current.zone === "insulin") {
+        center.set(0, 992, 2);
+        size = Math.max(1004, 1160 / camera.aspect);
       }
       if (live.current.detail) {
         center.set(0, 1053, 10);
@@ -662,6 +674,7 @@ export function BodyView(props: Props) {
           if (!m.visible) return false;
           const key = m.name as Piece;
           if (isLayer(focus)) return region(key) === focus;
+          if (zone === "insulin" && key === "muscle") return true;
           if (focus) return key in interior && region(key) === focus;
           return (
             !["bones", "muscle", "skin", "veins", "vessels", "airway", "ureters"].includes(key) &&
@@ -673,9 +686,12 @@ export function BodyView(props: Props) {
         // exposed tissue should reach it through that layer. In Water the
         // intestinal wall also recedes to show the kidneys and bladder.
         const through =
-          !focus && !live.current.preview && lens === "Activity"
+          !focus && (zone === "insulin" || !live.current.preview) && lens === "Activity"
             ? hits.find((h) => {
+                if (zone === "insulin" && h.object.name === "muscle")
+                  return h.point.y < 887 || Math.abs(h.point.x) > 183;
                 if (h.object.name !== "gut") return true;
+                if (zone === "insulin" && h.object.name === "gut") return false;
                 if (live.current.id === "drink") return false;
                 if (live.current.id !== "meal" || !h.face) return true;
                 const region = (h.object as T.Mesh).geometry.getAttribute("kind")?.getX(h.face.a);
@@ -989,6 +1005,7 @@ export function BodyView(props: Props) {
           travel,
           zone === "close",
           live.current.preview,
+          zone === "insulin",
         );
       effects?.update(id, focus, f, moving ? dt : 0, lens === "Activity");
       if (flow) {
@@ -1001,6 +1018,19 @@ export function BodyView(props: Props) {
       }
       if (enlarged) enlarged.material.uniforms.breath.value = breath * Math.min(2, f.tidal / 500);
       renderer.render(scene, camera);
+      if (zone === "insulin") {
+        loupes ??= mealWindows(renderer, canvas);
+        loupes.draw(camera, board, f, moving ? dt : 0, live.current.preview, (kind) => {
+          let q = details.get(kind);
+          if (!q) {
+            q = specimens[kind](meshes);
+            q.group.visible = false;
+            scene.add(q.group);
+            details.set(kind, q);
+          }
+          return q;
+        });
+      }
       if (marker.current && selection && zone !== "close") {
         p.copy(anchor).project(camera);
         marker.current.hidden = Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z)) > 1;
@@ -1020,6 +1050,7 @@ export function BodyView(props: Props) {
                     : undefined,
             mesh = meshes!.get(k);
           button.hidden =
+            zone === "insulin" ||
             y === undefined ||
             !!focus ||
             !mesh ||
@@ -1060,6 +1091,7 @@ export function BodyView(props: Props) {
       flow?.dispose();
       tracks.dispose();
       effects?.dispose();
+      loupes?.dispose();
       details.forEach((d) => d.dispose());
       meshes?.structures.forEach((g) => g.dispose());
       meshes?.forEach((m) => {
@@ -1108,7 +1140,9 @@ export function BodyView(props: Props) {
         (organ === "lungs" && inside && !depth ? " airways" : "") +
         (layer ? " layer" : "") +
         (isolated === "bronchi" ? " branches" : "") +
-        (showBar && state !== "error" ? " accounting" : "")
+        (showBar && state !== "error" ? " accounting" : "") +
+        (props.watch && !organ ? " mealStage" : "") +
+        (monitoring ? " compareInsulin" : "")
       }
       ref={root}
       data-state={state}
@@ -1727,6 +1761,50 @@ export function BodyView(props: Props) {
       {selection && !depth && !close && <div ref={marker} className="locator" aria-hidden="true" />}
 
       <canvas ref={ref} aria-label="Rotate and explore the body" />
+      {props.watch && !organ && state === "ready" && (
+        <>
+          <div className="mealSwitch" role="group" aria-label="Meal view">
+            <button
+              onClick={() => {
+                showAll(null);
+                props.watch?.switch(false);
+              }}
+              aria-pressed={detail}
+            >
+              Digestion
+            </button>
+            <button onClick={() => props.watch?.switch(true)} aria-pressed={monitoring}>
+              Insulin response
+            </button>
+            <button
+              onClick={() => {
+                showAll("meal");
+                props.watch?.switch(false);
+              }}
+              aria-pressed={!detail && !monitoring}
+            >
+              Full body
+            </button>
+          </div>
+          {monitoring && (
+            <>
+              <InsulinWindows
+                reference={props.series.trial === "sensitivity" ? props.reference : undefined}
+                preview={props.preview}
+                watch={props.watch}
+                frame={props.frame}
+                inspect={props.inspect}
+              />
+              <InsulinControls
+                s={props.sensitivity}
+                frame={props.frame}
+                trace={props.trace}
+                metric={props.metric}
+              />
+            </>
+          )}
+        </>
+      )}
       {pins.map(([k, dir]) => {
         const m = k === marked ? props.metric : markers[k];
         return (
@@ -1803,7 +1881,7 @@ export function BodyView(props: Props) {
                 Swallow
               </button>
             )}
-            {state === "ready" && !props.focus && props.id !== "heat" && (
+            {state === "ready" && !props.focus && props.id !== "heat" && !props.watch && (
               <button onClick={() => showAll(detail ? props.id : null)}>
                 {detail ? "Full body" : "Zoom to organs"}
               </button>

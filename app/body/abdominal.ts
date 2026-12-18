@@ -6,12 +6,24 @@ import type { Piece } from "./explore";
 // Each channel is attached to the corresponding atlas mesh. Height, phase,
 // texture and brightness illustrate body-wide readings, never local speeds.
 // x = appearance, y = amount or strength, z = transfer rate, w = water.
-export function abdominalSignal(v: Vector4, k: Piece, id: Case, f: Frame) {
+export function abdominalSignal(v: Vector4, k: Piece, id: Case, f: Frame, watch = false) {
   const food = foodLoad(f);
   const water = id === "drink",
     sat = (n: number) => Math.max(0, Math.min(1, n));
   v.set(0, 0, 0, Number(water));
   if (!water && id !== "meal") return;
+  if (watch && !water) {
+    // Hormone levels in all blood pools share one denominator, resting arterial blood.
+    // The highlights show concentrations in their parent pool, not individual streamlines.
+    if (k === "portal" || k === "mesenteric" || k === "pancreaticV")
+      v.set(9, sat(f.portalInsulin / 14), sat(f.taggedPortal / 175), 0);
+    if (k === "vessels") v.set(10, sat(f.insulin / 4.7), sat(f.taggedArterial / 140), 0);
+    if (k === "veins" || k === "hepatic") v.set(11, sat(f.venousInsulin / 4.7), 0, 0);
+    if (k === "pancreas") v.set(3, sat(f.release / 4), sat((f.release - 1) / 3), 0);
+    if (k === "liver") v.set(4, sat(f.mealLiver / 26), sat(f.liverChange / 0.38), 0);
+    if (k === "muscle") v.set(12, sat(f.mealMuscle / 14), sat((f.action - 1) / 2.65), 0);
+    return;
+  }
   if (k === "stomach")
     v.set(
       1,
@@ -46,6 +58,26 @@ vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha, vec3 n
  vec3 gold=vec3(1.,.66,.16),aqua=vec3(.27,.97,.89);
  vec3 food=water?vec3(.23,.78,.97):gold;
  if (role<.5) return c;
+ if(role>11.5){
+   float limb=1.-smoothstep(774.,970.,p.y);
+   float arms=smoothstep(183.,264.,abs(p.x));
+   float show=max(arms,limb);
+   if(show<.002){alpha=.014;return c;}
+   float fieldOfStores=field(p*.092+.34*sin(p*.23));
+   float storage=smoothstep(.89-.61*sqrt(amount),.97-.37*sqrt(amount),fieldOfStores)*smoothstep(0.,.095,amount);
+   float activation=rate*smoothstep(.85-.56*rate,.96-.47*rate,field(.063*p+vec3(0.,.33*travel,0.)));
+   alpha=(.105+.51*edge)*show+.008;
+   return mix(mix(c*.83,aqua,.38*activation),gold,storage*.88);
+ }
+ if(role>8.5){
+   float vessel=role<9.5?1.:0.;
+   float venous=role>10.5?1.:0.;
+   float phase=role<9.5?distance(p,vec3(-16.,1186.,42.)):p.y*(venous>.5?-1.:1.);
+   float crest=pow(.5+.5*cos(.079*phase+travel*2.32),2.);
+   float glow=amount*(.75+.36*crest);
+   alpha=min(.92,.02+glow*.55+vessel*.46+edge*.14)*mix(1.,.26,venous);
+   return mix(c*.48,aqua,.26+.72*glow)+gold*(rate*.21*(1.-crest));
+ }
  if(role<1.5){
     // Reveal the loaded part of the stomach. Preserve curvature and the outer rim.
     float t=travel*(.67+rate*.58);

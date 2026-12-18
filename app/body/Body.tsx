@@ -172,6 +172,7 @@ export default function Body() {
           studyFor(initialFocus, params.get("view") ?? "", start.id, recipeFor(start.id, params) === "mixed"),
         ) ?? (params.get("trace") as Metric | null),
     );
+  const [watch, setWatch] = useState(start.id === "meal" && params.get("watch") === "insulin");
   const [wholeMetric, saveMetric] = useState<Metric | null>(params.get("trace") as Metric | null);
   const [play, run] = useState(false),
     [moving, animate] = useState(!matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -257,6 +258,7 @@ export default function Body() {
   function startCase(id: typeof config.id) {
     if (matchMedia("(max-width:710px)").matches) window.scrollTo(0, 0);
     empty(0);
+    setWatch(false);
     set({ id, dose: experiments[id].start, index: 48, trial: null, recipe: "carbs" });
     seek(48);
     choose(null);
@@ -331,6 +333,7 @@ export default function Body() {
     (recipe === "mixed" ? "&food=mixed" : "") +
     "&t=" +
     i +
+    (watch && id === "meal" ? "&watch=insulin" : "") +
     (emptyAt ? "&empty=" + emptyAt : "") +
     (trial !== null ? "&compare=" + trial : "") +
     (wholeMetric && Object.hasOwn(readings, wholeMetric) ? "&trace=" + wholeMetric : "") +
@@ -381,22 +384,30 @@ export default function Body() {
   if (later && depth) atSample(depth, passage.f);
   const blood = bloodInput(data.trial);
   const coronary = arteryInput(data.trial) && (!focus || focus === "heart");
+  const hormoneOverview = watch && id === "meal" && !focus;
   const keys: Metric[] =
     depth?.metrics ??
     step?.metrics ??
-    (!focus && mixed && data.trial === "lipase"
-      ? ["fatSplit", "lipase", "gutFat", "fatUptake"]
-      : coronary
-        ? ["branchSupply", "output", "heartRate", "strokeVolume"]
-        : !focus && blood
-          ? ["content", "saturation", "carried", "delivery"]
-          : !focus && data.trial === "filtration"
-            ? ["gfr", "urine", "urineTotal", "bladder"]
-            : mixed && (!focus || focus === "stomach" || focus === "gut") && nutrient !== "Carbs"
-              ? routeReadings[nutrient]
-              : focus && organs[focus][2].length
-                ? metricsFor(id, focus)
-                : defaults[id]);
+    (hormoneOverview
+      ? [
+          "glucose",
+          "release",
+          metric === "portalInsulin" || metric === "action" ? metric : "insulin",
+          "mealMuscle",
+        ]
+      : !focus && mixed && data.trial === "lipase"
+        ? ["fatSplit", "lipase", "gutFat", "fatUptake"]
+        : coronary
+          ? ["branchSupply", "output", "heartRate", "strokeVolume"]
+          : !focus && blood
+            ? ["content", "saturation", "carried", "delivery"]
+            : !focus && data.trial === "filtration"
+              ? ["gfr", "urine", "urineTotal", "bladder"]
+              : mixed && (!focus || focus === "stomach" || focus === "gut") && nutrient !== "Carbs"
+                ? routeReadings[nutrient]
+                : focus && organs[focus][2].length
+                  ? metricsFor(id, focus)
+                  : defaults[id]);
   const following = mixed && depth?.kind === "gland" ? "Protein" : mixed ? nutrient : "Carbs";
   const next = nextStop(id, focus, following);
   const fatPath =
@@ -509,13 +520,15 @@ export default function Body() {
     ref = data.reference[i],
     desc = readings[k];
   const readingName = (m: Metric) =>
-    mixed && m === "emptying"
-      ? "Carbs leaving"
-      : mixed && m === "absorption"
-        ? "Carb uptake"
-        : depth && focus === "gut" && (m === "drinkOutflow" || m === "emptying")
-          ? "From stomach"
-          : readings[m][0];
+    hormoneOverview && m === "mealMuscle"
+      ? "Meal sugar in muscle"
+      : mixed && m === "emptying"
+        ? "Carbs leaving"
+        : mixed && m === "absorption"
+          ? "Carb uptake"
+          : depth && focus === "gut" && (m === "drinkOutflow" || m === "emptying")
+            ? "From stomach"
+            : readings[m][0];
   const noInterval = intervalMetric(k) && i === 0;
   const delta = Number(display(frame, k)) - Number(display(ref, k)),
     n = Number(delta.toFixed(desc[2]));
@@ -540,30 +553,46 @@ export default function Body() {
     currentPart?.name ??
     localInfo?.name ??
     step?.heading ??
-    (focus ? organs[focus][0] : pending ? p.question : (question(data, frame) ?? p.question));
-  const note = depth
-    ? depth.kind === "reservoir" && emptyAt && !depth.target
-      ? "Both runs empty at " +
-        timeLabel(data.frames[emptyAt].time) +
-        ". Scrub across the mark to see filling resume. Undo removes this event."
-      : depth.note
-    : currentPart
-      ? functionOf(currentPart)
-      : (localInfo?.text ??
-        step?.note ??
-        studyText(focus, view) ??
-        (id === "meal" && focus === "muscle"
-          ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
-          : undefined) ??
-        (id === "drink" && focus === "gut"
-          ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
-          : id === "drink" && focus === "kidneys"
-            ? "Most of the filtered fluid returns to the blood. Compare the reabsorbed flow with what leaves as urine."
-            : focus
-              ? organs[focus][1]
-              : pending
-                ? "Updating the body and comparison…"
-                : (explain(data, i, k) ?? p.note)));
+    (focus
+      ? organs[focus][0]
+      : hormoneOverview
+        ? "How does insulin affect muscle?"
+        : pending
+          ? p.question
+          : (question(data, frame) ?? p.question));
+  const note = hormoneOverview
+    ? k === "action"
+      ? "Insulin in blood and its effect can differ. Half sensitivity halves the change in action above baseline for a given signal. Blood insulin itself can change."
+      : k === "portalInsulin"
+        ? "Insulin reaches the liver first. The liver removes some of it. Both blood readings use the same reference, the resting arterial level."
+        : data.trial === "sensitivity"
+          ? frame.release > ref.release + 0.005 && frame.mealMuscle < ref.mealMuscle - 0.005
+            ? "The pancreas releases more insulin, yet muscle stores less sugar from this meal. Compare the signal in blood with its effect on tissue."
+            : "Teal marks insulin. Gold shows sugar. Scrub forward and compare the pancreas and muscle at the same time."
+          : "Watch the pancreas release insulin into blood. Compare the signal with muscle’s response. Gold marks sugar. Tap either sample to locate it on the body."
+    : depth
+      ? depth.kind === "reservoir" && emptyAt && !depth.target
+        ? "Both runs empty at " +
+          timeLabel(data.frames[emptyAt].time) +
+          ". Scrub across the mark to see filling resume. Undo removes this event."
+        : depth.note
+      : currentPart
+        ? functionOf(currentPart)
+        : (localInfo?.text ??
+          step?.note ??
+          studyText(focus, view) ??
+          (id === "meal" && focus === "muscle"
+            ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
+            : undefined) ??
+          (id === "drink" && focus === "gut"
+            ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
+            : id === "drink" && focus === "kidneys"
+              ? "Most of the filtered fluid returns to the blood. Compare the reabsorbed flow with what leaves as urine."
+              : focus
+                ? organs[focus][1]
+                : pending
+                  ? "Updating the body and comparison…"
+                  : (explain(data, i, k) ?? p.note)));
   const readingScope =
     depth?.scope ??
     (focus === "muscle"
@@ -755,11 +784,17 @@ export default function Body() {
             >
               {keys.map((m) => (
                 <button key={m} aria-pressed={m === k} onClick={() => trace(m)} title={readingName(m)}>
-                  <span>{linked ? (links[m]?.[1] ?? readingName(m)) : readingName(m)}</span>
+                  <span>
+                    {linked
+                      ? hormoneOverview && m === "mealMuscle"
+                        ? "In muscle"
+                        : (links[m]?.[1] ?? readingName(m))
+                      : readingName(m)}
+                  </span>
                   {linked && <Trend data={data} k={m} i={i} />}
                   <b>
                     {intervalMetric(m) && frame.time === 0 ? "—" : display(frame, m)}{" "}
-                    <small>{linked && readings[m][1] === "× baseline" ? "×" : readings[m][1]}</small>
+                    <small>{linked && readings[m][1].startsWith("×") ? "×" : readings[m][1]}</small>
                   </b>
                 </button>
               ))}
@@ -822,6 +857,25 @@ export default function Body() {
           )}
         </section>
         <BodyView
+          watch={
+            id === "meal"
+              ? {
+                  active: watch && (!focus || preview),
+                  switch(show: boolean) {
+                    if (preview) choose(null);
+                    setWatch(show);
+                    const next = show ? "insulin" : "glucose";
+                    saveMetric(next);
+                    pick(next);
+                  },
+                  open(organ) {
+                    choose(organ);
+                    study(organ === "pancreas" ? "islet" : "reserve~inside");
+                    pick(organ === "pancreas" ? "release" : "mealMuscle");
+                  },
+                }
+              : undefined
+          }
           selectionInfo={inspecting ? { title, note, scope: readingScope } : undefined}
           knee={leg && !involuntary ? knee : undefined}
           sound={hearing ? sound : undefined}
@@ -860,7 +914,13 @@ export default function Body() {
           stage={stage}
           shares={shares}
           metric={k}
-          trace={trace}
+          trace={(m) => {
+            if (watch && preview) {
+              choose(null);
+              saveMetric(m);
+              pick(m);
+            } else trace(m);
+          }}
           id={data.id}
           frame={frame}
           series={data}
@@ -1441,6 +1501,22 @@ export default function Body() {
             share the original atlas coordinates. This viewer is not a clinical scan.
           </p>
           <h3>Insulin and storage</h3>
+          <p>
+            In Meal → Insulin response, the two circles show magnified samples at the selected time. Teal
+            follows insulin from the pancreas through portal blood to the liver. Arterial and portal insulin
+            share the same reference, the resting arterial level. Release is relative to resting secretion.
+            Gold in muscles shows carbohydrate stored from this meal across all skeletal muscles. The coloured
+            current uses a shared blood compartment for each route and does not quantify flow through a
+            particular branch. Read about the{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6734066/" target="_blank" rel="noreferrer">
+              liver’s role
+            </a>{" "}
+            and{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6170977/" target="_blank" rel="noreferrer">
+              insulin action
+            </a>
+            .
+          </p>
           <p>
             Choose Meal, then open Pancreas → Islet, Liver → Storage or Muscles → Storage. Switch between
             Usual and Half sensitivity at the same minute. The pancreas releases insulin into blood. The level
