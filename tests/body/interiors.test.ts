@@ -2538,3 +2538,63 @@ test("Late calcium recovery keeps the same inlet, returns the difference to bloo
   }
   scene.dispose();
 });
+import { remodelScene } from "../../app/body/remodel";
+import { boneAt, boneDay } from "../../app/simulation/remodel";
+import { bed, depth as pitDepth, surface as upperBone } from "../../app/body/boneLayers";
+test("A trabecular packet is removed before deposition, then hardens with a lag and a reversible refill limit", () => {
+  const f = timeline("run", 60)[48];
+  const parent = address("marrow", "inside", "struts");
+  const first = studyFor("bones", address("remodel", parent), "run")!;
+  const short = studyFor("bones", address("remodel", parent, "builder") + "~limited", "run")!;
+  assert.equal(studyFor("bones", targetAddress(short, "sensor"), "run")!.refill, "limited");
+  assert.equal(short.parent, parent);
+  let prior = -1;
+  for (let i = 0; i <= 300; i++) {
+    const t = i / 300,
+      a = boneAt(t),
+      b = boneAt(t, "limited");
+    assert.ok(boneDay(t) > prior);
+    prior = a.day;
+    assert.equal(a.removed, b.removed);
+    for (const v of [a, b]) {
+      assert.ok(0 <= v.hardened && v.hardened <= v.formed && v.formed <= v.removed && v.removed <= 1);
+      assert.ok(Math.abs(v.osteoid + v.cavity + v.hardened - v.removed) < 1e-8);
+      assert.ok(Math.abs(upperBone(0, 0) - bed(0, 0, v) - pitDepth(0, 0) * v.cavity) < 1e-8);
+      assert.equal(bed(17, 0, v), upperBone(17, 0));
+    }
+  }
+  assert.equal(boneAt(1).hardened, 1);
+  assert.equal(boneAt(1, "limited").hardened, 0.65);
+  const view = remodelScene();
+  const hit = (x: number, y: number) =>
+    view.pick(new T.Raycaster(new T.Vector3(x, y, 36), new T.Vector3(0, 0, -1)));
+  const draw = (t: number, u = 1, d = first) => {
+    view.update(f, 0, 0, "", u, t, false, d);
+    view.group.updateMatrixWorld(true);
+    view.group.traverseVisible((m) => {
+      if (m instanceof T.InstancedMesh)
+        assert.ok(m.count <= m.instanceMatrix.count && m.instanceMatrix.array.every(Number.isFinite));
+      if (m instanceof T.Mesh) assert.ok(m.geometry.attributes.position.array.every(Number.isFinite));
+    });
+  };
+  for (const u of [0, 0.33, 0.51, 0.83, 1]) {
+    for (const t of [0, 0.02, 0.206, 0.35, 0.43, 0.57, 0.72, 0.9, 1]) draw(t, u);
+  }
+  draw(0.206);
+  assert.equal(hit(0, 1), "clast");
+  draw(0.35);
+  assert.notEqual(hit(0, 1), "clast");
+  draw(1);
+  assert.ok(["bone", "sensor"].includes(hit(0, 0)!));
+  draw(1, 1, short);
+  const middle = () => {
+    const roof = view.group.getObjectByName("bone") as T.Mesh;
+    return roof.geometry.getAttribute("position").getY(66 * 69);
+  };
+  const h = middle();
+  draw(1);
+  assert.ok(middle() - h > 2.7);
+  draw(1);
+  assert.ok(["bone", "sensor"].includes(hit(0, 0)!));
+  view.dispose();
+});

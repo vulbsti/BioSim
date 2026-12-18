@@ -1,3 +1,4 @@
+import { RemodelNow } from "./RemodelTrace";
 import { CalciumNow } from "./CalciumTrace";
 import { ThyroidNow } from "./ThyroidTrace";
 import { useSyncExternalStore } from "react";
@@ -148,6 +149,7 @@ export function ReplayPlayer({ d, clock }: Clip) {
           />
         </div>
       </div>
+      {d.refill && <RemodelNow clock={clock} mode={d.refill} />}
       {d.calcium && <CalciumNow time={clock.current} mode={d.calcium} distal={d.kind === "distal"} />}
       {d.thyroid && <ThyroidNow time={clock.current} mode={d.thyroid} />}
       <div className="currentStep">

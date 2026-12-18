@@ -1,3 +1,4 @@
+import { boneSteps } from "./remodelStudy";
 import { distalSteps } from "./distalStudy";
 import { calciumSteps } from "./calciumStudy";
 import { releaseSteps } from "./thyrocyteStudy";
@@ -16,6 +17,7 @@ import type { Study } from "./depth";
 export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
   if (d.kind === "thyrocyte") return releaseSteps(!!d.blocked);
+  if (d.refill) return boneSteps(d.refill);
   if (d.kind === "distal") return distalSteps(d.calcium!);
   if (d.calcium) return calciumSteps(d.calcium);
   if (d.thyroid) return feedbackSteps(d.thyroid);

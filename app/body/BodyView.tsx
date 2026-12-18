@@ -358,6 +358,7 @@ export function BodyView(props: Props) {
     mark?.zone === "peptide-pocket" || mark?.zone === "peptide-release" ? mark.zone : "peptide-cell",
   );
   const [poreView, seePore] = useState(mark?.zone === "pores" ? "pores" : "file");
+  const [closerBone, boneZoom] = useState(mark?.zone === "bone-cell");
   const [crossDistal, setCrossDistal] = useState(mark?.zone === "mineral-cell");
   const [acrossDuct, setAcrossDuct] = useState(mark?.zone === "across");
   const [lobeClose, setLobeClose] = useState(mark?.zone === "lobe");
@@ -457,8 +458,11 @@ export function BodyView(props: Props) {
                                                                   : nearRoute
                                                                     ? "route:" + bed
                                                                     : extent(organ, lens);
-  const zone =
-    depth?.kind === "parathyroid"
+  const zone = depth?.refill
+    ? closerBone
+      ? "bone-cell"
+      : "bone-plate"
+    : depth?.kind === "parathyroid"
       ? parathyroid
       : depth?.kind === "distal"
         ? crossDistal
@@ -1054,6 +1058,11 @@ export function BodyView(props: Props) {
         size = Math.max(31, 46 / camera.aspect);
         center.set(-0.9, 0, 0);
         camera.near = 0.085;
+      } else if (mode === "remodel") {
+        const near = live.current.zone === "bone-cell";
+        size = near ? Math.max(20.8, 27 / camera.aspect) : Math.max(28.4, 51.2 / camera.aspect);
+        center.set(0, near ? 1 : -1, near ? 0 : -2.1);
+        camera.near = 0.13;
       } else if (mode === "marrow") {
         size = Math.max(83, 141 / camera.aspect);
         center.set(0, 0, 0);
@@ -1225,6 +1234,11 @@ export function BodyView(props: Props) {
       else if (mode === "chew") camera.position.set(1, 0.117, 0.44).setLength(distance).add(center);
       else if (mode === "heme") camera.position.set(0.015, 0.112, 1).setLength(distance).add(center);
       else if (mode === "island") camera.position.set(0.024, 0.092, 1).setLength(distance).add(center);
+      else if (mode === "remodel")
+        camera.position
+          .set(-0.074, live.current.zone === "bone-cell" ? 0.034 : 0.053, 1)
+          .setLength(distance)
+          .add(center);
       else if (mode === "marrow") camera.position.set(-0.084, 0.39, 1).setLength(distance).add(center);
       else if (mode === "iron-export") camera.position.set(0.06, 0.143, 1).setLength(distance).add(center);
       else if (mode === "clearance") camera.position.set(0.12, 0.06, 1).setLength(distance).add(center);
@@ -1850,6 +1864,7 @@ export function BodyView(props: Props) {
         (mode !== "uptake" || deliveryAt.current === oldDrop) &&
         (swallow?.frame ?? -1) === oldMouthful &&
         (swallow?.late ?? false) === oldDelay &&
+        (depth?.refill ?? "") === (canvas.dataset.refill ?? "") &&
         (depth?.calcium ?? "") === (canvas.dataset.calcium ?? "") &&
         (depth?.thyroid ?? "") === (canvas.dataset.thyroid ?? "") &&
         depth?.branch === oldBranch &&
@@ -1875,6 +1890,7 @@ export function BodyView(props: Props) {
       oldHeld = !!depth?.held;
       oldBlocked = !!depth?.blocked;
       canvas.dataset.cleavage = mode === "thyrocyte" ? (oldBlocked ? "held" : "active") : "";
+      canvas.dataset.refill = depth?.refill ?? "";
       canvas.dataset.calcium = depth?.calcium ?? "";
       canvas.dataset.thyroid = depth?.thyroid ?? "";
       canvas.dataset.earSide = depth?.earLeft === undefined ? "" : depth.earLeft ? "left" : "right";
@@ -2441,7 +2457,12 @@ export function BodyView(props: Props) {
         <>
           <div
             className={
-              "depthTop" + (depth.turn ? " turnTools" : depth.kind === "thyroid" ? " axisTools" : "")
+              "depthTop" +
+              (depth.turn
+                ? " turnTools"
+                : depth.kind === "thyroid" || depth.kind === "parathyroid"
+                  ? " axisTools"
+                  : "")
             }
           >
             {(props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) && (
@@ -2452,6 +2473,7 @@ export function BodyView(props: Props) {
                 depth.kind === "rhythm" ||
                 depth.turn ||
                 depth.thyroid ||
+                depth.refill ||
                 depth.calcium ||
                 depth.kind === "thyrocyte" ||
                 depth.kind === "chromaffin" ||
@@ -2596,6 +2618,39 @@ export function BodyView(props: Props) {
                 }}
               >
                 At kidney
+              </button>
+            )}
+            {depth.kind === "parathyroid" && (
+              <button
+                className="depthBack"
+                onClick={() => {
+                  passed?.pause();
+                  study(address("remodel", props.view));
+                }}
+              >
+                Bone
+              </button>
+            )}
+            {depth.refill && ["pit", "clast", "builder", "osteoid"].includes(depth.target) && (
+              <button
+                className="depthBack"
+                onClick={() => {
+                  cut(100);
+                  passed?.seek(["pit", "clast"].includes(depth.target) ? 0.206 : 0.72);
+                }}
+              >
+                See it work
+              </button>
+            )}
+            {depth.refill && (
+              <button
+                className="depthBack"
+                onClick={() => {
+                  if (!closerBone) cut(100);
+                  boneZoom(!closerBone);
+                }}
+              >
+                {closerBone ? "Whole beam" : "Cell surface"}
               </button>
             )}
             {depth.kind === "distal" && (
@@ -3458,9 +3513,15 @@ export function BodyView(props: Props) {
                 )}
               </>
             ) : depth.kind === "marrow" ? (
-              <button className="depthBack" onClick={() => study(address("island", props.view))}>
-                Inside marrow
-              </button>
+              <>
+                {" "}
+                <button className="depthBack" onClick={() => study(address("island", props.view))}>
+                  Inside marrow
+                </button>
+                <button className="depthBack" onClick={() => study(address("remodel", props.view))}>
+                  Bone surface
+                </button>
+              </>
             ) : depth.kind === "splenic" ? (
               <button className="depthBack" onClick={() => study(address("slit", props.view))}>
                 Follow a red cell
@@ -3609,6 +3670,7 @@ export function BodyView(props: Props) {
             ) : depth.kind === "principal" ||
               depth.turn ||
               depth.thyroid ||
+              depth.refill ||
               depth.calcium ||
               depth.kind === "thyrocyte" ? null : (
               <span>
