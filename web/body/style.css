@@ -2344,3 +2344,52 @@
   margin: -6px 0;
   white-space: nowrap;
 }
+@media (max-width: 1160px) {
+  .whole .study .gutTabs button {
+    font-size: 12px;
+    padding: 6px;
+  }
+}
+@media (max-width: 440px) {
+  .whole .study .gutTabs button {
+    font-size: 11px;
+    padding: 6px 4px;
+  }
+}
+@media (max-width: 370px) {
+  .whole .study .gutTabs button {
+    font-size: 10px;
+    padding: 6px 3px;
+  }
+}
+.whole .laterTime .transport b {
+  font-size: 17px;
+  white-space: nowrap;
+}
+@media (max-width: 710px) {
+  .whole .laterTime .transport b {
+    font-size: 14px;
+  }
+  .whole .laterTime .swallowRail button {
+    font-size: 11px;
+  }
+}
+.whole .comparison .laterBack {
+  display: block;
+  margin-top: 10px;
+}
+.whole .laterTime .readout strong {
+  display: block;
+}
+@media (max-width: 420px) {
+  .whole .laterTime .swallowRail button:nth-child(5) {
+    display: none;
+  }
+  .whole .laterTime .swallowRail button:nth-child(3) {
+    display: block;
+  }
+  .whole .laterTime .readout strong {
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+}

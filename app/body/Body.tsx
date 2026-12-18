@@ -1,3 +1,5 @@
+import { atSample } from "./colonStudy";
+import { ColonPlayer, ColonCompare, ColonStatus, useColon } from "./ColonPlayer";
 import { Inputs, BloodScale } from "./Inputs";
 import { arteryInput, bloodInput } from "../simulation/prepared";
 import { links, phase, comparison, explain, question, insight } from "./explanation";
@@ -294,6 +296,8 @@ export default function Body() {
     view.split("~")[0] === "swallow" &&
     !preview &&
     !step;
+  const later = focus === "gut" && id === "meal" && view.split("~")[0] === "colon" && !preview && !step;
+  const passage = useColon(later, params, data?.frames);
   const replay = useSwallow(swallowing, params, moving);
   const query =
     "case=" +
@@ -309,11 +313,12 @@ export default function Body() {
     (focus ? "&organ=" + focus : "") +
     (preview ? "&scope=body" : "") +
     replay.query +
+    passage.query +
     (step ? "&oxygen=" + step.name.toLowerCase() : "");
   useEffect(() => {
-    if (!play && !(swallowing && replay.playing))
+    if (!play && !(swallowing && replay.playing) && !(later && passage.playing))
       history.replaceState(null, "", "?" + query + (view ? "&view=" + encodeURIComponent(view) : ""));
-  }, [query, play, view, replay.playing]);
+  }, [query, play, view, replay.playing, passage.playing]);
   const reset = () => startCase("run");
   if (error || !data)
     return (
@@ -324,6 +329,7 @@ export default function Body() {
   const mixed = id === "meal" && data.recipe === "mixed";
   const nutrient = tracing(data.frames[i], wholeMetric);
   const depth = studyFor(step || preview ? null : focus, view, id, mixed);
+  if (later && depth) atSample(depth, passage.f);
   const blood = bloodInput(data.trial);
   const coronary = arteryInput(data.trial) && (!focus || focus === "heart");
   const keys: Metric[] =
@@ -370,6 +376,11 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function follow() {
+    if (later && depth) {
+      study(depth.parent);
+      expand(false);
+      return;
+    }
     if (swallowing) {
       study("cutaway");
       seek(0);
@@ -542,6 +553,7 @@ export default function Body() {
             pause={() => {
               run(false);
               if (swallowing) replay.seek(replay.frame);
+              if (later) passage.seek(passage.minute);
             }}
             change={(next) => {
               compare(next);
@@ -584,37 +596,41 @@ export default function Body() {
           )}
           {depth && (
             <div className="partOrigin">
-              {depth.kind === "mixing"
-                ? "Duodenum · magnified cycle"
-                : depth.kind === "biliary"
-                  ? "Digestive ducts · illustrated join"
-                  : depth.kind === "adipose"
-                    ? "Fat tissue · representative"
-                    : depth.kind === "lymph"
-                      ? "Illustrated duct · atlas veins"
-                      : depth.kind === "hemoglobin"
-                        ? "Red cell · molecular scale"
-                        : depth.kind === "swallow"
-                          ? "Before minute zero · illustrative"
-                          : depth.kind === "reservoir"
-                            ? "Bladder · illustrated section"
-                            : depth.kind === "kidney"
-                              ? "Left kidney · illustrated section"
-                              : depth.kind === "gland"
-                                ? "Stomach body · representative gland"
-                                : depth.kind === "antrum"
-                                  ? "Stomach · looking toward the outlet"
-                                  : depth.kind === "cutaway"
-                                    ? "Stomach · Cutaway"
-                                    : depth.kind === "passage" || depth.kind === "tunnel"
-                                      ? "Small intestine · representative segment"
-                                      : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
+              {later
+                ? passage.f.passed > 0.9999
+                  ? "Rectum · sample at exit"
+                  : "Large intestine · later sample"
+                : depth.kind === "mixing"
+                  ? "Duodenum · magnified cycle"
+                  : depth.kind === "biliary"
+                    ? "Digestive ducts · illustrated join"
+                    : depth.kind === "adipose"
+                      ? "Fat tissue · representative"
+                      : depth.kind === "lymph"
+                        ? "Illustrated duct · atlas veins"
+                        : depth.kind === "hemoglobin"
+                          ? "Red cell · molecular scale"
+                          : depth.kind === "swallow"
+                            ? "Before minute zero · illustrative"
+                            : depth.kind === "reservoir"
+                              ? "Bladder · illustrated section"
+                              : depth.kind === "kidney"
+                                ? "Left kidney · illustrated section"
+                                : depth.kind === "gland"
+                                  ? "Stomach body · representative gland"
+                                  : depth.kind === "antrum"
+                                    ? "Stomach · looking toward the outlet"
+                                    : depth.kind === "cutaway"
+                                      ? "Stomach · Cutaway"
+                                      : depth.kind === "passage" || depth.kind === "tunnel"
+                                        ? "Small intestine · representative segment"
+                                        : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
           <h1 aria-live="polite">{title}</h1>
           <p>{note}</p>
-          {!swallowing && (depth || currentPart) && (
+          {!swallowing && !later && (depth || currentPart) && (
             <div className="readingScope">{readingScope} · current readings</div>
           )}
           {preview && focus && (
@@ -622,7 +638,9 @@ export default function Body() {
               Enter {organs[focus][0].toLowerCase()} <ChevronRight size={16} />
             </button>
           )}
-          {swallowing ? (
+          {later ? (
+            <ColonStatus s={passage} />
+          ) : swallowing ? (
             <SwallowStatus s={replay} />
           ) : (
             <div
@@ -700,6 +718,7 @@ export default function Body() {
         </section>
         <BodyView
           selectionInfo={inspecting ? { title, note, scope: readingScope } : undefined}
+          colon={later ? passage : undefined}
           startSwallow={startSwallow}
           swallow={swallowing ? replay : undefined}
           depth={depth}
@@ -709,6 +728,7 @@ export default function Body() {
               choose(null);
               return;
             }
+            if (next.split("~")[0] === "colon") run(false);
             const selectedTrace = siteTrace(studyFor(focus, next, id, mixed));
             if (selectedTrace) pick(selectedTrace);
             study(next);
@@ -806,9 +826,11 @@ export default function Body() {
             </button>
           ) : (
             <button className="launch" onClick={follow}>
-              {swallowing
-                ? "Stomach · 0:00"
-                : (fatAction ?? (depth?.kind === "adipose" ? undefined : next?.[2]) ?? "Whole body")}
+              {later
+                ? "Back to meal"
+                : swallowing
+                  ? "Stomach · 0:00"
+                  : (fatAction ?? (depth?.kind === "adipose" ? undefined : next?.[2]) ?? "Whole body")}
             </button>
           )}
         </div>
@@ -893,7 +915,7 @@ export default function Body() {
                 </button>
               </div>
             )}
-            {!step && !swallowing && id !== "heat" && (
+            {!step && !swallowing && !later && id !== "heat" && (
               <div className="try">
                 {trial !== null ? (
                   <>
@@ -939,7 +961,9 @@ export default function Body() {
               </div>
             )}
           </div>
-          {swallowing ? (
+          {later ? (
+            <ColonCompare s={passage} back={follow} />
+          ) : swallowing ? (
             <SwallowCompare s={replay} open={follow} />
           ) : (
             <div className="part comparison" aria-busy={pending}>
@@ -1006,7 +1030,9 @@ export default function Body() {
           )}
         </aside>
       </main>
-      {swallowing ? (
+      {later ? (
+        <ColonPlayer s={passage} moving={moving} freeze={() => animate(!moving)} />
+      ) : swallowing ? (
         <SwallowPlayer s={replay} />
       ) : (
         <footer>
@@ -1258,6 +1284,21 @@ export default function Body() {
             illustrate delivery of sugar to the liver. Open Liver → Inside → Gut veins to see which branches
             the atlas includes. Some small branches are absent. Direction is approximate and pulse speed is
             illustrative.
+          </p>
+          <p>
+            In Meal, choose Intestine → Colon. This later sample follows a fictional 150 mL of intestinal
+            fluid and an optional 8 g of fermentable fibre. They arrive with a four-hour delay after stomach
+            emptying. The sample does not change the earlier body totals. Transit, contact rates, the
+            straightened pouches and the scale of the strands are illustrative. The apparatus tracks fibre
+            used and water absorbed. See{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12278992/" target="_blank" rel="noreferrer">
+              large bowel function
+            </a>{" "}
+            and{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3270312/" target="_blank" rel="noreferrer">
+              transit measurements
+            </a>
+            .
           </p>
           <p>
             In Intestine → Passage, the open section, the view from inside and One villus illustrate different
