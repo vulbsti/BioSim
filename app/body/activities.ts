@@ -492,6 +492,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Water & heat",
+    title: "Watch water leave a duct",
+    region: "kidneys",
+    view: "collecting~nephron!kidney!gate",
+    preset: "dilution",
+    words: "renal ADH water channels AQP2 aquaporin collecting duct principal cells urine reabsorption",
+  },
+  {
+    subject: "Water & heat",
     title: "See how a kidney filters",
     region: "kidneys",
     view: "nephron~kidney",

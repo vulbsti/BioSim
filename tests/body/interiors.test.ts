@@ -1664,3 +1664,39 @@ test("Release, circulating ADH and urine respond on separate time courses", () =
     "pituitary~solo~terminal",
   );
 });
+
+import { collectingScene } from "../../app/body/collecting";
+import { gateSites } from "../../app/body/ductTransport";
+import { face, floor } from "../../app/body/ductWall";
+test("Collecting duct currents end in blood and recoveries respond to the same ADH as the nephron", () => {
+  const trial = timeline("drink", 600),
+    before = JSON.stringify(trial[120]);
+  const view = collectingScene();
+  const measure = (tick: number, open: number) => {
+    view.update(trial[tick], 0, 0, "", open);
+    view.group.updateMatrixWorld(true);
+    return view.group.children.filter(
+      (p) => p.visible && p.name === "return" && p instanceof T.Mesh && p.geometry instanceof T.TubeGeometry,
+    ).length;
+  };
+  const pick = (x: number, y: number) =>
+    view.pick(new T.Raycaster(new T.Vector3(x, y, 40), new T.Vector3(0, 0, -1)));
+  const initial = measure(0, 0);
+  assert.equal(pick(0, 0), "wall");
+  measure(24, 0.5);
+  assert.equal(pick(-14, 0), "lumen");
+  assert.equal(pick(14, 0), "wall");
+  const early = measure(24, 1),
+    late = measure(120, 1);
+  assert.equal(pick(0, 0), "lumen");
+  assert.ok([-0.8, 0, 0.8].some((x) => pick(x, face(x, -1, 0.55)) === "cell"));
+  assert.ok(initial > early && early > late && late > 0);
+  assert.equal(measure(0, 1), initial);
+  for (const site of gateSites) {
+    const end = site.path.getPoint(1);
+    assert.ok(site.path.getPoint(0).y > face(site.x, -1, 0));
+    assert.ok(Math.abs(end.y - floor(end.x)) < 1);
+  }
+  assert.equal(JSON.stringify(trial[120]), before);
+  view.dispose();
+});

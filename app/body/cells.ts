@@ -92,7 +92,14 @@ export function disc() {
     18,
   );
 }
-export function channel(scene: Section, id: string, path: (u: number) => T.Vector3, r: number, n = 22) {
+export function channel(
+  scene: Section,
+  id: string,
+  path: (u: number) => T.Vector3,
+  r: number,
+  n = 22,
+  close = false,
+) {
   // Open trough facing the viewer, with raised edges and exposed blood.
   const wall = sheet(92, 28);
   for (let i = 0; i <= wall.rows; i++) {
@@ -121,7 +128,8 @@ export function channel(scene: Section, id: string, path: (u: number) => T.Vecto
     );
     scene.add(id, new T.Mesh(new T.TubeGeometry(edge, 82, 0.132 * r, 7, false), lip));
   }
-  const blood = scatter(scene, id, disc(), tissue(0xd61e26, "vessel", 0.32, 6.5), n);
+  const red = close ? tissue(0xb7202c, "fluid", 0.33, 1.45, 0.024) : tissue(0xd61e26, "vessel", 0.32, 6.5);
+  const blood = scatter(scene, id, disc(), red, n);
   const endothelium = scatter(scene, id, smallBall(), tissue(0x932735, "vessel", 0.35), 28);
   for (let j = 0; j < 28; j++) {
     const u = (j + 0.65 * noise(j)) / 28,
@@ -151,7 +159,7 @@ export function channel(scene: Section, id: string, path: (u: number) => T.Vecto
         size * 0.94,
         size,
         0.35 * sin(i * 32 + u * 14),
-        1.35 + 0.82 * sin(32 * i + u * 14),
+        close ? 0.86 + 0.5 * sin(13 * i + 8 * u) : 1.35 + 0.82 * sin(32 * i + u * 14),
         0.22 * cos(34 * i + u * 12),
       );
     }

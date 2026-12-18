@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [The water signal](https://github.com/vulbsti/BioSim/pull/82) connects a moving section through the hypothalamus and pituitary to a nephron. Magnify the back lobe and compare ADH release with hormone already in blood after a drink or in heat.
+**Current work.** [Open a collecting duct](https://github.com/vulbsti/BioSim/pull/83) in a nephron. Compare the surface channels after a drink and during heat. Across the wall brings the crossing close. One cell stays put as its neighbors fade.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Move from the blue rings on a nephron to the cells lining the collecting duct. Show why water crosses the surface when hormone reaches the blood side, and what leaves in the duct. Carry this response back to the whole-body view.
+**Next visible work.** Open a channel. Show the four individual AQP2 pores and a water crossing, then show how a separate receptor on the blood side brings the channels to the surface. Preserve the same frame on return. Bring the water response back to body scale.
 
 **Open observations from the December 13 baseline.**
 
@@ -64,7 +64,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Lungs · five lobes, diaphragm, 23 named airway groups, illustrated extensions, scrubbed breath, airway narrowing, mucus and cilia, arterial and venous flow highlights, selectable air sac in the oxygen journey, blood load and saturation | Review vessel ends, intermediate branching and airway wall scale. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
 | Heart · moving section, valve poses and supports, phase-gated currents, blood spaces, reversible pulmonary return and ejection | Review leaflet contact, wall alignment and motion at vessel junctions. Complete small-vessel connections and review motion at the aortic root. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
 | Vessels and blood · six regional traces on actual vessel walls, portal and mesenteric activity, systemic flow to the thighs and back, paired muscle samples, oxygen balance, hemoglobin input, molecular sites, heme formation, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
-| Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
+| Kidneys and bladder · section, representative filter and tubule, opening collecting duct with channel redistribution and water return, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells and ribbon synapse | Extend coordinated movement and review spatial connections. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
 | Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, section through the hypothalamus and pituitary, release and circulation of ADH, moving splenic section, red cell passage, clearance, iron export, an opened breastbone, red cell formation, iron incorporation into heme and entry into blood | Build endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · Water in the duct or back in blood · [PR 83](https://github.com/vulbsti/BioSim/pull/83)
+
+- A longitudinal window opens along a collecting duct. Gold shows the changing current, blue shows water crossing selected sites on the lower wall. The far lining, open edges and lumen share a profile. The close-up separates the two cell surfaces and the adjacent capillary. Select the central cell in place.
+- At 12 min and 60 min after the same 600 mL drink, model ADH falls from 0.73× to 0.09× and combined urine flow increases from 1.50 to 10.88 mL/min. The surface response uses the same display rule as the nephron. The presumed outside osmotic gradient, number of sites, width of the gold core and colored transfer are illustrative. [Collecting duct principal cells](https://pmc.ncbi.nlm.nih.gov/articles/PMC4284417/).
+- Checked covered, part-open and exposed picks, transfer endpoints, water and heat, a 390 px viewport and return to the same phase. The blue wash replaced solid tracks that looked like internal pipes. No segment rates or individual channel measurements.
 
 ### 18 December · From brain to kidney · [PR 82](https://github.com/vulbsti/BioSim/pull/82)
 
