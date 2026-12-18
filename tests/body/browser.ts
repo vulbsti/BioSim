@@ -278,6 +278,13 @@ try {
   for (const title of ["Stomach", "Intestine", "Blood vessels", "Kidneys", "Bladder"]) {
     await p.locator(".follow").click();
     await heading(title);
+    if (title === "Stomach") {
+      await p.locator('canvas[data-tissue="cutaway"]').waitFor();
+      assert.match(await p.locator(".measures").innerText(), /mL\/min/);
+      await click("Contents");
+      await p.locator('canvas[data-target="meal"]').waitFor();
+      assert.match(await p.locator(".intro p").innerText(), /Liquid leaves/);
+    }
     if (title === "Kidneys") {
       await p.locator(".shares button").first().click();
       assert.equal(await p.locator(".readout b").innerText(), "Reabsorbed");
@@ -306,6 +313,34 @@ try {
   for (const title of ["Stomach", "Intestine", "Liver", "Pancreas", "Muscles"]) {
     await p.locator(".follow").click();
     await heading(title);
+    if (title === "Stomach") {
+      await p.locator('canvas[data-tissue="cutaway"]').waitFor();
+      await p.waitForTimeout(550);
+      const clock = p.getByLabel("Experiment time"),
+        cut = p.getByLabel("Open stomach wall");
+      const camera = await canvas.getAttribute("data-camera");
+      const open = await canvas.screenshot();
+      await cut.fill("0");
+      assert.ok(!open.equals(await canvas.screenshot()));
+      await cut.fill("100");
+      await clock.fill("0");
+      assert.match(await p.locator(".measures").innerText(), /75.0/);
+      const start = await canvas.screenshot();
+      await clock.fill("240");
+      assert.ok(!start.equals(await canvas.screenshot()));
+      await clock.fill("48");
+      assert.match(await p.locator(".measures").innerText(), /48.1/);
+      for (const title of ["Gastric juice", "Outlet", "Contents"]) {
+        await click(title);
+        await heading(title);
+        assert.equal(await canvas.getAttribute("data-camera"), camera);
+      }
+      await click("Contents");
+      await click("Back to stomach");
+      await p.locator('canvas[data-tissue=""]').waitFor();
+      await click("Cutaway");
+      await p.locator('canvas[data-tissue="cutaway"]').waitFor();
+    }
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
   await p.locator(".follow").click();

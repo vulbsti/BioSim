@@ -1,0 +1,520 @@
+import * as T from "three";
+import {
+  v3,
+  sheet,
+  tissue,
+  diorama,
+  noise,
+  smooth,
+  bump,
+  pi,
+  sin,
+  cos,
+  sqrt,
+  sat,
+  min,
+  max,
+  type InteriorScene,
+} from "./tissue";
+import type { Frame } from "./model";
+
+// Paired contours follow an oblique slice of the atlas stomach. Local +z
+// points out of the opened wall. The tube extends beyond the inlet and gate.
+// Each row is greater curvature XY, lesser curvature XY, half-depth and z.
+const contours = [
+  [-28, 82, -45, 76, 9, -5],
+  [-23, 64, -39, 59, 9, -4],
+  [-14, 44, -31, 35, 10, -3],
+  [5, 61, -25, 26, 23, -3],
+  [34, 62, -19, 16, 37, -2],
+  [55, 47, -14, 6, 43, -1],
+  [64, 25, -12, -3, 44, -1],
+  [66, 0, -13, -13, 42, 0],
+  [60, -26, -15, -20, 39, 1],
+  [43, -51, -20, -26, 33, 2],
+  [15, -65, -25, -30, 25, 1],
+  [-14, -68, -32, -32, 19, 1],
+  [-40, -63, -42, -31, 15, 1],
+  [-53, -54, -51, -26, 14, 1],
+  [-65, -44, -57, -22, 11, 0],
+  [-76, -36, -66, -16, 12, -2],
+  [-88, -39, -89, -14, 12, -7],
+  [-92, -55, -114, -47, 11, -12],
+];
+const count = 204,
+  end = contours.length - 1;
+const exit = 14;
+const curve = (column: number) =>
+  new T.CatmullRomCurve3(
+    contours.map((row) => v3(...row.slice(column, column + 3))),
+    false,
+    "catmullrom",
+    0.4,
+  );
+const outer = curve(0),
+  inner = curve(2),
+  depth = curve(4);
+function crossSection(i: number) {
+  const u = i / count,
+    t = end * u,
+    a = outer.getPoint(u),
+    b = inner.getPoint(u),
+    d = depth.getPoint(u);
+  const dx = (a.x - b.x) / 2,
+    dy = (a.y - b.y) / 2;
+  const width = Math.hypot(dx, dy);
+  const gate = bump((t - exit) / 0.42);
+  return {
+    i,
+    t,
+    x: (a.x + b.x) / 2,
+    y: (a.y + b.y) / 2,
+    z: d.y,
+    dx,
+    dy,
+    r: d.x,
+    width,
+    wall: (2.2 + 1.2 * smooth(2, 5, t) + 1.1 * gate) / width,
+    stomach: smooth(2, 3.6, t) * (1 - smooth(12, 14, t)),
+    gate,
+    stretch: 1,
+    throat: 1,
+    fold: 1,
+    pulse: 0,
+  };
+}
+type Section = ReturnType<typeof crossSection>;
+type Grid = ReturnType<typeof sheet>;
+function fold(t: number, a: number, range: number) {
+  // Rugae follow the long axis, changing direction and depth as the wall turns.
+  const k = 5.35 * t + 2 * sin(3.4 * a + t) + 2.2 * sin(1.3 * t + 7 * a);
+  const meander = 0.071 * sin(k * 0.56) + 0.065 * cos(4 * a - 2.33 * t) + 0.028 * sin(4.4 * t + 7 * a);
+  const h = (a + meander) * 17 + 1.09 * sin(6 * a + 0.9 * t);
+  const ridges = (0.5 - 0.5 * cos(h)) ** 2;
+  const branches = (0.5 + 0.5 * sin(31 * a + 1.3 * sin(2 * t + 10 * a) + k * 0.24)) ** 4;
+  const distal = 0.5 + 0.5 * cos(t * 16 + 1.3 * sin(a * 4 + t));
+  return (
+    (0.32 + 0.68 * range) *
+      (0.24 + 0.45 * ridges + 0.43 * branches + 0.29 * sin(k) ** 2) *
+      (1 - smooth(13, 14, t)) +
+    0.55 * distal * smooth(14, 15, t)
+  );
+}
+function radius(s: Section, f: number) {
+  return max(0.095, (s.stretch - s.wall - s.fold * f) * s.throat);
+}
+
+const bandColors = [
+  0xd98574, 0xc74c46, 0x84282b, 0xb9413f, 0xd26d50, 0xf4bb88, 0xffc6a6, 0xf6946b, 0xcc4a41, 0xfa8364,
+].map((c) => new T.Color(c));
+function liningColor(grid: Grid, k: number, shade: number, distal: number) {
+  grid.color.setXYZ(k, shade, shade * (1 + 0.37 * distal), shade * (1 + 0.29 * distal));
+}
+// Model volume and consistency are unavailable. The pool height and the
+// roughness of the carbohydrate meal are visual encodings of inventory and age.
+export function gastricState(f: Frame) {
+  const water = f.water > 0;
+  const meal = f.stomach;
+  const amount = water ? f.water : meal;
+  const rate = water ? f.drinkOutflow : f.emptying;
+  const fraction = sat(amount / (water ? 900 : 120));
+  return {
+    water,
+    amount,
+    rate,
+    amountVisible: amount > (water ? 0.2 : 0.02),
+    particles: water ? 0 : Math.min(105, Math.round(98 * Math.sqrt(fraction))),
+    out: sat(rate / (water ? 54 : 2.5)),
+    fill: Math.sqrt(fraction),
+    mix: water ? 1 : f.mixing,
+  };
+}
+
+export function stomachScene(): InteriorScene {
+  const base = diorama(),
+    { group, add } = base;
+  const rows = Array.from({ length: count + 1 }, (_, i) => crossSection(i));
+  const lumen = sheet(160 - 23, 120),
+    skin = sheet(count, 68);
+  const side = [sheet(count, 18), sheet(count, 18)];
+  const lips = [sheet(8, 120), sheet(8, 120)];
+  const mucosa = tissue(0xd9584c, "mucosa", 0.31),
+    muscle = tissue(0xbd5549, "muscle", 0.48);
+  const border = tissue(0xffffff, "edge", 0.44);
+  add("muscle", new T.Mesh(skin.g, muscle));
+  add("lining", new T.Mesh(lumen.g, mucosa));
+  for (const g of [...side, ...lips]) add("muscle", new T.Mesh(g.g, border));
+  const pick = base.pick;
+  const flange = sheet(14, 120);
+  add("gate", new T.Mesh(flange.g, tissue(0xf18e6d, "muscle", 0.39)));
+  const intestine = sheet(30, 120);
+  add("duodenum", new T.Mesh(intestine.g, tissue(0xe08b65, "mucosa", 0.34)));
+  const entry = sheet(23, 120);
+  add("entry", new T.Mesh(entry.g, tissue(0xd68573, "mucosa", 0.4)));
+  // Cache the folded section in wall coordinates. Only the plane of
+  // the cut changes that shape. The contraction propagates across rows.
+  let lastAngle = -1;
+  const grids = [
+    { grid: entry, first: 0 },
+    { grid: lumen, first: 23 },
+    { grid: flange, first: 160 },
+    { grid: intestine, first: 174 },
+    { grid: skin, first: 0 },
+    { grid: side[0], first: 0 },
+    { grid: side[1], first: 0 },
+    { grid: lips[0], first: 0 },
+    { grid: lips[1], first: count },
+  ].map((spec) => ({ ...spec, shape: new Float32Array(spec.grid.points.count * 5) }));
+  function carve(opening: number) {
+    const rebuild = opening !== lastAngle;
+    for (const { grid, first, shape } of grids) {
+      const cap = grid === lips[0] || grid === lips[1],
+        edge = grid === side[0] || grid === side[1];
+      let k = 0;
+      const p = grid.points.array;
+      for (let i = 0; i <= grid.rows; i++) {
+        const s = rows[first + (cap ? 0 : i)];
+        for (let j = 0; j <= grid.columns; j++, k++) {
+          const offset = k * 5;
+          if (rebuild) {
+            const a = edge
+              ? grid === side[0]
+                ? -opening
+                : pi + opening
+              : -opening + ((pi + 2 * opening) * j) / grid.columns;
+            const z = sin(a),
+              c = cos(a);
+            const skinR =
+              1 + 0.011 * sin(a * 7 + 0.12 * s.t) * cos(s.t * 4.2 + 2 * a) + 0.01 * cos(3 * a + 2 * s.t);
+            const f = fold(s.t, a, s.stomach);
+            const fraction = edge ? j / grid.columns : cap ? i / grid.rows : grid === skin ? 0 : 1;
+            shape[offset] = s.dx * c;
+            shape[offset + 1] = s.dy * c;
+            shape[offset + 2] = -s.r * z;
+            shape[offset + 3] = f;
+            shape[offset + 4] = skinR * (1 - fraction);
+            if (cap || edge) {
+              const v = bandColors[Math.round(fraction * 9)],
+                atten = 0.76 + 0.2 * sin(s.t * 12 + 4 * fraction) ** 2 + 0.1 * sin(s.t * 42 - 12 * fraction);
+              grid.color.setXYZ(k, v.r * atten, v.g * atten, v.b * atten);
+            } else {
+              const shade =
+                grid === skin
+                  ? 1 - 0.12 * sin(7 * a + 2 * s.t) ** 2
+                  : (0.76 + 0.34 * f) *
+                    (0.85 + 0.12 * sin(a * 9 + s.t * 1.7) ** 2) *
+                    (0.69 + 0.31 * smooth(-0.1, 0.25, 1.05 - z));
+              liningColor(grid, k, shade, smooth(13.8, 15, s.t));
+            }
+          }
+          const fraction = edge ? j / grid.columns : cap ? i / grid.rows : grid === skin ? 0 : 1;
+          const r = s.stretch * shape[offset + 4] + fraction * radius(s, shape[offset + 3]);
+          p[k * 3] = s.x + r * shape[offset];
+          p[k * 3 + 1] = s.y + r * shape[offset + 1];
+          p[k * 3 + 2] = s.z + r * shape[offset + 2];
+        }
+      }
+      grid.finish();
+    }
+    lastAngle = opening;
+  }
+
+  const liquid = sheet(54, 88);
+  const meniscus = sheet(22, 88);
+  const syrup = tissue(0xbb5a1b, "chyme", 0.27);
+  const lightWater = tissue(0x3fbed1, "chyme", 0.18);
+  lightWater.transparent = true;
+  lightWater.opacity = 0.74;
+  lightWater.depthWrite = false;
+  const front = add("meal", new T.Mesh(liquid.g, syrup));
+  const top = add("meal", new T.Mesh(meniscus.g, syrup));
+  const waterFront = add("meal", new T.Mesh(liquid.g, lightWater));
+  const waterTop = add("meal", new T.Mesh(meniscus.g, lightWater));
+  const crumbGeometry = new T.DodecahedronGeometry(1, 1);
+  const crumbPos = crumbGeometry.getAttribute("position");
+  for (let i = 0; i < crumbPos.count; i++) {
+    const p = v3().fromBufferAttribute(crumbPos, i);
+    p.multiplyScalar(
+      0.94 + 0.137 * sin(8 * p.x + 10 * p.y) * cos(p.z * 6.6) + 0.095 * cos(4 * p.x + 8 * p.z),
+    );
+    crumbPos.setXYZ(i, p.x, p.y, p.z);
+  }
+  crumbGeometry.computeVertexNormals();
+  const crumbs = add("meal", new T.InstancedMesh(crumbGeometry, tissue(0xffffff, "morsel", 0.51, 6), 112));
+  const solids = [0xe4a554, 0xffce7a, 0xdec589, 0xc27221, 0xf8de9a, 0x97471d, 0xe2a34c].map(
+    (c) => new T.Color(c),
+  );
+  for (let i = 0; i < 112; i++) crumbs.setColorAt(i, solids[i % solids.length]);
+  const sphere = new T.SphereGeometry(1, 14, 10);
+  const foam = add("meal", new T.InstancedMesh(sphere, tissue(0xffdc9d, "fluid", 0.18), 104));
+  const ripples = add("meal", new T.InstancedMesh(sphere, tissue(0xb1e8e5, "fluid", 0.18), 72));
+  const tmp = new T.Object3D();
+  const spout = sheet(74, 18);
+  const foodStream = add("meal", new T.Mesh(spout.g, syrup));
+  const waterStream = add("meal", new T.Mesh(spout.g, lightWater));
+  const drops = add("juice", new T.InstancedMesh(sphere, tissue(0xffdea2, "fluid", 0.16), 120));
+  const drips = add("juice", new T.InstancedMesh(sphere, tissue(0xf3ae65, "fluid", 0.24), 120));
+  const pits = add("juice", new T.InstancedMesh(sphere, tissue(0x832520, "fluid", 0.48), 50));
+  const scratch = v3();
+  let seconds = 0,
+    phase = 0;
+  const reset = (m: T.InstancedMesh, n: number) => {
+    m.count = n;
+    m.visible = n > 0;
+    m.instanceMatrix.needsUpdate = true;
+    m.boundingSphere = null;
+  };
+  const position = (index: number, c: number, across: number, out: T.Vector3) => {
+    // Interpolate between samples of the contracting wall.
+    const i = min(count - 1, max(0, Math.floor(index))),
+      s = rows[i],
+      n = rows[i + 1];
+    const u = index - i;
+    const rs = radius(s, 0.85),
+      rn = radius(n, 0.85);
+    return out.set(
+      (1 - u) * (s.x + rs * s.dx * c) + u * (n.x + rn * n.dx * c),
+      (1 - u) * (s.y + rs * s.dy * c) + u * (n.y + rn * n.dy * c),
+      (1 - u) * (s.z + rs * s.r * across) + u * (n.z + rn * n.r * across),
+    );
+  };
+  const grains = add("meal", new T.InstancedMesh(crumbGeometry, tissue(0xffcd68, "morsel", 0.43, 5), 22));
+  function stream(load: ReturnType<typeof gastricState>) {
+    const wet = load.out > 0.001;
+    waterStream.visible = wet && load.water;
+    foodStream.visible = wet && !load.water;
+    if (!wet) {
+      reset(grains, 0);
+      return;
+    }
+    // A small portion passes during opening. Coarser pieces recirculate upstream.
+    const pulse = (t: number) => bump(sin(pi * (phase - 0.67 - (t - 14) * 0.117)) / 0.42);
+    const center = (t: number) => 0.26 + 0.12 * sin(0.8 * t + phase * 2 * pi);
+    let k = 0,
+      particles = 0;
+    if (!load.water) {
+      for (let i = 0; i < 22; i++) {
+        const round = phase + 0.02 * (noise(i) - 0.5);
+        const t =
+          i < 11
+            ? 10.24 + 2.38 * (0.5 + 0.5 * sin(round * 2 * pi - 1 + i * 0.31)) + 0.57 * noise(i + 2)
+            : 14 + 8.54 * (((round + 0.83 + 0.26 * noise(i + 49)) % 1) - 0.5);
+        if (t < 11.3 || t > 16.91) continue;
+        const size =
+          (i < 11 ? 1.19 : 0.85) *
+          (0.6 + 0.75 * noise(12 * i + 4)) *
+          sat(load.out * 5) *
+          smooth(11.3, 11.91, t) *
+          (1 - smooth(16.2, 16.88, t)) *
+          (i < 11 ? 1 : pulse(t));
+        position(
+          t * 12,
+          center(t) + 0.24 * sin(5 * i + round * 2 * pi),
+          0.32 + 0.13 * cos(i + round * 2 * pi),
+          tmp.position,
+        );
+        tmp.scale.set(size, size * 0.77, size * 0.94);
+        tmp.rotation.set(round * 2 * pi, i, round * 2 * pi - i);
+        tmp.updateMatrix();
+        grains.setMatrixAt(particles++, tmp.matrix);
+      }
+    }
+    reset(grains, particles);
+    for (let i = 0; i <= spout.rows; i++) {
+      const u = i / spout.rows;
+      const index = 12 * (11.03 + 5.92 * u),
+        t = index / 12;
+      const width =
+        (0.07 + 0.55 * sqrt(load.out)) *
+        (0.89 + 0.1 * cos(5 * t - phase * pi * 4)) *
+        (1 - 0.27 * bump((t - 14) / 0.48)) *
+        (1 - smooth(12.65, 13.91, t) * (1 - (load.water ? 0.32 + 0.68 * pulse(t) : pulse(t)))) *
+        smooth(0, 0.13, u) *
+        (1 - smooth(0.91, 1, u));
+      for (let j = 0; j <= spout.columns; j++) {
+        const a = (pi * 2 * j) / spout.columns;
+        position(index, center(t) + width * cos(a), 0.13 + width * sin(a), scratch);
+        spout.points.setXYZ(k++, scratch.x, scratch.y, scratch.z);
+      }
+    }
+    spout.finish();
+  }
+  function pool(load: ReturnType<typeof gastricState>) {
+    const { water, particles, amountVisible, fill, mix } = load;
+    front.visible = top.visible = amountVisible && !water;
+    waterFront.visible = waterTop.visible = amountVisible && water;
+    if (!amountVisible) {
+      reset(crumbs, 0);
+      reset(foam, 0);
+      reset(ripples, 0);
+      return;
+    }
+    const surfaceLevel = -63 + 52 * fill;
+    // For each longitudinal line find its intersection with the liquid level.
+    // The front section and upper surface share that exact boundary.
+    const cross = liquid.columns,
+      first: number[] = [],
+      last: number[] = [];
+    const starts = 12 * 5,
+      ends = 12 * 14;
+    const low = rows[132];
+    const minimum = max(-0.99, min(0.94, (surfaceLevel - low.y) / (low.dy * radius(low, 0.85))));
+    const coordinate = (u: number) => minimum + (0.992 - minimum) * u;
+    for (let j = 0; j <= cross; j++) {
+      const c = coordinate(j / cross);
+      const y = surfaceLevel + 0.72 * sin(9 * c + phase * 2 * pi) + 0.38 * cos(18 * c + phase * pi * 4);
+      let start = starts;
+      while (start < 132 && position(start, c, 0, scratch).y > y) start++;
+      const before = position(start - 1, c, 0, scratch).y;
+      start -= 1 - sat((before - y) / max(0.001, before - position(start, c, 0, scratch).y));
+      let finish = ends - 1;
+      while (finish > 132 && position(finish, c, 0, scratch).y > y) finish--;
+      if (finish + 1 < ends) {
+        const h = position(finish, c, 0, scratch).y;
+        finish += sat((y - h) / max(0.001, position(finish + 1, c, 0, scratch).y - h));
+      }
+      first.push(start);
+      last.push(finish);
+      const depth = sqrt(max(0, 1 - c * c));
+      for (let i = 0; i <= liquid.rows; i++) {
+        const v = i / liquid.rows,
+          index = start + (finish - start) * v;
+        const front =
+          depth *
+          (0.09 +
+            0.095 * sin(pi * v) +
+            0.026 * sin(5 * v + 14 * c + phase * 4 * pi) +
+            0.019 * sin(24 * v - 11 * c + phase * pi * 2));
+        position(index, c, front, scratch);
+        const k = i * (cross + 1) + j;
+        liquid.points.setXYZ(k, scratch.x, scratch.y, scratch.z);
+        const ambient = 0.68 + 0.31 * sin((pi * j) / cross);
+        liquid.color.setXYZ(k, ambient, ambient, ambient);
+      }
+      const lip = liquid.points.getZ(j);
+      for (let i = 0; i <= meniscus.rows; i++) {
+        const v = i / meniscus.rows;
+        position(start, c, -depth * 0.99, scratch);
+        meniscus.points.setXYZ(
+          i * (cross + 1) + j,
+          scratch.x,
+          scratch.y + sin(pi * v) * (0.64 + 0.51 * sin(22 * c + 5 * v + phase * 2 * pi)),
+          lip + (scratch.z - lip) * v,
+        );
+      }
+    }
+    liquid.finish();
+    meniscus.finish();
+    const bubbles = min(96, Math.round(fill * (water ? 36 : 104)));
+    const flecks = water ? ripples : foam;
+    let pieces = 0,
+      bubble = 0;
+    for (let j = 0; j < particles + bubbles; j++) {
+      const small = j >= particles;
+      const cycle = phase * 2 * pi + j * 13.458;
+      const u = 0.11 + 0.78 * noise(13 + j) + 0.084 * sin(cycle + 3 * noise(j));
+      const col = u * cross,
+        k = Math.floor(col),
+        m = col - k;
+      const a = first[k] + (first[k + 1] - first[k]) * m,
+        b = last[k] + (last[k + 1] - last[k]) * m;
+      const v = small ? 0.03 + 0.16 * noise(j * 21) : 0.13 + 0.73 * noise(j + 914) + 0.103 * cos(cycle);
+      const c = coordinate(u);
+      const space = sqrt(max(0, 1 - c * c));
+      const size =
+        (small ? 0.25 + 0.72 * noise(j + 117) : (0.45 + 2.28 * noise(80 + j)) * (1.44 - 0.64 * mix)) *
+        sat((b - a) / 14) *
+        (0.53 + 0.54 * fill);
+      if (size < 0.04) continue;
+      position(a + (b - a) * v, c, space * (0.162 + 0.045 * sin(11 * c + cycle)), tmp.position);
+      tmp.position.z += size * 0.21;
+      tmp.rotation.set(cycle, 2 * pi * noise(j + 134) + sin(cycle), cos(cycle));
+      tmp.scale.set(size, size * (small ? 1 : 0.55 + 0.51 * noise(j)), size * (small ? 1 : 1.24));
+      tmp.updateMatrix();
+      if (small) flecks.setMatrixAt(bubble++, tmp.matrix);
+      else crumbs.setMatrixAt(pieces++, tmp.matrix);
+    }
+    reset(crumbs, pieces);
+    reset(foam, water ? 0 : bubble);
+    reset(ripples, water ? bubble : 0);
+  }
+
+  function secretion(load: ReturnType<typeof gastricState>) {
+    // Enlarged beads mark gastric juice emerging along folds. This is a
+    // qualitative teaching cue. There is no acid concentration in the model.
+    const active = load.amountVisible && !load.water;
+    const streams = active ? 8 + Math.round(12 * load.fill) : 3;
+    let n = 0;
+    for (let j = 0; j < streams; j++) {
+      const a = 0.65 + 1.83 * noise(j + 812),
+        c = cos(a),
+        z = sin(a);
+      const origin = 3 + 2.27 * noise(j * 2 + 134);
+      const source = rows[Math.round(origin * 12)];
+      const r = radius(source, fold(source.t, a, source.stomach));
+      tmp.position.set(
+        source.x + c * source.dx * r,
+        source.y + c * source.dy * r,
+        source.z - z * source.r * r,
+      );
+      tmp.rotation.set(0.39, 0.45, 0.1);
+      tmp.scale.set(0.85, 0.58, 0.46);
+      tmp.updateMatrix();
+      pits.setMatrixAt(j, tmp.matrix);
+      const u = (seconds * 0.39 + noise(j + 45)) % 1;
+      const size = (active ? 0.98 : 0.55) * min(1, u * 7, (1 - u) * 8);
+      for (let k = 0; k < 6; k++) {
+        const v = max(0, u - 0.013 * k);
+        const s = rows[Math.round(12 * (origin + v * (7.8 - origin)))];
+        const w = a + 0.071 * sin(v * 7 + 5 * j),
+          d = radius(s, fold(s.t, w, s.stomach)) - 0.04;
+        const next = rows[s.i + 1];
+        const x = s.x + cos(w) * s.dx * d,
+          y = s.y + cos(w) * s.dy * d;
+        const step = 12 * (origin + v * (7.8 - origin)) - s.i;
+        tmp.position.set(
+          x + step * (next.x + cos(w) * next.dx * d - x),
+          y + step * (next.y + cos(w) * next.dy * d - y),
+          s.z - sin(w) * s.r * d + 0.38,
+        );
+        const l = size * (1 - 0.132 * k);
+        tmp.scale.set(l, 0.96 * l * (k === 0 ? 1.48 : 2.32), l * 0.92);
+        tmp.updateMatrix();
+        if (!k) drops.setMatrixAt(j, tmp.matrix);
+        else drips.setMatrixAt(n++, tmp.matrix);
+      }
+    }
+    reset(drops, streams);
+    reset(drips, n);
+    reset(pits, streams);
+  }
+  let previous: Frame | undefined,
+    previousCut = -1;
+  function update(f: Frame, dt: number, _breath: number, target: string, opening: number) {
+    base.focus(target);
+    if (!dt && f === previous && opening === previousCut) return;
+    previous = f;
+    previousCut = opening;
+    seconds += dt;
+    const load = gastricState(f);
+    phase = (seconds / 4.4) % 1;
+    // Slow waves are accelerated so a paused instant can show one cycle.
+    const wave = 5.35 + 10.1 * phase;
+    const gate = smooth(0.46, 0.68, phase) * (1 - smooth(0.77, 0.91, phase)) * (0.27 + 0.73 * sqrt(load.out));
+    for (const s of rows) {
+      const strength = load.amountVisible ? 0.21 : 0.043;
+      const mix = load.water ? 0.42 : 0.95;
+      s.pulse = bump((s.t - wave) / 0.79) * smooth(5.3, 8.8, s.t) * (1 - smooth(13.55, 14.41, s.t));
+      s.stretch = 1 - strength * mix * s.pulse - 0.04 * s.gate;
+      s.fold = (0.07 + 0.11 * s.stomach) * (1 - 0.22 * load.fill);
+      s.throat = 1 - (0.78 - 0.66 * gate) * s.gate;
+    }
+    carve(((1 - opening) * pi) / 2);
+    pool(load);
+    stream(load);
+    secretion(load);
+  }
+  group.position.set(17, -4, 0);
+  group.rotation.set(0.075, -0.095, -0.025);
+  return { group, update, pick, dispose: base.dispose };
+}

@@ -123,6 +123,12 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance =
     mealUsed: fate?.burned ?? 0,
     mealLost: fate?.excreted ?? 0,
     absorption: s.digestionRates.carbs,
+    emptying: 0,
+    drinkOutflow: 0,
+    waterUptake: 0,
+    // Same age-dependent mixing ramp as the digestive model. This is
+    // used for the illustration, not a measurement of particle size.
+    mixing: s.lastFood < 0 ? 0 : Math.min(1, Math.max(0, (s.time - s.lastFood) / 900)),
     stomach: s.stomach.carbs,
     gut: s.gut.carbs,
     water: s.stomach.water,
@@ -187,13 +193,19 @@ export function timeline(id: Case, dose: number, rest = false, trial: Trial = nu
     advance(s, interval);
     // Net gas transfer over the preceding interval, in mL/min. Use the
     // steady resting estimate only for the initial sample with no history.
-    frames.push(
-      snapshot(
-        s,
-        ((s.transport.oxygenAbsorbed - before) * 60) / interval,
-        ((s.transport.co2Exhaled - carbonBefore) * 60) / interval,
-      ),
+    const f = snapshot(
+      s,
+      ((s.transport.oxygenAbsorbed - before) * 60) / interval,
+      ((s.transport.co2Exhaled - carbonBefore) * 60) / interval,
     );
+    const last = frames[i - 1];
+    // Each experiment has one input at t=0. Loss from the stomach is
+    // precisely what entered the gut. Net gut change also includes uptake.
+    f.emptying = ((last.stomach - f.stomach) * 60) / interval;
+    f.drinkOutflow = ((last.water - f.water) * 60) / interval;
+    f.absorption = Math.max(0, ((last.mealDigest - f.mealDigest) * 60) / interval);
+    f.waterUptake = Math.max(0, ((f.absorbed - last.absorbed) * 60) / interval);
+    frames.push(f);
   }
   return frames;
 }
@@ -232,6 +244,9 @@ export const readings = {
   mealUsed: ["Used from meal", "g", 1],
   mealLost: ["Excreted", "g", 2],
   absorption: ["Absorption", "g/min", 2],
+  emptying: ["To intestine", "g/min", 2],
+  drinkOutflow: ["To intestine", "mL/min", 1],
+  waterUptake: ["Water uptake", "mL/min", 1],
   intestinalWater: ["Intestine water", "mL", 0],
   absorbed: ["Water absorbed", "mL", 0],
   reclaimed: ["Reabsorbed", "mL/min", 2],

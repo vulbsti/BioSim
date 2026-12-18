@@ -48,8 +48,10 @@ const params = new URLSearchParams(location.search),
 const initialTrial = parseTrial(start.id, params);
 const initialStage = start.id === "run" ? parseStage(params) : -1;
 const initialFocus = journey[initialStage]?.region ?? regions.find((k) => k === params.get("organ")) ?? null;
+const intervalMetric = (k: Metric) =>
+  k === "clearance" || k === "emptying" || k === "drinkOutflow" || k === "waterUptake";
 function Plot({ data, k, i, seek }: { data: Series; k: Metric; i: number; seek: (n: number) => void }) {
-  const offset = k === "clearance" ? 1 : 0;
+  const offset = intervalMetric(k) ? 1 : 0;
   const a = data.frames.slice(offset).map((f) => f[k]),
     b = data.reference.slice(offset).map((f) => f[k]);
   const lo = Math.min(...a, ...b),
@@ -233,14 +235,16 @@ export default function Body() {
     pick(null);
   }
   function compare(next: Trial) {
-    choose(null);
+    const inspecting = !!focus && !!studyFor(focus, view, id);
+    if (!inspecting) choose(null);
     const previous = typeof trial === "number" ? trial : dose;
     const smaller = Math.max(p.lo, p.step * Math.round(dose / 2 / p.step));
     const changed = smaller === dose ? p.start : smaller;
     set({ ...config, trial: next, dose: typeof next === "number" ? changed : previous });
     pick(null);
     saveMetric(null);
-    if (next === "walk") seek(60);
+    if (inspecting) run(false);
+    else if (next === "walk") seek(60);
     else if (next === "sensitivity") seek(120);
     else if (typeof next === "number") seek(id === "run" ? 48 : 90);
     else run(false);
@@ -299,6 +303,11 @@ export default function Body() {
     step?.metrics ??
     (focus && organs[focus][2].length ? metricsFor(id, focus) : defaults[id]);
   const next = nextStop(id, focus);
+  function follow() {
+    choose(next?.[0] ?? null);
+    if (next?.[0] === "stomach") study("cutaway");
+    pick(next?.[1] ?? null);
+  }
   const shares = depth ? [] : balance(id, preview ? null : focus, data.frames[i]);
   const linked = !focus && id !== "heat";
   const labels = comparison(data);
@@ -311,7 +320,7 @@ export default function Body() {
     frame = data.frames[i],
     ref = data.reference[i],
     desc = readings[k];
-  const noInterval = k === "clearance" && i === 0;
+  const noInterval = intervalMetric(k) && i === 0;
   const delta = Number(display(frame, k)) - Number(display(ref, k)),
     n = Number(delta.toFixed(desc[2]));
   const pulse = "/pulse/?" + query + (view ? "&view=" + encodeURIComponent(view) : "");
@@ -382,7 +391,11 @@ export default function Body() {
               Oxygen · {stage + 1} of {journey.length}
             </div>
           )}
-          {depth && <div className="partOrigin">Representative tissue</div>}
+          {depth && (
+            <div className="partOrigin">
+              {depth.kind === "cutaway" ? "Stomach · Cutaway" : "Representative tissue"}
+            </div>
+          )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
           <h1 aria-live="polite">
             {depth?.title ??
@@ -439,7 +452,7 @@ export default function Body() {
                 <span>{linked ? links[m]?.[1] : readings[m][0]}</span>
                 {linked && <Trend data={data} k={m} i={i} />}
                 <b>
-                  {m === "clearance" && frame.time === 0 ? "—" : display(frame, m)}{" "}
+                  {intervalMetric(m) && frame.time === 0 ? "—" : display(frame, m)}{" "}
                   <small>{linked && readings[m][1] === "× baseline" ? "×" : readings[m][1]}</small>
                 </b>
               </button>
@@ -536,13 +549,7 @@ export default function Body() {
               Follow oxygen <ChevronRight size={14} />
             </button>
           ) : (
-            <button
-              className="launch"
-              onClick={() => {
-                choose(next?.[0] ?? null);
-                pick(next?.[1] ?? null);
-              }}
-            >
+            <button className="launch" onClick={follow}>
               {next?.[2] ?? "Whole body"}
             </button>
           )}
@@ -675,14 +682,7 @@ export default function Body() {
                 Follow oxygen <ChevronRight size={16} />
               </button>
             ) : (
-              <button
-                className="follow"
-                disabled={pending}
-                onClick={() => {
-                  choose(next?.[0] ?? null);
-                  pick(next?.[1] ?? null);
-                }}
-              >
+              <button className="follow" disabled={pending} onClick={follow}>
                 {next?.[2] ?? "Return to the body"} <ChevronRight size={15} />
               </button>
             )}
@@ -854,6 +854,23 @@ export default function Body() {
             share the original atlas coordinates. This viewer is not a clinical scan.
           </p>
           <h3>Tracking food and water</h3>
+          <p>
+            Open Stomach → Cutaway. The slider opens the wall. The clock changes the amount present. Motion is
+            accelerated. The folds, pieces, fill level and beads of gastric juice illustrate mixing. No meal
+            volume, pH, gastric disease or microbial state is inferred. Read about{" "}
+            <a
+              href="https://openstax.org/books/anatomy-and-physiology-2e/pages/23-4-the-stomach"
+              target="_blank"
+              rel="noreferrer"
+            >
+              gastric glands
+            </a>{" "}
+            and{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10078602/" target="_blank" rel="noreferrer">
+              stomach movement
+            </a>
+            .
+          </p>
           <p>
             The meal bar accounts for the original carbohydrate. Digesting combines stomach and intestine. In
             body counts sugar in blood and tissues outside storage. Stored includes reserves such as glycogen.

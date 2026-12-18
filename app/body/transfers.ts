@@ -117,9 +117,9 @@ export function transfers(meshes: BodyMeshes) {
     update(id: Case, focus: Region | null, f: Frame, dt: number, active: boolean) {
       const meal = id === "meal" && !focus,
         water = id === "drink" && !focus;
-      digest(meal ? f.stomach / 75 : 0, dt);
+      digest(meal ? f.emptying / 1.7 : 0, dt);
       absorb(meal ? f.absorption / 0.8 : 0, dt);
-      sip(water ? f.water / 600 : 0, dt);
+      sip(water ? f.drinkOutflow / 48 : 0, dt);
       for (const draw of drain) draw(water || (active && focus === "kidneys") ? f.urine / 8 : 0, dt);
       drops.visible = id === "heat" && (!focus || (active && focus === "skin"));
       if (!drops.visible) return;
