@@ -88,10 +88,10 @@ export const rooms = {
   },
   rv: {
     label: "Right ventricle",
-    note: "This blue lower chamber pumps blood to the lungs to pick up oxygen. Slow down to see when it empties.",
+    note: "This lower chamber pumps blood to the lungs through the pulmonary valve.",
   },
   lv: {
     label: "Left ventricle",
-    note: "This red lower chamber pumps blood out to the body. Select any chamber to follow its curve below.",
+    note: "This thick-walled pump sends blood into the aorta. Tap the lining, cords or a chamber to inspect it.",
   },
 } as const;

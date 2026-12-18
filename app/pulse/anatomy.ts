@@ -1,6 +1,22 @@
 import { loadSurface } from "../surfaces/data";
 import { lighting, motion } from "../surfaces/light";
 import { leaflets, rigData } from "./leaflets";
+import { bloodStreams } from "./streams";
+import {
+  sectionMotion,
+  pickGLSL,
+  partId,
+  parts,
+  type HeartPart,
+  contraction,
+  cutAt,
+  cutSurface,
+  cutGLSL,
+  papillary,
+  chamberCenters,
+  fourChamberNormal,
+} from "./section";
+import { refine } from "./refine";
 import { cast, moveCast, markers } from "./chambers";
 import * as T from "three";
 import type { Atlas } from "../anatomy";
@@ -12,12 +28,13 @@ import { pulse, stroke, type Circulation } from "./model";
 
 const vertexShader = `
 ${motion}
+${sectionMotion}
 attribute float kind;
 #ifdef SURFACE
 attribute float contact,fat;
 varying vec2 baked;
 #endif
-varying vec3 pos,norm,eye;
+varying vec3 pos,norm,eye,local;
 varying float tissue;
 uniform float squeeze,atrium,breath;
 void main(){
@@ -28,8 +45,9 @@ void main(){
  #ifdef SURFACE
  baked=vec2(contact,fat);
  #endif
- contract(p,n,squeeze,atrium);
+ deform(p,n,squeeze,atrium);
  if(kind>5.5){p=position;n=normal;if(kind>6.5){p.xz*=1.+.025*breath;p.y-=breath*5.;}}
+ local=p;
  vec4 mv=modelViewMatrix*vec4(p,1.);
  gl_Position=projectionMatrix*mv;
  norm=normalMatrix*n;eye=-mv.xyz;
@@ -39,9 +57,17 @@ ${lighting}
 #ifdef SURFACE
 varying vec2 baked;
 #endif
-varying vec3 pos,norm,eye;
+varying vec3 pos,norm,eye,local;
 varying float tissue;
-uniform float deficit,highlight,chest,reveal;
+${cutGLSL}
+${pickGLSL}
+float chamber(vec3 p){
+ vec4 d=vec4(${(["la", "lv", "ra", "rv"] as const).map((id) => "distance(p,vec3(" + chamberCenters[id].toArray().join(",") + "))").join(",")});
+ float m=min(min(d.x,d.y),min(d.z,d.w));
+ return m==d.x?3.:m==d.y?4.:m==d.z?5.:6.;
+}
+uniform float deficit,highlight,chest,section,sideGlow;
+uniform vec3 selectedCenter;
 void main(){
  vec3 n=normalize(norm);
  vec3 view=normalize(eye);
@@ -53,27 +79,47 @@ void main(){
  gl_FragColor=vec4(mix(vec3(.23,.54,.69),vec3(.58,.73,.86),bone),alpha);
  return;
  }
- // Compare the same projection at the same phase. This moves the
- // boundary between two renderings, not a slicing plane through tissue.
- #ifdef GHOST
- if(gl_FragCoord.x<reveal)discard;
- #else
- if(gl_FragCoord.x>=reveal)discard;
- #endif
- #ifndef SURFACE
+ if(section>.5&&acrossCut(local)>0.)discard;
+ // Modelled ends of great vessels behind the atria can be isolated
+ // by the oblique plane. Omit distant stubs in the open chamber view.
+ if(section>.5&&tissue>.5&&tissue<2.5&&plane<19.&&(pos.z< -43. || (pos.z< -24.&&length(pos.xz)>55.)))discard;
+  #ifndef SURFACE
  if(tissue>.5&&tissue<2.5&&(pos.y>76.||pos.y< -81.||pos.x>60.||pos.x< -62.))discard;
  vec2 baked=vec2(0.);
  #endif
+ #ifdef PAPILLARY
+ float keyId=2.;
+ #else
+ float keyId=plane<15.&&tissue<.5?chamber(pos):1.;
+ #endif
+ if(picking>.5){gl_FragColor=idColor(keyId);return;}
  vec3 c=illuminate(pos,eye,norm,pigment(tissue),.65,baked.x,baked.y,tissue);
  if(tissue<.5){
  float local=1.-smoothstep(15.,56.,length(pos-vec3(36.,-55.,28.)));
  c=mix(c,vec3(.18,.105,.23),local*min(1.,deficit*1.95));
  }
+ if(section>.5&&tissue<.5){
+    float depth=-acrossCut(local);
+    float pocket=1.-smoothstep(16.,31.,distance(pos,selectedCenter));
+    float mottled=field(1.27*pos);
+    vec3 liveColor=mix(vec3(.42,.035,.036),vec3(.9,.28,.21),field(.38*pos)+.12*mottled);
+    float light=.57+.44*clamp(dot(n,normalize(vec3(-.5,.76,.75))),0.,1.);
+    c=mix(c,liveColor*light,.38);
+    c*=.85+.18*mottled;
+    c*=1.-.47*smoothstep(3.,33.,depth);
+    c+=mix(vec3(.045,.19,.28),vec3(.27,.062,.017),sideGlow)*pocket;
+    c+=vec3(.35,.135,.057)*(1.-smoothstep(.1,1.,depth));
+    #ifdef PAPILLARY
+      c=c*1.19+vec3(.14,.075,.026);
+    #endif
+ }
  if(tissue>4.5)c+=vec3(.44,.27,.16)*highlight;
  #ifdef GHOST
  gl_FragColor=vec4(c,.047+.17*edge);
  #else
- gl_FragColor=vec4(c,1.);
+ float alpha=emphasis(keyId);
+ if(focus>.5&&alpha==1.)c+=vec3(.14,.053,.02);
+ gl_FragColor=vec4(c,alpha);
  #endif
 }`;
 
@@ -97,13 +143,20 @@ export async function anatomy(signal: AbortSignal) {
   grain.magFilter = grain.minFilter = T.LinearFilter;
   grain.needsUpdate = true;
   const uniforms = {
+    picking: { value: 0 },
+    focus: { value: 0 },
     squeeze: { value: 0 },
+    shortening: { value: new T.Vector2() },
     atrium: { value: 0 },
     breath: { value: 0 },
     deficit: { value: 0 },
     highlight: { value: 0 },
     chest: { value: 1 },
-    reveal: { value: 1000 },
+    plane: { value: 200 },
+    planeNormal: { value: fourChamberNormal },
+    section: { value: 0 },
+    sideGlow: { value: 1 },
+    selectedCenter: { value: new T.Vector3() },
   };
   const tissue = new T.ShaderMaterial({
     defines: surface ? { SURFACE: 1 } : {},
@@ -120,7 +173,13 @@ export async function anatomy(signal: AbortSignal) {
     depthWrite: false,
     blending: T.AdditiveBlending,
   });
-  const valves = rig ? leaflets(rig, grain) : null;
+  const section = cutSurface(uniforms);
+  const streams = bloodStreams(uniforms);
+  const muscles = new T.Group();
+  const pap = tissue.clone();
+  pap.uniforms = uniforms;
+  pap.defines = { PAPILLARY: 1 };
+  const valves = rig ? leaflets(rig, grain, uniforms) : null;
   const heart = new T.Group();
   const ribs = new T.Group();
   const cavities = new T.Group();
@@ -140,6 +199,7 @@ export async function anatomy(signal: AbortSignal) {
   function type(id: string, name: string) {
     const i = Number(id.slice(2));
     if (rig?.rig.parts[id]?.valve !== undefined) return 9;
+    if (papillary.has(i)) return 10;
     if (chambers[i]) return 8;
     if (/ rib$|thoracic vertebra$|clavicle$|sternum$|manubrium$/i.test(name)) return 6;
     if (id.startsWith("BP3D3")) return 7;
@@ -181,12 +241,23 @@ export async function anatomy(signal: AbortSignal) {
           );
           g.setAttribute("kind", new T.BufferAttribute(new Float32Array(p.vertexCount).fill(k), 1));
           g.setIndex(new T.BufferAttribute(new Uint32Array(data, p.indices, p.indexCount), 1));
-          if (k === 9) {
+          if (k === 10) {
+            const mg = refine(g, 2);
+            mg.setAttribute(
+              "kind",
+              new T.BufferAttribute(new Float32Array(mg.getAttribute("position").count), 1),
+            );
+            const muscle = new T.Mesh(mg, pap);
+            muscle.name = p.id;
+            muscles.add(muscle);
+            section.include(mg);
+            g.dispose();
+          } else if (k === 9) {
             valves?.add(p.id, g);
             g.dispose();
           } else if (k === 8) {
             const id = chambers[Number(p.id.slice(2))];
-            const m = cast(g, id, grain, uniforms.reveal);
+            const m = cast(g, id, grain);
             g.dispose();
             blood.set(id, m);
             cavities.add(m);
@@ -198,15 +269,67 @@ export async function anatomy(signal: AbortSignal) {
     const combined = !body && surface ? surface.translate(-20, -1332, -22) : mergeGeometries(geometry);
     const mesh = new T.Mesh(combined, body ? context : tissue);
     (body ? ribs : heart).add(mesh);
-    if (!body) heart.add(new T.Mesh(combined, ghost));
+    if (!body) {
+      heart.add(new T.Mesh(combined, ghost));
+      section.include(combined);
+      heart.add(section.group, muscles, streams.group);
+    }
   }
   await build(atlas, false);
+  const selectionTarget = new T.WebGLRenderTarget(1, 1, { stencilBuffer: true });
+  const partPixel = new Uint8Array(4);
+  function fade(material: T.ShaderMaterial, active: boolean) {
+    material.transparent = active;
+    material.depthWrite = !active;
+  }
+  function emphasize(id: number) {
+    uniforms.focus.value = id;
+    fade(tissue, id > 1);
+    fade(section.material, id > 1);
+    fade(pap, id > 0 && id !== partId("supports"));
+    if (valves)
+      for (const mesh of valves.surfaces)
+        fade(mesh.material, id > 0 && id !== mesh.material.uniforms.keyId.value);
+  }
+  // A one-pixel pass through the actual clipped, moving geometry. Raycasts
+  // alone would pick through the cut or hit last frame's valve position.
+  function pick(
+    renderer: T.WebGLRenderer,
+    scene: T.Scene,
+    camera: T.PerspectiveCamera,
+    x: number,
+    y: number,
+  ) {
+    const aspect = camera.aspect,
+      target = renderer.getRenderTarget(),
+      focus = uniforms.focus.value;
+    const w = renderer.domElement.width,
+      h = renderer.domElement.height;
+    try {
+      emphasize(0);
+      uniforms.focus.value = focus;
+      uniforms.picking.value = 1;
+      camera.setViewOffset(w, h, Math.floor(w * x), Math.floor(h * y), 1, 1);
+      renderer.setRenderTarget(selectionTarget);
+      renderer.render(scene, camera);
+      renderer.readRenderTargetPixels(selectionTarget, 0, 0, 1, 1, partPixel);
+      return parts[partPixel[0]] ?? null;
+    } finally {
+      renderer.setRenderTarget(target);
+      camera.aspect = aspect;
+      camera.clearViewOffset();
+      uniforms.picking.value = 0;
+      emphasize(focus);
+    }
+  }
   return {
     heart,
+    pick,
     valves,
     ribs,
     cavities,
     blood,
+    muscles,
     loadChest: () => Promise.all([build(atlas, true), build(lungs, true)]),
     update(
       model: Circulation,
@@ -217,28 +340,59 @@ export async function anatomy(signal: AbortSignal) {
       inside: boolean,
       room: Chamber,
       wall: number,
-      pixelWidth: number,
+      volumes: boolean,
+      focus: HeartPart,
     ) {
-      const part = inside ? wall : 100;
-      uniforms.reveal.value = (pixelWidth * part) / 100;
-      heart.children[0].visible = part > 0;
-      heart.children[1].visible = part < 100;
-      cavities.visible = inside && part < 100;
-      // Direction markers bypass depth testing. Keep them on the fully
-      // exposed view to avoid painting them over the opaque muscle.
-      arrows.group.visible = part === 0;
+      const sectional = inside && !volumes;
+      emphasize(sectional ? partId(focus) : 0);
+      const planeHeight = sectional ? cutAt(wall) : 200;
+      uniforms.plane.value = planeHeight;
+      uniforms.section.value = +sectional;
+      uniforms.selectedCenter.value.copy(chamberCenters[room]);
+      uniforms.sideGlow.value = +(room[0] === "l");
+      section.group.visible = sectional && wall < 100;
+      section.update(planeHeight);
+      muscles.visible = sectional;
+      streams.group.visible = sectional && wall < 100;
+      if (streams.group.visible) streams.update(cycle, phase);
+      uniforms.shortening.value.set(
+        sectional ? contraction(cycle, phase, "lv") : 0,
+        sectional ? contraction(cycle, phase, "rv") : 0,
+      );
+      heart.children[0].visible = !inside || !volumes;
+      heart.children[1].visible = inside && volumes;
+      cavities.visible = inside && volumes;
+      arrows.group.visible = volumes;
       if (inside) {
         for (const [id, mesh] of blood) moveCast(mesh, id, cycle, phase, room === id);
         arrows.update(cycle, phase);
       }
       uniforms.squeeze.value = (1 - stroke(cycle, phase)) / 0.61;
       uniforms.atrium.value = 1 - atPhase(cycle.volume.la, phase) / cycle.summary.endDiastolic.la;
+      if (valves) {
+        valves.group.visible = sectional;
+        if (sectional)
+          valves.inHeart(
+            cycle,
+            phase,
+            uniforms.squeeze.value,
+            uniforms.atrium.value,
+            planeHeight,
+            fourChamberNormal,
+            uniforms.shortening.value,
+          );
+      }
       uniforms.breath.value = (1 - Math.cos(breath * 2 * Math.PI)) * 0.5;
       uniforms.deficit.value = 1 - model.met;
       uniforms.highlight.value = hot ? 1 : 0.2 * pulse(phase, cycle);
     },
     dispose() {
+      selectionTarget.dispose();
       valves?.dispose();
+      section.dispose();
+      streams.dispose();
+      pap.dispose();
+      muscles.children.forEach((m) => (m as T.Mesh).geometry.dispose());
       ghost.dispose();
       arrows.dispose();
       for (const m of blood.values()) {

@@ -1,6 +1,8 @@
 import * as T from "three";
 import type { HeartRig } from "../physical/heart-motion";
 import { VALVES, type Valve, type HeartCycle } from "../simulation/heart";
+import { motion } from "../surfaces/light";
+import { cutGLSL, sectionMotion, partId, pickGLSL } from "./section";
 import { refine } from "./refine";
 import { swing } from "./valveTiming";
 
@@ -19,11 +21,23 @@ export async function rigData(signal: AbortSignal) {
   const rig: HeartRig = await index.json();
   return { rig, values: new Float32Array(await binary.arrayBuffer()) };
 }
-export function leaflets(data: Awaited<ReturnType<typeof rigData>>, grain: T.Texture) {
+export function leaflets(
+  data: Awaited<ReturnType<typeof rigData>>,
+  grain: T.Texture,
+  shared: { focus: T.IUniform; picking: T.IUniform },
+) {
   const { rig, values } = data;
   const group = new T.Group();
   const sets = new Map(VALVES.map((k) => [k, new T.Group()] as const));
-  const amount = { value: 0 };
+  const openings = new Map<Valve, { value: number }>(VALVES.map((k) => [k, { value: 0 }]));
+  const pose = {
+    integrated: { value: 0 },
+    squeeze: { value: 0 },
+    atrium: { value: 0 },
+    plane: { value: 200 },
+    planeNormal: { value: new T.Vector3(0, 1, 0) },
+    shortening: { value: new T.Vector2() },
+  };
   const surfaces: T.Mesh<T.BufferGeometry, T.ShaderMaterial>[] = [];
   for (const set of sets.values()) group.add(set);
   function add(id: string, geometry: T.BufferGeometry) {
@@ -42,20 +56,41 @@ export function leaflets(data: Awaited<ReturnType<typeof rigData>>, grain: T.Tex
     g.setAttribute("openNormal", opened.attributes.normal);
     const material = new T.ShaderMaterial({
       side: T.DoubleSide,
-      uniforms: { amount, grain: { value: grain }, variation: { value: (surfaces.length % 3) * 0.045 } },
+      uniforms: {
+        ...pose,
+        focus: shared.focus,
+        picking: shared.picking,
+        keyId: { value: partId(k) },
+        amount: openings.get(k)!,
+        grain: { value: grain },
+        variation: { value: (surfaces.length % 3) * 0.045 },
+      },
       vertexShader: `
- uniform float amount;attribute vec3 opened,openNormal;
+${motion}
+${sectionMotion}
+ uniform float amount,integrated,squeeze,atrium;attribute vec3 opened,openNormal;
+ varying vec3 local;
  varying vec3 E,N,P;
  void main(){
- vec4 p=modelViewMatrix*vec4(mix(position,opened,amount),1.);
- E=-p.xyz;N=normalMatrix*mix(normal,openNormal,amount);P=position;
+ vec3 q=mix(position,opened,amount),normalAtPose=mix(normal,openNormal,amount);
+ if(integrated>.5)deform(q,normalAtPose,squeeze,atrium);
+ local=q;
+ vec4 p=modelViewMatrix*vec4(q,1.);
+ E=-p.xyz;N=normalMatrix*normalAtPose;P=position;
  gl_Position=projectionMatrix*p;
  }`,
       fragmentShader: `
+${cutGLSL}
+${pickGLSL}
+ uniform float keyId;
+ varying vec3 local;
  uniform sampler2D grain;
+ uniform float integrated;
  uniform float variation;
  varying vec3 E,N,P;
  void main(){
+ if(integrated>.5 && focus!=keyId && (acrossCut(local)>0. || (keyId==8. && plane< -16.)))discard;
+ if(picking>.5){gl_FragColor=idColor(keyId);return;}
  vec3 n=normalize(N),v=normalize(E);
  if(dot(n,v)<0.)n=-n;
  vec3 light=normalize(vec3(-.45,.7,.56));
@@ -67,11 +102,12 @@ export function leaflets(data: Awaited<ReturnType<typeof rigData>>, grain: T.Tex
  float edge=pow(1.-dot(v,n),2.);
  vec3 base=mix(vec3(.46,.13,.12),vec3(1.,.76,.57),.32+.48*soft+.18*fiber-variation);
  vec3 c=base*(.43+.78*diffuse)+vec3(.82,.58,.53)*edge*.52+vec3(1.,.88,.78)*spec*.36;
- gl_FragColor=vec4(c,1.);
+ gl_FragColor=vec4(c+integrated*vec3(.23,.157,.13),integrated>.5?emphasis(keyId):1.);
  }`,
     });
     const m = new T.Mesh(g, material);
     m.frustumCulled = false;
+    m.name = k;
     sets.get(k)!.add(m);
     surfaces.push(m);
   }
@@ -79,10 +115,37 @@ export function leaflets(data: Awaited<ReturnType<typeof rigData>>, grain: T.Tex
     group,
     add,
     sets,
+    surfaces,
     update(k: Valve, cycle: HeartCycle, phase: number) {
       for (const [key, set] of sets) set.visible = key === k;
+      pose.integrated.value = 0;
+      for (const m of surfaces) {
+        m.material.depthWrite = true;
+        m.material.transparent = false;
+      }
+      const amount = openings.get(k)!;
       amount.value = swing(cycle, k, phase);
       return amount.value;
+    },
+    inHeart(
+      cycle: HeartCycle,
+      phase: number,
+      squeeze: number,
+      atrium: number,
+      height: number,
+      normal: T.Vector3,
+      shortening: T.Vector2,
+    ) {
+      pose.integrated.value = 1;
+      pose.squeeze.value = squeeze;
+      pose.atrium.value = atrium;
+      pose.plane.value = height;
+      pose.planeNormal.value.copy(normal);
+      pose.shortening.value.copy(shortening);
+      for (const [key, set] of sets) {
+        set.visible = true;
+        openings.get(key)!.value = swing(cycle, key, phase);
+      }
     },
     dispose() {
       for (const m of surfaces) {

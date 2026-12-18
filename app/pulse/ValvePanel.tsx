@@ -18,7 +18,7 @@ export function ValvePanel({
   cycle: HeartCycle;
   room: Chamber;
   clock: Clock;
-  seek: (n: number) => void;
+  seek: (n: number, k: Valve) => void;
   available: boolean;
   valve: Valve | null;
   inspectValve: (k: Valve) => void;
@@ -52,7 +52,7 @@ export function ValvePanel({
           <button
             className="gateSeek"
             disabled={midpoint(cycle, k) === null}
-            onClick={() => seek(midpoint(cycle, k)!)}
+            onClick={() => seek(midpoint(cycle, k)!, k)}
           >
             <span>
               {k} valve<small>{i ? "Inspect ejection" : "Inspect filling"} ›</small>
@@ -79,7 +79,7 @@ export function ValvePanel({
         {valve
           ? "Press play for slow motion. The two pressures are shown in mmHg."
           : available
-            ? "Pause on filling or ejection. Use the magnifier to see a valve up close."
+            ? "Pause on filling or ejection. Enlarge a valve with the magnifier."
             : "Choose a valve to pause while it’s open."}
       </p>
     </div>
