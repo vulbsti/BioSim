@@ -5446,3 +5446,72 @@
     width: 95%;
   }
 }
+.gazeStrip.nerveTrace {
+  width: min(97%, 485px);
+  gap: 14px;
+}
+.gazeStrip.nerveTrace > button {
+  pointer-events: auto;
+  min-width: 0;
+  padding: 3px 4px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #a8bbd0;
+}
+.nerveTrace svg {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  overflow: visible;
+}
+.nerveTrace b {
+  min-width: 30px;
+}
+.gazeStrip.nerveTrace > button.attending,
+.nerveTrace .attending b {
+  color: #81f6dd;
+}
+
+@media (max-width: 550px), (min-width: 961px) and (max-width: 1140px) {
+  .whole.localScene .depthTop.turnTools {
+    gap: 4px;
+    width: 100%;
+  }
+  .whole.localScene .turnTools .depthBack {
+    padding-inline: 6px;
+    font-size: 11px;
+    min-height: 31px;
+  }
+  .whole.localScene .turnTools .depthBack::first-letter {
+    text-transform: uppercase;
+  }
+  .whole.localScene .turnTools select.microscope {
+    padding-inline: 3px;
+    font-size: 11px;
+  }
+  .sensorPrefix {
+    display: none;
+  }
+}
+@media (max-width: 358px) {
+  .whole.localScene .bodyScene:has(.turnTools) canvas {
+    top: 76px;
+    height: calc(100% - 238px);
+  }
+}
+
+.sensorShort {
+  display: none;
+}
+@media (max-width: 550px), (min-width: 961px) and (max-width: 1140px) {
+  .sensorShort {
+    display: inline;
+  }
+}

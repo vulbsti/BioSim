@@ -248,7 +248,8 @@ export const destinations: Destination[] = [
     region: "brain",
     view: "canals~balance",
     preset: "balance",
-    words: "semicircular ducts fluid endolymph inner ear ampulla cupula vestibule turn canal",
+    words:
+      "ampulla cupula sensory ridge nerve impulses hair cell semicircular ducts fluid endolymph inner ear ampulla cupula vestibule turn canal",
   },
   {
     subject: "Senses",

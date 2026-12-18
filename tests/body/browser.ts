@@ -2584,6 +2584,41 @@ try {
     await p.locator("canvas[data-tissue=balance][data-turn=right-half][data-target=right]").waitFor();
     assert.equal(await step.inputValue(), "35");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=brain&view=canals~balance");
+    await ready();
+    await p.locator("canvas[data-tissue=canals]").waitFor();
+    const step = p.getByRole("slider", { name: "Head turn" });
+    await step.fill("35");
+    await click("At the sensor");
+    await click("Cupula");
+    await click("Hair cells");
+    await p.locator("canvas[data-tissue=ampulla]").waitFor();
+    assert.equal(await step.inputValue(), "35");
+    const zoom = p.getByRole("combobox", { name: "Magnify sensor" });
+    await zoom.selectOption("bundle-tip");
+    await click("Tall hair");
+    await p.locator("canvas[data-extent=bundle-tip][data-target=tall]").waitFor();
+    const cv = p.locator(".bodyScene canvas");
+    const pose = await cv.getAttribute("data-camera");
+    await click("Right ear signal");
+    await p.locator("canvas[data-ear-side=right]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    const right = p.getByRole("button", { name: "Right ear signal" });
+    assert.equal(await right.getAttribute("aria-pressed"), "true");
+    assert.match(await right.innerText(), /Less/i);
+    await zoom.selectOption("nerve-ending");
+    await click("Release");
+    await p.locator("canvas[data-extent=nerve-ending][data-target=ribbon]").waitFor();
+    await p.getByRole("combobox", { name: "Turn head" }).selectOption("right");
+    assert.match(await right.innerText(), /More/i);
+    await click("Back to canals");
+    await p.locator("canvas[data-extent=cupula][data-target=cupula][data-ear-side=right]").waitFor();
+    await click("Hair cells");
+    await click("Follow to head");
+    await p.locator("canvas[data-tissue=balance][data-turn=right]").waitFor();
+    assert.equal(await step.inputValue(), "35");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
@@ -2594,6 +2629,7 @@ try {
   assert.deepEqual(await p.locator(".lenses button").allTextContents(), [
     "Surface",
     "Activity",
+    "Balance",
     "Hearing",
     "Pupils",
   ]);

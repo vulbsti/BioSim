@@ -1,4 +1,5 @@
 import { rhythmStudy } from "./rhythm";
+import { sensorStudy } from "./vestibularStudy";
 import { canalStudy } from "./canalStudy";
 import { balanceStudy } from "./balanceStudy";
 import { readTurn, turnMode, type Turn } from "../simulation/headTurn";
@@ -49,6 +50,7 @@ export type StudyKind =
   | "rhythm"
   | "balance"
   | "canals"
+  | "ampulla"
   | "chromaffin"
   | "adrenal"
   | "splenic"
@@ -142,6 +144,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   slit: "Red pulp · one crossing",
   pituitary: "Brain & pituitary · enlarged fibres",
   rhythm: "Heart · illustrated activation",
+  ampulla: "Vestibular hair cell · enlarged",
   canals: "Semicircular canals · mm",
   balance: "Inner ears & eyes · slow replay",
   chromaffin: "Adrenal medulla · enlarged cell",
@@ -282,6 +285,13 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
   if (focus === "spleen" && name === "iron-export") return exportStudy(parent, target, sample === "blocked");
   if (focus === "spleen" && name === "clearance") return clearanceStudy(parent, target);
   if (focus === "spleen" && name === "slit") return slitStudy(parent, target, sample === "held");
+  if (focus === "brain" && name === "ampulla") {
+    const loop = studyFor("brain", parent.split("~")[0] === "canals" ? parent : "canals~balance", id)!;
+    const side = sample?.startsWith("l-") || sample?.startsWith("r-");
+    const turn = side ? readTurn(sample!.slice(2)) : loop.turn!;
+    const left = side ? sample!.startsWith("l-") : loop.earLeft!;
+    return sensorStudy(turnAddress(loop, turn, left), target, turn, left);
+  }
   if (focus === "brain" && name === "canals") {
     const head = studyFor("brain", parent.split("~")[0] === "balance" ? parent : "balance", id)!;
     const side = sample?.startsWith("l-") || sample?.startsWith("r-");

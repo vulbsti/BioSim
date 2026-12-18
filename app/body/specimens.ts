@@ -1,3 +1,4 @@
+import { vestibularScene } from "./vestibularCell";
 import { canalScene } from "./canals";
 import { balanceScene } from "./headTurnScene";
 import { pacemakerScene } from "./pacemaker";
@@ -70,6 +71,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   pituitary: pituitaryScene,
   balance: balanceScene,
   canals: canalScene,
+  ampulla: vestibularScene,
   chromaffin: chromaffinCell,
   rhythm: pacemakerScene,
   adrenal: adrenalScene,
