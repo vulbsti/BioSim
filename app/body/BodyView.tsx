@@ -1,3 +1,4 @@
+import { Pitch } from "./Sound";
 import { TargetDistance } from "./FocusPanel";
 import { inRightLeg } from "./movement";
 import { mixingSeconds, mixingLabel, mixStep } from "./mixingStudy";
@@ -43,6 +44,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
 type Props = {
   depth: Study | null;
   selectionInfo?: { title: string; note: string; scope?: string };
+  sound?: import("./Sound").Ear;
   lensControl?: import("./FocusPanel").Lens;
   light?: ReturnType<typeof import("./PupilPlayer").usePupils>;
   reflex?: ReturnType<typeof import("./ReflexPlayer").useReflex>;
@@ -426,6 +428,11 @@ export function BodyView(props: Props) {
         size = Math.max(145, 282 / camera.aspect);
         center.set(3, 4, 0);
         camera.near = 0.25;
+      } else if (mode === "ear" || mode === "cochlea") {
+        size = mode === "ear" ? Math.max(20.9, 33 / camera.aspect) : Math.max(14.25, 16 / camera.aspect);
+        if (mode === "ear") center.set(-0.2, 0.08, 0);
+        else center.set(6.9, 0.16, -0.4);
+        camera.near = 0.035;
       } else if (mode === "focus") {
         size = Math.max(30.8, 45 / camera.aspect);
         center.set(-0.8, 0, 0);
@@ -506,32 +513,40 @@ export function BodyView(props: Props) {
           .set(
             mode === "swallow" && live.current.zone === "entrance"
               ? -1.37
-              : stage === 2
-                ? 0.55
-                : stage >= 0 || mode
-                  ? 0
-                  : focus === "brain"
-                    ? 1.9
-                    : focus === "heart"
-                      ? 0.58
-                      : focus
-                        ? 0.32
-                        : 0,
-            mode === "joint"
-              ? 0.48
-              : mode === "knee"
-                ? 0.12
-                : mode === "flora"
-                  ? 0.22
-                  : mode === "colon"
-                    ? 0.31
-                    : mode
+              : mode === "ear"
+                ? 0.36
+                : mode === "cochlea"
+                  ? 0.31
+                  : stage === 2
+                    ? 0.55
+                    : stage >= 0 || mode
                       ? 0
                       : focus === "brain"
-                        ? 0.89
+                        ? 1.9
                         : focus === "heart"
-                          ? 0.16
-                          : 0.015,
+                          ? 0.58
+                          : focus
+                            ? 0.32
+                            : 0,
+            mode === "joint"
+              ? 0.48
+              : mode === "ear"
+                ? 0.22
+                : mode === "cochlea"
+                  ? -0.09
+                  : mode === "knee"
+                    ? 0.12
+                    : mode === "flora"
+                      ? 0.22
+                      : mode === "colon"
+                        ? 0.31
+                        : mode
+                          ? 0
+                          : focus === "brain"
+                            ? 0.89
+                            : focus === "heart"
+                              ? 0.16
+                              : 0.015,
             1,
           )
           .setLength(distance)
@@ -710,6 +725,7 @@ export function BodyView(props: Props) {
       oldDrop = -1,
       oldMouthful = -1,
       oldColon: Study["colon"],
+      oldSound: Study["ear"],
       oldOptics: Study["optics"],
       oldLight: Study["light"],
       oldKnee: Study["knee"],
@@ -857,6 +873,7 @@ export function BodyView(props: Props) {
         (swallow?.frame ?? -1) === oldMouthful &&
         (swallow?.late ?? false) === oldDelay &&
         depth?.colon === oldColon &&
+        depth?.ear === oldSound &&
         depth?.optics === oldOptics &&
         depth?.light === oldLight &&
         depth?.knee === oldKnee &&
@@ -877,6 +894,7 @@ export function BodyView(props: Props) {
       oldMouthful = swallow?.frame ?? -1;
       oldDelay = swallow?.late ?? false;
       oldColon = depth?.colon;
+      oldSound = depth?.ear;
       oldOptics = depth?.optics;
       oldLight = depth?.light;
       oldKnee = depth?.knee;
@@ -1026,27 +1044,29 @@ export function BodyView(props: Props) {
         "bodyScene" +
         (maximized && state === "ready" ? " maximized" : "") +
         (organ ? " study" : "") +
-        (props.lensControl
-          ? " spinalView lightStudy optical"
-          : props.light
-            ? " spinalView lightStudy"
-            : depth?.kind === "spinal"
-              ? " spinalView"
-              : depth?.kind === "flora"
-                ? " floraView"
-                : depth?.kind === "colon"
-                  ? " colView"
-                  : depth?.kind === "antrum"
-                    ? " inPassage inStomach"
-                    : depth?.kind === "tunnel"
-                      ? " inPassage"
-                      : depth?.kind === "villus"
-                        ? " villous"
-                        : depth?.kind === "adipose"
-                          ? " cellular fatCells"
-                          : cellular
-                            ? " cellular"
-                            : "") +
+        (props.sound
+          ? " spinalView soundView cavity"
+          : props.lensControl
+            ? " spinalView lightStudy optical"
+            : props.light
+              ? " spinalView lightStudy"
+              : depth?.kind === "spinal"
+                ? " spinalView"
+                : depth?.kind === "flora"
+                  ? " floraView"
+                  : depth?.kind === "colon"
+                    ? " colView"
+                    : depth?.kind === "antrum"
+                      ? " inPassage inStomach"
+                      : depth?.kind === "tunnel"
+                        ? " inPassage"
+                        : depth?.kind === "villus"
+                          ? " villous"
+                          : depth?.kind === "adipose"
+                            ? " cellular fatCells"
+                            : cellular
+                              ? " cellular"
+                              : "") +
         (depth
           ? " depthStudy" +
             (depth.opening || depth.kind === "antrum" || depth.kind === "mixing" ? " cavity" : "") +
@@ -1114,17 +1134,32 @@ export function BodyView(props: Props) {
           <div className="depthTop">
             <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
               ‹{" "}
-              {props.lensControl
-                ? "Pupils"
-                : props.light
-                  ? "Brain"
-                  : props.reflex
-                    ? "Knee"
-                    : props.knee
-                      ? depth.back.replace("Back to ", "")
-                      : depth.back}
+              {props.sound
+                ? depth.kind === "cochlea"
+                  ? "Ear"
+                  : "Brain"
+                : props.lensControl
+                  ? "Pupils"
+                  : props.light
+                    ? "Brain"
+                    : props.reflex
+                      ? "Knee"
+                      : props.knee
+                        ? depth.back.replace("Back to ", "")
+                        : depth.back}
             </button>
-            {props.lensControl ? (
+            {props.sound ? (
+              <>
+                {depth.kind === "ear" && (
+                  <button className="depthBack" onClick={() => study(address("cochlea", props.view))}>
+                    Cochlea
+                  </button>
+                )}
+                <button className="depthBack" onClick={() => props.sound?.compare(!props.sound.f.linked)}>
+                  {props.sound.f.linked ? "Joint intact" : "Joint apart"}
+                </button>
+              </>
+            ) : props.lensControl ? (
               <TargetDistance s={props.lensControl} />
             ) : props.light ? (
               <>
@@ -1401,6 +1436,7 @@ export function BodyView(props: Props) {
               <span>{depth.opening ? "Illustrated section" : "Enlarged · representative"}</span>
             )}
           </div>
+          {props.sound && <Pitch s={props.sound} />}
           {depth.kind === "mixing" && (
             <div className="opening dropScrub">
               {mixMoment !== undefined ? (
@@ -1552,6 +1588,11 @@ export function BodyView(props: Props) {
             {organ === "gut" && props.id === "meal" && (
               <button className="depthEntry" onClick={() => study(address("colon", view || "surface"))}>
                 Colon
+              </button>
+            )}
+            {organ === "brain" && (
+              <button className="depthEntry" onClick={() => study(address("ear", view))}>
+                Hearing
               </button>
             )}
             {deeper && (

@@ -737,3 +737,86 @@ test("Opening the globe exposes its interior and accommodation thickens the visi
   assert.ok(Math.abs(thick.width - flat.width - 0.74) < 0.001);
   scene.dispose();
 });
+import { hearAt, pitches, fromBase, tunedTo } from "../../app/simulation/hearing";
+import { earScene } from "../../app/body/ear";
+test("Moving up in pitch shifts the active region toward the basal end", () => {
+  let previous = 1;
+  for (const pitch of pitches) {
+    const f = hearAt(pitch, 0.25, true);
+    assert.ok(f.peak < previous && f.peak > 0);
+    assert.ok(Math.abs(tunedTo(fromBase(pitch)) - pitch) < 1e-6);
+    assert.equal(f.response(f.peak), 1);
+    previous = f.peak;
+  }
+  const f = hearAt(250, 0.25, true),
+    disconnected = hearAt(250, 0.25, false);
+  assert.ok(f.response(fromBase(4000)) < 0.01);
+  assert.equal(f.drive, disconnected.drive);
+  assert.equal(disconnected.piston, 0);
+  for (let i = 0; i < 101; i++) {
+    assert.equal(disconnected.response(i / 100), 0);
+    assert.ok(Math.abs(disconnected.displacement(i / 100)) === 0);
+  }
+});
+test("The end of the anvil carries the stirrup only with a continuous chain", () => {
+  const s = earScene(false),
+    d = studyFor("brain", "ear", "run")!;
+  const bone = (key: string) => s.group.getObjectByName(key) as T.Mesh;
+  const joint = new T.Vector3(-0.12, -0.24, 0.13);
+  function pose(p: number, linked: boolean) {
+    d.ear = hearAt(500, p, linked);
+    s.update({} as Parameters<typeof s.update>[0], 0, 0, "", 1, 0, false, d);
+    s.group.updateMatrixWorld(true);
+    const anvil = joint.clone().applyMatrix4(bone("incus").matrixWorld);
+    const stirrup = bone("stapes"),
+      points = stirrup.geometry.getAttribute("position");
+    let distance = Infinity;
+    for (let i = 0; i < points.count; i++) {
+      const v = new T.Vector3().fromBufferAttribute(points, i).applyMatrix4(stirrup.matrixWorld);
+      distance = Math.min(distance, v.distanceTo(anvil));
+    }
+    assert.ok(linked ? distance < 0.14 : distance > 0.5);
+    return { anvil, stirrup: stirrup.position.clone() };
+  }
+  const a = pose(0.25, true),
+    b = pose(0.75, true),
+    c = pose(0.25, false),
+    e = pose(0.75, false);
+  assert.deepEqual(a.anvil, c.anvil);
+  assert.deepEqual(e.anvil, b.anvil);
+  assert.ok(a.stirrup.distanceTo(b.stirrup) > 0.6);
+  assert.deepEqual(c.stirrup, e.stirrup);
+  s.dispose();
+});
+test("The visible partition is pickable and its moving crest shifts with frequency", () => {
+  const s = earScene(true),
+    d = studyFor("brain", "cochlea~ear", "run")!;
+  const m = s.group.getObjectByName("partition") as T.Mesh;
+  const { position, color, uv } = m.geometry.attributes;
+  function sample(hz: number, linked: boolean) {
+    d.ear = hearAt(hz, 0.25, linked);
+    s.update({} as Parameters<typeof s.update>[0], 0, 0, "", 1, 0, false, d);
+    s.group.updateMatrixWorld(true);
+    let light = -Infinity,
+      peak = 0;
+    for (let i = 0; i < color.count; i++) {
+      assert.ok(Number.isFinite(position.getX(i) + position.getY(i) + position.getZ(i)));
+      if (color.getY(i) > light) {
+        light = color.getY(i);
+        peak = i;
+      }
+    }
+    const location = new T.Vector3().fromBufferAttribute(position, peak);
+    assert.equal(
+      s.pick(new T.Raycaster(location.clone().add(new T.Vector3(0, 0, 50)), new T.Vector3(0, 0, -1))),
+      "partition",
+    );
+    return { light, place: uv.getX(peak) };
+  }
+  const low = sample(250, true),
+    high = sample(4000, true),
+    quiet = sample(4000, false);
+  assert.ok(low.place - high.place > 0.33);
+  assert.ok(Math.min(low.light, high.light) > quiet.light * 3);
+  s.dispose();
+});

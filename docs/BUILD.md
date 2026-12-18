@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Inside the right eye](https://github.com/vulbsti/BioSim/pull/53) uses the opening from the [light response](https://github.com/vulbsti/BioSim/pull/52). Change the target distance or the shape of the lens and follow the light onto the retina.
+**Current work.** [Hearing](https://github.com/vulbsti/BioSim/pull/54) uses eight aligned OpenEar surfaces. Move from the eardrum to the stirrup and into the cochlea. A change in tone moves the peak response along the spiral.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Build hearing from the eardrum through the bones to the cochlea. Show why a change in pitch moves the response along the spiral. Use the registered OpenEar ZETA geometry where available. Then magnify the sensory cells at that location.
+**Next visible work.** Open a patch of sensory tissue at the current tone. Keep that location fixed while the tone changes. Show bundle bending, channel opening and the consequence at the nerve. Then review the whole body and cross-organ effects at normal viewing distance.
 
 **Open observations from the December 13 baseline.**
 
@@ -66,8 +66,8 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Vessels and blood · graph, portal and mesenteric activity, hemoglobin input, molecular sites, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
-| Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex and intraocular focus | Add sound transduction and coordinated movement. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
-| Remaining systems · incomplete or unverified | Audit endocrine glands, marrow and iron handling, lymphatic and immune organs, reproduction, sex and age variation, eyes and ears. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
+| Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear and cochlear vibration | Add sensory cells and coordinated movement. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
+| Remaining systems · incomplete or unverified | Audit endocrine glands, marrow and iron handling, lymphatic and immune organs, reproduction, sex and age variation and balance. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
 ## One body, many working parts
 
@@ -124,6 +124,14 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### From tone to a place in the cochlea · [PR 54](https://github.com/vulbsti/BioSim/pull/54)
+
+Brain → Hearing. Compare **In** and **Out** on the slowed cycle. Select the stirrup, enter the cochlea and move from 250 Hz to 4,000 Hz. The region shaded gold moves toward the base. Interrupt the last joint. The first two bones still move. The stirrup and membrane stop moving. The optional speaker plays the input, including with the joint apart.
+
+Eight [OpenEar ZETA](https://zenodo.org/records/1473724) surfaces share their original relative coordinates. [Rebuild](../scripts/ear/prepare.py) and [credit](../public/ATTRIBUTION.md). The ribbon is an illustrated fit between two fluid spaces. Its peak follows a [human frequency to place relation](https://pmc.ncbi.nlm.nih.gov/articles/PMC2432090/). The [route through the ear](https://www.nidcd.nih.gov/health/how-do-we-hear) isolates air conduction. One cycle is slowed to the same duration for every pitch. Axis, pressure tint, envelope, displacements and joint gap are illustrative. This is a different specimen from the whole body. It does not model hearing thresholds, bone conduction, loss or a balance response.
+
+Rebuilt from the source archive, checked joint alignment through a cycle and with a gap, and picked the moving ribbon. Browser audio sampling measured about 500 and 4,000 Hz and subsequent silence. Tested the route out and back from a selected brain structure with a paused experiment and a comparison.
 
 ### Change focus inside the eye · [PR 53](https://github.com/vulbsti/BioSim/pull/53)
 

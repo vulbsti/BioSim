@@ -18,6 +18,8 @@ const run = "case=run&dose=60&t=48";
 const meal = "case=meal&dose=75&food=mixed";
 const water = "case=drink&dose=600&t=120";
 const examples = {
+  ear: ["500 Hz tone", run + "&hz=500"],
+  spiral: ["Low tone · 250 Hz", run + "&hz=250&deg=90"],
   focus: ["Near target · 25 cm", run + "&light=0&object=near&lens=0"],
   eyes: ["Light pulse · 1.4 s", run + "&light=1400"],
   optic: ["Light pulse · 0.5 s", run + "&light=500"],
@@ -104,6 +106,22 @@ export const destinations: Destination[] = [
     view: "eyes",
     preset: "eyes",
     words: "irises iris pupil pupils retina cornea vision light reflex sight socket",
+  },
+  {
+    subject: "Senses",
+    title: "Follow sound through the ear",
+    region: "brain",
+    view: "ear",
+    preset: "ear",
+    words: "tone hearing ear drum eardrum incus malleus stapes middle bones pressure pitch audio sound",
+  },
+  {
+    subject: "Senses",
+    title: "Watch a pitch move along the spiral",
+    region: "brain",
+    view: "cochlea~ear",
+    preset: "spiral",
+    words: "ear hearing cochlea inner ear frequency high low fluid basilar membrane",
   },
   {
     subject: "Senses",

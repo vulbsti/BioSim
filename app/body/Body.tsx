@@ -1,3 +1,4 @@
+import { useEar, EarCompare, EarStatus, EarPlayer } from "./Sound";
 import { FocusCompare, FocusStatus, LensPlayer, useLens } from "./FocusPanel";
 import { usePupils, PupilPlayer, PupilStatus, PupilCompare } from "./PupilPlayer";
 import { setLight } from "./visualStudy";
@@ -309,6 +310,8 @@ export default function Body() {
     !step;
   const sight =
     focus === "brain" && ["eyes", "optic", "focus"].includes(view.split("~")[0]) && !preview && !step;
+  const hearing = focus === "brain" && ["ear", "cochlea"].includes(view.split("~")[0]) && !preview && !step;
+  const sound = useEar(hearing, params, moving);
   const light = usePupils(sight, params, moving);
   const focusing = sight && view.split("~")[0] === "focus";
   const lens = useLens(light.f.right.diameter, params);
@@ -335,6 +338,7 @@ export default function Body() {
     replay.query +
     passage.query +
     knee.query +
+    sound.query +
     light.query +
     (focusing ? lens.query : "") +
     tap.query +
@@ -361,6 +365,7 @@ export default function Body() {
   const mixed = id === "meal" && data.recipe === "mixed";
   const nutrient = tracing(data.frames[i], wholeMetric);
   const depth = studyFor(step || preview ? null : focus, view, id, mixed);
+  if (hearing && depth) depth.ear = sound.f;
   if (focusing && depth) depth.optics = lens.f;
   else if (sight && depth) setLight(depth, light.f);
   if (leg && depth) {
@@ -419,7 +424,7 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function follow() {
-    if ((leg || sight) && depth) {
+    if ((leg || sight || hearing) && depth) {
       study(depth.parent);
       expand(false);
       return;
@@ -516,6 +521,7 @@ export default function Body() {
   const pauseClocks = () => {
     run(false);
     if (swallowing) replay.seek(replay.frame);
+    if (hearing) sound.run(false);
     if (sight) light.seek(light.f.time);
     if (involuntary) tap.seek(tap.f.time);
     else if (leg) knee.seek(knee.f.flexion);
@@ -663,56 +669,60 @@ export default function Body() {
           )}
           {depth && (
             <div className="partOrigin">
-              {focusing
-                ? "Right eye · optical section"
-                : sight
-                  ? depth.kind === "optic"
-                    ? "Visual pathway · atlas and illustration"
-                    : "Pupils · light response"
-                  : involuntary
-                    ? depth.kind === "spinal"
-                      ? "Stretch reflex · enlarged circuit"
-                      : "Right leg · slow motion"
-                    : leg
-                      ? "Right knee · guided movement"
-                      : later
-                        ? depth.kind === "flora"
-                          ? "Colonic lining · magnified"
-                          : passage.f.passed > 0.9999
-                            ? "Rectum · sample at exit"
-                            : "Large intestine · later sample"
-                        : depth.kind === "mixing"
-                          ? "Duodenum · magnified cycle"
-                          : depth.kind === "biliary"
-                            ? "Digestive ducts · illustrated join"
-                            : depth.kind === "adipose"
-                              ? "Fat tissue · representative"
-                              : depth.kind === "lymph"
-                                ? "Illustrated duct · atlas veins"
-                                : depth.kind === "hemoglobin"
-                                  ? "Red cell · molecular scale"
-                                  : depth.kind === "swallow"
-                                    ? "Before minute zero · illustrative"
-                                    : depth.kind === "reservoir"
-                                      ? "Bladder · illustrated section"
-                                      : depth.kind === "kidney"
-                                        ? "Left kidney · illustrated section"
-                                        : depth.kind === "gland"
-                                          ? "Stomach body · representative gland"
-                                          : depth.kind === "antrum"
-                                            ? "Stomach · looking toward the outlet"
-                                            : depth.kind === "cutaway"
-                                              ? "Stomach · Cutaway"
-                                              : depth.kind === "passage" || depth.kind === "tunnel"
-                                                ? "Small intestine · representative segment"
-                                                : (focus ? organs[focus][0] + " · " : "") +
-                                                  "Representative tissue"}
+              {hearing
+                ? depth.kind === "cochlea"
+                  ? "Cochlea · enlarged response"
+                  : "Middle ear · slow vibration"
+                : focusing
+                  ? "Right eye · optical section"
+                  : sight
+                    ? depth.kind === "optic"
+                      ? "Visual pathway · atlas and illustration"
+                      : "Pupils · light response"
+                    : involuntary
+                      ? depth.kind === "spinal"
+                        ? "Stretch reflex · enlarged circuit"
+                        : "Right leg · slow motion"
+                      : leg
+                        ? "Right knee · guided movement"
+                        : later
+                          ? depth.kind === "flora"
+                            ? "Colonic lining · magnified"
+                            : passage.f.passed > 0.9999
+                              ? "Rectum · sample at exit"
+                              : "Large intestine · later sample"
+                          : depth.kind === "mixing"
+                            ? "Duodenum · magnified cycle"
+                            : depth.kind === "biliary"
+                              ? "Digestive ducts · illustrated join"
+                              : depth.kind === "adipose"
+                                ? "Fat tissue · representative"
+                                : depth.kind === "lymph"
+                                  ? "Illustrated duct · atlas veins"
+                                  : depth.kind === "hemoglobin"
+                                    ? "Red cell · molecular scale"
+                                    : depth.kind === "swallow"
+                                      ? "Before minute zero · illustrative"
+                                      : depth.kind === "reservoir"
+                                        ? "Bladder · illustrated section"
+                                        : depth.kind === "kidney"
+                                          ? "Left kidney · illustrated section"
+                                          : depth.kind === "gland"
+                                            ? "Stomach body · representative gland"
+                                            : depth.kind === "antrum"
+                                              ? "Stomach · looking toward the outlet"
+                                              : depth.kind === "cutaway"
+                                                ? "Stomach · Cutaway"
+                                                : depth.kind === "passage" || depth.kind === "tunnel"
+                                                  ? "Small intestine · representative segment"
+                                                  : (focus ? organs[focus][0] + " · " : "") +
+                                                    "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
           <h1 aria-live="polite">{title}</h1>
           <p>{note}</p>
-          {!swallowing && !later && !leg && !sight && (depth || currentPart) && (
+          {!swallowing && !later && !leg && !sight && !hearing && (depth || currentPart) && (
             <div className="readingScope">{readingScope} · current readings</div>
           )}
           {preview && focus && (
@@ -720,7 +730,9 @@ export default function Body() {
               Enter {organs[focus][0].toLowerCase()} <ChevronRight size={16} />
             </button>
           )}
-          {focusing ? (
+          {hearing ? (
+            <EarStatus s={sound} />
+          ) : focusing ? (
             <FocusStatus s={lens} />
           ) : sight ? (
             <PupilStatus s={light} />
@@ -809,6 +821,7 @@ export default function Body() {
         <BodyView
           selectionInfo={inspecting ? { title, note, scope: readingScope } : undefined}
           knee={leg && !involuntary ? knee : undefined}
+          sound={hearing ? sound : undefined}
           lensControl={focusing ? lens : undefined}
           light={sight ? light : undefined}
           reflex={involuntary ? tap : undefined}
@@ -821,6 +834,10 @@ export default function Body() {
             if (swallowing && next === "body") {
               choose(null);
               return;
+            }
+            if (!hearing && next.split("~")[0] === "ear") {
+              run(false);
+              sound.run(moving);
             }
             if (next.split("~")[0] === "focus") light.seek(light.f.time);
             if (!sight && next.split("~")[0] === "eyes") {
@@ -902,15 +919,17 @@ export default function Body() {
           }
           rest={data.resting[i]}
           moving={
-            sight
-              ? light.playing
-              : involuntary
-                ? tap.playing
-                : leg
-                  ? knee.playing
-                  : swallowing
-                    ? replay.playing
-                    : moving
+            hearing
+              ? sound.playing
+              : sight
+                ? light.playing
+                : involuntary
+                  ? tap.playing
+                  : leg
+                    ? knee.playing
+                    : swallowing
+                      ? replay.playing
+                      : moving
           }
           focus={preview ? null : focus}
           preview={preview ? focus : null}
@@ -939,23 +958,27 @@ export default function Body() {
             </button>
           ) : (
             <button className="launch" onClick={follow}>
-              {focusing
-                ? "Back to pupils"
-                : sight
-                  ? "Back to brain"
-                  : involuntary
-                    ? "Back to knee"
-                    : leg
-                      ? focus === "bones"
-                        ? "Back to bones"
-                        : "Back to muscles"
-                      : later
-                        ? "Back to meal"
-                        : swallowing
-                          ? "Stomach · 0:00"
-                          : (fatAction ??
-                            (depth?.kind === "adipose" ? undefined : next?.[2]) ??
-                            "Whole body")}
+              {hearing
+                ? depth?.kind === "cochlea"
+                  ? "Back to ear"
+                  : "Back to brain"
+                : focusing
+                  ? "Back to pupils"
+                  : sight
+                    ? "Back to brain"
+                    : involuntary
+                      ? "Back to knee"
+                      : leg
+                        ? focus === "bones"
+                          ? "Back to bones"
+                          : "Back to muscles"
+                        : later
+                          ? "Back to meal"
+                          : swallowing
+                            ? "Stomach · 0:00"
+                            : (fatAction ??
+                              (depth?.kind === "adipose" ? undefined : next?.[2]) ??
+                              "Whole body")}
             </button>
           )}
         </div>
@@ -1040,7 +1063,7 @@ export default function Body() {
                 </button>
               </div>
             )}
-            {!step && !swallowing && !later && !leg && !sight && id !== "heat" && (
+            {!step && !swallowing && !later && !leg && !sight && !hearing && id !== "heat" && (
               <div className="try">
                 {trial !== null ? (
                   <>
@@ -1086,7 +1109,13 @@ export default function Body() {
               </div>
             )}
           </div>
-          {focusing ? (
+          {hearing && depth ? (
+            <EarCompare
+              s={sound}
+              coil={depth.kind === "cochlea"}
+              view={() => study(depth.kind === "cochlea" ? depth.parent : address("cochlea", view))}
+            />
+          ) : focusing ? (
             <FocusCompare s={lens} />
           ) : sight && depth ? (
             <PupilCompare
@@ -1171,7 +1200,9 @@ export default function Body() {
           )}
         </aside>
       </main>
-      {focusing ? (
+      {hearing ? (
+        <EarPlayer s={sound} />
+      ) : focusing ? (
         <LensPlayer s={lens} />
       ) : sight ? (
         <PupilPlayer s={light} />
@@ -1448,6 +1479,19 @@ export default function Body() {
             </a>
             . Each signal timing, swing angle and the isolated spinal view are simplified. Switching the relay
             off is a thought experiment. The circuit shows the direct excitatory connection only.
+          </p>
+          <p>
+            In Brain → Hearing, separate the last joint between the small bones. Follow the{" "}
+            <a href="https://www.nidcd.nih.gov/health/how-do-we-hear" target="_blank" rel="noreferrer">
+              route into the inner ear
+            </a>
+            . Open the cochlea and compare where different tones peak. The{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2432090/" target="_blank" rel="noreferrer">
+              Greenwood relation
+            </a>{" "}
+            gives a place along the hearing organ. Motion, wave shape and colour on the fitted ribbon are
+            illustrative. One cycle takes the same screen time at every pitch. The speaker plays only the
+            input. This example isolates the chain of bones and cannot predict hearing.
           </p>
           <p>
             In Brain → Pupils, a light shines in one eye. Interrupt the right input, then the right return. At

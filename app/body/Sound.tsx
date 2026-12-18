@@ -1,0 +1,217 @@
+import { useState, useMemo, useEffect, useRef } from "react";
+import { Pause, Play, Volume2 } from "lucide-react";
+import { hearAt, pitches } from "../simulation/hearing";
+
+export function useEar(active: boolean, q: URLSearchParams, moving: boolean) {
+  const [pitch, set] = useState(() => {
+    const i = pitches.findIndex((p) => p === Number(q.get("hz")));
+    return i < 0 ? pitches.indexOf(500) : i;
+  });
+  const [linked, connect] = useState(q.get("chain") !== "off");
+  const value = Number(q.get("deg"));
+  const [angle, turn] = useState(
+    q.has("deg") && Number.isInteger(value) && value >= 0 && value <= 360 ? value : 90,
+  );
+  const [playing, run] = useState(active && moving && !q.has("deg"));
+  const f = useMemo(() => hearAt(pitches[pitch], angle / 360, linked), [pitch, linked, angle]);
+  useEffect(() => {
+    if (!active) run(false);
+    if (!active || !playing) return;
+    const start = performance.now() - angle * 6;
+    let frame = requestAnimationFrame(step);
+    function step(now: number) {
+      turn(Math.floor(Math.max(0, now - start) / 6) % 360);
+      frame = requestAnimationFrame(step);
+    }
+    return () => cancelAnimationFrame(frame);
+  }, [active, playing]);
+  return {
+    f,
+    angle,
+    playing,
+    pitch,
+    set,
+    run,
+    seek(value: number) {
+      run(false);
+      turn(value);
+    },
+    compare(on: boolean) {
+      connect(on);
+      run(false);
+    },
+    query: active ? "&hz=" + f.hz + (playing ? "" : "&deg=" + angle) + (linked ? "" : "&chain=off") : "",
+  };
+}
+export type Ear = ReturnType<typeof useEar>;
+export function Pitch({ s }: { s: Ear }) {
+  const context = useRef<AudioContext | null>(null);
+  const [error, fail] = useState(false),
+    [playing, play] = useState(false);
+  useEffect(
+    () => () => {
+      void context.current?.close();
+      context.current = null;
+    },
+    [],
+  );
+  async function listen() {
+    if (playing) return;
+    play(true);
+    try {
+      const ac = context.current ?? (context.current = new AudioContext());
+      await ac.resume();
+      if (ac.state !== "running") throw Error("Audio unavailable");
+      const tone = ac.createOscillator(),
+        gain = ac.createGain(),
+        t = ac.currentTime;
+      tone.frequency.value = s.f.hz;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.023, t + 0.04);
+      gain.gain.setValueAtTime(0.023, t + 0.5);
+      gain.gain.linearRampToValueAtTime(0, t + 0.59);
+      tone.connect(gain).connect(ac.destination);
+      tone.onended = () => {
+        tone.disconnect();
+        gain.disconnect();
+        play(false);
+      };
+      tone.start(t);
+      tone.stop(t + 0.61);
+    } catch {
+      fail(true);
+      play(false);
+    }
+  }
+  return (
+    <div className="opening pitch">
+      <span>Low</span>
+      <input
+        type="range"
+        aria-label="Pitch"
+        min="0"
+        max={pitches.length - 1}
+        step="1"
+        value={s.pitch}
+        aria-valuetext={s.f.hz + " Hz"}
+        onChange={(e) => s.set(+e.target.value)}
+      />
+      <span>High</span>
+      <button
+        type="button"
+        aria-label="Play sample tone"
+        title="Play the input tone once"
+        disabled={error || playing}
+        onClick={listen}
+      >
+        <Volume2 size={14} />
+        {error ? "Muted" : playing ? "Playing" : s.f.hz + " Hz"}
+      </button>
+    </div>
+  );
+}
+export function EarStatus({ s }: { s: Ear }) {
+  const f = s.f;
+  return (
+    <div className="swallowStatus">
+      {[
+        ["Input tone", f.hz + " Hz"],
+        ["Last joint", f.linked ? "Connected" : "Separated"],
+        [
+          "Stirrup",
+          !f.linked ? "Still" : Math.abs(f.piston) < 0.025 ? "Centred" : f.piston > 0 ? "Inward" : "Outward",
+        ],
+        ["Peak from base", f.linked ? Math.round(f.peak * 100) + "%" : "None"],
+      ].map(([k, v]) => (
+        <div key={k}>
+          <span>{k}</span>
+          <b>{v}</b>
+        </div>
+      ))}
+    </div>
+  );
+}
+export function EarPlayer({ s }: { s: Ear }) {
+  const Icon = s.playing ? Pause : Play;
+  return (
+    <footer className="swallowPlayer kneeTime soundTime">
+      <div className="transport">
+        <button
+          className="pause"
+          title={s.playing ? "Pause vibration" : "Play vibration"}
+          onClick={() => s.run(!s.playing)}
+        >
+          <Icon fill="currentColor" />
+        </button>
+        <div>
+          <b>{s.angle}°</b>
+          <small>Slow cycle</small>
+        </div>
+      </div>
+      <div className="swallowRail">
+        <input
+          aria-label="Sound cycle"
+          type="range"
+          min="0"
+          max="360"
+          value={s.angle}
+          aria-valuetext={s.angle + " degrees"}
+          onChange={(e) => s.seek(+e.target.value)}
+        />
+        <div>
+          {(
+            [
+              ["Start", 0],
+              ["In", 90],
+              ["Centre", 180],
+              ["Out", 270],
+              ["End", 360],
+            ] as const
+          ).map(([name, a]) => (
+            <button key={a} aria-label={"Vibration at " + a + " degrees"} onClick={() => s.seek(a)}>
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="readout">
+        <b>{s.f.hz} Hz</b>
+        <strong>{s.f.linked ? Math.round(100 * s.f.peak) + "% from base" : "No transmitted wave"}</strong>
+      </div>
+    </footer>
+  );
+}
+export function EarCompare({ s, coil, view }: { s: Ear; coil: boolean; view: () => void }) {
+  return (
+    <div className="part comparison eyeCompare">
+      <div className="heading">
+        <h3>Last joint</h3>
+      </div>
+      <div className="try">
+        <button aria-pressed={s.f.linked} onClick={() => s.compare(true)}>
+          Together
+        </button>
+        <button aria-pressed={!s.f.linked} onClick={() => s.compare(false)}>
+          Apart
+        </button>
+      </div>
+      <p>
+        {!s.f.linked
+          ? "The eardrum and first two bones still move. The separated stirrup no longer drives fluid in this route."
+          : coil
+            ? "Turn up the pitch to move the strongest vibration toward the base. Gold shows the peak."
+            : "Switch between In and Out. Follow the rocking bones to the stirrup. Try separating the last joint."}
+      </p>
+      <button className="entryMoment" onClick={() => s.seek(90)}>
+        Inspect inward motion
+      </button>
+      <p>
+        Motion enlarged. One cycle slowed equally for each pitch. The speaker plays the input. Bone conduction
+        is outside this example.
+      </p>
+      <button className="follow" onClick={view}>
+        {coil ? "See the bones" : "Enter the cochlea"} →
+      </button>
+    </div>
+  );
+}

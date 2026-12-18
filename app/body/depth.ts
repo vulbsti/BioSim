@@ -1,3 +1,4 @@
+import { earStudy } from "./earStudy";
 import { focusStudy } from "./focusStudy";
 import { visualStudy } from "./visualStudy";
 import { reflexStudy } from "./reflexStudy";
@@ -16,6 +17,8 @@ import { metabolicStudy } from "./metabolism";
 import type { Region } from "./organs";
 
 export type StudyKind =
+  | "ear"
+  | "cochlea"
   | "focus"
   | "eyes"
   | "optic"
@@ -59,6 +62,7 @@ export type Study = {
   back: string;
   opening?: string;
   sample?: BloodSample;
+  ear?: import("../simulation/hearing").Hearing;
   optics?: import("../simulation/focus").Optics;
   light?: import("../simulation/lightResponse").LightResponse;
   reflex?: import("../simulation/stretchReflex").Reflex;
@@ -108,6 +112,8 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "brain" && (name === "ear" || name === "cochlea"))
+    return earStudy(name === "cochlea", parent, target);
   if (focus === "brain" && name === "focus") return focusStudy(parent, target);
   if (focus === "brain" && (name === "eyes" || name === "optic"))
     return visualStudy(name === "optic", parent, target);
