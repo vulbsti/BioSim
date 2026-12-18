@@ -3011,6 +3011,62 @@ try {
     assert.ok((await p.locator(".lenses").boundingBox())!.x >= 0);
     await p.setViewportSize({ width: 1366, height: 768 });
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=90&organ=stomach");
+    const seek = p.getByLabel("Scrub stomach contraction"),
+      clock = p.getByLabel("Experiment time");
+    await click("The outlet opens");
+    const opened = async () => {
+      await p.getByRole("button", { name: "The outlet opens", pressed: true }).waitFor();
+      assert.equal(await seek.inputValue(), "68");
+      assert.equal(await clock.inputValue(), "90");
+    };
+    await opened();
+    await click("Cutaway");
+    await opened();
+    await click("Step inside");
+    await p.locator("canvas[data-tissue=antrum]").waitFor();
+    await opened();
+    const toward = p.getByLabel("Approach the stomach outlet");
+    await toward.fill("67");
+    await p.waitForTimeout(650);
+    const canvas = p.locator(".bodyScene canvas"),
+      v = (await canvas.boundingBox())!;
+    const snap = () =>
+      p.screenshot({
+        clip: { x: v.x + v.width / 2 - 65, y: v.y + v.height / 2 - 65, width: 130, height: 130 },
+      });
+    const through = await snap();
+    await click("The outlet closes");
+    await p.getByRole("button", { name: "The outlet closes", pressed: true }).waitFor();
+    assert.ok(!through.equals(await snap()), "The opening narrows in the rendered lumen");
+    await seek.fill("68");
+    await opened();
+    assert.ok(through.equals(await snap()));
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(href).searchParams.get("phase"), "0.68");
+    await p.goto(href);
+    await opened();
+    assert.equal(await toward.inputValue(), "67");
+    await p.waitForTimeout(650);
+    assert.ok(through.equals(await snap()), "A link holds the same position and pulse");
+    await click("Past the outlet");
+    await p.locator(".bodyScene[data-state=ready] canvas[data-tissue=bend]").waitFor();
+    await opened();
+    await seek.fill("39");
+    await p.getByRole("button", { name: "The wall squeezes toward the outlet", pressed: true }).waitFor();
+    await click("Back inside stomach");
+    await toward.waitFor();
+    assert.equal(await seek.inputValue(), "39");
+    await click("Play contraction");
+    await p.waitForFunction(
+      () =>
+        document.querySelector<HTMLInputElement>('[aria-label="Scrub stomach contraction"]')?.value !== "39",
+    );
+    await click("Pause contraction");
+    assert.equal(await clock.inputValue(), "90");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

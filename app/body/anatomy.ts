@@ -1,3 +1,4 @@
+import { gastricState, gastricMotion } from "./gastric";
 import { isLandmark, landmarks, landmark } from "./landmarks";
 import { deliveryIds } from "./trails";
 import { thoraxIds } from "./pump";
@@ -98,6 +99,8 @@ varying vec3 detail;
 #endif
 uniform float beat,breath,fill,meal,travel;
 uniform vec3 deform;
+uniform vec4 stomachWave;
+varying float squeeze;
 attribute float lobe;
 #ifdef SHADED
  attribute float contact;
@@ -110,6 +113,7 @@ attribute float lobe;
 varying vec3 N,E,P;
 void main(){
  vec3 p=position;P=p;vec3 n=normal;
+ squeeze=0.;
  #ifdef CIRCULATION
  circulation=vec4(channel,traffic.x);
  onPath=traffic.y;
@@ -142,10 +146,17 @@ void main(){
  float wave=sin(travel*1.8+.063*p.y+.034*p.x);
  p+=n*(.75*wave*meal);
  }else if(deform.z>1.5){
- float body=smoothstep(-12.,60.,p.x);
- float wave=pow(.5+.5*sin(.096*p.x+.014*p.y+travel),4.);
- p+=n*body*meal*(6.-2.9*wave);
- p.y-=body*meal*7.;
+ // Approximate position along the oblique bend of FJ2564. The wave
+ // index and amplitude match the section. Keep the two joins quiet.
+ float d=.84*(1176.-p.y)+.54*(p.z-22.);
+ float s=5.76+3.68*atan(d,p.x-14.);
+ float attach=smoothstep(-21.,4.,p.x)*smoothstep(12.,49.,length(vec2(p.x-15.,p.z-17.)));
+ float ratio=(s-stomachWave.x)/.81;
+ float crest=exp(-ratio*ratio)*smoothstep(5.3,8.8,s)*(1.-smoothstep(13.55,14.41,s));
+ squeeze=stomachWave.y*crest*attach;
+ vec3 axis=mix(vec3(61.,1199.,27.),vec3(48.,1151.,62.),smoothstep(5.,9.,s));
+ axis=mix(axis,vec3(-9.,1140.,63.),smoothstep(8.7,13.4,s));
+ p+=(p-axis)*((.19*stomachWave.w-.109)*attach-squeeze);
  }else if(deform.z>.5){
  // Preserve the neck of the bladder while the dome expands.
  float dome=smoothstep(868.,901.,p.y);
@@ -575,6 +586,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         breath: { value: 0 },
         fill: { value: 1 },
         meal: { value: 0 },
+        stomachWave: { value: new T.Vector4() },
         travel: { value: 0 },
         deform: {
           value: new T.Vector3(
@@ -619,10 +631,13 @@ export function paint(
   alone = false,
   waterResponse = false,
   oxygenResponse = false,
+  gastricTime = travel,
 ) {
   const breathing = oxygenResponse || stage === 0 || (focus === "lungs" && lens === "Activity" && stage < 0);
   const abdomen = stage < 0 && (id === "meal" || id === "drink") && lens === "Activity";
   const overview = abdomen && !focus && !preview;
+  const reservoir = gastricState(f),
+    pump = gastricMotion(reservoir, gastricTime);
   for (const [k, obj] of pieces) {
     const r = region(k),
       m = obj.material,
@@ -939,7 +954,8 @@ export function paint(
     u.beat.value = beat;
     u.breath.value = breath * Math.min(2, f.tidal / 500);
     u.fill.value = 0.7 + Math.min(1.1, Math.cbrt(f.bladder / 600));
-    u.travel.value = travel;
+    if (r === "stomach") u.stomachWave.value.set(pump.wave, pump.strength, pump.gate, reservoir.fill);
+    u.travel.value = r === "stomach" ? gastricTime : travel;
     u.meal.value = Math.min(
       1,
       r === "gut" ? f.gut / 30 + f.intestinalWater / 300 : f.stomach / 75 + f.water / 600,

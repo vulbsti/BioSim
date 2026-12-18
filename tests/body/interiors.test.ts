@@ -2636,3 +2636,30 @@ test("The gastric wall keeps its inlet, curvatures, outlet and bowel registered 
   assert.ok(v(a).distanceTo(original) > 2);
   view.dispose();
 });
+import { gatePulse, pulseSpan, squeezeSeconds } from "../../app/body/gastric";
+test("One gate and advancing portion for the cut, along the passage and around the bend", () => {
+  const foods = [timeline("drink", 600)[12], timeline("meal", 75, false, null, "mixed")[90]];
+  const ring = crossSection(pylorusAt / crossSection(1).s);
+  for (const f of foods) {
+    const load = gastricState(f);
+    assert.ok(load.rate > 0);
+    for (let i = 0; i < 100; i++) {
+      const phase = i / 100,
+        seconds = phase * squeezeSeconds,
+        t = gatePulse(phase);
+      const a = entryAt(f, seconds),
+        exit = passing(ring, a);
+      assert.equal(a.received, load.rate);
+      assert.ok(Math.abs(exit.pulse - t) < 1e-8);
+      // Convert phase through display seconds before comparing. At the leading edge
+      // 0.46 * 4.4 / 4.4 can be one representable step past the boundary.
+      assert.ok(Math.abs(a.motion.gate - t * (0.27 + 0.73 * Math.sqrt(load.out))) < 1e-12);
+      assert.equal(t === 0, exit.fluid < 1e-6);
+      assert.ok(Math.abs(gatePulse(phase + 0.25, pulseSpan * 0.25) - t) < 1e-9);
+    }
+  }
+  assert.equal(gatePulse(0.39), 0);
+  assert.equal(gatePulse(0.68), 1);
+  assert.equal(gatePulse(0.92), 0);
+  assert.equal(gatePulse(0.92, 0.24 * pulseSpan), 1);
+});

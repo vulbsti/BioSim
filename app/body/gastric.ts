@@ -135,12 +135,23 @@ export function gastricState(f: Frame) {
   };
 }
 
-// Both views sample a single illustrative cycle. Travel from cutaway to lumen
+// One compressed cycle, measured in display seconds.
+export const squeezeSeconds = 4.4;
+// Distance is along the illustrated passage, positive after the ring.
+// All three scenes sample the same advancing pulse, with no continuing
+// stream through the ring once it shuts.
+export const pulseSpan = 83;
+export function gatePulse(phase: number, distance = 0) {
+  const t = phase - distance / pulseSpan;
+  const u = t - Math.floor(t);
+  return smooth(0.46, 0.68, u) * (1 - smooth(0.77, 0.91, u));
+}
+// All views sample a single illustrative cycle. Travel from cutaway to lumen
 // must not make a closed outlet open or advance the digestive clock.
 export function gastricMotion(load: ReturnType<typeof gastricState>, seconds: number) {
-  const phase = (seconds / 4.4) % 1;
+  const phase = (seconds / squeezeSeconds) % 1;
   const wave = 5.35 + 10.1 * phase;
-  const gate = smooth(0.46, 0.68, phase) * (1 - smooth(0.77, 0.91, phase)) * (0.27 + 0.73 * sqrt(load.out));
+  const gate = gatePulse(phase) * (0.27 + 0.73 * sqrt(load.out));
   const strength = (load.amountVisible ? 0.21 : 0.043) * (load.water ? 0.42 : 0.95);
   return { phase, wave, gate, strength };
 }
@@ -323,7 +334,7 @@ export function stomachScene(): InteriorScene {
       return;
     }
     // A small portion passes during opening. Coarser pieces recirculate upstream.
-    const pulse = (t: number) => bump(sin(pi * (phase - 0.67 - (t - 14) * 0.117)) / 0.42);
+    const pulse = (t: number) => gatePulse(phase, (t - 14) * 10.9);
     const center = (t: number) => 0.26 + 0.12 * sin(0.8 * t + phase * 2 * pi);
     let k = 0,
       particles = 0;
@@ -333,7 +344,7 @@ export function stomachScene(): InteriorScene {
         const t =
           i < 11
             ? 10.24 + 2.38 * (0.5 + 0.5 * sin(round * 2 * pi - 1 + i * 0.31)) + 0.57 * noise(i + 2)
-            : 14 + 8.54 * (((round + 0.83 + 0.26 * noise(i + 49)) % 1) - 0.5);
+            : 14 + (pulseSpan / 10.9) * (((round + 0.82 + 0.11 * (noise(i + 49) - 0.5)) % 1) - 0.5);
         if (t < 11.3 || t > 16.91) continue;
         const size =
           (i < 11 ? 1.19 : 0.85) *
@@ -363,7 +374,7 @@ export function stomachScene(): InteriorScene {
         (0.07 + 0.55 * sqrt(load.out)) *
         (0.89 + 0.1 * cos(5 * t - phase * pi * 4)) *
         (1 - 0.27 * bump((t - 14) / 0.48)) *
-        (1 - smooth(12.65, 13.91, t) * (1 - (load.water ? 0.32 + 0.68 * pulse(t) : pulse(t)))) *
+        (1 - smooth(12.65, 13.91, t) * (1 - pulse(t))) *
         smooth(0, 0.13, u) *
         (1 - smooth(0.91, 1, u));
       for (let j = 0; j <= spout.columns; j++) {
@@ -508,7 +519,7 @@ export function stomachScene(): InteriorScene {
       tmp.scale.set(0.85, 0.58, 0.46);
       tmp.updateMatrix();
       pits.setMatrixAt(j, tmp.matrix);
-      const u = (seconds * 0.39 + noise(j + 45)) % 1;
+      const u = (phase * 2 + noise(j + 45)) % 1;
       const size = (active ? 0.98 : 0.55) * min(1, u * 7, (1 - u) * 8);
       for (let k = 0; k < 6; k++) {
         const v = max(0, u - 0.013 * k);
