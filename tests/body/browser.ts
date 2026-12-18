@@ -1481,6 +1481,7 @@ try {
     await p.locator("canvas[data-target=red]").waitFor();
     const reopen = async (mode: string) => {
       const pose = await cv.getAttribute("data-camera");
+      const h = (await cv.boundingBox())!.height;
       await click("Link to this view");
       const href = await p.getByLabel("View link", { exact: true }).inputValue();
       const dest = new URL(href);
@@ -1489,6 +1490,9 @@ try {
       await p.goto(href);
       await p.locator("canvas[data-tissue=" + mode + "]").waitFor();
       assert.equal(await cv.getAttribute("data-camera"), pose);
+      const restored = (await cv.boundingBox())!.height;
+      assert.equal(h, restored);
+      console.log(mode, pose, h, restored);
       assert.ok(new URL(p.url()).searchParams.has("pose"));
     };
     await reopen("splenic");

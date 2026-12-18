@@ -5681,6 +5681,9 @@
     min-height: 33px;
   }
   .whole .bodyScene.study.fittedRows > .camera {
+    /* The history controls occupy 36px plus their border. A fresh link
+       has no history yet. Give both states the same drawing area. */
+    min-height: 38px;
     grid-row: 5;
     margin: 0;
   }
