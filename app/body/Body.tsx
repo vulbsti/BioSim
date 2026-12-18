@@ -306,6 +306,7 @@ export default function Body() {
   function follow() {
     choose(next?.[0] ?? null);
     if (next?.[0] === "stomach") study("cutaway");
+    if (next?.[0] === "gut") study("passage");
     pick(next?.[1] ?? null);
   }
   const shares = depth ? [] : balance(id, preview ? null : focus, data.frames[i]);
@@ -320,6 +321,8 @@ export default function Body() {
     frame = data.frames[i],
     ref = data.reference[i],
     desc = readings[k];
+  const readingName = (m: Metric) =>
+    depth && focus === "gut" && (m === "drinkOutflow" || m === "emptying") ? "From stomach" : readings[m][0];
   const noInterval = intervalMetric(k) && i === 0;
   const delta = Number(display(frame, k)) - Number(display(ref, k)),
     n = Number(delta.toFixed(desc[2]));
@@ -393,7 +396,11 @@ export default function Body() {
           )}
           {depth && (
             <div className="partOrigin">
-              {depth.kind === "cutaway" ? "Stomach · Cutaway" : "Representative tissue"}
+              {depth.kind === "cutaway"
+                ? "Stomach · Cutaway"
+                : depth.kind === "passage" || depth.kind === "tunnel"
+                  ? "Small intestine · representative segment"
+                  : "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -448,8 +455,8 @@ export default function Body() {
             aria-label="Choose a trace"
           >
             {keys.map((m) => (
-              <button key={m} aria-pressed={m === k} onClick={() => trace(m)} title={readings[m][0]}>
-                <span>{linked ? links[m]?.[1] : readings[m][0]}</span>
+              <button key={m} aria-pressed={m === k} onClick={() => trace(m)} title={readingName(m)}>
+                <span>{linked ? links[m]?.[1] : readingName(m)}</span>
                 {linked && <Trend data={data} k={m} i={i} />}
                 <b>
                   {intervalMetric(m) && frame.time === 0 ? "—" : display(frame, m)}{" "}
@@ -464,7 +471,7 @@ export default function Body() {
                 "Updating…"
               ) : (
                 <>
-                  {phase(id, trial, frame)} · {desc[0]} <b>{display(frame, k)}</b> vs {display(ref, k)}{" "}
+                  {phase(id, trial, frame)} · {readingName(k)} <b>{display(frame, k)}</b> vs {display(ref, k)}{" "}
                   {desc[1]} ({labels[1]})
                 </>
               )}
@@ -636,7 +643,7 @@ export default function Body() {
           </div>
           <div className="part comparison" aria-busy={pending}>
             <div className="heading">
-              <h3>{desc[0]}</h3>
+              <h3>{readingName(k)}</h3>
               <strong>
                 {pending
                   ? "Updating…"
@@ -708,7 +715,7 @@ export default function Body() {
         </div>
         <Plot data={data} k={k} i={i} seek={seek} />
         <div className="readout">
-          <b>{desc[0]}</b>
+          <b>{readingName(k)}</b>
           <span>– – {labels[1]}</span>
           <button onClick={() => animate(!moving)}>{moving ? "Freeze motion" : "Resume motion"}</button>
         </div>
@@ -854,6 +861,19 @@ export default function Body() {
             share the original atlas coordinates. This viewer is not a clinical scan.
           </p>
           <h3>Tracking food and water</h3>
+          <p>
+            In Intestine → Passage, the open section, the view from inside and One villus illustrate different
+            scales. The timing, folds, cells and transfer markers are representative. The rate is the total
+            for the intestine. See{" "}
+            <a href="https://www.ncbi.nlm.nih.gov/books/NBK597379/" target="_blank" rel="noreferrer">
+              nutrient absorption
+            </a>{" "}
+            and{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10697212/" target="_blank" rel="noreferrer">
+              intestinal vessels
+            </a>
+            .
+          </p>
           <p>
             Open Stomach → Cutaway. The slider opens the wall. The clock changes the amount present. Motion is
             accelerated. The folds, pieces, fill level and beads of gastric juice illustrate mixing. No meal

@@ -285,6 +285,13 @@ try {
       await p.locator('canvas[data-target="meal"]').waitFor();
       assert.match(await p.locator(".intro p").innerText(), /Liquid leaves/);
     }
+    if (title === "Intestine") {
+      await p.locator('canvas[data-tissue="passage"]').waitFor();
+      await click("Uptake");
+      await p.locator('canvas[data-target="uptake"]').waitFor();
+      assert.match(await p.locator(".intro p").innerText(), /Water crosses/);
+      assert.match(await p.locator(".measures").innerText(), /mL\/min/);
+    }
     if (title === "Kidneys") {
       await p.locator(".shares button").first().click();
       assert.equal(await p.locator(".readout b").innerText(), "Reabsorbed");
@@ -340,6 +347,37 @@ try {
       await p.locator('canvas[data-tissue=""]').waitFor();
       await click("Cutaway");
       await p.locator('canvas[data-tissue="cutaway"]').waitFor();
+    }
+    if (title === "Intestine") {
+      const active = (tissue: string) => p.locator('canvas[data-tissue="' + tissue + '"]').waitFor();
+      await active("passage");
+      await p.waitForTimeout(500);
+      const cutView = await canvas.getAttribute("data-camera");
+      await click("Folds");
+      await click("Step inside");
+      await active("tunnel");
+      await p.waitForTimeout(350);
+      const inside = await canvas.getAttribute("data-camera");
+      assert.notEqual(inside, cutView);
+      await click("One villus");
+      await active("villus");
+      await p.waitForTimeout(420);
+      const magnified = await canvas.getAttribute("data-camera");
+      for (const choice of ["Lacteal", "Uptake"]) {
+        await click(choice);
+        await heading(choice);
+        assert.equal(await canvas.getAttribute("data-camera"), magnified);
+      }
+      assert.match(await p.locator(".intro p").innerText(), /sugar/);
+      await click("Back inside");
+      await active("tunnel");
+      await heading("Folds");
+      await p.waitForTimeout(350);
+      assert.equal(await canvas.getAttribute("data-camera"), inside);
+      await click("Cutaway");
+      await active("passage");
+      await p.waitForTimeout(350);
+      assert.equal(await canvas.getAttribute("data-camera"), cutView);
     }
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }

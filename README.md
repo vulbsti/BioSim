@@ -28,6 +28,8 @@ Try [lung branches](http://localhost:3016/body/?case=run&organ=lungs&view=inside
 
 Open the [stomach after a meal](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=stomach&view=cutaway) or [after a drink](http://localhost:3016/body/?case=drink&dose=600&t=15&organ=stomach&view=cutaway). Drag **Closed → Open** to remove the near wall. Tap the folds or contents and drag the time control. The amount reflects what remains in the model. The outlet follows what actually crossed during the previous time interval. Beads represent gastric juice, with no simulated pH or secretion rate.
 
+Continue into the [intestinal passage](http://localhost:3016/body/?case=meal&dose=75&t=48&organ=gut&view=passage). Choose **Step inside**, then **One villus** to see where sugar crosses the wall. Compare [water in the same passage](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=gut&view=tunnel). The readings cover the whole intestine. The lymph vessel is quiet because neither input contains fat.
+
 From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wall, red cells, vessel or gas, then use the button above the model to restore your previous selection. Try [air-sac exchange during exercise](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-sac~FJ2441) and [oxygen use by muscle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=fibres~FJ1433). Each view is representative. The readings cover both lungs or all skeletal muscle.
 
 Run `npm run test:body` for numerical checks. For the interaction checks, use `BIOSIM_URL=http://localhost:3016/body/ npm run test:body:browser` with the server running and Playwright Chromium installed.

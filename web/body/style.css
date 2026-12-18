@@ -1595,3 +1595,71 @@
     font-size: 11px;
   }
 }
+@media (max-width: 710px) {
+  .depthTop {
+    gap: 4px;
+  }
+  .depthTop button {
+    font-size: 11px;
+    padding: 8px 9px;
+  }
+  .depthTop button:last-child {
+    background: #95ebd7;
+    color: #102520;
+  }
+  .sites {
+    max-width: 100%;
+  }
+}
+@media (max-width: 380px) {
+  .depthTop button {
+    font-size: 10.5px;
+    padding: 7px 8px;
+  }
+}
+.whole .inPassage canvas {
+  border-radius: 18px;
+  background: #2a0d0b;
+  mask-image: radial-gradient(
+    ellipse 82% 85% at 50% 50%,
+    #000 39%,
+    rgba(0, 0, 0, 0.8) 63%,
+    rgba(0, 0, 0, 0.26) 96%
+  );
+}
+@media (min-width: 961px) {
+  .whole .inPassage:not(.maximized) canvas {
+    left: 7%;
+    width: 86%;
+  }
+}
+.whole .villous canvas {
+  mask-image: linear-gradient(#000 75%, transparent 99%);
+}
+@media (max-width: 475px) {
+  .villous .sites {
+    gap: 3px;
+    width: 98%;
+  }
+  .villous .sites button {
+    padding: 8px 5px;
+    font-size: 10px;
+    gap: 3px;
+  }
+  .villous .sites button i {
+    height: 6px;
+    width: 6px;
+  }
+}
+@media (max-width: 378px) {
+  .whole .study.villous canvas {
+    height: calc(100% - 166px);
+  }
+  .villous .sites {
+    width: 85%;
+  }
+  .villous .sites button {
+    padding: 6px 7px;
+    font-size: 11px;
+  }
+}
