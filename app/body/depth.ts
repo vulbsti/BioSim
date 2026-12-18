@@ -22,7 +22,7 @@ import { biliaryStudy } from "./biliaryStudy";
 import { fatStudy } from "./lipids";
 import { hemoglobinStudy, type BloodSample } from "./bloodStudy";
 import { display, type Metric, type Frame, type Case } from "./model";
-import { bladderStudy, kidneyStudy, nephronStudy } from "./water";
+import { bladderStudy, kidneyStudy, nephronStudy, collectingStudy } from "./water";
 import { swallowStudy } from "./swallow";
 import { glandStudy } from "./glandStudy";
 import { sweatStudy } from "./sweat";
@@ -81,6 +81,7 @@ export type StudyKind =
   | "reserve"
   | "kidney"
   | "nephron"
+  | "collecting"
   | "reservoir"
   | "sweat";
 export type Site = { id: string; name: string; note: string; color?: string; trace?: Metric };
@@ -276,6 +277,7 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
     (focus === "pancreas" && name === "islet")
   )
     return metabolicStudy(name, id, parent, target);
+  if (focus === "kidneys" && name === "collecting") return collectingStudy(parent, target);
   if (focus === "kidneys" && name === "nephron") return nephronStudy(parent, target);
   const option = entry(focus);
   if (!option || name !== option[0]) return null;

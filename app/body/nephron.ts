@@ -284,7 +284,7 @@ export function nephronScene(): InteriorScene {
         water.put(p.x, p.y, p.z + 3.1 + 2 * sin(t * pi), 1.02 * sin(pi * t) * state.fraction);
       }
       for (const { p, side, threshold } of pores) {
-        const open = threshold < Math.sqrt(state.signal);
+        const open = threshold < state.surface;
         if (open) {
           channels.put(p.x + side * 7.7, p.y, p.z + 6, 1.53, 1.5, 1.65);
           for (let j = 0; j < 2; j++) {

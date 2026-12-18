@@ -525,6 +525,10 @@ export default function Body() {
     study(next);
   }
   function follow() {
+    if (depth?.kind === "nephron" && (depth.target === "gate" || depth.target === "duct")) {
+      study(address("collecting", view));
+      return;
+    }
     if (depth?.kind === "pituitary") {
       select("kidneys");
       study(address("nephron", view, "gate"));
@@ -797,47 +801,49 @@ export default function Body() {
           ? "Whole body"
           : undefined);
   const locateAction =
-    depth?.kind === "pituitary"
-      ? "At the kidneys"
-      : depth?.kind === "amylase"
-        ? "Later in the intestine"
-        : depth?.kind === "brush"
-          ? depth.blocked
-            ? "Restore sodium"
-            : "See the villus"
-          : depth?.kind === "pan-amylase"
+    depth?.kind === "nephron" && (depth.target === "gate" || depth.target === "duct")
+      ? "Open collecting duct"
+      : depth?.kind === "pituitary"
+        ? "At the kidneys"
+        : depth?.kind === "amylase"
+          ? "Later in the intestine"
+          : depth?.kind === "brush"
             ? depth.blocked
-              ? "Restore the cut"
-              : "Follow maltose"
-            : depth?.kind === "chew"
-              ? "Swallow this bite"
-              : depth?.kind === "heme"
-                ? "Carry oxygen"
-                : depth?.kind === "island"
-                  ? "Make heme"
-                  : depth?.kind === "marrow"
-                    ? "Inside marrow"
-                    : depth?.kind === "iron-export"
-                      ? depth.blocked
-                        ? "Try free gate"
-                        : "To red marrow"
-                      : depth?.kind === "clearance"
-                        ? "Trace iron export"
-                        : depth?.kind === "slit"
-                          ? "Iron recycling"
-                          : depth?.kind === "splenic"
-                            ? "Follow a red cell"
-                            : landmarkView
-                              ? preview
-                                ? "Whole body"
-                                : focus === "pituitary"
-                                  ? "ADH release"
-                                  : focus === "spleen"
-                                    ? "Open section"
-                                    : focus === "gallbladder"
-                                      ? "See bile flow"
-                                      : "Locate in body"
-                              : undefined;
+              ? "Restore sodium"
+              : "See the villus"
+            : depth?.kind === "pan-amylase"
+              ? depth.blocked
+                ? "Restore the cut"
+                : "Follow maltose"
+              : depth?.kind === "chew"
+                ? "Swallow this bite"
+                : depth?.kind === "heme"
+                  ? "Carry oxygen"
+                  : depth?.kind === "island"
+                    ? "Make heme"
+                    : depth?.kind === "marrow"
+                      ? "Inside marrow"
+                      : depth?.kind === "iron-export"
+                        ? depth.blocked
+                          ? "Try free gate"
+                          : "To red marrow"
+                        : depth?.kind === "clearance"
+                          ? "Trace iron export"
+                          : depth?.kind === "slit"
+                            ? "Iron recycling"
+                            : depth?.kind === "splenic"
+                              ? "Follow a red cell"
+                              : landmarkView
+                                ? preview
+                                  ? "Whole body"
+                                  : focus === "pituitary"
+                                    ? "ADH release"
+                                    : focus === "spleen"
+                                      ? "Open section"
+                                      : focus === "gallbladder"
+                                        ? "See bile flow"
+                                        : "Locate in body"
+                                : undefined;
   const backInQuick =
     !!focus && !entered && !swallowing && !step && !fatAction && (!next || depth?.kind === "adipose");
   return (
@@ -1824,6 +1830,16 @@ export default function Body() {
             clearance. See{" "}
             <a href="https://www.ncbi.nlm.nih.gov/books/NBK279157/" target="_blank" rel="noreferrer">
               Endotext on the posterior pituitary
+            </a>
+            .
+          </p>
+          <p>
+            Choose Open collecting duct in a nephron to inspect the water channels in a principal cell. The
+            gold core encodes urine output. The blue streams and parked sacs show how relative ADH changes
+            channel availability. The surrounding osmotic gradient is assumed. These drawings do not predict
+            water flux in individual cells. See{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4284417/" target="_blank" rel="noreferrer">
+              Collecting duct transport
             </a>
             .
           </p>

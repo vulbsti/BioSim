@@ -1693,6 +1693,37 @@ try {
     await click("ADH release");
     await cv.waitFor();
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=24&organ=kidneys&view=collecting~nephron!kidney!gate");
+    const cv = p.locator("canvas[data-tissue=collecting]");
+    await cv.waitFor();
+    const cut = p.getByLabel("Open collecting duct");
+    await cut.fill("69");
+    const pose = await cv.getAttribute("data-camera");
+    await click("One cell");
+    await p.locator("canvas[data-target=cell]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("One cell");
+    await click("Across the wall");
+    await p.locator("canvas[data-extent=across]").waitFor();
+    const detail = await cv.getAttribute("data-camera");
+    assert.notEqual(detail, pose);
+    await click("AQP2");
+    await p.locator("canvas[data-target=gate]").waitFor();
+    await p.getByLabel("Experiment time").fill("120");
+    await ready();
+    assert.match(await p.locator(".measures").innerText(), /10\.88/);
+    assert.equal(await cv.getAttribute("data-camera"), detail);
+    await click("Whole duct");
+    await p.locator("canvas[data-extent=duct]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Back to nephron");
+    await p.locator("canvas[data-tissue=nephron][data-target=gate]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await click("Open collecting duct");
+    await cv.waitFor();
+    assert.equal(await cut.inputValue(), "69");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

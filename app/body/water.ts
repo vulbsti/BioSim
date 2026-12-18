@@ -12,6 +12,7 @@ export function waterState(f: Frame) {
     fraction: f.gfr > 0 ? sat(f.reclaimed / f.gfr) : 0,
     outflow: Math.sqrt(drain),
     signal: sat(f.adh / 2.25),
+    surface: Math.sqrt(sat(f.adh / 2.25)),
     stored: f.bladder,
   };
 }
@@ -191,5 +192,78 @@ export function bladderStudy(parent: string, target: string): Study {
           " mL stored and " +
           display(f, "voided") +
           " mL emptied.",
+  };
+}
+const ductSites: Site[] = [
+  {
+    id: "lumen",
+    name: "Flow",
+    trace: "urine",
+    color: "#ffbd52",
+    note: "Fluid travels along the collecting duct. The brighter gold current widens and moves faster when more urine leaves the kidneys. The walls stay in place.",
+  },
+  {
+    id: "wall",
+    name: "Lining",
+    color: "#f5aa87",
+    note: "This opened duct shows a row of cells in section. Their inner surface faces the fluid. The other side faces tissue and blood vessels.",
+  },
+  {
+    id: "cell",
+    name: "One cell",
+    color: "#ffce96",
+    trace: "adh",
+    note: "This is a principal cell. Hormone from blood reaches the outer side. The cell can add water channels to its opposite surface, facing the duct.",
+  },
+  {
+    id: "gate",
+    name: "AQP2",
+    color: "#6fefff",
+    trace: "adh",
+    note: "Aquaporin-2 is a water channel. More circulating ADH brings more channels to the duct surface. When the signal falls, many return to small sacs in the cell.",
+  },
+  {
+    id: "return",
+    name: "Water",
+    color: "#99e7f8",
+    trace: "reclaimed",
+    note: "Water can cross the lining when channels are present. Here the more concentrated fluid outside draws water out of the duct. Blue paths illustrate this transfer.",
+  },
+  {
+    id: "exit",
+    name: "Exit",
+    color: "#66d3cf",
+    trace: "reclaimed",
+    note: "Other water channels, AQP3 and AQP4, let water leave the tissue side of the cell. Water enters the surrounding fluid before reaching nearby blood.",
+  },
+  {
+    id: "blood",
+    name: "Blood",
+    color: "#e46b6d",
+    trace: "adh",
+    note: "Blood supplies the water signal and carries recovered water away. The recovery reading covers both kidneys, including earlier segments of the tubule.",
+  },
+];
+export function collectingStudy(parent: string, target: string): Study {
+  const site = ductSites.find((s) => s.id === target);
+  return {
+    kind: "collecting",
+    parent: parent || "nephron",
+    target: site?.id ?? "",
+    sites: ductSites,
+    title: site?.name ?? "Collecting duct",
+    back: "Back to nephron",
+    scope: "Both kidneys",
+    opening: "Open collecting duct",
+    note:
+      site?.note ??
+      "Gold flows along the duct. Blue crosses the lower wall toward blood. Scrub time after a drink and watch the surface channels retreat as the hormone signal falls.",
+    metrics: ["adh", "reclaimed", "urine", "bladder"],
+    reading: (f) =>
+      display(f, "urine") +
+      " mL/min leaves both kidneys. " +
+      (f.adh < 0.55
+        ? "Fewer surface channels allow more water to continue down the duct."
+        : "The water signal helps move channels to the surface."),
   };
 }
