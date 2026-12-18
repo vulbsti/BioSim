@@ -73,7 +73,8 @@ export function legScene(parts?: BodyMeshes): InteriorScene {
   const cap = bone("patella", 3381, patella);
   if (cap) cartilage(d, cap, false, true);
   for (const id of foot) bone("foot", id, lower);
-  const cuff = weight(d, lower);
+  const cuff = weight(d, lower),
+    hammer = reflexHammer(d);
   const tissueMotion = [
     [1433, "rectus", 0xac473e],
     [1442, "outer", 0x953832],
@@ -102,12 +103,13 @@ export function legScene(parts?: BodyMeshes): InteriorScene {
       patella.position.set(k.px, k.py, 1);
       patella.rotation.z = k.rotation;
       cuff(k);
-      tissueMotion.forEach((move) => move?.(k));
+      hammer(study?.reflex?.impact);
+      tissueMotion.forEach((move) => move?.(k, study?.reflex?.muscle));
       upper.set(k.px - 14 * cos(k.rotation), k.py - 14 * sin(k.rotation) + 2, 1);
       lowerTip.set(k.px + 12 * cos(k.rotation), k.py + 12 * sin(k.rotation) - 1, 1);
       tubercle.set(k.tx - 4 * sin(k.angle), k.ty - 4 * cos(k.angle), 1);
       lift(under, upper, 3 + 21 * (1 - k.extension), 3, 26);
-      pull(lowerTip, tubercle, 3.5, 0.7, 19);
+      pull(lowerTip, tubercle, 3.5, 0.7, 19, (study?.reflex?.stretch ?? 0) * -3);
       const angle = k.angle;
       lateral(
         condyle,
@@ -190,10 +192,10 @@ function muscle(d: Section, source: T.BufferGeometry | undefined, name: string, 
   const material = tissue(color, "muscle", 0.4, 0.32, 0.17);
   material.emissive.setHex(0x9d2817);
   d.add(name, new T.Mesh(g, material));
-  return (k: KneePose) => {
+  return (k: KneePose, activation = 0) => {
     const flex = 1 - k.extension;
     const load = k.moment / 6.28;
-    material.emissiveIntensity = 0.07 + 0.14 * k.extension + 0.28 * load;
+    material.emissiveIntensity = 0.07 + 0.14 * k.extension + 0.28 * load + 0.86 * activation;
     const topX = k.px - 14 * cos(k.rotation),
       topY = k.py - 14 * sin(k.rotation);
     for (let i = 0; i < pos.count; i++) {
@@ -201,7 +203,7 @@ function muscle(d: Section, source: T.BufferGeometry | undefined, name: string, 
       const x = v.x;
       const u = smooth(-114, -18, x);
       const belly = bump((x + 233) / 108);
-      const lift = (0.073 * k.extension + 0.021 * load) * belly;
+      const lift = (0.073 * k.extension + 0.021 * load + 0.052 * activation) * belly;
       v.y += (v.y - 18) * lift;
       v.z += (v.z - 18) * lift;
       v.x -= 19 * k.extension * belly;
@@ -233,13 +235,13 @@ function strap(d: Section, name: string, width: number) {
     a = v3(),
     b = v3(),
     out = v3(0, 0, 1);
-  return (from: T.Vector3, to: T.Vector3, bow: number, rise: number, proximal: number) => {
+  return (from: T.Vector3, to: T.Vector3, bow: number, rise: number, proximal: number, indent = 0) => {
     axis.subVectors(to, from);
     a.crossVectors(out, axis).normalize();
     b.crossVectors(axis, a).normalize();
     for (let i = 0, k = 0; i <= band.rows; i++) {
       const u = i / band.rows;
-      const cx = from.x + axis.x * u,
+      const cx = from.x + axis.x * u + indent * sin(pi * u),
         cy = from.y + axis.y * u + bow * sin(pi * u),
         cz = from.z + axis.z * u + rise * sin(pi * u);
       for (let j = 0; j <= band.columns; j++, k++) {
@@ -323,4 +325,32 @@ function menisci(d: Section, shin: T.Mesh) {
     s.finish();
     d.add("meniscus", new T.Mesh(s.g, pad), shin.parent!);
   }
+}
+// A lateral tendon tap from in front of the flexed knee. Use the ligament
+// midpoint for contact and withdraw the mallet before the lower leg moves.
+function reflexHammer(d: Section) {
+  const body = new T.Group();
+  d.group.add(body);
+  const steel = new T.MeshStandardMaterial({ color: 0xa6b5c4, metalness: 0.48, roughness: 0.29 });
+  const rubber = tissue(0xb94839, "vessel", 0.61, 0.45);
+  const mallet = d.add("hammer", new T.Mesh(new T.CylinderGeometry(19, 11, 58, 28), rubber), body);
+  mallet.rotation.z = pi * 0.5;
+  mallet.position.x = 30;
+  const grip = d.add(
+    "hammer",
+    new T.Mesh(new T.CapsuleGeometry(7.8, 51, 7, 16), tissue(0x344c5b, "vessel", 0.43)),
+    body,
+  );
+  grip.position.set(31, 145, 0);
+  const bar = d.add("hammer", new T.Mesh(new T.CylinderGeometry(3, 5, 146, 16), steel), body);
+  bar.position.set(31, 72, 0);
+  const head = d.add("hammer", new T.Mesh(new T.CylinderGeometry(17.5, 17.5, 14, 28), steel), body);
+  head.rotation.z = pi * 0.5;
+  head.position.set(31, 0, 0);
+  return (amount: number | undefined) => {
+    for (const part of [mallet, grip, bar, head]) part.visible = amount !== undefined;
+    const swing = 0.62 * (1 - (amount ?? 0));
+    body.rotation.z = swing - 0.21;
+    body.position.set(40 + 145 * sin(swing), -34 + 145 * (1 - cos(swing)), 3);
+  };
 }

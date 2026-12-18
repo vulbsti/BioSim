@@ -1,3 +1,4 @@
+import { reflexStudy } from "./reflexStudy";
 import { kneeStudy } from "./movement";
 import { colonStudy, floraStudy } from "./colonStudy";
 import { mixingStudy } from "./mixingStudy";
@@ -13,6 +14,8 @@ import { metabolicStudy } from "./metabolism";
 import type { Region } from "./organs";
 
 export type StudyKind =
+  | "tap"
+  | "spinal"
   | "knee"
   | "joint"
   | "colon"
@@ -51,6 +54,7 @@ export type Study = {
   back: string;
   opening?: string;
   sample?: BloodSample;
+  reflex?: import("../simulation/stretchReflex").Reflex;
   knee?: import("../simulation/knee").KneePose;
   colon?: import("../simulation/colon").ColonState;
   reading: (f: Frame) => string;
@@ -96,6 +100,8 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if ((focus === "muscle" || focus === "bones") && (name === "tap" || name === "spinal"))
+    return reflexStudy(name === "spinal", parent, target);
   if ((focus === "muscle" || focus === "bones") && (name === "knee" || name === "joint"))
     return kneeStudy(name === "joint", focus === "bones", parent, target);
   if (focus === "gut" && id === "meal" && name === "flora") return floraStudy(parent, target);
