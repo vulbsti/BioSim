@@ -309,3 +309,43 @@ test("liquid runoff costs water while evaporated sweat carries heat away", () =>
   assert.equal(parseTrial("heat", new URLSearchParams("compare=runoff")), "runoff");
   assert.equal(parseTrial("meal", new URLSearchParams("compare=runoff")), null);
 });
+import { additions, foodLoad, recipeFor } from "../../app/body/recipe";
+test("Each nutrient reconciles independently across the wall, in lymph and in storage", () => {
+  const { frames, reference } = simulate({ id: "meal", dose: 75, recipe: "mixed", trial: null });
+  const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-7, a + " ≠ " + b);
+  assert.equal(frames[0].stomach, reference[0].stomach);
+  assert.equal(foodLoad(frames[0]).stomach, 75 + additions.protein + additions.fat);
+  assert.equal(foodLoad(reference[0]).stomach, 75);
+  for (const [i, f] of frames.entries()) {
+    for (const [key, total] of [
+      ["glucose", 75],
+      ["stomachProtein", additions.protein],
+      ["lymphFat", additions.fat],
+    ] as const)
+      near(
+        balance("meal", null, f, key).reduce((sum, [k]) => sum + f[k], 0),
+        total,
+      );
+    assert.equal(reference[i].lymphFat, 0);
+    assert.equal(reference[i].fatUptake, 0);
+    assert.equal(reference[i].proteinUptake, 0);
+    if (!i) continue;
+    const last = frames[i - 1],
+      dt = (f.time - last.time) / 60;
+    near(last.stomachFat - f.stomachFat, f.fatOutflow * dt);
+    near(f.gutFat - last.gutFat, (f.fatOutflow - f.fatUptake) * dt);
+    near(f.gutProtein - last.gutProtein, (f.proteinOutflow - f.proteinUptake) * dt);
+    near(
+      foodLoad(f).gut - foodLoad(last).gut,
+      (foodLoad(f).leaving - foodLoad(f).blood - foodLoad(f).lymph) * dt,
+    );
+  }
+  assert.ok(frames[120].lymphFat > 0 && frames[120].proteinStored > 0 && frames[120].fatStored > 0);
+  assert.ok(frames[120].stomach > reference[120].stomach);
+  const changed = simulate({ id: "meal", dose: 75, recipe: "mixed", trial: "sensitivity" });
+  assert.equal(changed.reference[120].lymphFat, frames[120].lymphFat);
+  assert.equal(changed.frames[0].stomachProtein, additions.protein);
+  assert.ok(changed.frames[120].mealMuscle < changed.reference[120].mealMuscle);
+  assert.equal(recipeFor("drink", new URLSearchParams("food=mixed")), "carbs");
+  assert.equal(recipeFor("meal", new URLSearchParams("food=unknown")), "carbs");
+});

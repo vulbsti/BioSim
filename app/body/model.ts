@@ -1,4 +1,5 @@
 import { sweatFate, usualEvaporation, reducedEvaporation } from "../simulation/thermal";
+import { portion, type Recipe } from "./recipe";
 import { mealFate } from "../physical/body-lens";
 import { concentration } from "../simulation/transport";
 import { bedFlows } from "../physical/vessel-flow";
@@ -80,7 +81,11 @@ export const steps = 240;
 export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance = 0) {
   const flow = (id: Organ) => s.flows.find((f) => f.id === id)!;
   const a = sample(s);
-  const fate = s.transport.mark.eaten.glucose > 0 ? mealFate(s).glucose : undefined;
+  const nutrients = s.transport.mark.eaten.glucose > 0 ? mealFate(s) : undefined;
+  const fate = nutrients?.glucose,
+    protein = nutrients?.aminoAcids,
+    fat = nutrients?.lipids;
+  const lymphFat = s.transport.mark.pools.lymph.lipids;
   const content = concentration(s.transport.compartments.arterial, "oxygen") * 1000;
   const delivery = flow("muscle").flow * content;
 
@@ -137,6 +142,28 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance =
     mealStored: fate?.stored ?? 0,
     mealUsed: fate?.burned ?? 0,
     mealLost: fate?.excreted ?? 0,
+    // Quantities from this meal only. The balance helper groups intestinal
+    // lymph with blood. Keep it separate here so it has its own destination.
+    proteinIn: s.transport.mark.eaten.aminoAcids,
+    stomachProtein: s.stomach.protein,
+    gutProtein: s.gut.protein,
+    proteinDigest: s.stomach.protein + s.gut.protein,
+    proteinCirculating: protein ? protein.blood + protein.tissues : 0,
+    proteinStored: protein?.stored ?? 0,
+    proteinUsed: protein?.burned ?? 0,
+    proteinUptake: 0,
+    proteinOutflow: 0,
+    fatIn: s.transport.mark.eaten.lipids,
+    stomachFat: s.stomach.fat,
+    gutFat: s.gut.fat,
+    fatDigest: s.stomach.fat + s.gut.fat,
+    lymphFat,
+    fatCirculating: fat ? Math.max(0, fat.blood + fat.tissues - lymphFat) : 0,
+    fatStored: fat?.stored ?? 0,
+    fatUsed: fat?.burned ?? 0,
+    fatUptake: 0,
+    fatOutflow: 0,
+    pepsin: s.enzymes.pepsin,
     absorption: s.digestionRates.carbs,
     emptying: 0,
     drinkOutflow: 0,
@@ -173,7 +200,13 @@ export function parseTrial(id: Case, query: URLSearchParams): Trial {
     p = experiments[id];
   return (id === "drink" || id === "run") && n >= p.lo && n <= p.hi && (n - p.lo) % p.step === 0 ? n : null;
 }
-export function timeline(id: Case, dose: number, rest = false, trial: Trial = null) {
+export function timeline(
+  id: Case,
+  dose: number,
+  rest = false,
+  trial: Trial = null,
+  recipe: Recipe = "carbs",
+) {
   const meal = !rest && id === "meal";
   const s = createBody(meal && trial === "sensitivity" ? { insulinSensitivity: 0.5 } : {}),
     interval = (experiments[id].minutes * 60) / steps;
@@ -181,13 +214,7 @@ export function timeline(id: Case, dose: number, rest = false, trial: Trial = nu
     if (id === "meal" || id === "drink")
       applyAction(s, {
         kind: "meal",
-        meal: {
-          carbs: id === "meal" ? dose : 0,
-          protein: 0,
-          fat: 0,
-          sodium: 0,
-          water: id === "drink" ? dose : 0,
-        },
+        meal: portion(id, dose, recipe),
       });
     else
       applyAction(s, {
@@ -222,6 +249,10 @@ export function timeline(id: Case, dose: number, rest = false, trial: Trial = nu
     // Each experiment has one input at t=0. Loss from the stomach is
     // precisely what entered the gut. Net gut change also includes uptake.
     f.emptying = ((last.stomach - f.stomach) * 60) / interval;
+    f.proteinOutflow = ((last.stomachProtein - f.stomachProtein) * 60) / interval;
+    f.fatOutflow = ((last.stomachFat - f.stomachFat) * 60) / interval;
+    f.proteinUptake = Math.max(0, ((last.proteinDigest - f.proteinDigest) * 60) / interval);
+    f.fatUptake = Math.max(0, ((last.fatDigest - f.fatDigest) * 60) / interval);
     f.drinkOutflow = ((last.water - f.water) * 60) / interval;
     f.absorption = Math.max(0, ((last.mealDigest - f.mealDigest) * 60) / interval);
     f.waterUptake = Math.max(0, ((f.absorbed - last.absorbed) * 60) / interval);
@@ -283,6 +314,24 @@ export const readings = {
   cooling: ["Sweat cooling", "W", 0],
   urineTotal: ["Urine made", "mL", 1],
   stomach: ["Carbs in stomach", "g", 1],
+  stomachProtein: ["Stomach protein", "g", 1],
+  stomachFat: ["Stomach fat", "g", 1],
+  proteinDigest: ["Protein digesting", "g", 1],
+  proteinCirculating: ["Amino acids in transit", "g", 1],
+  proteinStored: ["Protein stored", "g", 2],
+  proteinUsed: ["Protein used", "g", 2],
+  gutProtein: ["Gut protein", "g", 1],
+  proteinUptake: ["Protein uptake", "g/min", 2],
+  proteinOutflow: ["Protein leaving", "g/min", 2],
+  fatDigest: ["Fat digesting", "g", 1],
+  fatCirculating: ["Fat in blood + tissue", "g", 2],
+  fatStored: ["Fat stored", "g", 2],
+  fatUsed: ["Fat used", "g", 2],
+  lymphFat: ["Fat in lymph", "g", 2],
+  gutFat: ["Gut fat", "g", 1],
+  fatUptake: ["Fat uptake", "g/min", 2],
+  fatOutflow: ["Fat leaving", "g/min", 2],
+  pepsin: ["Pepsin signal", "× baseline", 2],
   gut: ["Carbs in intestine", "g", 1],
   water: ["Stomach water", "mL", 0],
   plasma: ["Plasma volume", "mL", 0],
@@ -302,15 +351,20 @@ export const defaults: Record<Case, Metric[]> = {
   drink: ["absorbed", "adh", "urine", "bladder"],
   heat: ["sweat", "cooling", "skinFlow", "temp"],
 };
-export type TrialInput = { id: Case; dose: number; trial: Trial };
+export type TrialInput = { id: Case; dose: number; trial: Trial; recipe?: Recipe };
 export type Series = TrialInput & { emptyAt?: number; frames: Frame[]; reference: Frame[]; resting: Frame[] };
 export function simulate(input: TrialInput, resting = timeline(input.id, input.dose, true)): Series {
-  const { id, dose, trial } = input;
+  const { id, dose, trial, recipe } = input;
   return {
     ...input,
     resting,
-    frames: timeline(id, dose, false, trial),
-    reference: trial === null ? resting : timeline(id, typeof trial === "number" ? trial : dose),
+    frames: timeline(id, dose, false, trial, recipe),
+    reference:
+      trial === null
+        ? id === "meal" && recipe === "mixed"
+          ? timeline(id, dose)
+          : resting
+        : timeline(id, typeof trial === "number" ? trial : dose, false, null, recipe),
   };
 }
 export function emptyingIndex(params: URLSearchParams) {

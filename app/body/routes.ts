@@ -1,3 +1,4 @@
+import type { Portion } from "./balance";
 import type { Case, Frame, Metric } from "./model";
 import { organs, type Region } from "./organs";
 type Stop = [Region, Metric, string];
@@ -39,7 +40,19 @@ export function metricsFor(id: Case, r: Region): Metric[] {
   if (id === "heat" && r === "skin") return ["sweat", "cooling", "skinFlow", "temp"];
   return organs[r][2];
 }
-export function nextStop(id: Case, focus: Region | null) {
+export function nextStop(id: Case, focus: Region | null, nutrient: Portion = "Carbs"): Stop | undefined {
+  if (id === "meal" && nutrient !== "Carbs") {
+    const fat = nutrient === "Fat";
+    if (!focus)
+      return [
+        "stomach",
+        fat ? "stomachFat" : "stomachProtein",
+        "Follow " + (fat ? "the fat" : "the protein"),
+      ];
+    if (focus === "stomach")
+      return ["gut", fat ? "lymphFat" : "proteinUptake", fat ? "Follow into lymph" : "Follow absorption"];
+    if (focus === "gut") return;
+  }
   const path = routes[id],
     i = path.findIndex(([region]) => region === focus);
   return path[i + 1];

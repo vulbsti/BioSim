@@ -1,3 +1,4 @@
+import { foodLoad } from "./recipe";
 import * as T from "three";
 import {
   v3,
@@ -111,15 +112,18 @@ function liningColor(grid: Grid, k: number, shade: number, distal: number) {
   grid.color.setXYZ(k, shade, shade * (1 + 0.37 * distal), shade * (1 + 0.29 * distal));
 }
 // Model volume and consistency are unavailable. The pool height and the
-// roughness of the carbohydrate meal are visual encodings of inventory and age.
+// roughness of the meal are visual encodings of inventory and age.
 export function gastricState(f: Frame) {
   const water = f.water > 0;
-  const meal = f.stomach;
+  const food = foodLoad(f);
+  const meal = food.stomach;
   const amount = water ? f.water : meal;
-  const rate = water ? f.drinkOutflow : f.emptying;
+  const rate = water ? f.drinkOutflow : food.leaving;
   const fraction = sat(amount / (water ? 900 : 120));
   return {
     water,
+    fat: f.stomachFat,
+    protein: f.stomachProtein,
     amount,
     rate,
     amountVisible: amount > (water ? 0.2 : 0.02),
@@ -246,6 +250,11 @@ export function stomachScene(): InteriorScene {
   );
   for (let i = 0; i < 112; i++) crumbs.setColorAt(i, solids[i % solids.length]);
   const sphere = new T.SphereGeometry(1, 14, 10);
+  const oils = add("meal", new T.InstancedMesh(sphere, tissue(0xffca54, "fluid", 0.13), 100));
+  const flecksOfProtein = add(
+    "meal",
+    new T.InstancedMesh(crumbGeometry, tissue(0xffb191, "morsel", 0.42, 7), 112),
+  );
   const foam = add("meal", new T.InstancedMesh(sphere, tissue(0xffdc9d, "fluid", 0.18), 104));
   const ripples = add("meal", new T.InstancedMesh(sphere, tissue(0xb1e8e5, "fluid", 0.18), 72));
   const tmp = new T.Object3D();
@@ -345,6 +354,8 @@ export function stomachScene(): InteriorScene {
     waterFront.visible = waterTop.visible = amountVisible && water;
     if (!amountVisible) {
       reset(crumbs, 0);
+      reset(oils, 0);
+      reset(flecksOfProtein, 0);
       reset(foam, 0);
       reset(ripples, 0);
       return;
@@ -408,6 +419,8 @@ export function stomachScene(): InteriorScene {
     const bubbles = min(96, Math.round(fill * (water ? 36 : 104)));
     const flecks = water ? ripples : foam;
     let pieces = 0,
+      oil = 0,
+      proteinCount = 0,
       bubble = 0;
     for (let j = 0; j < particles + bubbles; j++) {
       const small = j >= particles;
@@ -431,10 +444,18 @@ export function stomachScene(): InteriorScene {
       tmp.rotation.set(cycle, 2 * pi * noise(j + 134) + sin(cycle), cos(cycle));
       tmp.scale.set(size, size * (small ? 1 : 0.55 + 0.51 * noise(j)), size * (small ? 1 : 1.24));
       tmp.updateMatrix();
-      if (small) flecks.setMatrixAt(bubble++, tmp.matrix);
+      if (small && load.fat > 0 && noise(j + 831) < sat((load.fat / load.amount) * 2.6)) {
+        tmp.scale.set(size * 2.45, size * 1.52, size * 1.76);
+        tmp.updateMatrix();
+        oils.setMatrixAt(oil++, tmp.matrix);
+      } else if (small) flecks.setMatrixAt(bubble++, tmp.matrix);
+      else if (load.protein && noise(j + 437) < load.protein / load.amount)
+        flecksOfProtein.setMatrixAt(proteinCount++, tmp.matrix);
       else crumbs.setMatrixAt(pieces++, tmp.matrix);
     }
     reset(crumbs, pieces);
+    reset(oils, oil);
+    reset(flecksOfProtein, proteinCount);
     reset(foam, water ? 0 : bubble);
     reset(ripples, water ? bubble : 0);
   }

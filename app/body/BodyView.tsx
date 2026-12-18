@@ -1,7 +1,7 @@
 import { address, entry, targetAddress, type Study, type StudyKind } from "./depth";
 import { links } from "./explanation";
 import { transfers } from "./transfers";
-import type { Share } from "./balance";
+import { tracing, type Share } from "./balance";
 import { specimens } from "./specimens";
 import type { InteriorScene } from "./tissue";
 import { trails } from "./trails";
@@ -111,13 +111,20 @@ export function BodyView(props: Props) {
     [filter, setFilter] = useState(""),
     [opening, cut] = useState(100),
     [reveal, setReveal] = useState(75);
+  const portion = tracing(props.frame, props.metric);
+  const markers: Partial<Record<Region, Metric>> =
+    portion === "Fat"
+      ? { stomach: "stomachFat", gut: "gutFat" }
+      : portion === "Protein"
+        ? { stomach: "stomachProtein", gut: "gutProtein" }
+        : highlights[props.id];
   const levels = useMemo(() => {
     const rows = [...props.series.frames, ...props.series.reference];
-    const keys = new Set([...Object.values(highlights[props.id]), props.metric]);
+    const keys = new Set([...Object.values(markers), props.metric]);
     const max: Partial<Record<Metric, number>> = {};
     for (const key of keys) max[key] = Math.max(0.001, ...rows.map((f) => f[key]));
     return max;
-  }, [props.series, props.id, props.metric]);
+  }, [props.series, props.id, props.metric, portion]);
   const marked = links[props.metric]?.[0];
   const organ = props.stage < 0 ? props.focus : null;
   const layer = isLayer(organ);
@@ -1051,7 +1058,7 @@ export function BodyView(props: Props) {
 
       <canvas ref={ref} aria-label="Rotate and explore the body" />
       {pins.map(([k, dir]) => {
-        const m = k === marked ? props.metric : highlights[props.id][k];
+        const m = k === marked ? props.metric : markers[k];
         return (
           <button
             key={k}
@@ -1101,9 +1108,26 @@ export function BodyView(props: Props) {
       {state !== "loading" && showBar && (
         <div className="balance">
           <div className="sum">
-            <b>
-              {heading} · {total.toFixed(props.focus ? 1 : 0)} {readings[props.shares[0][0]][1]}
-            </b>
+            {props.id === "meal" && props.frame.fatIn > 0 ? (
+              <div className="portions" role="group" aria-label="Trace one nutrient">
+                {(["Carbs", "Protein", "Fat"] as const).map((n) => (
+                  <button
+                    key={n}
+                    onClick={() =>
+                      props.trace(n === "Carbs" ? "glucose" : n === "Fat" ? "stomachFat" : "stomachProtein")
+                    }
+                    aria-pressed={portion === n}
+                  >
+                    {n}
+                    {n === portion ? " · " + total.toFixed(0) + " g" : ""}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <b>
+                {heading} · {total.toFixed(props.focus ? 1 : 0)} {readings[props.shares[0][0]][1]}
+              </b>
+            )}
             {state === "ready" && !props.focus && props.id !== "heat" && (
               <button onClick={() => showAll(detail ? props.id : null)}>
                 {detail ? "Full body" : "Zoom to organs"}

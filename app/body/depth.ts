@@ -50,11 +50,11 @@ export function address(kind: StudyKind, parent: string, target = "") {
 export function targetAddress(d: Study, target: string) {
   return address(d.kind, d.parent, d.target === target ? "" : target);
 }
-export function studyFor(focus: Region | null, view: string, id: Case): Study | null {
+export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = ""] = view.split("~");
   const parent = encoded.replaceAll("!", "~");
   if (focus === "gut" && (name === "passage" || name === "tunnel" || name === "villus"))
-    return gutStudy(id, name, parent, target);
+    return gutStudy(id, name, parent, target, mixed);
   if (
     (focus === "muscle" && name === "reserve") ||
     (focus === "liver" && name === "lobule") ||
@@ -67,7 +67,7 @@ export function studyFor(focus: Region | null, view: string, id: Case): Study | 
   if (option[0] === "sweat") return sweatStudy(parent, target);
   if (option[0] === "reservoir") return bladderStudy(parent, target);
   if (option[0] === "kidney") return kidneyStudy(parent, target);
-  if (option[0] === "cutaway") return gastricStudy(id, parent, target);
+  if (option[0] === "cutaway") return gastricStudy(id, parent, target, mixed);
   const kind = option[0],
     muscle = kind === "fibres";
   const sites: Site[] = [
@@ -143,7 +143,7 @@ export function studyFor(focus: Region | null, view: string, id: Case): Study | 
             " mL/min of CO₂ entered the air sacs.",
   };
 }
-function gastricStudy(id: Case, parent: string, target: string): Study {
+function gastricStudy(id: Case, parent: string, target: string, mixed: boolean): Study {
   const water = id === "drink",
     meal = id === "meal",
     empty = !water && !meal;
@@ -187,7 +187,7 @@ function gastricStudy(id: Case, parent: string, target: string): Study {
       color: water ? "#60def1" : "#ffaf5c",
       note: water
         ? "Liquid leaves the stomach for the intestine. Watch the water level fall as you scrub forward."
-        : "Muscle contractions break the meal into smaller pieces and mix it with fluid. The model tracks carbohydrate mass. Texture and fill are illustrative.",
+        : "Muscles break up and mix food. The amounts come from the meal model. Texture and fill are illustrative.",
     });
   const site = sites.find((s) => s.id === target);
   return {
@@ -203,7 +203,11 @@ function gastricStudy(id: Case, parent: string, target: string): Study {
         : water
           ? "Follow water through the narrowing outlet. Drag the timeline to see the pool drain."
           : "Watch the wall squeeze the meal toward the outlet. Drag time forward to see how much remains."),
-    metrics: water ? ["water", "drinkOutflow", "intestinalWater"] : ["stomach", "emptying", "gut"],
+    metrics: water
+      ? ["water", "drinkOutflow", "intestinalWater"]
+      : mixed
+        ? ["stomach", "stomachProtein", "stomachFat", "emptying"]
+        : ["stomach", "emptying", "gut"],
     scope: "Stomach & intestine",
     back: "Back to stomach",
     opening: "Open stomach wall",
@@ -216,7 +220,13 @@ function gastricStudy(id: Case, parent: string, target: string): Study {
             " per minute passed through the outlet over the last interval.",
   };
 }
-function gutStudy(id: Case, kind: "passage" | "tunnel" | "villus", parent: string, target: string): Study {
+function gutStudy(
+  id: Case,
+  kind: "passage" | "tunnel" | "villus",
+  parent: string,
+  target: string,
+  mixed: boolean,
+): Study {
   const water = id === "drink",
     empty = !water && id !== "meal",
     villus = kind === "villus",
@@ -237,7 +247,9 @@ function gutStudy(id: Case, kind: "passage" | "tunnel" | "villus", parent: strin
           id: "lymph",
           name: "Lacteal",
           color: "#8ed3b7",
-          note: "This central lymph vessel carries much of the fat absorbed from food. These runs contain no dietary fat, so its route is quiet.",
+          note: mixed
+            ? "Lining cells assemble fat into packages called chylomicrons. These enter the pale central vessel and travel in lymph before reaching blood."
+            : "This central lymph vessel carries packages of fat from lining cells. Add fat to a meal to see it fill.",
         },
       ]
     : [
@@ -273,14 +285,16 @@ function gutStudy(id: Case, kind: "passage" | "tunnel" | "villus", parent: strin
       color: water ? "#83eafd" : "#ffe073",
       note: water
         ? "Water crosses the intestinal wall and joins body water. You cannot trace a particular sip once it mixes."
-        : "Gold marks sugar moving through the lining into the tiny blood vessels. This rate covers the entire intestine.",
+        : mixed
+          ? "Gold marks sugars and peach marks amino acids reaching blood. Pale fat packages enter the central lymph vessel instead."
+          : "Gold marks sugar moving through the lining into the tiny blood vessels. This rate covers the entire intestine.",
     },
     {
       id: "blood",
       name: "Blood",
       note: water
         ? "Absorbed water joins plasma and mixes with the rest of the body's fluid."
-        : "Small vessels collect absorbed sugars. Blood carries them through the portal vein to the liver.",
+        : "Small vessels collect sugars and amino acids. Blood carries them through the portal vein to the liver.",
     },
   );
   const site = sites.find((s) => s.id === target);
@@ -302,15 +316,31 @@ function gutStudy(id: Case, kind: "passage" | "tunnel" | "villus", parent: strin
             : "The contents travel along the passage. Watch the lining take some up into blood, then enter the passage or inspect one villus."),
     back: villus ? (parent.startsWith("tunnel") ? "Back inside" : "Back to passage") : "Back to intestine",
     opening: kind === "passage" ? "Open intestinal wall" : undefined,
-    metrics: water ? ["drinkOutflow", "intestinalWater", "waterUptake"] : ["emptying", "gut", "absorption"],
+    metrics:
+      villus && site?.id === "lymph" && id === "meal"
+        ? ["lymphFat", "fatUptake", "fatStored"]
+        : water
+          ? ["drinkOutflow", "intestinalWater", "waterUptake"]
+          : mixed
+            ? villus
+              ? ["absorption", "proteinUptake", "fatUptake", "lymphFat"]
+              : ["gut", "gutProtein", "gutFat", "fatUptake"]
+            : ["emptying", "gut", "absorption"],
     reading: (f) =>
       empty
         ? "There is no incoming meal in this run."
         : !f.time
           ? "The initial input is still in the stomach. Advance the timeline to see it arrive."
-          : (water ? display(f, "drinkOutflow") + " mL/min" : display(f, "emptying") + " g/min") +
-            " arrived from the stomach. " +
-            (water ? display(f, "waterUptake") + " mL/min" : display(f, "absorption") + " g/min") +
-            " crossed the intestinal wall.",
+          : villus && site?.id === "lymph" && !mixed
+            ? "No added fat. This route is quiet."
+            : mixed
+              ? display(f, "fatUptake") +
+                " g of fat per minute is entering lymph. There are " +
+                display(f, "lymphFat") +
+                " g in this compartment now."
+              : (water ? display(f, "drinkOutflow") + " mL/min" : display(f, "emptying") + " g/min") +
+                " arrived from the stomach. " +
+                (water ? display(f, "waterUptake") + " mL/min" : display(f, "absorption") + " g/min") +
+                " crossed the intestinal wall.",
   };
 }
