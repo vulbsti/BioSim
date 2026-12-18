@@ -4,6 +4,45 @@ import type { Study } from "./depth";
 // replay. The experiment clock and the scale of a particular clip differ.
 export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
+  if (d.kind === "chew")
+    return [
+      {
+        start: 0,
+        at: 0.066,
+        name: "Set the bite in place",
+        what: "A piece of food rests between the back teeth. The tongue and cheek help keep it on the chewing surfaces.",
+      },
+      {
+        start: 0.14,
+        at: 0.205,
+        name: "Press between the molars",
+        what: "The lower jaw rises. The uneven surfaces press into the bite from both sides.",
+      },
+      {
+        start: 0.3,
+        at: 0.423,
+        name: "Break into pieces",
+        what: "As the jaw opens and slides, smaller fragments spread over the lower molars.",
+      },
+      {
+        start: 0.5,
+        at: 0.59,
+        name: "Mix in saliva",
+        what: "Saliva spreads over the pieces as the teeth continue to grind. A wet surface makes the food easier to move.",
+      },
+      {
+        start: 0.76,
+        at: 0.858,
+        name: "Collect with the tongue",
+        what: "The tongue folds toward the chewing side and brings the pieces toward the middle. The upper teeth fade so you can see the transfer.",
+      },
+      {
+        start: 0.93,
+        at: 1,
+        name: "Prepare to swallow",
+        what: "The moistened pieces hold together in a soft bite called a bolus. Follow it into the throat.",
+      },
+    ];
   if (d.kind === "heme")
     return [
       {

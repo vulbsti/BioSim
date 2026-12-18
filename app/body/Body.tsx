@@ -510,6 +510,11 @@ export default function Body() {
     study(next);
   }
   function follow() {
+    if (depth?.kind === "chew") {
+      clip?.pause();
+      startSwallow(view);
+      return;
+    }
     if (depth?.kind === "heme") {
       study(address("hemoglobin", view));
       return;
@@ -743,31 +748,33 @@ export default function Body() {
           ? "Whole body"
           : undefined);
   const locateAction =
-    depth?.kind === "heme"
-      ? "Carry oxygen"
-      : depth?.kind === "island"
-        ? "Make heme"
-        : depth?.kind === "marrow"
-          ? "Inside marrow"
-          : depth?.kind === "iron-export"
-            ? depth.blocked
-              ? "Try free gate"
-              : "To red marrow"
-            : depth?.kind === "clearance"
-              ? "Trace iron export"
-              : depth?.kind === "slit"
-                ? "Iron recycling"
-                : depth?.kind === "splenic"
-                  ? "Follow a red cell"
-                  : landmarkView
-                    ? preview
-                      ? "Whole body"
-                      : focus === "spleen"
-                        ? "Open section"
-                        : focus === "gallbladder"
-                          ? "See bile flow"
-                          : "Locate in body"
-                    : undefined;
+    depth?.kind === "chew"
+      ? "Swallow this bite"
+      : depth?.kind === "heme"
+        ? "Carry oxygen"
+        : depth?.kind === "island"
+          ? "Make heme"
+          : depth?.kind === "marrow"
+            ? "Inside marrow"
+            : depth?.kind === "iron-export"
+              ? depth.blocked
+                ? "Try free gate"
+                : "To red marrow"
+              : depth?.kind === "clearance"
+                ? "Trace iron export"
+                : depth?.kind === "slit"
+                  ? "Iron recycling"
+                  : depth?.kind === "splenic"
+                    ? "Follow a red cell"
+                    : landmarkView
+                      ? preview
+                        ? "Whole body"
+                        : focus === "spleen"
+                          ? "Open section"
+                          : focus === "gallbladder"
+                            ? "See bile flow"
+                            : "Locate in body"
+                      : undefined;
   const backInQuick =
     !!focus && !entered && !swallowing && !step && !fatAction && (!next || depth?.kind === "adipose");
   return (
@@ -930,39 +937,41 @@ export default function Body() {
                                               ? "Muscle cell · slow illustration"
                                               : depth.kind === "hemoglobin"
                                                 ? "Red cell · molecular scale"
-                                                : depth.kind === "swallow"
-                                                  ? "Before minute zero · illustrative"
-                                                  : depth.kind === "reservoir"
-                                                    ? "Bladder · illustrated section"
-                                                    : depth.kind === "heme"
-                                                      ? "Red cell precursor · enlarged"
-                                                      : depth.kind === "island"
-                                                        ? "Red marrow · one cell group"
-                                                        : depth.kind === "marrow"
-                                                          ? "Sternum · middle section"
-                                                          : depth.kind === "iron-export"
-                                                            ? "Macrophage · enlarged membrane"
-                                                            : depth.kind === "clearance"
-                                                              ? "Red pulp · separate example"
-                                                              : depth.kind === "slit"
-                                                                ? "Red pulp · one crossing"
-                                                                : depth.kind === "splenic"
-                                                                  ? "Spleen · illustrated section"
-                                                                  : depth.kind === "kidney"
-                                                                    ? "Left kidney · illustrated section"
-                                                                    : depth.kind === "gland"
-                                                                      ? "Stomach body · representative gland"
-                                                                      : depth.kind === "antrum"
-                                                                        ? "Stomach · looking toward the outlet"
-                                                                        : depth.kind === "cutaway"
-                                                                          ? "Stomach · Cutaway"
-                                                                          : depth.kind === "passage" ||
-                                                                              depth.kind === "tunnel"
-                                                                            ? "Small intestine · representative segment"
-                                                                            : (focus
-                                                                                ? organs[focus][0] + " · "
-                                                                                : "") +
-                                                                              "Representative tissue"}
+                                                : depth.kind === "chew"
+                                                  ? "Mouth · before swallowing"
+                                                  : depth.kind === "swallow"
+                                                    ? "Before minute zero · illustrative"
+                                                    : depth.kind === "reservoir"
+                                                      ? "Bladder · illustrated section"
+                                                      : depth.kind === "heme"
+                                                        ? "Red cell precursor · enlarged"
+                                                        : depth.kind === "island"
+                                                          ? "Red marrow · one cell group"
+                                                          : depth.kind === "marrow"
+                                                            ? "Sternum · middle section"
+                                                            : depth.kind === "iron-export"
+                                                              ? "Macrophage · enlarged membrane"
+                                                              : depth.kind === "clearance"
+                                                                ? "Red pulp · separate example"
+                                                                : depth.kind === "slit"
+                                                                  ? "Red pulp · one crossing"
+                                                                  : depth.kind === "splenic"
+                                                                    ? "Spleen · illustrated section"
+                                                                    : depth.kind === "kidney"
+                                                                      ? "Left kidney · illustrated section"
+                                                                      : depth.kind === "gland"
+                                                                        ? "Stomach body · representative gland"
+                                                                        : depth.kind === "antrum"
+                                                                          ? "Stomach · looking toward the outlet"
+                                                                          : depth.kind === "cutaway"
+                                                                            ? "Stomach · Cutaway"
+                                                                            : depth.kind === "passage" ||
+                                                                                depth.kind === "tunnel"
+                                                                              ? "Small intestine · representative segment"
+                                                                              : (focus
+                                                                                  ? organs[focus][0] + " · "
+                                                                                  : "") +
+                                                                                "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -1130,9 +1139,14 @@ export default function Body() {
           depth={depth}
           view={guided ?? view}
           study={(next) => {
-            if (swallowing && next === "body") {
+            if ((swallowing || depth?.kind === "chew") && next === "body") {
               choose(null);
               return;
+            }
+            if (next.split("~")[0] === "chew") {
+              run(false);
+              expand(false);
+              if (!focus || preview) choose("stomach");
             }
             if (!hearing && next.split("~")[0] === "ear") {
               run(false);
@@ -2017,6 +2031,22 @@ export default function Body() {
               intestinal absorption
             </a>
             .
+          </p>
+          <p>
+            Choose <b>Chew</b> during a meal to watch one bite before swallowing. The{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2597750/" target="_blank" rel="noreferrer">
+              chewing sequence
+            </a>{" "}
+            combines compression by the teeth, moistening with{" "}
+            <a href="https://www.ncbi.nlm.nih.gov/books/NBK237/" target="_blank" rel="noreferrer">
+              saliva
+            </a>{" "}
+            and{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9942923/" target="_blank" rel="noreferrer">
+              tongue movements
+            </a>
+            . The model illustrates a few cycles with a cheek removed. The muscles that drive the jaw are
+            omitted. Timing, fracture, contact and fluid paths are schematic.
           </p>
           <p>
             In Meal and Water, choose Swallow to replay one representative mouthful. Scrub in seconds. Route,

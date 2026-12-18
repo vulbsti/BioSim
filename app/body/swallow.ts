@@ -101,9 +101,11 @@ export function swallowStudy(water: boolean, parent: string, target: string): St
     back:
       parent === "body"
         ? "Back to body"
-        : parent.startsWith("cutaway")
-          ? "Back to cutaway"
-          : "Back to stomach",
+        : parent.startsWith("chew")
+          ? "Back to chewing"
+          : parent.startsWith("cutaway")
+            ? "Back to cutaway"
+            : "Back to stomach",
     note:
       pick?.note ??
       "Watch the tongue push back and the airway close. A squeeze travels down the esophagus behind the mouthful. Try delaying the opening at the lower end.",
