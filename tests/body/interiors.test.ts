@@ -424,3 +424,51 @@ test("Pancreas, liver and bowel open the same secretion route and each remembers
   assert.ok(ductState(normal[0]).pouch > ductState(normal[120]).pouch);
   assert.ok(ductState(normal[120]).enzyme > ductState(half[120]).enzyme);
 });
+import { diorama } from "../../app/body/tissue";
+import { oilCluster } from "../../app/body/oil";
+test("A moving oil surface separates without losing volume until cleavage. The display leaves the meal alone", () => {
+  const d = diorama(),
+    pose = oilCluster(d);
+  const oil = d.group.getObjectByName("oil") as T.Mesh;
+  const enzyme = d.group.getObjectByName("lipase") as T.InstancedMesh;
+  const products = d.group.getObjectByName("products") as T.InstancedMesh;
+  const frame = timeline("meal", 75, false, null, "mixed")[120],
+    untouched = structuredClone(frame);
+  const low = timeline("meal", 75, false, "lipase", "mixed")[120];
+  const a = new T.Vector3(),
+    b = new T.Vector3(),
+    c = new T.Vector3();
+  function geometry(f: typeof frame, phase: number) {
+    pose(f, phase);
+    oil.updateMatrixWorld();
+    const pos = oil.geometry.getAttribute("position");
+    let sum = 0,
+      area = 0;
+    for (let i = 0; i < oil.geometry.drawRange.count; i += 3) {
+      a.fromBufferAttribute(pos, i).applyMatrix4(oil.matrixWorld);
+      b.fromBufferAttribute(pos, i + 1).applyMatrix4(oil.matrixWorld);
+      c.fromBufferAttribute(pos, i + 2).applyMatrix4(oil.matrixWorld);
+      const tri = new T.Triangle(a, b, c);
+      area += tri.getArea();
+      sum += a.dot(b.cross(c));
+    }
+    return { volume: Math.abs(sum / 6), area, sites: enzyme.count, carriers: products.count };
+  }
+  const arrival = geometry(frame, 0.14);
+  assert.ok(arrival.volume > 1000);
+  for (const t of [0.18, 0.24, 0.29, 0.33, 0.37, 0.41, 0.45, 0.49]) {
+    const split = geometry(frame, t);
+    assert.ok(Math.abs(split.volume / arrival.volume - 1) < 0.001);
+    assert.equal(split.carriers, 0);
+  }
+  assert.ok(geometry(frame, 0.49).area > 1.4 * arrival.area);
+  const normal = geometry(frame, 0.8),
+    half = geometry(low, 0.8);
+  assert.ok(normal.volume < half.volume && half.volume < arrival.volume);
+  assert.ok(normal.sites > half.sites && normal.carriers > half.carriers && half.carriers > 0);
+  assert.deepEqual(geometry(frame, 0.8), normal);
+  assert.deepEqual(frame, untouched);
+  pose({ ...frame, gutFat: 0 }, 0.62);
+  assert.ok(!oil.visible && !enzyme.visible && !products.visible);
+  d.dispose();
+});
