@@ -199,6 +199,8 @@ export function BodyView(props: Props) {
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [maximized, props.stage]);
+  const approach = useRef<HTMLInputElement>(null),
+    travelTo = useRef((percent: number) => {});
   const marker = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLCanvasElement>(null),
     root = useRef<HTMLDivElement>(null),
@@ -313,7 +315,14 @@ export function BodyView(props: Props) {
       }
       const stage = live.current.stage;
       const mode = live.current.depth?.kind;
-      camera.fov = mode === "tunnel" ? 72 : 27;
+      const inStomach = mode === "antrum";
+      camera.fov = mode === "tunnel" || inStomach ? 72 : 27;
+      orbit.enablePan = !inStomach;
+      orbit.zoomToCursor = !inStomach;
+      orbit.minAzimuthAngle = inStomach ? -0.29 : -Infinity;
+      orbit.maxAzimuthAngle = inStomach ? 0.29 : Infinity;
+      orbit.minPolarAngle = inStomach ? Math.PI / 2 - 0.18 : 0;
+      orbit.maxPolarAngle = inStomach ? Math.PI / 2 + 0.115 : Math.PI;
       if (mode === "sweat") {
         size = Math.max(149, 217 / camera.aspect);
         center.set(0, 0, 0);
@@ -343,6 +352,10 @@ export function BodyView(props: Props) {
         size = Math.max(127, 110 / camera.aspect);
         center.set(0, -1, 0);
         camera.near = 0.2;
+      } else if (inStomach) {
+        size = 130;
+        center.set(0, 2.8, 0);
+        camera.near = 0.14;
       } else if (mode === "cutaway") {
         size = Math.max(171, 209 / camera.aspect);
         center.set(0, 0, 0);
@@ -366,7 +379,7 @@ export function BodyView(props: Props) {
       camera.updateProjectionMatrix();
       distance = size / (2 * Math.tan((camera.fov * Math.PI) / 360));
       orbit.minDistance = distance * 0.25;
-      orbit.maxDistance = distance * (mode === "tunnel" ? 1.09 : 1.7);
+      orbit.maxDistance = distance * (inStomach ? 1 : mode === "tunnel" ? 1.09 : 1.7);
       orbit.target.copy(center);
       if (relative) restore(relative);
       else
@@ -405,7 +418,18 @@ export function BodyView(props: Props) {
       else camera.position.sub(orbit.target).multiplyScalar(n).add(orbit.target);
       orbit.update();
     };
-    orbit.addEventListener("change", () => (dirty = true));
+    travelTo.current = (percent) => {
+      camera.position
+        .sub(orbit.target)
+        .setLength(distance * (1 - percent * 0.0075))
+        .add(orbit.target);
+      orbit.update();
+    };
+    orbit.addEventListener("change", () => {
+      dirty = true;
+      if (approach.current && distance > 0)
+        approach.current.value = String(Math.round((1 - orbit.getDistance() / distance) / 0.0075));
+    });
     const down = new T.Vector2(),
       ray = new T.Raycaster();
     let pointer = -1,
@@ -656,7 +680,12 @@ export function BodyView(props: Props) {
           details.set(mode, specimen);
         }
         for (const [n, d] of details) d.group.visible = n === mode;
-        scene.fog = mode === "tunnel" ? new T.Fog(0x2a0d0b, 23, 162) : null;
+        scene.fog =
+          mode === "antrum"
+            ? new T.Fog(0x391011, 48, 157)
+            : mode === "tunnel"
+              ? new T.Fog(0x2a0d0b, 23, 162)
+              : null;
         oldDepth = mode;
         if (!mode) parentPose = undefined;
         oldStage = stage;
@@ -702,7 +731,7 @@ export function BodyView(props: Props) {
       if (enlarged) enlarged.visible = !mode;
       if (mode) {
         meshes.forEach((obj) => (obj.visible = false));
-        details.get(mode)!.update(f, moving ? dt : 0, breath, target, live.current.opening / 100);
+        details.get(mode)!.update(f, moving ? dt : 0, breath, target, live.current.opening / 100, travel);
       } else
         paint(
           meshes,
@@ -806,14 +835,20 @@ export function BodyView(props: Props) {
         "bodyScene" +
         (maximized && state === "ready" ? " maximized" : "") +
         (organ ? " study" : "") +
-        (depth?.kind === "tunnel"
-          ? " inPassage"
-          : depth?.kind === "villus"
-            ? " villous"
-            : cellular
-              ? " cellular"
-              : "") +
-        (depth ? " depthStudy" + (depth.opening ? " cavity" : "") : inside || layer ? " opened" : "") +
+        (depth?.kind === "antrum"
+          ? " inPassage inStomach"
+          : depth?.kind === "tunnel"
+            ? " inPassage"
+            : depth?.kind === "villus"
+              ? " villous"
+              : cellular
+                ? " cellular"
+                : "") +
+        (depth
+          ? " depthStudy" + (depth.opening || depth.kind === "antrum" ? " cavity" : "")
+          : inside || layer
+            ? " opened"
+            : "") +
         (organ === "lungs" && inside && !depth ? " airways" : "") +
         (layer ? " layer" : "") +
         (isolated === "bronchi" ? " branches" : "") +
@@ -855,7 +890,13 @@ export function BodyView(props: Props) {
             <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
               ‹ {depth.back}
             </button>
-            {depth.kind === "passage" || depth.kind === "tunnel" ? (
+            {depth.kind === "cutaway" ? (
+              <button className="depthBack" onClick={() => study(address("antrum", props.view))}>
+                Step inside
+              </button>
+            ) : depth.kind === "antrum" ? (
+              <span>Illustrated view</span>
+            ) : depth.kind === "passage" || depth.kind === "tunnel" ? (
               <>
                 <button
                   className="depthBack"
@@ -927,6 +968,21 @@ export function BodyView(props: Props) {
               <span>{depth.opening ? "Illustrated section" : "Enlarged · representative"}</span>
             )}
           </div>
+          {depth.kind === "antrum" && (
+            <label className="opening">
+              <span>Folds</span>
+              <input
+                ref={approach}
+                aria-label="Approach the stomach outlet"
+                type="range"
+                defaultValue={0}
+                min={0}
+                max={100}
+                onChange={(e) => travelTo.current(Number(e.target.value))}
+              />
+              <span>Outlet</span>
+            </label>
+          )}
           {depth.opening && (
             <label className="opening">
               <span>Closed</span>
@@ -1178,7 +1234,7 @@ export function BodyView(props: Props) {
         <div className="camera">
           <span>
             <Rotate3D size={16} />
-            Drag to rotate
+            {depth?.kind === "antrum" ? "Drag to look around" : "Drag to rotate"}
           </span>
           <button title="Zoom out" onClick={() => zoom.current(1.2)}>
             <Minus />

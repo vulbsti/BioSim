@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Mixed meal](https://github.com/vulbsti/BioSim/pull/35) keeps separate balances for carbohydrate, protein and fat. The [shared clock](https://github.com/vulbsti/BioSim/pull/34) follows the selected part across comparisons. Physical-device performance and independent comprehension remain open.
+**Current work.** [Inside the stomach](https://github.com/vulbsti/BioSim/pull/36) opens from the section. The ring, folds and contents share the same moment and illustrative cycle. [Mixed meals](https://github.com/vulbsti/BioSim/pull/35) can be followed into intestinal lymph. Physical-device performance and independent comprehension remain open.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Enter the stomach and look toward the outlet. Show a wave returning coarse food, a timed opening and movement into the duodenum from inside. Link the lining to a secretory gland. Keep the difference between mixing, chemical breakdown and emptying legible.
+**Next visible work.** Open a representative gland of the stomach body. Separate acid from pepsinogen, the mucus barrier and protein breakdown. Show what makes a difference to protein digestion while tracking the carbohydrate and water controls. Keep unsupported concentrations unknown.
 
 **Open observations from the December 13 baseline.**
 
@@ -56,7 +56,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 |---|---|---|
 | Whole body · 13 views, layers, labels, partial vessel network | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · in-place muscle and bone selection, representative fibres, aggregate muscle use | Origins and insertions, joint action and recruitment. Add bone cortex, marrow and moving joints where supported. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
-| Mouth, esophagus and stomach · interactive layered cutaway, illustrative folds, meal, fluid, secretions, mixing waves and model-driven emptying | Swallowing path, junctions, gland microanatomy and chemistry. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Acidity is still unknown. |
+| Mouth, esophagus and stomach · layered section, approach to pylorus, mixed food, water, visible mixing waves and model-driven emptying | Swallowing path, junctions, gland microanatomy and chemistry. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Acidity is still unknown. |
 | Small intestine · cutaway, view inside, folds, villus, capillaries, fat transport through a lacteal and aggregate absorption | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. Connect the lymph return and adipose storage to visible anatomy. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Colon and microbiome · gross anatomy | Distinct lumen, contents, water recovery and representative communities. Add substrate and fermentation behavior only with sources and a named model. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
 | Pancreas, liver and biliary system · vessels, ducts, islet secretion, portal glucose and tagged liver and muscle storage | Connect the microscopic views to visible anatomy at organ scale. Distinguish digestive secretion through ducts. Add gallbladder and bile paths. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
@@ -123,6 +123,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### Look toward the pylorus · [PR 36](https://github.com/vulbsti/BioSim/pull/36)
+
+- Open `/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=antrum`, move toward the outlet and watch the squeeze pass. The magnified inner view straightens the path from gastric body through antrum to pylorus. The wall section uses the original oblique contours. They share the same illustration clock and model inputs. The travel control, section cut and experiment time are independent.
+- Compared a large initial meal with minute 30, a mixed meal during a wave, water at seven minutes and an empty stomach. Reviewed the near outlet over several cycles and a 360 px touch viewport. Checked frozen geometry and return to the previous selection, cut and camera. The liquid recedes from a closed gate.
+- [Post-meal response](https://pmc.ncbi.nlm.nih.gov/articles/PMC6986382/) informs the sequence. Kinematics and fluid appearance are illustrative. The model owns the transferred amounts. The rendering cannot infer an individual cavity shape, dilution, food texture or measured timing.
 
 ### Following each nutrient · [PR 35](https://github.com/vulbsti/BioSim/pull/35)
 

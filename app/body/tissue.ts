@@ -3,7 +3,14 @@ import type { Frame } from "./model";
 
 export type InteriorScene = {
   group: T.Group;
-  update: (frame: Frame, seconds: number, breath: number, target: string, opening: number) => void;
+  update: (
+    frame: Frame,
+    seconds: number,
+    breath: number,
+    target: string,
+    opening: number,
+    elapsed?: number,
+  ) => void;
   dispose: () => void;
   pick: (ray: T.Raycaster) => string | undefined;
 };
@@ -107,14 +114,20 @@ float tissueField(vec3 x){
 // A few nested scales of mottling, wet surface roughness and small vessels
 // on the exterior. All geometry and textures here are generated in code.
 export type Finish = "muscle" | "mucosa" | "edge" | "chyme" | "fluid" | "morsel" | "vessel";
-export function tissue(color: number, kind: Finish, rough = 0.39, scale = 1) {
+export function tissue(
+  color: number,
+  kind: Finish,
+  rough = 0.39,
+  scale = 1,
+  microrelief = kind === "fluid" ? 0.06 : kind === "muscle" ? 0.12 : 0.22,
+) {
   const m = new T.MeshStandardMaterial({
     color,
     roughness: rough,
     side: T.DoubleSide,
     vertexColors: kind === "muscle" || kind === "mucosa" || kind === "edge" || kind === "chyme",
   });
-  m.customProgramCacheKey = () => "organ-" + kind + "-" + scale;
+  m.customProgramCacheKey = () => "organ-" + kind + "-" + scale + "-" + microrelief;
   m.onBeforeCompile = (shader) => {
     shader.vertexShader =
       "varying vec3 posLocal;varying vec2 surfaceUV;\n" +
@@ -176,7 +189,7 @@ export function tissue(color: number, kind: Finish, rough = 0.39, scale = 1) {
       vec3 qx=cross(sy,normal),qy=cross(normal,sx);
       float d=dot(sx,qx);
       vec3 change=sign(d)*(dFdx(bumpHeight)*qx+dFdy(bumpHeight)*qy);
-      normal=normalize(max(0.00001,abs(d))*normal-${kind === "fluid" ? "0.06" : kind === "muscle" ? "0.12" : "0.22"}*change);
+      normal=normalize(max(0.00001,abs(d))*normal-${microrelief.toFixed(4)}*change);
     `,
         );
   };

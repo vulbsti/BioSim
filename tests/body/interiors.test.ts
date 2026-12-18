@@ -198,3 +198,42 @@ test("Lacteal distinguishes new uptake from the amount in transit and clears on 
   }
   tissue.dispose();
 });
+import { gastricMotion, gastricState, stomachScene } from "../../app/body/gastric";
+import { gastricVista } from "../../app/body/antrum";
+test("Approaching the stomach outlet retains the parent selection and frozen cycle", () => {
+  const cut = address("cutaway", "inside", "lining"),
+    passage = address("antrum", cut, "gate");
+  const target = studyFor("stomach", passage, "meal")!;
+  assert.equal(target.parent, cut);
+  assert.equal(target.target, "gate");
+  assert.equal(studyFor("stomach", target.parent, "meal")!.target, "lining");
+  assert.equal(studyFor("gut", passage, "meal"), null);
+  const mixed = timeline("meal", 75, false, null, "mixed")[48];
+  const water = timeline("drink", 600)[14],
+    empty = timeline("run", 60)[48];
+  const load = gastricState(mixed);
+  assert.ok(load.amount > mixed.stomach && load.rate > mixed.emptying);
+  assert.equal(gastricMotion(load, 0).gate, 0);
+  assert.ok(gastricMotion(load, 2.99).gate > 0);
+  for (const scene of [stomachScene(), gastricVista()]) {
+    const gate = scene.group.getObjectByName("gate") as T.Mesh;
+    const shape = () => Array.from(gate.geometry.getAttribute("position").array);
+    scene.update(mixed, 0, 0, "", 1, 0);
+    const closed = shape();
+    scene.update(mixed, 0, 0, "", 1, 2.99);
+    const open = shape();
+    assert.notDeepEqual(open, closed);
+    scene.update(mixed, 0, 0, "gate", 1, 2.99);
+    assert.deepEqual(shape(), open);
+    scene.update(water, 0, 0, "", 1, 2.99);
+    assert.equal(scene.group.children.filter((c) => c.name === "meal" && c.visible).length > 0, true);
+    scene.update(empty, 0, 0, "", 1, 2.99);
+    assert.equal(
+      scene.group.children.some((c) => c.name === "meal" && c.visible),
+      false,
+    );
+    scene.update(mixed, 0, 0, "", 1, 0);
+    assert.deepEqual(shape(), closed);
+    scene.dispose();
+  }
+});

@@ -134,6 +134,16 @@ export function gastricState(f: Frame) {
   };
 }
 
+// Both views sample a single illustrative cycle. Travel from cutaway to lumen
+// must not make a closed outlet open or advance the digestive clock.
+export function gastricMotion(load: ReturnType<typeof gastricState>, seconds: number) {
+  const phase = (seconds / 4.4) % 1;
+  const wave = 5.35 + 10.1 * phase;
+  const gate = smooth(0.46, 0.68, phase) * (1 - smooth(0.77, 0.91, phase)) * (0.27 + 0.73 * sqrt(load.out));
+  const strength = (load.amountVisible ? 0.21 : 0.043) * (load.water ? 0.42 : 0.95);
+  return { phase, wave, gate, strength };
+}
+
 export function stomachScene(): InteriorScene {
   const base = diorama(),
     { group, add } = base;
@@ -511,22 +521,20 @@ export function stomachScene(): InteriorScene {
   }
   let previous: Frame | undefined,
     previousCut = -1;
-  function update(f: Frame, dt: number, _breath: number, target: string, opening: number) {
+  function update(f: Frame, dt: number, _breath: number, target: string, opening: number, elapsed?: number) {
     base.focus(target);
-    if (!dt && f === previous && opening === previousCut) return;
+    const clock = elapsed ?? seconds + dt;
+    if (clock === seconds && f === previous && opening === previousCut) return;
     previous = f;
     previousCut = opening;
-    seconds += dt;
-    const load = gastricState(f);
-    phase = (seconds / 4.4) % 1;
-    // Slow waves are accelerated so a paused instant can show one cycle.
-    const wave = 5.35 + 10.1 * phase;
-    const gate = smooth(0.46, 0.68, phase) * (1 - smooth(0.77, 0.91, phase)) * (0.27 + 0.73 * sqrt(load.out));
+    seconds = clock;
+    const load = gastricState(f),
+      motion = gastricMotion(load, seconds);
+    phase = motion.phase;
+    const { strength, wave, gate } = motion;
     for (const s of rows) {
-      const strength = load.amountVisible ? 0.21 : 0.043;
-      const mix = load.water ? 0.42 : 0.95;
       s.pulse = bump((s.t - wave) / 0.79) * smooth(5.3, 8.8, s.t) * (1 - smooth(13.55, 14.41, s.t));
-      s.stretch = 1 - strength * mix * s.pulse - 0.04 * s.gate;
+      s.stretch = 1 - strength * s.pulse - 0.04 * s.gate;
       s.fold = (0.07 + 0.11 * s.stomach) * (1 - 0.22 * load.fill);
       s.throat = 1 - (0.78 - 0.66 * gate) * s.gate;
     }

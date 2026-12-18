@@ -424,11 +424,13 @@ export default function Body() {
                 ? "Bladder · illustrated section"
                 : depth.kind === "kidney"
                   ? "Left kidney · illustrated section"
-                  : depth.kind === "cutaway"
-                    ? "Stomach · Cutaway"
-                    : depth.kind === "passage" || depth.kind === "tunnel"
-                      ? "Small intestine · representative segment"
-                      : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
+                  : depth.kind === "antrum"
+                    ? "Stomach · looking toward the outlet"
+                    : depth.kind === "cutaway"
+                      ? "Stomach · Cutaway"
+                      : depth.kind === "passage" || depth.kind === "tunnel"
+                        ? "Small intestine · representative segment"
+                        : (focus ? organs[focus][0] + " · " : "") + "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -1052,8 +1054,10 @@ export default function Body() {
           </p>
           <p>
             Open Stomach → Cutaway. The slider opens the wall. The clock changes the amount present. Motion is
-            accelerated. The folds, pieces, fill level and beads of gastric juice illustrate mixing. No meal
-            volume, pH, gastric disease or microbial state is inferred. Read about{" "}
+            accelerated. Choose Step inside and move from Folds to Outlet. The passage is straightened so you
+            can look toward the pylorus. The same wave drives the two views. More solid pieces roll back as
+            smaller fragments pass. The folds, pieces, fill level and beads of gastric juice illustrate
+            mixing. No meal volume, pH, gastric disease or microbial state is inferred. Read about{" "}
             <a
               href="https://openstax.org/books/anatomy-and-physiology-2e/pages/23-4-the-stomach"
               target="_blank"
@@ -1064,6 +1068,10 @@ export default function Body() {
             and{" "}
             <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10078602/" target="_blank" rel="noreferrer">
               stomach movement
+            </a>{" "}
+            and{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6986382/" target="_blank" rel="noreferrer">
+              mixing and sieving
             </a>
             .
           </p>

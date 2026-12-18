@@ -2,6 +2,7 @@ import { intestineScene } from "./intestine";
 import { isletScene } from "./islet";
 import { storageScene } from "./storage";
 import { villusScene } from "./villus";
+import { gastricVista } from "./antrum";
 import { stomachScene } from "./gastric";
 import type { InteriorScene } from "./tissue";
 import { micro } from "./micro";
@@ -17,6 +18,7 @@ export const specimens: Record<StudyKind, () => InteriorScene> = {
   "air-sac": () => micro(false),
   fibres: () => micro(true),
   cutaway: stomachScene,
+  antrum: gastricVista,
   passage: () => intestineScene(false),
   tunnel: () => intestineScene(true),
   villus: villusScene,
