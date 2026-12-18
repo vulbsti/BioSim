@@ -105,7 +105,11 @@ export function guidedStudy(stage: number, view: string) {
   const root = stage === 1 ? "air-sac" : stage === 4 ? "fibres" : null;
   if (!root) return null;
   const [name, source = ""] = view.split("~");
-  if (stage === 4 && (name === "mitochondrion" || name === "synthase" || name === "crista")) return view;
+  if (
+    stage === 4 &&
+    (name === "mitochondrion" || name === "synthase" || name === "crista" || name === "sarcomere")
+  )
+    return view;
   if (name === root || (name === "hemoglobin" && source.split("!")[0] === root)) return view;
   return root;
 }

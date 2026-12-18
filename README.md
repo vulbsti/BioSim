@@ -70,6 +70,8 @@ In [Water](http://localhost:3016/body/?case=drink&dose=600&t=48), blue shows the
 
 ## Oxygen journey
 
+[Scrub one contraction](http://localhost:3016/body/?case=run&dose=60&t=48&oxygen=use&view=sarcomere~fibres!!contractile). Compare **Relax** with **Pull**. The end plates come closer while the blue and coral filaments keep their lengths. Choose **ATP → Show ATP** to see where a head detaches. [Straighten the knee](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=sarcomere~knee!FJ1442!outer&bend=82&cuff=2) to inspect overlap in the same model. A cuff changes the torque required to hold a position. Only the angle changes the spacing in this illustrative sample.
+
 [Look inside one mitochondrion](http://localhost:3016/body/?case=run&dose=60&t=48&oxygen=use&view=mitochondrion~fibres!!mitochondria). Choose **One fold** to see where oxygen becomes water and how protons cross the membrane. **Open motor → Rotor** reveals the rotating shaft of human ATP synthase. Try **Remove gradient** and **Restore gradient** with motion running. This changes the isolated motor demonstration only. **Expand anatomy** keeps selection and time available while you look around. The molecular models are [illustrations based on experimental structures](public/ATTRIBUTION.md).
 
 [Open the muscle fibre](http://localhost:3016/body/?case=run&dose=60&t=48&oxygen=use). Drag from Closed to Open. Find the oxygen pairs leaving blood for the gold mitochondria. Tap **Myofibrils** to see the strands shorten, or **Red cells** and then **Hemoglobin** to see what the blood carries. Both **Exchange** and **Use** allow in-place inspection while you follow the route.

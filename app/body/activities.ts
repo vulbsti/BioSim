@@ -320,6 +320,14 @@ export const destinations: Destination[] = [
     words: "fibers fibres contraction blood exercise thigh capillary",
   },
   {
+    subject: "Movement",
+    title: "How muscle shortens",
+    region: "muscle",
+    view: "sarcomere~fibres!!contractile",
+    preset: "exercise",
+    words: "sarcomere muscle fibres contraction sliding actin myosin ATP titin calcium",
+  },
+  {
     subject: "Fuel",
     title: "Inside a mitochondrion",
     region: "muscle",

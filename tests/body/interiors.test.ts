@@ -1139,3 +1139,57 @@ test("Both molecular models retain resolved human backbone samples. Removing the
     scene.dispose();
   }
 });
+
+import { sarcomereAt } from "../../app/body/contraction";
+import { sarcomereScene } from "../../app/body/sarcomere";
+import { kneeAt } from "../../app/simulation/knee";
+test("The ends and actin move together past myosin. Flexion changes overlap while cuff mass alone cannot", () => {
+  const s = sarcomereAt(0),
+    t = sarcomereAt(0.47);
+  assert.equal(t.thin, s.thin);
+  assert.equal(t.thick, s.thick);
+  assert.ok(t.span < s.span && t.overlap > s.overlap);
+  assert.equal(sarcomereAt(1).span, s.span);
+  assert.equal(sarcomereAt(0.56).span, t.span);
+  assert.equal(sarcomereAt(0.63).calcium, 0);
+  assert.deepEqual(sarcomereAt(0, kneeAt(43, true)), sarcomereAt(0, kneeAt(43, false)));
+  assert.ok(sarcomereAt(0, kneeAt(82)).overlap < sarcomereAt(0, kneeAt(0)).overlap);
+  assert.equal(sarcomereAt(0, kneeAt(43)).calcium, undefined);
+  const f = timeline("run", 60)[48],
+    view = sarcomereScene();
+  const box = (key: string) => new T.Box3().setFromObject(view.group.getObjectByName(key)!, true);
+  const n = (key: string) => (view.group.getObjectByName(key) as T.InstancedMesh).count;
+  view.update(f, 0, 0, "", 1, 0);
+  view.group.updateMatrixWorld(true);
+  const anchor = box("disc"),
+    fiber = box("actin"),
+    base = box("myosin");
+  assert.equal(n("calcium"), 0);
+  assert.equal(n("atp"), 0);
+  view.update(f, 0, 0, "", 1, 0.31);
+  assert.ok(n("atp") > 0 && n("calcium") > 0);
+  view.update(f, 0, 0, "", 1, 0.47);
+  view.group.updateMatrixWorld(true);
+  const delta = (s.span - t.span) * 5;
+  assert.ok(Math.abs(box("disc").min.x - anchor.min.x - delta) < 0.002);
+  assert.ok(Math.abs(box("actin").max.x - fiber.max.x - delta) < 0.002);
+  assert.ok(box("myosin").equals(base));
+  view.dispose();
+});
+test("Follow the knee, a fibre or a molecular motor to the sarcomere and back", () => {
+  for (const parent of [
+    "knee~FJ1433~rectus",
+    "joint~FJ1442~outer",
+    "fibres~~contractile",
+    "synthase~mitochondrion~head",
+  ]) {
+    const d = studyFor("muscle", address("sarcomere", parent, "titin"), "run")!;
+    assert.equal(d.parent, parent);
+    assert.equal(d.target, "titin");
+    assert.equal(
+      d.sites.some((s) => s.id === "atp"),
+      !/^knee|^joint/.test(parent),
+    );
+    assert.equal(studyFor("muscle", d.parent, "run")?.kind, parent.split("~")[0]);
+  }
+});

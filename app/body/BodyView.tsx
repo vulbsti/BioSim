@@ -1,3 +1,4 @@
+import { pullLabel, repeatSeconds } from "./contraction";
 import { Heartbeat, readBeat, useCycle } from "./Heartbeat";
 import { heartReturn } from "./pump";
 import { pumpKey } from "./beat";
@@ -176,7 +177,10 @@ export function BodyView(props: Props) {
   const layer = isLayer(organ);
   const { depth, study, sensitivity } = props;
   const tissueRoom =
-    depth && ["fibres", "mitochondrion", "synthase", "crista", "hemoglobin", "air-sac"].includes(depth.kind);
+    depth &&
+    ["fibres", "sarcomere", "mitochondrion", "synthase", "crista", "hemoglobin", "air-sac"].includes(
+      depth.kind,
+    );
   const opening = depth ? (openings[depth.kind] ?? 100) : 100;
   const cut = (n: number) => {
     if (depth) setOpenings((prev) => ({ ...prev, [depth.kind]: n }));
@@ -301,6 +305,9 @@ export function BodyView(props: Props) {
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [maximized, props.stage, !!depth]);
+  const band = depth?.kind === "sarcomere";
+  const pulling = band && !props.knee;
+  const contraction = useRef(0.18);
   const mixMoment = depth?.kind === "mixing" ? mixStep(depth.target, props.frame) : undefined;
   const deliveryAt = useRef(0.27);
   const delivery = depth?.kind === "uptake";
@@ -623,6 +630,14 @@ export function BodyView(props: Props) {
         size = 130;
         center.set(0, 2.8, 0);
         camera.near = 0.14;
+      } else if (mode === "sarcomere") {
+        size = Math.max(
+          14.71,
+          (canvas.clientWidth > 595 && !root.current?.classList.contains("maximized") ? 35.9 : 32.5) /
+            camera.aspect,
+        );
+        center.set(0, 0, -0.72);
+        camera.near = 0.16;
       } else if (mode === "crista") {
         size = Math.max(33.7, 44 / camera.aspect);
         center.set(0, 5.1, 0);
@@ -668,6 +683,7 @@ export function BodyView(props: Props) {
         });
         initialOrbit = undefined;
       } else if (relative) restore(relative);
+      else if (mode === "sarcomere") camera.position.set(0.14, 0.184, 1).setLength(distance).add(center);
       else if (mode === "crista") camera.position.set(0.028, 0.162, 1).setLength(distance).add(center);
       else if (mode === "synthase") camera.position.set(-0.31, 0.21, 1).setLength(distance).add(center);
       else if (mode === "mitochondrion") camera.position.set(0.22, 0.085, 1).setLength(distance).add(center);
@@ -1120,6 +1136,7 @@ export function BodyView(props: Props) {
         lens === oldLens &&
         reveal === oldReveal &&
         live.current.opening === oldOpening &&
+        (mode !== "sarcomere" || contraction.current === oldDrop) &&
         (mode !== "mixing" || dropAt.current === oldDrop) &&
         (mode !== "uptake" || deliveryAt.current === oldDrop) &&
         (swallow?.frame ?? -1) === oldMouthful &&
@@ -1167,13 +1184,18 @@ export function BodyView(props: Props) {
         travel += dt;
         airPhase.current = (airPhase.current + (dt * f.breaths) / 60) % 1;
       }
-      if (mode === "mixing" || mode === "uptake") {
-        const at = mode === "uptake" ? deliveryAt : dropAt;
-        const span = mode === "uptake" ? deliverySeconds : mixingSeconds;
-        if (moving) at.current = (at.current + dt / span) % 1;
+      if (mode === "mixing" || mode === "uptake" || mode === "sarcomere") {
+        const at = mode === "sarcomere" ? contraction : mode === "uptake" ? deliveryAt : dropAt;
+        const span =
+          mode === "sarcomere" ? repeatSeconds : mode === "uptake" ? deliverySeconds : mixingSeconds;
+        if (moving && !depth?.knee) at.current = (at.current + dt / span) % 1;
         oldDrop = at.current;
         const label =
-          mode === "uptake" ? deliveryStage(oldDrop, recruitment(f, oldDrop).active) : mixingLabel(oldDrop);
+          mode === "sarcomere"
+            ? pullLabel(oldDrop)
+            : mode === "uptake"
+              ? deliveryStage(oldDrop, recruitment(f, oldDrop).active)
+              : mixingLabel(oldDrop);
         if (dropBar.current) {
           dropBar.current.value = String(Math.round(oldDrop * 100));
           if (dropBar.current.getAttribute("aria-valuetext") !== label)
@@ -1243,13 +1265,15 @@ export function BodyView(props: Props) {
             local?.fill ?? breath,
             target,
             live.current.opening / 100,
-            mode === "uptake"
-              ? oldDrop * deliverySeconds
-              : mode === "mixing"
-                ? oldDrop * mixingSeconds
-                : swallow
-                  ? swallow.frame / 30
-                  : travel,
+            mode === "sarcomere"
+              ? oldDrop
+              : mode === "uptake"
+                ? oldDrop * deliverySeconds
+                : mode === "mixing"
+                  ? oldDrop * mixingSeconds
+                  : swallow
+                    ? swallow.frame / 30
+                    : travel,
             swallow?.late,
             mode === "bronchiole" && depth ? { ...depth, lumen: zone === "bore" } : (depth ?? undefined),
             cycle,
@@ -1397,6 +1421,11 @@ export function BodyView(props: Props) {
         "bodyScene" +
         (maximized && state === "ready" ? " maximized" : "") +
         (tissueRoom ? " tissueRoom" : "") +
+        (band
+          ? " bands"
+          : depth?.kind === "fibres" || props.knee || depth?.kind === "synthase"
+            ? " bandLinks"
+            : "") +
         (organ || depth ? " study" : "") +
         (props.sound
           ? " spinalView soundView cavity" + (props.sound.micro ? " hairView" : "")
@@ -1423,7 +1452,12 @@ export function BodyView(props: Props) {
                               : "") +
         (depth
           ? " depthStudy" +
-            (airway || delivery || depth.opening || depth.kind === "antrum" || depth.kind === "mixing"
+            (airway ||
+            delivery ||
+            pulling ||
+            depth.opening ||
+            depth.kind === "antrum" ||
+            depth.kind === "mixing"
               ? " cavity"
               : "") +
             (swallowing ? " swallow" : depth.kind === "biliary" || depth.kind === "mixing" ? " bileView" : "")
@@ -1655,6 +1689,31 @@ export function BodyView(props: Props) {
                   Relay {props.reflex.f.relay ? "on" : "off"}
                 </button>
               </>
+            ) : band ? (
+              pulling ? (
+                <>
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      props.freeze();
+                      contraction.current = 0;
+                    }}
+                  >
+                    Relax
+                  </button>
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      props.freeze();
+                      contraction.current = depth.target === "atp" ? 0.31 : 0.47;
+                    }}
+                  >
+                    {depth.target === "atp" ? "Show ATP" : "Pull"}
+                  </button>
+                </>
+              ) : (
+                <span>One sarcomere · illustrative</span>
+              )
             ) : props.knee ? (
               <>
                 <button
@@ -1667,6 +1726,9 @@ export function BodyView(props: Props) {
                 </button>
                 <button className="depthBack" onClick={() => study(address("tap", props.view))}>
                   Tap tendon
+                </button>
+                <button className="depthBack" onClick={() => study(address("sarcomere", props.view))}>
+                  Sarcomere
                 </button>
               </>
             ) : props.colon ? (
@@ -1754,9 +1816,14 @@ export function BodyView(props: Props) {
                 </button>
               </>
             ) : depth.kind === "synthase" ? (
-              <button className="depthBack" onClick={() => study(motorAddress(depth, !depth.noGradient))}>
-                {depth.noGradient ? "Restore gradient" : "Remove gradient"}
-              </button>
+              <>
+                <button className="depthBack" onClick={() => study(motorAddress(depth, !depth.noGradient))}>
+                  {depth.noGradient ? "Restore gradient" : "Remove gradient"}
+                </button>
+                <button className="depthBack" onClick={() => study(address("sarcomere", props.view))}>
+                  ATP use
+                </button>
+              </>
             ) : depth.kind === "mitochondrion" || depth.kind === "crista" ? (
               <>
                 {depth.kind === "mitochondrion" && (
@@ -1774,9 +1841,18 @@ export function BodyView(props: Props) {
                   Hemoglobin
                 </button>
                 {depth.kind === "fibres" && (
-                  <button className="depthBack" onClick={() => study(address("mitochondrion", props.view))}>
-                    Inside mitochondria
-                  </button>
+                  <>
+                    <button
+                      className="depthBack"
+                      aria-label="Inside mitochondria"
+                      onClick={() => study(address("mitochondrion", props.view))}
+                    >
+                      Mitochondrion
+                    </button>
+                    <button className="depthBack" onClick={() => study(address("sarcomere", props.view))}>
+                      Contraction
+                    </button>
+                  </>
                 )}
               </>
             ) : depth.kind === "hemoglobin" ? (
@@ -1910,6 +1986,24 @@ export function BodyView(props: Props) {
               />
             </>
           )}
+          {pulling && (
+            <label className="opening pullControl">
+              <span>One pull</span>
+              <input
+                type="range"
+                aria-label="Scrub contraction"
+                min={0}
+                max={100}
+                defaultValue={Math.round(contraction.current * 100)}
+                ref={dropBar}
+                onInput={(e) => {
+                  props.freeze();
+                  contraction.current = Number(e.currentTarget.value) / 100;
+                }}
+              />
+              <span ref={dropLabel}>{pullLabel(contraction.current)}</span>
+            </label>
+          )}
           {(depth.kind === "mixing" || delivery) && (
             <div className={"opening dropScrub" + (delivery ? " deliveryBar" : "")}>
               {mixMoment !== undefined ? (
@@ -1974,7 +2068,7 @@ export function BodyView(props: Props) {
             </label>
           )}
           <div className="sites" role="group" aria-label="Inspect the tissue">
-            {props.knee || depth.kind === "tap" ? (
+            {(props.knee && !band) || depth.kind === "tap" ? (
               <>
                 <select
                   className="kneeParts"

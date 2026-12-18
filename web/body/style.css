@@ -3828,3 +3828,43 @@
     bottom: 0;
   }
 }
+.pullControl span:last-child {
+  min-width: 88px;
+  text-align: center;
+}
+@media (min-width: 1120px) {
+  .whole .maximized.tissueRoom .opening.pullControl {
+    position: absolute;
+    bottom: 22px;
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 5px;
+  }
+  .pullControl input {
+    grid-column: 1/-1;
+    grid-row: 2;
+    width: 100%;
+  }
+}
+@media (max-width: 710px) {
+  .whole .bandLinks .depthTop {
+    gap: 3px;
+  }
+  .whole .bandLinks .depthTop .depthBack {
+    font-size: 10px;
+    padding: 7px 6px;
+  }
+  .whole .bands .sites button {
+    font-size: 10px;
+    padding: 6px 8px;
+  }
+  .whole .bands .sites {
+    gap: 4px;
+  }
+}
+@media (max-width: 365px) {
+  .whole .bandLinks .depthTop .depthBack {
+    font-size: 9px;
+    padding: 7px 4px;
+  }
+}
