@@ -39,6 +39,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
 };
 type Props = {
   depth: Study | null;
+  selectionInfo?: { title: string; note: string; scope?: string };
   swallow?: ReturnType<typeof import("./SwallowPlayer").useSwallow>;
   startSwallow: (parent: string) => void;
   preview: Region | null;
@@ -969,12 +970,32 @@ export function BodyView(props: Props) {
               </option>
             ))}
           </select>
-          <span>
-            {readings[props.metric][0]}{" "}
-            <b>
-              {display(props.frame, props.metric)} {readings[props.metric][1]}
-            </b>
-          </span>
+          {props.selectionInfo ? (
+            <details key={props.view} className="spotInfo">
+              <summary>
+                {props.selectionInfo.title}
+                <span>ⓘ</span>
+              </summary>
+              <section>
+                <strong>{props.selectionInfo.title}</strong>
+                <p>{props.selectionInfo.note}</p>
+                {props.selectionInfo.scope && <small>{props.selectionInfo.scope}</small>}
+                <div>
+                  {readings[props.metric][0]}{" "}
+                  <b>
+                    {display(props.frame, props.metric)} {readings[props.metric][1]}
+                  </b>
+                </div>
+              </section>
+            </details>
+          ) : (
+            <span>
+              {readings[props.metric][0]}{" "}
+              <b>
+                {display(props.frame, props.metric)} {readings[props.metric][1]}
+              </b>
+            </span>
+          )}
         </div>
       )}
       {state === "ready" && props.preview && maximized && (

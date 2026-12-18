@@ -17,18 +17,21 @@ export function glandStudy(id: Case, mixed: boolean, parent: string, target: str
     },
     {
       id: "parietal",
+      trace: "activePepsin",
       name: "Parietal",
       color: "#ff9b74",
       note: "Parietal cells release hydrogen ions into the gland. Together with chloride they acidify its contents. Amber highlights show the route. Acid itself is clear.",
     },
     {
       id: "chief",
+      trace: mixed ? "stomachPeptides" : "pepsin",
       name: "Chief",
       color: "#b7a5fa",
       note: "Chief cells near the base release an inactive enzyme precursor, pepsinogen. It travels up the gland. Acid helps convert it to pepsin.",
     },
     {
       id: "enzyme",
+      trace: "activePepsin",
       name: "Pepsin",
       color: "#fcd978",
       note: "Active pepsin cuts proteins into shorter chains. At the higher of these two pH settings it works more slowly. The intestinal enzymes can continue digesting protein.",
@@ -37,6 +40,7 @@ export function glandStudy(id: Case, mixed: boolean, parent: string, target: str
   if (mixed)
     sites.push({
       id: "protein",
+      trace: "intactProtein",
       name: "Protein",
       color: "#f8b6ac",
       note: "The pink strand opens up. Pepsin cuts it into shorter gold chains. Only the intestinal step puts amino acids into the blood. The strand is enlarged.",

@@ -18,28 +18,33 @@ export function fatState(f: Frame) {
 const lymph: Site[] = [
   {
     id: "intestinal",
+    trace: "fatUptake",
     name: "Collectors",
     color: "#a4e4b6",
     note: "Fat leaves intestinal villi in tiny packages called chylomicrons. Small lymph vessels join to collect the milky fluid, called chyle.",
   },
   {
     id: "sac",
+    trace: "lymphFat",
     name: "Sac",
     note: "Here the intestinal and lumbar trunks meet in a reservoir called the cisterna chyli. Its shape and even its presence vary.",
   },
   {
     id: "duct",
+    trace: "lymphFat",
     name: "Thoracic duct",
     color: "#c1ffc7",
     note: "This duct carries lymph up through the chest. The green vessel is a widened illustration. Cream streams show the fat from this meal.",
   },
   {
     id: "angle",
+    trace: "lymphOutflow",
     name: "Junction",
     note: "Near the left collarbone the duct empties into a vein. The flow into blood can continue after fat uptake in the gut slows.",
   },
   {
     id: "vein",
+    trace: "fatReturn",
     name: "Veins",
     color: "#82caff",
     note: "Blood from this junction returns to the right heart. After it passes the lungs and left heart, it can carry fat to muscles and fat cells.",
@@ -48,34 +53,40 @@ const lymph: Site[] = [
 const storage: Site[] = [
   {
     id: "blood",
+    trace: "fatBlood",
     name: "Capillary",
     note: "Blood brings fat packages to a web of fine vessels around fat cells. Red cells passing alongside carry oxygen.",
   },
   {
     id: "cargo",
+    trace: "fatBlood",
     name: "Packages",
     color: "#fff0ba",
     note: "Lining cells in the intestine packed fat into chylomicrons. The packages reach this capillary via lymph and blood. They are enlarged here.",
   },
   {
     id: "lipase",
+    trace: "fatTissue",
     name: "Lipase",
     color: "#8bead6",
     note: "The enzyme lipoprotein lipase sits at the blood-facing surface. It releases fatty acids from the fat carried in passing packages.",
   },
   {
     id: "uptake",
+    trace: "fatTissue",
     name: "Fatty acids",
     color: "#ffc669",
     note: "Fatty acids can pass into fat cells. Some become part of stored fat. Other tissues can use fatty acids for energy.",
   },
   {
     id: "cell",
+    trace: "fatChange",
     name: "Fat cell",
     note: "A white fat cell stores energy in one large droplet. Its nucleus lies near the edge. Tap the droplet to see the contribution from this meal.",
   },
   {
     id: "reserve",
+    trace: "fatReserve",
     name: "Droplet",
     color: "#ffd282",
     note: "The amber layer marks stored fat from this meal, enlarged so it can be seen against a much larger existing reserve. Cell size stays illustrative.",

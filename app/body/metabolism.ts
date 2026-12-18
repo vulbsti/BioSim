@@ -15,29 +15,34 @@ export function metabolicStudy(
     ? [
         {
           id: "beta",
+          trace: "release",
           name: "Beta cells",
           note: "These cells sense glucose. They respond by releasing insulin into nearby blood vessels.",
         },
         {
           id: "granules",
+          trace: "release",
           name: "Granules",
           color: "#82bcac",
           note: "A beta cell packs insulin into tiny sacs. Watch them move to the cell edge, fuse with it and release their contents.",
         },
         {
           id: "insulin",
+          trace: "insulin",
           name: "Insulin",
           color: "#5ff1d6",
           note: "Teal bursts show insulin entering blood. Secretion can slow while insulin already in the blood continues to act.",
         },
         {
           id: "glucose",
+          trace: "glucose",
           name: "Glucose",
           color: "#ffd360",
           note: "Gold shows blood glucose. It stimulates beta cells. A signal from the gut also helps them respond.",
         },
         {
           id: "blood",
+          trace: "insulin",
           name: "Blood",
           note: "This capillary carries insulin toward the liver. Digestive enzymes leave the pancreas along a separate duct.",
         },
@@ -50,6 +55,7 @@ export function metabolicStudy(
     : [
         {
           id: "blood",
+          trace: muscle ? "glucose" : "portal",
           name: muscle ? "Blood" : "Sinusoid",
           note: muscle
             ? "Blood reaches the surface of a muscle fibre. The gold sugar in the blood comes from the meal."
@@ -57,6 +63,7 @@ export function metabolicStudy(
         },
         {
           id: "tissue",
+          trace: meal ? stored : muscle ? "muscleStore" : "stored",
           name: muscle ? "Fibre" : "Liver cells",
           note: muscle
             ? "The fine stripes mark bundles of contractile proteins. Nearby fuel stores help supply energy when a fibre contracts."
@@ -64,6 +71,7 @@ export function metabolicStudy(
         },
         {
           id: "action",
+          trace: "action",
           name: muscle ? "Transport" : "Action",
           color: "#6ee2ce",
           note: muscle
@@ -72,18 +80,21 @@ export function metabolicStudy(
         },
         {
           id: "glucose",
+          trace: muscle ? "glucose" : "portal",
           name: "Sugar",
           color: "#ffd66b",
           note: "Gold in the vessel marks sugar from this meal. Its movement toward clusters illustrates a net increase in storage.",
         },
         {
           id: "glycogen",
+          trace: meal ? stored : muscle ? "muscleStore" : "stored",
           name: "New stores",
           color: "#f6aa3d",
           note: "Gold clusters are glycogen made from this meal. The picture enlarges them so you can see a difference even for a small meal.",
         },
         {
           id: "reserve",
+          trace: meal ? stored : muscle ? "muscleStore" : "stored",
           name: "Other",
           color: "#ae8eae",
           note: "Muted clusters show the remaining glycogen from other sources. The gold and muted clusters have different magnifications. Compare the amounts in grams.",

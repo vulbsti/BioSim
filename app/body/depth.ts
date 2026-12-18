@@ -28,7 +28,7 @@ export type StudyKind =
   | "nephron"
   | "reservoir"
   | "sweat";
-export type Site = { id: string; name: string; note: string; color?: string };
+export type Site = { id: string; name: string; note: string; color?: string; trace?: Metric };
 export type Study = {
   kind: StudyKind;
   parent: string;
@@ -43,6 +43,11 @@ export type Study = {
   sample?: BloodSample;
   reading: (f: Frame) => string;
 };
+/** Choose an existing scoped reading. Never invent a per-site measurement. */
+export function siteTrace(d: Study | null) {
+  const trace = d?.sites.find((s) => s.id === d.target)?.trace;
+  return trace && d?.metrics.includes(trace) ? trace : undefined;
+}
 export function entry(focus: Region | null): [StudyKind, string] | undefined {
   if (focus === "vessels") return ["hemoglobin", "Hemoglobin"];
   if (focus === "skin") return ["sweat", "Gland"];
@@ -137,16 +142,19 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
     muscle
       ? {
           id: "tissue",
+          trace: "muscleUse",
           name: "Muscle fibres",
           note: "Working fibres use oxygen to release energy from fuel. More oxygen leaves the passing blood as demand rises.",
         }
       : {
           id: "tissue",
+          trace: "ventilation",
           name: "Air sac wall",
           note: "This thin lining expands as air enters. Oxygen crosses it toward the blood. Carbon dioxide travels back into the air space.",
         },
     {
       id: "vessel",
+      trace: muscle ? "delivery" : "uptake",
       name: "Capillary",
       note: muscle
         ? "A fine vessel carries blood alongside the fibres. Oxygen crosses its wall on the way to the muscle."
@@ -154,6 +162,7 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
     },
     {
       id: "cells",
+      trace: muscle ? "extraction" : "content",
       name: "Red cells",
       note: muscle
         ? "Haemoglobin releases oxygen as blood passes the muscle. The cells leave with some oxygen still bound."
@@ -161,6 +170,7 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
     },
     {
       id: "oxygen",
+      trace: muscle ? "muscleUse" : "uptake",
       name: "O₂",
       color: "#82faff",
       note: muscle
@@ -171,6 +181,7 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
   if (!muscle)
     sites.push({
       id: "carbon",
+      trace: "clearance",
       name: "CO₂",
       color: "#ffca70",
       note: "Amber groups mark carbon dioxide moving from blood into the air space. Breathing out carries it away.",
@@ -240,11 +251,13 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean):
     },
     {
       id: "gate",
+      trace: water ? "drinkOutflow" : "emptying",
       name: "Outlet",
       note: "The muscular ring at the outlet is the pylorus. The opening lets small amounts through to the duodenum, the first part of the small intestine.",
     },
     {
       id: "duodenum",
+      trace: water ? "intestinalWater" : "emptying",
       name: "Duodenum",
       note: "This first stretch of small intestine receives the same material that leaves the stomach. It mixes with digestive juices here.",
     },
@@ -252,6 +265,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean):
   if (!empty)
     sites.splice(4, 0, {
       id: "meal",
+      trace: water ? "water" : "stomach",
       name: "Contents",
       color: water ? "#60def1" : "#ffaf5c",
       note: water
@@ -314,6 +328,7 @@ function gutStudy(
         },
         {
           id: "lymph",
+          trace: "lymphFat",
           name: "Lacteal",
           color: "#8ed3b7",
           note: mixed
@@ -341,6 +356,7 @@ function gutStudy(
   if (!empty)
     sites.push({
       id: "contents",
+      trace: water ? "intestinalWater" : "gut",
       name: "Contents",
       color: water ? "#67ddea" : "#f4ae59",
       note: water
@@ -350,6 +366,7 @@ function gutStudy(
   sites.push(
     {
       id: "uptake",
+      trace: water ? "waterUptake" : "absorption",
       name: "Uptake",
       color: water ? "#83eafd" : "#ffe073",
       note: water
@@ -360,6 +377,7 @@ function gutStudy(
     },
     {
       id: "blood",
+      trace: water ? "waterUptake" : "absorption",
       name: "Blood",
       note: water
         ? "Absorbed water joins plasma and mixes with the rest of the body's fluid."
