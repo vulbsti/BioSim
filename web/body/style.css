@@ -1430,12 +1430,20 @@
   height: 8px;
   border-radius: 100%;
 }
-.sites button[aria-pressed="true"],
-.sites button:hover,
-.depthBack:hover,
-.lenses .depthEntry:hover {
+.sites button[aria-pressed="true"] {
   background: #8de6d7;
   color: #0f2026;
+}
+@media (hover: hover) {
+  .sites button:hover,
+  .depthBack:hover,
+  .lenses .depthEntry:hover {
+    border-color: #8de6d7;
+    color: #c5fff5;
+  }
+  .sites button[aria-pressed="true"]:hover {
+    color: #0f2026;
+  }
 }
 .whole .study.depthStudy canvas {
   height: calc(100% - 139px);
@@ -1533,7 +1541,7 @@
     font-size: 11px;
     padding: 8px 9px;
   }
-  .depthTop button:last-child {
+  .depthTop button:last-child:not([aria-pressed]) {
     background: #95ebd7;
     color: #102520;
   }

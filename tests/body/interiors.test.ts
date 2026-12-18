@@ -1193,3 +1193,77 @@ test("Follow the knee, a fibre or a molecular motor to the sarcomere and back", 
     assert.equal(studyFor("muscle", d.parent, "run")?.kind, parent.split("~")[0]);
   }
 });
+import { redCell, slit } from "../../app/body/redCell";
+import { filtrationScene } from "../../app/body/filtration";
+import { cellAddress } from "../../app/body/depth";
+
+test("A single continuous red cell passes through the aperture. A stiffer example stays in the cord", () => {
+  // Integrate the actual triangles independently of the solver's ring areas.
+  function measure(g: T.BufferGeometry) {
+    const p = g.getAttribute("position"),
+      idx = g.index!.array;
+    const a = new T.Vector3(),
+      b = a.clone(),
+      c = a.clone(),
+      d = a.clone();
+    let vol = 0,
+      area = 0,
+      yMax = 0,
+      zMax = 0,
+      enters = false;
+    for (let i = 0; i < idx.length; i += 3) {
+      a.fromBufferAttribute(p, idx[i]);
+      b.fromBufferAttribute(p, idx[i + 1]);
+      c.fromBufferAttribute(p, idx[i + 2]);
+      vol += a.dot(d.crossVectors(b, c)) / 6;
+      area += d.crossVectors(b.sub(a), c.sub(a)).length() / 2;
+      if (Math.abs(a.x) <= slit.length / 2 + 0.00001) {
+        enters = true;
+        yMax = Math.max(Math.abs(a.y), yMax);
+        zMax = Math.max(Math.abs(a.z), zMax);
+      }
+    }
+    return { vol, area, yMax, zMax, enters };
+  }
+  const cell = redCell();
+  const initial = measure(cell.geometry);
+  assert.ok(initial.vol > 93 && initial.vol < 95);
+  for (const held of [false, true]) {
+    for (let i = 0; i <= 100; i++) {
+      const { left, right } = cell.update(i / 100, held),
+        m = measure(cell.geometry);
+      assert.ok(Math.abs(m.vol / initial.vol - 1) < 0.0002);
+      assert.ok(Math.abs(m.area / initial.area - 1) < 0.035);
+      assert.ok(m.yMax < slit.height / 2 && m.zMax < slit.width / 2);
+      if (i === 0) assert.ok(right < -slit.length / 2);
+      if (i === 50) assert.ok(m.enters);
+      if (held) assert.ok(right < 0);
+      else if (i === 50) assert.ok(right > 5 && left < -5);
+      else if (i === 100) assert.ok(left > slit.length / 2);
+    }
+  }
+  cell.geometry.dispose();
+});
+
+test("Slit comparison keeps the section, selection and actual ray hits on the moving cell", () => {
+  const parent = address("splenic", "solo", "red");
+  const ordinary = studyFor("spleen", address("slit", parent), "run")!;
+  const held = studyFor("spleen", cellAddress(ordinary, true), "run")!;
+  assert.equal(held.held, true);
+  const d = studyFor("spleen", targetAddress(held, "cord"), "run")!;
+  assert.equal(d.parent, parent);
+  assert.equal(d.target, "cord");
+  assert.equal(d.held, true);
+  const view = filtrationScene(),
+    f = timeline("run", 60)[0];
+  const look = (x: number, y: number) =>
+    view.pick(new T.Raycaster(new T.Vector3(x, y, 22), new T.Vector3(0, 0, -1)));
+  for (const study of [ordinary, held]) {
+    view.update(f, 0, 0, "", 1, 0.5, false, study);
+    view.group.updateMatrixWorld(true);
+    assert.equal(look(0, 4), "wall");
+    assert.equal(look(-3, 0), "cell");
+    assert.equal(look(3, 0), study.held ? "sinus" : "cell");
+  }
+  view.dispose();
+});

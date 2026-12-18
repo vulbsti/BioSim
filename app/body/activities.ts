@@ -71,6 +71,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Blood",
+    title: "Squeeze through the spleen",
+    region: "spleen",
+    view: "slit~splenic!!red",
+    preset: "exercise",
+    words: "slit passage red blood cell sinus hold back filter retention flexibility",
+  },
+  {
+    subject: "Blood",
     title: "Look inside the spleen",
     region: "spleen",
     view: "splenic",

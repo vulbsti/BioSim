@@ -476,8 +476,12 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function follow() {
-    if (depth?.kind === "splenic") {
+    if (depth?.kind === "slit") {
       study(depth.parent);
+      return;
+    }
+    if (depth?.kind === "splenic") {
+      study(address("slit", view));
       return;
     }
     if (landmarkView) {
@@ -678,17 +682,19 @@ export default function Body() {
           ? "Whole body"
           : undefined);
   const locateAction =
-    depth?.kind === "splenic"
-      ? "Back to spleen"
-      : landmarkView
-        ? preview
-          ? "Whole body"
-          : focus === "spleen"
-            ? "Open section"
-            : focus === "gallbladder"
-              ? "See bile flow"
-              : "Locate in body"
-        : undefined;
+    depth?.kind === "slit"
+      ? "Back to section"
+      : depth?.kind === "splenic"
+        ? "Follow a red cell"
+        : landmarkView
+          ? preview
+            ? "Whole body"
+            : focus === "spleen"
+              ? "Open section"
+              : focus === "gallbladder"
+                ? "See bile flow"
+                : "Locate in body"
+          : undefined;
   const backInQuick =
     !!focus && !entered && !swallowing && !step && !fatAction && (!next || depth?.kind === "adipose");
   return (
@@ -855,21 +861,23 @@ export default function Body() {
                                                   ? "Before minute zero · illustrative"
                                                   : depth.kind === "reservoir"
                                                     ? "Bladder · illustrated section"
-                                                    : depth.kind === "splenic"
-                                                      ? "Spleen · illustrated section"
-                                                      : depth.kind === "kidney"
-                                                        ? "Left kidney · illustrated section"
-                                                        : depth.kind === "gland"
-                                                          ? "Stomach body · representative gland"
-                                                          : depth.kind === "antrum"
-                                                            ? "Stomach · looking toward the outlet"
-                                                            : depth.kind === "cutaway"
-                                                              ? "Stomach · Cutaway"
-                                                              : depth.kind === "passage" ||
-                                                                  depth.kind === "tunnel"
-                                                                ? "Small intestine · representative segment"
-                                                                : (focus ? organs[focus][0] + " · " : "") +
-                                                                  "Representative tissue"}
+                                                    : depth.kind === "slit"
+                                                      ? "Red pulp · one crossing"
+                                                      : depth.kind === "splenic"
+                                                        ? "Spleen · illustrated section"
+                                                        : depth.kind === "kidney"
+                                                          ? "Left kidney · illustrated section"
+                                                          : depth.kind === "gland"
+                                                            ? "Stomach body · representative gland"
+                                                            : depth.kind === "antrum"
+                                                              ? "Stomach · looking toward the outlet"
+                                                              : depth.kind === "cutaway"
+                                                                ? "Stomach · Cutaway"
+                                                                : depth.kind === "passage" ||
+                                                                    depth.kind === "tunnel"
+                                                                  ? "Small intestine · representative segment"
+                                                                  : (focus ? organs[focus][0] + " · " : "") +
+                                                                    "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -1090,6 +1098,10 @@ export default function Body() {
                 }
               : undefined
           }
+          replayLocal={() => {
+            run(false);
+            animate(true);
+          }}
           freeze={() => {
             run(false);
             animate(false);
@@ -1951,6 +1963,25 @@ export default function Body() {
             gold waves on the ureters show urine moving from both kidneys. In Heat, the total includes sweat,
             other vapor and urine made since the start. Surface color reflects skin blood flow uniformly.
             Paths and drops illustrate direction and relative rates.
+          </p>
+          <h3>Splenic filtration</h3>
+          <p>
+            Spleen → Section shows a view from the left. The cut follows the reference mesh. The branches,
+            white pulp and small vessels illustrate the{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4479533/" target="_blank" rel="noreferrer">
+              organization of human splenic tissue
+            </a>
+            . Follow a red cell to a slit in a collecting channel. The relaxed disc uses a{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3618864/" target="_blank" rel="noreferrer">
+              measured cell profile
+            </a>
+            . For a clear view, the opening uses a wide example from a{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4948333/" target="_blank" rel="noreferrer">
+              study of red cell mechanics
+            </a>{" "}
+            (1.2 × 4 µm, 1.89 µm through the wall). Many openings are smaller. The path keeps cell volume
+            nearly constant. Replay time, deformation and retention are illustrative. Real passage also
+            depends on cell size, membrane area and pressure.
           </p>
           <h3>Oxygen journey</h3>
           <p>

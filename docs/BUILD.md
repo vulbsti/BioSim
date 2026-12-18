@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Spleen](https://github.com/vulbsti/BioSim/pull/67) opens through the reference shell. Arterial pulses, immune islands, blood-filtering tissue and venous return can be selected at the moving cut.
+**Current work.** [Spleen → Follow a red cell](https://github.com/vulbsti/BioSim/pull/68) connects the moving cut to a slit in the sinus wall. Scrub one cell from approach to release and compare a second that stays in the cord.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow one red cell through a slit in a collecting channel. Compare passage and retention, then follow a representative clearance event into iron reuse and bone marrow.
+**Next visible work.** Open a separate red pulp macrophage example. Watch it surround a cell marked for removal, recover heme and release iron. Follow the carried iron into marrow. A delayed crossing does not by itself imply clearance.
 
 **Open observations from the December 13 baseline.**
 
@@ -67,7 +67,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells and ribbon synapse | Extend coordinated movement and review spatial connections. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
-| Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, moving splenic section | Build cellular filtration, marrow, iron reuse, endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
+| Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, moving splenic section and one red cell crossing | Build macrophage clearance, marrow, iron reuse, endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
 | Remaining systems · incomplete or unverified | Audit reproduction, sex and age variation and balance. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
 ## One body, many working parts
@@ -125,6 +125,13 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · How can a red cell fit? · [PR 68](https://github.com/vulbsti/BioSim/pull/68)
+
+- Open a spleen section, select **Red pulp** and choose **Follow a red cell**. At 50%, a narrow waist links two bulges of the same cell. Switch to **Stiffer**. The leading edge presses into the gap but the disc stays on the cord side. The comparison preserves phase, point of view and target. Replay stops on the outcome. Back restores the parent selection and cut.
+- [Red cell](../app/body/redCell.ts) starts from the [Evans–Fung profile](https://pmc.ncbi.nlm.nih.gov/articles/PMC3618864/). [The channel](../app/body/filtration.ts) uses the wide reference gap in [Pivkin et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC4948333/), 1.2 × 4 µm through 1.89 µm of wall. The far side, support bands and surrounding cord are cut away in part. See also [observed crossings](https://pmc.ncbi.nlm.nih.gov/articles/PMC3062417/).
+- A single mesh redistributes volume across the opening. An independent triangle integral checked both paths at 101 positions each. Volume stayed within 0.02% of the incoming disc, area within 3.5%, and the membrane stayed inside the aperture. Checked hits in the wall, cord and channel, desktop replay, return, a direct touch on the waist and active comparison styles at 390 px.
+- The motion is an illustration. Pressure, clearance probability, membrane forces and time to cross are unmodeled. No deformability, survival or iron recycling is inferred from ferritin, hemoglobin or the current exercise setting.
 
 ### 18 December · Where does the blood go inside the spleen? · [PR 67](https://github.com/vulbsti/BioSim/pull/67)
 
