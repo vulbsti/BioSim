@@ -30,6 +30,7 @@ export function cast(source: T.BufferGeometry, id: Chamber, grain: T.Texture) {
       grain: { value: grain },
       sideTint: { value: +isLeft },
       selected: { value: 0 },
+      alpha: { value: 1 },
       turn: { value: 0 },
     },
     vertexShader: `
@@ -49,7 +50,7 @@ export function cast(source: T.BufferGeometry, id: Chamber, grain: T.Texture) {
  }`,
     fragmentShader: `
  uniform sampler2D grain;
- uniform float selected,sideTint;
+ uniform float selected,sideTint,alpha;
  varying vec3 pos,norm,eye;
  float noise(vec2 uv){return texture2D(grain,uv/256.).r;}
  void main(){
@@ -67,7 +68,7 @@ export function cast(source: T.BufferGeometry, id: Chamber, grain: T.Texture) {
  vec3 c=base*(.34+.63*d+.46*rough)+rim*(.03+.38*edge+.085*d*d);
  c*=.76+.24*selected;
  c+=rim*selected*(.065+.31*edge)+vec3(.9,.94,1.)*gloss*.32;
- gl_FragColor=vec4(c,1.);
+ gl_FragColor=vec4(c,alpha);
  }`,
   });
   const mesh = new T.Mesh(g, material);

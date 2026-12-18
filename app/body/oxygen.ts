@@ -37,7 +37,7 @@ export const journey: Stop[] = [
   },
   {
     name: "Pump",
-    heading: "A trip through the heart",
+    heading: "Two pumps, one beat",
     region: "heart",
     note: "Oxygen-rich blood returns from the lungs to the left atrium. It fills the left ventricle, which pumps it into the aorta.",
     metrics: ["output", "heartRate", "carried"],

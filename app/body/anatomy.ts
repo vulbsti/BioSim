@@ -1,3 +1,4 @@
+import { thoraxIds } from "./pump";
 import { airwaySurface, type Breath } from "./breathing";
 import { opticIds } from "./visualStudy";
 import { rightLegIds } from "./movement";
@@ -276,6 +277,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   const structures = new Map<string, T.BufferGeometry>();
   const retained = new Set([
     ...rightLegIds,
+    ...thoraxIds,
     ...opticIds,
     // Bile storage, extrahepatic ducts and the first bend of the intestine.
     "FJ2817",
@@ -365,16 +367,14 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
           if (!sources.has(k)) sources.set(k, []);
           branch.computeBoundingBox();
           const { min, max } = branch.boundingBox!;
-          sources
-            .get(k)!
-            .push({
-              ...p,
-              indexCount: branch.index!.count,
-              bounds: [
-                min.clone().multiplyScalar(0.001).toArray(),
-                max.clone().multiplyScalar(0.001).toArray(),
-              ],
-            });
+          sources.get(k)!.push({
+            ...p,
+            indexCount: branch.index!.count,
+            bounds: [
+              min.clone().multiplyScalar(0.001).toArray(),
+              max.clone().multiplyScalar(0.001).toArray(),
+            ],
+          });
           if (!bins.has(k)) bins.set(k, []);
           bins.get(k)!.push(branch);
           continue;
@@ -526,10 +526,7 @@ export function paint(
                 ? 0.34
                 : 0;
     obj.visible = active || (!focus && (r !== "muscle" || f.muscleFlow > rest.muscleFlow * 1.1));
-    if (stage === 2 && r === "vessels") {
-      obj.visible = true;
-      ghost = 0.12;
-    }
+
     if (stage === 3 && r === "vessels") ghost = k === "veins" ? 0.44 : 0.65;
     if (stage === 3 && r === "skin") {
       obj.visible = true;
@@ -689,6 +686,11 @@ export function paint(
     }
     if (dim) {
       ghost = 1;
+      shell = -1;
+    }
+    if (stage === 2 || (focus === "heart" && lens === "Activity")) {
+      obj.visible = k === "heart" || k === "lungs";
+      ghost = k === "heart" ? 0.065 : 0.41;
       shell = -1;
     }
     if (!obj.visible) continue;

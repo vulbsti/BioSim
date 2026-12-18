@@ -987,3 +987,45 @@ test("The folds project into the bore, cilia return low and the mucus keeps movi
   assert.ok(a.group.getObjectByName("cilia")!.visible);
   a.dispose();
 });
+
+import { pumpReading, transport, beatOrbit, beatAt } from "../../app/body/beat";
+import { heartCycle } from "../../app/simulation/heart";
+test("The return trace, valve passage and chamber volume agree at every sample, even in reverse", () => {
+  const frames = timeline("run", 60);
+  for (const f of [frames[0], frames[48], frames[140]]) {
+    const cycle = heartCycle({
+      heartRate: Math.round(f.heartRate),
+      strokeVolume: f.strokeVolume,
+      map: f.map,
+      sympathetic: f.sympathetic,
+    });
+    const { volume: v, passed: p, samples: n } = cycle;
+    assert.ok(cycle.summary.matched);
+    for (let i = 0; i < n; i++) {
+      for (const [room, into, out] of [
+        ["lv", "mitral", "aortic"],
+        ["rv", "tricuspid", "pulmonary"],
+        ["la", "toLeft", "mitral"],
+        ["ra", "toRight", "tricuspid"],
+      ] as const) {
+        assert.ok(Math.abs(v[room][i] - v[room][0] - p[into][i] + p[out][i]) < 0.001);
+      }
+    }
+    assert.ok(Math.abs(transport(cycle, "aortic", 1).value - f.strokeVolume) < 0.5);
+    assert.ok(
+      Math.abs(
+        pumpReading(cycle, 0.5, "lv").value +
+          transport(cycle, "aortic", 0.5).value -
+          v.lv[0] -
+          p.mitral[n / 2],
+      ) < 0.001,
+    );
+    assert.equal(pumpReading(cycle, 0.2).state, "Ejection");
+    assert.equal(pumpReading(cycle, 0.72).state, "Filling");
+    assert.equal(transport(cycle, "aortic", 0.72).flux, 0);
+    if (f === frames[0]) assert.ok(Array.from(p.toLeft).some((x, i) => i > 0 && x < p.toLeft[i - 1]));
+  }
+  assert.equal(beatAt(new URLSearchParams("beat=NaN")), undefined);
+  assert.equal(beatOrbit(new URLSearchParams("beat=.4&orbit=0,0,1,0,0,4000")), undefined);
+  assert.deepEqual(beatOrbit(new URLSearchParams("beat=.4&orbit=0,0,1,0,0,0")), [0, 0, 1, 0, 0, 0]);
+});

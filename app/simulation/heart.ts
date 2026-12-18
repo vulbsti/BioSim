@@ -46,6 +46,9 @@ export type HeartCycle = {
   pressure: Record<Chamber | "aorta" | "pulmonaryArtery", Float32Array>;
   /** 1 while a valve passes flow, else 0. */
   open: Record<Valve, Uint8Array>;
+  /** Cumulative mL at each sample boundary, including beat end.
+   * Venous return is signed. Valve traces are forward only. */
+  passed: Record<Valve | "toLeft" | "toRight", Float32Array>;
   /** Phase at which each valve opens and closes. */
   events: Record<Valve, { opens: number; closes: number }>;
   summary: {
@@ -92,6 +95,7 @@ function beat(point: HeartPoint, y: Float64Array, record: boolean): Beat {
   const systemic = Math.max(0.05, (point.map - p.centralVenousPressure) / ((point.heartRate * point.strokeVolume) / 60));
   const cycle = {
     samples: SAMPLES,
+    passed: Object.fromEntries([...VALVES, "toLeft", "toRight"].map((k) => [k, new Float32Array(SAMPLES + 1)])) as HeartCycle["passed"],
     volume: Object.fromEntries(CHAMBERS.map((k) => [k, new Float32Array(SAMPLES)])) as Beat["cycle"]["volume"],
     pressure: Object.fromEntries([...CHAMBERS, "aorta", "pulmonaryArtery"].map((k) => [k, new Float32Array(SAMPLES)])) as Beat["cycle"]["pressure"],
     open: Object.fromEntries(VALVES.map((k) => [k, new Uint8Array(SAMPLES)])) as Beat["cycle"]["open"],
@@ -120,6 +124,15 @@ function beat(point: HeartPoint, y: Float64Array, record: boolean): Beat {
       lungs = (ppa - ppv) / p.resistance.pulmonary,
       toRight = (psv - pra) / p.resistance.systemicVenousReturn,
       toLeft = (ppv - pla) / p.resistance.pulmonaryVenousReturn;
+    if (record) {
+      const n = Math.floor(i * SAMPLES / STEPS) + 1;
+      cycle.passed.toLeft[n] += toLeft * dt;
+      cycle.passed.toRight[n] += toRight * dt;
+      cycle.passed.aortic[n] += aortic * dt;
+      cycle.passed.pulmonary[n] += pulmonary * dt;
+      cycle.passed.mitral[n] += mitral * dt;
+      cycle.passed.tricuspid[n] += tricuspid * dt;
+    }
     if (record && i % (STEPS / SAMPLES) === 0) {
       const n = i / (STEPS / SAMPLES);
       CHAMBERS.forEach((k, j) => (cycle.volume[k][n] = y[j]));
@@ -147,6 +160,9 @@ function beat(point: HeartPoint, y: Float64Array, record: boolean): Beat {
     fill += mitral * dt;
     if (a.atrium > 0) atrialFill += mitral * dt;
     meanArterial += psa / STEPS;
+  }
+  if (record) for (const a of Object.values(cycle.passed)) {
+    for (let i = 1; i <= SAMPLES; i++) a[i] += a[i - 1];
   }
   return { cycle, state: y, out, rightOut, fill, atrialFill, meanArterial };
 }

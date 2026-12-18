@@ -3557,3 +3557,71 @@
     min-width: 50px;
   }
 }
+.whole .beatControl {
+  --tone: #9fe9db;
+  width: min(95%, 588px);
+}
+.whole .beatControl[data-stage="Ejection"] {
+  --tone: #ffc78c;
+}
+.whole .beatControl small,
+.whole .beatControl > span {
+  font-size: 12px;
+  bottom: calc(100% + 5px);
+  color: #c0cfdd;
+  right: 0;
+  left: auto;
+  position: absolute;
+}
+.whole .beatControl > span {
+  left: 6px;
+  right: auto;
+  color: var(--tone);
+}
+.whole .pumpMenu {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 42%;
+}
+.whole .pumpMenu button {
+  border-radius: 16px;
+  font-size: 12px;
+  line-height: 18px;
+  padding: 5px 12px;
+  border: 1px solid #37555a;
+  color: #a0f7e7;
+  background: #14202b;
+}
+.whole .pumpMenu select {
+  max-width: 152px;
+  min-width: 0;
+}
+.whole .pumpView canvas {
+  height: calc(100% - 110px);
+}
+@media (max-width: 625px), (min-width: 961px) and (max-width: 1160px) {
+  .whole .beatControl {
+    width: 100%;
+    gap: 0;
+  }
+  .whole .pumpMenu {
+    gap: 3px;
+    max-width: 38%;
+  }
+  .whole .pumpMenu button {
+    font-size: 11px;
+    padding: 4px 7px;
+  }
+  .whole .pumpMenu select {
+    font-size: 11px;
+    padding: 6px 3px;
+  }
+  .whole .beatControl small,
+  .whole .beatControl > span {
+    font-size: 11px;
+  }
+  .whole .beatControl strong {
+    width: 56px;
+  }
+}

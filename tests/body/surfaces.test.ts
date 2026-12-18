@@ -1,3 +1,7 @@
+import { heartReturn, thoraxIds } from "../../app/body/pump";
+import { stations, alongRoute } from "../../app/body/vascular";
+import { heartCycle } from "../../app/simulation/heart";
+import type { VesselGraph } from "../../app/physical/vessel-flow";
 import { breathAt, respiratoryHits, respiratoryPose } from "../../app/body/breathing";
 import * as T from "three";
 import { refine } from "../../app/pulse/refine";
@@ -234,6 +238,35 @@ test("the assembled body retains every selectable range, group and connection", 
     res.dispose();
   }
   for (const id of rightLegIds) assert.ok(body.structures.get(id), id);
+  {
+    for (const id of thoraxIds) assert.ok(body.structures.has(id), id);
+    const graph: VesselGraph = JSON.parse(readFileSync("public/models/vessel-graph.json", "utf8"));
+    const paths = stations(graph);
+    const flow = (id: string, x: number, y: number, z: number) =>
+      alongRoute(new T.Vector3(x, y, z), paths.get(id)!);
+    assert.ok(flow("FJ2933", 36, 1332, -16) > flow("FJ2933", 80, 1297, 9));
+    assert.ok(flow("FJ3413", 18, 1313, 15) < flow("FJ3413", 2, 1359, 31));
+    const circuit = heartReturn(body.structures, graph);
+    const a = heartCycle({ heartRate: 72, strokeVolume: 70, map: 92, sympathetic: 0.15 });
+    circuit.update(a, 0);
+    const object = (name: string) =>
+      circuit.group.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+    const lv = object("lv"),
+      artery = object("aortic"),
+      vein = object("toLeft");
+    const scale = lv.scale.x;
+    circuit.update(a, 0.4, "toLeft");
+    assert.ok(lv.scale.x < scale && lv.material.transparent && !vein.material.transparent);
+    assert.equal(artery.material.uniforms.sweep.value, 1);
+    for (const key of ["toLeft", "pulmonary"]) {
+      const pos = object(key).geometry.getAttribute("position"),
+        d = object(key).geometry.getAttribute("station");
+      assert.ok(pos.count > 25000);
+      assert.equal(d.count, pos.count);
+      assert.ok(d.array.every((v) => Number.isFinite(v) && (key === "toLeft" ? v <= 0 : v >= 0)));
+    }
+    circuit.dispose();
+  }
   const leg = legScene(body),
     movement = kneeStudy(true, false, "FJ1433", "patella");
   const mesh = (id: string) => leg.group.getObjectByName(id) as T.Mesh;
