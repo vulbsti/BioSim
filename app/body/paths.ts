@@ -513,8 +513,15 @@ const adrenaline: Path = {
     },
     {
       region: "heart",
+      view: "rhythm~activity",
+      name: "Start the next beat",
+      measure: "Heart rate",
+      metric: "heartRate",
+    },
+    {
+      region: "heart",
       view: "activity",
-      name: "Speed the heart",
+      name: "Pump the blood",
       measure: "Heart rate",
       metric: "heartRate",
     },

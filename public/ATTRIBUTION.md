@@ -174,3 +174,8 @@ The [section](../app/body/adrenal.ts) uses the principal plane of BodyParts3D FJ
 
 The [cell view](../app/body/chromaffin.ts) illustrates acetylcholine, excitation, calcium entry and release from a dense-core granule in one chromaffin cell. See [the local control of catecholamine release](https://pubmed.ncbi.nlm.nih.gov/18005392/) and [chromaffin cell physiology](https://pmc.ncbi.nlm.nih.gov/articles/PMC13070227/). Membrane fusion uses the same area-preserving spherical cap as the insulin view. The particle sizes, colors, durations, spacing and transit to the neighboring vessel are explanatory. The local calcium switch leaves the circulating values unchanged.
 
+### Where a heartbeat starts
+
+[Pacemaker view](../app/body/pacemaker.ts) uses BodyParts3D FJ2428, FJ2438 and FJ2439 with the coronary vessels, ascending aorta and arch, superior vena cava and adjoining pulmonary vessels. The [conducting fibres](../app/body/conduction.ts) use representative locations near the superior vena cava and septum. The fine branches follow surface paths along the two ventricular cavity meshes FJ2422 and FJ2423. These are illustrations, not segmented conduction anatomy or measured human activation times.
+
+See [human sinus node anatomy](https://pmc.ncbi.nlm.nih.gov/articles/PMC4711507/), [pacemaker function](https://www.ncbi.nlm.nih.gov/books/NBK459238/), [the normal conduction pathway](https://www.heart.org/en/health-topics/arrhythmia/about-arrhythmia) and [autonomic control](https://www.ncbi.nlm.nih.gov/books/NBK597441/). The view places illustrative depolarization before mechanical activation on the existing pump clock. A wave of light represents local electrical change, not blood, hormone movement or a recorded ECG.

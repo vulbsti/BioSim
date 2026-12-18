@@ -5177,3 +5177,58 @@
     width: 104px;
   }
 }
+.whole .rhythmControl {
+  width: min(97%, 510px);
+  gap: 10px;
+  bottom: 50px;
+}
+.whole .rhythmControl select.microscope {
+  font-size: 12px;
+  height: 30px;
+}
+.whole .rhythmControl input {
+  width: 0;
+  flex: 1 1 0;
+}
+.whole .rhythmControl output {
+  flex: none;
+  white-space: nowrap;
+  width: 58px;
+  color: var(--pale);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 710px) {
+  .whole .rhythmControl {
+    bottom: 36px;
+    gap: 7px;
+  }
+  .whole .rhythmControl select.microscope {
+    max-width: 124px;
+    font-size: 11px;
+    padding-left: 7px;
+  }
+  .whole .rhythmControl output {
+    width: 55px;
+  }
+  .whole .cavity:has(.rhythmControl) .sites {
+    bottom: 74px;
+  }
+  .whole .cavity:has(.rhythmControl) .depthTop > span {
+    display: none;
+  }
+  .whole .bodyScene.cavity:not(.maximized):has(.rhythmControl) {
+    height: clamp(368px, calc(100svh - 365px), 680px);
+  }
+  .whole .study.cavity:has(.rhythmControl) canvas {
+    height: calc(100% - 190px);
+  }
+  .whole .cavity:has(.rhythmControl) .sites button {
+    padding: 6px 6px;
+  }
+  @media (max-width: 366px) {
+    .whole .cavity:has(.rhythmControl) .sites button {
+      font-size: 10px;
+      padding: 5px 4px;
+    }
+  }
+}

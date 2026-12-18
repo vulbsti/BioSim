@@ -2134,6 +2134,49 @@ try {
     assert.equal(await p.getByLabel("Open the adrenal gland").inputValue(), "78");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=adrenals&view=chromaffin~adrenal!!core");
+    await ready();
+    await p.getByLabel("Adrenaline secretion", { exact: true }).fill("84");
+    await click("At the heart");
+    const c = p.locator("canvas[data-tissue=rhythm]");
+    const bar = p.locator(".rhythmControl[data-phase]");
+    const phase = () => bar.getAttribute("data-phase");
+    const event = p.getByLabel("Show heartbeat event");
+    await bar.waitFor();
+    await event.selectOption("2");
+    await p.waitForTimeout(450);
+    const at = await phase();
+    const pose = await c.getAttribute("data-camera");
+    await click("AV node");
+    await p.locator("canvas[data-target=av]").waitFor();
+    assert.equal(await c.getAttribute("data-camera"), pose);
+    assert.equal(await phase(), at);
+    await click("Back to adrenal cell");
+    assert.equal(await p.getByLabel("Adrenaline secretion", { exact: true }).inputValue(), "84");
+    await click("At the heart");
+    await bar.waitFor();
+    const zoom = p.getByLabel("Magnify conduction");
+    await zoom.selectOption("his-bundle");
+    await event.selectOption("6");
+    await p.locator("canvas[data-extent=his-bundle]").waitFor();
+    await p.waitForTimeout(400);
+    assert.equal(await event.inputValue(), "6");
+    const ejection = await phase(),
+      volume = await bar.getAttribute("data-left");
+    await click("Show walls");
+    await click("See through");
+    assert.equal(await phase(), ejection);
+    await click("See the pump");
+    const pump = p.locator(".beatControl[data-stage=Ejection]");
+    await pump.waitFor();
+    assert.equal(await pump.getAttribute("data-phase"), ejection);
+    assert.equal(await pump.locator("output").innerText(), volume + " mL");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Pacemaker");
+    await bar.waitFor();
+    assert.equal(await phase(), ejection);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

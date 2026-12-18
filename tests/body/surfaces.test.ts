@@ -1,3 +1,4 @@
+import { pacemakerScene } from "../../app/body/pacemaker";
 import { adrenalScene } from "../../app/body/adrenal";
 import { pituitaryScene, sagittal } from "../../app/body/pituitary";
 import { swallowScene } from "../../app/body/swallowScene";
@@ -568,6 +569,44 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.equal(net.draw(f, 0.12, 1, 0), 0);
     assert.equal(circulation.x, 0);
     assert.equal(traceRegion("activity~constructor"), "all");
+    {
+      const rhythm = pacemakerScene(body);
+      const study = studyFor("heart", "rhythm~activity", "run")!;
+      const f = snapshot(createBody());
+      const pulse = heartCycle({ heartRate: 72, strokeVolume: 70, map: 92, sympathetic: 0.15 });
+      const at = (phase: number, target = "", held = false) => {
+        rhythm.update(f, 0, 0, target, 1, phase, false, { ...study, pulse, held });
+        rhythm.group.updateMatrixWorld(true);
+      };
+      const pick = (x: number, y: number) =>
+        rhythm.pick(new T.Raycaster(new T.Vector3(x, y, 70), new T.Vector3(0, 0, -1)));
+      const part = (id: string) =>
+        rhythm.group.getObjectByName(id) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+      for (const name of ["sinus", "atria", "av", "bundle", "network", "ventricles"]) {
+        const g = part(name).geometry;
+        const orig = g.getAttribute("rest"),
+          onset = g.getAttribute("onset");
+        assert.ok(orig.count > 500 && orig.count === onset.count);
+        assert.ok(onset.array.every((v) => Number.isFinite(v) && v >= 0 && v < 0.32));
+        assert.ok(orig.array.every(Number.isFinite));
+      }
+      at(0);
+      assert.equal(pick(-48, 15), "sinus");
+      assert.equal(pick(-20, -25), "av");
+      const av = part("av"),
+        y = av.geometry.getAttribute("position").getY(4);
+      at(0.28, "network");
+      assert.equal(pick(-48, 15), "sinus");
+      assert.ok(av.geometry.getAttribute("position").getY(4) > y);
+      assert.ok(part("network").material.uniforms.alpha.value > av.material.uniforms.alpha.value);
+      at(0, "", true);
+      assert.ok(!part("atria").material.transparent);
+      assert.notEqual(pick(-20, -25), "av");
+      at(0);
+      assert.equal(pick(-20, -25), "av");
+      assert.equal(av.geometry.getAttribute("position").getY(4), y);
+      rhythm.dispose();
+    }
     const circuit = heartReturn(body.structures, graph);
     const a = heartCycle({ heartRate: 72, strokeVolume: 70, map: 92, sympathetic: 0.15 });
     circuit.update(a, 0);

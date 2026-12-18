@@ -1,3 +1,4 @@
+import { rhythmStudy } from "./rhythm";
 import { chromaffinStudy } from "./chromaffinStudy";
 import { bendStudy } from "./bendStudy";
 import { peptideStudy } from "./pept1Study";
@@ -41,6 +42,7 @@ import type { Region } from "./organs";
 
 export type StudyKind =
   | "pituitary"
+  | "rhythm"
   | "chromaffin"
   | "adrenal"
   | "splenic"
@@ -131,6 +133,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   clearance: "Red pulp · separate example",
   slit: "Red pulp · one crossing",
   pituitary: "Brain & pituitary · enlarged fibres",
+  rhythm: "Heart · illustrated activation",
   chromaffin: "Adrenal medulla · enlarged cell",
   adrenal: "Left adrenal · illustrated layers",
   splenic: "Spleen · illustrated section",
@@ -159,6 +162,7 @@ export type Study = {
   blocked?: boolean;
   replay?: { name: string; start: number; span: number; label: (t: number) => string; moment?: number };
   sample?: BloodSample;
+  pulse?: import("../simulation/heart").HeartCycle;
   branch?: import("../simulation/smallAirway").Airway;
   lumen?: boolean;
   esophagus?: import("../simulation/reflux").EsophagealInput;
@@ -177,6 +181,7 @@ export function siteTrace(d: Study | null) {
 }
 export function entry(focus: Region | null): [StudyKind, string] | undefined {
   if (focus === "brain") return ["eyes", "Pupils"];
+  if (focus === "heart") return ["rhythm", "Pacemaker"];
   if (focus === "pituitary") return ["pituitary", "ADH release"];
   if (focus === "adrenals") return ["adrenal", "Open gland"];
   if (focus === "spleen") return ["splenic", "Section"];
@@ -234,7 +239,8 @@ export function targetAddress(d: Study, target: string) {
   if (d.kind === "amylase" || d.kind === "pan-amylase")
     return enzymeAddress(d, !!d.blocked, d.target === target ? "" : target);
   if (d.kind === "iron-export") return exportAddress(d, !!d.blocked, d.target === target ? "" : target);
-  if (d.kind === "slit") return cellAddress(d, !!d.held, d.target === target ? "" : target);
+  if (d.kind === "slit" || d.kind === "rhythm")
+    return cellAddress(d, !!d.held, d.target === target ? "" : target);
   if (d.kind === "synthase" || d.kind === "pore")
     return motorAddress(d, !!d.noGradient, d.target === target ? "" : target);
   return sampleAddress(
@@ -253,6 +259,8 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
   if (focus === "bones" && name === "heme") return hemeStudy(parent, target);
   if (focus === "bones" && name === "island") return islandStudy(parent, target);
   if (focus === "bones" && name === "marrow") return marrowStudy(parent, target);
+  if (focus === "heart" && name === "rhythm")
+    return { ...rhythmStudy(parent, target), held: sample === "held" };
   if (focus === "pituitary" && name === "pituitary") return pituitaryStudy(parent, target);
   if (focus === "spleen" && name === "iron-export") return exportStudy(parent, target, sample === "blocked");
   if (focus === "spleen" && name === "clearance") return clearanceStudy(parent, target);

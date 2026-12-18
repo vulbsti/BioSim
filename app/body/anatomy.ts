@@ -336,6 +336,10 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     "FJ3640",
     "FJ3641",
     ...thoraxIds,
+    "FJ2428",
+    "FJ2438",
+    "FJ2439", // Ventricular and atrial walls
+    ...Array.from({ length: 107 }, (_, i) => "FJ" + (2631 + i)), // Coronary vessels
     ...deliveryIds,
     ...opticIds,
     "FJ1760",
