@@ -1,56 +1,174 @@
 import * as T from "three";
 import { createVesselFlow, type VesselGraph } from "../physical/vessel-flow";
 import type { Frame } from "./model";
-// The physical atlas provides paths and organ shares. These marks show
-// direction and relative movement, not individual cells or particle counts.
-export function flowLayer(graph: VesselGraph) {
+import type { BodyMeshes } from "./anatomy";
+import { stations, locate } from "./vascular";
+import { detailsFor } from "./explore";
+
+export const regionsOfFlow = {
+  all: "All vessels",
+  lungs: "Lungs",
+  heart: "Heart muscle",
+  brain: "Brain",
+  kidneys: "Kidneys",
+  gut: "Gut to liver",
+  peripheral: "Peripheral tissues",
+};
+export type FlowRegion = keyof typeof regionsOfFlow;
+export function traceRegion(view: string): FlowRegion {
+  const region = view.split("~")[1];
+  return Object.hasOwn(regionsOfFlow, region) ? (region as FlowRegion) : "all";
+}
+export const routeWindow: Record<FlowRegion, [number, number, number]> = {
+  all: [855, 1890, 1040],
+  kidneys: [1230, 422, 336],
+  heart: [1317, 193, 201],
+  lungs: [1315, 309, 343],
+  gut: [1165, 532, 427],
+  brain: [1488, 456, 322],
+  peripheral: [892, 1008, 780],
+};
+export function flowView(bed: FlowRegion, part = "", near = false) {
+  return "activity~" + bed + (part || near ? "~" + part : "") + (near ? "~near" : "");
+}
+export function flowNote(key: FlowRegion) {
+  switch (key) {
+    case "lungs":
+      return "Blue leaves the right heart for the lungs. Oxygen-rich blood returns to the left heart in red. Follow the beat in Heart → Activity.";
+    case "heart":
+      return "The coronary arteries feed the heart muscle itself. Follow blue veins back toward the right atrium. Shared vessels also serve other tissues.";
+    case "brain":
+      return "Two sets of arteries bring blood to the brain. The atlas lacks a continuous route for blood leaving it, so only supply lights up.";
+    case "kidneys":
+      return "See both kidneys draw blood from the aorta and return it to the large blue vein. Only a fraction of their plasma enters the filters.";
+    case "gut":
+      return "Blood leaving the gut travels through the portal vein to the liver. The flow here covers the gut alone. The liver also has its own arterial supply.";
+    case "peripheral":
+      return "These routes serve muscle, skin, fat and endocrine tissue together. Try a different effort. Compare this combined supply with the muscle reading.";
+    default:
+      return "Follow the moving bands. Red carries more oxygen. Blue carries less. Pick a destination below the body to see its supply and return.";
+  }
+}
+export function flowVolume(f: Frame, key: FlowRegion) {
+  return key === "all" ? f.output : 60000 * f.beds[key];
+}
+
+// A wall always uses the centerline traced on its own anatomy. Only atlas
+// contact chains down from a source can carry a moving highlight. A missing
+// branch is not repaired by jumping to another nearby vessel.
+export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
+  const paths = stations(graph);
   const network = createVesselFlow(graph, new Map());
-  const capacity = 6000,
-    geometry = new T.BufferGeometry(),
-    position = new T.BufferAttribute(new Float32Array(capacity * 3), 3),
-    color = new T.BufferAttribute(new Float32Array(capacity * 3), 3);
-  geometry.setAttribute("position", position);
-  geometry.setAttribute("color", color);
-  const material = new T.PointsMaterial({
-    vertexColors: true,
-    size: 2.4,
-    sizeAttenuation: false,
-    opacity: 0.65,
-    transparent: true,
-    depthTest: false,
-    depthWrite: false,
-  });
-  const points = new T.Points(geometry, material);
-  points.frustumCulled = false;
-  points.renderOrder = 6;
-  let previous: Frame | undefined;
-  return {
-    points,
-    draw(f: Frame, dt: number, beat: number, full: boolean) {
-      if (previous !== f) {
-        network.setFlows(f.beds);
-        previous = f;
+  const valid = new Uint8Array(graph.segments.length);
+  for (const [i, s] of graph.segments.entries()) {
+    valid[i] = +(
+      (s.junction === "source" || s.junction === "contact") &&
+      (s.parent === null || valid[s.parent] === 1)
+    );
+  }
+  const clock = new T.Vector4(0, 0, 0, 0);
+  const mapped = new Uint8Array(valid.length);
+  const walls = (["vessels", "veins"] as const).flatMap((key) => {
+    const wall = meshes.get(key);
+    if (!wall) return [];
+    const g = wall.geometry,
+      points = g.getAttribute("position"),
+      index = g.index!;
+    const part = new Int32Array(points.count).fill(-1);
+    const channel = new T.BufferAttribute(new Float32Array(3 * points.count), 3);
+    const traffic = new T.BufferAttribute(new Float32Array(2 * points.count), 2).setUsage(T.DynamicDrawUsage);
+    const p = new T.Vector3();
+    for (const { id, start, count } of detailsFor(g)) {
+      const route = paths.get(id);
+      if (!route?.length) continue;
+      for (let j = start; j < start + count; j++) {
+        const v = index.getX(j);
+        if (part[v] !== -1) continue;
+        const { segment, mm } = locate(p.fromBufferAttribute(points, v), route);
+        part[v] = segment;
+        const c = graph.segments[segment].circuit;
+        mapped[segment] = 1;
+        channel.setXYZ(
+          v,
+          mm,
+          +(c === "arterial" || c === "pulmonary-venous"),
+          +(c === "arterial" || c === "pulmonary-arterial"),
+        );
       }
-      network.advance(dt * (0.55 + beat * 1.8), dt);
-      let n = 0;
-      const threshold = full ? 0.00165 : 0.0038;
-      network.beads(
-        (s) => s.radius >= threshold,
-        (x, y, z, s) => {
-          position.setXYZ(n, x * 1000, y * 1000, z * 1000);
-          if (s.circuit === "arterial" || s.circuit === "pulmonary-venous") color.setXYZ(n, 1, 0.48, 0.2);
-          else color.setXYZ(n, 0.19, 0.72, 1);
-          n++;
-        },
-        capacity,
-      );
-      geometry.setDrawRange(0, n);
-      position.needsUpdate = color.needsUpdate = true;
-      material.size = full ? 2.2 : 1.6;
+    }
+    g.setAttribute("channel", channel);
+    g.setAttribute("traffic", traffic);
+    wall.material.defines.CIRCULATION = 1;
+    wall.material.uniforms.transit = { value: clock };
+    wall.material.needsUpdate = true;
+    return [{ part, traffic }];
+  });
+  const levels = new Float32Array(valid.length);
+  const onPath = new Uint8Array(valid.length),
+    parts = new Set<string>();
+  let previous: Frame | undefined,
+    route: FlowRegion | undefined,
+    count = 0;
+  return {
+    // At body scale a visible artery may be narrower than a fingertip.
+    // Only use this fallback after testing exact hits on flowing walls.
+    near(ray: T.Ray, tolerance: number) {
+      if (clock.x !== 2) return;
+      let best = tolerance,
+        id: string | undefined;
+      const end = new T.Vector3(),
+        along = new T.Vector3();
+      for (const [part, links] of paths) {
+        for (const { segment, from, dir, span } of links) {
+          if (!levels[segment]) continue;
+          end.copy(from).addScaledVector(dir, span);
+          const distance = Math.sqrt(ray.distanceSqToSegment(from, end, along));
+          const gap =
+            (distance - graph.segments[segment].radiusMm) / Math.max(1, ray.origin.distanceTo(along));
+          if (gap < best) {
+            best = gap;
+            id = part;
+          }
+        }
+      }
+      return id;
     },
-    dispose() {
-      geometry.dispose();
-      material.dispose();
+    draw(f: Frame, dt: number, pulse: number, mode: 0 | 1 | 2, key: FlowRegion = "all") {
+      clock.x = mode;
+      if (!mode) return 0;
+      if (previous !== f || route !== key) {
+        network.setFlows(f.beds);
+        count = 0;
+        parts.clear();
+        for (const [i, s] of network.segments.entries()) {
+          const on = key === "all" || graph.segments[i].share[key];
+          const lit = on && mapped[i] && valid[i] && s.flow > 0;
+          if (lit) {
+            count++;
+            if (key !== "all") parts.add(graph.segments[i].part);
+          }
+          levels[i] = lit ? 0.32 + 0.68 * Math.sqrt(s.speed / (0.18 + s.speed)) : 0;
+        }
+        // Short stubs on the same named wall keep their anatomical color
+        // at a junction even when they carry none of this region's flow.
+        for (let i = 0; i < valid.length; i++) onPath[i] = +parts.has(graph.segments[i].part);
+        for (const { part, traffic } of walls) {
+          for (let i = 0; i < part.length; i++) {
+            const segment = part[i];
+            if (segment >= 0) traffic.setXY(i, levels[segment], onPath[segment]);
+          }
+          traffic.needsUpdate = true;
+        }
+        previous = f;
+        route = key;
+      }
+      // Visual cadence is compressed for readability. Faster flow brightens
+      // the corresponding branches. This is not a local velocity estimate.
+      const step = dt * Math.sqrt(Math.max(0, f.output) / 5);
+      clock.y = (clock.y + step * (0.46 + 1.75 * pulse)) % 1;
+      clock.z = (clock.z + step * 0.68) % 1;
+      clock.w = key === "all" ? 0 : 1;
+      return count;
     },
   };
 }

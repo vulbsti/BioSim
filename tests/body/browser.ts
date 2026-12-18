@@ -228,6 +228,43 @@ try {
   await click("Vessels");
   await heading("Blood vessels");
   assert.ok(!first.equals(await canvas.screenshot()));
+  {
+    const trace = p.getByLabel("Trace blood flow");
+    const count = async () => Number(await p.locator(".bodyScene").getAttribute("data-flow"));
+    await p.locator('canvas[data-lens="Activity"]').waitFor();
+    const pos = await canvas.getAttribute("data-camera"),
+      all = await count();
+    assert.ok(Number.isFinite(all) && all > 0);
+    await trace.selectOption("kidneys");
+    await p.waitForFunction((n) => {
+      const c = Number(document.querySelector(".bodyScene")?.getAttribute("data-flow"));
+      return c > 0 && c < n;
+    }, all);
+    const kidneys = await count();
+    assert.equal(await canvas.getAttribute("data-camera"), pos);
+    await click("See route");
+    await p.locator('canvas[data-extent="route:kidneys"]').waitFor();
+    await p.waitForTimeout(450);
+    const zoom = await canvas.getAttribute("data-camera"),
+      r = (await canvas.boundingBox())!;
+    assert.notEqual(zoom, pos);
+    await canvas.click({ position: { x: r.width * 0.539, y: r.height * 0.405 } });
+    await p.locator('canvas[data-part="FJ1931"]').waitFor();
+    assert.equal(await count(), 0);
+    assert.equal(await canvas.getAttribute("data-camera"), zoom);
+    await click("Close-up");
+    await p.locator('canvas[data-extent="close"]').waitFor();
+    await click("Back to position");
+    await p.locator('canvas[data-extent="route:kidneys"]').waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), zoom);
+    await click("Back to flow");
+    await p.locator('canvas[data-lens="Activity"]').waitFor();
+    assert.equal(await trace.inputValue(), "kidneys");
+    assert.equal(await count(), kidneys);
+    await click("Full view");
+    await p.locator('canvas[data-extent="surface"]').waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), pos);
+  }
   await click("Organs");
   for (const r of regions) {
     await p.getByLabel("Inspect an organ").selectOption(r);

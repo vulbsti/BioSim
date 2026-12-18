@@ -79,6 +79,12 @@ function innerPart(p: Part, k: Piece): Interior | undefined {
 }
 const vert = `
 ${motion}
+#ifdef CIRCULATION
+ attribute vec3 channel;
+ attribute vec2 traffic;
+ varying float onPath;
+ varying vec4 circulation;
+#endif
 #ifdef BRONCHUS
  attribute float airPath;
  varying float airwayTravel;
@@ -101,6 +107,10 @@ attribute float lobe;
 varying vec3 N,E,P;
 void main(){
  vec3 p=position;P=p;vec3 n=normal;
+ #ifdef CIRCULATION
+ circulation=vec4(channel,traffic.x);
+ onPath=traffic.y;
+ #endif
  #ifdef BRONCHUS
  airwayTravel=airPath;
  #endif
@@ -146,6 +156,11 @@ void main(){
 const frag = `
 ${lighting}
 ${transportLight}
+#ifdef CIRCULATION
+uniform vec4 transit;
+varying float onPath;
+varying vec4 circulation;
+#endif
 uniform vec3 air;
 #ifdef BRONCHUS
  varying float airwayTravel;
@@ -171,6 +186,30 @@ void main(){
   gl_FragColor=vec4(mix(vec3(.28,.4,.5),vec3(.65,.78,.85),.15*l+.7*edge),.043+.068*l+.205*edge);
   return;
  }
+ #ifdef CIRCULATION
+ if(transit.x>0.){
+  vec3 key=normalize(vec3(-.42,.63,.57));
+  float d=clamp(.33+.65*dot(n,key),0.,1.);
+  float glint=pow(max(0.,dot(n,normalize(key+v))),27.);
+  float u=fract(circulation.x/142.-mix(transit.z,transit.y,circulation.z));
+  // A narrow leading shoulder and a long wake make the direction visible.
+  float wave=smoothstep(.16,.89,u)*(1.-smoothstep(.89,1.,u));
+  float line=pow(.5+.5*cos(6.2832*(u-.87)),22.);
+  float amount=circulation.w;
+  vec3 blood=mix(vec3(.06,.23,.42),vec3(.57,.116,.071),circulation.y);
+  vec3 light=mix(vec3(.23,.78,1.),vec3(1.,.52,.26),circulation.y);
+  vec3 c=blood*(.65+.62*d)+light*((.18+.8*wave+.5*line)*amount+.12*edge)+.23*glint;
+  if(transit.x<1.5){
+   gl_FragColor=vec4(c,(.04+.83*amount)*(.37+.52*d+.39*edge));
+  }else{
+   float strength=smoothstep(.0,.31,amount);
+   vec3 low=mix(blood*(.53+.28*d),vec3(.18,.32,.5)*(.64+.35*d),transit.w);
+   low=mix(low,blood*(.59+.54*d)+.055*edge,onPath);
+   gl_FragColor=vec4(mix(low,c,strength),mix(1.-.81*transit.w,1.,max(.69*onPath,strength)));
+  }
+  return;
+ }
+ #endif
  if(ghost>0.&&shell<0.){
  vec3 shade=base+vec3(.35,.045,0.)*max(0.,signal);
  float alpha=ghost*(.09+.63*edge);
@@ -505,6 +544,7 @@ export function paint(
   preview: Region | null = null,
   insulinView = false,
   ventilation?: Breath,
+  supply?: import("./flow").FlowRegion,
 ) {
   const breathing = stage === 0 || (focus === "lungs" && lens === "Activity" && stage < 0);
   const abdomen = stage < 0 && (id === "meal" || id === "drink") && lens === "Activity";
@@ -709,8 +749,37 @@ export function paint(
                   : 0.15;
       shell = -1;
     }
+    if (supply) {
+      // Leave an anatomical landmark at either end of a selected route.
+      if (k === "heart" || k === supply || (k === "liver" && supply === "gut")) {
+        obj.visible = true;
+        ghost = 1;
+        shell =
+          k === "heart"
+            ? supply === "heart"
+              ? 0.25
+              : 0.095
+            : k === "brain"
+              ? 0.17
+              : k === "lungs"
+                ? 0.28
+                : k === "gut"
+                  ? 0.18
+                  : 0.42;
+        obj.renderOrder = -1;
+      }
+      if (k === "skin") {
+        obj.visible = true;
+        ghost = supply === "all" ? 0.35 : 0.74;
+        obj.renderOrder = -2;
+      }
+      if ((k === "veins" || k === "vessels") && supply !== "all") {
+        ghost = 1;
+        shell = 0;
+      }
+    }
     if (!obj.visible) continue;
-    if (abdomen && (!preview || r === preview) && !dim)
+    if (!supply && abdomen && (!preview || r === preview) && !dim)
       abdominalSignal(u.transfer.value, k, id, f, insulinView && !preview);
     else u.transfer.value.set(0, 0, 0, 0);
     u.air.value.set(breathing ? 1 : 0, breath, ventilation?.flow ?? 0);

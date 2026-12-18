@@ -625,7 +625,7 @@ test("Every Explore example opens a real scene and each in-place destination wor
     assert.equal(query.get("view"), d.view);
     if (d.view === "inside" || d.view === "bronchi") continue;
     if (d.view === "delivery" || d.view === "activity") {
-      assert.equal(d.region, d.view === "delivery" ? "vessels" : "heart");
+      assert.ok(d.region === "vessels" || (d.view === "activity" && d.region === "heart"));
       continue;
     }
     assert.equal(studyFor(d.region, d.view, id, query.has("food"))?.kind, d.view.split("~")[0], d.title);
