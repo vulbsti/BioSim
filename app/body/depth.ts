@@ -1,3 +1,4 @@
+import { slitStudy } from "./slitStudy";
 import { splenicStudy } from "./splenicStudy";
 import { airwayStudy } from "./airwayStudy";
 import { uptakeStudy } from "./uptakeStudy";
@@ -23,6 +24,7 @@ import type { Region } from "./organs";
 
 export type StudyKind =
   | "splenic"
+  | "slit"
   | "uptake"
   | "ear"
   | "hair"
@@ -75,6 +77,7 @@ export type Study = {
   back: string;
   opening?: string;
   noGradient?: boolean;
+  held?: boolean;
   sample?: BloodSample;
   branch?: import("../simulation/smallAirway").Airway;
   lumen?: boolean;
@@ -119,7 +122,12 @@ export function motorAddress(d: Study, flat: boolean, target = d.target) {
   const path = address(d.kind, d.parent, target);
   return flat ? path + (target ? "~flat" : "~~flat") : path;
 }
+export function cellAddress(d: Study, held: boolean, target = d.target) {
+  const path = address(d.kind, d.parent, target);
+  return held ? path + (target ? "~held" : "~~held") : path;
+}
 export function targetAddress(d: Study, target: string) {
+  if (d.kind === "slit") return cellAddress(d, !!d.held, d.target === target ? "" : target);
   if (d.kind === "synthase") return motorAddress(d, !!d.noGradient, d.target === target ? "" : target);
   return sampleAddress(
     d,
@@ -134,6 +142,7 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "spleen" && name === "slit") return slitStudy(parent, target, sample === "held");
   if (focus === "spleen" && name === "splenic") return splenicStudy(parent, target);
   if (name === "sarcomere" && (focus === "muscle" || (focus === "bones" && fromKnee(parent))))
     return bandStudy(parent, target);

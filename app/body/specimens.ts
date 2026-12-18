@@ -1,3 +1,4 @@
+import { filtrationScene } from "./filtration";
 import { spleenScene } from "./spleen";
 import { bronchioleScene } from "./bronchiole";
 import { uptakeScene } from "./uptake";
@@ -42,6 +43,7 @@ import { kidneyScene } from "./renal";
 export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene> = {
   bronchiole: bronchioleScene,
   splenic: spleenScene,
+  slit: filtrationScene,
   uptake: uptakeScene,
   hair: organOfCorti,
   ear: () => earScene(false),

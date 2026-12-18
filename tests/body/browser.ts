@@ -324,6 +324,35 @@ try {
     await click("Red pulp");
     await p.locator("canvas[data-target=red]").waitFor();
     assert.equal(await canvas.getAttribute("data-camera"), pose);
+    await click("Follow a red cell");
+    await p.locator("canvas[data-tissue=slit]").waitFor();
+    const pass = p.getByLabel("Scrub red cell crossing");
+    await pass.fill("50");
+    await p.locator("input[aria-valuetext=Squeeze]").waitFor();
+    const chamber = await canvas.getAttribute("data-camera"),
+      flex = await canvas.screenshot();
+    await click("Stiffer");
+    await p.locator("canvas[data-flex=low]").waitFor();
+    assert.equal(await pass.inputValue(), "50");
+    assert.equal(await canvas.getAttribute("data-camera"), chamber);
+    assert.ok(!flex.equals(await canvas.screenshot()));
+    await click("Cord");
+    await p.locator("canvas[data-flex=low][data-target=cord]").waitFor();
+    await click("Flexible");
+    await p.locator("canvas[data-flex=usual][data-target=cord]").waitFor();
+    await click("Cord");
+    await click("Replay");
+    await p.waitForFunction(
+      () =>
+        Number(
+          document.querySelector<HTMLInputElement>('input[aria-label="Scrub red cell crossing"]')?.value,
+        ) < 30,
+    );
+    await pass.fill("50");
+    await click("Back to section");
+    await p.locator("canvas[data-target=red][data-tissue=splenic]").waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), pose);
+    assert.equal(await bar.inputValue(), "100");
     await click("Back to spleen");
     await p.locator("canvas[data-lens=Surface]").waitFor();
     await click("Whole body");

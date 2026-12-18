@@ -1,3 +1,4 @@
+import { passLabel } from "./redCell";
 import { pullLabel, repeatSeconds } from "./contraction";
 import { Heartbeat, readBeat, useCycle } from "./Heartbeat";
 import { heartReturn } from "./pump";
@@ -15,6 +16,7 @@ import { TargetDistance } from "./FocusPanel";
 import { inRightLeg } from "./movement";
 import { mixingSeconds, mixingLabel, mixStep } from "./mixingStudy";
 import {
+  cellAddress,
   motorAddress,
   sampleAddress,
   address,
@@ -96,6 +98,7 @@ type Props = {
   reference: Frame;
   acid?: { higher: boolean; change: (higher: boolean) => void; pending: boolean };
   freeze: () => void;
+  replayLocal: () => void;
   digestion: { mixed: boolean; half: boolean; action: (half: boolean) => void; pending: boolean };
   sensitivity?: { half: boolean; change: (half: boolean) => void; pending: boolean };
   focus: Region | null;
@@ -316,6 +319,8 @@ export function BodyView(props: Props) {
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
   }, [maximized, props.stage, !!depth]);
+  const crossing = depth?.kind === "slit";
+  const passed = useRef(0.39);
   const band = depth?.kind === "sarcomere";
   const pulling = band && !props.knee;
   const contraction = useRef(0.18);
@@ -646,6 +651,10 @@ export function BodyView(props: Props) {
         center.set(0, 0, 0);
         size = Math.max(129, 132 / camera.aspect);
         camera.near = 0.22;
+      } else if (mode === "slit") {
+        size = Math.max(15.4, 27.3 / camera.aspect);
+        center.set(0, 0, 0);
+        camera.near = 0.09;
       } else if (mode === "splenic") {
         size = Math.max(90, 130 / camera.aspect);
         center.set(-1, -4, -3);
@@ -716,6 +725,7 @@ export function BodyView(props: Props) {
         });
         initialOrbit = undefined;
       } else if (relative) restore(relative);
+      else if (mode === "slit") camera.position.set(0.08, 0.094, 1).setLength(distance).add(center);
       else if (mode === "splenic") camera.position.set(-0.212, 0.32, 1).setLength(distance).add(center);
       else if (mode === "sarcomere") camera.position.set(0.14, 0.184, 1).setLength(distance).add(center);
       else if (mode === "crista") camera.position.set(0.028, 0.162, 1).setLength(distance).add(center);
@@ -1037,6 +1047,7 @@ export function BodyView(props: Props) {
       oldTarget = "",
       oldSample = "",
       oldFlat = false,
+      oldHeld = false,
       oldPreview: Region | null = null,
       oldIsolate: Interior | null = null;
     const p = new T.Vector3();
@@ -1205,6 +1216,7 @@ export function BodyView(props: Props) {
         lens === oldLens &&
         reveal === oldReveal &&
         live.current.opening === oldOpening &&
+        (mode !== "slit" || (passed.current === oldDrop && oldHeld === !!depth?.held)) &&
         (mode !== "sarcomere" || contraction.current === oldDrop) &&
         (mode !== "mixing" || dropAt.current === oldDrop) &&
         (mode !== "uptake" || deliveryAt.current === oldDrop) &&
@@ -1226,6 +1238,8 @@ export function BodyView(props: Props) {
       oldTarget = target;
       oldSample = depth?.sample ?? "";
       oldFlat = !!depth?.noGradient;
+      oldHeld = !!depth?.held;
+      canvas.dataset.flex = mode === "slit" ? (oldHeld ? "low" : "usual") : "";
       canvas.dataset.gradient = depth?.kind === "synthase" ? (oldFlat ? "off" : "on") : "";
       canvas.dataset.sample = oldSample;
       canvas.dataset.tissue = mode ?? "";
@@ -1254,18 +1268,36 @@ export function BodyView(props: Props) {
         travel += dt;
         airPhase.current = (airPhase.current + (dt * f.breaths) / 60) % 1;
       }
-      if (mode === "mixing" || mode === "uptake" || mode === "sarcomere") {
-        const at = mode === "sarcomere" ? contraction : mode === "uptake" ? deliveryAt : dropAt;
+      if (mode === "slit" || mode === "mixing" || mode === "uptake" || mode === "sarcomere") {
+        const at =
+          mode === "slit"
+            ? passed
+            : mode === "sarcomere"
+              ? contraction
+              : mode === "uptake"
+                ? deliveryAt
+                : dropAt;
         const span =
-          mode === "sarcomere" ? repeatSeconds : mode === "uptake" ? deliverySeconds : mixingSeconds;
-        if (moving && !depth?.knee) at.current = (at.current + dt / span) % 1;
+          mode === "slit"
+            ? 6.8
+            : mode === "sarcomere"
+              ? repeatSeconds
+              : mode === "uptake"
+                ? deliverySeconds
+                : mixingSeconds;
+        if (moving && !depth?.knee) {
+          const next = at.current + dt / span;
+          at.current = mode === "slit" ? Math.min(1, next) : next % 1;
+        }
         oldDrop = at.current;
         const label =
-          mode === "sarcomere"
-            ? pullLabel(oldDrop)
-            : mode === "uptake"
-              ? deliveryStage(oldDrop, recruitment(f, oldDrop).active)
-              : mixingLabel(oldDrop);
+          mode === "slit"
+            ? passLabel(oldDrop, oldHeld)
+            : mode === "sarcomere"
+              ? pullLabel(oldDrop)
+              : mode === "uptake"
+                ? deliveryStage(oldDrop, recruitment(f, oldDrop).active)
+                : mixingLabel(oldDrop);
         if (dropBar.current) {
           dropBar.current.value = String(Math.round(oldDrop * 100));
           if (dropBar.current.getAttribute("aria-valuetext") !== label)
@@ -1339,7 +1371,7 @@ export function BodyView(props: Props) {
             local?.fill ?? breath,
             target,
             live.current.opening / 100,
-            mode === "sarcomere"
+            mode === "slit" || mode === "sarcomere"
               ? oldDrop
               : mode === "uptake"
                 ? oldDrop * deliverySeconds
@@ -1545,6 +1577,7 @@ export function BodyView(props: Props) {
           ? " depthStudy" +
             (airway ||
             delivery ||
+            crossing ||
             pulling ||
             depth.opening ||
             depth.kind === "antrum" ||
@@ -1627,27 +1660,29 @@ export function BodyView(props: Props) {
             {(props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) && (
               <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
                 ‹{" "}
-                {airway
-                  ? "Lungs"
-                  : props.sound
-                    ? depth.kind === "hair"
-                      ? "Cochlea"
-                      : depth.kind === "cochlea"
-                        ? "Ear"
-                        : "Brain"
-                    : props.lensControl
-                      ? "Pupils"
-                      : props.light
-                        ? "Brain"
-                        : props.reflex
-                          ? "Knee"
-                          : props.knee
-                            ? depth.back.replace("Back to ", "")
-                            : delivery
-                              ? "Storage"
-                              : depth.kind === "reserve"
-                                ? "Muscles"
-                                : depth.back}
+                {crossing
+                  ? "Section"
+                  : airway
+                    ? "Lungs"
+                    : props.sound
+                      ? depth.kind === "hair"
+                        ? "Cochlea"
+                        : depth.kind === "cochlea"
+                          ? "Ear"
+                          : "Brain"
+                      : props.lensControl
+                        ? "Pupils"
+                        : props.light
+                          ? "Brain"
+                          : props.reflex
+                            ? "Knee"
+                            : props.knee
+                              ? depth.back.replace("Back to ", "")
+                              : delivery
+                                ? "Storage"
+                                : depth.kind === "reserve"
+                                  ? "Muscles"
+                                  : depth.back}
               </button>
             )}
             {depth.kind === "reserve" && props.id === "meal" && (
@@ -2040,6 +2075,27 @@ export function BodyView(props: Props) {
               <button className="depthBack" onClick={() => cut(100)}>
                 Reveal tissue
               </button>
+            ) : depth.kind === "splenic" ? (
+              <button className="depthBack" onClick={() => study(address("slit", props.view))}>
+                Follow a red cell
+              </button>
+            ) : crossing ? (
+              <>
+                <button
+                  aria-pressed={!depth.held}
+                  className="depthBack"
+                  onClick={() => study(cellAddress(depth, false))}
+                >
+                  Flexible
+                </button>
+                <button
+                  aria-pressed={!!depth.held}
+                  className="depthBack"
+                  onClick={() => study(cellAddress(depth, true))}
+                >
+                  Stiffer
+                </button>
+              </>
             ) : depth.kind === "kidney" ? (
               <button className="depthBack" onClick={() => study(address("nephron", props.view))}>
                 One nephron
@@ -2080,6 +2136,32 @@ export function BodyView(props: Props) {
                 }}
               />
             </>
+          )}
+          {crossing && (
+            <div className="opening dropScrub">
+              <button
+                type="button"
+                onClick={() => {
+                  passed.current = 0;
+                  props.replayLocal();
+                }}
+              >
+                Replay
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                defaultValue={Math.round(passed.current * 100)}
+                aria-label="Scrub red cell crossing"
+                ref={dropBar}
+                onInput={(e) => {
+                  props.freeze();
+                  passed.current = Number(e.currentTarget.value) / 100;
+                }}
+              />
+              <span ref={dropLabel}>{passLabel(passed.current, !!depth.held)}</span>
+            </div>
           )}
           {pulling && (
             <label className="opening pullControl">
