@@ -73,6 +73,16 @@ export type Layer = (typeof layers)[number];
 export function studyText(focus: Region | null, view: string) {
   if (!focus || !view || view === "activity") return;
   switch (focus) {
+    case "liver":
+      if (view === "mesenteric")
+        return "These veins collect blood from the intestine. Follow the larger vessel upward to the portal vein. Only some tributaries are available here.";
+      if (view === "portal")
+        return "The portal vein brings sugar from the gut to the liver. Open Storage to see a small vessel between liver cells.";
+      if (view === "ducts")
+        return "These ducts carry bile out of the liver. Incoming sugar travels through blood vessels.";
+      if (view === "supply") return "Branches of the hepatic artery bring oxygenated blood into the liver.";
+      if (view === "hepatic") return "Hepatic veins carry blood from the liver back toward the heart.";
+      return "Isolate the portal vein or the veins from the gut. Open Storage to see the tissue receiving the sugar.";
     case "lungs":
       return view === "diaphragm"
         ? "Watch the dome descend as the lungs expand. Compare the size of each breath at rest and during a run."

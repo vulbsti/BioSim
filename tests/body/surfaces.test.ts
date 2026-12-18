@@ -5,7 +5,9 @@ import test from "node:test";
 import { decodeLayers, decodeSurface, surfaces, type Surface } from "../../app/surfaces/data";
 
 import type { Atlas } from "../../app/anatomy";
-import { loadBody } from "../../app/body/anatomy";
+import { loadBody, paint } from "../../app/body/anatomy";
+import { snapshot } from "../../app/body/model";
+import { createBody } from "../../app/simulation/engine";
 import {
   interior,
   detailsFor,
@@ -145,6 +147,27 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.equal(cursor, g.index!.count);
   }
   assert.equal(ids.size, 1761);
+  // Digestive overlays use atlas vessel walls. Check the upstream/downstream
+  // meshes overlap in height at their junction and respond to the tracer.
+  const gutVeins = body.get("mesenteric")!,
+    portal = body.get("portal")!;
+  for (const mesh of [gutVeins, portal]) mesh.geometry.computeBoundingBox();
+  assert.ok(gutVeins.geometry.boundingBox!.max.y > portal.geometry.boundingBox!.min.y);
+  const rest = snapshot(createBody());
+  paint(body, null, rest, rest, 0, 0, -1, "meal", true);
+  assert.equal(portal.material.uniforms.transfer.value.y, 0);
+  const loaded = { ...rest, taggedPortal: 50, absorption: 0.3, mealLiver: 1.5, release: 2.1 };
+  paint(body, null, loaded, rest, 0, 0, -1, "meal", true);
+  for (const key of ["mesenteric", "portal", "liver", "pancreas"] as const) {
+    assert.ok(body.get(key)!.visible, key);
+    assert.ok(body.get(key)!.material.uniforms.transfer.value.y > 0, key);
+  }
+  paint(body, null, { ...rest, urine: 4 }, rest, 0, 0, -1, "drink", true);
+  assert.equal(portal.visible, false);
+  assert.ok(body.get("ureters")!.material.uniforms.transfer.value.y > 0);
+  paint(body, "liver", loaded, rest, 0, 0, -1, "meal", false, "Surface");
+  assert.equal(body.get("liver")!.material.uniforms.transfer.value.y, 0);
+  assert.equal(portal.visible, false);
   for (const mesh of body.values()) {
     mesh.geometry.dispose();
     mesh.material.dispose();

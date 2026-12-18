@@ -1,0 +1,102 @@
+import type { Vector4 } from "three";
+import type { Case, Frame } from "./model";
+import type { Piece } from "./explore";
+
+// Each channel is attached to the corresponding atlas mesh. Height, phase,
+// texture and brightness illustrate body-wide readings, never local speeds.
+// x = appearance, y = amount or strength, z = transfer rate, w = water.
+export function abdominalSignal(v: Vector4, k: Piece, id: Case, f: Frame) {
+  const water = id === "drink",
+    sat = (n: number) => Math.max(0, Math.min(1, n));
+  v.set(0, 0, 0, Number(water));
+  if (!water && id !== "meal") return;
+  if (k === "stomach")
+    v.set(
+      1,
+      sat(water ? f.water / 1000 : f.stomach / 120),
+      sat(water ? f.drinkOutflow / 46 : f.emptying / 2.6),
+      +water,
+    );
+  if (k === "gut")
+    v.set(
+      2,
+      sat(water ? f.intestinalWater / 310 : f.gut / 46),
+      sat(water ? f.waterUptake / 20 : f.absorption / 1.1),
+      +water,
+    );
+  if (water) {
+    if (k === "ureters" || k === "drainage" || k === "inflow") v.set(7, sat(f.urine / 12), 0, 1);
+    if (k === "bladder") v.set(8, sat(f.bladder / 450), 0, 1);
+    return;
+  }
+  if (k === "pancreas") v.set(3, sat(f.release / 4), sat((f.release - 1) / 3), 0);
+  if (k === "liver") v.set(4, sat(f.mealLiver / 36), sat(f.liverChange / 0.38), 0);
+  if (k === "portal" || k === "mesenteric") v.set(5, sat(f.taggedPortal / 150), sat(f.absorption / 1.1), 0);
+  if (k === "muscle") v.set(6, sat(f.mealMuscle / 21), sat((f.action - 1) / 2.4), 0);
+}
+
+export const transportLight = `
+uniform vec4 transfer;
+uniform float travel;
+vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha, vec3 normal){
+ float role=transfer.x,amount=transfer.y,rate=transfer.z;
+ bool water=transfer.w>.5;
+ vec3 gold=vec3(1.,.66,.16),aqua=vec3(.27,.97,.89);
+ vec3 food=water?vec3(.23,.78,.97):gold;
+ if (role<.5) return c;
+ if(role<1.5){
+    // Reveal the loaded part of the stomach. Preserve curvature and the outer rim.
+    float t=travel*(.67+rate*.58);
+    float wave=sin(.12*p.x+.084*p.z-2.3*t)+.53*sin(3.1*t+.24*p.z);
+    float ripple=field(.125*p+vec3(1.7*t,0.,0.));
+    float level=1117.+103.*sqrt(amount)+2.1*wave+3.*ripple;
+    float wet=(1.-smoothstep(level-2.,level+2.,p.y))*smoothstep(0.,.016,amount);
+    float foam=1.-smoothstep(.4,2.4,abs(level-p.y));
+    float outlet=(1.-smoothstep(-18.,50.,p.x))*rate*(.62+.38*sin(.15*p.x+2.9*t));
+    float tint=max(wet,outlet);
+    vec3 liquid=food*(.52+.29*ripple+(water?.12:.46)*smoothstep(.58,.86,ripple))+.049*wave;
+    return mix(c,liquid+c*.17+foam*.34, .84*tint*(1.-edge*.78));
+ }
+ if(role<2.5){
+    // Leave the surrounding colon quieter and translucent over the pancreas.
+    if(kind>16.5){
+       float over= smoothstep(1040.,1096.,p.y)*(1.-smoothstep(68.,115.,abs(p.x-10.)));
+       alpha=(.74+.25*edge)*(1.-.86*over)*(water?.32:1.);
+       return c*.82;
+    }
+    float wave=cos(travel*2.28+.095*p.y+sin(.076*p.x)+.013*p.z);
+    float mixLevel=.2+.8*smoothstep(-.92,.86,wave);
+    float wet=clamp(sqrt(amount)*mixLevel+rate*.15,0.,1.);
+    alpha=water?.32+.4*wet:.77+.16*edge;
+    return mix(c,food*(.58+.49*field(.114*p+vec3(0.,travel,0.)))+.1*c,wet*.93*(1.-.59*edge));
+ }
+ if(role<3.5){
+    float granules=field(.122*p);
+    float pulse=smoothstep(.18,.91,granules+.23*cos(18.*granules+travel*3.3));
+    return mix(c,aqua*(.72+.51*pulse),(.12+.7*sqrt(rate)+.11*amount)*(.74+.22*pulse));
+ }
+ if(role<4.5){
+    float pool=field(.084*p+.36*field(p*.31));
+    float glow=smoothstep(.89-.48*sqrt(amount),.97-.44*sqrt(amount),pool);
+    alpha=.58+edge*.41;
+    return mix(c,gold*(.77+.23*field(.56*p)),min(.84,1.4*sqrt(amount))*glow)+gold*(rate*.086);
+ }
+ if(role<5.5){
+    float d=distance(p,vec3(-16.,1186.,42.));
+    float path=p.y<1184.&&abs(p.x+15.)<10.?p.y-1186.:p.y<1142.?p.y-1186.:d;
+    float front=pow(.5+.5*cos(path*.14-travel*(2.4+1.74*rate)),2.);
+    alpha=.68+.3*sqrt(amount);
+    float light=clamp(dot(normal,normalize(vec3(-.45,.73,.52))),0.,1.);
+    vec3 blood=gold*(.36+.4*front+.32*light)+c*.19+vec3(.23,.1,.025)*pow(light,12.);
+    return mix(c*.69, blood,smoothstep(.003,.26,amount));
+ }
+ if(role<6.5) return mix(c,gold,.6*sqrt(amount));
+ if(role<7.5){
+    float u=cos(.116*p.y+travel*(1.42+1.88*amount)+sign(p.x)*1.7);
+    float pulse=pow(.5+.5*u,2.8);
+    return mix(c*.75,gold*(1.+.24*pulse),min(1.,.12+.8*sqrt(amount)+.53*pulse));
+ }
+ float line=870.+36.*sqrt(amount)+.68*sin(.18*p.x+travel);
+ return mix(c,gold*(.8+.35*field(p*.22)),smoothstep(0.,.08,amount)*(1.-smoothstep(line-1.,line+1.,p.y))*(1.-.6*edge)*.84);
+}
+`;

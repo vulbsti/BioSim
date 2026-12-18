@@ -91,7 +91,7 @@ export function explain(data: Series, i: number, k: Metric) {
     if (k === "absorption")
       return "The intestine passes sugar into blood bound for the liver. Absorption is how many grams cross each minute.";
     if (k === "insulin")
-      return "The pancreas responds to blood sugar with insulin. This signal helps muscle and liver store fuel.";
+      return "Teal marks the pancreas releasing insulin. Open its islet, then inspect muscle to see how much of this meal it has stored.";
     if (k === "mealLiver")
       return "The liver stores sugar as glycogen. This reading counts only the part of this meal still stored there.";
     if (k === "mealUsed")
@@ -112,7 +112,7 @@ export function explain(data: Series, i: number, k: Metric) {
           : "The walk ended at 40 min. Sugar can still enter from the gut. Watch how the gap between the curves changes.";
     if (data.trial === "sensitivity")
       return "The model halves tissues’ response to insulin. Compare the signal with how much sugar gets stored.";
-    return "Sugar enters the blood from the gut. As blood sugar rises, the pancreas releases insulin to help store fuel.";
+    return "Gold follows the meal through the gut and into the liver. Teal marks insulin release from the pancreas. Select a part to explore it.";
   }
   if (data.id === "drink") {
     if (k === "absorbed")
