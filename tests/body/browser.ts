@@ -1663,6 +1663,36 @@ try {
     await p.locator("canvas[data-tissue=cutaway]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "0");
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=24&organ=pituitary&view=pituitary");
+    const cv = p.locator("canvas[data-tissue=pituitary]");
+    await cv.waitFor();
+    const cut = p.getByLabel("Open the pituitary");
+    await cut.fill("77");
+    await click("Magnify lobe");
+    await p.locator("canvas[data-extent=lobe]").waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    const measures = async () => p.locator(".measures").innerText();
+    assert.match(await measures(), /0\.16/);
+    assert.match(await measures(), /0\.73/);
+    await click("Back lobe");
+    await p.locator("canvas[data-target=terminal]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("At the kidneys");
+    await p.locator("canvas[data-tissue=nephron][data-target=gate]").waitFor();
+    assert.match(await measures(), /0\.73/);
+    await click("Back to water signal");
+    await p.locator("canvas[data-extent=lobe][data-target=terminal]").waitFor();
+    await p.waitForTimeout(350);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await cut.inputValue(), "77");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "24");
+    await click("Full section");
+    await click("Back to pituitary");
+    await p.locator('canvas[data-tissue=""]').waitFor();
+    await click("ADH release");
+    await cv.waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

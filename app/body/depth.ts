@@ -7,6 +7,7 @@ import { marrowStudy } from "./marrowStudy";
 import { exportStudy } from "./exportStudy";
 import { clearanceStudy } from "./clearanceStudy";
 import { slitStudy } from "./slitStudy";
+import { pituitaryStudy } from "./vasopressin";
 import { splenicStudy } from "./splenicStudy";
 import { airwayStudy } from "./airwayStudy";
 import { uptakeStudy } from "./uptakeStudy";
@@ -31,6 +32,7 @@ import { metabolicStudy } from "./metabolism";
 import type { Region } from "./organs";
 
 export type StudyKind =
+  | "pituitary"
   | "splenic"
   | "slit"
   | "clearance"
@@ -115,6 +117,7 @@ export function siteTrace(d: Study | null) {
 }
 export function entry(focus: Region | null): [StudyKind, string] | undefined {
   if (focus === "brain") return ["eyes", "Pupils"];
+  if (focus === "pituitary") return ["pituitary", "ADH release"];
   if (focus === "spleen") return ["splenic", "Section"];
   if (focus === "vessels") return ["hemoglobin", "Hemoglobin"];
   if (focus === "skin") return ["sweat", "Gland"];
@@ -181,6 +184,7 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
   if (focus === "bones" && name === "heme") return hemeStudy(parent, target);
   if (focus === "bones" && name === "island") return islandStudy(parent, target);
   if (focus === "bones" && name === "marrow") return marrowStudy(parent, target);
+  if (focus === "pituitary" && name === "pituitary") return pituitaryStudy(parent, target);
   if (focus === "spleen" && name === "iron-export") return exportStudy(parent, target, sample === "blocked");
   if (focus === "spleen" && name === "clearance") return clearanceStudy(parent, target);
   if (focus === "spleen" && name === "slit") return slitStudy(parent, target, sample === "held");

@@ -122,7 +122,7 @@ export function nephronStudy(parent: string, target: string): Study {
     target: site?.id ?? "",
     title: site?.name ?? "One nephron",
     scope: "Both kidneys",
-    back: "Back to section",
+    back: parent.split("~")[0] === "pituitary" ? "Back to water signal" : "Back to section",
     note:
       site?.note ??
       "Follow the blue filtrate from the red knot into the loop. Water returns to blood. What remains drains down the golden duct at right.",

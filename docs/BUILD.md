@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [Follow a swallow](https://github.com/vulbsti/BioSim/pull/81) shows the moving mouthful beside the stomach inlet on the same torso. Try the two openings at Entry. Follow moves the camera only on request. Return to the chosen angle or start the stomach at minute zero.
+**Current work.** [The water signal](https://github.com/vulbsti/BioSim/pull/82) connects a moving section through the hypothalamus and pituitary to a nephron. Magnify the back lobe and compare ADH release with hormone already in blood after a drink or in heat.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Connect the water experiment to the source of ADH. Open the pituitary and follow a hypothalamic signal through the stalk to the posterior lobe. Show gland release and blood signal separately, then inspect the kidney response at the same time.
+**Next visible work.** Move from the blue rings on a nephron to the cells lining the collecting duct. Show why water crosses the surface when hormone reaches the blood side, and what leaves in the duct. Carry this response back to the whole-body view.
 
 **Open observations from the December 13 baseline.**
 
@@ -67,7 +67,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Kidneys and bladder · section, representative filter and tubule, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor and runoff | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells and ribbon synapse | Extend coordinated movement and review spatial connections. Review intermediate connections. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
-| Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, moving splenic section, red cell passage, clearance, iron export, an opened breastbone, red cell formation, iron incorporation into heme and entry into blood | Build endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
+| Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, section through the hypothalamus and pituitary, release and circulation of ADH, moving splenic section, red cell passage, clearance, iron export, an opened breastbone, red cell formation, iron incorporation into heme and entry into blood | Build endocrine feedback and relevant lymphatic activity. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
 | Remaining systems · incomplete or unverified | Audit reproduction, sex and age variation and balance. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
 ## One body, many working parts
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · From brain to kidney · [PR 82](https://github.com/vulbsti/BioSim/pull/82)
+
+- FJ1760, FJ1808 and FJ1796 share a sagittal cut. Open the stalk, select the hypothalamus, axons, lobes and capillaries. Magnify the lobe and inspect the nerve endings. [Endotext](https://www.ncbi.nlm.nih.gov/books/NBK279157/) informs the connection. The lobe boundary, fibers, timing and small vessels are illustrative.
+- Show the existing model's osmolarity, secretion and circulating ADH separately. At 12 min after 600 mL of water the release falls to 0.16× while arterial hormone remains at 0.73×. At 30 min in 36°C air they reach 1.74× and 1.53×. Brighter and more frequent activity represents a stronger release drive. These are synthetic model outputs with different clocks for display and the experiment.
+- Checked the cut, picks, a 375 px phone layout, the hormonal lag and the same-time move to a nephron and back. No regional firing measurements, absolute hormone concentrations or independent local water flux.
 
 ### 18 December · One swallow, three angles at once · [PR 81](https://github.com/vulbsti/BioSim/pull/81)
 

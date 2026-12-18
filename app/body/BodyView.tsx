@@ -93,6 +93,7 @@ type Props = {
   inspect: (id: Region) => void;
   onPart: (part: Detail | null) => void;
   enter: () => void;
+  follow: () => void;
   pulse: string;
   view: string;
   study: (mode: string) => void;
@@ -281,6 +282,7 @@ export function BodyView(props: Props) {
   const [sampleZoom, setSampleZoom] = useState(
     mark?.zone === "transport" || mark?.zone === "binding" ? mark.zone : "cycle",
   );
+  const [lobeClose, setLobeClose] = useState(mark?.zone === "lobe");
   const [brushZoom, setBrushZoom] = useState(
     mark?.zone === "maltase" || mark?.zone === "sglt" ? mark.zone : "lining-cell",
   );
@@ -289,33 +291,38 @@ export function BodyView(props: Props) {
   );
   const strip = useRef<HTMLDivElement>(null);
   const airway = depth?.kind === "bronchiole";
-  const zone = carrying
-    ? "delivery"
-    : pumping
-      ? "pump"
-      : airway
-        ? tubeView
-        : breathing
-          ? "breath"
-          : depth?.kind === "brush"
-            ? brushZoom
-            : depth?.kind === "uptake"
-              ? sampleZoom
-              : monitoring
-                ? "insulin"
-                : swallowing
-                  ? zoomAt
-                  : depth?.kind === "hair"
-                    ? (props.sound?.detail ?? "patch")
-                    : depth?.kind === "lymph"
-                      ? neck
-                        ? "junction"
-                        : "chest"
-                      : close
-                        ? "close"
-                        : nearRoute
-                          ? "route:" + bed
-                          : extent(organ, lens);
+  const zone =
+    depth?.kind === "pituitary"
+      ? lobeClose
+        ? "lobe"
+        : "signal"
+      : carrying
+        ? "delivery"
+        : pumping
+          ? "pump"
+          : airway
+            ? tubeView
+            : breathing
+              ? "breath"
+              : depth?.kind === "brush"
+                ? brushZoom
+                : depth?.kind === "uptake"
+                  ? sampleZoom
+                  : monitoring
+                    ? "insulin"
+                    : swallowing
+                      ? zoomAt
+                      : depth?.kind === "hair"
+                        ? (props.sound?.detail ?? "patch")
+                        : depth?.kind === "lymph"
+                          ? neck
+                            ? "junction"
+                            : "chest"
+                          : close
+                            ? "close"
+                            : nearRoute
+                              ? "route:" + bed
+                              : extent(organ, lens);
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -744,6 +751,11 @@ export function BodyView(props: Props) {
         size = Math.max(15.4, 27.3 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.09;
+      } else if (mode === "pituitary") {
+        const lobe = live.current.zone === "lobe";
+        size = lobe ? Math.max(9.7, 12.6 / camera.aspect) : Math.max(33.2, 24 / camera.aspect);
+        center.set(lobe ? -2.73 : -0.18, lobe ? -9.67 : 0.19, 0);
+        camera.near = 0.075;
       } else if (mode === "splenic") {
         size = Math.max(90, 130 / camera.aspect);
         center.set(-1, -4, -3);
@@ -824,6 +836,7 @@ export function BodyView(props: Props) {
       else if (mode === "iron-export") camera.position.set(0.06, 0.143, 1).setLength(distance).add(center);
       else if (mode === "clearance") camera.position.set(0.12, 0.06, 1).setLength(distance).add(center);
       else if (mode === "slit") camera.position.set(0.08, 0.094, 1).setLength(distance).add(center);
+      else if (mode === "pituitary") camera.position.set(-0.23, 0.05, 1).setLength(distance).add(center);
       else if (mode === "splenic") camera.position.set(-0.212, 0.32, 1).setLength(distance).add(center);
       else if (mode === "sarcomere") camera.position.set(0.14, 0.184, 1).setLength(distance).add(center);
       else if (mode === "crista") camera.position.set(0.028, 0.162, 1).setLength(distance).add(center);
@@ -1214,6 +1227,7 @@ export function BodyView(props: Props) {
             mode === "uptake" ||
             mode === "bronchiole" ||
             mode === "brush" ||
+            mode === "pituitary" ||
             mode === "swallow") &&
           oldZone !== zone
         )
@@ -1227,6 +1241,7 @@ export function BodyView(props: Props) {
                   mode === "uptake" ||
                   mode === "bronchiole" ||
                   mode === "brush" ||
+                  mode === "pituitary" ||
                   mode === "swallow") &&
                 oldZone !== zone
               ? microViews.get(zone)
@@ -1546,7 +1561,11 @@ export function BodyView(props: Props) {
         enlarged.material.uniforms.air.value.set(zone === "breath" ? 1 : 0, breath, cycle.flow);
       }
       renderer.localClippingEnabled =
-        mode === "brush" || mode === "marrow" || mode === "splenic" || mode === "iron-export";
+        mode === "brush" ||
+        mode === "pituitary" ||
+        mode === "marrow" ||
+        mode === "splenic" ||
+        mode === "iron-export";
       renderer.render(scene, camera);
       if (mode === "swallow" && zone === "route" && swallow) {
         const current = details.get("swallow");
@@ -2265,13 +2284,22 @@ export function BodyView(props: Props) {
               >
                 {props.bladderAction.title}
               </button>
-            ) : (depth.kind === "splenic" || depth.kind === "marrow") &&
+            ) : (depth.kind === "pituitary" || depth.kind === "splenic" || depth.kind === "marrow") &&
               depth.target &&
               !["capsule", "cortex"].includes(depth.target) &&
               opening < 48 ? (
               <button className="depthBack" onClick={() => cut(100)}>
                 Reveal tissue
               </button>
+            ) : depth.kind === "pituitary" ? (
+              <>
+                <button className="depthBack" onClick={() => setLobeClose(!lobeClose)}>
+                  {lobeClose ? "Full section" : "Magnify lobe"}
+                </button>
+                <button className="depthBack" onClick={props.follow}>
+                  At the kidneys
+                </button>
+              </>
             ) : depth.kind === "marrow" ? (
               <button className="depthBack" onClick={() => study(address("island", props.view))}>
                 Inside marrow

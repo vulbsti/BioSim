@@ -334,6 +334,8 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     ...thoraxIds,
     ...deliveryIds,
     ...opticIds,
+    "FJ1760",
+    "FJ1808", // left and right hypothalamus, adjacent to FJ1796
     // Bile storage, extrahepatic ducts and the first bend of the intestine.
     "FJ2817",
     "FJ1896",

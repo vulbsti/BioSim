@@ -1641,3 +1641,26 @@ test("Opening the villus reaches its vessel bed. Transfers end on the same loop 
   }
   tissue.dispose();
 });
+
+import { signalState } from "../../app/body/vasopressin";
+test("Release, circulating ADH and urine respond on separate time courses", () => {
+  const water = timeline("drink", 600),
+    heat = timeline("heat", 36);
+  const baseline = signalState(water[0]);
+  const early = signalState(water[24]),
+    late = signalState(water[120]),
+    hot = signalState(heat[120]);
+  assert.equal(baseline.release, 1);
+  assert.ok(water[24].osmolarity < water[0].osmolarity);
+  assert.ok(early.release < 0.2 && early.circulating > 0.6);
+  assert.ok(late.circulating < early.circulating && late.urine > early.urine);
+  assert.ok(hot.release > hot.circulating && hot.circulating > 1 && hot.urine < baseline.urine);
+  assert.ok(hot.activity > baseline.activity && baseline.activity > early.activity);
+  const d = studyFor("pituitary", "pituitary~solo~terminal", "drink")!;
+  assert.equal(d.parent, "solo");
+  assert.equal(d.target, "terminal");
+  assert.equal(
+    studyFor("kidneys", address("nephron", address(d.kind, d.parent, d.target), "gate"), "drink")!.parent,
+    "pituitary~solo~terminal",
+  );
+});
