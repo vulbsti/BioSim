@@ -70,6 +70,8 @@ In [Water](http://localhost:3016/body/?case=drink&dose=600&t=48), blue shows the
 
 ## Oxygen journey
 
+[Follow blood from lungs to heart](http://localhost:3016/body/?case=run&dose=60&t=48&oxygen=pump). Inspect **Pulmonary veins**, **Left atrium**, **Left ventricle** and **Aorta**. Hold a point in the beat and compare how much is left in the ventricle with how much went through the valve. Use **Turn** or rotate the lungs. **Inspect this heartbeat** opens the larger heart at that instant.
+
 [Look inside a small airway](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458&narrow=40). Select **Look down** and change the diameter loss between 0% and 40%. At 45% of a breath the two examples move air in opposite directions. In **Lining view**, follow the dust moving toward the throat. **Air sac** leads to the next scale. This comparison affects a representative region only.
 
 [Scrub one breath](http://localhost:3016/body/?case=run&dose=60&t=48&oxygen=breathe). Blue highlights air going in as the diaphragm drops. Amber highlights air going out. The slider reports how much air has been added since the last exhalation. Select a branch or the diaphragm without moving the camera. Rates and volumes cover both lungs. Fine branches extend the atlas by illustration, as described in [attribution](public/ATTRIBUTION.md).

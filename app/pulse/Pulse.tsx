@@ -2,6 +2,7 @@ import { coronaryFinding } from "../simulation/prepared";
 import { ArteryPanel } from "./ArteryPanel";
 import { parseArtery, type Angle, type ArteryPart } from "./coronary";
 import { type HeartPart } from "./section";
+import { beatAt } from "../body/beat";
 import { valveFor } from "./chambers";
 import { ValvePressures } from "./ValvePressures";
 import { across, midpoint } from "./valveTiming";
@@ -529,6 +530,8 @@ const startVessel = parseArtery(location.hash);
 const inputQuery = new URLSearchParams(location.search);
 const example = inputQuery.get("case") === "run" ? coronaryFinding(inputQuery.get("compare")) : null;
 const exampleLoss = example?.loss ?? 0;
+const bodyBeat = beatAt(inputQuery);
+const chamberFromBody = inputQuery.get("view")?.split("~")[1];
 const initialValve = VALVES.find((k) => location.hash === "#" + k);
 export default function Pulse() {
   const linked = new URLSearchParams(location.search).has("case");
@@ -545,14 +548,20 @@ export default function Pulse() {
     }),
     [compare, toggle] = useState(false);
   const [paused, setPaused] = useState(
-      () => !!initialValve || matchMedia("(prefers-reduced-motion: reduce)").matches,
+      () =>
+        bodyBeat !== undefined || !!initialValve || matchMedia("(prefers-reduced-motion: reduce)").matches,
     ),
     [speed, setSpeed] = useState(location.hash === "#chambers" ? 0.1 : 1),
     [reset, setReset] = useState(0);
   const [cycles, setCycles] = useState<HeartCycle[]>([]),
     [failed, setFailed] = useState(false);
   const [room, setRoom] = useState<Chamber>(
-    initialValve === "pulmonary" || initialValve === "tricuspid" ? "rv" : "lv",
+    initialValve === "pulmonary" || initialValve === "tricuspid"
+      ? "rv"
+      : bodyBeat !== undefined &&
+          (chamberFromBody === "ra" || chamberFromBody === "rv" || chamberFromBody === "la")
+        ? chamberFromBody
+        : "lv",
   );
   const [direction, changeDirection] = useState<Angle>(startVessel.angle);
   const [arteryFocus, mark] = useState<ArteryPart | null>(startVessel.part);
@@ -620,7 +629,12 @@ export default function Pulse() {
     setReset((x) => x + 1);
   }
   const dialog = useRef<HTMLDialogElement>(null);
-  const clock = useRef<Clock>({ phase: 0, travel: 0, breath: 0, listeners: new Set() }).current;
+  const clock = useRef<Clock>({
+    phase: Math.min(0.999, bodyBeat ?? 0),
+    travel: 0,
+    breath: 0,
+    listeners: new Set(),
+  }).current;
   const model = useMemo(
     () =>
       circulation(

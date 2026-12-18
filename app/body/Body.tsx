@@ -1,3 +1,4 @@
+import { pumpName, pumpIntro, beatAt, beatOrbit } from "./beat";
 import { useSmallAirway, UnitCompare } from "./Airway";
 import { useEar, EarCompare, EarStatus, EarPlayer, HairPanel } from "./Sound";
 import { FocusCompare, FocusStatus, LensPlayer, useLens } from "./FocusPanel";
@@ -64,6 +65,11 @@ const params = new URLSearchParams(location.search),
 const initialTrial = parseTrial(start.id, params);
 const initialStage = start.id === "run" ? parseStage(params) : -1;
 const initialFocus = journey[initialStage]?.region ?? regions.find((k) => k === params.get("organ")) ?? null;
+const returnOrbit = beatOrbit(params);
+const resumeBeat =
+  initialFocus === "heart" && (initialStage === 2 || params.get("view")?.split("~")[0] === "activity")
+    ? beatAt(params)
+    : undefined;
 const intervalMetric = (k: Metric) =>
   k === "splitting" ||
   k === "fatChange" ||
@@ -173,12 +179,17 @@ export default function Body() {
           studyFor(initialFocus, params.get("view") ?? "", start.id, recipeFor(start.id, params) === "mixed"),
         ) ?? (params.get("trace") as Metric | null),
     );
+  const bookmark = useRef<(() => string) | null>(null);
   const [watch, setWatch] = useState(start.id === "meal" && params.get("watch") === "insulin");
   const [wholeMetric, saveMetric] = useState<Metric | null>(params.get("trace") as Metric | null);
   const [play, run] = useState(false),
-    [moving, animate] = useState(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+    [moving, animate] = useState(
+      resumeBeat === undefined && !matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
   const [view, study] = useState(
-    initialFocus && initialStage <= 0 ? (params.get("view") ?? (isLayer(initialFocus) ? "inside" : "")) : "",
+    initialFocus && (initialStage <= 0 || initialStage === 2)
+      ? (params.get("view") ?? (isLayer(initialFocus) ? "inside" : ""))
+      : "",
   );
   const [stage, setStage] = useState(initialStage);
   const [part, setPart] = useState<Detail | null>(null);
@@ -498,6 +509,7 @@ export default function Body() {
     }
     choose(next?.[0] ?? null);
     if (id === "heat" && next?.[0] === "skin") study("sweat");
+    if (id === "run" && (next?.[0] === "heart" || next?.[0] === "lungs")) study("activity");
     if (next?.[0] === "stomach") study("cutaway");
     if (next?.[0] === "gut") {
       if (following === "Protein") saveMetric("proteinUptake");
@@ -563,7 +575,9 @@ export default function Body() {
     (part.id === displayView || part.pieces?.some((p) => p.id === displayView))
       ? part
       : null;
-  const localInfo = whatIsSelected(focus, displayView);
+  const pumping =
+    stage === 2 || (focus === "heart" && !step && !preview && view.split("~")[0] === "activity");
+  const localInfo = pumping ? pumpName(view.split("~")[1]) : whatIsSelected(focus, displayView);
   const inspecting = !!(depth?.target || currentPart || localInfo || preview);
   const title =
     depth?.title ??
@@ -596,7 +610,7 @@ export default function Body() {
       : currentPart
         ? functionOf(currentPart)
         : (localInfo?.text ??
-          step?.note ??
+          (pumping ? pumpIntro : step?.note) ??
           (breathing
             ? "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
             : studyText(focus, view)) ??
@@ -624,7 +638,19 @@ export default function Body() {
   const backInQuick =
     !!focus && !entered && !swallowing && !step && !fatAction && (!next || depth?.kind === "adipose");
   return (
-    <div className={"lab whole" + (step ? " journey" : "")} data-updating={pending}>
+    <div
+      className={"lab whole" + (step ? " journey" : "")}
+      data-updating={pending}
+      onClickCapture={(e) => {
+        if (!pumping || !bookmark.current || !(e.target instanceof Element)) return;
+        const anchor = e.target.closest("a");
+        if (!anchor || anchor.pathname !== "/pulse/") return;
+        const url = new URL(anchor.href);
+        const values = new URLSearchParams(bookmark.current());
+        values.forEach((value, k) => url.searchParams.set(k, value));
+        anchor.href = url.href;
+      }}
+    >
       <header>
         <div className="home">
           <button className="brand" onClick={reset} title="Reset body">
@@ -900,6 +926,9 @@ export default function Body() {
               : undefined
           }
           constrict={branch.constrict}
+          bookmark={bookmark}
+          resumeBeat={resumeBeat}
+          returnOrbit={returnOrbit}
           breathDot={breathDot}
           selectionInfo={inspecting ? { title, note, scope: readingScope } : undefined}
           knee={leg && !involuntary ? knee : undefined}
@@ -1854,12 +1883,27 @@ export default function Body() {
             .
           </p>
           <p>
-            Blue markers show an illustrative path through the body. The enlarged air sac and muscle fibre
-            views use representative shapes. Marker counts and travel times are illustrative. The blue pairs
-            mark oxygen. Amber groups in the air sac show CO₂ moving in the opposite direction. Both rates
-            average the preceding interval. The first frame has no measured interval for CO₂. Oxygen uptake
-            starts at an estimated resting rate. Delivery uses blood flow times arterial oxygen content. Use
-            is the amount consumed by modelled muscle metabolism.
+            Heart → Activity and Pump show the blood inside four chambers. A slow beat lasts four seconds on
+            screen. Red shows oxygen-rich blood, blue shows blood carrying less oxygen. The chambers change
+            size relative to their own fullest state. Select a chamber for its volume and pressure, or a
+            vessel for the amount that passed this beat and the current flow rate. A curved arrow means brief
+            backward flow. Arterial readings are taken at the valves. Moving highlights show direction along
+            the vessels. The finest branches are illustrated. See{" "}
+            <a href="https://www.nhlbi.nih.gov/health/heart/blood-flow" target="_blank" rel="noreferrer">
+              how the heart moves blood
+            </a>{" "}
+            and{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11145885/" target="_blank" rel="noreferrer">
+              pulmonary vein flow
+            </a>
+            .
+          </p>
+          <p>
+            The enlarged air sac and muscle fibre views use representative shapes. Marker counts and travel
+            times are illustrative. The blue pairs mark oxygen. Amber groups in the air sac show CO₂ moving in
+            the opposite direction. Both rates average the preceding interval. The first frame has no measured
+            interval for CO₂. Oxygen uptake starts at an estimated resting rate. Delivery uses blood flow
+            times arterial oxygen content. Use is the amount consumed by modelled muscle metabolism.
           </p>
           <p>
             Background from NHLBI on{" "}

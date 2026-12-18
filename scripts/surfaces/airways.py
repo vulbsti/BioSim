@@ -1,6 +1,7 @@
-"""Generate illustrative small bronchi within the packaged reference lobes.
+"""Generate illustrative small bronchi or paired blood vessels within the packaged reference lobes.
 
 uv run --python 3.12 --with scipy==1.15.3 --with numpy==2.2.6 scripts/surfaces/airways.py > app/body/airwayTree.json
+Add --vessels to the script arguments to emit app/body/pulmonaryTree.json instead.
 
 The two atlas versions are co-located approximately. Preserve their original
 surfaces. Output extends the segmented trees for display only. See
@@ -110,20 +111,24 @@ def terminals(key, v):
         yield key, root, unit(root - way)
 
 
+vessels = "--vessels" in sys.argv
 roots = defaultdict(list)
 for p in atlas["parts"]:
     if not p["id"].startswith("FJ") or not p["id"][2:].isdigit():
         continue
     n = int(p["id"][2:])
+    if vessels:
+        if 2881 <= n <= 3070:
+            v, _ = mesh(p, atlas)
+            roots["v" if 2925 <= n <= 2965 or n >= 3020 else "a"].extend(terminals(n, v))
+        continue
     if not (2441 <= n <= 2538 and n != 2450 or n == 2540):
         continue
     v, _ = mesh(p, atlas)
     roots[lobe(p["name"].lower())].extend(terminals(n, v))
 
 
-def build(key):
-    p = next(p for p in lobes["parts"] if p["id"].endswith(key))
-    points, tree = inside(*mesh(p, lobes))
+def build(key, points, tree, seeds):
 
     def inside_lobe(p):
         return tree.query(p)[0] < 2.38
@@ -135,7 +140,8 @@ def build(key):
         if any(distance(start - s) < 6 for _, s, _ in starts):
             continue
         starts.append((i, start, direction))
-    seeds = points[rng.choice(len(points), max(32, len(points) // 43), replace=False)]
+    if not starts:
+        return
     weights = []
     for i, x, a in starts:
         ds = seeds - x
@@ -183,7 +189,7 @@ def build(key):
                         idx,
                     )
 
-        grow(x, a, cloud, 1.06, 0, -1)
+        grow(x, a, cloud, 0.95 if vessels else 1.06, 0, -1)
         if put:
             used += 1
             packed[i].append([np.rint(x * 10).astype(int).tolist(), put])
@@ -191,6 +197,17 @@ def build(key):
 
 
 packed = defaultdict(list)
-for key in sorted(roots):
-    build(key)
+for key in sorted(["7370", "7371", "7337", "7333", "7383"] if vessels else roots):
+    part = next(p for p in lobes["parts"] if p["id"].endswith(key))
+    points, tree = inside(*mesh(part, lobes))
+    seeds = points[rng.choice(len(points), max(32, len(points) // 43), replace=False)]
+    if vessels:
+        # Use the same tissue cloud for arterial and venous trees.
+        # The coarse lung surfaces assign tips by containment. This leaves
+        # the unsampled capillary gap rather than connecting a vein
+        # directly to an artery.
+        for path in ["a", "v"]:
+            build(path, points, tree, seeds)
+    else:
+        build(key, points, tree, seeds)
 print(json.dumps(packed, separators=(",", ":"), sort_keys=True))

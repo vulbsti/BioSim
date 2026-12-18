@@ -103,15 +103,54 @@ async function walk(p: Page, mobile: boolean) {
   if (mobile) await press("Hide controls");
   await press("Follow to the heart");
   await stage(2);
+  const bar = p.getByLabel("Scrub one heartbeat"),
+    paths = p.getByLabel("Inspect circulation");
+  await p.locator(".beatControl[data-rate]").waitFor();
+  await bar.fill("2");
+  await p.locator('.beatControl[data-phase="0.02"]').waitFor();
+  const full = Number.parseInt(await p.locator(".beatControl output").innerText());
+  const both = await c.screenshot(),
+    rear = await c.getAttribute("data-camera");
+  await paths.selectOption("toLeft");
+  await p.locator('.beatControl[data-part="toLeft"]').waitFor();
+  assert.equal(await c.getAttribute("data-camera"), rear);
+  assert.ok(
+    (await difference(both, await c.screenshot())) > 0.024,
+    "vessel selection should dim surrounding surfaces",
+  );
+  await bar.fill("48");
+  await p.locator('.beatControl[data-phase="0.48"]').waitFor();
+  await paths.selectOption("lv");
+  await p.locator('.beatControl[data-part="lv"]').waitFor();
+  const after = Number.parseInt(await p.locator(".beatControl output").innerText());
+  await paths.selectOption("aortic");
+  await p.locator('.beatControl[data-part="aortic"]').waitFor();
+  const into = Number.parseInt(await p.locator(".beatControl output").innerText());
+  assert.ok(full > after + 40 && Math.abs(full - after - into) <= 1);
+  await press("Turn heart around");
+  await p.waitForTimeout(350);
+  const front = await c.getAttribute("data-camera");
+  assert.notEqual(front, rear);
+  await paths.selectOption("lv");
+  await bar.fill("24");
+  await p.locator('.beatControl[data-part="lv"][data-phase="0.24"][data-stage=Ejection]').waitFor();
+  const left = await p.locator(".beatControl output").innerText();
+  console.log({ full, after, into, left });
   if (!mobile) {
     await p.getByText("Inspect this heartbeat").click();
     await p.waitForSelector("canvas[data-view=Heart]");
+    assert.equal(await bar.inputValue(), "240");
+    assert.ok((await p.locator("footer").innerText()).includes(left));
     await press("Chambers");
     await p.getByText("Inspect ejection", { exact: false }).click();
     await p.getByRole("link", { name: "Body" }).click();
     await stage(2);
+    await p.locator('.beatControl[data-part="lv"][data-phase="0.24"]').waitFor();
+    assert.equal(await c.getAttribute("data-camera"), front);
+    assert.equal(await p.locator(".beatControl output").innerText(), left);
     assert.equal(await p.locator("#dose").inputValue(), "40");
   }
+  await press("Resume motion");
   await press("Follow the artery");
   await stage(3);
   await press("Enter the muscle");

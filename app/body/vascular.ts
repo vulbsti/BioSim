@@ -1,0 +1,137 @@
+import { extendTips, type Branch } from "./arbor";
+import twigs from "./pulmonaryTree.json" with { type: "json" };
+const trees = twigs as unknown as Record<string, Branch[]>;
+import * as T from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import type { VesselGraph } from "../physical/vessel-flow";
+import { refine } from "../pulse/refine";
+
+type Link = { from: T.Vector3; dir: T.Vector3; span: number; base: number; sign: number };
+type Registry = Map<string, Link[]>;
+export function stations(graph: VesselGraph) {
+  const paths: Registry = new Map();
+  const ends = new Float32Array(graph.segments.length);
+  for (const [i, p] of graph.segments.entries()) {
+    const route = paths.get(p.part) ?? [];
+    const points = p.points;
+    const sign = p.away ? 1 : -1;
+    let at = p.parent === null ? 0 : ends[p.parent];
+    // One centerline was traced from a distal tip *toward* the left
+    // atrium. Assign zero at the atrial end, then count back out along
+    // its tributaries. This only adjusts the direction on the display.
+    const reverse = p.part === "FJ2933" && p.parent === null;
+    const start = reverse ? points.length - 3 : 0;
+    let from = new T.Vector3().fromArray(points, start).multiplyScalar(0.1);
+    for (let j = 3; j < points.length; j += 3) {
+      const to = new T.Vector3().fromArray(points, reverse ? start - j : j).multiplyScalar(0.1);
+      const dir = to.clone().sub(from);
+      const span = dir.length();
+      if (span > 0) {
+        dir.divideScalar(span);
+        route.push({ from, dir, span, base: at, sign });
+        at += span;
+      }
+      from = to;
+    }
+    paths.set(p.part, route);
+    ends[i] = reverse ? 0 : at;
+  }
+  return paths;
+}
+// Project a real wall vertex onto its own part's centerline. Atlas
+// branches can be very close to each other, so never use a neighboring
+// vessel to decide which way the color on this one should move.
+export function alongRoute(p: T.Vector3, route: Link[]) {
+  let near = Infinity,
+    best = 0;
+  const v = new T.Vector3();
+  for (const { from, dir, span, base, sign } of route) {
+    v.copy(p).sub(from);
+    const t = Math.min(span, Math.max(0, v.dot(dir)));
+    v.addScaledVector(dir, -t);
+    const d = v.lengthSq();
+    if (d < near) {
+      near = d;
+      best = (base + t) * sign;
+    }
+  }
+  return best;
+}
+export function wallsOn(paths: Registry, structures: Map<string, T.BufferGeometry>, ids: string[]) {
+  const pieces: T.BufferGeometry[] = [];
+  const v = new T.Vector3();
+  for (const id of ids) {
+    const source = structures.get(id);
+    const route = paths.get(id);
+    if (!source || !route?.length) continue;
+    const g = refine(source, source.getAttribute("position").count > 280 ? 2 : 1);
+    const p = g.getAttribute("position");
+    const distance = new Float32Array(p.count);
+    for (let i = 0; i < p.count; i++) distance[i] = alongRoute(v.fromBufferAttribute(p, i), route);
+    g.setAttribute("station", new T.BufferAttribute(distance, 1));
+    pieces.push(extendTips(g, trees[id.slice(2)], route[0].sign));
+  }
+  if (!pieces.length) return;
+  const g = mergeGeometries(pieces);
+  for (const p of pieces) p.dispose();
+  return g;
+}
+export function perfusion(g: T.BufferGeometry, warm: boolean, length = 52) {
+  const uniforms = {
+    sweep: { value: 0 },
+    speed: { value: 0 },
+    accent: { value: 0 },
+    oxygen: { value: 1 },
+    warm: { value: +warm },
+    wave: { value: length },
+    alpha: { value: 1 },
+    retreat: { value: 0 },
+    upper: { value: 2000 },
+    lower: { value: 0 },
+  };
+  const m = new T.ShaderMaterial({
+    uniforms,
+    vertexShader: `
+ attribute float station;
+ varying float s;
+ varying vec3 pos,eye,n;
+ void main(){
+  vec4 p=modelViewMatrix*vec4(position,1.);
+  gl_Position=projectionMatrix*p;
+  eye=-p.xyz;n=normalMatrix*normal;
+  pos=position;s=station;
+ }`,
+    fragmentShader: `
+ varying float s;
+ varying vec3 pos,eye,n;
+ uniform float warm,sweep,speed,oxygen,wave,accent,alpha,upper,lower,retreat;
+ void main(){
+  if(pos.y<lower||pos.y>upper)discard;
+  vec3 v=normalize(eye),N=normalize(n);
+  vec3 key=normalize(vec3(-.5,.78,.65));
+  float d=clamp(.29+.7*dot(key,N),0.,1.);
+  float edge=pow(1.-clamp(dot(v,N),0.,1.),2.);
+  float glint=pow(max(dot(normalize(key+v),N),0.),34.);
+  float u=s/wave-sweep;
+  float gr=sin(dot(pos,vec3(.37,.45,.36))+sin(dot(pos,vec3(-1.2,1.,.4))));
+  float ribbon=.5+.5*sin(6.2832*u+.17*gr);
+  float fine=pow(.5+.5*cos(6.2832*u*3.+.34*gr+dot(N,vec3(3.,-5.,6.))),6.);
+  vec3 pigment=mix(vec3(.052,.211,.395),vec3(.535,.085,.067),warm);
+  vec3 lit=mix(vec3(.32,.83,1.),vec3(1.,.48,.23),warm);
+  vec3 c=pigment*(.52+.66*d+.019*gr)+lit*(.18*edge+.048*d*d+.038);
+  c+=lit*(.052+.39*pow(ribbon,4.)+.18*fine)*speed*(.52+.48*oxygen);
+  c+=lit*accent*(.074+.32*edge)+vec3(.85,.96,1.)*glint*.2;
+  float fade=smoothstep(lower,lower+24.,pos.y)*smoothstep(0.,20.,upper-pos.y);
+  float back=retreat*smoothstep(130.,176.,s);
+ gl_FragColor=vec4(c,alpha*fade*(1.-back));
+ }`,
+  });
+  const mesh = new T.Mesh(g, m);
+  return mesh;
+}
+export function highlight(m: T.ShaderMaterial, selected: boolean, muted: boolean) {
+  m.uniforms.alpha.value = muted ? 0.085 : 1;
+  m.uniforms.accent.value = +selected;
+  m.transparent = muted;
+  m.depthWrite = !muted;
+}
