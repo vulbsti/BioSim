@@ -20,6 +20,7 @@ import { spinalScene } from "./spinal";
 import { legScene } from "./knee";
 import { floraScene } from "./mucus";
 import { colonScene } from "./colon";
+import { proteaseScene } from "./trypsin";
 import { mixingScene } from "./duodenum";
 import { biliaryScene } from "./biliary";
 import { lymphScene } from "./lymph";
@@ -81,6 +82,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   colon: colonScene,
   biliary: biliaryScene,
   mixing: mixingScene,
+  proteolysis: proteaseScene,
   lymph: lymphScene,
   adipose: adiposeScene,
   hemoglobin: hemoglobinScene,

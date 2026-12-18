@@ -1,3 +1,4 @@
+import { proteinCuts } from "./peptides";
 import { refluxStudy } from "./refluxStudy";
 import { brushStudy } from "./brushStudy";
 import { starchStudy } from "./starchStudy";
@@ -56,6 +57,7 @@ export type StudyKind =
   | "joint"
   | "colon"
   | "flora"
+  | "proteolysis"
   | "mixing"
   | "biliary"
   | "adipose"
@@ -220,6 +222,8 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
     return reflexStudy(name === "spinal", parent, target);
   if ((focus === "muscle" || focus === "bones") && (name === "knee" || name === "joint"))
     return kneeStudy(name === "joint", focus === "bones", parent, target);
+  if ((focus === "gut" || focus === "pancreas") && id === "meal" && name === "proteolysis")
+    return proteinCuts(mixed, parent, target);
   if (focus === "gut" && id === "meal" && name === "flora") return floraStudy(parent, target);
   if (focus === "gut" && id === "meal" && name === "colon") return colonStudy(parent, target);
   if (

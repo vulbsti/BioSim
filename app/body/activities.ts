@@ -31,6 +31,7 @@ const examples = {
   swallow: ["One mouthful", meal + "&t=48&swallow=122"],
   early: ["Mixed meal · 24 min", meal + "&t=48"],
   meal: ["Mixed meal · 1 h", meal + "&t=120"],
+  protease: ["Half activity · 24 min", meal + "&t=48&compare=protease"],
   acid: ["Less acid · 24 min", meal + "&t=48&compare=acidity"],
   insulin: ["Weaker response · 1 h", meal + "&t=120&compare=sensitivity"],
   fibre: ["Fibre · 6 h", meal + "&t=120&later=360"],
@@ -279,6 +280,14 @@ export const destinations: Destination[] = [
     view: "reflux~cutaway!!entry",
     preset: "swallow",
     words: "esophagus oesophagus acid reflux sphincter pH sensor lower endoscopy lining saliva heartburn",
+  },
+  {
+    subject: "Digestion",
+    title: "Cut protein in the intestine",
+    region: "gut",
+    view: "proteolysis~passage",
+    preset: "protease",
+    words: "trypsin enzyme protease protein digestion pancreatic peptide amino acid lysine duodenum",
   },
   {
     subject: "Digestion",
@@ -571,6 +580,7 @@ export function sampleFor(d: Destination) {
 }
 export function available(d: Destination, id: Case) {
   if (
+    d.view.startsWith("proteolysis") ||
     d.view.startsWith("brush") ||
     d.view === "chew" ||
     d.view.startsWith("amylase") ||

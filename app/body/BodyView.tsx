@@ -17,6 +17,7 @@ import { InsulinControls, ResponseWindows, WaterControls, type WatchResponse } f
 import { Pitch } from "./Sound";
 import { TargetDistance } from "./FocusPanel";
 import { inRightLeg } from "./movement";
+import { proteaseLabel, proteinMoment } from "./peptides";
 import { mixingSeconds, mixingLabel, mixStep } from "./mixingStudy";
 import {
   variant,
@@ -389,7 +390,13 @@ export function BodyView(props: Props) {
   const band = depth?.kind === "sarcomere";
   const pulling = band && !props.knee;
   const contraction = useRef(resumePhase("sarcomere", 0.18));
-  const mixMoment = depth?.kind === "mixing" ? mixStep(depth.target, props.frame) : undefined;
+  const protein = depth?.kind === "proteolysis";
+  const peptideAt = useRef(resumePhase("proteolysis", 0.34));
+  const mixMoment = protein
+    ? proteinMoment(depth.target, props.frame)
+    : depth?.kind === "mixing"
+      ? mixStep(depth.target, props.frame)
+      : undefined;
   const deliveryAt = useRef(resumePhase("uptake", 0.27));
   const delivery = depth?.kind === "uptake";
   const dropBar = useRef<HTMLInputElement>(null),
@@ -651,6 +658,10 @@ export function BodyView(props: Props) {
           center.set(0, -8.4, -1);
         }
         camera.near = 0.085;
+      } else if (mode === "proteolysis") {
+        size = Math.max(5.85, 7.94 / camera.aspect);
+        center.set(0.08, 0.1, -0.44);
+        camera.near = 0.023;
       } else if (mode === "mixing") {
         size = Math.max(145, 202 / camera.aspect);
         center.set(0, 0, 0);
@@ -1468,6 +1479,7 @@ export function BodyView(props: Props) {
           (replay.current === oldDrop && oldHeld === !!depth?.held && oldBlocked === !!depth?.blocked)) &&
         (mode !== "sarcomere" || contraction.current === oldDrop) &&
         (mode !== "mixing" || dropAt.current === oldDrop) &&
+        (mode !== "proteolysis" || peptideAt.current === oldDrop) &&
         (mode !== "uptake" || deliveryAt.current === oldDrop) &&
         (swallow?.frame ?? -1) === oldMouthful &&
         (swallow?.late ?? false) === oldDelay &&
@@ -1526,8 +1538,22 @@ export function BodyView(props: Props) {
         travel += dt;
         airPhase.current = (airPhase.current + (dt * f.breaths) / 60) % 1;
       }
-      if (replay || mode === "mixing" || mode === "uptake" || mode === "sarcomere") {
-        const at = replay ?? (mode === "sarcomere" ? contraction : mode === "uptake" ? deliveryAt : dropAt);
+      if (
+        replay ||
+        mode === "proteolysis" ||
+        mode === "mixing" ||
+        mode === "uptake" ||
+        mode === "sarcomere"
+      ) {
+        const at =
+          replay ??
+          (mode === "sarcomere"
+            ? contraction
+            : mode === "proteolysis"
+              ? peptideAt
+              : mode === "uptake"
+                ? deliveryAt
+                : dropAt);
         const span =
           depth?.replay?.span ??
           (mode === "sarcomere" ? repeatSeconds : mode === "uptake" ? deliverySeconds : mixingSeconds);
@@ -1542,7 +1568,9 @@ export function BodyView(props: Props) {
             ? pullLabel(oldDrop)
             : mode === "uptake"
               ? deliveryStage(oldDrop, recruitment(f, oldDrop).active)
-              : mixingLabel(oldDrop);
+              : mode === "proteolysis"
+                ? proteaseLabel(oldDrop, f)
+                : mixingLabel(oldDrop);
         if (dropBar.current) {
           dropBar.current.value = String(Math.round(oldDrop * 100));
           if (dropBar.current.getAttribute("aria-valuetext") !== label)
@@ -1626,7 +1654,7 @@ export function BodyView(props: Props) {
               ? oldDrop
               : mode === "uptake"
                 ? oldDrop * deliverySeconds
-                : mode === "mixing"
+                : mode === "proteolysis" || mode === "mixing"
                   ? oldDrop * mixingSeconds
                   : swallow
                     ? swallow.frame / 30
@@ -1869,11 +1897,16 @@ export function BodyView(props: Props) {
             pulling ||
             depth.opening ||
             depth.kind === "antrum" ||
+            protein ||
             depth.kind === "mixing"
               ? " cavity"
               : "") +
             (crossing ? " crossing" : "") +
-            (swallowing ? " swallow" : depth.kind === "biliary" || depth.kind === "mixing" ? " bileView" : "")
+            (swallowing
+              ? " swallow"
+              : protein || depth.kind === "biliary" || depth.kind === "mixing"
+                ? " bileView"
+                : "")
           : inside || layer
             ? " opened"
             : "") +
@@ -2020,6 +2053,13 @@ export function BodyView(props: Props) {
                 </button>
               </>
             )}
+            {props.id === "meal" &&
+              (depth.kind === "passage" ||
+                (depth.kind === "biliary" && (organ === "pancreas" || organ === "gut"))) && (
+                <button className="depthBack" onClick={() => study(address("proteolysis", props.view))}>
+                  Trypsin
+                </button>
+              )}
             {depth.kind === "chew" && (
               <button
                 className="depthBack"
@@ -2272,12 +2312,12 @@ export function BodyView(props: Props) {
                 ))}
                 <button onClick={() => study(address("reflux", props.view))}>Reflux</button>
               </div>
-            ) : depth.kind === "biliary" || depth.kind === "mixing" ? (
+            ) : protein || depth.kind === "biliary" || depth.kind === "mixing" ? (
               props.digestion.mixed ? (
                 <div
                   className="responseChoice heatChoice"
                   role="group"
-                  aria-label="Intestinal lipase activity"
+                  aria-label={protein ? "Intestinal protease activity" : "Intestinal lipase activity"}
                 >
                   {[false, true].map((half) => (
                     <button
@@ -2286,7 +2326,7 @@ export function BodyView(props: Props) {
                       aria-pressed={props.digestion.half === half}
                       onClick={() => props.digestion.half !== half && props.digestion.action(half)}
                     >
-                      {half ? "Half lipase" : "Usual"}
+                      {half ? (protein ? "Half protease" : "Half lipase") : "Usual"}
                     </button>
                   ))}
                 </div>
@@ -2650,37 +2690,48 @@ export function BodyView(props: Props) {
               <span ref={dropLabel}>{pullLabel(contraction.current)}</span>
             </label>
           )}
-          {(depth.kind === "mixing" || delivery) && (
+          {(protein || depth.kind === "mixing" || delivery) && (
             <div className={"opening dropScrub" + (delivery ? " deliveryBar" : "")}>
               {mixMoment !== undefined ? (
                 <button
                   type="button"
                   onClick={() => {
                     props.freeze();
-                    dropAt.current = mixMoment;
+                    (protein ? peptideAt : dropAt).current = mixMoment;
                   }}
                 >
                   Show step
                 </button>
               ) : (
-                <span>{delivery ? "Delivery" : "One drop"}</span>
+                <span>{delivery ? "Delivery" : protein ? "One cut" : "One drop"}</span>
               )}
               <input
                 type="range"
                 min={0}
                 max={100}
-                aria-label={delivery ? "Scrub transporter delivery" : "Scrub fat digestion"}
+                aria-label={
+                  delivery
+                    ? "Scrub transporter delivery"
+                    : protein
+                      ? "Scrub protein digestion"
+                      : "Scrub fat digestion"
+                }
                 ref={dropBar}
-                defaultValue={Math.round((delivery ? deliveryAt : dropAt).current * 100)}
+                defaultValue={Math.round(
+                  (delivery ? deliveryAt : protein ? peptideAt : dropAt).current * 100,
+                )}
                 onInput={(e) => {
                   props.freeze();
-                  (delivery ? deliveryAt : dropAt).current = Number(e.currentTarget.value) / 100;
+                  (delivery ? deliveryAt : protein ? peptideAt : dropAt).current =
+                    Number(e.currentTarget.value) / 100;
                 }}
               />
               <span ref={dropLabel}>
                 {delivery
                   ? deliveryStage(deliveryAt.current, recruitment(props.frame, deliveryAt.current).active)
-                  : mixingLabel(dropAt.current)}
+                  : protein
+                    ? proteaseLabel(peptideAt.current, props.frame)
+                    : mixingLabel(dropAt.current)}
               </span>
             </div>
           )}
@@ -3229,11 +3280,13 @@ export function BodyView(props: Props) {
                   ? deliveryAt.current
                   : pulling
                     ? contraction.current
-                    : depth?.kind === "mixing"
-                      ? dropAt.current
-                      : breathing || airway
-                        ? airPhase.current
-                        : undefined;
+                    : protein
+                      ? peptideAt.current
+                      : depth?.kind === "mixing"
+                        ? dropAt.current
+                        : breathing || airway
+                          ? airPhase.current
+                          : undefined;
                 const moment = props.clip?.current ?? phase;
                 props.share.pause();
                 return viewLink(url.href, {

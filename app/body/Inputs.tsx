@@ -35,15 +35,17 @@ export function Inputs({
   const detail =
     trial === "walk"
       ? "A walk begins 20 minutes after eating and ends at 40 minutes."
-      : trial === "lipase"
-        ? "This example halves the activity of lipase in the intestine. The reference uses full activity."
-        : trial === "acidity"
-          ? "Stomach pH is held at 4 for this run and 2 in the comparison."
-          : trial === "runoff"
-            ? "Only 25% evaporates in this run."
-            : typeof trial === "number"
-              ? "The comparison uses " + trial + " " + exp.unit + " instead."
-              : null;
+      : trial === "protease"
+        ? "Intestinal proteases are set to half their usual effective activity. The stomach still supplies its own enzyme."
+        : trial === "lipase"
+          ? "This example halves the activity of lipase in the intestine. The reference uses full activity."
+          : trial === "acidity"
+            ? "Stomach pH is held at 4 for this run and 2 in the comparison."
+            : trial === "runoff"
+              ? "Only 25% evaporates in this run."
+              : typeof trial === "number"
+                ? "The comparison uses " + trial + " " + exp.unit + " instead."
+                : null;
   return (
     <>
       <button

@@ -127,6 +127,13 @@ const protein: Path = {
     },
     {
       region: "gut",
+      view: "proteolysis~passage",
+      name: "Cut a peptide",
+      measure: "Ready for uptake",
+      metric: "proteinReady",
+    },
+    {
+      region: "gut",
       view: "villus~passage~uptake",
       name: "Reach the blood",
       measure: "Protein uptake",
