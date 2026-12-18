@@ -13,7 +13,15 @@ import { Pitch } from "./Sound";
 import { TargetDistance } from "./FocusPanel";
 import { inRightLeg } from "./movement";
 import { mixingSeconds, mixingLabel, mixStep } from "./mixingStudy";
-import { sampleAddress, address, entry, targetAddress, type Study, type StudyKind } from "./depth";
+import {
+  motorAddress,
+  sampleAddress,
+  address,
+  entry,
+  targetAddress,
+  type Study,
+  type StudyKind,
+} from "./depth";
 import { bloodInput } from "../simulation/prepared";
 import { links } from "./explanation";
 import { transfers } from "./transfers";
@@ -144,7 +152,7 @@ export function BodyView(props: Props) {
     [closeId, setClose] = useState(""),
     [maximized, maximize] = useState(false),
     [filter, setFilter] = useState(""),
-    [opening, cut] = useState(100),
+    [openings, setOpenings] = useState<Partial<Record<StudyKind, number>>>({}),
     [reveal, setReveal] = useState(75);
   const portion = tracing(props.frame, props.metric);
   const markers: Partial<Record<Region, Metric>> = bloodInput(props.series.trial)
@@ -167,6 +175,12 @@ export function BodyView(props: Props) {
   const organ = props.stage < 0 ? props.focus : null;
   const layer = isLayer(organ);
   const { depth, study, sensitivity } = props;
+  const tissueRoom =
+    depth && ["fibres", "mitochondrion", "synthase", "crista", "hemoglobin", "air-sac"].includes(depth.kind);
+  const opening = depth ? (openings[depth.kind] ?? 100) : 100;
+  const cut = (n: number) => {
+    if (depth) setOpenings((prev) => ({ ...prev, [depth.kind]: n }));
+  };
   const cellular = depth && ["islet", "lobule", "reserve", "uptake"].includes(depth.kind);
   const view = depth?.parent ?? props.view,
     deeper = entry(organ);
@@ -271,13 +285,13 @@ export function BodyView(props: Props) {
     setFilter("");
   }, [selection, inside]);
   useEffect(() => {
-    cut(100);
+    setOpenings({});
     setReveal(75);
     setNeck(false);
   }, [organ]);
   useEffect(() => {
     if (!maximized) return;
-    if (props.stage >= 0) {
+    if (props.stage >= 0 && !depth) {
       maximize(false);
       return;
     }
@@ -286,7 +300,7 @@ export function BodyView(props: Props) {
     }
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [maximized, props.stage]);
+  }, [maximized, props.stage, !!depth]);
   const mixMoment = depth?.kind === "mixing" ? mixStep(depth.target, props.frame) : undefined;
   const deliveryAt = useRef(0.27);
   const delivery = depth?.kind === "uptake";
@@ -609,6 +623,15 @@ export function BodyView(props: Props) {
         size = 130;
         center.set(0, 2.8, 0);
         camera.near = 0.14;
+      } else if (mode === "crista") {
+        size = Math.max(33.7, 44 / camera.aspect);
+        center.set(0, 5.1, 0);
+        camera.near = 0.12;
+      } else if (mode === "mitochondrion" || mode === "synthase") {
+        const large = mode === "synthase";
+        size = large ? Math.max(27, 31 / camera.aspect) : Math.max(6.8, 11.3 / camera.aspect);
+        center.set(0, large ? 6.9 : 0, 0);
+        camera.near = 0.06;
       } else if (mode === "hemoglobin") {
         size = Math.max(78, 78 / camera.aspect);
         center.set(0, 0, 0);
@@ -645,6 +668,9 @@ export function BodyView(props: Props) {
         });
         initialOrbit = undefined;
       } else if (relative) restore(relative);
+      else if (mode === "crista") camera.position.set(0.028, 0.162, 1).setLength(distance).add(center);
+      else if (mode === "synthase") camera.position.set(-0.31, 0.21, 1).setLength(distance).add(center);
+      else if (mode === "mitochondrion") camera.position.set(0.22, 0.085, 1).setLength(distance).add(center);
       else if (mode === "fibres") camera.position.set(0.51, 0.092, 1).setLength(distance).add(center);
       else if (live.current.zone === "pump")
         camera.position.set(0.48, 0.12, -1).setLength(distance).add(center);
@@ -936,6 +962,7 @@ export function BodyView(props: Props) {
       oldCycle: typeof beatCycle.current = null,
       oldTarget = "",
       oldSample = "",
+      oldFlat = false,
       oldPreview: Region | null = null,
       oldIsolate: Interior | null = null;
     const p = new T.Vector3();
@@ -1105,12 +1132,15 @@ export function BodyView(props: Props) {
         depth?.knee === oldKnee &&
         oldPreview === live.current.preview &&
         target === oldTarget &&
+        !!depth?.noGradient === oldFlat &&
         (depth?.sample ?? "") === oldSample &&
         isolated === oldIsolate
       )
         return;
       oldTarget = target;
       oldSample = depth?.sample ?? "";
+      oldFlat = !!depth?.noGradient;
+      canvas.dataset.gradient = depth?.kind === "synthase" ? (oldFlat ? "off" : "on") : "";
       canvas.dataset.sample = oldSample;
       canvas.dataset.tissue = mode ?? "";
       canvas.dataset.target = target;
@@ -1366,6 +1396,7 @@ export function BodyView(props: Props) {
       className={
         "bodyScene" +
         (maximized && state === "ready" ? " maximized" : "") +
+        (tissueRoom ? " tissueRoom" : "") +
         (organ || depth ? " study" : "") +
         (props.sound
           ? " spinalView soundView cavity" + (props.sound.micro ? " hairView" : "")
@@ -1414,20 +1445,26 @@ export function BodyView(props: Props) {
     >
       {maximized && state === "ready" && (
         <div className="spot">
-          <select
-            aria-label="Change anatomy"
-            value={props.focus ?? ""}
-            onChange={(e) => props.select((e.target.value as Region) || null)}
-          >
-            <option value="">Whole body</option>
-            {regions.map((r) => (
-              <option key={r} value={r}>
-                {organs[r][0]}
-              </option>
-            ))}
-          </select>
+          {props.stage < 0 && (
+            <select
+              aria-label="Change anatomy"
+              value={props.focus ?? ""}
+              onChange={(e) => props.select((e.target.value as Region) || null)}
+            >
+              <option value="">Whole body</option>
+              {regions.map((r) => (
+                <option key={r} value={r}>
+                  {organs[r][0]}
+                </option>
+              ))}
+            </select>
+          )}
           {props.selectionInfo ? (
-            <details key={props.view} className="spotInfo">
+            <details
+              key={props.view}
+              className="spotInfo"
+              open={!!tissueRoom && window.matchMedia("(min-width:1120px) and (min-height:740px)").matches}
+            >
               <summary>
                 {props.selectionInfo.title}
                 <span>ⓘ</span>
@@ -1462,7 +1499,7 @@ export function BodyView(props: Props) {
       {state === "ready" && depth && (
         <>
           <div className="depthTop">
-            {(props.stage < 0 || depth.kind === "hemoglobin") && (
+            {(props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) && (
               <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
                 ‹{" "}
                 {airway
@@ -1716,10 +1753,32 @@ export function BodyView(props: Props) {
                   Fat cell
                 </button>
               </>
-            ) : depth.kind === "air-sac" || depth.kind === "fibres" ? (
-              <button className="depthBack" onClick={() => study(address("hemoglobin", props.view))}>
-                Hemoglobin
+            ) : depth.kind === "synthase" ? (
+              <button className="depthBack" onClick={() => study(motorAddress(depth, !depth.noGradient))}>
+                {depth.noGradient ? "Restore gradient" : "Remove gradient"}
               </button>
+            ) : depth.kind === "mitochondrion" || depth.kind === "crista" ? (
+              <>
+                {depth.kind === "mitochondrion" && (
+                  <button className="depthBack" onClick={() => study(address("crista", props.view))}>
+                    One fold
+                  </button>
+                )}
+                <button className="depthBack" onClick={() => study(address("synthase", props.view))}>
+                  Open motor
+                </button>
+              </>
+            ) : depth.kind === "air-sac" || depth.kind === "fibres" ? (
+              <>
+                <button className="depthBack" onClick={() => study(address("hemoglobin", props.view))}>
+                  Hemoglobin
+                </button>
+                {depth.kind === "fibres" && (
+                  <button className="depthBack" onClick={() => study(address("mitochondrion", props.view))}>
+                    Inside mitochondria
+                  </button>
+                )}
+              </>
             ) : depth.kind === "hemoglobin" ? (
               <div className="responseChoice heatChoice" role="group" aria-label="Blood sample">
                 {[false, true].map((back) => (
@@ -2301,7 +2360,7 @@ export function BodyView(props: Props) {
           <button title="Zoom in" onClick={() => zoom.current(0.82)}>
             <Plus />
           </button>
-          {props.stage < 0 && state === "ready" && (
+          {(props.stage < 0 || depth) && state === "ready" && (
             <button
               title={maximized ? "Restore panels" : "Expand anatomy"}
               onClick={() => maximize(!maximized)}

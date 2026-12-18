@@ -1073,3 +1073,69 @@ test("The guided view reopens a nested blood sample and rejects unrelated links"
   assert.equal(guidedStudy(4, "reserve"), "fibres");
   assert.equal(guidedStudy(3, view), null);
 });
+
+import { cristaScene } from "../../app/body/crista";
+import { atpScene } from "../../app/body/atp";
+import { mitochondrion, tempo } from "../../app/body/mitochondrion";
+import { motorAddress } from "../../app/body/depth";
+import oxidase from "../../app/body/oxidase.json" with { type: "json" };
+import synthase from "../../app/body/atpSynthase.json" with { type: "json" };
+test("A fold and a motor return to the selected membrane and preserve the gradient comparison", () => {
+  const parent = address("mitochondrion", address("fibres", "FJ1433", "mitochondria"), "fold");
+  const fold = address("crista", parent, "water");
+  const motor = address("synthase", fold);
+  const view = studyFor("muscle", motor, "run")!;
+  assert.equal(view.parent, fold);
+  assert.equal(view.back, "Back to fold");
+  assert.equal(studyFor("muscle", fold, "run")!.parent, parent);
+  const off = motorAddress(view, true);
+  assert.equal(guidedStudy(4, off), off);
+  const held = studyFor("muscle", off, "run")!;
+  assert.equal(held.noGradient, true);
+  const selected = studyFor("muscle", targetAddress(held, "rotor"), "run")!;
+  assert.equal(selected.parent, fold);
+  assert.equal(selected.target, "rotor");
+  assert.equal(selected.noGradient, true);
+  assert.equal(studyFor("muscle", motorAddress(selected, false), "run")!.noGradient, false);
+});
+test("Both molecular models retain resolved human backbone samples. Removing the gradient stops the rotor, with no new ATP", () => {
+  for (const [model, n, positions] of [
+    [synthase, 27, 5029],
+    [oxidase, 14, 1855],
+  ] as const) {
+    assert.equal(Object.keys(model).length, n);
+    assert.equal(
+      Object.values(model)
+        .flat()
+        .reduce((sum, run) => sum + run.path.length, 0),
+      positions,
+    );
+  }
+  const frame = timeline("run", 60)[48],
+    live = studyFor("muscle", "synthase", "run")!;
+  const motor = atpScene();
+  const angle = () => motor.group.getObjectByName("rotor")!.rotation.y;
+  const output = () =>
+    motor.group
+      .getObjectsByProperty("name", "atp")
+      .reduce((sum, obj) => sum + (obj as T.InstancedMesh).count, 0);
+  assert.ok(tempo(frame.muscleUse) > tempo(50));
+  motor.update(frame, 0.36, 0, "", 1, 0, false, live);
+  assert.ok(output() > 0);
+  const spinning = angle();
+  assert.ok(spinning > 0);
+  motor.update(frame, 0.56, 0, "", 1, 0, false, { ...live, noGradient: true });
+  assert.equal(output(), 0);
+  assert.equal(angle(), spinning);
+  motor.update(frame, 0.16, 0, "", 1, 0, false, live);
+  assert.ok(angle() > spinning);
+  assert.equal(motor.group.getObjectByName("head")!.rotation.y, 0);
+  motor.dispose();
+  for (const scene of [mitochondrion(), cristaScene()]) {
+    scene.update(frame, 0.81, 0, "", 1);
+    const oxygen = scene.group.getObjectByName("water") as T.InstancedMesh;
+    assert.ok(oxygen.count >= 4);
+    assert.ok(scene.group.getObjectByName("chain") && scene.group.getObjectByName("motor"));
+    scene.dispose();
+  }
+});

@@ -254,7 +254,16 @@ try {
     }
     await click("Activity");
     await p.locator('canvas[data-lens="Activity"]').waitFor();
-    assert.doesNotMatch(await p.locator(".tintKey").innerText(), /NaN|Infinity/);
+    if (organ === "lungs") {
+      const phase = p.getByLabel("Scrub one breath");
+      await phase.fill("0");
+      const air = p.locator(".airControl output");
+      await p.locator('.airControl[data-phase="0"]').waitFor();
+      const start = parseInt(await air.innerText());
+      await phase.fill("45");
+      await p.locator('.airControl[data-phase="0.45"]').waitFor();
+      assert.ok(parseInt(await air.innerText()) > start);
+    } else assert.doesNotMatch(await p.locator(".tintKey").innerText(), /NaN|Infinity/);
     await click("Whole body");
   }
   for (const [organ, keyword, part] of [

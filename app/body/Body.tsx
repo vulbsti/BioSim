@@ -391,7 +391,13 @@ export default function Body() {
   const nutrient = tracing(data.frames[i], wholeMetric);
   const guided = guidedStudy(stage, view);
   const depth = studyFor((step && !guided) || preview ? null : focus, guided ?? view, id, mixed);
-  const atStop = !!(step && guided && depth && depth.kind !== "hemoglobin" && !depth.target);
+  const atStop = !!(
+    step &&
+    guided &&
+    depth &&
+    (depth.kind === "fibres" || depth.kind === "air-sac") &&
+    !depth.target
+  );
   if (branch.unit && depth) depth.branch = branch.unit;
   if (hearing && depth) depth.ear = sound.f;
   if (focusing && depth) depth.optics = lens.f;
@@ -790,24 +796,31 @@ export default function Body() {
                                     ? "Fat tissue · representative"
                                     : depth.kind === "lymph"
                                       ? "Illustrated duct · atlas veins"
-                                      : depth.kind === "hemoglobin"
-                                        ? "Red cell · molecular scale"
-                                        : depth.kind === "swallow"
-                                          ? "Before minute zero · illustrative"
-                                          : depth.kind === "reservoir"
-                                            ? "Bladder · illustrated section"
-                                            : depth.kind === "kidney"
-                                              ? "Left kidney · illustrated section"
-                                              : depth.kind === "gland"
-                                                ? "Stomach body · representative gland"
-                                                : depth.kind === "antrum"
-                                                  ? "Stomach · looking toward the outlet"
-                                                  : depth.kind === "cutaway"
-                                                    ? "Stomach · Cutaway"
-                                                    : depth.kind === "passage" || depth.kind === "tunnel"
-                                                      ? "Small intestine · representative segment"
-                                                      : (focus ? organs[focus][0] + " · " : "") +
-                                                        "Representative tissue"}
+                                      : depth.kind === "crista"
+                                        ? "Inner membrane · two proteins"
+                                        : depth.kind === "synthase"
+                                          ? "Human ATP synthase · 8H9S"
+                                          : depth.kind === "mitochondrion"
+                                            ? "Muscle cell · slow illustration"
+                                            : depth.kind === "hemoglobin"
+                                              ? "Red cell · molecular scale"
+                                              : depth.kind === "swallow"
+                                                ? "Before minute zero · illustrative"
+                                                : depth.kind === "reservoir"
+                                                  ? "Bladder · illustrated section"
+                                                  : depth.kind === "kidney"
+                                                    ? "Left kidney · illustrated section"
+                                                    : depth.kind === "gland"
+                                                      ? "Stomach body · representative gland"
+                                                      : depth.kind === "antrum"
+                                                        ? "Stomach · looking toward the outlet"
+                                                        : depth.kind === "cutaway"
+                                                          ? "Stomach · Cutaway"
+                                                          : depth.kind === "passage" ||
+                                                              depth.kind === "tunnel"
+                                                            ? "Small intestine · representative segment"
+                                                            : (focus ? organs[focus][0] + " · " : "") +
+                                                              "Representative tissue"}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -940,7 +953,7 @@ export default function Body() {
           resumeBeat={resumeBeat}
           returnOrbit={returnOrbit}
           breathDot={breathDot}
-          selectionInfo={inspecting ? { title, note, scope: readingScope } : undefined}
+          selectionInfo={inspecting || depth ? { title, note, scope: readingScope } : undefined}
           knee={leg && !involuntary ? knee : undefined}
           sound={hearing ? sound : undefined}
           lensControl={focusing ? lens : undefined}
