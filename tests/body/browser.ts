@@ -2316,6 +2316,76 @@ try {
     assert.equal(await kidney.innerText(), rate);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "192");
   }
+  {
+    await p.goto(url + "?case=heat&dose=36&t=192&organ=skin&view=sweat");
+    await ready();
+    const here = p.locator("canvas[data-tissue=sweat]");
+    await here.waitFor();
+    const scene = p.locator(".bodyScene canvas"),
+      cut = p.getByLabel("Open the skin");
+    await cut.fill("64");
+    await p.getByTitle("Zoom in", { exact: true }).click();
+    await p.waitForTimeout(440);
+    const full = await scene.getAttribute("data-camera");
+    await click("At the pore");
+    await p.locator("canvas[data-extent=sweat-pore]").waitFor();
+    await p.waitForTimeout(470);
+    const r = (await scene.boundingBox())!;
+    await p.mouse.move(r.x + r.width * 0.45, r.y + r.height * 0.5);
+    await p.mouse.down();
+    await p.mouse.move(r.x + r.width * 0.49, r.y + r.height * 0.55, { steps: 8 });
+    await p.mouse.up();
+    await p.evaluate(async () => {
+      const cv = document.querySelector<HTMLCanvasElement>(".bodyScene canvas")!;
+      let before = "",
+        still = 0;
+      for (let i = 0; i < 320; i++) {
+        await new Promise(requestAnimationFrame);
+        const current = cv.dataset.camera ?? "";
+        still = current === before ? still + 1 : 0;
+        before = current;
+        if (i > 15 && still > 12) return;
+      }
+      throw new Error("Camera did not settle");
+    });
+    const pore = await scene.getAttribute("data-camera");
+    assert.notEqual(full, pore);
+    await click("Salt");
+    await click("Paths");
+    const dialog = p.locator(".pathsPanel");
+    const choose = (name: string) => dialog.getByRole("button", { name, exact: true }).click();
+    await choose("Open recover sodium");
+    await p.locator("canvas[data-tissue=nephron][data-target=duct]").waitFor();
+    await click("Hold kidney response");
+    await ready();
+    await click("Paths");
+    await dialog.getByLabel("Time across organs").fill("212");
+    await choose("Open after the water dries");
+    await here.waitFor();
+    assert.equal(await scene.getAttribute("data-camera"), pore);
+    assert.equal(await scene.getAttribute("data-target"), "salt");
+    assert.equal(await cut.inputValue(), "64");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "212");
+    assert.equal(new URL(p.url()).searchParams.get("compare"), "aldosterone");
+    await click("Full gland");
+    await p.locator("canvas[data-extent=sweat-gland]").waitFor();
+    assert.equal(await scene.getAttribute("data-camera"), full);
+    await click("Whole body");
+    await click("Paths");
+    await choose("Salt");
+    await choose("Open after the water dries");
+    await here.waitFor();
+    assert.equal(await cut.inputValue(), "64");
+    assert.equal(await scene.getAttribute("data-camera"), full);
+    await click("Water");
+    await ready();
+    await click("Paths");
+    await choose("Salt");
+    await choose("Open after the water dries");
+    await here.waitFor();
+    assert.equal(await cut.inputValue(), "100");
+    assert.notEqual(await scene.getAttribute("data-camera"), full);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

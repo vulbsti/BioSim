@@ -16,6 +16,8 @@ Choose **Explore** or press `/` to find an activity by organ or process. Try **r
 
 To find an organ in your current experiment, choose **Explore → Locate**. Type **adrenal** or [locate the pair](http://localhost:3016/body/?case=run&dose=60&t=48&organ=adrenals&scope=body). Choose **Enter adrenal glands** to see the kidneys underneath and **Isolate** to hide them. The new surfaces include the [gallbladder and the ducts it drains into](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gallbladder&view=biliary~~reservoir).
 
+When you revisit a view in the same experiment, the camera, cut and context fade return to where you left them. The time and inputs stay at their latest settings. Reset camera fits the current view. Starting an experiment again clears saved angles and cuts.
+
 Select **Exercise**, **Meal**, **Water** or **Heat**. Tap a reading to highlight the organ and draw the curve. The white tick under its label, the dashed line and the lower comparison bar show the other run at the same time. The small curves have independent scales. Inside a tissue, selecting a working part can also suggest a related curve. Select another reading to switch curves. In **Expand anatomy**, tap the selected name above the model for details. On phones, scrub directly beneath the model. The current value stays next to the curve. Tap the experiment name to change the inputs. A comparison preserves the selected part and time. The shortcut under the graph jumps to another instant. Follow the links under the comparison or tap a body label. In the heart, choose **Inspect this heartbeat** and **Chambers** to pause during filling or ejection. Selecting Body takes you back to that moment.
 
 Try these comparisons with one fictional adult.
