@@ -492,6 +492,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Water & heat",
+    title: "How ADH adds water channels",
+    region: "kidneys",
+    view: "v2~collecting!nephron!gate",
+    preset: "heat",
+    words: "aquaporin AQP2 recruitment receptor vasopressin V2R ADH trafficking vesicle fusion surfaces",
+  },
+  {
+    subject: "Water & heat",
     title: "Follow one water molecule",
     region: "kidneys",
     view: "pore~collecting!nephron!gate",

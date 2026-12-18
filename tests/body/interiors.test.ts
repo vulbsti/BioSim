@@ -1735,3 +1735,53 @@ test("4NEF has four separate water files. A balanced local example retains motio
   assert.equal(JSON.stringify(f), before);
   view.dispose();
 });
+
+import { deliveryAt, vasopressinScene } from "../../app/body/v2";
+import { receptorAddress } from "../../app/body/depth";
+import v2data from "../../app/body/v2receptor.json" with { type: "json" };
+test("V2 binding leads to a membrane delivery on the opposite side of the duct cell", () => {
+  assert.equal(v2data.receptor.flatMap((r) => r.trace).length, 278);
+  assert.equal(v2data.alpha.flatMap((r) => r.trace).length, 238);
+  assert.equal(v2data.peptide.filter((a) => a[0] === "S").length, 2);
+  const path = address("v2", address("collecting", "nephron", "gate"));
+  const view = vasopressinScene();
+  const d = studyFor("kidneys", path, "heat")!,
+    trial = timeline("heat", 36)[192],
+    before = JSON.stringify(trial);
+  const off = studyFor("kidneys", receptorAddress(d, true, "receptor"), "heat")!;
+  assert.equal(off.parent, d.parent);
+  assert.ok(off.blocked);
+  const surfaces = () => view.group.children.filter((o) => o.name === "carrier").map((o) => o.position.y);
+  const dropCount = () => (view.group.children.find((o) => o.name === "water") as T.InstancedMesh).count;
+  const place = (t: number, blocked = false) => {
+    view.update(trial, 0, 0, "", 1, t, false, blocked ? off : d);
+    view.group.traverse((m) => {
+      if (m instanceof T.InstancedMesh) assert.ok(m.count <= m.instanceMatrix.count);
+    });
+  };
+  place(0.12);
+  const initial = surfaces();
+  const hormone = view.group.children.find((o) => o.name === "adh")!;
+  const approach = hormone.position.y;
+  assert.ok(initial.every((y) => y < -12));
+  assert.equal(dropCount(), 0);
+  place(0.21);
+  assert.ok(approach < hormone.position.y);
+  assert.deepEqual(surfaces(), initial);
+  assert.equal(deliveryAt(0.21, false).bind, 1);
+  assert.ok(deliveryAt(0.4, false).advance > 0);
+  place(0.5);
+  assert.equal(dropCount(), 0);
+  assert.ok(surfaces().every((y, j) => y > initial[j]));
+  place(0.655);
+  assert.ok(deliveryAt(0.655, false).opened);
+  assert.equal(dropCount(), 0);
+  place(0.93);
+  assert.ok(surfaces().every((y) => Math.abs(y) < 0.0001));
+  assert.ok(dropCount() > 0);
+  place(0.93, true);
+  assert.deepEqual(surfaces(), initial);
+  assert.equal(dropCount(), 0);
+  assert.equal(JSON.stringify(trial), before);
+  view.dispose();
+});
