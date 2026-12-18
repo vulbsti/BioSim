@@ -4,6 +4,8 @@ import * as T from "three";
 import { timeline } from "../../app/body/model";
 import { address, studyFor, targetAddress } from "../../app/body/depth";
 import { intestinalState, intestineScene } from "../../app/body/intestine";
+import { storageScene, storageState } from "../../app/body/storage";
+import { isletScene } from "../../app/body/islet";
 import { villusScene } from "../../app/body/villus";
 test("A nested villus address preserves the exact wall selection and route", () => {
   const from = address("tunnel", "duodenum", "folds");
@@ -48,5 +50,61 @@ test("Intestinal tissue distinguishes contents, arrival, and absorption", () => 
     }
     assert.ok(region.pick(new T.Raycaster(new T.Vector3(0, 0, 300), new T.Vector3(0, 0, -1))));
     region.dispose();
+  }
+});
+test("Meal tracer and insulin distinguish delivery, release and tissue response", () => {
+  const low = timeline("meal", 15),
+    high = timeline("meal", 120),
+    base = timeline("meal", 75),
+    half = timeline("meal", 75, false, "sensitivity");
+  for (const a of [low, high, base, half]) {
+    for (let i = 0; i < a.length; i++) {
+      const f = a[i];
+      assert.ok(f.taggedPortal >= 0 && f.taggedPortal <= f.portal + 1e-7);
+      assert.ok(f.taggedArterial >= 0 && f.taggedArterial <= f.glucose + 1e-7);
+      assert.ok(Math.abs(f.mealLiver + f.mealMuscle - f.mealStored) < 1e-8);
+      assert.ok(Math.abs(f.action - 1 - (f.insulin - 1) * (a === half ? 0.5 : 1)) < 1e-8);
+      for (const organ of [true, false]) {
+        const v = storageState(f, organ);
+        assert.ok(Math.abs(v.total - v.traced - v.other) < 1e-7);
+        if (i > 0)
+          assert.ok(
+            Math.abs(
+              v.traced - storageState(a[i - 1], organ).traced - (v.change * (f.time - a[i - 1].time)) / 60,
+            ) < 1e-7,
+          );
+      }
+    }
+  }
+  assert.ok(high[90].release > low[90].release);
+  assert.notEqual(half[120].insulin, half[120].release);
+  assert.ok(half[120].insulin > base[120].insulin);
+  assert.ok(half[120].action < base[120].action);
+  assert.ok(half[120].mealMuscle < base[120].mealMuscle);
+  for (const kind of ["islet", "lobule", "reserve"]) {
+    const scene = kind === "islet" ? isletScene() : storageScene(kind === "reserve");
+    function count(f: (typeof base)[number], id: string) {
+      scene.update(f, 0, 0, "", 1);
+      let visible = 0;
+      scene.group.traverseVisible((m) => {
+        if (m instanceof T.InstancedMesh) {
+          assert.ok(m.count <= m.instanceMatrix.count);
+          if (m.name === id) visible += m.count;
+        }
+      });
+      return visible;
+    }
+    const part = kind === "islet" ? "insulin" : "glycogen";
+    const fewer = count(low[90], part),
+      more = count(high[90], part);
+    assert.ok(fewer < more, kind);
+    assert.equal(count(low[90], part), fewer);
+    if (kind !== "islet") {
+      assert.equal(count(base[0], "glycogen"), 0);
+      assert.equal(count(base[0], "glucose"), 0);
+      assert.ok(count(base[0], "reserve") > 0);
+      assert.ok(count(half[120], "action") < count(base[120], "action"));
+    }
+    scene.dispose();
   }
 });

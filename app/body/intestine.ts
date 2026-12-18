@@ -87,10 +87,10 @@ export function intestineScene(tunnel = false): InteriorScene {
     surface = sheet(rows, 26),
     section = sheet(rows, 12);
   const meal = tissue(0xb85a20, "chyme", 0.27),
-    drink = tissue(0x46bcd4, "chyme", 0.18);
-  drink.transparent = true;
-  drink.opacity = 0.68;
-  drink.depthWrite = false;
+    drink = tissue(0x469db6, "fluid", 0.15);
+  drink.transparent = !tunnel;
+  drink.opacity = tunnel ? 1 : 0.7;
+  drink.depthWrite = tunnel;
   const waterMeshes = [mush, surface, section].map((g) => add("contents", new T.Mesh(g.g, drink), body));
   const mealMeshes = [mush, surface, section].map((g) => add("contents", new T.Mesh(g.g, meal), body));
   const cell = new T.SphereGeometry(1, 12, 9);

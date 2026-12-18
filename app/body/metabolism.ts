@@ -1,0 +1,138 @@
+import type { Study, Site } from "./depth";
+import { type Case, display } from "./model";
+export function metabolicStudy(
+  kind: "islet" | "lobule" | "reserve",
+  id: Case,
+  parent: string,
+  target: string,
+): Study {
+  const muscle = kind === "reserve",
+    islet = kind === "islet",
+    meal = id === "meal";
+  const organ = muscle ? "Muscles" : islet ? "Pancreas" : "Liver";
+  const stored = muscle ? "mealMuscle" : "mealLiver";
+  const sites: Site[] = islet
+    ? [
+        {
+          id: "beta",
+          name: "Beta cells",
+          note: "These cells sense glucose. They respond by releasing insulin into nearby blood vessels.",
+        },
+        {
+          id: "granules",
+          name: "Granules",
+          color: "#82bcac",
+          note: "A beta cell packs insulin into tiny sacs. Watch them move to the cell edge, fuse with it and release their contents.",
+        },
+        {
+          id: "insulin",
+          name: "Insulin",
+          color: "#5ff1d6",
+          note: "Teal bursts show insulin entering blood. Secretion can slow while insulin already in the blood continues to act.",
+        },
+        {
+          id: "glucose",
+          name: "Glucose",
+          color: "#ffd360",
+          note: "Gold shows blood glucose. It stimulates beta cells. A signal from the gut also helps them respond.",
+        },
+        {
+          id: "blood",
+          name: "Blood",
+          note: "This capillary carries insulin toward the liver. Digestive enzymes leave the pancreas along a separate duct.",
+        },
+        {
+          id: "islet",
+          name: "Islet",
+          note: "An islet is a cluster of hormone-producing cells in the pancreas. This enlarged section focuses on its beta cells.",
+        },
+      ]
+    : [
+        {
+          id: "blood",
+          name: muscle ? "Blood" : "Sinusoid",
+          note: muscle
+            ? "Blood reaches the surface of a muscle fibre. The gold sugar in the blood comes from the meal."
+            : "A sinusoid is a small channel between liver cells. Here blood arriving from the gut mixes with blood from the hepatic artery.",
+        },
+        {
+          id: "tissue",
+          name: muscle ? "Fibre" : "Liver cells",
+          note: muscle
+            ? "The fine stripes mark bundles of contractile proteins. Nearby fuel stores help supply energy when a fibre contracts."
+            : "These liver cells can store glucose as glycogen and release sugar when needed. The dark rounded structures are nuclei.",
+        },
+        {
+          id: "action",
+          name: muscle ? "Transport" : "Action",
+          color: "#6ee2ce",
+          note: muscle
+            ? "Insulin helps glucose transporters reach the muscle surface. The teal marks illustrate insulin action. Exercise can also stimulate uptake."
+            : "Insulin favors storage in liver cells. Teal ripples illustrate the signal inside the cell. Glucose can enter without this signal.",
+        },
+        {
+          id: "glucose",
+          name: "Sugar",
+          color: "#ffd66b",
+          note: "Gold in the vessel marks sugar from this meal. Its movement toward clusters illustrates a net increase in storage.",
+        },
+        {
+          id: "glycogen",
+          name: "New stores",
+          color: "#f6aa3d",
+          note: "Gold clusters are glycogen made from this meal. The picture enlarges them so you can see a difference even for a small meal.",
+        },
+        {
+          id: "reserve",
+          name: "Other",
+          color: "#ae8eae",
+          note: "Muted clusters show the remaining glycogen from other sources. The gold and muted clusters have different magnifications. Compare the amounts in grams.",
+        },
+      ];
+  const site = sites.find((s) => s.id === target);
+  return {
+    kind,
+    parent,
+    sites,
+    target: site?.id ?? "",
+    title: site?.name ?? organ,
+    back: "Back to " + organ.toLowerCase(),
+    note:
+      site?.note ??
+      (islet
+        ? "Watch the cells along the vessel. As blood sugar rises, they release more insulin in tiny teal bursts."
+        : meal
+          ? muscle
+            ? "Watch sugar move from blood into the striped fibre. Try weaker insulin action and compare the gold stores."
+            : "Follow sugar from the gut through this channel. Watch gold clusters build up in the liver cells beside it."
+          : "The muted clusters are stored fuel. Choose Meal to follow newly absorbed sugar into these cells."),
+    scope: muscle ? "All skeletal muscles" : islet ? "Pancreas and blood" : "Whole liver",
+    metrics: islet
+      ? ["glucose", "release", "insulin"]
+      : meal
+        ? [stored, muscle ? "glucose" : "portal", "action"]
+        : muscle
+          ? ["muscleStore", "glucose", "action"]
+          : ["stored", "portal", "action"],
+    reading: (f) => {
+      if (islet)
+        return (
+          "Release is " +
+          display(f, "release") +
+          "× baseline. After transport and clearance the blood level is " +
+          display(f, "insulin") +
+          "× baseline."
+        );
+      const total = muscle ? f.muscleStore : f.stored;
+      if (!meal) return total.toFixed(1) + " g of glycogen is stored here. This run adds no carbohydrate.";
+      return (
+        display(f, stored) +
+        " g from the meal and " +
+        (total - f[stored]).toFixed(1) +
+        " g from other sources. Blood insulin is " +
+        display(f, "insulin") +
+        "× baseline."
+      );
+    },
+  };
+}

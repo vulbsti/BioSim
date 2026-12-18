@@ -3,6 +3,8 @@ import { links } from "./explanation";
 import { transfers } from "./transfers";
 import type { Share } from "./balance";
 import { intestineScene } from "./intestine";
+import { isletScene } from "./islet";
+import { storageScene } from "./storage";
 import { villusScene } from "./villus";
 import { stomachScene } from "./gastric";
 import type { InteriorScene } from "./tissue";
@@ -53,6 +55,7 @@ type Props = {
   rest: Frame;
   series: Series;
   reference: Frame;
+  sensitivity?: { half: boolean; change: (half: boolean) => void; pending: boolean };
   focus: Region | null;
   select: (id: Region | null) => void;
   moving: boolean;
@@ -120,7 +123,8 @@ export function BodyView(props: Props) {
   const marked = links[props.metric]?.[0];
   const organ = props.stage < 0 ? props.focus : null;
   const layer = isLayer(organ);
-  const { depth, study } = props;
+  const { depth, study, sensitivity } = props;
+  const cellular = depth && ["islet", "lobule", "reserve"].includes(depth.kind);
   const view = depth?.parent ?? props.view,
     deeper = entry(organ);
   const active = organ ? activityKey(organ, props.id) : null;
@@ -304,7 +308,11 @@ export function BodyView(props: Props) {
       const stage = live.current.stage;
       const mode = live.current.depth?.kind;
       camera.fov = mode === "tunnel" ? 72 : 27;
-      if (mode === "passage" || mode === "tunnel" || mode === "villus") {
+      if (mode === "lobule" || mode === "reserve" || mode === "islet") {
+        size = Math.max(143, 238 / camera.aspect);
+        center.set(0, 0, 0);
+        camera.near = 0.25;
+      } else if (mode === "passage" || mode === "tunnel" || mode === "villus") {
         size =
           mode === "passage"
             ? Math.max(139, 254 / camera.aspect)
@@ -613,7 +621,11 @@ export function BodyView(props: Props) {
                 ? villusScene()
                 : mode === "cutaway"
                   ? stomachScene()
-                  : micro(mode === "fibres");
+                  : mode === "islet"
+                    ? isletScene()
+                    : mode === "reserve" || mode === "lobule"
+                      ? storageScene(mode === "reserve")
+                      : micro(mode === "fibres");
           scene.add(specimen.group);
           details.set(mode, specimen);
         }
@@ -768,7 +780,13 @@ export function BodyView(props: Props) {
         "bodyScene" +
         (maximized && state === "ready" ? " maximized" : "") +
         (organ ? " study" : "") +
-        (depth?.kind === "tunnel" ? " inPassage" : depth?.kind === "villus" ? " villous" : "") +
+        (depth?.kind === "tunnel"
+          ? " inPassage"
+          : depth?.kind === "villus"
+            ? " villous"
+            : cellular
+              ? " cellular"
+              : "") +
         (depth ? " depthStudy" + (depth.opening ? " cavity" : "") : inside || layer ? " opened" : "") +
         (organ === "lungs" && inside && !depth ? " airways" : "") +
         (layer ? " layer" : "") +
@@ -827,6 +845,25 @@ export function BodyView(props: Props) {
                   One villus
                 </button>
               </>
+            ) : cellular && sensitivity ? (
+              <div
+                className="responseChoice"
+                role="group"
+                aria-label="Insulin sensitivity"
+                aria-busy={sensitivity.pending}
+              >
+                {[false, true].map((half) => (
+                  <button
+                    type="button"
+                    key={String(half)}
+                    aria-pressed={sensitivity.half === half}
+                    disabled={sensitivity.pending}
+                    onClick={() => sensitivity.half !== half && sensitivity.change(half)}
+                  >
+                    {half ? "Half sensitivity" : "Usual"}
+                  </button>
+                ))}
+              </div>
             ) : (
               <span>{depth.opening ? "Illustrated section" : "Enlarged · representative"}</span>
             )}
@@ -881,6 +918,11 @@ export function BodyView(props: Props) {
                   {studyLabels[organ] ?? "Inside"}
                 </button>
               )
+            )}
+            {organ === "muscle" && (
+              <button className="depthEntry" onClick={() => study(address("reserve", view))}>
+                Storage
+              </button>
             )}
             {deeper && (
               <button className="depthEntry" onClick={() => study(address(deeper[0], view))}>

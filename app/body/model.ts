@@ -1,7 +1,7 @@
 import { mealFate } from "../physical/body-lens";
 import { concentration } from "../simulation/transport";
 import { bedFlows } from "../physical/vessel-flow";
-import { advance, applyAction, createBody, sample } from "../simulation/engine";
+import { advance, applyAction, createBody, insulinAction, sample } from "../simulation/engine";
 import type { BodyState, Organ } from "../simulation/types";
 
 export const experiments = {
@@ -113,6 +113,15 @@ export function snapshot(s: BodyState, uptake = s.oxygenConsumption, clearance =
     glucose: a.glucose,
     portal: a.portalGlucose,
     insulin: s.hormones.insulin,
+    release: s.secretion.insulin,
+    action: insulinAction(s),
+    // Tracer concentrations (mg/dL) use the actual blood compartment volumes.
+    // They exclude sugar already present before the meal.
+    taggedPortal: (100000 * s.transport.mark.pools.portal.glucose) / s.transport.compartments.portal.volume,
+    taggedArterial:
+      (100000 * s.transport.mark.pools.arterial.glucose) / s.transport.compartments.arterial.volume,
+    liverChange: 0,
+    muscleChange: 0,
     mealLiver: s.transport.mark.pools["hepatic glycogen"].glucose,
     mealMuscle: s.transport.mark.pools["muscle glycogen"].glucose,
     stored: s.glycogen,
@@ -205,6 +214,10 @@ export function timeline(id: Case, dose: number, rest = false, trial: Trial = nu
     f.drinkOutflow = ((last.water - f.water) * 60) / interval;
     f.absorption = Math.max(0, ((last.mealDigest - f.mealDigest) * 60) / interval);
     f.waterUptake = Math.max(0, ((f.absorbed - last.absorbed) * 60) / interval);
+    // Net change in this meal's tagged stores over the last interval (g/min).
+    // A muscle can be using stored fuel while new sugar is coming in.
+    f.liverChange = ((f.mealLiver - last.mealLiver) * 60) / interval;
+    f.muscleChange = ((f.mealMuscle - last.mealMuscle) * 60) / interval;
     frames.push(f);
   }
   return frames;
@@ -235,6 +248,8 @@ export const readings = {
   glucose: ["Blood glucose", "mg/dL", 1],
   portal: ["Portal glucose", "mg/dL", 1],
   insulin: ["Insulin", "× baseline", 2],
+  release: ["Insulin release", "× baseline", 2],
+  action: ["Insulin action", "× baseline", 2],
   mealLiver: ["From this meal", "g", 2],
   mealMuscle: ["From this meal", "g", 2],
   stored: ["Liver glycogen", "g", 1],

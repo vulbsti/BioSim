@@ -309,13 +309,16 @@ function digest(s: BodyState, dt: number) {
   s.plasma += water;
 }
 
+/** Effective signal in the storage and fuel-use model, relative to rest. */
+export const insulinAction = (s: BodyState) =>
+  Math.max(0.05, 1 + (s.hormones.insulin - 1) * s.params.insulinSensitivity);
+
 function metabolize(s: BodyState, dt: number) {
   const h = s.hormones,
     g = glucose(s),
     exercise = s.inputs.exercise,
     c = s.transport.compartments,
-    // Insulin's effect on muscle, fat and liver, scaled by how sensitive this person is to it.
-    insulin = Math.max(0.05, 1 + (h.insulin - 1) * s.params.insulinSensitivity);
+    insulin = insulinAction(s);
   // Glucagon and adrenaline make the liver break down glycogen; insulin holds it back.
   const release = Math.min(
     s.glycogen,
