@@ -274,15 +274,43 @@ async function walk(p: Page, mobile: boolean) {
     await press("Restore panels");
     await p.waitForTimeout(320);
     await press("Back to mitochondrion");
-    await p.locator("canvas[data-target=fold]").waitFor();
+    // The panel resizes the phone canvas on the next animation frame.
+    // Require the original pose *and* target once that resize has settled.
+    await p.locator('canvas[data-target=fold][data-camera="' + innerAngle + '"]').waitFor({ timeout: 2500 });
     assert.equal(await c.getAttribute("data-camera"), innerAngle);
     assert.equal(await membrane.inputValue(), "78");
     await press("Back to fibres");
     await p.locator("canvas[data-target=mitochondria]").waitFor();
     assert.equal(await bar.inputValue(), "84");
     assert.equal(await rail.inputValue(), "48");
+    await press("Contraction");
+    await p.locator("canvas[data-tissue=sarcomere]").waitFor();
+    const pull = p.getByLabel("Scrub contraction");
+    await press("Relax");
+    await p.waitForFunction(
+      () => document.querySelector<HTMLInputElement>('[aria-label="Scrub contraction"]')?.value === "0",
+    );
+    const relaxed = await c.screenshot(),
+      room = await c.getAttribute("data-camera");
+    await press("Pull");
+    await p.waitForTimeout(280);
+    assert.equal(await pull.inputValue(), "47");
+    const action = await difference(relaxed, await c.screenshot());
+    assert.ok(action > 0.03, "A contraction should move the ends and increase overlap");
+    await press("ATP");
+    await press("Show ATP");
+    await p.waitForTimeout(220);
+    assert.equal(await pull.inputValue(), "31");
+    await press("Myosin");
+    await p.locator("canvas[data-target=myosin]").waitFor();
+    assert.equal(await c.getAttribute("data-camera"), room);
+    await press("Back to fibres");
+    await p.locator("canvas[data-target=mitochondria]").waitFor();
+    assert.equal(await bar.inputValue(), "84");
+    assert.equal(await c.getAttribute("data-camera"), angle);
     await press("Mitochondria");
-    console.log({ reveal });
+    await press("Resume motion");
+    console.log({ reveal, action });
   }
   const use = Number((await p.locator(".measures b").first().innerText()).split(" ")[0]);
   await press("See recovery");

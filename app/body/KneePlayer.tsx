@@ -95,11 +95,11 @@ export function KneeStatus({ s }: { s: Movement }) {
     </div>
   );
 }
-export function KneeCompare({ s }: { s: Movement }) {
+export function KneeCompare({ s, sarcomere = false }: { s: Movement; sarcomere?: boolean }) {
   return (
     <div className="part comparison">
       <div className="heading">
-        <h3>Seated extension</h3>
+        <h3>{sarcomere ? "What changes with angle?" : "Seated extension"}</h3>
       </div>
       <div className="try">
         <button aria-pressed={!s.f.cuff} onClick={() => s.load(false)}>
@@ -117,10 +117,17 @@ export function KneeCompare({ s }: { s: Movement }) {
       <button className="entryMoment" onClick={() => s.seek(s.f.flexion < 41 ? flexionLimit : 0)}>
         {s.f.flexion < 41 ? "Bend the knee" : "Straighten the knee"}
       </button>
-      <p>
-        Only the extra torque from holding the cuff is calculated. The guided movement and muscle shading are
-        illustrative. Your earlier experiment is paused.
-      </p>
+      {sarcomere ? (
+        <p>
+          The slider links one example of filament overlap to the leg pose. The cuff changes the torque
+          required to hold that angle. It cannot tell us how many heads are pulling.
+        </p>
+      ) : (
+        <p>
+          Only the extra torque from holding the cuff is calculated. The guided movement and muscle shading
+          are illustrative. Your earlier experiment is paused.
+        </p>
+      )}
     </div>
   );
 }

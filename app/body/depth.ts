@@ -15,6 +15,7 @@ import { bladderStudy, kidneyStudy, nephronStudy } from "./water";
 import { swallowStudy } from "./swallow";
 import { glandStudy } from "./glandStudy";
 import { sweatStudy } from "./sweat";
+import { bandStudy, fromKnee } from "./contraction";
 import { foldStudy, energyStudy } from "./energy";
 import { metabolicStudy } from "./metabolism";
 import type { Region } from "./organs";
@@ -44,6 +45,7 @@ export type StudyKind =
   | "mitochondrion"
   | "synthase"
   | "crista"
+  | "sarcomere"
   | "swallow"
   | "cutaway"
   | "antrum"
@@ -129,6 +131,8 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (name === "sarcomere" && (focus === "muscle" || (focus === "bones" && fromKnee(parent))))
+    return bandStudy(parent, target);
   if (focus === "muscle" && name === "crista") return foldStudy(parent, target);
   if (focus === "muscle" && (name === "mitochondrion" || name === "synthase"))
     return energyStudy(name === "synthase", parent, target, name === "synthase" && sample === "flat");

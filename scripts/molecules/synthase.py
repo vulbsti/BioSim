@@ -110,4 +110,3 @@ if __name__ == "__main__":
     if entry not in ("8H9S", "5Z62"):
         raise ValueError("Select 8H9S or 5Z62")
     print(json.dumps(build(entry, source(entry)), separators=(",", ":")))
-
