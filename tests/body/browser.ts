@@ -1724,6 +1724,36 @@ try {
     await cv.waitFor();
     assert.equal(await cut.inputValue(), "69");
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=24&organ=kidneys&view=pore~collecting!nephron!gate");
+    const cv = p.locator("canvas[data-tissue=pore]");
+    await cv.waitFor();
+    const slider = p.getByLabel("Water passage");
+    await slider.fill("35");
+    await p.waitForTimeout(300);
+    const pose = await cv.getAttribute("data-camera"),
+      free = await cv.screenshot();
+    await click("From duct");
+    await p.locator("canvas[data-extent=pores]").waitFor();
+    await click("Filter");
+    await p.locator("canvas[data-target=filter]").waitFor();
+    await click("One pore");
+    await p.locator("canvas[data-extent=file]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Filter");
+    await click("No gradient");
+    await p.locator("canvas[data-gradient=off]").waitFor();
+    await p.waitForTimeout(300);
+    assert.equal(await slider.inputValue(), "35");
+    assert.ok(!free.equals(await cv.screenshot()));
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Back to duct");
+    await p.locator("canvas[data-tissue=collecting][data-target=gate]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "24");
+    await click("Inside AQP2");
+    await cv.waitFor();
+    assert.equal(await slider.inputValue(), "35");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

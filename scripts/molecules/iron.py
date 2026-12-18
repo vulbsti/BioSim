@@ -12,6 +12,7 @@ from urllib.request import urlopen
 import numpy as np
 
 DIGEST = {
+    "4NEF": "c8603a66d06bac129b5be47236d14e2ac8b780d41bfaaf785c9e68aacd86cfe0",
     "2QMJ": "3140e805f2ad1f1b6d374f7753e4df15680c2a0926d7a4d5433a2c47f4cfc7bd",
     "7WMV": "26d5b296d9aa42a1db273e83621a39a61db8b48dfb8e73879edb67f4e2ea79b1",
     "7YNI": "b10e5cfacdb3888e27a78bd7233857f282d4042232c2cc41a19ecf5c8a156d29",
