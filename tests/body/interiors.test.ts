@@ -2598,3 +2598,41 @@ test("A trabecular packet is removed before deposition, then hardens with a lag 
   assert.ok(["bone", "sensor"].includes(hit(0, 0)!));
   view.dispose();
 });
+test("The gastric wall keeps its inlet, curvatures, outlet and bowel registered through a cut and a squeeze", () => {
+  const view = stomachScene(),
+    full = timeline("meal", 75, false, null, "mixed")[48];
+  const outer = ["entry", "muscle", "gate", "duodenum"].map(
+    (k) => view.group.getObjectByName(k) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>,
+  );
+  const tissue = outer[1].geometry,
+    points = tissue.attributes.position,
+    uv = tissue.attributes.uv;
+  for (const mesh of outer) {
+    assert.equal(mesh.geometry.attributes.position, points);
+    assert.equal(mesh.material.map, outer[1].material.map);
+  }
+  const phase = (opening: number, t: number, f = full) => {
+    view.update(f, 0, 0, "", opening, t);
+    view.group.updateMatrixWorld(true);
+  };
+  phase(0, 0);
+  const a = 109 * 120;
+  const v = (k: number) => new T.Vector3().fromBufferAttribute(points, k);
+  const original = v(a),
+    edge = v(0);
+  const registered = uv.getY(a);
+  phase(0, 2);
+  assert.equal(uv.getY(a), registered);
+  assert.ok(v(a).distanceTo(original) > 4);
+  assert.ok(v(0).distanceTo(edge) < 1e-6);
+  const center = v(a + 54),
+    middle = uv.getY(a + 54);
+  phase(1, 2);
+  assert.ok(v(a + 54).distanceTo(center) < 1e-6);
+  assert.equal(uv.getY(a + 54), middle);
+  phase(0, 0);
+  assert.ok(v(a).distanceTo(original) < 1e-6);
+  phase(0, 0, timeline("run", 60)[48]);
+  assert.ok(v(a).distanceTo(original) > 2);
+  view.dispose();
+});

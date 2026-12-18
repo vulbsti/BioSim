@@ -1,3 +1,4 @@
+import { serosa, serosaMap } from "./serosa";
 import { foodLoad } from "./recipe";
 import * as T from "three";
 import {
@@ -149,13 +150,25 @@ export function stomachScene(): InteriorScene {
     { group, add } = base;
   const rows = Array.from({ length: count + 1 }, (_, i) => crossSection(i));
   const lumen = sheet(160 - 23, 120),
-    skin = sheet(count, 68);
+    skin = sheet(count, 108);
   const side = [sheet(count, 18), sheet(count, 18)];
   const lips = [sheet(8, 120), sheet(8, 120)];
-  const mucosa = tissue(0xd9584c, "mucosa", 0.31),
-    muscle = tissue(0xbd5549, "muscle", 0.48);
+  const mucosa = tissue(0xd9584c, "mucosa", 0.31);
+  const map = serosaMap();
   const border = tissue(0xffffff, "edge", 0.44);
-  add("muscle", new T.Mesh(skin.g, muscle));
+  // Share the moving envelope and normals across pickable regions.
+  // Use the same anatomical boundaries on both sides of the wall.
+  const skinUV = skin.g.getAttribute("uv");
+  const shell = ([0, 23, 160, 174] as const).map((first, i) => {
+    const last = [23, 160, 174, count][i];
+    const surface = new T.BufferGeometry();
+    for (const attribute of ["position", "color", "normal", "uv"])
+      surface.setAttribute(attribute, skin.g.getAttribute(attribute));
+    const stride = skin.columns * 6;
+    surface.setIndex(new T.BufferAttribute(skin.g.index!.array.subarray(first * stride, last * stride), 1));
+    add(["entry", "muscle", "gate", "duodenum"][i], new T.Mesh(surface, serosa(map)));
+    return surface;
+  });
   add("lining", new T.Mesh(lumen.g, mucosa));
   for (const g of [...side, ...lips]) add("muscle", new T.Mesh(g.g, border));
   const pick = base.pick;
@@ -198,6 +211,7 @@ export function stomachScene(): InteriorScene {
               : -opening + ((pi + 2 * opening) * j) / grid.columns;
             const z = sin(a),
               c = cos(a);
+            if (grid === skin) skinUV.setXY(k, s.t / end, (a + pi / 2) / (2 * pi));
             const skinR =
               1 + 0.011 * sin(a * 7 + 0.12 * s.t) * cos(s.t * 4.2 + 2 * a) + 0.01 * cos(3 * a + 2 * s.t);
             const f = fold(s.t, a, s.stomach);
@@ -230,6 +244,8 @@ export function stomachScene(): InteriorScene {
       }
       grid.finish();
     }
+    if (rebuild) skinUV.needsUpdate = true;
+    for (const part of shell) part.boundingSphere = null;
     lastAngle = opening;
   }
 
@@ -534,7 +550,9 @@ export function stomachScene(): InteriorScene {
     const { strength, wave, gate } = motion;
     for (const s of rows) {
       s.pulse = bump((s.t - wave) / 0.79) * smooth(5.3, 8.8, s.t) * (1 - smooth(13.55, 14.41, s.t));
-      s.stretch = 1 - strength * s.pulse - 0.04 * s.gate;
+      // The reservoir distends with the remaining load. Keep both
+      // attachments fixed, even when it empties.
+      s.stretch = 1 + (0.19 * load.fill - 0.109) * s.stomach - strength * s.pulse - 0.04 * s.gate;
       s.fold = (0.07 + 0.11 * s.stomach) * (1 - 0.22 * load.fill);
       s.throat = 1 - (0.78 - 0.66 * gate) * s.gate;
     }
@@ -545,5 +563,14 @@ export function stomachScene(): InteriorScene {
   }
   group.position.set(17, -4, 0);
   group.rotation.set(0.075, -0.095, -0.025);
-  return { group, update, pick, dispose: base.dispose };
+  return {
+    group,
+    update,
+    pick,
+    dispose() {
+      base.dispose();
+      skin.g.dispose();
+      map.dispose();
+    },
+  };
 }

@@ -304,6 +304,13 @@ export function BodyView(props: Props) {
       : inside
         ? "Inside"
         : "Surface";
+  // Surface and Cutaway use opposite sides of the same moving sheet.
+  // Activity and Connections retain the registered, in-body atlas.
+  const stomachSurface = organ === "stomach" && !depth && lens === "Surface";
+  const enterWall = (target: string, n = 0) => {
+    setOpenings((prev) => ({ ...prev, cutaway: n }));
+    study(address("cutaway", props.view, target));
+  };
   const menu = useMemo(() => {
     if (!inside) return null;
     const query = filter.trim().toLowerCase();
@@ -549,7 +556,18 @@ export function BodyView(props: Props) {
   const ref = useRef<HTMLCanvasElement>(null),
     root = useRef<HTMLDivElement>(null),
     zoom = useRef((n: number) => {}),
-    live = useRef({ ...props, detail: false, lens, reveal, isolated, selection, zone, opening });
+    live = useRef({
+      ...props,
+      detail: false,
+      lens,
+      reveal,
+      isolated,
+      selection,
+      zone,
+      opening,
+      stomachSurface,
+      enterWall,
+    });
   const [wide, showAll] = useState<Case | null>(mark?.wide ? props.id : null);
   const detail =
     !props.focus &&
@@ -569,7 +587,9 @@ export function BodyView(props: Props) {
     isolated,
     selection,
     zone,
-    opening: swallowing ? swallowCut : opening,
+    opening: stomachSurface ? 0 : swallowing ? swallowCut : opening,
+    stomachSurface,
+    enterWall,
   };
   const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
   const showBar = props.shares.length > 0 && !inside && !monitoring;
@@ -683,7 +703,7 @@ export function BodyView(props: Props) {
       }
       center.set(0, 855, 0);
       let size = Math.max(1890, 1040 / camera.aspect);
-      if (focus && meshes.size && !live.current.depth) {
+      if (focus && meshes.size && !live.current.depth && !live.current.stomachSurface) {
         const box = new T.Box3();
         const { selection, zone } = live.current;
         if (selection && zone === "close") box.copy(selection.bounds);
@@ -737,7 +757,7 @@ export function BodyView(props: Props) {
         size = Math.max(555, 490 / camera.aspect);
       }
       const stage = live.current.stage;
-      const mode = live.current.depth?.kind;
+      const mode = live.current.stomachSurface ? "cutaway" : live.current.depth?.kind;
       const downAirway = mode === "bronchiole" && live.current.zone === "bore";
       const insideInlet = mode === "reflux" && live.current.zone === "down-inlet";
       const inBowel = mode === "tunnel",
@@ -1475,6 +1495,11 @@ export function BodyView(props: Props) {
           study(breathingView(target && target !== live.current.view.split("~")[1] ? target : ""));
           return;
         }
+        if (live.current.stomachSurface) {
+          const target = details.get("cutaway")?.pick(ray);
+          if (target) live.current.enterWall(target);
+          return;
+        }
         const d = live.current.depth;
         if (d) {
           const target = details.get(d.kind)?.pick(ray);
@@ -1685,7 +1710,7 @@ export function BodyView(props: Props) {
       }
       const swallow = live.current.swallow;
       const depth = live.current.depth;
-      const mode = depth?.kind;
+      const mode = live.current.stomachSurface ? "cutaway" : depth?.kind;
       const replay = live.current.clip;
       const moving = replay?.playing ?? animation;
       const target =
@@ -1707,7 +1732,8 @@ export function BodyView(props: Props) {
         detail !== wasDetail ||
         oldSelection !== selection ||
         oldZone !== zone ||
-        oldDepth !== mode;
+        oldDepth !== mode ||
+        (canvas.dataset.tissue ?? "") !== (depth?.kind ?? "");
       const resized = (resizeNeeded || changed) && measure();
       if (changed || resized) {
         const sameOrgan = !restart && focus === was && stage === oldStage && detail === wasDetail;
@@ -1907,7 +1933,7 @@ export function BodyView(props: Props) {
       canvas.dataset.gradient =
         depth?.kind === "synthase" || depth?.kind === "pore" ? (oldFlat ? "off" : "on") : "";
       canvas.dataset.sample = oldSample;
-      canvas.dataset.tissue = mode ?? "";
+      canvas.dataset.tissue = depth?.kind ?? "";
       canvas.dataset.esophagus = depth?.esophagus?.kind ?? "";
       canvas.dataset.target = target;
       oldLens = lens;
@@ -2339,6 +2365,12 @@ export function BodyView(props: Props) {
             ? " bandLinks"
             : "") +
         (organ || depth ? " study" : "") +
+        (stomachSurface ? " cavity" : "") +
+        (stomachSurface || depth?.kind === "cutaway" || depth?.kind === "antrum" || depth?.kind === "bend"
+          ? " gastricPanel fittedRows"
+          : props.clip && depth
+            ? " fittedRows"
+            : "") +
         (props.sound
           ? " spinalView soundView cavity" + (props.sound.micro ? " hairView" : "")
           : props.lensControl
@@ -3822,6 +3854,7 @@ export function BodyView(props: Props) {
           )}
           {depth.kind === "balance" && depth.turn && passed && <Gaze clock={passed} turn={depth.turn} />}
           {depth.opening &&
+            depth.kind !== "cutaway" &&
             !(depth.kind === "thyroid-axis" && axisAngle === "head-neck") &&
             !(depth.esophagus && insideJunction) && (
               <label className="opening">
@@ -3889,6 +3922,33 @@ export function BodyView(props: Props) {
             )}
           </div>
         </>
+      )}
+      {state === "ready" && (stomachSurface || depth?.kind === "cutaway") && (
+        <label className="opening">
+          <span>Closed</span>
+          <input
+            type="range"
+            aria-label="Open stomach wall"
+            min={0}
+            max={100}
+            value={stomachSurface ? 0 : opening}
+            onChange={(e) =>
+              stomachSurface ? enterWall("", Number(e.target.value)) : cut(Number(e.target.value))
+            }
+          />
+          <span>Open</span>
+        </label>
+      )}
+      {state === "ready" && stomachSurface && (
+        <div className="sites" role="group" aria-label="Inspect the stomach surface">
+          {Object.entries({ entry: "Inlet", muscle: "Wall", gate: "Outlet", duodenum: "Duodenum" }).map(
+            ([key, label]) => (
+              <button key={key} onClick={() => enterWall(key)}>
+                {label}
+              </button>
+            ),
+          )}
+        </div>
       )}
       {state === "ready" && organ && !depth && (
         <>
@@ -3994,7 +4054,12 @@ export function BodyView(props: Props) {
               </button>
             )}
             {deeper && (
-              <button className="depthEntry" onClick={() => study(address(deeper[0], view))}>
+              <button
+                className="depthEntry"
+                onClick={() =>
+                  stomachSurface ? enterWall("", openings.cutaway || 100) : study(address(deeper[0], view))
+                }
+              >
                 {deeper[1]}
               </button>
             )}

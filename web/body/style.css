@@ -4559,7 +4559,7 @@
     height: 30px;
   }
 }
-@media (min-width: 711px) and (max-width: 960px) {
+@media (min-width: 711px) and (max-width: 960px) and (min-height: 521px) {
   .whole.localScene .study.depthStudy.cavity canvas {
     height: calc(100% - 219px);
   }
@@ -5633,30 +5633,30 @@
 /* Size a replay from its actual rows. The annotation controls can wrap
    while a shallow cut, an extra action or a long part name is visible. */
 @media (max-width: 710px), (max-width: 960px) and (max-height: 520px) {
-  .whole.localScene .bodyScene.study.depthStudy {
+  .whole .bodyScene.study.fittedRows {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(224px, 1fr) auto auto auto;
     justify-items: center;
     align-items: center;
   }
-  .whole.localScene .bodyScene.study.depthStudy:not(.maximized) {
+  .whole .bodyScene.study.fittedRows:not(.maximized) {
     height: clamp(397px, 100svh - 338px, 575px);
     min-height: min-content;
     padding-top: 3px;
     margin-bottom: 2px;
   }
-  .whole.localScene .bodyScene.study.depthStudy > :is(.depthTop, .sites, .opening, .camera) {
+  .whole .bodyScene.study.fittedRows > :is(.depthTop, .lenses, .sites, .opening, .camera) {
     position: relative;
     inset: auto;
     grid-column: 1;
     max-width: 100%;
   }
-  .whole.localScene .bodyScene.study.depthStudy > .depthTop {
+  .whole .bodyScene.study.fittedRows > :is(.depthTop, .lenses) {
     grid-row: 1;
     min-height: 36px;
   }
-  .whole.localScene .bodyScene.study.depthStudy > canvas {
+  .whole .bodyScene.study.fittedRows > canvas {
     /* The renderer resizes the drawing buffer. Keeping it outside
      intrinsic row sizing prevents the loading frame sizing the next one. */
     grid-area: 2/1/3/2;
@@ -5666,33 +5666,33 @@
     height: 100%;
     min-height: 0;
   }
-  .whole.localScene .bodyScene.study.depthStudy > .sites {
+  .whole .bodyScene.study.fittedRows > .sites {
     grid-row: 3;
     min-width: 0;
     padding-block: 4px 0;
   }
-  .whole.localScene .bodyScene.study.depthStudy > .sites button {
+  .whole .bodyScene.study.fittedRows > .sites button {
     min-height: 32px;
     padding: 6px 7px;
   }
-  .whole.localScene .bodyScene.study.depthStudy > .opening {
+  .whole .bodyScene.study.fittedRows > .opening {
     grid-row: 4;
     min-height: 33px;
   }
-  .whole.localScene .bodyScene.study.depthStudy > .camera {
+  .whole .bodyScene.study.fittedRows > .camera {
     grid-row: 5;
     margin: 0;
   }
-  .whole.localScene .bodyScene.study.depthStudy > .opening input {
+  .whole .bodyScene.study.fittedRows > .opening input {
     height: 30px;
     background: linear-gradient(#546476, #546476) center / 100% 6px no-repeat;
   }
-  .whole.localScene .bodyScene.study.depthStudy > .depthTop button {
+  .whole .bodyScene.study.fittedRows > :is(.depthTop, .lenses) button {
     min-height: 32px;
   }
 }
 @media (max-width: 550px) and (max-height: 659px) {
-  .whole.localScene .bodyScene.study.depthStudy:not(.maximized) {
+  .whole .bodyScene.study.fittedRows:not(.maximized) {
     height: clamp(329px, 100svh - 212px, 397px);
     grid-template-rows: auto minmax(177px, 1fr) auto auto auto;
   }
@@ -5952,5 +5952,43 @@
   }
   .whole.localScene .bodyScene .camera > span {
     display: none;
+  }
+}
+/* Keep the wall slider under the finger as Surface becomes Cutaway. */
+@media (max-width: 710px), (max-width: 960px) and (max-height: 520px) {
+  .whole .study.gastricPanel > .lenses {
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 20px;
+  }
+  .whole .bodyScene.study.gastricPanel > .lenses button {
+    padding: 5px 8px;
+    font-size: 11px;
+    justify-content: center;
+  }
+  .whole .bodyScene.study.gastricPanel > .depthTop {
+    gap: 4px;
+  }
+  .whole .bodyScene.study.gastricPanel > .depthTop > span {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .whole .bodyScene.study.gastricPanel > .lenses {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: min(318px, 100%);
+    min-height: 72px;
+  }
+  .whole .bodyScene.study.gastricPanel > .depthTop {
+    min-height: 72px;
+    align-content: center;
+  }
+  .whole .bodyScene.study.gastricPanel > .sites {
+    min-height: 74px;
+    align-content: center;
+  }
+  .whole .bodyScene.study.gastricPanel > .sites button {
+    padding-inline: 6px;
   }
 }
