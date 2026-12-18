@@ -650,3 +650,49 @@ test("Holding epinephrine secretion steady preserves exercise, early neural resp
   assert.equal(beats(a[48]), 6);
   assert.equal(beats(b[48]), 7);
 });
+import { sodiumMg, sodiumResidual, sweatConcentration } from "../../app/simulation/sodium";
+test("Sweating removes sodium before evaporation, and voiding never removes it twice", () => {
+  for (const evaporation of [0.25, 0.75]) {
+    const s = createBody();
+    applyAction(s, { kind: "environment", values: { temperature: 36, evaporation, exercise: 0.5 } });
+    applyAction(s, { kind: "meal", meal: { carbs: 42, protein: 18, fat: 12, water: 500, sodium: 400 } });
+    assert.equal(s.salt.ingested, 400 / sodiumMg);
+    for (let i = 0; i <= 24; i++) {
+      if (i === 4) applyAction(s, { kind: "void" });
+      if (i === 8) applyAction(s, { kind: "environment", values: { exercise: 0 } });
+      assert.ok(Math.abs(sodiumResidual(s)) < 1e-8);
+      assert.ok(Math.abs(s.sodiumExcreted - s.salt.sweat - s.salt.urine) < 1e-9);
+      assert.ok(Math.abs(s.salt.sweat - (s.sweatLost * sweatConcentration) / 1000) < 1e-9);
+      advance(s, 180);
+    }
+  }
+});
+test("A drink dilutes urine and changing aldosterone response changes renal losses at the same dose", () => {
+  const a = timeline("drink", 100)[120],
+    b = timeline("drink", 600)[120],
+    c = timeline("drink", 1000)[120];
+  assert.ok(c.urine > b.urine && b.urine > a.urine * 5);
+  assert.ok(c.urinarySodium < b.urinarySodium && b.urinarySodium < a.urinarySodium / 4);
+  assert.ok(c.saltUrine < 1.2 * a.saltUrine);
+  for (const f of [a, b, c]) {
+    assert.ok(Math.abs((f.urinarySodium * f.urine * sodiumMg) / 1000 - f.kidneySodium) < 1e-9);
+    assert.ok(f.filteredSodium > 100 * f.kidneySodium);
+  }
+  const q = new URLSearchParams("compare=aldosterone");
+  for (const id of ids)
+    assert.equal(parseTrial(id, q), id === "heat" || id === "drink" ? "aldosterone" : null);
+  for (const id of ["heat", "drink"] as const) {
+    const { frames, reference } = simulate({ id, dose: id === "heat" ? 36 : 600, trial: "aldosterone" });
+    const i = id === "heat" ? 192 : 120,
+      held = frames[i],
+      usual = reference[i];
+    assert.ok(frames.every((f) => f.saltResponse === 1));
+    assert.ok(Math.abs(held.aldo - 1) > 0.1);
+    assert.ok(Math.abs(held.aldo - usual.aldo) < 0.01);
+    assert.ok(Math.abs(held.saltSweat - usual.saltSweat) < 0.01);
+    assert.ok(
+      id === "heat" ? held.kidneySodium > usual.kidneySodium : held.kidneySodium < usual.kidneySodium,
+    );
+    assert.ok(id === "heat" ? held.saltUrine > usual.saltUrine : held.saltUrine < usual.saltUrine);
+  }
+});

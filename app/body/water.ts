@@ -123,16 +123,29 @@ export function nephronStudy(parent: string, target: string): Study {
     target: site?.id ?? "",
     title: site?.name ?? "One nephron",
     scope: "Both kidneys",
-    back: parent.split("~")[0] === "pituitary" ? "Back to water signal" : "Back to section",
+    back: parent.startsWith("adrenal")
+      ? "Back to salt layer"
+      : parent.split("~")[0] === "pituitary"
+        ? "Back to water signal"
+        : "Back to section",
     note:
       site?.note ??
       "Follow the blue filtrate from the red knot into the loop. Water returns to blood. What remains drains down the golden duct at right.",
-    metrics: ["adh", "gfr", "reclaimed", "urine"],
+    metrics:
+      target === "duct"
+        ? ["urine", "urinarySodium", "saltResponse", "kidneySodium"]
+        : ["adh", "gfr", "reclaimed", "urine"],
     reading: (f) =>
-      ((100 * f.reclaimed) / f.gfr).toFixed(1) +
-      "% of filtered water returns to blood. " +
-      display(f, "urine") +
-      " mL/min continues to the bladder.",
+      target === "duct"
+        ? "Both kidneys filter " +
+          display(f, "filteredSodium") +
+          " mg of sodium per minute. Only " +
+          display(f, "kidneySodium") +
+          " mg/min escapes in urine. More water can dilute the sodium without a large change in the amount lost."
+        : ((100 * f.reclaimed) / f.gfr).toFixed(1) +
+          "% of filtered water returns to blood. " +
+          display(f, "urine") +
+          " mL/min continues to the bladder.",
   };
 }
 const bladder: Site[] = [

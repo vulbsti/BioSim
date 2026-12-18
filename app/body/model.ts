@@ -1,3 +1,4 @@
+import { sodiumMg } from "../simulation/sodium";
 import { hormoneIn } from "../simulation/endocrine";
 import { coronarySupply } from "../simulation/coronary";
 import { coronaryFinding, choices, samples, prepare, sampleId, type SampleId } from "../simulation/prepared";
@@ -261,6 +262,13 @@ export function snapshot(
     adrenaline: s.hormones.epinephrine,
     cortisol: s.hormones.cortisol,
     aldo: s.hormones.aldosterone,
+    saltResponse: s.salt.effect,
+    filteredSodium: s.salt.filtered * sodiumMg,
+    kidneySodium: s.salt.rate * sodiumMg,
+    saltUrine: s.salt.urine * sodiumMg,
+    saltSweat: s.salt.sweat * sodiumMg,
+    sodiumLoss: s.sodiumExcreted * sodiumMg,
+    urinarySodium: s.urineRate > 0 ? (s.salt.rate * 1000) / s.urineRate : 0,
     aldoRelease: s.secretion.aldosterone,
     adh: s.hormones.adh,
     adhRelease: s.secretion.adh,
@@ -276,11 +284,21 @@ export function snapshot(
 export type Frame = ReturnType<typeof snapshot>;
 // Numeric comparison = keep the previous dose fixed as the dashed line.
 export type Trial =
-  number | "adrenaline" | "walk" | SampleId | "acidity" | "protease" | "lipase" | "runoff" | null;
+  | number
+  | "aldosterone"
+  | "adrenaline"
+  | "walk"
+  | SampleId
+  | "acidity"
+  | "protease"
+  | "lipase"
+  | "runoff"
+  | null;
 export function parseTrial(id: Case, query: URLSearchParams): Trial {
   const value = query.get("compare");
   const source = sampleId(value);
   if (source && choices(id).includes(source)) return source;
+  if ((id === "drink" || id === "heat") && value === "aldosterone") return value;
   if (id === "run" && value === "adrenaline") return value;
   if (id === "heat" && value === "runoff") return value;
   if (
@@ -306,6 +324,7 @@ export function timeline(
     interval = (experiments[id].minutes * 60) / steps;
   if (!rest) {
     // A controlled two-condition exercise. Never inferred from a lab result.
+    if ((id === "drink" || id === "heat") && trial === "aldosterone") s.salt.steady = true;
     if (id === "run" && trial === "adrenaline") s.steadyEpinephrine = true;
     if (id === "meal" && trial === "protease") s.gastric.pancreaticActivity = 0.5;
     if (id === "meal" && trial === "lipase") s.duodenum.activity = 0.5;
@@ -481,6 +500,13 @@ export const readings = {
   adrenaline: ["Adrenaline in blood", "× baseline", 2],
   cortisol: ["Cortisol", "× baseline", 2],
   aldo: ["Aldosterone", "× baseline", 2],
+  saltResponse: ["Kidney response", "× baseline", 2],
+  filteredSodium: ["Sodium filtered", "mg/min", 1],
+  kidneySodium: ["Sodium to urine", "mg/min", 2],
+  saltUrine: ["Sodium in urine so far", "mg", 1],
+  saltSweat: ["Sodium in sweat so far", "mg", 1],
+  sodiumLoss: ["Sodium lost so far", "mg", 1],
+  urinarySodium: ["Sodium in new urine", "mmol/L", 1],
   aldoRelease: ["Aldosterone release", "× baseline", 2],
   adh: ["Water signal (ADH)", "× baseline", 2],
   adhRelease: ["ADH release", "× baseline", 2],

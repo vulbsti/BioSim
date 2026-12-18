@@ -36,6 +36,7 @@ export function comparison({ trial, dose, id, recipe }: Series) {
     const unit = id === "run" ? "%" : " mL";
     return [dose + unit, trial + unit];
   }
+  if (trial === "aldosterone") return ["Steady response", "Usual response"];
   if (trial === "adrenaline") return ["Steady release", "Usual release"];
   if (trial === "protease") return ["Half protease", "Usual activity"];
   if (trial === "lipase") return ["Half activity", "Usual activity"];
@@ -68,6 +69,7 @@ export function phase(id: Case, trial: Trial, f: Frame) {
   }
 }
 export function question(data: Series, f: Frame) {
+  if (data.trial === "aldosterone") return "Can the kidneys hold on to salt?";
   if (data.trial === "adrenaline") return "What if adrenaline release stays steady?";
   if (data.trial === "ldl") return "Can LDL show a blockage?";
   if (data.trial === "scan") return "Can this branch keep up?";
@@ -89,6 +91,8 @@ export function explain(data: Series, i: number, k: Metric) {
   const f = data.frames[i],
     r = data.reference[i];
   const pair = (key: Metric) => display(f, key) + " vs " + display(r, key);
+  if (data.trial === "aldosterone")
+    return "Aldosterone asks the kidneys to recover more sodium. Compare the usual delay with holding the kidneys at their resting response.";
   if (data.trial === "adrenaline")
     return "Keep the same effort. Hold adrenaline release at its resting rate from the start. Compare the blood level, pulse and output with the usual response.";
   const share = (a: Frame) => Math.round((100 * a.muscleFlow) / a.output) + "%";
@@ -214,6 +218,8 @@ export function adrenalComparison(f: Frame, r: Frame) {
   return "Same effort. With release held at rest, nerves and exercise still speed the heart.";
 }
 export function insight(data: Series, i: number, k: Metric) {
+  if (data.trial === "aldosterone")
+    return "Here, the glands keep responding while the kidneys ignore changes in aldosterone. Look at the sodium in urine after an hour.";
   if (data.trial === "adrenaline") return adrenalComparison(data.frames[i], data.reference[i]);
   const f = data.frames[i],
     r = data.reference[i];

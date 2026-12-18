@@ -301,6 +301,7 @@ export function BodyView(props: Props) {
   const [cellSpot, seeCellSpot] = useState(
     mark?.zone === "nerve-tip" || mark?.zone === "granule-pore" ? mark.zone : "adrenal-cell",
   );
+  const [atPore, magnifySkin] = useState(mark?.zone === "sweat-pore");
   const [adrView, lookAdr] = useState(
     mark?.zone === "medulla" || mark?.zone === "adrenal-edge" ? mark.zone : "gland",
   );
@@ -325,57 +326,61 @@ export function BodyView(props: Props) {
     ? signalFocus
     : depth?.kind === "chromaffin"
       ? cellSpot
-      : depth?.kind === "adrenal"
-        ? adrView
-        : depth?.kind === "bend"
-          ? bendView
-          : depth?.kind === "pept1"
-            ? peptideView
-            : depth?.kind === "reflux"
-              ? insideJunction
-                ? "down-inlet"
-                : "inlet-cut"
-              : depth?.kind === "v2"
-                ? vasZoom
-                : depth?.kind === "pore"
-                  ? poreView
-                  : depth?.kind === "collecting"
-                    ? acrossDuct
-                      ? "across"
-                      : "duct"
-                    : depth?.kind === "pituitary"
-                      ? lobeClose
-                        ? "lobe"
-                        : "signal"
-                      : carrying
-                        ? "delivery"
-                        : pumping
-                          ? "pump"
-                          : airway
-                            ? tubeView
-                            : breathing
-                              ? "breath"
-                              : depth?.kind === "brush"
-                                ? brushZoom
-                                : depth?.kind === "uptake"
-                                  ? sampleZoom
-                                  : monitoring
-                                    ? waterResponse
-                                      ? "adh"
-                                      : "insulin"
-                                    : swallowing
-                                      ? zoomAt
-                                      : depth?.kind === "hair"
-                                        ? (props.sound?.detail ?? "patch")
-                                        : depth?.kind === "lymph"
-                                          ? neck
-                                            ? "junction"
-                                            : "chest"
-                                          : close
-                                            ? "close"
-                                            : nearRoute
-                                              ? "route:" + bed
-                                              : extent(organ, lens);
+      : depth?.kind === "sweat"
+        ? atPore
+          ? "sweat-pore"
+          : "sweat-gland"
+        : depth?.kind === "adrenal"
+          ? adrView
+          : depth?.kind === "bend"
+            ? bendView
+            : depth?.kind === "pept1"
+              ? peptideView
+              : depth?.kind === "reflux"
+                ? insideJunction
+                  ? "down-inlet"
+                  : "inlet-cut"
+                : depth?.kind === "v2"
+                  ? vasZoom
+                  : depth?.kind === "pore"
+                    ? poreView
+                    : depth?.kind === "collecting"
+                      ? acrossDuct
+                        ? "across"
+                        : "duct"
+                      : depth?.kind === "pituitary"
+                        ? lobeClose
+                          ? "lobe"
+                          : "signal"
+                        : carrying
+                          ? "delivery"
+                          : pumping
+                            ? "pump"
+                            : airway
+                              ? tubeView
+                              : breathing
+                                ? "breath"
+                                : depth?.kind === "brush"
+                                  ? brushZoom
+                                  : depth?.kind === "uptake"
+                                    ? sampleZoom
+                                    : monitoring
+                                      ? waterResponse
+                                        ? "adh"
+                                        : "insulin"
+                                      : swallowing
+                                        ? zoomAt
+                                        : depth?.kind === "hair"
+                                          ? (props.sound?.detail ?? "patch")
+                                          : depth?.kind === "lymph"
+                                            ? neck
+                                              ? "junction"
+                                              : "chest"
+                                            : close
+                                              ? "close"
+                                              : nearRoute
+                                                ? "route:" + bed
+                                                : extent(organ, lens);
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -766,8 +771,13 @@ export function BodyView(props: Props) {
         center.set(0, 0, 0);
         camera.near = 0.2;
       } else if (mode === "sweat") {
-        size = Math.max(149, 217 / camera.aspect);
-        center.set(0, 0, 0);
+        if (live.current.zone === "sweat-pore") {
+          size = Math.max(46, 67 / camera.aspect);
+          center.set(-7, 27, 3);
+        } else {
+          size = Math.max(149, 217 / camera.aspect);
+          center.set(0, 0, 0);
+        }
         camera.near = 0.2;
       } else if (mode === "v2") {
         if (live.current.zone === "v2-pocket") {
@@ -1024,7 +1034,9 @@ export function BodyView(props: Props) {
         else if (zone === "his-bundle") camera.position.set(-0.62, 0.38, 1);
         else camera.position.set(-0.258, 0.21, 1);
         camera.position.setLength(distance).add(center);
-      } else if (mode === "adrenal") camera.position.set(-0.053, 0.187, 1).setLength(distance).add(center);
+      } else if (mode === "sweat" && live.current.zone === "sweat-pore")
+        camera.position.set(0.12, 1.03, 1).setLength(distance).add(center);
+      else if (mode === "adrenal") camera.position.set(-0.053, 0.187, 1).setLength(distance).add(center);
       else if (mode === "pituitary") camera.position.set(-0.23, 0.05, 1).setLength(distance).add(center);
       else if (mode === "splenic") camera.position.set(-0.212, 0.32, 1).setLength(distance).add(center);
       else if (mode === "sarcomere") camera.position.set(0.14, 0.184, 1).setLength(distance).add(center);
@@ -1434,6 +1446,7 @@ export function BodyView(props: Props) {
             "rhythm",
             "chromaffin",
             "adrenal",
+            "sweat",
             "pituitary",
             "collecting",
             "v2",
@@ -2685,27 +2698,34 @@ export function BodyView(props: Props) {
                   One villus
                 </button>
               </>
-            ) : depth.kind === "sweat" && props.evaporation ? (
-              <div
-                className="responseChoice heatChoice"
-                role="group"
-                aria-label="Assumed evaporation"
-                aria-busy={props.evaporation.pending}
-              >
-                {[false, true].map((limited) => (
-                  <button
-                    key={String(limited)}
-                    aria-pressed={props.evaporation!.limited === limited}
-                    disabled={props.evaporation!.pending}
-                    onClick={() =>
-                      limited !== props.evaporation!.limited && props.evaporation!.change(limited)
-                    }
+            ) : depth.kind === "sweat" ? (
+              <>
+                <button className="depthBack" onClick={() => magnifySkin((v) => !v)}>
+                  {atPore ? "Full gland" : "At the pore"}
+                </button>
+                {props.evaporation && (
+                  <div
+                    className="responseChoice heatChoice"
+                    role="group"
+                    aria-label="Assumed evaporation"
+                    aria-busy={props.evaporation.pending}
                   >
-                    {limited ? "25%" : "75%"}
-                  </button>
-                ))}
-                <span>evaporates</span>
-              </div>
+                    {[false, true].map((limited) => (
+                      <button
+                        key={String(limited)}
+                        aria-pressed={props.evaporation!.limited === limited}
+                        disabled={props.evaporation!.pending}
+                        onClick={() =>
+                          limited !== props.evaporation!.limited && props.evaporation!.change(limited)
+                        }
+                      >
+                        {limited ? "25%" : "75%"}
+                      </button>
+                    ))}
+                    <span>evaporates</span>
+                  </div>
+                )}
+              </>
             ) : depth.kind === "reservoir" ? (
               <button
                 className="depthBack voidAction"

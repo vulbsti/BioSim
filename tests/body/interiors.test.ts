@@ -171,13 +171,15 @@ test("frozen skin shows a different balance of liquid and vapor at the same air 
   const count = (f: ReturnType<typeof timeline>[number]) => {
     skin.update(f, 0, 0, "", 1);
     const read = (key: string) => (skin.group.getObjectByName(key) as T.InstancedMesh).count;
-    return { drops: read("drop"), vapor: read("mist") };
+    return { drops: read("drop"), vapor: read("mist"), salt: read("salt") };
   };
   const dry = timeline("heat", 36)[192],
     wet = timeline("heat", 36, false, "runoff")[192];
   const a = count(dry),
     b = count(wet);
   assert.ok(a.drops < b.drops && a.vapor > b.vapor);
+  assert.ok(wet.saltSweat > dry.saltSweat && a.salt > b.salt && b.salt > 0);
+  assert.equal(count(timeline("heat", 36)[0]).salt, 0);
   assert.deepEqual(count(dry), a);
   skin.dispose();
 });

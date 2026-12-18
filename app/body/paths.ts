@@ -534,6 +534,34 @@ const adrenaline: Path = {
     },
   ],
 };
+const salt: Path = {
+  label: "Salt",
+  title: "How do we hold on to salt?",
+  hint: "Compare the sodium left by sweat with the amount that escapes in urine. Try holding the kidneys’ response to aldosterone steady.",
+  stops: [
+    {
+      region: "skin",
+      view: "sweat~~salt",
+      name: "After the water dries",
+      measure: "Sodium in sweat",
+      metric: "saltSweat",
+    },
+    {
+      region: "adrenals",
+      view: "adrenal~~salt",
+      name: "Release aldosterone",
+      measure: "Hormone release",
+      metric: "aldoRelease",
+    },
+    {
+      region: "kidneys",
+      view: "nephron~adrenal!!salt~duct",
+      name: "Recover sodium",
+      measure: "Sodium to urine",
+      metric: "kidneySodium",
+    },
+  ],
+};
 const cooling: Path = {
   label: "Cooling",
   title: "Where does heat leave?",
@@ -573,8 +601,8 @@ export function pathsFor(id: Case, mixed: boolean): Path[] {
     : id === "run"
       ? [oxygen, muscle, iron, adrenaline]
       : id === "drink"
-        ? [drink, adh]
-        : [cooling, adh];
+        ? [drink, adh, salt]
+        : [cooling, adh, salt];
 }
 export function pathSelection(
   id: Case,
