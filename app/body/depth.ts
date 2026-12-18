@@ -1,3 +1,4 @@
+import { chewStudy } from "./chewStudy";
 import { hemeStudy } from "./hemeStudy";
 import { islandStudy } from "./islandStudy";
 import { marrowStudy } from "./marrowStudy";
@@ -61,6 +62,7 @@ export type StudyKind =
   | "crista"
   | "sarcomere"
   | "swallow"
+  | "chew"
   | "cutaway"
   | "antrum"
   | "gland"
@@ -208,6 +210,7 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
     name === "hemoglobin"
   )
     return hemoglobinStudy(focus, parent, target, sample === "return");
+  if (focus === "stomach" && name === "chew" && id === "meal") return chewStudy(parent, target);
   if (focus === "stomach" && name === "swallow" && (id === "meal" || id === "drink"))
     return swallowStudy(id === "drink", parent, target);
   if (focus === "stomach" && name === "gland") return glandStudy(id, mixed, parent, target);

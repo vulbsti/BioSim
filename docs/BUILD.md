@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [View links](https://github.com/vulbsti/BioSim/pull/76) reopen a specific experiment, selection, angle, wall opening and paused replay. Returning from marrow to the spleen now also keeps the original position when the cut is partial and the camera has moved.
+**Current work.** [Chew a bite](https://github.com/vulbsti/BioSim/pull/77) opens the working side of the jaw. A bite fractures, wets and moves onto the tongue. Swallow it and return to the same instant and selection. The experiment remains paused.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Enter the mouth before a swallow. Use the reference teeth, gums, lower jaw, tongue and salivary glands to show food breaking into smaller pieces and gathering into a wet bite. Pass it to the existing swallow and continue to starch digestion.
+**Next visible work.** Select saliva to see what amylase does to a starch fragment. Distinguish cutting a long chain from releasing free glucose at the intestinal surface. Keep this local chemistry separate from the meal’s aggregate carbohydrate inventory.
 
 **Open observations from the December 13 baseline.**
 
@@ -56,7 +56,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 |---|---|---|
 | Whole body · 21 regions, 18 locations, nine visual starting points, searchable activities, layers, labels, selection-linked readings, supply and return on a partial vessel network and simultaneous islet and muscle samples | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · muscle and bone selection, opening fibre with nuclei, myofibrils and mitochondria, cristae, complex IV, ATP synthase, capillary transfer, aggregate muscle use, ATP and calcium in a sarcomere, filament overlap at the seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact, marrow detail and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
-| Mouth, esophagus and stomach · one swallow, moving esophagus, delayed inlet, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
+| Mouth, esophagus and stomach · 28 teeth, jaw movement, grinding, saliva, tongue collection, one swallow, moving esophagus, delayed inlet, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, villus, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Lymph and fat · lacteal, illustrated thoracic duct, atlas veins, capillary and fat cells | Review the widened route, junction anatomy and timing. Extend to identified depots only with support. | Tagged meal uptake and intestinal lymph inventory → return to blood, transfer and fat reserve. Separate meal fat from the existing droplet. |
 | Colon and microbiome · atlas, opened wall, sample transit, water recovery, fibre fermentation, crypts, goblet cells, mucus, representative microbes, product uptake and storage in the rectum | Review the link between the open segment and atlas. Show regional rates only with support. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · Mouth to throat · [PR 77](https://github.com/vulbsti/BioSim/pull/77)
+
+- Meal → Chew. Open the cheek, pick the tongue, either tooth group, food, mandible or saliva. The upper teeth fade late in the replay so the bite stays visible and clickable. Swallow this bite → Jump to entry → Back to chewing preserves the selected part and local time.
+- BodyParts3D supplies 28 teeth, jaws, gums, tongue and two pairs of glands. The [chewing scene](../app/body/chewing.ts) samples upper and lower teeth to deform a common volume cut into 19 irregular portions. Look at 6%, 20%, 55% and 100%. The lower row rises, the bite compresses and its center moves from about 23 mm left of the midline to within 2 mm of it.
+- Checked the six stages from the side and the handoff at 390 × 844. Cheek, muscles and precise contacts are incomplete. The terminal parotid duct, saliva, jaw motion, tongue lift and food behavior are illustrative. The [process](https://pmc.ncbi.nlm.nih.gov/articles/PMC2597750/), [tongue motion](https://pmc.ncbi.nlm.nih.gov/articles/PMC9942923/) and [glands](https://www.ncbi.nlm.nih.gov/books/NBK237/) inform the sequence. It adds no mass to the experiment.
 
 ### 18 December · Return to the place you were investigating · [PR 76](https://github.com/vulbsti/BioSim/pull/76)
 

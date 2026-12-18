@@ -1,3 +1,4 @@
+import { chewingScene } from "../../app/body/chewing";
 import { sternumFrame, sternumScene } from "../../app/body/sternum";
 import { spleenScene, splenicFrame } from "../../app/body/spleen";
 import { contour } from "../../app/body/incision";
@@ -136,6 +137,61 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  {
+    const f = snapshot(createBody());
+    assert.ok(!studyFor("stomach", "chew", "drink"));
+    const scene = chewingScene(body);
+    const surfaces: T.Mesh[] = [];
+    scene.group.traverse((o) => {
+      if (o instanceof T.Mesh) surfaces.push(o);
+    });
+    const fragments = surfaces.filter((m) => m.name === "bite");
+    const teeth = surfaces.filter((m) => m.name === "back" || m.name === "front");
+    assert.equal(teeth.length, 28);
+    assert.equal(fragments.length, 19);
+    const lower = teeth.find((m) => m.userData.reference === "FJ1254")!;
+    const upper = teeth.find((m) => m.userData.reference === "FJ1261")!;
+    const measure = (phase: number) => {
+      scene.update(f, 0, 0, "", 0, phase);
+      scene.group.updateMatrixWorld(true);
+      const b = new T.Box3();
+      for (const m of fragments)
+        b.union(
+          new T.Box3().setFromBufferAttribute(m.geometry.getAttribute("position") as T.BufferAttribute),
+        );
+      const middle = b.getCenter(new T.Vector3());
+      const camera = new T.Vector3(116, 13, 51);
+      const hit = scene.pick(
+        new T.Raycaster(
+          camera,
+          middle
+            .clone()
+            .sub(new T.Vector3(16, 1535, 43))
+            .sub(camera)
+            .normalize(),
+        ),
+      );
+      return {
+        middle,
+        height: b.getSize(new T.Vector3()).y,
+        lower: lower.matrixWorld.clone(),
+        upper: upper.matrixWorld.clone(),
+        hit,
+      };
+    };
+    const start = measure(0.06),
+      closed = measure(0.2),
+      end = measure(1);
+    assert.ok(start.upper.equals(closed.upper));
+    assert.ok(!start.lower.equals(closed.lower));
+    assert.ok(closed.height < 0.76 * start.height && closed.middle.y > start.middle.y + 5);
+    assert.ok(start.middle.x > 19 && Math.abs(end.middle.x) < 2 && end.middle.y > 1545);
+    assert.equal(start.hit, "bite");
+    assert.equal(end.hit, "bite", "The fading arch should let the user click the collected bite");
+    assert.deepEqual(measure(0.06), start);
+    scene.dispose();
+  }
+
   {
     const f = snapshot(createBody());
     const original = body.structures.get("FJ3178")!;

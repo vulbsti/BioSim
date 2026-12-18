@@ -1,0 +1,89 @@
+import type { Site, Study } from "./depth";
+
+const sites: (Site & { at: number })[] = [
+  {
+    id: "bite",
+    name: "Food",
+    color: "#f0a555",
+    at: 0.447,
+    note: "The molars squeeze the food and slide past one another. Cracks open. The smaller pieces mix with saliva and can gather into a soft mass called a bolus.",
+  },
+  {
+    id: "back",
+    name: "Back teeth",
+    color: "#eedcbc",
+    at: 0.21,
+    note: "Premolars and molars have broad, uneven chewing surfaces. The lower row carries the food up against the fixed upper row.",
+  },
+  {
+    id: "front",
+    name: "Front teeth",
+    color: "#efdbbf",
+    at: 0.055,
+    note: "The incisors cut off a bite. The pointed canines help tear food. This example starts just after a piece has been bitten off.",
+  },
+  {
+    id: "jaw",
+    name: "Mandible",
+    color: "#d6b48d",
+    at: 0.325,
+    note: "The lower jaw swings and slides at the joints just in front of the ears. Muscles move its teeth together as a single row.",
+  },
+  {
+    id: "tongue",
+    name: "Tongue",
+    color: "#df837b",
+    at: 0.91,
+    note: "The tongue helps position food between the molars, then collects the moistened pieces. In the next step it presses the bite against the roof of the mouth.",
+  },
+  {
+    id: "saliva",
+    name: "Saliva",
+    color: "#99dffa",
+    at: 0.56,
+    note: "The duct beside the upper back teeth delivers saliva from the parotid gland. Other glands open under the tongue. Saliva wets the pieces and contains amylase, which begins to split starch.",
+  },
+];
+export function chewStudy(parent: string, target: string): Study {
+  const site = sites.find((s) => s.id === target);
+  return {
+    kind: "chew",
+    parent: parent || "esophagus",
+    target: site?.id ?? "",
+    sites,
+    title: site?.name ?? "How a bite holds together",
+    back:
+      parent === "body"
+        ? "Back to body"
+        : parent.startsWith("swallow")
+          ? "Back to swallow"
+          : parent.startsWith("cutaway")
+            ? "Back to cutaway"
+            : "Back to stomach",
+    note:
+      site?.note ??
+      "The cheek is open on the left side of the jaw. Watch the food split between the back teeth, then follow the wet pieces onto the tongue.",
+    scope: "Before the meal",
+    metrics: ["stomach", "emptying"],
+    replay: {
+      name: "Scrub chewing",
+      start: 0.12,
+      span: 14,
+      label: (t) =>
+        t < 0.14
+          ? "Placement"
+          : t < 0.3
+            ? "Crush"
+            : t < 0.5
+              ? "Grind"
+              : t < 0.76
+                ? "Moisten"
+                : t < 0.93
+                  ? "Gather"
+                  : "Ready",
+      moment: site?.at,
+    },
+    reading: () =>
+      "One illustrated bite before minute zero. Shapes follow reference anatomy. The movements and saliva are illustrative. Chewing does not change the amount of food in the experiment.",
+  };
+}

@@ -1,0 +1,242 @@
+import * as T from "three";
+import { type BodyMeshes } from "./anatomy";
+import { refine } from "../pulse/refine";
+import { type Section } from "./cells";
+import { tissue, v3, cos, sin, pi, smooth, bump } from "./tissue";
+
+// Millimeters in the aligned atlas. The pivot is between the posterior
+// condylar surfaces. This is an illustrated working-side chew, with a
+// little forward translation on opening and lateral motion on closing.
+export const pivot = v3(-0.61, 1579.5, -4.91);
+export function chewingAt(t: number) {
+  const progress = smooth(0.028, 0.21, t) + smooth(0.225, 0.44, t) + smooth(0.474, 0.673, t);
+  const collect = smooth(0.741, 0.959, t);
+  const phase = ((t - 0.085) * 3) / 0.7;
+  const strength = smooth(0, 0.08, t) * (1 - smooth(0.707, 0.852, t));
+  const pressure = (0.5 - 0.5 * cos(2 * pi * phase)) * strength;
+  const opening = 0.237 - 0.196 * pressure + 0.033 * collect;
+  const lateral = 1.89 * sin(2 * pi * phase - 0.63) * strength;
+  const forward = 14 * opening;
+  const wet = 0.08 + 0.91 * smooth(0.07, 0.75, t);
+  return { progress, collect, pressure, opening, lateral, forward, wet, t };
+}
+export type Chewing = ReturnType<typeof chewingAt>;
+const backIds = [
+  1254, 1255, 1256, 1257, 1261, 1262, 1263, 1264, 1268, 1269, 1270, 1271, 1275, 1276, 1277, 1278,
+];
+
+function enamel(g: T.BufferGeometry, bottom: boolean) {
+  const pos = g.getAttribute("position");
+  const shades = new T.BufferAttribute(new Float32Array(pos.count * 3), 3);
+  g.computeBoundingBox();
+  const box = g.boundingBox!;
+  for (let i = 0; i < pos.count; i++) {
+    const d = bottom ? box.max.y - pos.getY(i) : pos.getY(i) - box.min.y;
+    const w = 1 - 0.32 * smooth(2.8, 10.5, d);
+    shades.setXYZ(i, w, w ** 1.39, w ** 2.4);
+  }
+  g.setAttribute("color", shades);
+}
+export function jaws(s: Section, group: T.Group, meshes?: BodyMeshes) {
+  const mandible = new T.Group(),
+    moving = new T.Group();
+  group.add(mandible);
+  moving.position.copy(pivot).negate();
+  mandible.add(moving);
+  const bones = tissue(0xc89576, "vessel", 0.45, 1.3, 0.077);
+  const enamelPaint = new T.MeshStandardMaterial({ color: 0xfff2d9, roughness: 0.263, vertexColors: true });
+  const front = enamelPaint.clone();
+  const gum = tissue(0xb35755, "mucosa", 0.31, 2.4, 0.036);
+  gum.vertexColors = false;
+  const upperBone = tissue(0xc89576, "vessel", 0.45, 1.3, 0.077),
+    upperGum = tissue(0xb35755, "mucosa", 0.31, 2.4, 0.036);
+  upperGum.vertexColors = false;
+  const back = refSurface(),
+    base = refSurface();
+  function asset(id: number, site: string, material: T.Material, bottom = false, iterations = 1) {
+    const src = meshes?.structures.get("FJ" + id);
+    if (!src) return;
+    const g = refine(src, iterations);
+    const m = s.add(site, new T.Mesh(g, material), bottom ? moving : group);
+    m.userData.reference = "FJ" + id;
+    return m;
+  }
+  asset(3289, "jaw", bones, true, 2);
+  for (const id of [3269, 3375]) {
+    const arch = asset(id, "jaw", upperBone);
+    if (!arch) continue;
+    const pos = arch.geometry.getAttribute("position");
+    // Retain the alveolar process above the upper gum.
+    const index = arch.geometry.index!.array;
+    const tris = [];
+    for (let i = 0; i < index.length; i += 3) {
+      const max = Math.max(pos.getY(index[i]), pos.getY(index[i + 1]), pos.getY(index[i + 2]));
+      if (max < 1563.8) tris.push(index[i], index[i + 1], index[i + 2]);
+    }
+    arch.geometry.setIndex(tris);
+  }
+  asset(1252, "jaw", upperGum, false, 2);
+  asset(1253, "jaw", gum, true, 2);
+  const crown = backIds;
+  // Fade the fixed upper arch while the tongue carries the bite behind it.
+  const upperBack = enamelPaint.clone(),
+    upperFront = front.clone();
+  const seeThrough = [
+    { paint: upperBone, site: "jaw" },
+    { paint: upperGum, site: "jaw" },
+    { paint: upperBack, site: "back" },
+    { paint: upperFront, site: "front" },
+  ];
+  for (let id = 1254; id <= 1281; id++) {
+    const lower = id <= 1260 || (id >= 1268 && id <= 1274);
+    const rear = crown.includes(id);
+    const tooth = asset(
+      id,
+      rear ? "back" : "front",
+      lower ? (rear ? enamelPaint : front) : rear ? upperBack : upperFront,
+      lower,
+      1,
+    );
+    if (tooth) {
+      enamel(tooth.geometry, lower);
+      if (id < 1268 && rear) (lower ? base : back).register(tooth.geometry, lower);
+    }
+  }
+  const tonguePaint = tissue(0xcd6365, "mucosa", 0.334, 3.1, 0.081);
+  tonguePaint.vertexColors = false;
+  const tongue = asset(2761, "tongue", tonguePaint, false, 2);
+  const pos = tongue?.geometry.getAttribute("position");
+  const rest = pos?.clone();
+  const height = rest
+    ? Float32Array.from(
+        { length: rest.count },
+        (_, i) => bump((rest.getZ(i) - 45) / 23) * smooth(1516, 1542, rest.getY(i)),
+      )
+    : null;
+  const glands = tissue(0xd49a74, "vessel", 0.41, 1.61, 0.044);
+  for (const id of [2765, 2766, 2767, 2768]) asset(id, "saliva", glands, true, 2);
+  base.blend(true);
+  back.blend(false);
+  return {
+    reveal(t: number, focus: string) {
+      for (const { paint, site } of seeThrough) {
+        const dim = !!focus && site !== focus;
+        const alpha = (dim ? 0.135 : 1) * (focus === site ? 1 : 1 - 0.964 * smooth(0.745, 0.857, t));
+        paint.opacity = alpha;
+        if (paint.transparent !== alpha < 1) {
+          paint.transparent = alpha < 1;
+          paint.depthWrite = alpha === 1;
+          paint.needsUpdate = true;
+        }
+      }
+    },
+    gap(x: number, z: number, q: Chewing) {
+      const c = cos(q.opening),
+        w = sin(q.opening);
+      const upper = back.at(x, z) ?? 1537.2 - 0.23 * (z - 47);
+      const sourceZ = pivot.z + (z - pivot.z - q.forward + 44 * w) / c;
+      const floor = base.at(x - q.lateral, sourceZ) ?? 1535.4 - 0.28 * (sourceZ - 47);
+      const lower = pivot.y + (floor - pivot.y) * c - (sourceZ - pivot.z) * w;
+      return { upper, lower: Math.min(lower, upper - 1.05) };
+    },
+    update(q: Chewing) {
+      mandible.position.copy(pivot).add(v3(q.lateral, 0, q.forward));
+      mandible.rotation.x = q.opening;
+      if (!tongue || !pos || !rest || !height) return;
+      const raise = sin(pi * q.collect),
+        sideways = 2.25 * sin(q.t * 24) + 4.2 * raise;
+      for (let i = 0; i < pos.count; i++) {
+        const x = rest.getX(i),
+          y = rest.getY(i),
+          z = rest.getZ(i);
+        const arch = height[i];
+        const low = (z + 4) * q.opening;
+        const lift = (q.collect * 10.5 + 6.3 * raise) * arch;
+        pos.setXYZ(
+          i,
+          x + arch * sideways * smooth(-10, 20, x),
+          y - low * (0.68 - 0.31 * q.collect) + lift + arch * 1.3 * q.pressure,
+          z - 24 * q.opening + 3.72 * q.collect,
+        );
+      }
+      pos.needsUpdate = true;
+      tongue.geometry.computeVertexNormals();
+      tongue.geometry.boundingSphere = null;
+    },
+  };
+}
+
+// Rasterize the actual working surfaces once. Keep the highest point on
+// lower crowns and the lowest on uppers, then sample at moving bite sites.
+function refSurface() {
+  const side = 144;
+  const image = new Float32Array(side * side);
+  const sx = (x: number) => 4 * (x - 5),
+    sz = (z: number) => 4 * (z - 27);
+  return {
+    register(g: T.BufferGeometry, lower: boolean) {
+      const pos = g.getAttribute("position"),
+        index = g.index!.array;
+      for (let j = 0; j < index.length; j += 3) {
+        const a = index[j],
+          b = index[j + 1],
+          c = index[j + 2];
+        const ax = sx(pos.getX(a)),
+          bx = sx(pos.getX(b)),
+          cx = sx(pos.getX(c));
+        const az = sz(pos.getZ(a)),
+          bz = sz(pos.getZ(b)),
+          cz = sz(pos.getZ(c));
+        const det = (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
+        if (Math.abs(det) < 1e-5) continue;
+        const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx))),
+          x1 = Math.min(side - 1, Math.max(ax, bx, cx));
+        const z0 = Math.max(0, Math.ceil(Math.min(az, bz, cz))),
+          z1 = Math.min(side - 1, Math.max(az, bz, cz));
+        for (let z = z0; z <= z1; z++)
+          for (let x = x0; x <= x1; x++) {
+            const u = ((x - ax) * (cz - az) - (z - az) * (cx - ax)) / det,
+              v = ((bx - ax) * (z - az) - (bz - az) * (x - ax)) / det;
+            if (u < 0 || v < 0 || u + v > 1) continue;
+            const y = pos.getY(a) * (1 - u - v) + pos.getY(b) * u + pos.getY(c) * v;
+            const k = x + side * z;
+            if (!image[k] || (lower ? y > image[k] : y < image[k])) image[k] = y;
+          }
+      }
+    },
+    // A soft bite bridges fissures. Limit the support to a few mm of
+    // cusp relief about the sloping occlusal plane. Extrapolate the
+    // plane between crowns, then smooth over a crumb's contact patch.
+    blend(lower: boolean) {
+      const copy = image.slice();
+      for (let k = 0; k < image.length; k++) {
+        const z = Math.floor(k / side) / 4 + 27;
+        const table = lower ? 1535.1 - 0.31 * (z - 47) : 1538.26 - 0.23 * (z - 47);
+        image[k] = copy[k] ? Math.max(table - 1.69, Math.min(table + 1.69, copy[k])) : table;
+      }
+      for (let step = 0; step < 2; step++) {
+        copy.set(image);
+        for (let j = 4; j < side - 4; j++)
+          for (let i = 4; i < side - 4; i++) {
+            let d = 0;
+            const k = j * side + i;
+            for (let p = -4; p <= 4; p++) d += copy[k + p * (step ? side : 1)];
+            image[k] = d / 9;
+          }
+      }
+    },
+    at(x: number, z: number) {
+      const a = sx(x),
+        b = sz(z),
+        u = Math.floor(a),
+        v = Math.floor(b);
+      if (u < 0 || v < 0 || u >= side - 1 || v >= side - 1) return;
+      const i = u + side * v;
+      if (!image[i] || !image[i + 1] || !image[i + side] || !image[i + side + 1]) return;
+      return (
+        ((1 - a + u) * image[i] + (a - u) * image[i + 1]) * (1 - b + v) +
+        ((1 - a + u) * image[i + side] + (a - u) * image[i + side + 1]) * (b - v)
+      );
+    },
+  };
+}

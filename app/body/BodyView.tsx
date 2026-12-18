@@ -686,6 +686,10 @@ export function BodyView(props: Props) {
         center.set(0, 0, 0);
         size = Math.max(129, 132 / camera.aspect);
         camera.near = 0.22;
+      } else if (mode === "chew") {
+        size = Math.max(61, 97 / camera.aspect);
+        center.set(0, 0, 0);
+        camera.near = 0.22;
       } else if (mode === "heme") {
         size = Math.max(32.2, 44 / camera.aspect);
         center.set(0, 0.12, 0);
@@ -780,6 +784,7 @@ export function BodyView(props: Props) {
         });
         initialOrbit = undefined;
       } else if (relative) restore(relative);
+      else if (mode === "chew") camera.position.set(1, 0.117, 0.44).setLength(distance).add(center);
       else if (mode === "heme") camera.position.set(0.015, 0.112, 1).setLength(distance).add(center);
       else if (mode === "island") camera.position.set(0.024, 0.092, 1).setLength(distance).add(center);
       else if (mode === "marrow") camera.position.set(-0.084, 0.39, 1).setLength(distance).add(center);
@@ -2180,6 +2185,16 @@ export function BodyView(props: Props) {
               >
                 Show step
               </button>
+            ) : depth.kind === "chew" ? (
+              <button
+                className="depthBack"
+                onClick={() => {
+                  props.clip?.pause();
+                  props.startSwallow(props.view);
+                }}
+              >
+                Swallow this bite
+              </button>
             ) : depth.kind === "island" ? (
               <button className="depthBack" onClick={() => study(address("heme", props.view))}>
                 Make heme
@@ -2410,6 +2425,11 @@ export function BodyView(props: Props) {
                   {studyLabels[organ] ?? "Inside"}
                 </button>
               )
+            )}
+            {organ === "stomach" && props.id === "meal" && (
+              <button className="depthEntry" onClick={() => study(address("chew", view || "surface"))}>
+                Chew
+              </button>
             )}
             {organ === "stomach" && (props.id === "meal" || props.id === "drink") && (
               <button className="depthEntry" onClick={() => props.startSwallow(view || "surface")}>
@@ -2705,6 +2725,11 @@ export function BodyView(props: Props) {
               <b>
                 {heading} · {total.toFixed(props.focus ? 1 : 0)} {readings[props.shares[0][0]][1]}
               </b>
+            )}
+            {state === "ready" && !props.focus && props.id === "meal" && (
+              <button className="replayBite" onClick={() => study(address("chew", "body"))}>
+                Chew
+              </button>
             )}
             {state === "ready" && !props.focus && (props.id === "meal" || props.id === "drink") && (
               <button className="replayBite" onClick={() => props.startSwallow("body")}>

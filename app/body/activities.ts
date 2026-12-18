@@ -240,6 +240,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
+    title: "Chew a bite",
+    region: "stomach",
+    view: "chew",
+    preset: "early",
+    words: "food mouth tooth jaw teeth saliva glands tongue cheek bolus molars starch grind chewing",
+  },
+  {
+    subject: "Digestion",
     title: "Follow a swallow",
     region: "stomach",
     view: "swallow",
@@ -495,6 +503,7 @@ export function sampleFor(d: Destination) {
   return { label, href };
 }
 export function available(d: Destination, id: Case) {
+  if (d.view === "chew") return id === "meal";
   if (d.view.startsWith("uptake")) return id === "meal";
   if (d.preset === "colon" || d.preset === "fibre") return id === "meal";
   if (d.preset === "swallow") return id === "meal" || id === "drink";

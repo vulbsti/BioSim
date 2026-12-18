@@ -1506,6 +1506,34 @@ try {
     await p.locator("canvas[data-tissue=splenic]").waitFor();
     assert.ok(!new URL(p.url()).searchParams.has("pose"));
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48");
+    await ready();
+    await click("Chew");
+    const chew = p.getByLabel("Scrub chewing");
+    await chew.fill("20");
+    const mouth = p.locator("canvas[data-tissue=chew]");
+    await mouth.waitFor();
+    const pose = await mouth.getAttribute("data-camera");
+    const pressed = await mouth.screenshot();
+    await chew.fill("100");
+    await p.waitForTimeout(350);
+    assert.ok(!pressed.equals(await mouth.screenshot()));
+    await click("Saliva");
+    await click("Show step");
+    assert.equal(await chew.inputValue(), "56");
+    assert.equal(await mouth.getAttribute("data-camera"), pose);
+    await click("Swallow this bite");
+    await click("Jump to entry");
+    assert.equal(await p.getByLabel("Swallow time").inputValue(), "249");
+    await click("Back to chewing");
+    await p.locator("canvas[data-tissue=chew][data-target=saliva]").waitFor();
+    assert.equal(await chew.inputValue(), "56");
+    assert.equal(await mouth.getAttribute("data-camera"), pose);
+    await click("Back to body");
+    await p.locator('canvas[data-tissue=""]').waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

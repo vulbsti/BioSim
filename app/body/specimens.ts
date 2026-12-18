@@ -1,3 +1,4 @@
+import { chewingScene } from "./chewing";
 import { hemeScene } from "./heme";
 import { islandScene } from "./erythroblasts";
 import { sternumScene } from "./sternum";
@@ -80,6 +81,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   sarcomere: sarcomereScene,
   cutaway: stomachScene,
   swallow: swallowScene,
+  chew: chewingScene,
   antrum: gastricVista,
   gland: glandScene,
   passage: () => intestineScene(false),

@@ -66,6 +66,8 @@ Run `npm run test:body` for numerical checks. For the interaction checks, use `B
 
 ## Meal, water and heat
 
+[Chew a bite](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=chew) with the cheek open. Scrub from the first crush to the tongue gathering the pieces. Choose **Swallow this bite** to follow it into the throat. Both replays happen before the experiment begins.
+
 Open [Meal at minute 45](http://localhost:3016/body/?case=meal&dose=75&t=90). Watch the gold contents, teal pancreatic activity and vessels carrying absorbed sugar to the liver. Choose **Liver → Inside → Gut veins** to inspect the available inlet. Choose **Full body** to see a muscle storage reading. The colors and waves illustrate the model on atlas surfaces.
 
 Try [a meal after 90 minutes](http://localhost:3016/body/?case=meal&dose=75&t=180). Select **Stored** in the breakdown to see reserves built from that meal. Compare this with **Liver glycogen**, which also includes pre-existing reserves. The bars use the engine’s nutrient tags. Values are rounded for display.

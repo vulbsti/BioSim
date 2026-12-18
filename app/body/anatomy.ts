@@ -354,6 +354,13 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     "FJ3645",
     "FJ3416",
     "FJ3427",
+    "FJ1252",
+    "FJ1253", // gingiva
+    "FJ2765",
+    "FJ2766",
+    "FJ2767",
+    "FJ2768", // sublingual and submandibular pairs
+    "FJ3269", // left maxilla
     "FJ2761",
     "FJ2814",
     "FJ2770",
@@ -368,7 +375,11 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   ]);
   const chunks = a.chunks.map((ch) => ({ ch, parts: [] as [Part, Piece | null][] }));
   for (const part of a.parts) {
-    if (retained.has(part.id) || /hepatic biliary tree/i.test(part.name) || /^Right .*tooth$/.test(part.name))
+    if (
+      retained.has(part.id) ||
+      /hepatic biliary tree/i.test(part.name) ||
+      /^(Right|Left) .*tooth$/.test(part.name)
+    )
       chunks[part.chunk].parts.push([part, null]);
     for (const extra of connections(part)) chunks[part.chunk].parts.push([part, extra]);
     let key = classify(part, index);
