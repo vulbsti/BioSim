@@ -11,6 +11,7 @@ import { regionAt } from "../simulation/smallAirway";
 import { BreathControls, breathingView, updateBreath } from "./Breath";
 import { breathAt, respiratoryHits, respiratoryPose } from "./breathing";
 import { deliverySeconds, deliveryStage, recruitment } from "./recruitment";
+import { followSwallow, swallowWindows } from "./swallowScene";
 import { mealWindows, windows } from "./mealWindows";
 import { InsulinControls, InsulinWindows, type WatchInsulin } from "./Insulin";
 import { Pitch } from "./Sound";
@@ -269,7 +270,9 @@ export function BodyView(props: Props) {
       </>
     );
   }, [options, inside, filter, selection]);
-  const [zoomAt, lookAt] = useState(mark?.zone === "oral" || mark?.zone === "entrance" ? mark.zone : "route");
+  const [zoomAt, lookAt] = useState(
+    mark?.zone === "oral" || mark?.zone === "entrance" || mark?.zone === "follow" ? mark.zone : "route",
+  );
   const [swallowCut, setSwallowCut] = useState(depth?.kind === "swallow" ? (mark?.cut ?? 86) : 86);
   const swallowing = depth?.kind === "swallow";
   const replayReady = props.swallow?.setReady;
@@ -558,7 +561,10 @@ export function BodyView(props: Props) {
       orbit.maxPolarAngle = inStomach ? Math.PI / 2 + 0.115 : Math.PI;
       if (mode === "swallow") {
         const view = live.current.zone;
-        if (view === "oral") {
+        if (view === "follow" && live.current.swallow) {
+          center.copy(followSwallow(live.current.swallow.phase.place, live.current.id === "drink"));
+          size = Math.max(124, 161 / camera.aspect);
+        } else if (view === "oral") {
           center.set(-24, 1510, 12);
           size = Math.max(154, 190 / camera.aspect);
         } else if (view === "entrance") {
@@ -1204,7 +1210,11 @@ export function BodyView(props: Props) {
         if (!sameOrgan) routePose = undefined;
         if (
           oldDepth === mode &&
-          (mode === "hair" || mode === "uptake" || mode === "bronchiole" || mode === "brush") &&
+          (mode === "hair" ||
+            mode === "uptake" ||
+            mode === "bronchiole" ||
+            mode === "brush" ||
+            mode === "swallow") &&
           oldZone !== zone
         )
           microViews.set(oldZone, pose());
@@ -1213,7 +1223,11 @@ export function BodyView(props: Props) {
           wasRoute && !nowRoute && zone !== "close" && sameOrgan
             ? routePose
             : oldDepth === mode &&
-                (mode === "hair" || mode === "uptake" || mode === "bronchiole" || mode === "brush") &&
+                (mode === "hair" ||
+                  mode === "uptake" ||
+                  mode === "bronchiole" ||
+                  mode === "brush" ||
+                  mode === "swallow") &&
                 oldZone !== zone
               ? microViews.get(zone)
               : oldDepth && mode && oldDepth !== mode
@@ -1302,6 +1316,13 @@ export function BodyView(props: Props) {
         } else if (initialView && initialView.zone !== "close") initialView = undefined;
         was = focus;
       }
+      // Preserve the viewer's pan, zoom and angle as the focus travels.
+      if (zone === "follow" && swallow) {
+        const shift = followSwallow(swallow.phase.place, live.current.id === "drink").sub(center);
+        center.add(shift);
+        orbit.target.add(shift);
+        camera.position.add(shift);
+      }
       orbit.update();
       if (mode === "flora" && scene.fog instanceof T.Fog) {
         scene.fog.near = orbit.getDistance() - 14;
@@ -1312,6 +1333,9 @@ export function BodyView(props: Props) {
         !dirty &&
         previous === f &&
         oldResp === airPhase.current &&
+        (mode !== "swallow" ||
+          zone !== "route" ||
+          !!board.querySelector("[data-loupe=travelling][data-rect]")) &&
         (zone !== "delivery" || !!board.querySelector("[data-loupe=feed][data-rect]")) &&
         (zone !== "pump" ||
           (oldBeat === beatPhase.current &&
@@ -1524,6 +1548,21 @@ export function BodyView(props: Props) {
       renderer.localClippingEnabled =
         mode === "brush" || mode === "marrow" || mode === "splenic" || mode === "iron-export";
       renderer.render(scene, camera);
+      if (mode === "swallow" && zone === "route" && swallow) {
+        const current = details.get("swallow");
+        if (current) {
+          loupes ??= mealWindows(renderer, canvas);
+          loupes.draw(
+            camera,
+            board,
+            f,
+            0,
+            null,
+            swallowWindows(swallow.phase.place, live.current.id === "drink"),
+            () => current,
+          );
+        }
+      }
       if (carrying) {
         loupes ??= mealWindows(renderer, canvas);
         loupes.draw(
@@ -2046,6 +2085,7 @@ export function BodyView(props: Props) {
                 {(
                   [
                     ["route", "Route"],
+                    ["follow", "Follow"],
                     ["oral", "Mouth"],
                     ["entrance", "Inlet view"],
                   ] as const
@@ -2710,6 +2750,36 @@ export function BodyView(props: Props) {
       )}
 
       <canvas ref={ref} aria-label="Rotate and explore the body" />
+      {swallowing && zone === "route" && props.swallow && state === "ready" && (
+        <>
+          {(
+            [
+              [
+                "travelling",
+                "follow",
+                props.id === "drink" ? "Follow sip" : "Follow bite",
+                props.swallow.phase.phase,
+              ],
+              [
+                "junction",
+                "entrance",
+                "Stomach inlet",
+                props.swallow.phase.open > 0.5 ? "Relaxed" : "Closed",
+              ],
+            ] as const
+          ).map(([key, view, title, now]) => (
+            <div key={key} className="liveTissue" data-loupe={key}>
+              <i aria-hidden="true" />
+              <button className="glass" aria-label={title} onClick={() => lookAt(view)}>
+                <span className="insideGlass">
+                  <span>{title} ↗</span>
+                  <b>{now}</b>
+                </span>
+              </button>
+            </div>
+          ))}
+        </>
+      )}
       {props.watch && !organ && state === "ready" && (
         <>
           <div className="mealSwitch" role="group" aria-label="Meal view">

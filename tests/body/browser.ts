@@ -1629,6 +1629,40 @@ try {
     assert.equal(await cut.inputValue(), "68");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=swallow~body&swallow=42");
+    const cv = p.locator("canvas[data-tissue=swallow]");
+    await p.locator("[data-loupe=travelling][data-rect]").waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    await click("Follow bite");
+    await p.locator("canvas[data-extent=follow]").waitFor();
+    const camera = async () => (await cv.getAttribute("data-camera"))!.split(",").map(Number);
+    const a = await camera();
+    await click("Jump to entry");
+    await p.waitForFunction(
+      () =>
+        Number(document.querySelector(".bodyScene canvas")?.getAttribute("data-camera")?.split(",")[1]) <
+        1180,
+    );
+    const b = await camera();
+    assert.ok(a[1] - b[1] > 320);
+    for (let i = 0; i < 3; i++) assert.ok(Math.abs(a[i] - b[i] - (a[i + 3] - b[i + 3])) < 0.003);
+    await click("Route");
+    await p.locator("[data-loupe=junction][data-rect]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    const view = await cv.screenshot();
+    await click("Late opening");
+    await p.locator("[data-loupe=travelling]").filter({ hasText: "Held above entry" }).waitFor();
+    await p.waitForTimeout(240);
+    assert.ok(!view.equals(await cv.screenshot()));
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Stomach inlet");
+    await p.locator("canvas[data-extent=entrance]").waitFor();
+    assert.equal(await p.getByLabel("Swallow time").inputValue(), "249");
+    await click("Open stomach at 0:00 →");
+    await p.locator("canvas[data-tissue=cutaway]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "0");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

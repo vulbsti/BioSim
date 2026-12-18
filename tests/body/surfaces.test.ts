@@ -1,3 +1,4 @@
+import { swallowScene } from "../../app/body/swallowScene";
 import { chewingScene } from "../../app/body/chewing";
 import { sternumFrame, sternumScene } from "../../app/body/sternum";
 import { spleenScene, splenicFrame } from "../../app/body/spleen";
@@ -137,6 +138,47 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  {
+    const view = swallowScene(body),
+      water = { ...snapshot(createBody()), water: 600 };
+    const pool = view.group.getObjectsByProperty("name", "bolus").find((o) => o.userData.pool) as T.Mesh;
+    const slice = body
+      .get("stomach")!
+      .geometry.clone()
+      .rotateX(Math.PI / 2);
+    for (const late of [true, false]) {
+      let height = 0,
+        count = 0;
+      for (let tick = 235; tick <= 261; tick++) {
+        view.update(water, 0, 0, "", 0.86, tick / 30 + (late ? 2 : 0), late);
+        if (!pool.visible) {
+          assert.equal(height, 0);
+          continue;
+        }
+        pool.geometry.computeBoundingBox();
+        const next = pool.geometry.boundingBox!.max.y;
+        assert.ok(next >= height && next <= 1131);
+        height = next;
+        const outline = contour(slice, "z", height)[0],
+          wall = new T.Box2().setFromPoints(outline);
+        assert.ok(outline.length > 90);
+        const points = pool.geometry.getAttribute("position");
+        const surface = new T.Box2();
+        for (let i = 0; i < points.count; i++) {
+          if (points.getY(i) === height)
+            surface.expandByPoint(new T.Vector2(points.getX(i), -points.getZ(i)));
+        }
+        assert.ok(wall.min.distanceTo(surface.min) + wall.max.distanceTo(surface.max) < 0.005);
+        count++;
+      }
+      assert.ok(count >= 8);
+      assert.equal(height, 1131);
+      view.update(water, 0, 0, "", 0.86, 1.3, late);
+      assert.ok(!pool.visible);
+    }
+    view.dispose();
+    slice.dispose();
+  }
   {
     const f = snapshot(createBody());
     assert.ok(!studyFor("stomach", "chew", "drink"));

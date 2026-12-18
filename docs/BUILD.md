@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 18 December 2026
 
-**Current work.** [A villus in section](https://github.com/vulbsti/BioSim/pull/80) closes around its vessels. Slide it open, select a goblet cell and follow the transfer through an absorptive cell to blood. Fat packages form inside cells and enter the lymphatic core.
+**Current work.** [Follow a swallow](https://github.com/vulbsti/BioSim/pull/81) shows the moving mouthful beside the stomach inlet on the same torso. Try the two openings at Entry. Follow moves the camera only on request. Return to the chosen angle or start the stomach at minute zero.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Look back from the outside. Make it possible to see the moving mouthful and tissue at the two ends of a swallow while keeping the body for orientation. Check normal and delayed entry, then connect it to the experiment without repeating the dose.
+**Next visible work.** Connect the water experiment to the source of ADH. Open the pituitary and follow a hypothalamic signal through the stalk to the posterior lobe. Show gland release and blood signal separately, then inspect the kidney response at the same time.
 
 **Open observations from the December 13 baseline.**
 
@@ -56,7 +56,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 |---|---|---|
 | Whole body · 21 regions, 18 locations, nine visual starting points, searchable activities, layers, labels, selection-linked readings, supply and return on a partial vessel network and simultaneous islet and muscle samples | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · muscle and bone selection, opening fibre with nuclei, myofibrils and mitochondria, cristae, complex IV, ATP synthase, capillary transfer, aggregate muscle use, ATP and calcium in a sarcomere, filament overlap at the seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact, marrow detail and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
-| Mouth, esophagus and stomach · 28 teeth, jaw movement, grinding, saliva, starch cleavage, tongue collection, one swallow, moving esophagus, delayed inlet, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
+| Mouth, esophagus and stomach · 28 teeth, jaw movement, grinding, saliva, starch cleavage, tongue collection, a tracked bite or sip, airway closure, moving esophagus, delayed inlet and a fitted water surface, layered section, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · cutaway, view inside, duodenal opening, fat dispersal and cleavage, folds, opening villus, goblet cells, surface maltase, sodium-coupled glucose entry, capillaries, aggregate absorption and fat transport through a lacteal | Join the representative segment to the anatomical duodenum. Improve fluid and lining motion. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
 | Lymph and fat · lacteal, illustrated thoracic duct, atlas veins, capillary and fat cells | Review the widened route, junction anatomy and timing. Extend to identified depots only with support. | Tagged meal uptake and intestinal lymph inventory → return to blood, transfer and fat reserve. Separate meal fat from the existing droplet. |
 | Colon and microbiome · atlas, opened wall, sample transit, water recovery, fibre fermentation, crypts, goblet cells, mucus, representative microbes, product uptake and storage in the rectum | Review the link between the open segment and atlas. Show regional rates only with support. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 18 December · One swallow, three angles at once · [PR 81](https://github.com/vulbsti/BioSim/pull/81)
+
+- Route now shows a moving close-up and a stationary inlet on the same body. Both reuse the meshes, selection, cut and clock of the main view. Follow translates the camera and its target together. Mouth, Inlet view and Route retain independent poses.
+- The sip now pours into a basin clipped from the real FJ2564 triangles with a horizontal cap at the changing water level. This exposed and replaced a flattened approximation which appeared to extend beyond the wall. The illustrative sip and normal or late opening do not alter the dose.
+- Checked a bite at 1.4, 4.4 and 8.3 seconds, a sip on a phone viewport, side and upper views of its arrival, the pool against the source contour under both timings, return framing and handoff to minute zero. The timing and motion remain illustrative. No local pressure or fluid solver.
 
 ### 18 December · Living surface of a villus · [PR 80](https://github.com/vulbsti/BioSim/pull/80)
 
