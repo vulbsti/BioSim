@@ -9,6 +9,10 @@ export const windows = [
   { key: "pancreas", kind: "islet", point: [-25, 1111, 22], scale: 119, name: "Pancreas" },
   { key: "muscle", kind: "reserve", point: [75, 665, 34], scale: 111, name: "Muscle" },
 ] as const;
+export const liverWindows = [
+  { key: "liver", kind: "sinusoids", point: [-64, 1193, 43], scale: 116, name: "Liver" },
+  windows[1],
+] as const;
 // The bend already sits in the atlas at FJ2573. The antrum is a
 // straightened view looking down the same passage toward the ring.
 export const emptyingWindows = [
@@ -194,13 +198,15 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           // the outgoing or incoming side of a stomach contraction.
           if (!emptying && !item.posed) {
             const target =
-              item.kind === "islet" && highlight === "release"
-                ? "insulin"
-                : item.kind === "reserve" && highlight === "action"
-                  ? "action"
-                  : item.kind === "reserve" && highlight === "mealMuscle"
-                    ? "glycogen"
-                    : "";
+              item.kind === "sinusoids"
+                ? "hormone"
+                : item.kind === "islet" && highlight === "release"
+                  ? "insulin"
+                  : item.kind === "reserve" && highlight === "action"
+                    ? "action"
+                    : item.kind === "reserve" && highlight === "mealMuscle"
+                      ? "glycogen"
+                      : "";
             detail.update(f, dt, breath, target, 1);
           }
           const [x, y, z] = item.offset ?? [0, 0, 0];

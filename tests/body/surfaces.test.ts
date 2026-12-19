@@ -1847,7 +1847,10 @@ test("the assembled body retains every selectable range, group and connection", 
     }
     for (const part of ["FJ3545", "FJ3646", "FJ3655", "FJ1853", "FJ3641"]) direction("veins", part, 1, -1);
     direction("veins", "FJ1893", 1, 1);
-    direction("veins", "FJ2415", 2, -1);
+    direction("veins", "FJ2415", 6, -1);
+    net.draw(f, 0, 0, 3, "all", "liverInsulin");
+    assert.equal(vessels.material.uniforms.liverOut.value, f.liverInsulin);
+    assert.equal(signals.w, 2);
     direction("vessels", "FJ2966", 2, 1);
     direction("veins", "FJ2933", 3, -1);
     direction("veins", "FJ3438", 0, -1);

@@ -9,7 +9,9 @@ export function usualSensitivity(run: Series): Series {
 
 export function responseNote(usual: Frame, half: Frame, metric: Metric, both: boolean) {
   if (metric === "portalInsulin")
-    return "Follow the teal branches from the pancreas into the liver. The liver removes some insulin. Choose In arteries to see where the rest travels.";
+    return "Follow the teal branches from the pancreas into the liver. Choose Liver out to see what continues into the veins.";
+  if (metric === "liverInsulin")
+    return "Watch the teal signal fade as liver cells take up insulin. Select the liver to locate it, or choose its name to enter one lobule.";
   if (metric === "insulin" && !both)
     return "After the liver, insulin travels through the heart and lungs and out into the arteries. Choose Effect to see how muscle responds.";
   if (metric === "action")
@@ -34,6 +36,29 @@ export function responseDifference(usual: Frame, half: Frame, metric: Metric) {
   const gap = (key: "mealMuscle" | "glucose") => Number(display(half, key)) - Number(display(usual, key));
   const grams = gap("mealMuscle"),
     glucose = gap("glucose");
+  if (metric === "liverInsulin") {
+    if (!half.insulinBalance || !usual.insulinBalance)
+      return "At the start there is no preceding interval. Scrub ahead to measure how much insulin the liver removes.";
+    const gain = half.insulinBalance.entering / usual.insulinBalance.entering - 1;
+    const duration = Math.round(half.insulinBalance.seconds);
+    if (gain > 0.01 && Math.abs(half.removedInsulin - usual.removedInsulin) < 0.1)
+      return (
+        "At half sensitivity " +
+        Math.round(100 * gain) +
+        "% more insulin entered the liver in " +
+        duration +
+        " seconds. It removed about the same fraction in both runs."
+      );
+    return (
+      "In " +
+      duration +
+      " seconds the liver removed " +
+      display(usual, "removedInsulin") +
+      "% of incoming insulin at usual sensitivity and " +
+      display(half, "removedInsulin") +
+      "% at half sensitivity."
+    );
+  }
   if (metric === "portalInsulin")
     return "Portal and arterial insulin use the same baseline, the resting arterial level. Blood mixes on this route, so the difference alone cannot measure liver clearance.";
   if (metric === "release" || metric === "insulin")

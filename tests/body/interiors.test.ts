@@ -5752,3 +5752,34 @@ test("The two insulin views share one meal and compare changes above rest on a s
     assert.match(responseDifference(typical.frames[120], reduced.frames[120], "glucose"), /less sugar/);
   }
 });
+test("Insulin entering the liver accounts for both inlets, clearance, outflow and changing blood content", () => {
+  const pair = insulinExperiment({ id: "meal", dose: 75, trial: "sensitivity", recipe: "mixed" });
+  for (const frames of [pair.frames, pair.reference]) {
+    assert.equal(frames[0].insulinBalance, undefined);
+    const overview = studyFor("liver", "sinusoids~body", "meal")!;
+    assert.deepEqual(overview.metrics, ["portalInsulin", "liverIn", "liverInsulin", "removedInsulin"]);
+    assert.match(overview.reading(frames[0]), /Move forward/);
+    for (const f of frames.slice(1)) {
+      const b = f.insulinBalance!;
+      assert.ok(b.portal > 0 && b.arterial > 0 && b.cleared > 0 && b.out > 0);
+      assert.ok(Math.abs(b.seconds - 30) < 1e-5);
+      assert.ok(Math.abs(b.portal + b.arterial - b.change - b.cleared - b.out) < 1e-7 * b.entering);
+      assert.equal(f.removedInsulin, (100 * b.cleared) / (b.portal + b.arterial));
+      assert.ok(
+        Math.abs(f.liverIn * f.hepaticOut - f.portalInsulin * f.gutFlow - f.insulin * f.hepaticArtery) < 1e-7,
+      );
+    }
+  }
+  const f = pair.reference[120];
+  assert.deepEqual(
+    [f.portalInsulin, f.liverIn, f.liverInsulin, f.insulin].map((x) => x.toFixed(2)),
+    ["8.32", "7.48", "4.16", "2.90"],
+  );
+  assert.equal(f.removedInsulin.toFixed(1), "44.4");
+  assert.ok(Math.abs(f.removedInsulin - 100 * (1 - f.insulin / f.portalInsulin)) > 15);
+  const picked = studyFor("liver", "sinusoids~body~tissue", "meal")!;
+  assert.equal(picked.target, "tissue");
+  assert.equal(picked.sites.find((s) => s.id === "tissue")?.trace, "removedInsulin");
+  assert.match(picked.reading(f, "removedInsulin"), /44\.4%.*55\.6%/);
+  assert.equal(studyFor("liver", "sinusoids~liver-cut", "meal")?.metrics[0], "portal");
+});

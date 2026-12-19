@@ -107,6 +107,7 @@ export function createBody(params: Partial<PersonalBaseline> = {}): BodyState {
     params: p,
     hormones: Object.fromEntries(HORMONES.map((k) => [k, 1])) as BodyState["hormones"],
     hormoneAmount: {} as BodyState["hormoneAmount"],
+    hepaticInsulin: { portal: 0, arterial: 0, cleared: 0, out: 0 },
     hormoneRate: {} as BodyState["hormoneRate"],
     secretion: Object.fromEntries(HORMONES.map((k) => [k, 1])) as BodyState["secretion"],
     enzymes: { amylase: 1, protease: 1, lipase: 1, pepsin: 1 },

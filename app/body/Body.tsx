@@ -794,7 +794,7 @@ export default function Body() {
       ? [
           "glucose",
           "release",
-          metric === "portalInsulin" || metric === "action" ? metric : "insulin",
+          metric === "portalInsulin" || metric === "liverInsulin" || metric === "action" ? metric : "insulin",
           "mealMuscle",
         ]
       : !focus && data.trial === "aldosterone"
@@ -2510,6 +2510,7 @@ export default function Body() {
             !step
               ? {
                   active: watch && (!focus || preview),
+                  liver: id === "meal" && wholeMetric === "liverInsulin",
                   signal: id === "run" ? "oxygen" : id === "meal" ? "insulin" : "adh",
                   switch(show: boolean) {
                     if (!show && !watch && id === "meal") return;
@@ -2551,6 +2552,11 @@ export default function Body() {
                             : "reservoir",
                       );
                       pick(organ === "pituitary" ? "adhRelease" : organ === "kidneys" ? "urine" : "bladder");
+                      return;
+                    }
+                    if (organ === "liver") {
+                      study("sinusoids~body");
+                      pick("liverInsulin");
                       return;
                     }
                     study(organ === "pancreas" ? "islet" : "reserve~inside");
@@ -2629,10 +2635,16 @@ export default function Body() {
                 depth?.kind === "chew" ||
                 depth?.kind === "stride" ||
                 depth?.kind === "capacity" ||
-                depth?.kind === "heat-path") &&
+                depth?.kind === "heat-path" ||
+                depth?.kind === "sinusoids") &&
               next === "body"
             ) {
               choose(null);
+              if (depth?.kind === "sinusoids" && id === "meal") {
+                setWatch(true);
+                saveMetric("liverInsulin");
+                pick("liverInsulin");
+              }
               return;
             }
             if (next.split("~")[0] === "chew") {

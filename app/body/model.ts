@@ -1,6 +1,7 @@
 import { voidAt, type OutletMode } from "../simulation/voiding";
 import { sodiumMg } from "../simulation/sodium";
 import { hormoneIn } from "../simulation/endocrine";
+import { insulinAtLiver, liverBoundary, liverInterval } from "./hepaticInsulin";
 import { coronarySupply } from "../simulation/coronary";
 import { coronaryFinding, choices, samples, prepare, sampleId, type SampleId } from "../simulation/prepared";
 import { oxygenFraction, oxygenPressure, referenceHemoglobin } from "../simulation/transport";
@@ -110,6 +111,7 @@ export function snapshot(
   clearance = 0,
   localLoss = 0,
   passage?: ReturnType<typeof between>,
+  insulinBalance?: ReturnType<typeof liverInterval>,
 ) {
   const flow = (id: Organ) => s.flows.find((f) => f.id === id)!;
   const a = sample(s);
@@ -189,6 +191,7 @@ export function snapshot(
     insulin: s.hormones.insulin,
     portalInsulin: hormoneIn(s, "insulin", "portal"),
     venousInsulin: hormoneIn(s, "insulin", "venous"),
+    ...insulinAtLiver(s, beds.gut, beds.liver, insulinBalance),
     release: s.secretion.insulin,
     action: insulinAction(s),
     // Tracer concentrations (mg/dL) use the actual blood compartment volumes.
@@ -381,6 +384,7 @@ export function timeline(
         applyAction(s, { kind: "environment", values: { exercise: minute === 20 ? 0.25 : 0 } });
     }
     const previousGas = boundary(s);
+    const beforeLiver = liverBoundary(s);
     const beforeBrain = brainExchange(s);
     const before = s.transport.oxygenAbsorbed,
       carbonBefore = s.transport.co2Exhaled;
@@ -393,6 +397,7 @@ export function timeline(
       ((s.transport.co2Exhaled - carbonBefore) * 60) / interval,
       localLoss,
       between(s, previousGas),
+      liverInterval(s, beforeLiver),
     );
     f.brainUptake = (60000 * (brainExchange(s) - beforeBrain)) / interval;
     const last = frames[i - 1];
@@ -466,6 +471,9 @@ export const readings = {
   proteinLiver: ["In liver fluid", "mg", 1],
   insulin: ["Insulin", "× baseline", 2],
   portalInsulin: ["Portal insulin", "× resting artery", 2],
+  liverIn: ["Mixed inflow", "× resting artery", 2],
+  liverInsulin: ["Leaving liver", "× resting artery", 2],
+  removedInsulin: ["Insulin removed", "% of inflow", 1],
   venousInsulin: ["Venous insulin", "× resting artery", 2],
   release: ["Insulin release", "× baseline", 2],
   action: ["Insulin action", "× baseline", 2],

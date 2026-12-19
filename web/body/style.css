@@ -3425,6 +3425,15 @@
   top: 10px;
   font-size: 19px;
 }
+.comparisonChain[aria-label="Follow insulin"] {
+  max-width: 570px;
+}
+@media (max-width: 390px) {
+  .comparisonChain[aria-label="Follow insulin"] button {
+    font-size: 10px;
+    padding-inline: 1px;
+  }
+}
 .comparisonChain b {
   font-size: 14px;
   color: #b4ede4;

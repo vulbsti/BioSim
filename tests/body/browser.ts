@@ -8433,6 +8433,46 @@ try {
     await click("Select muscle");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&watch=insulin&trace=portalInsulin");
+    await ready();
+    await p.locator("canvas[data-highlight=portalInsulin]").waitFor();
+    const c = p.locator(".bodyScene canvas"),
+      time = p.getByLabel("Experiment time");
+    const outside = await c.getAttribute("data-camera");
+    await click("Trace insulin leaving the liver");
+    await p.locator("[data-loupe=liver][data-rect]").waitFor();
+    assert.match(await p.locator("[data-loupe=liver]").innerText(), /44\.4% removed/);
+    await click("Select liver");
+    await p.locator("canvas[data-preview=liver]").waitFor();
+    assert.equal(await c.getAttribute("data-camera"), outside);
+    await click("Select liver");
+    await click("Enter liver lobule");
+    await p.locator("canvas[data-tissue=sinusoids]").waitFor();
+    await ready();
+    const start = await c.getAttribute("data-camera");
+    assert.deepEqual(
+      await p.locator(".measures b").evaluateAll((ns) => ns.map((n) => n.textContent?.split(" ")[0])),
+      ["8.32", "7.48", "4.16", "44.4"],
+    );
+    await click("Liver cells");
+    await p.locator("canvas[data-target=tissue]").waitFor();
+    assert.equal(await c.getAttribute("data-camera"), start);
+    assert.equal(await p.locator(".readout b").innerText(), "Insulin removed");
+    await time.fill("0");
+    assert.match(await p.locator(".measures b").last().innerText(), /—/);
+    await time.fill("120");
+    await click("Half sensitivity");
+    await ready();
+    assert.match(await p.locator(".measures b").nth(2).innerText(), /5\.32/);
+    await click("Back to insulin");
+    await p.locator("canvas[data-highlight=liverInsulin]").waitFor();
+    await p.locator("[data-loupe=liver][data-rect]").waitFor();
+    assert.equal(await time.inputValue(), "120");
+    assert.equal(await c.getAttribute("data-camera"), outside);
+    await click("Trace arterial insulin");
+    await p.locator("[data-loupe=pancreas][data-rect]").waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
