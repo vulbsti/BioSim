@@ -696,3 +696,40 @@ test("A drink dilutes urine and changing aldosterone response changes renal loss
     assert.ok(id === "heat" ? held.saltUrine > usual.saltUrine : held.saltUrine < usual.saltUrine);
   }
 });
+import { voidAt, outletMode } from "../../app/simulation/voiding";
+test("Two emptying mechanisms give the same flow. Applying the chosen end changes only storage and release.", () => {
+  const volume = 304.72;
+  for (const mode of ["open", "narrow", "weak"] as const) {
+    let integral = 0;
+    const last = voidAt(volume, 1, mode);
+    for (let i = 0; i < 1000; i++) {
+      const point = voidAt(volume, (i + 0.5) / 1000, mode);
+      assert.ok(Math.abs(point.remaining + point.passed - volume) < 1e-9);
+      integral += (point.flow * point.duration) / 1000;
+    }
+    assert.ok(Math.abs(integral - last.passed) < 0.002);
+    assert.ok(last.remaining >= 0 && last.relaxed === 0 && last.flow === 0);
+  }
+  const narrow = voidAt(volume, 0.51, "narrow"),
+    weak = voidAt(volume, 0.51, "weak");
+  assert.ok(narrow.area < weak.area && narrow.squeeze > weak.squeeze);
+  assert.equal(narrow.residual, weak.residual);
+  assert.equal(narrow.flow, weak.flow);
+  assert.equal(outletMode("junk"), "open");
+  const source = simulate({ id: "drink", dose: 600, trial: 300 });
+  const applied = emptyBladder(source, 120, "narrow");
+  for (const key of ["frames", "reference", "resting"] as const) {
+    const original = source[key],
+      expected = applied[key];
+    const released = original[120].urineTotal * 0.62;
+    for (let i = 0; i <= steps; i++) {
+      const a = original[i],
+        b = expected[i];
+      assert.equal(a.urine, b.urine);
+      assert.equal(a.urineTotal, b.urineTotal);
+      assert.equal(a.gfr, b.gfr);
+      assert.equal(b.voided, i < 120 ? 0 : released);
+      assert.ok(Math.abs(b.bladder + b.voided - a.urineTotal) < 1e-9);
+    }
+  }
+});

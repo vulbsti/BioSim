@@ -18,6 +18,7 @@ const run = "case=run&dose=60&t=48";
 const meal = "case=meal&dose=75&food=mixed";
 const water = "case=drink&dose=600&t=120";
 const examples = {
+  voiding: ["Bladder outlet · 1 h", water],
   ovarian: ["One 28-day example", water],
   pelvis: ["Female pelvic reference", water],
   balance: ["One head turn", run],
@@ -778,6 +779,15 @@ export const destinations: Destination[] = [
     view: "nephron~kidney",
     preset: "drink",
     words: "nephron ADH water filtration reabsorption renal glomerulus urine",
+  },
+  {
+    subject: "Water & heat",
+    title: "Compare two causes of slow flow",
+    region: "bladder",
+    view: "voiding~reservoir",
+    preset: "voiding",
+    words:
+      "urinary bladder external urethral sphincter detrusor prostate male pelvis residual volume urethra urine flow emptying voiding contraction",
   },
   {
     subject: "Water & heat",

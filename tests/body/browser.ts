@@ -3839,6 +3839,49 @@ try {
     await click("Cycle");
     assert.equal(await clock.inputValue(), "50");
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=120&organ=bladder&view=voiding~reservoir");
+    await ready();
+    const section = p.locator("canvas[data-tissue=voiding]");
+    await section.waitFor();
+    const clock = p.getByLabel("One bladder emptying");
+    await clock.fill("51");
+    await click("At the neck");
+    await p.locator("canvas[data-extent=at-neck]").waitFor();
+    const angle = await section.getAttribute("data-camera");
+    const example = p.getByLabel("Emptying example");
+    const width = async () =>
+      Number(
+        await p
+          .getByRole("button", { name: "Prostate", exact: true })
+          .locator("circle")
+          .last()
+          .getAttribute("r"),
+      );
+    await example.selectOption("narrow");
+    await p.locator("canvas[data-outlet-mode=narrow]").waitFor();
+    const small = await width();
+    await click("Prostate");
+    await heading("Prostate");
+    await example.selectOption("weak");
+    await p.locator("canvas[data-outlet-mode=weak][data-target=prostate]").waitFor();
+    assert.ok((await width()) > small * 1.2);
+    assert.equal(await section.getAttribute("data-camera"), angle);
+    assert.equal(await clock.inputValue(), "51");
+    await clock.fill("100");
+    await click("Apply emptying");
+    await p.waitForURL(/empty=120&void=weak/);
+    const volume = p.locator('button[title="Bladder volume"] b');
+    await p.locator("canvas[data-tissue=reservoir]").waitFor();
+    assert.equal(parseFloat(await volume.innerText()), 115.8);
+    await p.reload();
+    await ready();
+    await p.locator("canvas[data-tissue=reservoir]").waitFor();
+    assert.equal(parseFloat(await volume.innerText()), 115.8);
+    await click("Undo · 60:00");
+    assert.equal(parseFloat(await volume.innerText()), 304.7);
+    assert.ok(!new URL(p.url()).searchParams.has("void"));
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

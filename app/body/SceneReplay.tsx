@@ -1,3 +1,4 @@
+import { OutNow } from "./VoidingTrace";
 import { CycleNow } from "./OvarianTrace";
 import { EveningNow } from "./EveningTrace";
 import { RemodelNow } from "./RemodelTrace";
@@ -166,6 +167,7 @@ export function ReplayPlayer({ d, clock }: Clip) {
           />
         </div>
       </div>
+      {d.outflow && <OutNow clock={clock} {...d.outflow} />}
       {d.kind === "ovarian" && <CycleNow clock={clock} held={!!d.blocked} />}
       {d.refill && <RemodelNow clock={clock} mode={d.refill} />}
       {d.evening && <EveningNow time={clock.current} mode={d.evening} />}
