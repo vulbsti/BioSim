@@ -1,3 +1,5 @@
+import { prepareTouch } from "../../app/body/touchPath";
+import { touchScene } from "../../app/body/touch";
 import { brainBlock } from "../../app/body/brainSurface";
 import { branchFamily, exteriorList, lobeView } from "../../app/body/surfaceParts";
 import { transfers } from "../../app/body/transfers";
@@ -166,6 +168,50 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  {
+    await prepareTouch();
+    const s = touchScene(body),
+      f = snapshot(createBody());
+    const show = (held: boolean) => {
+      const study = studyFor("brain", "touch~~finger~left" + (held ? "-held" : ""), "run")!;
+      s.update(f, 0, 1, "", 1, 0.97, false, study);
+      s.group.updateMatrixWorld(true);
+    };
+    show(false);
+    const part = (key: string, side = 1) => {
+      const a = s.group.children.find(
+        (child) =>
+          child.name === key && child instanceof T.Mesh && child.material.uniforms.energized.value === side,
+      );
+      assert.ok(a, key);
+      return a as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+    };
+    const tip = part("finger"),
+      median = part("median"),
+      right = part("cortex");
+    const a = tip.geometry.getAttribute("position"),
+      b = median.geometry.getAttribute("position");
+    let gap = Infinity;
+    const pa = new T.Vector3(),
+      pb = new T.Vector3();
+    for (let i = 0; i < a.count; i++)
+      if (a.getY(i) > 858)
+        for (let j = 0; j < b.count; j++)
+          if (b.getY(j) < 867)
+            gap = Math.min(gap, pa.fromBufferAttribute(a, i).distanceTo(pb.fromBufferAttribute(b, j)));
+    assert.ok(gap < 0.8, "index branch to median nerve " + gap);
+    assert.ok(new T.Box3().setFromObject(tip).min.x > 240);
+    assert.ok(new T.Box3().setFromObject(right).max.x < 0);
+    assert.equal(right.material.uniforms.phase.value, 0.97);
+    show(true);
+    assert.equal(right.material.uniforms.halt.value, 1);
+    assert.ok(right.material.uniforms.phase.value < 0.19);
+    for (const id of ["crossing", "cord", "relay", "cortex"])
+      assert.ok(part(id).geometry.getAttribute("arrival").getX(0) > 0.19);
+    show(false);
+    assert.equal(right.material.uniforms.halt.value, 0);
+    s.dispose();
+  }
   {
     const effects = transfers(body);
     try {

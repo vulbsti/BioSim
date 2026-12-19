@@ -7791,3 +7791,44 @@
     padding: 9px 6px;
   }
 }
+.whole .axisSource.touchTag {
+  color: #d2bbfc;
+  font-size: 12px;
+  padding: 5px 8px;
+  background: #101927eb;
+}
+.whole .axisSource.touchTag[data-point="median"] {
+  color: #ff9178;
+}
+.whole .axisSource.touchTag[data-point="finger"] {
+  color: #ffd17e;
+}
+.whole .axisSource.touchTag[data-point="cortex"] {
+  color: #ffad94;
+}
+.whole .axisSource.touchTag[data-lit="true"] {
+  border-color: currentColor;
+  background: #233145;
+}
+.whole .axisSource.touchTag[data-lit="true"] i {
+  height: 2px;
+  opacity: 1;
+}
+@media (max-width: 710px) {
+  .whole .axisSource.touchTag {
+    font-size: 10px;
+    padding: 4px 5px;
+  }
+}
+@media (max-width: 520px) {
+  .whole .bodyScene.study.organPanel > .lenses.brainTabs {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .whole .bodyScene.study.organPanel > .brainTabs button {
+    grid-column: span 4;
+  }
+  .whole .bodyScene.study.organPanel > .brainTabs .depthEntry {
+    grid-column: span 3;
+    padding-inline: 3px;
+  }
+}

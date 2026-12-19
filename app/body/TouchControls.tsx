@@ -1,0 +1,140 @@
+import { Vector3, type Camera } from "three";
+import { touchSignal } from "./touchSignal";
+import { type Study, variant } from "./depth";
+import { touchZones, type Hand } from "./touchSignal";
+export function TouchControls({
+  d,
+  zone,
+  move,
+  visit,
+}: {
+  d: Study;
+  zone: string;
+  move: (s: string) => void;
+  visit: (path: string) => void;
+}) {
+  const set = (hand: Hand, blocked: boolean) => visit(variant(d, hand + (blocked ? "-held" : ""), d.target));
+  return (
+    <>
+      <select
+        className="microscope"
+        aria-label="Touch viewpoint"
+        value={zone}
+        onChange={(e) => move(e.target.value)}
+      >
+        {["Whole path", "Hand", "Wrist", "Shoulder", "Crossing", "Brain"].map((name, i) => (
+          <option key={name} value={touchZones[i]}>
+            {name}
+          </option>
+        ))}
+      </select>
+      {(["left", "right"] as const).map((h) => (
+        <button className="depthBack" key={h} aria-pressed={d.hand === h} onClick={() => set(h, !!d.blocked)}>
+          {h === "left" ? "Left hand" : "Right hand"}
+        </button>
+      ))}
+      <button className="depthBack" onClick={() => set(d.hand!, !d.blocked)}>
+        {d.blocked ? "Let through" : "Stop at wrist"}
+      </button>
+    </>
+  );
+}
+function labels(d: Study, view: string) {
+  const s = d.hand === "left" ? 1 : -1;
+  const side = s === 1 ? "Left" : "Right",
+    other = s === 1 ? "Right" : "Left";
+  const tag = (id: string, name: string, x: number, y: number, z: number, top: number, flip = false) => ({
+    id,
+    name,
+    point: new Vector3(x, y, z),
+    top,
+    flip,
+  });
+  if (view === "touch-body")
+    return [
+      tag("finger", side + " index", 310 * s, 742, 83, 0.807),
+      ...(d.blocked ? [tag("median", "Wrist", 262 * s, 863, 35, 0.642)] : []),
+      tag("crossing", "Crossing", 0, 1568, -30, 0.302),
+      tag("cortex", other + " cortex", -0.7 - 47 * s, 1686, -38, 0.137, true),
+    ];
+  if (view === "touch-cross")
+    return [
+      tag("cord", side + " side", -0.7 + 3.3 * s, 1549, -40, 0.73),
+      tag("crossing", "Relay", -0.7 + 4.1 * s, 1563, -39, 0.44),
+      tag("crossing", other + " side", -0.7 - 5.7 * s, 1596, -21, 0.236, true),
+    ];
+  if (view === "touch-brain")
+    return [
+      tag("relay", "Thalamus", -0.7 - 13.8 * s, 1628, -27, 0.52),
+      tag("cortex", other + " cortex", -0.7 - 47 * s, 1686, -38, 0.141, true),
+    ];
+  return [];
+}
+export function TouchLabels({ d, zone, choose }: { d: Study; zone: string; choose: (id: string) => void }) {
+  return (
+    <>
+      {labels(d, zone).map((a, i) => (
+        <button
+          key={a.name}
+          className="axisSource touchTag"
+          data-tap={i}
+          data-point={a.id}
+          aria-pressed={a.id === d.target}
+          aria-label={"Inspect " + a.name.toLowerCase()}
+          onClick={() => choose(a.id)}
+        >
+          <i />
+          <b>{a.name}</b>
+        </button>
+      ))}
+    </>
+  );
+}
+export function alignTouch(
+  board: HTMLElement,
+  canvas: HTMLCanvasElement,
+  camera: Camera,
+  d: Study,
+  zone: string,
+  t: number,
+) {
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight,
+    rows = labels(d, zone);
+  const cue = touchSignal(t, d.hand!, !!d.blocked);
+  const target = cue.stopped
+    ? "median"
+    : cue.cortex
+      ? "cortex"
+      : cue.thalamus
+        ? "relay"
+        : cue.medulla
+          ? "crossing"
+          : t > 0.47
+            ? "cord"
+            : t < 0.18
+              ? "finger"
+              : "";
+  for (const tag of board.querySelectorAll<HTMLButtonElement>(".touchTag")) {
+    const a = rows[Number(tag.dataset.tap)];
+    if (!a) continue;
+    const pos = a.point.project(camera);
+    tag.hidden = h < 138 || Math.abs(pos.x) > 0.965 || Math.abs(pos.y) > 0.965 || Math.abs(pos.z) > 1;
+    if (tag.hidden) continue;
+    const x = w * (1 + pos.x) * 0.5,
+      y = h * (1 - pos.y) * 0.5;
+    const left = (d.hand === "left") === a.flip;
+    const r = Math.min(w * 0.38, Math.max(112, h * 0.382)),
+      tw = tag.offsetWidth;
+    const tx = left ? Math.max(3, w / 2 - r - tw) : Math.min(w - tw - 3, w / 2 + r);
+    const ty = a.top * h;
+    tag.dataset.lit = String(target === a.id);
+    tag.style.left = canvas.offsetLeft + tx + "px";
+    tag.style.top = canvas.offsetTop + ty + "px";
+    const line = tag.firstElementChild as HTMLElement,
+      from = tx + (left ? tw : 0);
+    line.style.left = left ? "100%" : "0";
+    line.style.width = Math.hypot(x - from, y - ty) + "px";
+    line.style.transform = "rotate(" + Math.atan2(y - ty, x - from) + "rad)";
+  }
+}

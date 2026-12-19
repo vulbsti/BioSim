@@ -37,6 +37,12 @@ BodyParts3D, Copyright © 2008 The Database Center for Life Science, licensed un
 
 34 meshes add three thyroid parts, four parathyroids, and 27 cranial veins/sinuses. Source headers identify compatibility version 4.3 and exact FMA names. Adaptations: same axis/unit/translation conversion as the base atlas; coincident vertices welded; degenerate triangles removed; normals recalculated and quantized; geometry packed into binary buffers. 55,562 triangles remain. Per-source hashes and version evidence are in `docs/anatomy-expansion-provenance.json` in the repository.
 
+### Touch pathway · BodyParts3D 4.3
+
+[Touch anatomy](../app/body/touchAtlas.json) adds 18 surfaces for local inspection. BodyParts3D, Copyright © 2008 The Database Center for Life Science. These adapted surfaces retain [CC BY-SA 2.1 Japan](https://creativecommons.org/licenses/by-sa/2.1/jp/) from the [source viewer](https://lifesciencedb.jp/bp3d/info_en/license/index.html). The [source manifest](https://lifesciencedb.jp/bp3d/get-info.cgi?version=4.3&cmd=concept-objfiles-list) identifies the 4.3 set. The [public index by Oliver Case](https://github.com/olivercase/body_parts_3d_api) helped locate candidates. The OBJ files came directly from Anatomography. The [packing script](../scripts/surfaces/touch.py) lists the actual element and representation pairs and verifies the version, membership and digest of the original files.
+
+The selection includes spinal cord, four cervical trunks, parts of the brachial plexus, a median nerve and seven digital branches. The script aligns the coordinate system to the body, removes a detached component of FJ4224 near the neck, rounds positions to 0.01 mm, welds coincident points and stores delta-coded positions and triangles. The viewer subdivides the surfaces and mirrors the left arm nerves for the right side. Small branches widen on screen. Color on these surfaces is an explanatory animation. The central fibre paths, relay markers, contact and cortical patch are illustrations.
+
 ## Lung surface references from 3.0
 
 BodyParts3D, Copyright © 2008 The Database Center for Life Science. STL conversion and distribution by Kevin Mattheus Moerman. Licensed under Creative Commons Attribution-ShareAlike 2.1 Japan as distributed by the source repository; these adapted lung-surface data retain that license.

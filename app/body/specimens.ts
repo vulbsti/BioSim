@@ -1,3 +1,4 @@
+import { touchScene } from "./touch";
 import { ureterScene } from "./ureter";
 import { otolithScene } from "./otolith";
 import { voidingScene } from "./voiding";
@@ -178,6 +179,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   sinusoids: liverLobule,
   lobule: () => storageScene(false),
   kidney: kidneyScene,
+  touch: touchScene,
   ureter: ureterScene,
   v2: vasopressinScene,
   pore: aquaporinScene,
@@ -210,6 +212,7 @@ const anatomical = new Set<StudyKind>([
   "thymus",
   "night",
   "heat-path",
+  "touch",
   "pineal",
   "parathyroid",
   "splenic",

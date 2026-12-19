@@ -5179,6 +5179,54 @@ try {
     assert.equal(await pose(), before);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=brain&view=surface~FJ1797");
+    await ready();
+    const sel = p.getByLabel("Brain regions");
+    await sel.waitFor();
+    assert.ok(
+      await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      "All brain tabs fit",
+    );
+    await click("Trace touch");
+    const phase = p.getByLabel("Touch signal", { exact: true }),
+      spot = p.getByLabel("Touch viewpoint");
+    const cv = p.locator("canvas[data-tissue=touch]");
+    await cv.waitFor();
+    await phase.fill("96");
+    await p.locator("canvas[data-touch=left]").waitFor();
+    const pose = () => cv.getAttribute("data-camera");
+    const before = await pose();
+    await click("Inspect left cortex");
+    await p.locator("canvas[data-target=cortex]").waitFor();
+    assert.equal(await pose(), before);
+    await click("Stop at wrist");
+    await p.locator("canvas[data-touch=wrist]").waitFor();
+    await click("Inspect wrist");
+    await heading("Median nerve");
+    assert.equal(await phase.inputValue(), "96");
+    await click("Left hand");
+    await p.getByRole("button", { name: "Inspect left index", exact: true }).waitFor();
+    assert.equal(await pose(), before);
+    assert.equal(await cv.getAttribute("data-touch"), "wrist");
+    await click("Let through");
+    await p.locator("canvas[data-touch=right]").waitFor();
+    await spot.selectOption("touch-cross");
+    await phase.fill("67");
+    await p.locator("canvas[data-touch=crossed]").waitFor();
+    await click("Inspect relay");
+    await heading("Medulla");
+    await phase.fill("96");
+    await click("Find right fold");
+    await sel.waitFor();
+    assert.equal(await sel.inputValue(), "surface~FJ1798");
+    await click("Trace touch");
+    await cv.waitFor();
+    await click("Back to brain");
+    await sel.waitFor();
+    assert.equal(await sel.inputValue(), "surface~FJ1798");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

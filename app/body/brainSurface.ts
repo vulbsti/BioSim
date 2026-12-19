@@ -114,6 +114,11 @@ function describe(p: Part): Site {
 }
 
 export function brainSite(site: Site, code: string, parent: string): Site {
+  if (code === "FJ1797" || code === "FJ1798" || code === "FJ1769")
+    return {
+      ...site,
+      action: ["Trace touch", address("touch", parent) + (code === "FJ1797" ? "~~right" : "")],
+    };
   if (["FJ1837", "FJ1838", "FJ1839", "FJ1840"].includes(code))
     return { ...site, action: ["Ear bones", address("ear", parent)] };
   if (code === "FJ1791" || code === "FJ1792")
