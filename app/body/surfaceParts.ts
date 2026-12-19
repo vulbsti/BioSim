@@ -1,3 +1,4 @@
+import { pancreasConnection, pancreaticLink, pancreaticOrder, pancreaticParts } from "./pancreasConnections";
 import { brainSite } from "./brainSurface";
 import { pancreaticSite } from "./pancreasSites";
 import { liverSite } from "./liverSurface";
@@ -63,6 +64,7 @@ const airwayNames: Record<string, Site> = {
   },
 };
 export function surfaceParts(key: Piece, entries: Detail[]): Detail[] {
+  if (pancreasConnection(key)) return pancreaticParts(key, entries);
   if (key === "lungs" || key === "airway")
     return entries.map((p) => {
       const lobe = lobes.find(([code]) => p.id === "BP3D3-FMA" + code);
@@ -202,6 +204,7 @@ export function exteriorMember(p: Detail, organ: Region | null) {
 export function exteriorList(parts: Detail[], organ: Region | null, active = false, meal = true) {
   const entries = mergeSites(parts.filter((p) => exteriorMember(p, organ)));
   if (!activeExterior(organ)) return entries;
+  if (organ === "pancreas") entries.sort((a, b) => pancreaticOrder(a) - pancreaticOrder(b));
   if (organ === "gut") {
     const byOrder = (p: Detail) => sections.findIndex((k) => "surface~" + k === p.id);
     entries.sort((a, b) => byOrder(a) - byOrder(b));
@@ -212,6 +215,7 @@ export function exteriorList(parts: Detail[], organ: Region | null, active = fal
     if (organ === "gut") return { ...p, id, site: bowelSite(id, code, meal) };
     if (p.key === "cerebral") return { ...p, id };
     if (organ === "brain") return { ...p, id, site: brainSite(p.site!, code, id) };
+    if (pancreasConnection(p.key)) return { ...p, id, site: pancreaticLink(p.key, id) };
     if (!active) return p;
     if (organ === "liver") return { ...p, id, site: liverSite(code, id) };
     if (organ === "pancreas") return { ...p, id, site: pancreaticSite(code, id) };

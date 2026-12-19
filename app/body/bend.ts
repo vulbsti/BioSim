@@ -5,7 +5,16 @@ import { conduit, current } from "./ducts";
 import { outerPaint } from "./biliary";
 import { instancedEnd } from "./intestine";
 import type { BodyMeshes } from "./anatomy";
-import { crossSection, entryAt, passing, pylorusAt, papillaAt, type Ring, type Inlet } from "./inlet";
+import {
+  crossSection,
+  ductEnds,
+  entryAt,
+  passing,
+  pylorusAt,
+  papillaAt,
+  type Ring,
+  type Inlet,
+} from "./inlet";
 
 const count = 332,
   tau = 2 * pi;
@@ -133,29 +142,7 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
     const key = i ? "pancreas" : "bile";
     const light = current(i ? 0x4eaa98 : 0x9fa342, i ? 0x89ffec : 0xd3f859, 3.6);
     if (source) add(key, new T.Mesh(refine(source, 1), tissue(i ? 0x56bda9 : 0xbec844, "vessel", 0.38, 1.5)));
-    add(
-      key,
-      new T.Mesh(
-        conduit(
-          i
-            ? [
-                [-39.9, 1100.7, 20],
-                [-42.4, 1100.5, 19],
-                [-44, 1100, 17.4],
-                [-45.8, 1099.6, 15.3],
-              ]
-            : [
-                [-40.6, 1102, 18.9],
-                [-42, 1100, 18.4],
-                [-43.7, 1099.9, 16.7],
-                [-45.7, 1099.6, 15.2],
-              ],
-          i ? 0.81 : 1.17,
-          32,
-        ),
-        light.paint,
-      ),
-    );
+    add(key, new T.Mesh(conduit(i ? ductEnds.juice : ductEnds.bile, i ? 0.81 : 1.17, 32), light.paint));
     const jet = sheet(58, 12);
     const fluid = tissue(i ? 0x92eedb : 0xd6e75e, "vessel", 0.19, 1.35, 0.16);
     fluid.emissive.setHex(i ? 0x155549 : 0x697213);

@@ -1,3 +1,5 @@
+import { ductEnds } from "./inlet";
+import { conduit, current } from "./ducts";
 import * as T from "three";
 import { type BodyMeshes } from "./anatomy";
 import { tissue, diorama, v3, sat, sin, cos, pi, noise, type InteriorScene } from "./tissue";
@@ -79,6 +81,10 @@ export function pancreasSection(body?: BodyMeshes): InteriorScene {
   const limit = new T.Plane(v3(0, -1, 0), 1139);
   bile.clippingPlanes = [limit];
   const biliary = s.add("bile", new T.Mesh(refine(b.structures.get("FJ3079")!, 1), bile));
+  const terminal = current(0x39bba7, 0xafffec, 1.3);
+  s.add("juice", new T.Mesh(conduit(ductEnds.juice, 0.82, 22), terminal.paint));
+  const shared = current(0xb6ce43, 0xecff8d, 1.24);
+  s.add("bile", new T.Mesh(conduit(ductEnds.bile, 1.16, 22), shared.paint));
   let through = false;
   return {
     ...s,
@@ -105,6 +111,8 @@ export function pancreasSection(body?: BodyMeshes): InteriorScene {
     update(f, dt, _breath, target, opening) {
       clock.value += dt;
       supply.value = juiceSignal(f);
+      terminal.update(dt, supply.value, 1.3);
+      shared.update(dt, sat(f.bileRelease / 1.45), 1.3);
       hormone.update(clock.value, f.release, target);
       wall.update(opening);
       through = !!target && !["surface", "tissue", "outlet"].includes(target);

@@ -4727,3 +4727,19 @@ test("The visible red cell stays inside the vessel and sugar passes through both
   assert.deepEqual(g.geometry.getAttribute("position").array, closed);
   scene.dispose();
 });
+import { pancreasReadings, juiceSignal as supplyLight } from "../../app/body/pancreasConnections";
+test("A local activity change leaves fixed supply visible and allows feedback from retained fat", () => {
+  const main = timeline("meal", 75, false, null, "mixed")[48],
+    low = timeline("meal", 75, false, "lipase", "mixed")[48];
+  const local = { ...main, lipase: main.lipase * 0.5 };
+  assert.equal(supplyLight(local), supplyLight(main));
+  assert.equal(entryAt(main, 1.2).enzymes, entryAt(local, 1.2).enzymes);
+  // The coupled run leaves more fat behind. Secretion can then rise.
+  assert.equal(low.lipase, low.lipaseSupply * 0.5);
+  assert.ok(low.gutFat > main.gutFat && low.lipaseSupply > main.lipaseSupply);
+  assert.ok(entryAt(low, 1.2).enzymes > entryAt(main, 1.2).enzymes);
+  assert.ok(low.fatSplit < main.fatSplit);
+  assert.equal(pancreasReadings("surface~pancreaticDuct~activity")?.[0], "lipaseSupply");
+  assert.equal(pancreasReadings("surface~pancreaticPouch")?.[0], "bileStore");
+  assert.equal(pancreasReadings("surface~pancreaticV")?.[0], "release");
+});

@@ -1081,6 +1081,7 @@ export function BodyView(props: Props) {
       orbit = new OrbitControls(camera, canvas);
     let tracks: ReturnType<typeof legBlood> | undefined;
     let inlet: InteriorScene | undefined, outlet: InteriorScene | undefined;
+    let pancreaticOutlet: InteriorScene | undefined;
     const details = new Map<StudyKind, InteriorScene>();
     let loupes: ReturnType<typeof mealWindows> | undefined;
     const comparisonLens = new T.PerspectiveCamera(22, 1, 0.1, 1700);
@@ -1177,6 +1178,7 @@ export function BodyView(props: Props) {
         else {
           const include: Piece[] = [focus];
           if (focus === "lungs") include.push("airway");
+          if (focus === "pancreas") include.push("pancreaticBend", "pancreaticBile", "pancreaticPouch");
           if (focus === "muscle" && live.current.stage < 0) include.push("bones");
           if (focus === "vessels") include.push("veins");
           if (zone === "urinary") include.push("ureters", "bladder");
@@ -1188,7 +1190,12 @@ export function BodyView(props: Props) {
 
           for (const key of include) {
             const m = meshes.get(key);
-            if (m) box.expandByObject(m);
+            // Frame the full pouch even after a meal. A fit during panel
+            // layout must not shift the center as the pouch empties.
+            if (m && key === "pancreaticPouch") {
+              if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+              box.union(m.geometry.boundingBox!);
+            } else if (m) box.expandByObject(m);
           }
         }
         box.getCenter(center);
@@ -2500,6 +2507,27 @@ export function BodyView(props: Props) {
               : focus === "lungs"
                 ? respiratoryHits(ray, items)
                 : ray.intersectObjects(items);
+          if (focus === "pancreas") {
+            // This wall contracts and includes the pylorus just above the
+            // static duodenum. Test the fitted wall itself where visible.
+            if (pancreaticOutlet?.group.visible) {
+              const wall = ray.intersectObjects(
+                pancreaticOutlet.group.children.filter((m) => m.visible),
+                false,
+              )[0];
+              const found = hits[0];
+              if (wall && (!found || wall.distance < found.distance)) {
+                study(selection?.key === "pancreaticBend" ? "activity" : "surface~pancreaticBend~activity");
+                return;
+              }
+            }
+            const priority = (key: string) => {
+              if (key === "pancreaticBend" || key === "pancreaticPouch") return 0;
+              if (lens !== "Activity" || live.current.reveal < 24) return 1;
+              return key === "pancreaticDuct" || key === "pancreaticBile" ? 2 : 1;
+            };
+            hits.sort((a, b) => priority(b.object.name) - priority(a.object.name));
+          }
           if (focus === "brain" && lens === "Activity" && live.current.reveal > 26) {
             hits.sort((a, b) => Number(b.object.name === "cerebral") - Number(a.object.name === "cerebral"));
             // Branches taper below a CSS pixel at phone width. In the
@@ -2530,7 +2558,11 @@ export function BodyView(props: Props) {
           }
           for (const h of hits) {
             const item = picked((h.object as T.Mesh).geometry, h.faceIndex ?? -1);
-            if (!item?.site || (zone === "close" && item.id !== selection?.id)) continue;
+            if (
+              !item?.site ||
+              (zone === "close" && exteriorId(item.id, lens === "Activity") !== selection?.id)
+            )
+              continue;
             if (isLandmark(focus)) {
               const alone = isolatedGland(live.current.view);
               const id = glandView(item.id, alone);
@@ -3285,11 +3317,13 @@ export function BodyView(props: Props) {
         const j = Math.min(c.samples - 1, Math.floor(t * c.samples));
         beat = (c.summary.endDiastolic.lv - c.volume.lv[j]) / Math.max(1, c.summary.strokeVolume);
       }
+      if (mode !== "chambers" && canvas.dataset.wallOpening) delete canvas.dataset.wallOpening;
       if (mode === "chambers") {
         if (moving) beatPhase.current = (beatPhase.current + dt / 4) % 1;
         oldCycle = beatCycle.current;
         oldBeat = beatPhase.current;
         if (oldCycle) updateChamberControl(sectionBar.current, oldCycle, oldBeat, target);
+        canvas.dataset.wallOpening = String(live.current.opening);
         canvas.dataset.beat = String(oldBeat);
       } else if (onHeart) {
         const c = beatCycle.current;
@@ -3473,6 +3507,25 @@ export function BodyView(props: Props) {
         delete canvas.dataset.nutrient;
         delete canvas.dataset.absorption;
       }
+      if (pancreaticOutlet) pancreaticOutlet.group.visible = false;
+      const connecting =
+        focus === "pancreas" &&
+        !mode &&
+        lens === "Activity" &&
+        (!selection || selection.key === "pancreaticBend") &&
+        stage < 0;
+      if (connecting && selection?.key === "pancreaticBend" && enlarged) enlarged.visible = false;
+      if (connecting && meshes.has("pancreaticBend")) {
+        // Only add the local wall and its two terminal tubes. The
+        // connected atlas above already supplies the gland and ducts.
+        if (!pancreaticOutlet) {
+          pancreaticOutlet = specimens.bend();
+          scene.add(pancreaticOutlet.group);
+        }
+        pancreaticOutlet.group.visible = true;
+        meshes.get("pancreaticBend")!.visible = false;
+        pancreaticOutlet.update(f, moving ? dt : 0, breath, "", 0.95, lastWave);
+      }
       if (zone === "emptying") {
         for (const { kind } of emptyingWindows) {
           let q = details.get(kind);
@@ -3521,6 +3574,11 @@ export function BodyView(props: Props) {
             route,
           ),
         );
+      if (enlarged && selection?.key === "pancreaticPouch") {
+        const pouch = meshes.get("pancreaticPouch")!;
+        enlarged.scale.copy(pouch.scale);
+        enlarged.position.copy(pouch.position);
+      }
       if (enlarged) {
         enlarged.material.uniforms.breath.value = breath * Math.min(2, f.tidal / 500);
         enlarged.material.uniforms.air.value.set(
@@ -3875,6 +3933,7 @@ export function BodyView(props: Props) {
       enlarged?.geometry.dispose();
       enlarged?.material.dispose();
       pump?.dispose();
+      pancreaticOutlet?.dispose();
 
       tracks?.dispose();
       inlet?.dispose();
@@ -4897,9 +4956,14 @@ export function BodyView(props: Props) {
                   <option value="pylorus">Pylorus</option>
                   <option value="papilla">Papilla</option>
                 </select>
-                <button className="depthBack" onClick={() => study(address("biliary", props.view, "outlet"))}>
-                  Ducts
-                </button>
+                {!depth.parent.startsWith("biliary") && (
+                  <button
+                    className="depthBack"
+                    onClick={() => study(address("biliary", props.view, "outlet"))}
+                  >
+                    Ducts
+                  </button>
+                )}
               </>
             )}
             {conduction && (
@@ -5329,6 +5393,19 @@ export function BodyView(props: Props) {
                 </button>
               </>
             )}
+            {depth.kind === "biliary" &&
+              (organ === "pancreas" || organ === "gut") &&
+              !depth.parent.startsWith("bend") && (
+                <button
+                  className="depthBack"
+                  onClick={() => {
+                    seeBend("papilla");
+                    study(address("bend", props.view + (organ === "pancreas" ? "~pancreas" : "")));
+                  }}
+                >
+                  At outlet
+                </button>
+              )}
             {props.id === "meal" &&
               (depth.kind === "passage" ||
                 (depth.kind === "biliary" && (organ === "pancreas" || organ === "gut"))) && (
@@ -6821,11 +6898,11 @@ export function BodyView(props: Props) {
               part={selection}
               near={close}
               reading={
-                onActivity && organ === "brain" ? (
+                onActivity && (organ === "brain" || organ === "pancreas") ? (
                   <label className="arteryReveal">
-                    Fade brain
+                    {organ === "brain" ? "Fade brain" : "Fade gland"}
                     <input
-                      aria-label="Fade brain"
+                      aria-label={organ === "brain" ? "Fade brain" : "Fade gland"}
                       type="range"
                       min="0"
                       max="100"

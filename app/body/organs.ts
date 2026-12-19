@@ -111,6 +111,8 @@ export const regions = Object.keys(organs) as Region[];
 export const layers = ["Organs", "Vessels", "Muscles", "Bones"] as const;
 export type Layer = (typeof layers)[number];
 export function studyText(focus: Region | null, view: string) {
+  if (focus === "pancreas" && view === "activity")
+    return "Watch the first bend squeeze food past the duct opening. Teal follows enzyme supply. Yellow-green follows bile released from storage. Pick the bend to look inside. The final join is illustrated.";
   if (!focus || !view || view === "activity") return;
   switch (focus) {
     case "liver":
@@ -138,7 +140,7 @@ export function studyText(focus: Region | null, view: string) {
     case "gut":
       return "Trace the duodenum, jejunum and ileum in order, then find the large intestine around them. The readings combine the sections.";
     case "pancreas":
-      return "The gold branches show the duct system. The insulin trace follows a signal in the blood. It does not measure flow through those ducts.";
+      return "The head sits inside the bend of the duodenum. Teal ducts carry digestive juice. The green duct brings bile. Insulin leaves in blood through the blue veins.";
     case "skin":
       return "Switch between muscles, bones and blood vessels under the same surface. Drag the slider to see how close they lie to the skin.";
     case "muscle":

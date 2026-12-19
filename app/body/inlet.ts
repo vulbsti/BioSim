@@ -23,6 +23,22 @@ export const bend: Point[] = [
   [2, 1089, 39],
   [11, 1098, 39],
 ];
+// The atlas surfaces end short of the papilla. These short illustrated
+// extensions run from FJ1896 and FJ3079 to the same point on the wall.
+export const ductEnds: Record<"juice" | "bile", Point[]> = {
+  juice: [
+    [-39.9, 1100.7, 20],
+    [-42.4, 1100.5, 19],
+    [-44, 1100, 17.4],
+    [-45.8, 1099.6, 15.3],
+  ],
+  bile: [
+    [-40.6, 1102, 18.9],
+    [-42, 1100, 18.4],
+    [-43.7, 1099.9, 16.7],
+    [-45.7, 1099.6, 15.2],
+  ],
+};
 const stations: Point[] = [[8, 1138, 73], [-8, 1143, 64], ...bend];
 const radii = [19.5, 13.8, 10.7, 11, 10.7, 10.6, 11.3, 11.2, 11.2, 11.7, 10.8, 11.1, 10.3, 9.5, 9.1];
 const line = new T.CatmullRomCurve3(stations.map((a) => v3(...a)));
@@ -58,7 +74,7 @@ export function entryAt(f: Frame, elapsed: number) {
   const amount = Math.sqrt(sat(contents / (water ? 100 : 9)));
   const fed = f.time > 0 && received > (water ? 0.01 : 0.001);
   const bile = fed ? sat(f.bileRelease / 1.4) : 0;
-  const enzymes = fed && !water ? sat(f.lipase / 1.6) : 0;
+  const enzymes = fed && !water ? sat(f.lipaseSupply / 1.6) : 0;
   return { load, motion, water, received, contents, fed, amount, bile, enzymes, elapsed };
 }
 export type Inlet = ReturnType<typeof entryAt>;

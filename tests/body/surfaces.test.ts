@@ -1368,6 +1368,55 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.ok(opacity("cluster-12") < 0.2);
       inspect(1, "hormone");
       for (const { id } of isletSamples) assert.equal(opacity(id), 1);
+      {
+        const all = exteriorList(
+          [...body.values()].flatMap((m) => detailsFor(m.geometry)),
+          "pancreas",
+          true,
+        );
+        assert.equal(all.length, 9);
+        const f = snapshot(createBody());
+        const links = all.filter((p) => p.key !== "pancreas");
+        paint(body, "pancreas", f, f, 0, 0, -1, "meal", false, "Surface");
+        for (const p of links) {
+          const m = body.get(p.key)!;
+          assert.ok(m.visible, p.id);
+          const entry = p.site!.action![1];
+          const inside = studyFor(p.key === "pancreaticBend" ? "gut" : "pancreas", entry, "meal", true);
+          assert.equal(inside?.parent, p.id);
+          assert.equal(p.count, m.geometry.index!.count);
+          assert.equal(picked(m.geometry, p.start / 3)?.id + "~activity", p.id);
+          assert.equal(picked(m.geometry, (p.start + p.count) / 3 - 1)?.id + "~activity", p.id);
+        }
+        // The surface must terminate on the same pair of outlets as the
+        // section. The unused atlas tree extends another 7mm into the bend.
+        const branch = body.get("pancreaticDuct")!.geometry;
+        const a = branch.getAttribute("position");
+        const near = new T.Vector3(-40.54, 1100.21, 19.97);
+        assert.equal(
+          a.count,
+          (pancreas.group.getObjectByName("juice") as T.Mesh).geometry.getAttribute("position").count,
+        );
+        let closest = 100;
+        const point = new T.Vector3();
+        for (let i = 0; i < a.count; i++)
+          closest = Math.min(closest, point.fromBufferAttribute(a, i).distanceTo(near));
+        assert.ok(closest < 0.53);
+        const q = { ...f, bileStore: 41, bileRelease: 1.24, lipaseSupply: 1.42 };
+        paint(body, "pancreas", q, f, 0, 0, -1, "meal", false, "Activity", 81);
+        const pouch = body.get("pancreaticPouch")!;
+        assert.ok(pouch.scale.x < 0.9);
+        const origin = new T.Vector3(-29, 1168, 37);
+        assert.ok(origin.clone().multiply(pouch.scale).add(pouch.position).distanceTo(origin) < 1e-8);
+        assert.equal(body.get("pancreaticBile")!.material.uniforms.transfer.value.x, 2);
+        assert.equal(body.get("pancreaticDuct")!.material.uniforms.transfer.value.x, 1);
+        const faded = body.get("pancreas")!.material.uniforms.shell.value;
+        assert.ok(faded > 0 && faded < 0.3);
+        paint(body, "pancreas", f, f, 0, 0, -1, "meal", false, "Activity", 0);
+        assert.equal(body.get("pancreas")!.material.uniforms.shell.value, -1);
+        paint(body, "brain", q, f, 0, 0, -1, "meal", false, "Surface");
+        for (const p of links) assert.ok(!body.get(p.key)!.visible);
+      }
       pancreas.dispose();
       const g = body.get("pancreas")!.geometry;
       const areas = exteriorList(detailsFor(g), "pancreas", true);
