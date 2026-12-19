@@ -3,6 +3,7 @@ import { v3, sheet, tissue, diorama, sin, cos, pi, bump, noise, smooth, type Int
 import { contour, section } from "./incision";
 import { refine } from "../pulse/refine";
 import type { BodyMeshes } from "./anatomy";
+import { liquidSip, waterSurface, wetProfile } from "./swallowWater";
 import { swallowAt } from "./swallow";
 import { swallowingChest } from "./swallowChest";
 import { passageEye } from "./insideBend";
@@ -67,7 +68,7 @@ function mouthful(place: number, drink: boolean, openness: number) {
     // The lower sphincter admits a narrower leading edge.
     const u = center + length * t;
     const neck = 1 - (0.24 + 0.6 * (1 - openness)) * bump((u - 255) / 9);
-    return width * neck * Math.sqrt(Math.max(0, 1 - t * t));
+    return width * neck * (drink ? wetProfile(t, center) : Math.sqrt(Math.max(0, 1 - t * t)));
   };
   return { center, length, radius };
 }
@@ -329,8 +330,10 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
   beam.visible = false;
   const body = sheet(42, 32);
   const food = add("bolus", new T.Mesh(body.g, tissue(0xeeaa48, "chyme", 0.38, 2, 0.14)), root);
-  const water = tissue(0x65c3ed, "fluid", 0.18, 1, 0.05);
-  const sip = add("bolus", new T.Mesh(body.g, water), root);
+  const water = liquidSip();
+  const film = waterSurface(),
+    basinSurface = waterSurface(true);
+  const sip = add("bolus", new T.Mesh(water.geometry, film.material), root);
   const flecks = add(
     "bolus",
     new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), solid(0xfff8e4, "morsel"), 288),
@@ -345,8 +348,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       mix.copy(i % 12 ? brown : new T.Color(0x874a11)).lerp(crust, noise(i * 7 + 3) ** 1.57),
     );
   const horizontal = g?.clone().rotateX(Math.PI / 2);
-  const glaze = solid(0x58b8ea, "fluid");
-  glaze.emissive.setHex(0x144969);
+  const glaze = basinSurface.material;
   glaze.polygonOffset = true;
   glaze.polygonOffsetFactor = -1;
   glaze.polygonOffsetUnits = -1;
@@ -560,13 +562,18 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       );
       aroundCurve(v.lerp(settled.add(base), end));
     };
+    if (drink) {
+      const clock = late ? elapsed - Math.min(2, Math.max(0, elapsed - 6.95)) : elapsed;
+      film.time.value = basinSurface.time.value = clock;
+      if (sip.visible) water.move(s, length, extent, clock, axes, flatten, restAtBottom);
+      return;
+    }
     function envelope(t: number, a: number) {
-      const irregular = drink
-        ? 1 + 0.04 * sin(8 * t + 3 * a)
-        : 1 +
-          0.054 * sin(6 * t + 5 * a + 0.7 * sin(3 * a)) +
-          0.05 * sin(2 * a - 9 * t) +
-          0.028 * cos(7 * a + 11 * t);
+      const irregular =
+        1 +
+        0.054 * sin(6 * t + 5 * a + 0.7 * sin(3 * a)) +
+        0.05 * sin(2 * a - 9 * t) +
+        0.028 * cos(7 * a + 11 * t);
       return extent(t) * irregular;
     }
     for (let i = 0, k = 0; i <= 42; i++) {
@@ -598,27 +605,25 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       tip.normalize();
       for (let j = 0; j <= 32; j++) normalAtTip.setXYZ(33 * i + j, tip.x, tip.y, tip.z);
     }
-    if (!drink) {
-      for (let i = 0; i < flecks.count; i++) {
-        const t = noise(i * 137.5) * 1.87 - 0.94,
-          a = noise(412 + i * 2) * pi * 2;
-        const { center, across, out } = axes(s + t * length * (1 - 0.34 * end));
-        const r = envelope(t, a) * (1 + 0.3 * end) - 0.155;
-        dot.position
-          .copy(center)
-          .addScaledVector(across, r * sin(a))
-          .addScaledVector(out, r * cos(a));
-        flatten(dot.position, center, s + t * length);
-        restAtBottom(dot.position, r, a, t);
-        dot.rotation.set(i * 0.2, i * 2, i);
-        const scale = 0.13 + noise(i * 0.8) ** 2 * 0.65;
-        dot.scale.set(scale * (1 + noise(i + 9)), scale * (0.41 + 0.37 * noise(i)), scale * 0.67);
-        dot.updateMatrix();
-        flecks.setMatrixAt(i, dot.matrix);
-      }
-      flecks.instanceMatrix.needsUpdate = true;
-      flecks.boundingSphere = null;
+    for (let i = 0; i < flecks.count; i++) {
+      const t = noise(i * 137.5) * 1.87 - 0.94,
+        a = noise(412 + i * 2) * pi * 2;
+      const { center, across, out } = axes(s + t * length * (1 - 0.34 * end));
+      const r = envelope(t, a) * (1 + 0.3 * end) - 0.155;
+      dot.position
+        .copy(center)
+        .addScaledVector(across, r * sin(a))
+        .addScaledVector(out, r * cos(a));
+      flatten(dot.position, center, s + t * length);
+      restAtBottom(dot.position, r, a, t);
+      dot.rotation.set(i * 0.2, i * 2, i);
+      const scale = 0.13 + noise(i * 0.8) ** 2 * 0.65;
+      dot.scale.set(scale * (1 + noise(i + 9)), scale * (0.41 + 0.37 * noise(i)), scale * 0.67);
+      dot.updateMatrix();
+      flecks.setMatrixAt(i, dot.matrix);
     }
+    flecks.instanceMatrix.needsUpdate = true;
+    flecks.boundingSphere = null;
   }
   return {
     group,

@@ -5922,3 +5922,36 @@ test("Ride behind a mouthful, stop with it and carry the same gaze through the g
     }
   }
 });
+test("A thin sip briefly wraps around air at the upper gate and gathers below it", () => {
+  const view = swallowScene();
+  const sip = view.group.getObjectsByProperty("name", "bolus")[1] as T.Mesh;
+  // Intersect only the water in anatomical coordinates, independently
+  // of lighting or transparency. A camera ray can pass through the air.
+  const fluid = new T.Mesh(sip.geometry, sip.material);
+  const frame = timeline("drink", 600)[0];
+  const see = (tick: number) => {
+    const q = swallowAt(tick / 30);
+    view.update(frame, 0, 0, "", 0, tick / 30);
+    const { eye, frame: transform } = bolusEye(q.place, true, q.open);
+    return new T.Raycaster(
+      eye,
+      new T.Vector3(0, 0, -1).transformDirection(transform.clone().invert()),
+    ).intersectObject(fluid);
+  };
+  assert.ok(see(36).length > 0);
+  for (const tick of [57, 58, 59, 60]) {
+    assert.equal(see(tick).length, 0);
+    // Rays at the centre of the upper opening encounter the inner and outer
+    // margins of the water on each side. A disk or a solid plug would fail.
+    for (const sign of [-1, 1]) {
+      const hits = new T.Raycaster(new T.Vector3(0, 1468, -12.8), new T.Vector3(sign, 0, 0)).intersectObject(
+        fluid,
+      );
+      assert.equal(hits.length, 2);
+      assert.ok(hits[0].distance > 2 && hits[1].distance > hits[0].distance + 1);
+    }
+  }
+  for (const tick of [69, 84, 125, 180, 210, 215, 218])
+    assert.ok(see(tick).length > 0, "closed behind sip at " + tick);
+  view.dispose();
+});

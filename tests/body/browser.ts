@@ -8681,6 +8681,42 @@ try {
     await click("Outside");
     assert.equal(await cut.inputValue(), "87");
   }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&organ=stomach&view=swallow~body&swallow=58&angle=with-bite&pose=0,0,1,0,0,0&cut=87&still=1",
+    );
+    await ready();
+    const cv = p.locator('canvas[data-extent="with-bite"]'),
+      stamp = p.getByLabel("Swallow time");
+    await cv.waitFor();
+    await p.waitForTimeout(360);
+    const pose = await cv.getAttribute("data-camera");
+    const readout = p.locator(".swallowPlayer .readout b");
+    await readout.filter({ hasText: "Water around air" }).waitFor();
+    const area = (await cv.boundingBox())!;
+    await cv.click({ position: { x: area.width * 0.5 + area.height * 0.157, y: 0.51 * area.height } });
+    await p.locator("canvas[data-target=bolus]").waitFor();
+    assert.equal(await stamp.inputValue(), "58");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Slow replay");
+    await p.waitForFunction(
+      () => Number((document.querySelector('[aria-label="Swallow time"]') as HTMLInputElement)?.value) === 84,
+    );
+    assert.equal(await readout.textContent(), "Esophagus");
+    await click("Jump to air ring");
+    await readout.filter({ hasText: "Water around air" }).waitFor();
+    assert.equal(await stamp.inputValue(), "58");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Jump to entry");
+    await click("Try late opening");
+    await readout.filter({ hasText: "Held above entry" }).waitFor();
+    await click("Jump to arrival");
+    await readout.filter({ hasText: "Stomach" }).waitFor();
+    await click("Outside");
+    await p.locator("canvas[data-extent=follow][data-target=bolus]").waitFor();
+    assert.equal(await stamp.inputValue(), "330");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

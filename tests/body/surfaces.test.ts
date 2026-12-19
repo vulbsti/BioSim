@@ -38,7 +38,7 @@ import { pacemakerScene } from "../../app/body/pacemaker";
 import { thyroidScene } from "../../app/body/thyroid";
 import { adrenalScene } from "../../app/body/adrenal";
 import { pituitaryScene, sagittal } from "../../app/body/pituitary";
-import { bolusEye, swallowScene } from "../../app/body/swallowScene";
+import { bolusEye, followSwallow, swallowScene } from "../../app/body/swallowScene";
 import { swallowAt } from "../../app/body/swallow";
 import { chewingScene } from "../../app/body/chewing";
 import { sternumFrame, sternumScene } from "../../app/body/sternum";
@@ -773,12 +773,10 @@ test("the assembled body retains every selectable range, group and connection", 
     const read = (tick: number, open: number, drink: boolean) => {
       view.update(drink ? water : bite, 0, 0, "", open, tick / 30);
       view.group.updateMatrixWorld(true);
-      const parcel = drink ? sip : food;
-      const p = parcel.geometry.attributes.position;
-      const center = new T.Vector3()
-        .fromBufferAttribute(p, 21 * 33)
-        .lerp(new T.Vector3().fromBufferAttribute(p, 21 * 33 + 16), 0.5)
-        .applyMatrix4(parcel.matrixWorld);
+      // Cast through the same anatomical landmark the Follow button uses.
+      // The midpoint of a bounding box can fall outside a bent stream.
+      const phase = swallowAt(tick / 30);
+      const center = followSwallow(phase.place, drink, phase.open);
       const toward = new T.Vector3(-1.37, 0, 1).normalize();
       return view.pick(new T.Raycaster(center.addScaledVector(toward, 176), toward.negate()));
     };

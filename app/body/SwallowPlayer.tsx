@@ -36,7 +36,7 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
       play(false);
       return;
     }
-    setFrame(7);
+    setFrame(zone === "with-bite" ? 36 : 7);
     slow(true);
     play(true);
   }
@@ -91,7 +91,9 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
   };
 }
 type Replay = ReturnType<typeof useSwallow>;
-export function SwallowPlayer({ s }: { s: Replay }) {
+export function SwallowPlayer({ s, water }: { s: Replay; water: boolean }) {
+  const ride = water && s.zone === "with-bite";
+  const byGate = ride && s.frame >= 36 && s.frame <= 84;
   const PlayIcon = s.playing ? Pause : s.frame === end ? RotateCcw : Play;
   return (
     <footer
@@ -121,7 +123,7 @@ export function SwallowPlayer({ s }: { s: Replay }) {
           {(
             [
               ["Mouth", 12],
-              ["Throat", 42],
+              ride ? (["Air ring", 58] as const) : (["Throat", 42] as const),
               ["Wave", 131],
               ["Entry", 249],
               ["Arrival", 330],
@@ -134,8 +136,15 @@ export function SwallowPlayer({ s }: { s: Replay }) {
         </div>
       </div>
       <div className="readout">
-        <b>{s.phase.phase}</b>
-        {s.zone === "chest" ? (
+        <b>{byGate && s.frame >= 50 && s.frame <= 62 ? "Water around air" : s.phase.phase}</b>
+        {byGate ? (
+          <>
+            <strong>Upper gate</strong>
+            <button className="lagToggle" onClick={s.replayThroat}>
+              {s.brief && s.playing ? "Pause" : "Slow replay"}
+            </button>
+          </>
+        ) : s.zone === "chest" ? (
           <>
             <strong>{s.phase.breathing.label === "Paused" ? "Breath held" : s.phase.breathing.label}</strong>
             <button
