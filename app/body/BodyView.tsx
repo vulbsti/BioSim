@@ -91,7 +91,7 @@ import { SkinControls } from "./SkinControls";
 import { chosenSkin, pickSkin } from "./skinSite";
 import { transfers } from "./transfers";
 import { absorptionField } from "./absorbed";
-import { mealRoute } from "./mealRoute";
+import { mealRoute, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
 import { type Portion, type Share } from "./balance";
 import { needsAtlas, specimens } from "./specimens";
 import { releasePigment, type InteriorScene } from "./tissue";
@@ -157,7 +157,8 @@ type Props = {
   inspect: (id: Region) => void;
   nutrient: Portion;
   routeActive: boolean;
-  inspectRoute: () => void;
+  territory?: Territory;
+  inspectRoute: (site?: Territory) => void;
   skinPreview: (value: string) => void;
   onPart: (part: Detail | null) => void;
   enter: () => void;
@@ -275,7 +276,7 @@ export function BodyView(props: Props) {
     if (props.focus) setFades((prev) => ({ ...prev, [props.focus!]: n }));
   };
   const portion = props.nutrient;
-  const routePin = mealRoute(portion);
+  const routePin = mealRoute(portion, props.territory);
   const markers: Partial<Record<Region, Metric>> = bloodInput(props.series.trial)
     ? { lungs: "content", heart: "carried", muscle: "delivery" }
     : props.series.trial === "filtration"
@@ -1272,8 +1273,8 @@ export function BodyView(props: Props) {
           size = Math.max(118, 175 / camera.aspect);
           center.set(13, 1407, 12);
         } else {
-          size = Math.max(573, 446 / camera.aspect);
-          center.set(0, 1218, 18);
+          size = Math.max(640, 446 / camera.aspect);
+          center.set(0, 1174, 18);
         }
         camera.near = 0.3;
       } else if (mode === "adipose") {
@@ -2225,8 +2226,9 @@ export function BodyView(props: Props) {
           return;
         }
         if (focus && lens !== "Inside" && !isLayer(focus) && zone !== "breath") return;
-        if (!focus && mealField?.pick(ray)) {
-          live.current.inspectRoute();
+        const collecting = !focus && mealField?.pick(ray);
+        if (collecting) {
+          live.current.inspectRoute(collecting === true ? undefined : collecting);
           return;
         }
         const candidates = [...meshes.values()].filter((m) => {
@@ -2421,6 +2423,7 @@ export function BodyView(props: Props) {
       oldPreview: Region | null = null,
       oldPortion: Portion | undefined,
       oldRouteActive = false,
+      oldTerritory: Territory | undefined,
       oldIsolate: Interior | null = null;
     const p = new T.Vector3();
     let boardState = board.dataset.state;
@@ -2718,6 +2721,7 @@ export function BodyView(props: Props) {
           (canvas.dataset.earSide ?? "") &&
         oldPreview === live.current.preview &&
         oldRouteActive === live.current.routeActive &&
+        oldTerritory === live.current.territory &&
         oldPortion === live.current.nutrient &&
         target === oldTarget &&
         (depth?.esophagus?.kind ?? "") === (canvas.dataset.esophagus ?? "") &&
@@ -2781,7 +2785,13 @@ export function BodyView(props: Props) {
       oldLight = depth?.light;
       oldKnee = depth?.knee;
       oldIsolate = isolated;
-      if (oldPortion !== live.current.nutrient || oldRouteActive !== live.current.routeActive) dirty = true;
+      if (
+        oldTerritory !== live.current.territory ||
+        oldPortion !== live.current.nutrient ||
+        oldRouteActive !== live.current.routeActive
+      )
+        dirty = true;
+      oldTerritory = live.current.territory;
       oldPortion = live.current.nutrient;
       oldRouteActive = live.current.routeActive;
       if (oldPreview !== live.current.preview) dirty = true;
@@ -3031,6 +3041,7 @@ export function BodyView(props: Props) {
             (!live.current.preview || live.current.routeActive)
             ? live.current.nutrient
             : undefined,
+          live.current.territory,
         );
       const onRoute = live.current.routeActive;
       const tracking =
@@ -3052,7 +3063,10 @@ export function BodyView(props: Props) {
         !detail,
         travel,
         moving ? dt : 0,
+        live.current.territory,
       );
+      if (tracking && live.current.territory) canvas.dataset.territory = live.current.territory;
+      else delete canvas.dataset.territory;
       if (tracking) {
         canvas.dataset.nutrient = live.current.nutrient;
         canvas.dataset.absorption = onRoute ? "selected" : "body";
@@ -3631,6 +3645,23 @@ export function BodyView(props: Props) {
               </b>
             </span>
           )}
+        </div>
+      )}
+      {state === "ready" && props.routeActive && (
+        <div className="mealPeek tributaries" role="group" aria-label="Drainage from small intestine">
+          <button
+            aria-pressed={!props.territory}
+            onClick={() => {
+              if (props.territory) props.inspectRoute();
+            }}
+          >
+            All branches
+          </button>
+          {regionsOfBowel.map((key) => (
+            <button key={key} aria-pressed={props.territory === key} onClick={() => props.inspectRoute(key)}>
+              {sectionName[key]}
+            </button>
+          ))}
         </div>
       )}
       {state === "ready" && openInPlace && (

@@ -7,7 +7,7 @@ import { crossSection, pylorusAt } from "./inlet";
 // sections before voxel smoothing joined some neighbouring coils. Neither
 // the length nor the speed along this display mesh measures bowel transit.
 type Point = [number, number, number];
-const jejunum: Point[] = [
+export const jejunum: Point[] = [
   [11, 1098, 39],
   [24, 1098, 39],
   [41, 1087, 35],
@@ -54,7 +54,7 @@ const jejunum: Point[] = [
   [-67, 1032, 45],
   [-45, 1021, 58],
 ];
-const ileum: Point[] = [
+export const ileum: Point[] = [
   [-45, 1021, 58],
   [-58, 1011, 42],
   [-70, 1010, 27],

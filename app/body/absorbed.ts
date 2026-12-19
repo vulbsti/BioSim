@@ -1,6 +1,8 @@
 import * as T from "three";
 import { stations, wallsOn } from "./vascular";
 import { hepaticBranches } from "./hepaticBranches";
+import { territoryMesh } from "./mesentery";
+import { regionsOfBowel, type Territory } from "./mealRoute";
 import { lymphScene } from "./lymph";
 import type { BodyMeshes } from "./anatomy";
 import type { VesselGraph } from "../physical/vessel-flow";
@@ -20,18 +22,20 @@ export function absorptionField(body: BodyMeshes) {
       amino: { value: 0 },
       wide: { value: 0 },
       emphasis: { value: 0 },
+      tintStrength: { value: 1 },
+      fine: { value: 0 },
     },
     transparent: true,
     depthTest: false,
     depthWrite: false,
     vertexShader: `
     attribute float station;
-    uniform float wide,emphasis;
+    uniform float wide,emphasis,fine;
     varying float mm;
     varying vec3 N,E;
     void main(){
       mm=station;
-      vec4 p=modelViewMatrix*vec4(position+normal*(.46+.93*wide+.46*emphasis),1.);
+      vec4 p=modelViewMatrix*vec4(position+normal*mix(.46+.93*wide+.46*emphasis,.072+.42*wide+.09*emphasis,fine),1.);
       N=normalMatrix*normal;
       E=-p.xyz;
       gl_Position=projectionMatrix*p;
@@ -39,7 +43,7 @@ export function absorptionField(body: BodyMeshes) {
     fragmentShader: `
     varying float mm;
     varying vec3 N,E;
-    uniform float clock,intake,amount,amino,emphasis;
+    uniform float clock,intake,amount,amino,emphasis,tintStrength;
     void main(){
       float front=pow(.5+.5*cos(.149*mm-clock*4.3),2.);
       float h=clamp(dot(normalize(N),normalize(vec3(-.51,.62,.73))),0.,1.);
@@ -51,9 +55,10 @@ export function absorptionField(body: BodyMeshes) {
       vec3 tint=(.29+.24*h+.41*radiance+.36*front*intake)*dyed;
       tint+=vec3(1.,.919,.71)*(.36*pow(h,19.)+.42*front*front*intake);
       float a=(.18+.29*emphasis+.54*radiance+.16*center);
-      gl_FragColor=vec4(tint,clamp(a,0.,1.));
+      gl_FragColor=vec4(tint,clamp(a*tintStrength,0.,1.));
     }`,
   });
+  const branches: T.Mesh<T.BufferGeometry, T.ShaderMaterial>[] = [];
   let portal: T.Mesh | undefined;
   let lymph: ReturnType<typeof lymphScene> | undefined;
   group.visible = false;
@@ -72,6 +77,18 @@ export function absorptionField(body: BodyMeshes) {
     portal = new T.Mesh(walls, lumen);
     portal.renderOrder = 7;
     group.add(portal);
+    const bowel = body.get("gut")?.geometry;
+    if (!bowel) return;
+    for (const key of regionsOfBowel) {
+      const geometry = territoryMesh(bowel, key, paths);
+      if (!geometry) continue;
+      const wall = lumen.clone();
+      wall.uniforms = { ...lumen.uniforms, fine: { value: 1 }, tintStrength: { value: 1 } };
+      const twigs = new T.Mesh(geometry, wall);
+      twigs.renderOrder = 6;
+      branches.push(twigs);
+      group.add(twigs);
+    }
   }
   function update(
     f: Frame,
@@ -80,6 +97,7 @@ export function absorptionField(body: BodyMeshes) {
     wide: boolean,
     time: number,
     dt: number,
+    region?: Territory,
   ) {
     group.visible = !!portion;
     if (!portion) return;
@@ -90,7 +108,21 @@ export function absorptionField(body: BodyMeshes) {
     }
     if (lymph) {
       lymph.group.visible = fat;
-      if (fat) lymph.update(f, dt, 0, "", 0);
+      if (fat) {
+        lymph.update(f, dt, 0, "", 0);
+        for (const o of lymph.group.children) {
+          if (o instanceof T.Mesh && o.name === "intestinal")
+            o.material.opacity = strength(o.geometry.userData.territory);
+        }
+      }
+    }
+    function strength(key: Territory) {
+      if (!emphasis) return wide ? 0.21 : 0.41;
+      return region ? (key === region ? 1 : 0.086) : 0.78;
+    }
+    for (const m of branches) {
+      m.visible = !fat;
+      m.material.uniforms.tintStrength.value = strength(m.geometry.userData.territory);
     }
     if (portal) portal.visible = !fat;
     const u = lumen.uniforms;
@@ -106,14 +138,22 @@ export function absorptionField(body: BodyMeshes) {
     group,
     connect,
     update,
-    pick(ray: T.Raycaster) {
+    pick(ray: T.Raycaster): false | true | Territory {
       if (!group.visible) return false;
-      if (lymph?.group.visible) return !!lymph.pick(ray);
-      return !!(portal?.visible && ray.intersectObject(portal, false)[0]);
+      const fat = lymph?.group.visible;
+      if (!fat && portal?.visible && ray.intersectObject(portal, false)[0]) return true;
+      const network = fat ? lymph!.group.children.filter((o) => o.name === "intestinal") : branches;
+      const hit = ray.intersectObjects(network, false)[0]?.object;
+      if (hit instanceof T.Mesh) return hit.geometry.userData.territory;
+      return !!(fat && lymph!.pick(ray));
     },
     dispose() {
       portal?.geometry.dispose();
       lumen.dispose();
+      for (const m of branches) {
+        m.geometry.dispose();
+        m.material.dispose();
+      }
       lymph?.dispose();
     },
   };

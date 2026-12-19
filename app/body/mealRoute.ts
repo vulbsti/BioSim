@@ -1,9 +1,19 @@
 import type { Portion } from "./balance";
 import { display, type Frame, type Metric } from "./model";
 
+export type Territory = "jejunum" | "ileum";
+export const regionsOfBowel: readonly Territory[] = ["jejunum", "ileum"];
+export const sectionName = { jejunum: "Jejunum", ileum: "Ileum" };
+export function territoryIn(view: string) {
+  return regionsOfBowel.find((v) => view === "absorption-route~" + v);
+}
+export function branchView(site?: Territory) {
+  return site ? "absorption-route~" + site : "absorption-route";
+}
+
 // These are readings at the same instant. The transport solver tracks
 // a meal separately from what was already in each compartment.
-export function mealRoute(portion: Portion) {
+export function mealRoute(portion: Portion, site?: Territory) {
   const fat = portion === "Fat",
     protein = portion === "Protein";
   const pin = fat ? "Lymph duct" : "Portal vein";
@@ -17,12 +27,29 @@ export function mealRoute(portion: Portion) {
     fat,
     protein,
     pin,
+    title: site ? sectionName[site] : pin,
     trace,
     readings,
     destination: fat ? "Fat → vein" : protein ? "Amino acids → liver" : "Sugar → liver",
-    action: fat ? "Follow the duct" : "Open liver branches",
+    action: site ? "Enter one villus" : fat ? "Follow the duct" : "Open liver branches",
     view: fat ? "lymph~fat-body" : protein ? "liver-cut~protein-body~portal" : "liver-cut~sugar-body~portal",
     note(f: Frame) {
+      if (site) {
+        const where =
+          site === "jejunum"
+            ? "Middle stretch of the small intestine."
+            : "Last stretch of the small intestine.";
+        const cargo = fat ? "packaged fat" : protein ? "amino acids" : "sugar";
+        const vessel = fat ? "lymph toward the chest" : "blood toward the liver";
+        return (
+          where +
+          " " +
+          (!f[trace]
+            ? "None of this meal has reached this route yet."
+            : "Tiny vessels in the lining collect " + cargo + ". The branches carry it in " + vessel + ".") +
+          " The readings cover the full route."
+        );
+      }
       if (!f[trace])
         return (
           "None of this meal has reached the " +

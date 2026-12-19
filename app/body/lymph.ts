@@ -1,6 +1,8 @@
 import * as T from "three";
 import type { BodyMeshes } from "./anatomy";
-import { diorama, v3, noise, type InteriorScene } from "./tissue";
+import { diorama, v3, type InteriorScene } from "./tissue";
+import { territoryMesh } from "./mesentery";
+import { regionsOfBowel } from "./mealRoute";
 import { fatState } from "./lipids";
 
 // Approximate route, in BodyParts3D millimetres. The duct is not in the atlas.
@@ -103,7 +105,7 @@ export function lymphScene(meshes?: BodyMeshes, onBody = false): InteriorScene {
     load = { value: 0 };
   function channel(
     name: string,
-    curve: T.CatmullRomCurve3,
+    curve: T.CatmullRomCurve3 | T.BufferGeometry,
     width: number,
     amount: { value: number },
     steps = 48,
@@ -112,7 +114,7 @@ export function lymphScene(meshes?: BodyMeshes, onBody = false): InteriorScene {
       uniforms: {
         clock: time,
         load: amount,
-        distanceAlong: { value: curve.getLength() },
+        distanceAlong: { value: curve instanceof T.BufferGeometry ? 1 : curve.getLength() },
         opacity: { value: 1 },
       },
       vertexShader:
@@ -133,24 +135,29 @@ export function lymphScene(meshes?: BodyMeshes, onBody = false): InteriorScene {
       }`,
     });
 
-    const tube = new T.TubeGeometry(curve, steps, width * (onBody ? 1.74 : 1), 18);
+    const tube =
+      curve instanceof T.BufferGeometry
+        ? curve
+        : new T.TubeGeometry(curve, steps, width * (onBody ? 1.74 : 1), 18);
     // A fuller sac and slight valve sinuses along the duct.
-    const points = tube.getAttribute("position");
-    for (let i = 0; i <= steps; i++) {
-      const p = curve.getPointAt(i / steps);
-      const swell =
-        name === "sac"
-          ? 1 + 1.55 * Math.sin((Math.PI * i) / steps)
-          : name === "duct"
-            ? 1 + 0.18 * Math.pow(Math.cos((16 * Math.PI * i) / steps), 10)
-            : 1;
-      for (let j = 0; j < 19; j++) {
-        const k = 19 * i + j,
-          pos = v3().fromBufferAttribute(points, k).sub(p).multiplyScalar(swell).add(p);
-        points.setXYZ(k, pos.x, pos.y, pos.z);
+    if (curve instanceof T.CatmullRomCurve3) {
+      const points = tube.getAttribute("position");
+      for (let i = 0; i <= steps; i++) {
+        const p = curve.getPointAt(i / steps);
+        const swell =
+          name === "sac"
+            ? 1 + 1.55 * Math.sin((Math.PI * i) / steps)
+            : name === "duct"
+              ? 1 + 0.18 * Math.pow(Math.cos((16 * Math.PI * i) / steps), 10)
+              : 1;
+        for (let j = 0; j < 19; j++) {
+          const k = 19 * i + j,
+            pos = v3().fromBufferAttribute(points, k).sub(p).multiplyScalar(swell).add(p);
+          points.setXYZ(k, pos.x, pos.y, pos.z);
+        }
       }
+      tube.computeVertexNormals();
     }
-    tube.computeVertexNormals();
     const vessel = add(name, new T.Mesh(tube, wall));
     vessel.onBeforeRender = () => {
       wall.uniforms.opacity.value = wall.opacity;
@@ -159,39 +166,12 @@ export function lymphScene(meshes?: BodyMeshes, onBody = false): InteriorScene {
   }
   channel("sac", reservoir, 2.6, load);
   channel("duct", thoracic, 2.6, load, 220);
-  for (let i = 0; i < 6; i++) {
-    const start = -69 + i * 27;
-    const middle = [start * 0.79, 1040 + 17 * Math.cos(i * 0.99), 73 + 9 * Math.sin(i * 0.9)];
-    channel(
-      "intestinal",
-      through([middle, [start * 0.38 + 3, 1065 + noise(i) * 18, 48 + 15 * noise(i * 8)], [-7, 1098, 20]]),
-      1.57,
-      inFlow,
-    );
-    for (let j = -1; j <= 1; j++) {
-      const s = 10 * i + j;
-      const end = [start + j * 10, 996 + 39 * noise(s), 73 + 16 * noise(2 * s)];
-      channel(
-        "intestinal",
-        through([end, [start * 0.93 + j * 6, 1027 + 9 * noise(s), 75 + noise(s + 2) * 7], middle]),
-        1.02,
-        inFlow,
-      );
-      for (const side of [-1, 1]) {
-        channel(
-          "intestinal",
-          through([
-            [end[0] + side * 10, end[1] - 10 - 13 * noise(s + side), end[2] + 5],
-            [end[0] + side * (6 + 5 * noise(s)), end[1] - 4, end[2] + 9],
-            end,
-          ]),
-          0.54,
-          inFlow,
-          12,
-        );
-      }
+  const bowel = meshes?.get("gut")?.geometry;
+  if (bowel)
+    for (const key of regionsOfBowel) {
+      const branches = territoryMesh(bowel, key);
+      if (branches) channel("intestinal", branches, 1, inFlow);
     }
-  }
   const angle = add(
     "angle",
     new T.Mesh(
