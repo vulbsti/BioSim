@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Visual activity finder](https://github.com/vulbsti/BioSim/pull/149). **Explore → All areas → Stomach** shows the wall, outlet, reflux, gland, acid-making cell, pump and mucus protection. **This experiment** retains the experiment and instant. **Examples** starts a fictional example.
+**Current work.** [Views for a selected organ](https://github.com/vulbsti/BioSim/pull/150). At minute 24 of a mixed meal, select the stomach on the body. Choose **8 views → Open the stomach wall**. Go to minute 60, then **Back to body**. The same organ stays selected at the new time.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make nearby activities just as easy to find from a selected organ on the body. Keep the existing Enter action, show the relevant choices in context, and make sure exploring one does not lose the selected body position or experiment.
+**Next visible work.** Put the live coverage, what people can try and the next connected mechanisms within reach of a new session. Keep the running record separately. Review the four body overviews together before the next simulation pass.
 
 **Open observations from the December 13 baseline.**
 
@@ -54,7 +54,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 
 | System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
 |---|---|---|
-| Whole body · 21 regions, 18 locations, 30 browsable areas, shared atlas texture, nine visual starting points, reversible examples from seven regions, adaptive phone replay controls, resumable Paths across four experiments, searchable activities, layers, labels, saved framing across jumps, previous and next visits, selection-linked readings, supply and return on a partial vessel network and simultaneous tissue samples for gastric emptying, insulin, water conservation and oxygen transport | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
+| Whole body · 21 regions, 18 locations, 30 browsable areas, organ-level shortcuts, shared atlas texture, nine visual starting points, reversible examples from seven regions, adaptive phone replay controls, resumable Paths across four experiments, searchable activities, layers, labels, saved framing across jumps, previous and next visits, selection-linked readings, supply and return on a partial vessel network and simultaneous tissue samples for gastric emptying, insulin, water conservation and oxygen transport | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · muscle and bone selection, one trabecular remodeling cycle with a refill comparison, opening fibre with nuclei, myofibrils and mitochondria, cristae, complex IV, ATP synthase, capillary transfer, aggregate muscle use, slower recovery of muscle blood flow than demand, ATP and calcium in a sarcomere, filament overlap at the seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact, marrow detail and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · 28 teeth, jaw movement, grinding, saliva, starch cleavage, tongue collection, a tracked bite or sip, airway closure, moving esophagus, lower sphincter section, reflux and clearance, pH probe and local lining finding, delayed inlet and a fitted water surface, continuous outer wall, layered section, one seekable contraction, separating chewed mouthfuls, approach to pylorus, mixed food, gland, parietal cell membrane recruitment, local acid release, a selectable H⁺/K⁺ pump, a probe in the protective mucus, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Keep the local buffer example distinct from whole-meal pH. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · visible mixing along the coils, fitted first bend, opening pylorus, papilla, duct entry, cutaway, travel along moving folds and a view across the contact surface, fat dispersal and cleavage, folds, opening villus, goblet cells, surface maltase, sodium-coupled glucose entry, peptide transport and cleavage inside the lining, capillaries, aggregate absorption and fat transport through a lacteal | Review the illustrated duct join and transport at the bend. Check movement and absorption across different segments before assigning regional measurements. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
@@ -126,6 +126,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · What can I see in this organ · [PR 150](https://github.com/vulbsti/BioSim/pull/150)
+
+- Select an organ to get the relevant views beside Enter. It starts in the current experiment. Examples are a deliberate switch. The previews illustrate samples. The number changes with compatible routes.
+- Reviewed the gallery on desktop and phone. The same zoomed body pose returned after advancing the stomach cut from minute 24 to minute 60. Verified the return from a shared duct view to the gallbladder that opened it. Inspection history remembers the originating selection.
+- Checked the four experiment lists for each body region. Having a reachable view does not establish the completeness of a region. A representative replay can have a different time scale.
 
 ### 19 December · Explore by visible anatomy · [PR 149](https://github.com/vulbsti/BioSim/pull/149)
 

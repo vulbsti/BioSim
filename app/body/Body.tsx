@@ -20,7 +20,9 @@ import { useEar, EarCompare, EarStatus, EarPlayer, HairPanel } from "./Sound";
 import { FocusCompare, FocusStatus, LensPlayer, useLens } from "./FocusPanel";
 import { usePupils, PupilPlayer, PupilStatus, PupilCompare } from "./PupilPlayer";
 import { setLight } from "./visualStudy";
-import { Explore } from "./ActivityFinder";
+import { Explore, type BrowseHere } from "./ActivityFinder";
+import { destinations, available } from "./activities";
+import { nearOrgan } from "./activityAreas";
 import { useReflex, ReflexPlayer, ReflexStatus, ReflexCompare } from "./ReflexPlayer";
 import { KneePlayer, KneeCompare, KneeStatus, useKnee } from "./KneePlayer";
 import { atSample } from "./colonStudy";
@@ -50,6 +52,7 @@ import {
   Bone,
   Network,
   BicepsFlexed,
+  Grid2x2,
   Info,
   X,
   ArrowLeft,
@@ -274,7 +277,8 @@ export default function Body() {
   const [experiment, restart] = useState(0);
   const [part, setPart] = useState<Detail | null>(null);
   const [preview, previewAt] = useState(initialStage < 0 && !!initialFocus && params.get("scope") === "body");
-  const [entered, rememberEntry] = useState(false);
+  const [entered, rememberEntry] = useState<Region | null>(null);
+  const localBrowser = useRef<BrowseHere>(null);
   const position = onPath(markedPath, focus, view, watch);
   const lastStop = useRef(new Map<string, string>());
   const currentTag = position ? pathAt(position) : null;
@@ -298,7 +302,7 @@ export default function Body() {
     wholeMetric: Metric | null;
     focus: Region;
     preview: boolean;
-    entered: boolean;
+    entered: Region | null;
     view: string;
   }>();
   function inspect(r: Region, locating = false) {
@@ -313,12 +317,12 @@ export default function Body() {
     pick(wholeMetric);
     study("");
     previewAt(true);
-    rememberEntry(false);
+    rememberEntry(null);
   }
   function enter() {
     if (focus) {
       previewAt(false);
-      rememberEntry(true);
+      rememberEntry(focus);
       study(focus === "vessels" ? "activity" : isLayer(focus) ? "inside" : "");
     }
   }
@@ -365,7 +369,7 @@ export default function Body() {
   function choose(r: Region | null) {
     setPathTag(null);
     previewAt(false);
-    rememberEntry(false);
+    rememberEntry(null);
     expand(false);
     setStage(-1);
     study(r === "vessels" ? "activity" : isLayer(r) ? "inside" : "");
@@ -406,7 +410,7 @@ export default function Body() {
   function visit(n: number) {
     setPathTag(null);
     previewAt(false);
-    rememberEntry(false);
+    rememberEntry(null);
     run(false);
     expand(false);
     if (n < 0 || n >= journey.length) {
@@ -692,7 +696,7 @@ export default function Body() {
     pick(offer.view === view ? metric : null);
     saveMetric(null);
     previewAt(false);
-    if (preview) rememberEntry(true);
+    if (preview) rememberEntry(focus);
     set({ id: offer.id, dose: offer.dose, index: offer.index, trial: null, recipe: offer.recipe });
     seek(offer.index);
     study(offer.view);
@@ -1230,6 +1234,8 @@ export default function Body() {
       : pumping
         ? pumpName(view.split("~")[1])
         : whatIsSelected(focus, displayView);
+  const activityCount =
+    focus && preview ? destinations.filter((d) => nearOrgan(d, focus) && available(d, id)).length : 0;
   const inspecting = !!(depth?.target || currentPart || localInfo || preview || landmarkView);
   const title =
     (atStop ? step?.heading : depth?.title) ??
@@ -1543,6 +1549,8 @@ export default function Body() {
             BioSim
           </button>
           <Explore
+            selected={focus}
+            ref={localBrowser}
             id={id}
             clock={timeLabel(frame.time)}
             pause={pauseClocks}
@@ -1552,9 +1560,10 @@ export default function Body() {
               if (watch) setWatch(false);
               inspect(r, true);
             }}
-            enter={(d) => {
+            enter={(d, here) => {
               if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
               choose(d.region);
+              if (here && preview) rememberEntry(focus);
               study(d.view);
             }}
           />
@@ -1638,7 +1647,10 @@ export default function Body() {
           }
         >
           {focus ? (
-            <button className="back" onClick={() => (entered && focus ? inspect(focus) : choose(null))}>
+            <button
+              className="back"
+              onClick={() => (entered && focus ? inspect(entered, true) : choose(null))}
+            >
               <ArrowLeft size={15} />
               {entered ? "Back to body" : "Whole body"}
             </button>
@@ -1695,9 +1707,22 @@ export default function Body() {
           )}
           {landmarkView && <div className="readingScope">Anatomy · {locations[focus][1]}</div>}
           {preview && focus && (
-            <button className="enterOrgan" onClick={enter}>
-              Enter {organs[focus][0].toLowerCase()} <ChevronRight size={16} />
-            </button>
+            <div className="organActions">
+              <button className="enterOrgan" onClick={enter}>
+                Enter {organs[focus][0].toLowerCase()} <ChevronRight size={16} />
+              </button>
+              {activityCount > 0 && (
+                <button
+                  aria-haspopup="dialog"
+                  className="organScenes"
+                  aria-label={"Explore " + organs[focus][0] + " activities"}
+                  onClick={() => localBrowser.current?.open()}
+                >
+                  <Grid2x2 size={14} />
+                  {activityCount} {activityCount === 1 ? "view" : "views"}
+                </button>
+              )}
+            </div>
           )}
           {clip && restore}
           {clip && depth?.motion && <MotionTrace clock={clip} mode={depth.motion} />}
