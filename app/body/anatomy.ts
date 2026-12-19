@@ -122,6 +122,10 @@ ${tubeVertex}
 #endif
 #ifdef SURFACE
 attribute float kind,contact,fat;
+#ifdef CORONARY
+attribute float coronaryPath;
+varying float mainSupply;
+#endif
 varying vec3 detail;
 #endif
 uniform float beat,breath,fill,meal,travel,workload;
@@ -161,6 +165,9 @@ void main(){
  #endif
  #ifdef SURFACE
  detail=vec3(kind,contact,fat);
+#ifdef CORONARY
+mainSupply=coronaryPath;
+#endif
  #endif
  #ifdef SHADED
  ao=contact;
@@ -219,8 +226,12 @@ ${transportLight}
 ${mealInterior}
 ${bowelInterior}
 ${workingMuscle}
+#ifdef CORONARY
+varying float mainSupply;
+uniform vec4 vesselNow;
+#endif
 #ifdef ORGAN_PATH
- varying vec2 bloodway;
+varying vec2 bloodway;
  uniform vec4 vesselNow;
 #endif
 #ifdef CIRCULATION
@@ -305,7 +316,24 @@ void main(){
    gl_FragColor=vec4(mix(paint,vec3(.55,.99,.951),rim),mix(strength,.126+.239*edge,fade));return;
  }
  #endif
- if(context<0.){
+ #ifdef CORONARY
+// Three left-hand trunks meet at a single fork. Keep that geometry in
+// view when one short segment is picked. The time runs in the same
+// direction on each branch but compression differs between ventricles.
+float sweep=0.;
+if(vesselNow.x>0. && abs(mainSupply)>.5){
+ float progression=mainSupply>0.?vesselNow.y:vesselNow.z;
+ float d=abs(mainSupply)-1.;
+ sweep=pow(.5+.5*cos(6.283185*(d/81.-progression)),4.);
+ if(context<0.&&vesselNow.x>1.5&&vesselNow.w<.5){
+  vec3 red=mix(vec3(.77,.32,.22),vec3(1.,.79,.39),sweep);
+  float shade=.73+.31*clamp(dot(n,normalize(vec3(-.29,.56,.85))),0.,1.);
+  gl_FragColor=vec4(red*shade,.38+.29*sweep);
+  return;
+ }
+}
+#endif
+if(context<0.){
   float l=clamp(dot(n, normalize(vec3(.25,.55,.85))),0.,1.);
   // Tissue adjacent to a selected piece keeps a trace of its own
   // material. Distant organs recede further into the body.
@@ -433,6 +461,18 @@ void main(){
  vec3 c=illuminate(P,E,rind,color,.35,detail.y,detail.z,detail.x);
  #else
  vec3 c=illuminate(P,E,N,color,coat,detail.y,detail.z,detail.x);
+#ifdef CORONARY
+if(vesselNow.x>0.&&abs(mainSupply)>.5){
+ if(vesselNow.w>.5){
+   float rind=field(P*.99+field(P*.29)*.9);
+   c*=vec3(.96,.81,.78)*(.71+.43*rind);
+   c+=vec3(.21,.39,.085)*sweep;
+ }else{
+   c+=vec3(.34,.45,.16)*sweep+.14*vec3(1.,.56,.2);
+   if(vesselNow.x>1.5)c+=vec3(.071,.062,.014);
+ }
+}
+#endif
  #endif
  #else
  vec3 color=base;
@@ -877,7 +917,14 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
       g.userData.tubes = Object.fromEntries(gs.map((m) => [m.userData.side, m.userData.axis]));
     if (k === "kidneys") g.userData.details = kidneyRanges(g);
     if (k === "gut") g.userData.details = bowelRanges(g);
-    if (k === "heart") g.userData.details = heartRanges(g);
+    if (k === "heart") {
+      g.userData.details = heartRanges(g);
+      if (special)
+        g.setAttribute(
+          "coronaryPath",
+          new T.BufferAttribute(new Float32Array(g.getAttribute("position").count), 1),
+        );
+    }
     if (k === "liver") g.userData.details = liverRanges(g);
     if (k === "pancreas") {
       glandRelief(g);
@@ -909,7 +956,12 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
           ? { GLAND_LINK: 1, ...(k === "pancreaticBend" || k === "pancreaticPouch" ? { ORGAN: 1 } : {}) }
           : {}),
         ...(special
-          ? { SURFACE: 1, ...(k === "pancreas" ? { PANCREAS: 1 } : {}), ...(k === "gut" ? { BOWEL: 1 } : {}) }
+          ? {
+              SURFACE: 1,
+              ...(k === "heart" ? { CORONARY: 1 } : {}),
+              ...(k === "pancreas" ? { PANCREAS: 1 } : {}),
+              ...(k === "gut" ? { BOWEL: 1 } : {}),
+            }
           : {
               ...(g.hasAttribute("contact") ? { SHADED: 1 } : {}),
               ...(isLandmark(k) ? { ORGAN: 1 } : {}),
@@ -1411,7 +1463,8 @@ export function paint(
       obj.renderOrder = 1;
     }
     if (selection) {
-      if (close) obj.visible = false;
+      if (close && !(k === "heart" && selection.key === "heart" && selection.id === "surface~left-main"))
+        obj.visible = false;
       else if (obj.visible) dim = true;
     }
     if (isLandmark(focus) && !alone && !close && landmarks[focus].neighbors.includes(k)) {

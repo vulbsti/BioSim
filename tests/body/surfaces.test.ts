@@ -51,6 +51,7 @@ import { studyFor } from "../../app/body/depth";
 import outline from "../../app/body/locations.json" with { type: "json" };
 import { flowVolume, flowLayer, traceRegion } from "../../app/body/flow";
 import { legBlood, deliveryIds } from "../../app/body/trails";
+import { connectSupply, forkView } from "../../app/body/coronarySurface";
 import { heartHit, heartNetwork, onHeart, pumpLink } from "../../app/body/heartSurface";
 import { heartReturn, thoraxIds } from "../../app/body/pump";
 import { stations, alongRoute } from "../../app/body/vascular";
@@ -1589,6 +1590,44 @@ test("the assembled body retains every selectable range, group and connection", 
   {
     for (const id of thoraxIds) assert.ok(body.structures.has(id), id);
     const graph: VesselGraph = JSON.parse(readFileSync("public/models/vessel-graph.json", "utf8"));
+    {
+      const g = body.get("heart")!.geometry;
+      const marks = connectSupply(g, graph);
+      assert.equal(marks.length, 4);
+      const sites = exteriorList(detailsFor(g), "heart");
+      const attr = g.getAttribute("coronaryPath");
+      const distances = (id: string) => {
+        const site = sites.find((s) => s.id === "surface~" + id)!;
+        const values = new Set<number>();
+        let hit = false;
+        const mark = marks.find((m) => m.id === id);
+        for (const d of site.pieces ?? [site])
+          for (let i = d.start; i < d.start + d.count; i++) {
+            const index = g.index!.getX(i);
+            values.add(attr.getX(index));
+            if (mark?.point.equals(new T.Vector3().fromBufferAttribute(g.getAttribute("position"), index)))
+              hit = true;
+          }
+        assert.equal(hit, !!mark);
+        return [Math.min(...values), Math.max(...values)];
+      };
+      const [left, fork] = distances("left-main"),
+        [start, end] = distances("lad"),
+        [side, lateral] = distances("circumflex"),
+        [low, high] = distances("right-coronary");
+      assert.ok(left > 0 && left < 2 && fork > 10);
+      assert.equal(start, fork);
+      assert.equal(side, fork);
+      assert.ok(end > 110 && lateral > 60 && low < -150 && high < 0);
+      for (const id of ["coronary", "venous", "aortic", "wall"]) assert.deepEqual(distances(id), [0, 0]);
+      const target = sites.find((s) => s.id === "surface~left-main")!;
+      const close = closeUp(g, forkView(g, target), false);
+      const travel = close.getAttribute("coronaryPath") as T.BufferAttribute;
+      assert.equal(Math.max(...travel.array), end);
+      assert.equal(Math.min(...travel.array), left);
+      assert.equal(close.index!.count, (204 + 646 + 666) * 3);
+      close.dispose();
+    }
     {
       const links = exteriorList(
         [...body.values()].flatMap((m) => detailsFor(m.geometry)),

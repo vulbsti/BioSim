@@ -62,6 +62,9 @@ import { passageSeconds, passageLabel } from "./fibreExchange";
 import { pullLabel, repeatSeconds } from "./contraction";
 import { inSight, heartSeat, seatFor, viewsInHeart } from "./heartVisit";
 import { sectionAt, chamberIn, valveIn, insideHeart } from "./chamberSection";
+import { CoronaryLabels, alignSupply } from "./CoronaryLabels";
+import { connectSupply, forkView, supplySelected, type BranchMark } from "./coronarySurface";
+import { coronaryMotion } from "./coronaryTiming";
 import { ArchLabels, alignArch } from "./ArchLabels";
 import { ChamberLabels, alignChambers } from "./ChamberLabels";
 import { inTrunk } from "./trunkView";
@@ -1485,6 +1488,7 @@ export function BodyView(props: Props) {
     let flow: ReturnType<typeof flowLayer> | undefined;
     let vessels: VesselGraph | undefined;
     let tracedVessels = false;
+    let supply: BranchMark[] | undefined;
     let pump: ReturnType<typeof heartReturn> | undefined;
     turn.current = () => {
       const delta = camera.position.clone().sub(orbit.target);
@@ -1566,8 +1570,11 @@ export function BodyView(props: Props) {
       if (focus && meshes.size && !live.current.depth && !live.current.stomachSurface) {
         const box = new T.Box3();
         const { selection, zone } = live.current;
-        if (selection && zone === "close") box.copy(selection.bounds);
-        else {
+        if (selection && zone === "close") {
+          box.copy(selection.bounds);
+          // Leave room for both daughters of the short left main.
+          if (selection.id === "surface~left-main") box.expandByScalar(10);
+        } else {
           const include: Piece[] = [focus];
           if (focus === "lungs") include.push("airway");
           if (focus === "liver") include.push("pancreaticPouch", "hepatic", "pancreaticBend");
@@ -3530,6 +3537,14 @@ export function BodyView(props: Props) {
       const pumping = zone === "pump" || inChest;
       const onHeart =
         (focus === "heart" && !mode && lens === "Surface") || (live.current.heartWindow && !pumping);
+      const coronary = onHeart && selection?.key === "heart" && supplySelected(selection.id);
+      if (coronary && vessels && !supply && meshes.has("heart")) {
+        supply = connectSupply(meshes.get("heart")!.geometry, vessels);
+        // The vascular graph and atlas load independently. Rebuild a
+        // selection created before the graph so it receives path values.
+        oldSelection = null;
+        dirty = true;
+      }
       const skin = atSurface || live.current.preview === "skin" ? chosenSkin(live.current.view) : undefined;
       const target =
         atSurface || skin || (lens === "Activity" && focus === "liver" && !mode)
@@ -3639,7 +3654,14 @@ export function BodyView(props: Props) {
                     : undefined;
             if (volume) material.side = T.DoubleSide;
             enlarged = new T.Mesh(
-              volume ?? closeUp(source.geometry, selection, zone === "close" && !selection.site),
+              volume ??
+                closeUp(
+                  source.geometry,
+                  zone === "close" && selection.key === "heart"
+                    ? forkView(source.geometry, selection)
+                    : selection,
+                  zone === "close" && !selection.site,
+                ),
               material,
             );
             if (selection.key === "heart") {
@@ -3801,7 +3823,7 @@ export function BodyView(props: Props) {
           (canvas.dataset.highlight === (selectedLayer ?? "") &&
             board.querySelector("[data-branch-slot]") &&
             canvas.dataset.example === branch &&
-            canvas.dataset.crossing === (cellClock ? String(cellClock.value) : ""))) &&
+            canvas.dataset.cellInterval === (cellClock ? String(cellClock.value) : ""))) &&
         (zone !== "insulin" || canvas.dataset.highlight === live.current.metric) &&
         oldResp === airPhase.current &&
         oldNerve === nervePhase.current &&
@@ -4153,7 +4175,8 @@ export function BodyView(props: Props) {
         const c = beatCycle.current;
         if (moving)
           beatPhase.current =
-            (beatPhase.current + (live.current.heartWindow ? dt / 4 : (dt * f.heartRate) / 60)) % 1;
+            (beatPhase.current + (live.current.heartWindow || coronary ? dt / 4 : (dt * f.heartRate) / 60)) %
+            1;
         if (c && live.current.heartWindow) readBeat(pumpBar.current, c, beatPhase.current);
         const t = beatPhase.current;
         oldCycle = c;
@@ -4341,6 +4364,17 @@ export function BodyView(props: Props) {
           focus === "liver" ? liverMode(live.current.view) : "activity",
           live.current.metric,
         );
+      const pathTime = meshes.get("heart")?.material.uniforms.vesselNow.value;
+      if (pathTime) {
+        if (coronary && oldCycle)
+          pathTime.set(
+            selection?.id === "surface~coronary" ? 1 : 2,
+            coronaryMotion(oldCycle, 0, oldBeat),
+            coronaryMotion(oldCycle, 1, oldBeat),
+            zone === "close" ? 1 : 0,
+          );
+        else pathTime.x = 0;
+      }
       if (restart) tubeOffset = 0;
       if (zone === "urine-ride" && selection?.key === "ureters") {
         if (moving) {
@@ -4533,7 +4567,7 @@ export function BodyView(props: Props) {
           ? live.current.metric
           : "";
       canvas.dataset.example = branch || "";
-      canvas.dataset.crossing = cellClock ? String(cellClock.value) : "";
+      canvas.dataset.cellInterval = cellClock ? String(cellClock.value) : "";
       if (!showPair) renderer.render(scene, camera);
       if (zone === "head-supply") alignHead(board, canvas, camera);
       if (mode === "lung-outlet")
@@ -4556,6 +4590,7 @@ export function BodyView(props: Props) {
         );
       if (mode === "lung-loop")
         alignHead(board, canvas, camera, zone === "lung-veins" ? venousMarks : arteryMarks);
+      if (coronary && oldCycle) alignSupply(board, canvas, camera, supply ?? [], beat, oldCycle, oldBeat);
       if ((zone === "in-aorta" || zone === "coronary-root") && oldCycle)
         alignArch(board, canvas, camera, details.get("aorta")!.group, oldCycle, oldBeat);
       if (mode === "chambers" && oldCycle)
@@ -9211,6 +9246,16 @@ export function BodyView(props: Props) {
         <HeadLabels
           selected={depth.target}
           choose={(id) => study(targetAddress(depth, depth.target === id ? "" : id))}
+        />
+      )}
+      {showSurface && heartSurface && selection && supplySelected(selection.id) && (
+        <CoronaryLabels
+          selected={selection.id}
+          choose={study}
+          close={close}
+          seek={setHeartTime}
+          moving={props.moving}
+          toggle={props.moving ? props.freeze : props.toggleMotion}
         />
       )}
       {(insideArch || (arch && atOrigins && !atStem)) && (

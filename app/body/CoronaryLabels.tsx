@@ -1,0 +1,107 @@
+import type { PerspectiveCamera } from "three";
+import type { HeartCycle } from "../simulation/heart";
+import { pumpReading } from "./beat";
+import { supplyMap, type BranchMark } from "./coronarySurface";
+import { onHeart } from "./heartSurface";
+
+export function CoronaryLabels({
+  selected,
+  choose,
+  seek,
+  close,
+  moving,
+  toggle,
+}: {
+  selected: string;
+  choose: (id: string) => void;
+  seek: (phase: number) => void;
+  close: boolean;
+  moving: boolean;
+  toggle: () => void;
+}) {
+  return (
+    <div className="archMarks supplyMarks" role="group" aria-label="Heart muscle supply">
+      {!close &&
+        supplyMap.map(({ id, name }) => (
+          <div key={id} hidden data-branch={id}>
+            <svg aria-hidden="true">
+              <path />
+              <circle r="2.5" />
+            </svg>
+            <button
+              type="button"
+              aria-label={"Locate " + name.toLowerCase()}
+              aria-pressed={selected === "surface~" + id}
+              onClick={() => choose(selected === "surface~" + id ? "surface~coronary" : "surface~" + id)}
+            >
+              {name}
+            </button>
+          </div>
+        ))}
+      <div className="supplyDial">
+        <button type="button" onClick={toggle}>
+          {moving ? "Pause beat" : "Play beat"}
+        </button>
+        <input
+          type="range"
+          aria-label="Scrub one heartbeat"
+          min="0"
+          max="1000"
+          onChange={(e) => seek(Number(e.target.value) / 1000)}
+        />
+        <output />
+      </div>
+    </div>
+  );
+}
+
+// Start every leader on the moving surface, even after a rotation.
+// The rest of the heart is translucent, so the far vessel is selectable too.
+export function alignSupply(
+  board: HTMLElement,
+  canvas: HTMLCanvasElement,
+  camera: PerspectiveCamera,
+  marks: BranchMark[],
+  beat: number,
+  c: HeartCycle,
+  t: number,
+) {
+  const box = board.querySelector<HTMLElement>(".supplyMarks");
+  if (!box) return;
+  const w = canvas.clientWidth,
+    h = canvas.clientHeight;
+  box.style.left = canvas.offsetLeft + "px";
+  box.style.top = canvas.offsetTop + "px";
+  box.style.width = w + "px";
+  box.style.height = h + "px";
+  const slider = box.querySelector("input")!,
+    stage = pumpReading(c, t).state;
+  slider.value = String(Math.round(t * 1000));
+  if (box.dataset.stage !== stage) {
+    box.querySelector("output")!.textContent = stage;
+    slider.setAttribute("aria-valuetext", stage);
+    box.dataset.stage = stage;
+  }
+  box.dataset.branches = String(marks.length);
+  for (const { id, point } of marks) {
+    const el = box.querySelector<HTMLElement>('[data-branch="' + id + '"]');
+    if (!el) continue;
+    const p = onHeart(point.clone(), beat).project(camera);
+    const x = ((p.x + 1) * w) / 2,
+      y = ((1 - p.y) * h) / 2;
+    el.hidden = p.z > 1 || p.z < 0 || y < 35 || y > h - 6 || x < 6 || x > w - 6;
+    if (el.hidden) continue;
+    const button = el.querySelector("button")!;
+    const right = id === "circumflex" || id === "left-main";
+    const inset = Math.max(2, w * 0.5 - 252);
+    const left = right ? w - inset - button.offsetWidth : inset;
+    const sy = h * (id === "left-main" ? 0.27 : id === "right-coronary" ? 0.36 : id === "lad" ? 0.72 : 0.65);
+    button.style.left = left + "px";
+    button.style.top = sy - button.offsetHeight / 2 + "px";
+    const sx = left + (right ? 0 : button.offsetWidth);
+    el.querySelector("path")!.setAttribute("d", "M" + sx + " " + sy + " L" + x + " " + y);
+    const dot = el.querySelector("circle")!;
+    dot.setAttribute("cx", String(x));
+    dot.setAttribute("cy", String(y));
+  }
+}
