@@ -1337,7 +1337,7 @@ export default function Body() {
               (id === "drink" && focus === "gut"
                 ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
                 : id === "drink" && focus === "kidneys"
-                  ? "Most of the filtered fluid returns to the blood. Compare the reabsorbed flow with what leaves as urine."
+                  ? "Select either kidney or a blood vessel. Open Section to follow the fluid. The rates combine both kidneys."
                   : focus
                     ? organs[focus][1]
                     : pending
@@ -1345,6 +1345,7 @@ export default function Body() {
                       : (explain(data, i, k) ?? p.note)));
   const readingScope =
     depth?.scope ??
+    currentPart?.site?.scope ??
     (skinSite ? "Whole skin and body" : undefined) ??
     (landmarkView ? "Entire experiment" : undefined) ??
     (focus === "muscle"
@@ -1751,8 +1752,10 @@ export default function Body() {
                                 : passage.f.passed > 0.9999
                                   ? "Rectum · sample at exit"
                                   : "Large intestine · later sample"
-                              : (locationCaptions[depth.kind] ??
-                                (focus ? organs[focus][0] + " · " : "") + "Representative tissue")}
+                              : depth.kidneySide === "right"
+                                ? "Right kidney · illustrated section"
+                                : (locationCaptions[depth.kind] ??
+                                  (focus ? organs[focus][0] + " · " : "") + "Representative tissue")}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -2842,10 +2845,10 @@ export default function Body() {
             .
           </p>
           <p>
-            In Kidneys choose Section → One nephron. The section follows the outline of the left kidney. Its
-            internal structures and this unfolded tubule are illustrative. Bright blue marks water moving
-            across the lining. Rings on the gold duct show the effect of ADH on water channels. The gold
-            stream widens as more urine leaves. The rates cover both kidneys together. See{" "}
+            In Kidneys choose Section → One nephron. The section follows the outline of the kidney you select.
+            It defaults to the left. Its internal structures and this unfolded tubule are illustrative. Bright
+            blue marks water moving across the lining. Rings on the gold duct show the effect of ADH on water
+            channels. The gold stream widens as more urine leaves. The rates cover both kidneys together. See{" "}
             <a href="https://pubmed.ncbi.nlm.nih.gov/34238461/" target="_blank" rel="noreferrer">
               ADH and kidney water channels
             </a>

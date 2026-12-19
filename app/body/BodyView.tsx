@@ -29,7 +29,7 @@ import { Narrow, BreathStrip } from "./Airway";
 import { regionAt } from "../simulation/smallAirway";
 import { BreathControls, breathingView, updateBreath } from "./Breath";
 import { SurfacePicker } from "./SurfacePicker";
-import { branchFamily, exteriorList, lobeView } from "./surfaceParts";
+import { branchFamily, exteriorMember, exteriorList, lobeView } from "./surfaceParts";
 import { breathAt, respiratoryHits, respiratoryPose } from "./breathing";
 import { deliverySeconds, deliveryStage, recruitment } from "./recruitment";
 import { turnMode } from "../simulation/headTurn";
@@ -814,7 +814,7 @@ export function BodyView(props: Props) {
   const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
   const showBar = props.shares.length > 0 && !inside && !monitoring;
   const heading = props.focus
-    ? "Kidney filtration"
+    ? "Both kidneys filter"
     : props.id === "meal"
       ? "This meal"
       : props.id === "drink"
@@ -2037,13 +2037,13 @@ export function BodyView(props: Props) {
           const items = [...meshes.values()].filter(
             (m) =>
               (zone === "close" ? m.name === selection?.key : m.visible) &&
-              detailsFor(m.geometry).some((a) => a.site),
+              detailsFor(m.geometry).some((a) => exteriorMember(a, focus)),
           );
           const hits = focus === "lungs" ? respiratoryHits(ray, items) : ray.intersectObjects(items);
           for (const h of hits) {
             const item = picked((h.object as T.Mesh).geometry, h.faceIndex ?? -1);
-            if (!item?.site || (zone === "close" && item !== selection)) continue;
-            study(selection === item ? "" : item.id);
+            if (!item?.site || (zone === "close" && item.id !== selection?.id)) continue;
+            study(selection?.id === item.id ? "" : item.id);
             return;
           }
           if (selection?.site) study("");

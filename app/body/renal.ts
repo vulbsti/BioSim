@@ -4,10 +4,13 @@ import { type Point, conduit, current } from "./ducts";
 import { waterState } from "./water";
 import { scatter, smallBall } from "./cells";
 
-// Reconstructed left kidney in local mm. Extents of 17 transverse sections
-// from BodyParts3D FJ3145, rounded. The interior is representative anatomy.
-// Each row is [medial edge, lateral edge, anterior/posterior radius].
-const profiles = [
+// Seventeen transverse sections per kidney in local mm. Each row is
+// [medial edge, lateral edge, anterior/posterior radius]. Coordinates
+// run from inferior to superior, with the hilum to the left before
+// orientation. Round the section edges and open the notch at the hilum.
+// Both interiors use representative collecting systems.
+const leftProfiles = [
+  // BodyParts3D FJ3145
   [0, 0, 0],
   [-14, 14, 9.7],
   [-20, 21, 13.3],
@@ -26,7 +29,28 @@ const profiles = [
   [-22, 11.9, 9.2],
   [-5.5, -5.5, 0],
 ];
-function outline(t: number) {
+const rightProfiles = [
+  // FJ3147
+  [-8.8, -8.8, 0],
+  [-20.2, 9.9, 11.8],
+  [-24.3, 18.2, 15.4],
+  [-26.8, 21.5, 17.5],
+  [-28.4, 23.5, 18.9],
+  [-27.9, 25.1, 20.1],
+  [-24, 26.4, 19.7],
+  [-19.2, 27.1, 20.5],
+  [-15.2, 27.8, 19.9],
+  [-14.3, 28.5, 20.1],
+  [-18.7, 27.2, 18.9],
+  [-24, 24.5, 18.5],
+  [-26.5, 22.3, 18.4],
+  [-26.9, 18.9, 17.1],
+  [-25.4, 14.3, 15],
+  [-21.2, 7.2, 12],
+  [-8.8, -8.8, 0],
+];
+function outline(t: number, right: boolean) {
+  const profiles = right ? rightProfiles : leftProfiles;
   const row = t * 16,
     i = Math.min(Math.floor(row), 15),
     f = row - i;
@@ -43,7 +67,7 @@ function outline(t: number) {
     r = sample(1);
   return { x: (l + r) / 2, w: (r - l) / 2, h: sample(2), y: (t - 0.5) * 106 };
 }
-function envelope(scene: ReturnType<typeof diorama>) {
+function envelope(scene: ReturnType<typeof diorama>, right: boolean) {
   const shell = sheet(94, 100),
     side = sheet(94, 10),
     plane = sheet(144, 102);
@@ -52,7 +76,7 @@ function envelope(scene: ReturnType<typeof diorama>) {
   scene.add("cortex", new T.Mesh(plane.g, tissue(0xb95543, "edge", 0.48, 0.69)));
   for (let i = 0; i <= plane.rows; i++) {
     const t = i / plane.rows,
-      p = outline(t);
+      p = outline(t, right);
     for (let j = 0; j <= plane.columns; j++) {
       const k = i * (plane.columns + 1) + j,
         u = j / plane.columns,
@@ -78,7 +102,7 @@ function envelope(scene: ReturnType<typeof diorama>) {
     const a = opening * pi;
     rim.visible = opening > 0.001 && opening < 0.999;
     for (let i = 0; i <= shell.rows; i++) {
-      const p = outline(i / shell.rows);
+      const p = outline(i / shell.rows, right);
       const edge = p.x + p.w * cos(a);
       for (let j = 0; j <= shell.columns; j++) {
         const angle = a + ((2 * pi - a) * j) / shell.columns,
@@ -103,7 +127,7 @@ function envelope(scene: ReturnType<typeof diorama>) {
 // The base of each medullary pyramid faces the cortex. The papilla
 // converges on a cup of the collecting system, toward the renal hilum.
 type Pyramid = [number, number, number, number, number];
-const pyramids: Pyramid[] = [
+const leftPyramids: Pyramid[] = [
   [-20, 30, -12, 20, 6.5],
   [-14, 41, -7, 26, 6.4],
   [1, 42, -3, 27, 7],
@@ -143,10 +167,29 @@ function pyramid([x, y, cx, cy, w]: Pyramid, index: number) {
   return g.g;
 }
 
-export function kidneyScene(): InteriorScene {
+// Fit the bases of the pyramids between the cortex and sinus in the
+// wider inferior pole and narrower superior pole of the right kidney.
+const rightPyramids: Pyramid[] = [
+  [-18, 30, -11, 20, 6.2],
+  [-14, 41, -7, 26, 6.6],
+  [-1, 42, -4, 27, 6.2],
+  [11, 33, 1, 21, 6.3],
+  [18, 21, 4, 14, 6.6],
+  [21, 8, 6, 6, 6.1],
+  [19, -6, 5, -4, 6],
+  [17, -19, 4, -13, 6.6],
+  [10, -32, 2, -22, 7],
+  [-2, -43, -4, -27, 6.6],
+  [-16, -37, -9, -23, 7],
+  [-20, -23, -10, -14, 6.1],
+];
+function kidneySection(right: boolean): InteriorScene {
   const scene = diorama(),
-    open = envelope(scene);
-  scene.group.position.set(9, 1, 0);
+    open = envelope(scene, right),
+    pyramids = right ? rightPyramids : leftPyramids;
+  scene.group.name = right ? "Right kidney" : "Left kidney";
+  scene.group.position.set(right ? -9 : 9, 1, 0);
+  if (right) scene.group.scale.set(-1, 104.3 / 106, 1);
   const medulla = current(0x8e3c33, 0xffb45b, 1.75, 0.43, true);
   const cup = current(0xd59356, 0xffd365, 2.4);
   const pipe = current(0xd49250, 0xfcc952, 3.3);
@@ -266,6 +309,34 @@ export function kidneyScene(): InteriorScene {
         }
       }
       positions.needsUpdate = true;
+    },
+  };
+}
+
+export function kidneyScene(): InteriorScene {
+  const group = new T.Group();
+  const built = new Map<boolean, InteriorScene>();
+  let active: InteriorScene | undefined;
+  return {
+    group,
+    update(f, dt, breath, target, opening, _elapsed, _delay, study) {
+      const right = study?.kidneySide === "right";
+      let section = built.get(right);
+      if (!section) {
+        section = kidneySection(right);
+        built.set(right, section);
+        group.add(section.group);
+      }
+      if (active !== section) {
+        if (active) active.group.visible = false;
+        active = section;
+        active.group.visible = true;
+      }
+      active.update(f, dt, breath, target, opening);
+    },
+    pick: (ray) => active?.pick(ray),
+    dispose() {
+      for (const scene of built.values()) scene.dispose();
     },
   };
 }

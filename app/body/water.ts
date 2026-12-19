@@ -51,12 +51,14 @@ const kidney: Site[] = [
 ];
 export function kidneyStudy(parent: string, target: string): Study {
   const site = kidney.find((s) => s.id === target);
+  const right = /^surface~(kidney|renalA|renalV)-right$/.test(parent);
   return {
     kind: "kidney",
+    kidneySide: right ? "right" : "left",
     sites: kidney,
     parent,
     target: site?.id ?? "",
-    title: site?.name ?? "Kidneys",
+    title: site?.name ?? (right ? "Right kidney" : parent.startsWith("surface~") ? "Left kidney" : "Kidneys"),
     scope: "Both kidneys",
     back: "Back to kidneys",
     opening: "Open kidney section",

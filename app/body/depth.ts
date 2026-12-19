@@ -251,6 +251,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
 };
 export type Site = { id: string; name: string; note: string; color?: string; trace?: Metric };
 export type Study = {
+  kidneySide?: "left" | "right";
   kind: StudyKind;
   parent: string;
   target: string;

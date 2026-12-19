@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Lobes and their branches](https://github.com/vulbsti/BioSim/pull/168) are selectable directly on the [lung surface](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs). Pick the right middle lobe, open **Branches**, then scrub **Activity**. **Surface** locates the lobe supplied by the selected tree.
+**Current work.** [Two kidneys and their vessels](https://github.com/vulbsti/BioSim/pull/169) support selection in place. In [Water](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys), select either kidney, enter its section and follow it into a nephron. Return to the same side. The rates combine both kidneys.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Support the two kidneys, their own vessels and side-specific sections from the same surface controls. Follow the urine from the selected side and into the bladder. Label total filtration separately. Then make bowel sections and other large organ surfaces responsive to direct taps.
+**Next visible work.** Let someone physically see how urine reaches the bladder. A section currently ends at the upper ureter. Make a muscle wave, a pocket of fluid and the unfolding lining visible together. Give the wall an independent cut and a close inspection. Preserve the chosen side, cut and body time on return. Then extend the same surface choices to the intestine.
 
 **Verification so far.** The last complete isolated walkthrough, on PR 163, passed Body, Pulse and the oxygen journey at desktop and phone sizes, including the Body fallback without WebGL. Targeted checks now include the gallery, skin selection and moving muscle and bone layers. Targeted walkthroughs cover exercise and insulin at 1366 and 390 pixels. There has been no independent comprehension study.
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Paired organs and vessels · [PR 169](https://github.com/vulbsti/BioSim/pull/169)
+
+- Both kidneys, arteries and veins are selectable in place, including the split source meshes for a single vein. **Section** on the right uses its own 17 transverse profiles from FJ3147. The left continues to use FJ3145. The [internal anatomy](https://www.ncbi.nlm.nih.gov/books/NBK482385/) is representative on both sides. Lateral projections, the notch and the cut surface are simplified for inspection.
+- On a vessel, **In section** highlights the local blood supply. **Urine outlet** on the kidney selects the ureter. The nephron keeps the parent side and returns to the same cut. An isolated kidney cannot claim a fraction of the combined urine or filtration rate. Both the main reading and the balance bar name their scope.
+- Compared the sides in the browser at desktop and phone widths, including taps through a translucent neighbor. Tests check face ranges, the side reached from each vessel, switching an existing section between sides, and a round trip through the medulla and nephron.
 
 ### 19 December · From a lobe to its airways · [PR 168](https://github.com/vulbsti/BioSim/pull/168)
 

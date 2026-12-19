@@ -16,7 +16,8 @@ export function SurfacePicker({
   zoom: () => void;
 }) {
   const action = part?.site?.action;
-  const label = organ === "lungs" ? "Lobes & windpipe" : "Surface structures";
+  const label =
+    organ === "lungs" ? "Lobes & windpipe" : organ === "kidneys" ? "Kidneys & vessels" : "Surface structures";
   return (
     <div className="partPick outerPick" role="group" aria-label="Inspect the surface">
       <select value={part?.id ?? ""} aria-label={label} onChange={(e) => choose(e.target.value)}>
