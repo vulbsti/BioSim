@@ -40,6 +40,8 @@ import { adrenalScene } from "../../app/body/adrenal";
 import { pituitaryScene, sagittal } from "../../app/body/pituitary";
 import { bolusEye, followSwallow, swallowScene } from "../../app/body/swallowScene";
 import { swallowAt } from "../../app/body/swallow";
+import { aromaRoute, flavorScene } from "../../app/body/flavor";
+import { prepareNose } from "../../app/body/nasalPassage";
 import { chewingScene } from "../../app/body/chewing";
 import { sternumFrame, sternumScene } from "../../app/body/sternum";
 import { spleenScene, splenicFrame } from "../../app/body/spleen";
@@ -288,6 +290,61 @@ test("the assembled body retains every selectable range, group and connection", 
       );
     }
     lobe.dispose();
+  }
+  {
+    await prepareNose();
+    const scene = flavorScene(body),
+      f = snapshot(createBody());
+    const update = (t: number, pinched: boolean, open = 1) => {
+      const d = studyFor("stomach", "flavor~chew!body" + (pinched ? "~~pinched" : ""), "meal")!;
+      scene.update(f, 0, 0, "", open, t, false, d);
+      scene.group.updateMatrixWorld(true);
+    };
+    update(0.71, false);
+    const parts: T.Mesh[] = [];
+    scene.group.traverse((o) => {
+      if (o instanceof T.Mesh) parts.push(o);
+    });
+    const names = (id: string) => parts.filter((o) => o.name === id);
+    const lining = names("passage").find((m) => !m.userData.septum)!;
+    const roof = names("smell")[0];
+    const gate = names("passage").find((m) => m.userData.septum)!;
+    const noseWalls = [lining, roof].map(
+      (m) => new T.Mesh(m.geometry, new T.MeshBasicMaterial({ side: T.DoubleSide })),
+    );
+    for (const high of [true, false]) {
+      const path = aromaRoute(high);
+      for (let i = 1; i < 120; i++) {
+        const u = (8 + ((path.points.length - 1 - 8) * i) / 120) / (path.points.length - 1);
+        const p = path.getPoint(u);
+        const hits = new T.Raycaster(new T.Vector3(1, p.y, p.z), new T.Vector3(-1, 0, 0)).intersectObjects(
+          noseWalls,
+        );
+        assert.equal(
+          hits.filter((h) => h.point.x > p.x).length % 2,
+          1,
+          "center outside air space " + high + " " + i,
+        );
+      }
+    }
+    noseWalls.forEach((m) => m.material.dispose());
+    assert.equal(lining.geometry.index!.count + roof.geometry.index!.count, 26000 * 3);
+    assert.equal(names("nerve").length, 7);
+    assert.equal(names("bite").length, 19);
+    assert.equal(gate.visible, false);
+    const sweet = names("tongue").find((m) => m instanceof T.InstancedMesh && m.count < 82)!;
+    const sense = (p: T.Mesh) => (p.material as T.MeshStandardMaterial).emissiveIntensity;
+    const on = sense(sweet);
+    assert.ok(on > 0 && sense(roof) > 0);
+    assert.ok(names("nerve").every((m) => sense(m) > 0));
+    update(0.71, true);
+    assert.equal(sense(sweet), on);
+    assert.equal(sense(roof), 0);
+    assert.ok(names("nerve").every((m) => sense(m) === 0));
+    update(0.71, false, 0);
+    assert.equal(gate.visible, true);
+    assert.equal(sense(sweet), on);
+    scene.dispose();
   }
   {
     await prepareTouch();

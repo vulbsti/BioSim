@@ -36,6 +36,7 @@ import { pacemakerScene } from "./pacemaker";
 import { chromaffinCell } from "./chromaffin";
 import { brushScene } from "./brush";
 import { amylaseScene } from "./amylase";
+import { flavorScene } from "./flavor";
 import { chewingScene } from "./chewing";
 import { hemeScene } from "./heme";
 import { islandScene } from "./erythroblasts";
@@ -190,6 +191,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   swallow: swallowScene,
   reflux: junctionScene,
   chew: chewingScene,
+  flavor: flavorScene,
   antrum: gastricVista,
   "acid-gate": gastricPumpScene,
   "filter-wall": filterScene,
@@ -268,6 +270,7 @@ const anatomical = new Set<StudyKind>([
   "drainage",
   "lymph",
   "chew",
+  "flavor",
   "swallow",
 ]);
 export function needsAtlas(kind: StudyKind | undefined) {

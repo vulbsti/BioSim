@@ -1,3 +1,4 @@
+import { flavorSteps } from "./flavorStudy";
 import { sinusoidSteps } from "./sinusoidStudy";
 import { captureMoments } from "./insulinCaptureStudy";
 import { filtrationStages } from "./filterStudy";
@@ -295,6 +296,7 @@ export function stepsOf(d: Study): Moment[] {
           : "Still zero. Enzymes on the lining of the small intestine can release glucose from these shorter chains.",
       },
     ];
+  if (d.kind === "flavor") return flavorSteps(!!d.blocked);
   if (d.kind === "chew")
     return [
       {
