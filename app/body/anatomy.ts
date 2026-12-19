@@ -873,6 +873,7 @@ export function paint(
   selectedSkin?: ReturnType<typeof chosenSkin>,
   nutrient?: import("./balance").Portion,
   territory?: import("./mealRoute").Territory,
+  showPump = false,
 ) {
   const lungWindow = preview === "lungs" && !oxygenResponse;
   const airways = lungWindow && (isolate === "bronchi" || isolate === "diaphragm");
@@ -1140,6 +1141,7 @@ export function paint(
       if (k === "esophagus") u.base.value.set("#ce806b").convertLinearToSRGB();
     }
     if (lungWindow && k === "airway") obj.visible = !airways;
+    if (preview && !lungWindow && k === "airway" && !oxygenResponse) dim = true;
     if (preview && preview !== "kidneys" && preview !== "bladder" && k === "ureters") dim = true;
     if (
       preview &&
@@ -1176,6 +1178,12 @@ export function paint(
     }
     if (dim) {
       ghost = 1;
+      shell = -1;
+    }
+    if (showPump && (k === "heart" || k === "lungs")) {
+      obj.visible = true;
+      ghost = k === "heart" ? 0.065 : 0.4;
+      if (k === "lungs") dim = false;
       shell = -1;
     }
     if (stage === 2 || (focus === "heart" && lens === "Activity")) {
@@ -1312,11 +1320,15 @@ export function paint(
     u.air.value.set(breathing ? 1 : 0, breath, ventilation?.flow ?? 0);
     u.shell.value = shell;
     u.context.value = dim
-      ? lungWindow
-        ? r !== "lungs"
-          ? -2
-          : -0.8
-        : -1
+      ? preview === "heart"
+        ? r === "heart"
+          ? -0.8
+          : -2
+        : lungWindow
+          ? r !== "lungs"
+            ? -2
+            : -0.8
+          : -1
       : lungWindow
         ? 0
         : preview === r || isolate === k

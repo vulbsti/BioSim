@@ -4469,3 +4469,12 @@ test("The cut and the reading expose the same solved valve on either side of a b
     }
   }
 });
+import { insideHeart } from "../../app/body/chamberSection";
+test("A return route opens into the receiving atrium and each outlet reveals its own valve", () => {
+  assert.equal(insideHeart("activity~toLeft").target, "la");
+  assert.equal(insideHeart("surface~svc").target, "ra");
+  assert.equal(insideHeart("activity~rv").target, "rv");
+  assert.deepEqual(insideHeart("activity~pulmonary~pulmonary"), { target: "pulmonary", opening: 62 });
+  assert.deepEqual(insideHeart("surface~aortic"), { target: "aortic", opening: 77 });
+  assert.equal(insideHeart("surface~lad").target, "");
+});

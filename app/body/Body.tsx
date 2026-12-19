@@ -344,7 +344,9 @@ export default function Body() {
     select(r);
     pick(wholeMetric);
     study(
-      locating && entered === r && (r === "skin" || r === "vessels" || r === "muscle" || r === "lungs")
+      locating &&
+        entered === r &&
+        (r === "skin" || r === "vessels" || r === "muscle" || r === "lungs" || r === "heart")
         ? enteredPatch.current
         : "",
     );
@@ -1355,7 +1357,9 @@ export default function Body() {
   const currentPart =
     (!step || breathing) &&
     focus &&
-    (!preview || (focus === "muscle" && id === "run") || (focus === "lungs" && !watch)) &&
+    (!preview ||
+      (focus === "muscle" && id === "run") ||
+      ((focus === "lungs" || focus === "heart") && !watch)) &&
     part &&
     (part.id === displayView || part.pieces?.some((p) => p.id === displayView))
       ? part
@@ -1363,11 +1367,11 @@ export default function Body() {
   const bodySelection =
     (focus === "skin" && aboutSkin(view)) ||
     (focus === "muscle" && currentPart) ||
-    (focus === "lungs" && !watch && (currentPart || view.split("~")[0] === "activity"))
+    ((focus === "lungs" || focus === "heart") && !watch && (currentPart || view.split("~")[0] === "activity"))
       ? view
       : "";
   const pumping =
-    stage === 2 || (focus === "heart" && !step && !preview && view.split("~")[0] === "activity");
+    stage === 2 || (focus === "heart" && !step && (!preview || !watch) && view.split("~")[0] === "activity");
   const draining =
     focus === "stomach" &&
     !step &&
@@ -1454,15 +1458,17 @@ export default function Body() {
                     ? preview
                       ? "Blue travels in and amber travels out. Drag through a breath and pick a branch. The volume covers both lungs."
                       : "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
-                    : focus === "lungs" && preview && !watch
-                      ? "Tap a lobe. Choose Branches to see air move through it, or drag through one breath to see the lungs expand."
-                      : circulation
-                        ? flowNote(traceRegion(view))
-                        : focus === "skin" &&
-                            !preview &&
-                            (!view || view.startsWith("surface") || view.startsWith("activity"))
-                          ? "Tap the skin to inspect this spot. Droplets show sweat leaving the surface. Warm color follows blood flow to the skin. Open Gland to see how sweat forms."
-                          : studyText(focus, view)) ??
+                    : focus === "heart" && preview && !watch
+                      ? "Touch the wall or one of the large vessels. Try Flow to see which side receives blood from the lungs. The small clock slows down one beat."
+                      : focus === "lungs" && preview && !watch
+                        ? "Tap a lobe. Choose Branches to see air move through it, or drag through one breath to see the lungs expand."
+                        : circulation
+                          ? flowNote(traceRegion(view))
+                          : focus === "skin" &&
+                              !preview &&
+                              (!view || view.startsWith("surface") || view.startsWith("activity"))
+                            ? "Tap the skin to inspect this spot. Droplets show sweat leaving the surface. Warm color follows blood flow to the skin. Open Gland to see how sweat forms."
+                            : studyText(focus, view)) ??
                   (id === "meal" && focus === "muscle"
                     ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
                     : undefined) ??
@@ -1748,7 +1754,7 @@ export default function Body() {
       className={"lab whole" + (step ? " journey" : "") + (clip ? " localScene" : "")}
       data-updating={pending}
       onClickCapture={(e) => {
-        const heartSurface = focus === "heart" && !preview && !depth && !pumping;
+        const heartSurface = focus === "heart" && !depth && (preview ? !watch : !pumping);
         if (
           (!pumping && !heartSurface && depth?.kind !== "rhythm" && depth?.kind !== "chambers") ||
           !bookmark.current ||

@@ -6109,6 +6109,83 @@ try {
     await click("Back to heart");
     await p.getByRole("button", { name: "Inside", exact: true }).first().waitFor();
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&scope=body&beat=.65");
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      control = p.locator(".pulsePhase[data-stage]"),
+      bar = p.getByLabel("Scrub one heartbeat");
+    await control.waitFor();
+    const initial = await cv.getAttribute("data-camera");
+    await click("Frame chest");
+    await p.locator('canvas[data-extent="chest"]').waitFor();
+    await p.waitForTimeout(200);
+    const camera = await cv.getAttribute("data-camera");
+    const onChest = async (x: number, y: number, id: string) => {
+      const b = (await cv.boundingBox())!,
+        u = b.x + 0.5 * b.width + x * b.height,
+        v = b.y + y * b.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(u, v);
+      else await p.mouse.click(u, v);
+      const key = id.startsWith("surface") ? "part" : "target";
+      await p.locator("canvas[data-" + key + '="' + id + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+    };
+    await onChest(0.061, 0.45, "surface~wall");
+    await heading("Ventricular wall");
+    await onChest(0.026, 0.29, "surface~aortic");
+    await heading("Aorta and branches");
+    await click("Flow");
+    await p.locator('canvas[data-target="aortic"]').waitFor();
+    await onChest(0.021, 0.45, "rv");
+    await heading("Right ventricle");
+    await onChest(-0.03, 0.425, "ra");
+    await onChest(-0.065, 0.387, "pulmonary");
+    await onChest(0.13, 0.302, "toLeft");
+    await heading("Pulmonary veins");
+    assert.match(await control.locator("small").innerText(), /From lungs/);
+    const earlier = await control.locator("output").innerText();
+    await bar.fill("31");
+    await p.locator('canvas[data-beat="0.31"]').waitFor();
+    assert.notEqual(await control.locator("output").innerText(), earlier);
+    await click("Enter heart");
+    await p.locator('canvas[data-extent="pump"][data-target="toLeft"]').waitFor();
+    await click("Inside");
+    await p.locator(".chamberDial[data-stage]").waitFor();
+    await heading("Left atrium");
+    assert.equal(await bar.inputValue(), "310");
+    await click("Back to flow");
+    await p.locator('canvas[data-extent="pump"][data-target="toLeft"]').waitFor();
+    await click("Back to body");
+    await control.waitFor();
+    await p.locator('canvas[data-extent="chest"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    assert.equal(await bar.inputValue(), "31");
+    await click("Surface");
+    await p.locator('canvas[data-part="surface~toLeft"]').waitFor();
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(saved);
+    await ready();
+    await p.locator('canvas[data-extent="chest"][data-part="surface~toLeft"]').waitFor();
+    assert.equal(await bar.inputValue(), "31");
+    await heading("Pulmonary veins");
+    const nav = p.locator(".chestNav");
+    await nav.getByText("Lungs").click();
+    await p.getByLabel("Scrub one breath").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await nav.getByText("Heart").click();
+    await control.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    assert.equal(await bar.inputValue(), "31");
+    await click("Step back");
+    await p.locator('canvas[data-extent="surface"]').waitFor();
+    // URLs round the camera direction to seven decimal places.
+    const restored = (await cv.getAttribute("data-camera"))!.split(",").map(Number);
+    const origin = initial!.split(",").map(Number);
+    assert.equal(restored.length, origin.length);
+    assert.ok(restored.every((value, i) => Math.abs(value - origin[i]) < 0.01));
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
