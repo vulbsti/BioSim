@@ -6258,3 +6258,56 @@ test("One mouthful, filling and digestion agree at zero without a second dose", 
   assert.match(passageNote(swallowAt(11), true), /spread/);
   specimen.dispose();
 });
+import { biteState } from "../../app/body/bolus";
+test("A picked bite stays on its original surfaces and follows the same squeeze in both views", () => {
+  const data = timeline("meal", 75, false, null, "mixed");
+  const empty = timeline("meal", 15)[240];
+  assert.equal(biteState(gastricState(data[0]), 1), "together");
+  assert.equal(biteState(gastricState(data[24]), 1), "separating");
+  assert.equal(biteState(gastricState(data[56]), 1), "apart");
+  assert.equal(biteState(gastricState(data[220]), 1), "traces");
+  assert.equal(biteState(gastricState(empty), 1), undefined);
+  for (const [index, g] of [stomachScene(), gastricVista()].entries()) {
+    const study = studyFor("stomach", index ? "antrum~cutaway~bite-1" : "cutaway~~bite-1", "meal", true)!;
+    assert.equal(study.targetGroup, "meal");
+    const render = (target: string, phase = 2.112, f = data[0]) => {
+      g.update(f, 0, 0, target, 1, phase, false, { ...study, followBite: 1 });
+      g.group.updateMatrixWorld(true);
+    };
+    render("");
+    const pieces = g.group.children.filter((m) => m.userData.crumb) as T.InstancedMesh[];
+    const selected = g.group.children.filter((m) => m.name === "chosen-bite") as T.InstancedMesh[];
+    const sample = (mesh: T.InstancedMesh, i: number) => {
+      const matrix = new T.Matrix4(),
+        color = new T.Color();
+      mesh.getMatrixAt(i, matrix);
+      mesh.getColorAt(i, color);
+      return [matrix.toArray(), color.toArray()];
+    };
+    assert.equal(pieces.length, 19);
+    const before = pieces.map((m) => sample(m, 6));
+    const origin = new T.Vector3(0, index ? 2.8 : 0, index ? 157 : 356);
+    assert.ok(
+      pieces.some((m) => {
+        const pos = new T.Vector3().fromArray(sample(m, 6)[0], 12).applyMatrix4(m.matrixWorld);
+        return g.pick(new T.Raycaster(origin, pos.sub(origin).normalize())) === "bite-1";
+      }),
+    );
+    render("bite-1");
+    const view = () => selected.filter((m) => m.visible).map((m) => sample(m, 0));
+    assert.deepEqual(view(), before);
+    render("bite-1", 3.37);
+    assert.notDeepEqual(view(), before);
+    assert.deepEqual(
+      view(),
+      pieces.map((m) => sample(m, 6)),
+    );
+    render("bite-1", 3.37, empty);
+    assert.equal(view().length, 0);
+    render("bite-1");
+    assert.deepEqual(view(), before);
+    render("meal");
+    assert.equal(view().length, 0);
+    g.dispose();
+  }
+});

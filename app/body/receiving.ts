@@ -71,3 +71,9 @@ export function incomingWater() {
   }
   return { g: tube.g, move };
 }
+// The identity belongs to the order of arrival. Mesh slots compact
+// when a group is too small to draw, but this number never changes.
+export function biteId(name: string) {
+  const match = /^bite-([1-9]|1[0-2])$/.exec(name);
+  return match ? Number(match[1]) : 0;
+}

@@ -1,5 +1,5 @@
-import { receiving, atArrival, incomingWater } from "./receiving";
-import { boluses, mixingPool } from "./bolus";
+import { biteId, receiving, atArrival, incomingWater } from "./receiving";
+import { biteState, boluses, mixingPool } from "./bolus";
 import { serosa, serosaMap } from "./serosa";
 import { foodLoad } from "./recipe";
 import * as T from "three";
@@ -187,7 +187,7 @@ export function stomachScene(): InteriorScene {
   });
   add("lining", new T.Mesh(lumen.g, mucosa));
   for (const g of [...side, ...lips]) add("muscle", new T.Mesh(g.g, border));
-  const pick = base.pick;
+
   const flange = sheet(14, 120);
   add("gate", new T.Mesh(flange.g, tissue(0xf18e6d, "muscle", 0.39)));
   const intestine = sheet(30, 120);
@@ -620,7 +620,7 @@ export function stomachScene(): InteriorScene {
     _late?: boolean,
     study?: import("./depth").Study,
   ) {
-    base.focus(target);
+    bites.focus(target);
     const arrival = study?.arrival;
     const clock = elapsed ?? seconds + dt;
     if (clock === seconds && f === previous && opening === previousCut && arrival === previousArrival) return;
@@ -659,11 +659,39 @@ export function stomachScene(): InteriorScene {
   return {
     group,
     update,
-    pick,
+    pick: bites.pick,
     dispose() {
       base.dispose();
       skin.g.dispose();
       map.dispose();
     },
   };
+}
+export function describeBite(d: import("./depth").Study, f: Frame) {
+  const id = biteId(d.target);
+  if (!id) return;
+  d.title = "Bite " + id;
+  if (d.arrival !== undefined) {
+    const { batch, through } = receiving(d.arrival);
+    const next = batch + 2;
+    d.note =
+      id > next || (id === next && through < 0.01)
+        ? "This group has not reached the stomach. Advance the filling replay to follow its arrival."
+        : id === next && through < 0.94
+          ? "Follow the pieces through the inlet until they reach the pool. This is one illustrated group of chewed food."
+          : "These pieces have arrived. Choose Digestion at 0:00 to keep this group in view as mixing begins.";
+    return;
+  }
+  const state = biteState(gastricState(f), id);
+  d.note = !state
+    ? "This group is too small to track here. Move the experiment back toward the start to see it again."
+    : state === "traces"
+      ? "Only tiny fragments remain visible. Scrub the meal clock back to see how they separated."
+      : state === "together"
+        ? "These pieces still move together. Drag the squeeze to see them move with the pool. Advance the meal clock to see them separate."
+        : state === "separating"
+          ? "The pieces are moving apart as the meal mixes. Drag the meal clock back toward the start to see them together."
+          : "The pieces have separated. Follow a wave toward the outlet and watch how the larger fragments turn back.";
+  d.reading = () =>
+    "The pieces illustrate physical mixing. Protein cleavage happens at a smaller scale. The readings are for the whole stomach.";
 }
