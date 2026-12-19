@@ -6146,3 +6146,35 @@ test("At equal effort the downstream bed can widen until its resistance reaches 
   bed.dispose();
   inlet.dispose();
 });
+import { capillaryPosition } from "../../app/body/arteryComparison";
+test("Each marker stays with one erythrocyte over a shared interval, including rewind and rest", () => {
+  const record = timeline("run", 60, false, "scan"),
+    scene = muscleBed();
+  const ring = scene.group.children.find((o) => typeof o.userData.cellIndex === "number")!;
+  const cells = scene.group.getObjectByName("erythrocyte") as T.InstancedMesh;
+  const matrix = new T.Matrix4();
+  const position = (index: number, finding: boolean, at: number) => {
+    const pair = branchPair(record[index], "scan");
+    const model = finding ? pair.finding! : pair.open;
+    scene.pose(model, 97, 0.64, "", capillaryPosition(at, model.supply, pair.open.supply));
+    assert.ok(ring.visible);
+    cells.getMatrixAt(ring.userData.cellIndex, matrix);
+    assert.ok(Math.abs(ring.position.x - matrix.elements[12]) < 1e-5);
+    assert.ok(Math.abs(ring.position.y - matrix.elements[13]) < 1e-5);
+    return ring.position.x;
+  };
+  const start = position(48, false, 0),
+    end = position(48, false, 1);
+  assert.ok(start < -4.5 && end > 4.5);
+  assert.ok(Math.abs(position(48, true, 0) - start) < 1e-5);
+  for (const at of [0.1, 0.4, 0.6, 1]) {
+    assert.ok(Math.abs(position(0, true, at) - position(0, false, at)) < 1e-5);
+    assert.ok(position(48, true, at) < position(48, false, at));
+  }
+  const mid = position(48, true, 0.51);
+  assert.ok(position(48, true, 1) < end - 3);
+  assert.equal(position(48, true, 0.51), mid);
+  scene.pose(branchPair(record[0], "scan").open, 32, 0.15, "");
+  assert.equal(ring.visible, false);
+  scene.dispose();
+});

@@ -183,8 +183,28 @@ export function muscleBed() {
     tone = new T.Color();
   const p = v3(),
     vec = v3();
-  function update(model: Circulation, travel: number, phase: number, target: string) {
+  const ring = s.add(
+    "erythrocyte",
+    new T.Mesh(
+      new T.RingGeometry(0.405, 0.49, 50),
+      new T.MeshBasicMaterial({ color: 0xffef9b, side: T.DoubleSide, depthWrite: false }),
+    ),
+  );
+  ring.name = "erythrocyte";
+  ring.userData.cellIndex = 2 * 31;
+  ring.visible = false;
+  // Mark a single real instance in the upper central capillary. Start
+  // both cells at its first junction. One unit of distance reaches the
+  // next junction, independent of the different upstream diameters.
+  const laneOfInterest = paths[2],
+    run = laneOfInterest[2].len;
+  const approach = laneOfInterest[0].len + laneOfInterest[1].len;
+  const laneOffset = (lane: number, j: number) => (j + 0.43 * noise(j + 0.6 * lane) + 0.2 * lane) / 31;
+  const original = laneOffset(2, 0) * laneOfInterest.reduce((sum, q) => sum + q.len, 0);
+  function update(model: Circulation, travel: number, phase: number, target: string, progress?: number) {
     s.focus(target);
+    ring.visible = progress !== undefined;
+    const offsetTravel = progress === undefined ? travel * 1.71 : approach + run * progress - original;
     const widening = downstreamOpening(model);
     const beat = smooth(0.025, 0.235, phase) * (1 - smooth(0.245, 0.57, phase));
     // All passages shorten with the contracting tissue and remain attached.
@@ -194,8 +214,7 @@ export function muscleBed() {
     for (const [lane, path] of paths.entries()) {
       const total = path.reduce((sum, q) => sum + q.len, 0);
       for (let j = 0; j < 31; j++) {
-        let offset =
-          (((j + 0.43 * noise(j + 0.6 * lane) + 0.2 * lane) / 31 + (travel * 1.71) / total) % 1) * total;
+        let offset = ((laneOffset(lane, j) + offsetTravel / total) % 1) * total;
         let segment = 0;
         while (segment < 4 && offset >= path[segment].len) offset -= path[segment++].len;
         const link = path[segment],
@@ -208,7 +227,11 @@ export function muscleBed() {
           ? (lane - 1.5) * 0.358 * (segment === 0 ? widening : 1)
           : segment === 2
             ? 0
-            : ((lane % 2) - 0.5) * 0.315;
+            : ((lane % 2) - 0.5) *
+              0.315 *
+              (segment === 1
+                ? 1 - smooth(0.54, 0.99, offset / link.len)
+                : smooth(0.01, 0.51, offset / link.len));
         p.addScaledVector(vec, shift);
         const a = Math.atan2(-vec.x, vec.y);
         const twist = 0.42 * sin(p.x * 0.78 + lane) + noise(j + lane) * 0.74;
@@ -224,7 +247,15 @@ export function muscleBed() {
           0.65 + twist,
           0.54 * twist,
         );
-        blood.mesh.setColorAt(count++, tone.copy(red).lerp(dark, smooth(-3, 6, p.x)));
+        const marked = ring.visible && count === ring.userData.cellIndex;
+        if (marked) {
+          ring.position.copy(p);
+          ring.position.z += 0.42;
+        }
+        blood.mesh.setColorAt(
+          count++,
+          marked ? tone.setRGB(2.1, 3.1, 1.4) : tone.copy(red).lerp(dark, smooth(-3, 6, p.x)),
+        );
       }
     }
     blood.end();

@@ -9130,6 +9130,50 @@ try {
     assert.equal(await lower.count(), 0);
     assert.equal(await clock.inputValue(), "48");
   }
+  {
+    await p.goto(
+      url + "?case=run&dose=60&t=48&compare=scan&angle=cell-pair&pose=0,.015,1,0,0,0&still=1&phase=.94",
+    );
+    await ready();
+    const clock = p.getByLabel("Experiment time"),
+      hand = p.getByLabel("Same interval");
+    const field = p.locator("canvas[data-extent=cell-pair]");
+    const lower = p.locator(".branch-finding span");
+    await field.waitFor();
+    await lower.getByText("60% across").waitFor();
+    await hand.fill("0");
+    await lower.getByText("0% across", { exact: true }).waitFor();
+    await hand.fill("100");
+    await lower.getByText("64% across").waitFor();
+    await clock.fill("0");
+    await lower.getByText("100% across").waitFor();
+    await clock.fill("48");
+    await lower.getByText("64% across").waitFor();
+    await click("Play paired cells");
+    await p.waitForFunction(() => {
+      const x = document.querySelector<HTMLInputElement>('[aria-label="Same interval"]');
+      return x && Number(x.value) > 4 && Number(x.value) < 99;
+    });
+    await click("Pause paired cells");
+    const stopped = await hand.inputValue();
+    await p.waitForTimeout(340);
+    assert.equal(await hand.inputValue(), stopped);
+    await hand.fill("58");
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(saved).searchParams.get("phase"), "0.58");
+    await p.goto(saved);
+    await ready();
+    await p.locator('canvas[data-crossing="0.58"]').waitFor();
+    assert.equal(await hand.inputValue(), "58");
+    await click("Finish tracing");
+    await click("Trace cells");
+    await field.waitFor();
+    assert.equal(await clock.inputValue(), "48");
+    await click("Back to artery");
+    await p.locator("canvas[data-extent=artery-pair]").waitFor();
+    assert.equal(await hand.count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

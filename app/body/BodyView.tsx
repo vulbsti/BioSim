@@ -17,7 +17,7 @@ import { CapacityLabels, CapacityControl, alignSamples } from "./Capacity";
 import { branchPanels } from "./arteryComparison";
 import { ArteryComparisonPanel } from "./ArteryComparisonPanel";
 import { arteryInput } from "../simulation/prepared";
-import type { PairPart } from "./arteryComparison";
+import type { PairPart, PairClock } from "./arteryComparison";
 import { drawPairedMeal } from "./pairedMeal";
 import { CompareParts, TissueComparison } from "./TissueComparison";
 import { OutletKey } from "./VoidingTrace";
@@ -733,11 +733,24 @@ export function BodyView(props: Props) {
       : null;
   const branch = !props.watch?.active && wide !== props.id ? arteryExample : null;
   const arteries = useRef<ReturnType<typeof branchPanels> | null>(null);
-  const [atBed, setAtBed] = useState(mark?.zone === "muscle-pair");
+  const [atBed, setAtBed] = useState(mark?.zone === "muscle-pair" || mark?.zone === "cell-pair");
+  const [trackingCells, setTrackingCells] = useState(mark?.zone === "cell-pair");
+  const timingCells = useRef<PairClock>({
+    value: mark?.zone === "cell-pair" ? (mark.moment ?? 1) : 0,
+    playing: false,
+  });
+  const cellClock = branch === "scan" && atBed && trackingCells ? timingCells.current : undefined;
+  useEffect(() => {
+    if (!atBed || branch !== "scan") {
+      timingCells.current.playing = false;
+      setTrackingCells(false);
+    }
+  }, [atBed, branch]);
   const [layerPick, chooseLayer] = useState<PairPart | null>(null);
   const selectedLayer =
     branch === "ldl" && (layerPick === "cap" || layerPick === "plaque") ? null : layerPick;
   function markLayer(key: PairPart | null) {
+    if (cellClock) cellClock.playing = false;
     chooseLayer(key === selectedLayer ? null : key);
   }
   const monitoring = !!props.watch?.active || !!branch;
@@ -1138,7 +1151,9 @@ export function BodyView(props: Props) {
   const [aboveJaw, viewJaw] = useState(mark?.zone === "above-jaw");
   const zone = branch
     ? atBed
-      ? "muscle-pair"
+      ? cellClock
+        ? "cell-pair"
+        : "muscle-pair"
       : "artery-pair"
     : depth?.kind === "chew" && aboveJaw
       ? "above-jaw"
@@ -1270,6 +1285,7 @@ export function BodyView(props: Props) {
     live = useRef({
       ...props,
       branch,
+      cellClock,
       selectedLayer,
       localArea,
       survey,
@@ -1303,6 +1319,7 @@ export function BodyView(props: Props) {
   live.current = {
     ...props,
     branch,
+    cellClock,
     selectedLayer,
     localArea,
     survey,
@@ -3405,7 +3422,7 @@ export function BodyView(props: Props) {
         boardState = board.dataset.state;
         dirty = true;
       }
-      const { branch, selectedLayer } = live.current;
+      const { branch, selectedLayer, cellClock } = live.current;
       const showPair = !!branch || (zone === "insulin" && !!live.current.sensitivity?.both);
       const routeInsulin = zone === "insulin" && !showPair && !live.current.preview;
       const swallow = live.current.swallow;
@@ -3692,7 +3709,8 @@ export function BodyView(props: Props) {
         (!branch ||
           (canvas.dataset.highlight === (selectedLayer ?? "") &&
             board.querySelector("[data-branch-slot]") &&
-            canvas.dataset.example === branch)) &&
+            canvas.dataset.example === branch &&
+            canvas.dataset.crossing === (cellClock ? String(cellClock.value) : ""))) &&
         (zone !== "insulin" || canvas.dataset.highlight === live.current.metric) &&
         oldResp === airPhase.current &&
         oldNerve === nervePhase.current &&
@@ -4418,6 +4436,7 @@ export function BodyView(props: Props) {
           ? live.current.metric
           : "";
       canvas.dataset.example = branch || "";
+      canvas.dataset.crossing = cellClock ? String(cellClock.value) : "";
       if (!showPair) renderer.render(scene, camera);
       if (zone === "head-supply") alignHead(board, canvas, camera);
       if (mode === "lung-outlet")
@@ -4639,7 +4658,17 @@ export function BodyView(props: Props) {
       }
       if (branch) {
         arteries.current ??= branchPanels();
-        arteries.current.draw(renderer, canvas, board, f, branch, selectedLayer, moving ? dt : 0, phase);
+        arteries.current.draw(
+          renderer,
+          canvas,
+          board,
+          f,
+          branch,
+          selectedLayer,
+          moving ? dt : 0,
+          phase,
+          cellClock?.value,
+        );
       } else if (zone === "insulin" || zone === "adh" || zone === "oxygen") {
         const obtain = (
           kind: "islet" | "sinusoids" | "reserve" | "pituitary" | "collecting" | "air-sac" | "fibres",
@@ -9059,6 +9088,14 @@ export function BodyView(props: Props) {
               frame={props.frame}
               trial={branch}
               muscle={atBed}
+              clock={cellClock}
+              toggleCells={(active) => {
+                props.share.pause();
+                chooseLayer(null);
+                const start = active && props.moving;
+                timingCells.current = { value: start ? 0 : 1, playing: start };
+                setTrackingCells(active);
+              }}
               part={selectedLayer}
               choose={markLayer}
               pick={(e) => {
@@ -9396,13 +9433,16 @@ export function BodyView(props: Props) {
                                         zone === "oxygen"
                                       ? airPhase.current
                                       : undefined;
-                const moment = outlet
-                  ? trunkAt
-                  : inlets
-                    ? veinAt
-                    : insideArch
-                      ? archAt
-                      : (props.clip?.current ?? phase);
+                if (cellClock) cellClock.playing = false;
+                const moment = cellClock
+                  ? cellClock.value
+                  : outlet
+                    ? trunkAt
+                    : inlets
+                      ? veinAt
+                      : insideArch
+                        ? archAt
+                        : (props.clip?.current ?? phase);
                 if (
                   onTube ||
                   inlets ||
@@ -9432,7 +9472,13 @@ export function BodyView(props: Props) {
                   wide: wide === props.id,
                   expanded: maximized,
                   frozen:
-                    conduction || inlets || outlet || insideArch || !props.moving || phase !== undefined,
+                    !!cellClock ||
+                    conduction ||
+                    inlets ||
+                    outlet ||
+                    insideArch ||
+                    !props.moving ||
+                    phase !== undefined,
                 });
               }}
             />
