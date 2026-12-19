@@ -5754,6 +5754,51 @@ try {
     await click("Portal vein");
     await p.locator('canvas[data-absorption="body"]').waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&trace=stomachProtein&organ=vessels&scope=body&view=absorption-route",
+    );
+    await ready();
+    const cv = p.locator('canvas[data-absorption="selected"]');
+    await cv.waitFor();
+    await click("Freeze motion");
+    await p.waitForTimeout(350);
+    const bounds = (await cv.boundingBox())!,
+      origin = await cv.getAttribute("data-camera");
+    // Projected branch, well away from both the trunk and the labels.
+    await p.mouse.click(
+      bounds.x + bounds.width * 0.5 + 0.046 * bounds.height,
+      bounds.y + 0.416 * bounds.height,
+    );
+    await p.locator('canvas[data-territory="jejunum"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), origin);
+    await heading("Jejunum");
+    await click("Enter one villus");
+    await p.locator("canvas[data-tissue=villus][data-target=blood]").waitFor();
+    await click("Back to branches");
+    await p.locator("canvas[data-territory=jejunum][data-nutrient=Protein]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), origin);
+    await click("Ileum");
+    await click("Fat");
+    await p.locator("canvas[data-territory=ileum][data-nutrient=Fat]").waitFor();
+    await heading("Ileum");
+    assert.equal(await cv.getAttribute("data-camera"), origin);
+    await click("Link to this view");
+    const urlAtIleum = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(urlAtIleum);
+    await ready();
+    await p.locator("canvas[data-territory=ileum][data-nutrient=Fat]").waitFor();
+    await click("Enter one villus");
+    await p.locator("canvas[data-tissue=villus][data-target=lymph]").waitFor();
+    await click("Back to branches");
+    await p.locator("canvas[data-territory=ileum][data-nutrient=Fat]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await click("All branches");
+    await heading("Lymph duct");
+    await click("Follow the duct");
+    await p.locator("canvas[data-tissue=lymph]").waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

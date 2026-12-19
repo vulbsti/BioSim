@@ -1015,15 +1015,17 @@ function gutStudy(
             ? "Move along the folds or look closer at the lining. Select Uptake, then open One villus to follow the transfer."
             : "The contents travel along the passage. Watch the lining take some up into blood, then enter the passage or inspect one villus."),
     back:
-      villus && parent.startsWith("brush")
-        ? "Back to cell"
-        : villus
-          ? parent.startsWith("tunnel")
-            ? "Back inside"
-            : "Back to passage"
-          : parent.startsWith("bend")
-            ? "Back to bend"
-            : "Back to intestine",
+      villus && parent.startsWith("absorption-route~")
+        ? "Back to branches"
+        : villus && parent.startsWith("brush")
+          ? "Back to cell"
+          : villus
+            ? parent.startsWith("tunnel")
+              ? "Back inside"
+              : "Back to passage"
+            : parent.startsWith("bend")
+              ? "Back to bend"
+              : "Back to intestine",
     opening: villus ? "Open villus" : kind === "passage" ? "Open intestinal wall" : undefined,
     metrics:
       villus && site?.id === "lymph" && id === "meal"

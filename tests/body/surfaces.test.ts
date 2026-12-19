@@ -1209,8 +1209,53 @@ test("the assembled body retains every selectable range, group and connection", 
       connections.update({ ...rest, proteinPortal: 36 }, "Protein", true, false, 7, 0);
       assert.equal(branches.material.uniforms.amino.value, 1);
       assert.ok(branches.material.uniforms.amount.value > 0.5);
-      connections.update({ ...rest, lymphFat: 2 }, "Fat", true, false, 7, 0);
-      const milk = connections.group.children[1];
+      const twigs = connections.group.children.slice(1) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>[];
+      assert.deepEqual(
+        twigs.map((m) => m.geometry.userData.territory),
+        ["jejunum", "ileum"],
+      );
+      const bowel = body.get("gut")!.geometry.attributes;
+      const coords = new Map<string, number>();
+      for (let i = 0; i < bowel.position.count; i++)
+        coords.set(
+          new T.Vector3().fromBufferAttribute(bowel.position, i).toArray().join(","),
+          bowel.kind.getX(i),
+        );
+      const smv = stations(graph).get("FJ3647")!;
+      for (const [i, mesh] of twigs.entries()) {
+        const { contacts, hubs } = mesh.geometry.userData as { contacts: T.Vector3[]; hubs: T.Vector3[] };
+        assert.ok(contacts.length >= 40 && hubs.length >= 6);
+        assert.ok(contacts.every((p) => coords.get(p.toArray().join(",")) === 15 + i));
+        for (const root of hubs) {
+          const reaches = smv.some(({ dir, from, span }) => {
+            const t = Math.min(span, Math.max(0, root.clone().sub(from).dot(dir)));
+            return from.clone().addScaledVector(dir, t).distanceTo(root) < 1e-4;
+          });
+          assert.ok(reaches, "each vein attaches to the atlas trunk");
+          const at = alongRoute(root, smv);
+          assert.ok(mesh.geometry.attributes.station.array.some((mm: number) => Math.abs(mm - at) < 0.0001));
+        }
+      }
+      connections.update({ ...rest, proteinPortal: 36 }, "Protein", true, false, 7, 0, "jejunum");
+      assert.ok(
+        twigs[0].material.uniforms.tintStrength.value > 5 * twigs[1].material.uniforms.tintStrength.value,
+      );
+      assert.equal(twigs[0].material.uniforms.amount.value, twigs[1].material.uniforms.amount.value);
+      connections.update({ ...rest, lymphFat: 2 }, "Fat", true, false, 7, 0, "ileum");
+      assert.ok(twigs.every((m) => !m.visible));
+      const milk = connections.group.children.find((m) => m instanceof T.Group)!;
+      const collecting = milk.children.filter((m) => m.name === "intestinal") as T.Mesh<
+        T.BufferGeometry,
+        T.ShaderMaterial
+      >[];
+      assert.equal(collecting.length, 2);
+      for (const [i, m] of collecting.entries()) {
+        assert.deepEqual(m.geometry.userData.territory, twigs[i].geometry.userData.territory);
+        assert.ok(
+          m.geometry.userData.contacts.every((p: T.Vector3) => coords.get(p.toArray().join(",")) === 15 + i),
+        );
+      }
+      assert.ok(collecting[0].material.opacity < collecting[1].material.opacity);
       assert.ok(milk?.visible && !branches.visible);
       const duct = milk.getObjectByName("duct") as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
       assert.ok(duct.material.uniforms.load.value > 0.5);

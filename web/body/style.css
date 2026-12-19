@@ -8277,3 +8277,24 @@
     padding-block: 3px;
   }
 }
+.mealPeek.tributaries {
+  padding: 2px;
+  white-space: nowrap;
+  gap: 0;
+  background: rgba(12, 22, 32, 0.96);
+}
+.mealPeek.tributaries button {
+  border: 0;
+  background: transparent;
+  border-radius: 21px;
+  color: #d1dce6;
+  padding: 8px 13px;
+  font-size: inherit;
+}
+.mealPeek.tributaries button[aria-pressed="true"] {
+  color: #b0fff1;
+  background: #1d383b;
+}
+.mealPeek.tributaries button:hover {
+  color: white;
+}

@@ -1,4 +1,4 @@
-import { mealRoute } from "./mealRoute";
+import { mealRoute, branchView, territoryIn, type Territory } from "./mealRoute";
 import { setBloodExample } from "./capacityStudy";
 import { MotionTrace } from "./MotionCue";
 import { outletMode, type OutletMode } from "../simulation/voiding";
@@ -336,13 +336,14 @@ export default function Body() {
     previewAt(true);
     rememberEntry(null);
   }
-  function inspectRoute() {
-    if (transfer) {
+  function inspectRoute(site?: Territory) {
+    const next = site === territory ? undefined : site;
+    if (transfer && !site && !territory) {
       choose(null);
       return;
     }
-    inspect("vessels", true);
-    study("absorption-route");
+    if (!transfer) inspect("vessels", true);
+    study(branchView(next));
     pick(mealRoute(nutrient).trace);
   }
   function enter() {
@@ -350,7 +351,13 @@ export default function Body() {
       previewAt(false);
       rememberEntry(focus);
       if (transfer) {
-        enteredPatch.current = "absorption-route";
+        enteredPatch.current = view;
+        if (territory) {
+          select("gut");
+          study(address("villus", view, transfer.fat ? "lymph" : "blood"));
+          pick(transfer.fat ? "lymphFat" : transfer.protein ? "proteinUptake" : "absorption");
+          return;
+        }
         select(transfer.fat ? "vessels" : "liver");
         study(transfer.view);
         pick(transfer.trace);
@@ -576,9 +583,10 @@ export default function Body() {
     );
   const mixed = id === "meal" && data.recipe === "mixed";
   const nutrient = tracing(data.frames[i], wholeMetric);
+  const territory = preview ? territoryIn(view) : undefined;
   const transfer =
-    preview && focus === "vessels" && !watch && view === "absorption-route" && id === "meal"
-      ? mealRoute(nutrient)
+    preview && focus === "vessels" && !watch && (view === "absorption-route" || territory) && id === "meal"
+      ? mealRoute(nutrient, territory)
       : undefined;
   const guided = guidedStudy(stage, view);
   const depth = studyFor(
@@ -1337,7 +1345,7 @@ export default function Body() {
     focus && stage < 0 ? destinations.filter((d) => nearOrgan(d, focus) && available(d, id)).length : 0;
   const inspecting = !!(depth?.target || currentPart || localInfo || preview || landmarkView);
   const title =
-    transfer?.pin ??
+    transfer?.title ??
     (atStop ? step?.heading : depth?.title) ??
     currentPart?.name ??
     localInfo?.name ??
@@ -1882,6 +1890,11 @@ export default function Body() {
                                         (focus ? organs[focus][0] + " · " : "") + "Representative tissue")}
             </div>
           )}
+          {transfer && (
+            <div className="partOrigin">
+              {transfer.fat ? "Illustrated lymph vessels" : "Atlas veins · small branches illustrated"}
+            </div>
+          )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
           <h1 aria-live="polite">{title}</h1>
           <p>{note}</p>
@@ -2175,6 +2188,10 @@ export default function Body() {
           follow={follow}
           view={guided ?? view}
           study={(next) => {
+            if (id === "meal" && depth?.kind === "villus" && territoryIn(next)) {
+              inspectRoute(territoryIn(next));
+              return;
+            }
             if (
               ["sugar-body", "fat-body", "protein-body"].includes(next) &&
               id === "meal" &&
@@ -2384,6 +2401,7 @@ export default function Body() {
           inspect={inspect}
           nutrient={nutrient}
           routeActive={!!transfer}
+          territory={transfer ? territory : undefined}
           inspectRoute={inspectRoute}
           skinPreview={(spot) => {
             if (!spot) {

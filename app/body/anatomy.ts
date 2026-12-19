@@ -211,6 +211,9 @@ uniform vec2 skinHeat;
 #endif
 uniform vec3 base;
 uniform float ghost,signal,beat,shell,context;
+#ifdef BOWEL
+uniform float drained;
+#endif
 varying vec3 N,E,P;
 void main(){
  vec3 n=normalize(N),v=normalize(E);
@@ -248,6 +251,18 @@ void main(){
   // The heart is double sided with multiple nested vessel surfaces.
   #ifdef SURFACE
   if(detail.x<5.5)fade*=.39;
+  #ifdef BOWEL
+  if(drained>0.&&detail.x>=14.5&&detail.x<16.5){
+    if(drained==14.||abs(detail.x-drained)<.5){
+      float strong=step(14.5,drained);
+      float grain=field(.108*P+.18*field(.67*P));
+      vec3 wall=mix(vec3(.335,.167,.254),vec3(.894,.508,.528),.68*l+.37*grain);
+      gl_FragColor=vec4(wall+edge*vec3(.098,.167,.177),(.156+.244*edge+.16*l)*(.79+.99*strong));
+      return;
+    }
+    fade*=.58;
+  }
+  #endif
   #endif
   gl_FragColor=vec4(mix(vec3(.28,.4,.5),vec3(.65,.78,.85),.15*l+.7*edge),fade);
   return;
@@ -739,6 +754,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         ghost: { value: 0 },
         shell: { value: -1 },
         context: { value: 0 },
+        drained: { value: 0 },
         signal: { value: 0 },
         transfer: { value: new T.Vector4(0, 0, 0, 0) },
         portion: { value: 0 },
@@ -801,6 +817,7 @@ export function paint(
   emptying?: string,
   selectedSkin?: ReturnType<typeof chosenSkin>,
   nutrient?: import("./balance").Portion,
+  territory?: import("./mealRoute").Territory,
 ) {
   const breathing = oxygenResponse || stage === 0 || (focus === "lungs" && lens === "Activity" && stage < 0);
   const abdomen = stage < 0 && (id === "meal" || id === "drink") && lens === "Activity";
@@ -1144,7 +1161,16 @@ export function paint(
     // The isolated triangles still use the original mesh's deformation.
     const selectedSurface = selection?.site && selection.key === k;
     if (!obj.visible && !selectedSurface) continue;
-    if (k === "gut" && focus === "gut" && !inside) {
+    if (k === "gut")
+      u.drained.value =
+        preview === "vessels" && nutrient
+          ? territory === "jejunum"
+            ? 15
+            : territory === "ileum"
+              ? 16
+              : 14
+          : 0;
+    if (k === "gut" && ((focus === "gut" && !inside) || u.drained.value > 0)) {
       abdominalSignal(u.transfer.value, k, id, f);
       // Keep the same contractions without the explanatory overlay.
       if (lens === "Surface") u.transfer.value.x *= -1;
