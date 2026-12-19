@@ -42,6 +42,7 @@ const examples = {
   early: ["Mixed meal · 24 min", meal + "&t=48"],
   meal: ["Mixed meal · 1 h", meal + "&t=120"],
   protease: ["Half activity · 24 min", meal + "&t=48&compare=protease"],
+  parietal: ["Secretion · one cell", meal + "&t=48"],
   acid: ["Less acid · 24 min", meal + "&t=48&compare=acidity"],
   insulin: ["Weaker response · 1 h", meal + "&t=120&compare=sensitivity"],
   fibre: ["Fibre · 6 h", meal + "&t=120&later=360"],
@@ -482,6 +483,14 @@ export const destinations: Destination[] = [
     view: "cutaway",
     preset: "early",
     words: "mixing food squeeze outlet cutaway pylorus esophagus",
+  },
+  {
+    subject: "Digestion",
+    title: "Inside an acid-making cell",
+    region: "stomach",
+    view: "parietal~gland!cutaway!parietal",
+    preset: "parietal",
+    words: "parietal pump canaliculus tubulovesicle stomach gland potassium hydrogen chloride secretion",
   },
   {
     subject: "Digestion",

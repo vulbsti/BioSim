@@ -1,3 +1,4 @@
+import { parietalStudy } from "./parietalStudy";
 import { collectorStudy } from "./collectorStudy";
 import { drainageStudy } from "./returnStudy";
 import { nodeStudy } from "./nodeStudy";
@@ -122,6 +123,7 @@ export type StudyKind =
   | "cutaway"
   | "bend"
   | "antrum"
+  | "parietal"
   | "gland"
   | "passage"
   | "tunnel"
@@ -189,6 +191,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   adrenal: "Left adrenal · illustrated layers",
   splenic: "Spleen · illustrated section",
   kidney: "Left kidney · illustrated section",
+  parietal: "Parietal cell · enlarged section",
   gland: "Stomach body · representative gland",
   antrum: "Stomach · looking toward the outlet",
   cutaway: "Stomach · Cutaway",
@@ -315,7 +318,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.calcium) return variant(d, d.calcium === "fixed" ? "fixed" : "", d.target === target ? "" : target);
   if (d.thyroid) return variant(d, d.thyroid === "steady" ? "steady" : "", d.target === target ? "" : target);
   if (d.turn) return turnAddress(d, d.turn, d.earLeft, d.target === target ? "" : target);
-  if (d.kind === "principal" || d.kind === "pept1" || d.kind === "chromaffin")
+  if (d.kind === "parietal" || d.kind === "principal" || d.kind === "pept1" || d.kind === "chromaffin")
     return variant(d, d.blocked ? "locked" : "", d.target === target ? "" : target);
   if (d.esophagus) return variant(d, d.esophagus.kind, d.target === target ? "" : target);
   if (d.kind === "v2") return receptorAddress(d, !!d.blocked, d.target === target ? "" : target);
@@ -488,6 +491,12 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
     return refluxStudy(parent, target, id === "drink", sample);
   if (focus === "stomach" && name === "swallow" && (id === "meal" || id === "drink"))
     return swallowStudy(id === "drink", parent, target);
+  if (focus === "stomach" && name === "parietal")
+    return parietalStudy(
+      parent.split("~")[0] === "gland" ? parent : "gland~cutaway~parietal",
+      target,
+      sample === "locked",
+    );
   if (focus === "stomach" && name === "gland") return glandStudy(id, mixed, parent, target);
   if (focus === "stomach" && name === "antrum") {
     const cut = gastricStudy(id, parent, target, mixed);
