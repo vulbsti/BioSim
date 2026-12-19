@@ -25,10 +25,11 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
     slow(false);
     setFrame(value);
   }
-  function start() {
+  function start(collected = false) {
+    lookAt(collected ? "follow" : "route");
     setFrame(0);
     slow(false);
-    play(motion);
+    play(motion && !collected);
     delay(false);
   }
   function replayThroat() {

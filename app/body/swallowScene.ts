@@ -4,6 +4,7 @@ import { contour, section } from "./incision";
 import { refine } from "../pulse/refine";
 import type { BodyMeshes } from "./anatomy";
 import { liquidSip, waterSurface, wetProfile } from "./swallowWater";
+import { carryBite } from "./carryBite";
 import { swallowAt } from "./swallow";
 import { swallowingChest } from "./swallowChest";
 import { passageEye } from "./insideBend";
@@ -72,7 +73,7 @@ function mouthful(place: number, drink: boolean, openness: number) {
   };
   return { center, length, radius };
 }
-const settlement = (water: boolean) => (water ? v3(27, 1129, 70) : v3(30, 1130.32, 70));
+const settlement = (water: boolean) => (water ? v3(27, 1129, 70) : v3(30, 1130.06, 70));
 
 // A straight fall to the dependent wall passes through the lesser
 // curvature. Turn toward the body of this stomach and back to its floor.
@@ -200,7 +201,8 @@ function poolBelow(g: T.BufferGeometry, horizontal: T.BufferGeometry, height: nu
   return surface;
 }
 export function swallowScene(meshes?: BodyMeshes): InteriorScene {
-  const { add, focus, dispose, group, pick } = diorama();
+  const scene = diorama();
+  const { add, focus, dispose, group, pick } = scene;
   const root = new T.Group();
   root.rotation.y = sideViewAngle;
   group.add(root);
@@ -248,7 +250,22 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
   const actual = atlas(2761, "tongue", 0xc75954);
   const tongue = actual?.geometry.getAttribute("position");
   const relaxed = tongue?.clone();
-  atlas(2814, "", 0xb9615b, 0.83);
+  // Open the near lip at the same sagittal plane as the jaw. Leaving
+  // the near half in place obscures the contact of the tongue and palate.
+  const lip = atlas(2814, "", 0xb9615b, 0.89);
+  const lipCut = new T.Plane(inBody(v3(-1, 0, 0)), 0.25);
+  const lipEdge =
+    lip &&
+    add(
+      "",
+      new T.Mesh(
+        section(contour(lip.geometry, "x", 0.25))
+          .rotateY(-pi / 2)
+          .translate(0.25, 0, 0),
+        solid(0xde8975, "muscle"),
+      ),
+      root,
+    );
   const jaw = atlas(3289, "", 0xe7c5a0, 0.28);
   if (jaw) {
     const x = jaw.geometry.getAttribute("position");
@@ -354,6 +371,8 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
   glaze.polygonOffsetUnits = -1;
   const pool = add("bolus", new T.Mesh(new T.BufferGeometry(), glaze), root);
   pool.userData.pool = true;
+  const crumbs = actual && carryBite(scene, root, actual.geometry, body);
+  const collected = tongue?.clone();
   const dot = new T.Object3D();
   const loc = v3();
   let last = -1,
@@ -388,6 +407,11 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     );
     const changed = travelling !== beam.visible;
     beam.visible = bounce.visible = travelling;
+    if (lip && lipEdge && (last === -1 || changed)) {
+      lip.material.clippingPlanes = travelling ? null : [lipCut];
+      lip.material.needsUpdate = true;
+      lipEdge.visible = !travelling;
+    }
     for (const m of nearCheek) if (m) m.visible = travelling;
     for (const m of pharynx) if (m) m.visible = !travelling;
     if (changed) lights.forEach((m, i) => (m.intensity = normal[i] * (travelling ? 0.19 : 1)));
@@ -448,7 +472,9 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
           }
         const d = freeY - limit;
         const press = Number.isFinite(d) ? 0.5 * (d + Math.sqrt(d * d + 2.2)) : 0;
-        tongue.setXYZ(i, x, freeY - press * smooth(1513, 1529, y), nextZ);
+        const moving = freeY - press * smooth(1513, 1529, y);
+        const initial = collected && !drink ? 1 - smooth(0.045, 0.39, elapsed) : 0;
+        tongue.setXYZ(i, x, moving + initial * ((collected?.getY(i) ?? moving) - moving), nextZ);
       }
       tongue.needsUpdate = true;
       actual.geometry.computeVertexNormals();
@@ -521,7 +547,8 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       outside.finish();
       edges.forEach((e) => e.finish());
     }
-    food.visible = flecks.visible = !drink;
+    crumbs?.show(!drink);
+    food.visible = flecks.visible = !drink && (!crumbs || elapsed > 0.12);
     const end = smooth(285, 319, s);
     const pooled = drink ? smooth(298, 320, s) : 0;
     const fillHeight = 1121.7 + 9.3 * Math.sqrt(pooled);
@@ -580,6 +607,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       const t = -cos((i * pi) / 42),
         u = s + t * length * (1 - 0.34 * end),
         { center, across, out } = axes(u);
+      if (crumbs) restAtBottom(crumbs.spine[i].copy(center), 0, 0, t);
       for (let j = 0; j <= 32; j++, k++) {
         const a = (j / 16) * pi,
           r = envelope(t, a) * (1 + 0.3 * end);
@@ -594,6 +622,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
         body.color.setXYZ(k, tint, tint, tint);
       }
     }
+    const core = crumbs?.move(elapsed) ?? 1;
     body.finish();
     // Average around the collapsed rings of the two poles. The grid
     // has no angular derivative there, particularly visible from behind.
@@ -609,7 +638,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       const t = noise(i * 137.5) * 1.87 - 0.94,
         a = noise(412 + i * 2) * pi * 2;
       const { center, across, out } = axes(s + t * length * (1 - 0.34 * end));
-      const r = envelope(t, a) * (1 + 0.3 * end) - 0.155;
+      const r = core * (envelope(t, a) * (1 + 0.3 * end) - 0.155);
       dot.position
         .copy(center)
         .addScaledVector(across, r * sin(a))
@@ -617,7 +646,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       flatten(dot.position, center, s + t * length);
       restAtBottom(dot.position, r, a, t);
       dot.rotation.set(i * 0.2, i * 2, i);
-      const scale = 0.13 + noise(i * 0.8) ** 2 * 0.65;
+      const scale = core * (0.13 + noise(i * 0.8) ** 2 * 0.65);
       dot.scale.set(scale * (1 + noise(i + 9)), scale * (0.41 + 0.37 * noise(i)), scale * 0.67);
       dot.updateMatrix();
       flecks.setMatrixAt(i, dot.matrix);

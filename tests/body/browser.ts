@@ -9020,6 +9020,40 @@ try {
     await p.locator('canvas[data-tissue=""]').waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=chew~body&phase=.82&angle=above-jaw&pose=0.0444581,0.9879585,0.1481938,0,0,0&still=1",
+    );
+    await ready();
+    const scene = p.locator("canvas[data-tissue]"),
+      chew = p.getByLabel("Scrub chewing"),
+      bar = p.getByLabel("Swallow time");
+    await p.locator('canvas[data-extent="above-jaw"]').waitFor();
+    await chew.fill("51");
+    await click("Saliva");
+    await p.locator('canvas[data-target="saliva"]').waitFor();
+    await p.waitForTimeout(460);
+    const angle = await scene.getAttribute("data-camera");
+    await click("Swallow this bite");
+    await p.locator("canvas[data-extent=follow]").waitFor();
+    await p.waitForTimeout(500);
+    assert.equal(await bar.inputValue(), "0");
+    const start = await scene.getAttribute("data-camera");
+    await click("Bite");
+    await p.locator("canvas[data-target=bolus]").waitFor();
+    assert.equal(await scene.getAttribute("data-camera"), start);
+    await bar.fill("117");
+    await p.waitForTimeout(480);
+    assert.notEqual(await scene.getAttribute("data-camera"), start);
+    await click("Jump to arrival");
+    assert.equal(await bar.inputValue(), "330");
+    await click("Back to chewing");
+    await p.locator('canvas[data-extent="above-jaw"][data-target="saliva"]').waitFor();
+    await p.waitForTimeout(370);
+    assert.equal(await chew.inputValue(), "51");
+    assert.equal(await scene.getAttribute("data-camera"), angle);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

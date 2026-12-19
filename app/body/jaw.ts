@@ -37,6 +37,21 @@ function enamel(g: T.BufferGeometry, bottom: boolean) {
   }
   g.setAttribute("color", shades);
 }
+const crownHeight = (y: number, z: number) => bump((z - 45) / 23) * smooth(1516, 1542, y);
+const groove = (x: number) => 1.2 - 3.3 * bump(x / 6.5);
+// Shared final pose of chewing and first pose of swallowing.
+export function readyTongue(g: T.BufferGeometry) {
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    pos.setY(i, y + crownHeight(y, pos.getZ(i)) * groove(pos.getX(i)));
+  }
+  const support = tongueSupport();
+  support.register(g, true);
+  support.bridge();
+  return support.at;
+}
+const tongueSupport = () => refSurface(-15, 24, 3);
 export function jaws(s: Section, group: T.Group, meshes?: BodyMeshes) {
   const mandible = new T.Group(),
     moving = new T.Group();
@@ -105,14 +120,11 @@ export function jaws(s: Section, group: T.Group, meshes?: BodyMeshes) {
   const tonguePaint = tissue(0xcd6365, "mucosa", 0.334, 3.1, 0.081);
   tonguePaint.vertexColors = false;
   const tongue = asset(2761, "tongue", tonguePaint, false, 2);
-  const support = refSurface(-15, 24, 3);
+  const support = tongueSupport();
   const pos = tongue?.geometry.getAttribute("position");
   const rest = pos?.clone();
   const height = rest
-    ? Float32Array.from(
-        { length: rest.count },
-        (_, i) => bump((rest.getZ(i) - 45) / 23) * smooth(1516, 1542, rest.getY(i)),
-      )
+    ? Float32Array.from({ length: rest.count }, (_, i) => crownHeight(rest.getY(i), rest.getZ(i)))
     : null;
   const glands = tissue(0xd49a74, "vessel", 0.41, 1.61, 0.044);
   for (const id of [2765, 2766, 2767, 2768]) asset(id, "saliva", glands, true, 2);
@@ -158,7 +170,7 @@ export function jaws(s: Section, group: T.Group, meshes?: BodyMeshes) {
         const low = (z + 4) * q.opening;
         // Turn the working edge toward the molars. A shallow central groove
         // receives the pieces as the tongue returns to the midline.
-        const lift = arch * (2.74 * raise * smooth(-1, 14, x) + q.collect * (1.2 - 3.3 * bump(x / 6.5)));
+        const lift = arch * (2.74 * raise * smooth(-1, 14, x) + q.collect * groove(x));
         pos.setXYZ(
           i,
           x + arch * sideways * smooth(-10, 20, x),
