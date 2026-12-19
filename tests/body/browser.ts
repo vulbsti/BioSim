@@ -5002,6 +5002,56 @@ try {
     await p.locator(".outerTint").waitFor();
     assert.match(await p.locator(".outerTint").innerText(), /Gut flow/);
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&beat=.39");
+    await ready();
+    const sel = p.getByLabel("Heart structures"),
+      cv = p.locator(".bodyScene canvas[data-camera]");
+    await sel.waitFor();
+    await cv.waitFor();
+    await p.waitForTimeout(390);
+    const pose = () => cv.getAttribute("data-camera"),
+      before = await pose(),
+      box = (await cv.boundingBox())!;
+    assert.equal(await sel.locator("option").count(), 12);
+    for (const [x, y, id] of [
+      [-0.012, 0.21, "aortic"],
+      [-0.04, 0.33, "pulmonary"],
+      [0.12, 0.64, "wall"],
+    ] as const) {
+      const xx = box.x + box.width / 2 + x * box.height,
+        yy = box.y + y * box.height;
+      if (p.viewportSize()!.width <= 710) await p.touchscreen.tap(xx, yy);
+      else await p.mouse.click(xx, yy);
+      await p.locator('canvas[data-part="surface~' + id + '"]').waitFor();
+      assert.equal(await pose(), before);
+    }
+    await sel.selectOption("surface~svc");
+    await click("See flow");
+    await p.locator(".beatControl[data-part=toRight]").waitFor();
+    assert.equal(await p.getByLabel("Scrub one heartbeat").inputValue(), "39");
+    await p.getByLabel("Scrub one heartbeat").fill("65");
+    await p.locator('.beatControl[data-phase="0.65"]').waitFor();
+    await click("Surface");
+    await heading("Superior vena cava");
+    assert.equal(await sel.inputValue(), "surface~svc");
+    assert.equal(await pose(), before);
+    for (const [id, lab] of [
+      ["lad", "Artery"],
+      ["wall", "Chambers"],
+    ]) {
+      await sel.selectOption("surface~" + id);
+      await p.locator("a.surfaceLink").click();
+      await p.waitForSelector("canvas[data-view=" + lab + "]");
+      assert.equal(new URL(p.url()).searchParams.get("beat"), "0.65");
+      await p.getByRole("link", { name: "Body", exact: true }).click();
+      await ready();
+      await sel.waitFor();
+      await p.locator('canvas[data-part="surface~' + id + '"][data-beat="0.65"]').waitFor();
+      assert.equal(await pose(), before);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

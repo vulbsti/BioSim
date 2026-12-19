@@ -22,6 +22,7 @@ import { ViewLinkButton } from "./ViewLinkButton";
 import type { SceneClock } from "./SceneReplay";
 import { pullLabel, repeatSeconds } from "./contraction";
 import { Heartbeat, readBeat, useCycle } from "./Heartbeat";
+import { heartHit, pumpLink } from "./heartSurface";
 import { heartReturn } from "./pump";
 import { pumpKey } from "./beat";
 import type { VesselGraph } from "../physical/vessel-flow";
@@ -316,7 +317,8 @@ export function BodyView(props: Props) {
     mark?.zone === "sa-node" || mark?.zone === "his-bundle" ? mark.zone : "conduction",
   );
   const signalBar = useRef<HTMLDivElement>(null);
-  const beatCycle = useCycle(pumping || conduction, props.frame);
+  const heartSurface = organ === "heart" && !depth && !pumping;
+  const beatCycle = useCycle(pumping || conduction || heartSurface, props.frame);
   const beatPhase = useRef(props.resumeBeat ?? 0.72);
   const signalArrived = useRef(false);
   const pumpBar = useRef<HTMLDivElement>(null);
@@ -934,7 +936,10 @@ export function BodyView(props: Props) {
         beatPhase.current +
         "&orbit=" +
         [...v.position, ...v.target].map((x) => Number(x.toFixed(7))).join(",") +
-        (live.current.depth?.kind === "rhythm" ? "&angle=" + live.current.zone : "")
+        (live.current.depth?.kind === "rhythm" ||
+        (live.current.focus === "heart" && !live.current.depth && live.current.lens === "Surface")
+          ? "&angle=" + live.current.zone
+          : "")
       );
     };
     type Pose = ReturnType<typeof pose>;
@@ -2076,7 +2081,12 @@ export function BodyView(props: Props) {
               (zone === "close" ? m.name === selection?.key : m.visible) &&
               detailsFor(m.geometry).some((a) => exteriorMember(a, focus)),
           );
-          const hits = focus === "lungs" ? respiratoryHits(ray, items) : ray.intersectObjects(items);
+          const hits =
+            focus === "heart" && items.length
+              ? heartHit(ray, items[0])
+              : focus === "lungs"
+                ? respiratoryHits(ray, items)
+                : ray.intersectObjects(items);
           for (const h of hits) {
             const item = picked((h.object as T.Mesh).geometry, h.faceIndex ?? -1);
             if (!item?.site || (zone === "close" && item.id !== selection?.id)) continue;
@@ -2314,6 +2324,7 @@ export function BodyView(props: Props) {
       const replay = live.current.clip;
       const moving = replay?.playing ?? animation;
       const atSurface = focus === "skin" && !mode && lens !== "Inside";
+      const onHeart = focus === "heart" && !mode && lens === "Surface";
       const skin = atSurface || live.current.preview === "skin" ? chosenSkin(live.current.view) : undefined;
       const target =
         atSurface || skin
@@ -2402,6 +2413,12 @@ export function BodyView(props: Props) {
               closeUp(source.geometry, selection, zone === "close" && !selection.site),
               material,
             );
+            if (selection.key === "heart") {
+              // Contact darkening baked under the overlying vessels needs
+              // to recede when those vessels are no longer opaque.
+              const contact = enlarged.geometry.getAttribute("contact");
+              for (let i = 0; i < contact.count; i++) contact.setX(i, contact.getX(i) * 0.37);
+            }
             scene.add(enlarged);
             // The center of a curved branch's bounding box can be empty space.
             // Place the small-target cue on the nearest actual vertex.
@@ -2497,6 +2514,7 @@ export function BodyView(props: Props) {
           !!board.querySelector("[data-loupe=travelling][data-rect]")) &&
         (zone !== "calf-view" || !!board.querySelector("[data-loupe=sinus][data-rect]")) &&
         (zone !== "delivery" || !!board.querySelector("[data-loupe=feed][data-rect]")) &&
+        (!onHeart || (oldBeat === beatPhase.current && oldCycle === beatCycle.current)) &&
         (mode !== "rhythm" ||
           (oldBeat === beatPhase.current &&
             oldCycle === beatCycle.current &&
@@ -2720,6 +2738,18 @@ export function BodyView(props: Props) {
         const j = Math.min(c.samples - 1, Math.floor(t * c.samples));
         beat = (c.summary.endDiastolic.lv - c.volume.lv[j]) / Math.max(1, c.summary.strokeVolume);
       }
+      if (onHeart) {
+        const c = beatCycle.current;
+        if (moving) beatPhase.current = (beatPhase.current + (dt * f.heartRate) / 60) % 1;
+        const t = beatPhase.current;
+        oldCycle = c;
+        oldBeat = t;
+        if (c) {
+          const j = Math.min(c.samples - 1, Math.floor(t * c.samples));
+          beat = (c.summary.endDiastolic.lv - c.volume.lv[j]) / Math.max(1, c.summary.strokeVolume);
+        }
+        canvas.dataset.beat = String(t);
+      } else if (canvas.dataset.beat) delete canvas.dataset.beat;
       if (mode === "rhythm" && beatCycle.current) {
         const c = beatCycle.current;
         if (!signalArrived.current && props.resumeBeat === undefined) {
@@ -5706,14 +5736,16 @@ export function BodyView(props: Props) {
                     aria-pressed={!carrying && lens === name}
                     onClick={() =>
                       study(
-                        outside && activeExterior(organ)
-                          ? exteriorId(outside.id.replace(/~activity$/, ""), name === "Activity")
-                          : organ === "lungs" && branchId
-                            ? name === "Activity"
-                              ? breathingView(branchId)
-                              : (lobe ?? outside?.id ?? "surface~" + branchId)
-                            : (name === "Surface" ? (skinDetail ? "surface" : "") : "activity") +
-                              (skinDetail ? "~" + view.split("~").slice(1).join("~") : ""),
+                        organ === "heart"
+                          ? pumpLink(view, name === "Activity")
+                          : outside && activeExterior(organ)
+                            ? exteriorId(outside.id.replace(/~activity$/, ""), name === "Activity")
+                            : organ === "lungs" && branchId
+                              ? name === "Activity"
+                                ? breathingView(branchId)
+                                : (lobe ?? outside?.id ?? "surface~" + branchId)
+                              : (name === "Surface" ? (skinDetail ? "surface" : "") : "activity") +
+                                (skinDetail ? "~" + view.split("~").slice(1).join("~") : ""),
                       )
                     }
                   >
@@ -5819,6 +5851,7 @@ export function BodyView(props: Props) {
           {showSurface && (
             <SurfacePicker
               organ={organ}
+              pulse={props.pulse}
               parts={surfaces}
               part={selection}
               near={close}
@@ -6327,7 +6360,8 @@ export function BodyView(props: Props) {
                 const local = new URLSearchParams(props.bookmark.current?.());
                 const pose = local.get("orbit")!.split(",").map(Number);
                 const url = new URL("/body/?" + props.share.query, location.origin);
-                if (pumping || conduction) url.searchParams.set("beat", String(beatPhase.current));
+                if (pumping || conduction || heartSurface)
+                  url.searchParams.set("beat", String(beatPhase.current));
                 const phase = heatRoute
                   ? nervePhase.current
                   : depth?.pace
