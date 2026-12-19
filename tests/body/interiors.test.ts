@@ -4478,3 +4478,30 @@ test("A return route opens into the receiving atrium and each outlet reveals its
   assert.deepEqual(insideHeart("surface~aortic"), { target: "aortic", opening: 77 });
   assert.equal(insideHeart("surface~lad").target, "");
 });
+test("Gastric juice follows the moving fold and reaches the pool at a shared point", () => {
+  const v = gastricVista();
+  const get = (key: string) => v.group.children.find((m) => m.userData[key] === 0) as T.Mesh;
+  const trail = get("trail"),
+    contact = get("contact");
+  const xyz = (mesh: T.Mesh, index: number) =>
+    new T.Vector3().fromBufferAttribute(mesh.geometry.attributes.position, index);
+  const frames = timeline("meal", 75, false, null, "mixed");
+  for (const meal of [frames[2], frames[48], frames[137], timeline("drink", 600)[24]]) {
+    v.update(meal, 0, 0, "", 1, 0.54 * squeezeSeconds);
+    assert.ok(trail.visible && !contact.visible);
+    const before = xyz(trail, 0);
+    v.update(meal, 0, 0, "", 1, 0.68 * squeezeSeconds);
+    assert.ok(trail.visible && contact.visible);
+    const tip = xyz(trail, trail.geometry.attributes.position.count - 1);
+    const first = xyz(contact, 4);
+    assert.ok(tip.distanceTo(first) < 0.001, "The wall trail joins the liquid before spreading");
+    assert.ok(before.distanceTo(xyz(trail, 0)) > 0.2);
+    v.update(meal, 0, 0, "juice", 1, 0.54 * squeezeSeconds);
+    assert.deepEqual(xyz(trail, 0), before);
+  }
+  const empty = timeline("run", 60)[48];
+  v.update(empty, 0, 0, "juice", 1, 0.68 * squeezeSeconds);
+  assert.ok(trail.visible);
+  assert.ok(!v.group.children.some((m) => m.visible && m.userData.contact !== undefined));
+  v.dispose();
+});
