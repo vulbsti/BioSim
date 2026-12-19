@@ -5783,3 +5783,51 @@ test("Insulin entering the liver accounts for both inlets, clearance, outflow an
   assert.match(picked.reading(f, "removedInsulin"), /44\.4%.*55\.6%/);
   assert.equal(studyFor("liver", "sinusoids~liver-cut", "meal")?.metrics[0], "portal");
 });
+import { simulate as captureMeal } from "../../app/body/model";
+import { captureAt, captureScene } from "../../app/body/insulinCapture";
+test("Receptor enters with its lipids, preserving the fluid face and shedding its coat after closure", () => {
+  const d = studyFor("liver", "insulin-capture~sinusoids!body!tissue", "meal")!;
+  assert.equal(d.parent, "sinusoids~body~tissue");
+  assert.equal(studyFor("liver", "insulin-capture", "drink"), null);
+  const s = captureScene();
+  const a = captureMeal({ id: "meal", dose: 75, recipe: "mixed", trial: "sensitivity" }).frames;
+  const cage = s.group.getObjectsByProperty("name", "coat") as T.InstancedMesh[];
+  const count = () => cage.reduce((n, m) => n + m.count, 0);
+  const outside = () => s.group.children.filter((m) => m.name === "insulin" && m.visible).length;
+  const arm = s.group.getObjectByName("receptor")!;
+  const position = new T.Vector3();
+  let y = 1;
+  for (const t of [0, 0.05, 0.176, 0.28, 0.455, 0.59, 0.65, 0.6599, 0.66, 0.74, 0.825, 0.95, 1]) {
+    const { membrane: m, y: bottom } = captureAt(t);
+    assert.ok(bottom <= y + 1e-5);
+    y = bottom;
+    assert.equal(m.opened, t < 0.66);
+    if (m.opened) {
+      assert.ok(Math.abs(m.cap(1).y - m.neck(0).y) < 1e-6);
+      assert.ok(Math.abs(m.cap(1).r - m.neck(0).r) < 1e-6);
+      assert.ok(Math.abs(m.neck(1).r - m.edge) < 1e-6);
+    } else {
+      assert.equal(m.edge, 0);
+      assert.equal(m.cap(1).r, 0);
+      assert.ok(m.cap(1).y < -4);
+    }
+    s.update(a[120], 0, 0, "", 0, t);
+    assert.ok(Math.abs(arm.getWorldPosition(position).y - bottom - 1.78) < 1e-6);
+    assert.equal(s.follow!.y, bottom + 5);
+    if (t < 0.15 || t > 0.95) assert.equal(count(), 0);
+    if (t >= 0.59 && t <= 0.74) assert.ok(count() > 90);
+    s.group.traverse((o) => {
+      if (o instanceof T.InstancedMesh) {
+        assert.ok(o.count <= o.instanceMatrix.count);
+        assert.ok(o.instanceMatrix.array.every(Number.isFinite));
+      }
+    });
+  }
+  const loaded = outside();
+  s.update(a[0], 0, 0, "receptor", 0, 1);
+  assert.ok(outside() < loaded);
+  assert.ok(
+    (s.group.getObjectByName("insulin") as T.Mesh<T.BufferGeometry, T.Material>).material.opacity < 0.2,
+  );
+  s.dispose();
+});

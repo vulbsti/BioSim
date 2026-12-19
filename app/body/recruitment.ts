@@ -34,14 +34,13 @@ export type Profile = { r: number; y: number; theta: number };
 // The mid-surface of a section through a spherical vesicle flattens
 // continuously after pore opening. Equal t intervals in t² have equal
 // area throughout. Embedded proteins keep the same (t, azimuth) address.
-export function membraneProfile({
-  advance,
-  opened,
-  spread,
-}: Pick<ReturnType<typeof recruitment>, "advance" | "opened" | "spread">) {
+export function membraneProfile(
+  { advance, opened, spread }: Pick<ReturnType<typeof recruitment>, "advance" | "opened" | "spread">,
+  radius = vesicleRadius,
+) {
   const R = neckRadius,
-    d = 2 * vesicleRadius;
-  const a = opened ? (pi - 0.35) * (1 - spread) : pi;
+    d = 2 * radius;
+  const a = opened ? (pi - (0.35 * vesicleRadius) / radius) * (1 - spread) : pi;
   const s = sin(0.5 * a),
     gap = (1 - advance) * 10;
   const rim = opened ? d * cos(0.5 * a) : 0;
@@ -59,6 +58,6 @@ export function membraneProfile({
     const theta = (1 - u) * a;
     return { r: end - R * sin(theta), y: R * (cos(theta) - 1), theta };
   }
-  return { cap, neck, opened, edge: opened ? end : 0 };
+  return { cap, neck, opened, diameter: d, edge: opened ? end : 0 };
 }
 export type Membrane = ReturnType<typeof membraneProfile>;

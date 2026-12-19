@@ -8473,6 +8473,52 @@ try {
     await click("Trace arterial insulin");
     await p.locator("[data-loupe=pancreas][data-rect]").waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&watch=insulin&trace=liverInsulin&organ=liver&view=sinusoids~body",
+    );
+    await ready();
+    const surface = p.locator(".bodyScene canvas");
+    await click("Liver cells");
+    await p.locator("canvas[data-target=tissue]").waitFor();
+    const saved = await surface.getAttribute("data-camera");
+    await click("Insulin uptake");
+    const time = p.getByLabel("Scrub insulin capture");
+    await time.fill("51");
+    await p.locator("canvas[data-extent=whole-bud]").waitFor();
+    const view = await surface.getAttribute("data-camera");
+    await click("Receptor");
+    await p.locator("canvas[data-target=receptor]").waitFor();
+    assert.equal(await surface.getAttribute("data-camera"), view);
+    await click("Receptor");
+    await click("See coat");
+    await p.locator("canvas[data-extent=outer-coat]").waitFor();
+    assert.notEqual(await surface.getAttribute("data-camera"), view);
+    assert.equal(await time.inputValue(), "51");
+    await click("Follow receptor");
+    await p.locator("canvas[data-extent=follow-receptor]").waitFor();
+    await time.fill("4");
+    await p.waitForFunction(
+      () =>
+        Number(document.querySelector(".bodyScene canvas")?.getAttribute("data-camera")?.split(",")[4]) > 4,
+    );
+    await time.fill("88");
+    await p.waitForFunction(
+      () =>
+        Number(document.querySelector(".bodyScene canvas")?.getAttribute("data-camera")?.split(",")[4]) < -40,
+    );
+    await click("Back to lobule");
+    await p.locator("canvas[data-tissue=sinusoids][data-target=tissue]").waitFor();
+    assert.equal(await surface.getAttribute("data-camera"), saved);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&watch=insulin&trace=liverInsulin&organ=liver&view=insulin-capture~sinusoids!body!tissue&phase=.51&still=1&angle=whole-bud&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    assert.equal(await time.inputValue(), "51");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
