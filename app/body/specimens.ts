@@ -36,6 +36,7 @@ import { pacemakerScene } from "./pacemaker";
 import { chromaffinCell } from "./chromaffin";
 import { brushScene } from "./brush";
 import { amylaseScene } from "./amylase";
+import { smellCells } from "./olfaction";
 import { tasteBud } from "./tasteBud";
 import { flavorScene } from "./flavor";
 import { chewingScene } from "./chewing";
@@ -193,6 +194,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   reflux: junctionScene,
   chew: chewingScene,
   flavor: flavorScene,
+  "smell-cells": smellCells,
   "taste-bud": tasteBud,
   antrum: gastricVista,
   "acid-gate": gastricPumpScene,

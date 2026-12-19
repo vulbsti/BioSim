@@ -48,6 +48,7 @@ import { proteinCuts } from "./peptides";
 import { refluxStudy } from "./refluxStudy";
 import { brushStudy } from "./brushStudy";
 import { starchStudy } from "./starchStudy";
+import { smellStudy } from "./olfactionStudy";
 import { tasteStudy } from "./tasteStudy";
 import { flavorStudy } from "./flavorStudy";
 import { chewStudy } from "./chewStudy";
@@ -172,6 +173,7 @@ export type StudyKind =
   | "amylase"
   | "brush"
   | "pan-amylase"
+  | "smell-cells"
   | "taste-bud"
   | "flavor"
   | "chew"
@@ -239,6 +241,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   pore: "AQP2 · one crossing",
   brush: "Intestinal lining · one transport cycle",
   "pan-amylase": "Duodenum · one starch chain",
+  "smell-cells": "Smell lining · enlarged sample",
   "taste-bud": "Taste bud · enlarged sample",
   flavor: "One bite · two senses",
   chew: "Mouth · before swallowing",
@@ -719,6 +722,7 @@ export function studyFor(
     return starchStudy(false, parent, target, sample === "inactive");
   if ((focus === "gut" || focus === "pancreas") && name === "pan-amylase" && id === "meal")
     return starchStudy(true, parent, target, sample === "inactive");
+  if (focus === "stomach" && name === "smell-cells" && id === "meal") return smellStudy(parent, target);
   if (focus === "stomach" && name === "taste-bud" && id === "meal")
     return tasteStudy(parent, target, sample === "held");
   if (focus === "stomach" && name === "flavor" && id === "meal")

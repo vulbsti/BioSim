@@ -6488,3 +6488,56 @@ test("Sugar stays outside a taste cell while local ATP release separates the cel
   assert.equal(bud.pick(ray), "pore");
   bud.dispose();
 });
+import { smellCells } from "../../app/body/olfaction";
+import { olfactionAt } from "../../app/body/olfactionSignal";
+import { odorCell } from "../../app/body/olfactoryFibers";
+import { aromaPath, thread } from "../../app/body/olfactoryCilia";
+test("One aroma stops at a cilium while a signal continues up an axon. Interrupting delivery only quiets the smell cue", () => {
+  const normal = studyFor("stomach", "smell-cells", "meal")!,
+    parent = "flavor~chew!body~smell~pinched";
+  const view = address("smell-cells", parent),
+    stopped = studyFor("stomach", view, "meal")!;
+  assert.equal(studyFor("stomach", view, "drink"), null);
+  assert.equal(stopped.blocked, true);
+  assert.equal(normal.blocked, false);
+  for (const s of stopped.sites) {
+    const selected = studyFor("stomach", targetAddress(stopped, s.id), "meal")!;
+    assert.equal(selected.target, s.id);
+    assert.equal(selected.parent, parent);
+    assert.equal(targetAddress(selected, s.id), view);
+  }
+  for (let i = 0; i <= 100; i++) {
+    const t = i * 0.01,
+      a = olfactionAt(t),
+      b = olfactionAt(t, true);
+    assert.equal(a.breath.taste, b.breath.taste);
+    assert.equal(b.binding + b.response + b.breath.roof, 0);
+    assert.equal(b.signal, -1);
+    assert.ok(aromaPath(0, t).y < -20);
+    if (a.signal > 0) assert.ok(a.response > 0);
+  }
+  const contact = aromaPath(0, 0.62);
+  assert.ok(contact.distanceTo(thread(0, 0).getPointAt(0.512)) < 0.51);
+  assert.ok(contact.equals(aromaPath(0, 0.92)));
+  const scene = smellCells(),
+    f = timeline("meal", 75)[48];
+  const render = (off = false, open = 1) => {
+    scene.update(f, 0, 0, "", open, 0.78, false, off ? stopped : normal);
+    scene.group.updateMatrixWorld();
+  };
+  render();
+  const arriving = scene.group.children.find((m) => m.userData.arrival) as T.InstancedMesh;
+  const pulse = scene.group.children.find((m) => m.userData.signal)!;
+  const cell = odorCell(0, 0.63);
+  const ray = new T.Raycaster(new T.Vector3(cell.x, cell.y, 95), new T.Vector3(0, 0, -1));
+  assert.equal(scene.pick(ray), "soma");
+  assert.ok(arriving.count > 0 && pulse.userData.signal.value > 0);
+  render(true);
+  assert.equal(arriving.count, 0);
+  assert.equal(pulse.userData.signal.value, -1);
+  assert.equal(scene.pick(ray), "soma");
+  render(false, 0);
+  assert.equal(scene.pick(ray), "support");
+  assert.ok(arriving.count > 0 && pulse.userData.signal.value > 0);
+  scene.dispose();
+});

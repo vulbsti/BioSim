@@ -420,6 +420,12 @@ Open a [representative bud](../app/body/tasteBud.ts) near the front of the tongu
 
 The [local replay](../app/body/tasteSignal.ts) keeps receptor and cell activation identical under **Hold ATP** and suppresses release and its downstream pulse at the illustrated contact. Pinching the nose changes a separate route. Timing, spacing, cell arrangement and marker size are illustrative. The replay does not compute concentrations, individual channel kinetics or how sweet the bite tastes.
 
+### One neuron at the roof of the nose
+
+A [representative section](../app/body/olfaction.ts) shows the air below the epithelium and the cranial cavity above it. Follow an odorant into mucus, where it meets receptors on the [cilia of a bipolar neuron](https://www.ncbi.nlm.nih.gov/books/NBK55986/). The illustrated cell stretches from its sensory knob to its axon. Axons travel in bundles through holes in the [cribriform plate](https://www.ncbi.nlm.nih.gov/books/NBK382/) toward the bulb. Neighboring [supporting and basal cells](https://pmc.ncbi.nlm.nih.gov/articles/PMC5399677/) help maintain the lining.
+
+The [slow replay](../app/body/olfactionSignal.ts) samples the flavor replay between fractions 0.294 and 0.924. The same **Pinch nose** setting interrupts the pictured exhale at either scale. The response follows delivery in this example. All odor marks stay in air or mucus. A separate tint summarizes receptor transduction and a pulse travels along the highlighted axon. The model shows neither the full receptor population nor a measured pattern of action potentials. The section compresses the distance to the bone and enlarges the axons and odor symbols.
+
 ## Chewing and collecting a bite
 
 In the oral replay the lower jaw rotates and translates around a pivot between the reference condyles. Nineteen neighbouring regions of one irregular bite compress between sampled crown surfaces. A shallow tongue groove and the working edge support the pieces during collection. A slope limit bridges the steep transition at the edge of the tongue. The upper row fades to make this visible, including when viewing from above.
