@@ -9349,3 +9349,39 @@
   padding: 7px 9px;
   border-radius: 18px;
 }
+.whole .swallow .swallowZoom .replayThroat {
+  color: #ffad8b;
+  background: #382622;
+}
+@media (max-width: 510px) {
+  .whole .bodyScene.swallow.study .depthTop {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .whole .bodyScene.swallow.study .swallowZoom {
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .whole .bodyScene.swallow.study .swallowZoom button {
+    flex: auto;
+    min-width: 0;
+    padding: 7px 3px;
+    font-size: 11px;
+  }
+}
+.whole .swallow .sites button.fromBelow {
+  color: #ffac8e;
+  border-color: #db7f6299;
+}
+.whole .swallow .cordAngle {
+  width: auto;
+  gap: 14px;
+}
+.whole .swallow .cordAngle button {
+  padding: 5px 11px;
+}
+.whole .swallow .cordAngle span {
+  width: auto;
+  white-space: nowrap;
+}

@@ -5429,3 +5429,35 @@ test("The closed lower ring stays beyond both the waiting bite and the longer si
   }
   view.dispose();
 });
+test("The folds meet before the upper food passage opens and part after the mouthful passes", () => {
+  const s = swallowScene();
+  const folds = s.group.getObjectsByProperty("name", "cords") as T.Mesh[];
+  assert.equal(folds.length, 2);
+  const study = studyFor("stomach", "swallow~body", "meal")!;
+  const frame = timeline("meal", 75)[0];
+  const check = (at: number, under = false) => {
+    s.update(frame, 0, 0, "", 0.9, at / 30, false, { ...study, lumen: under });
+    s.group.updateMatrixWorld(true);
+    const [left, right] = folds.map((f) => f.geometry.getAttribute("position"));
+    let max = 0;
+    for (let k = 0; k < left.count; k += 45) max = Math.max(max, right.getX(k) - left.getX(k));
+    return max;
+  };
+  const point = new T.Vector3(0, 0, passageEye.radius);
+  const look = () => s.pick(new T.Raycaster(point, new T.Vector3(0.04, 0.065, -1).normalize()));
+  const start = check(7);
+  assert.ok(start > 5);
+  const origin = folds[0].matrixWorld.clone();
+  assert.ok(check(28) < 1e-4);
+  assert.equal(swallowAt(28 / 30).upper, 0);
+  assert.ok(check(45) < 1e-4);
+  assert.ok(swallowAt(45 / 30).upper > 0.8);
+  assert.ok(folds[0].matrixWorld.elements[13] - origin.elements[13] > 7);
+  assert.ok(check(42, true) < 1e-4);
+  assert.equal(look(), "cords");
+  assert.equal(check(84, true), start);
+  assert.notEqual(look(), "cords");
+  assert.equal(check(84), start);
+  assert.deepEqual(folds[0].matrixWorld, origin);
+  s.dispose();
+});

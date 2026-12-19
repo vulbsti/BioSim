@@ -672,6 +672,13 @@ export default function Body() {
     mixed,
     data.frames[i].bladder,
   );
+  if (depth?.kind === "swallow" && replay.throat && !depth.target) {
+    const below = replay.zone === "under-folds";
+    depth.title = below ? "Under the vocal folds" : "Two passages";
+    depth.note = below
+      ? "Look up from the windpipe. The pale edges meet during a swallow, then part for breathing. Try Slow replay."
+      : "The windpipe is in front. Watch the voice box rise and the epiglottis bend over it while the mouthful passes behind. Try Slow replay.";
+  }
   if (depth?.kind === "brain-barrier" && !data.frames[i].brainUptake) {
     depth.sites = depth.sites.filter((s) => s.id !== "glucose");
     if (depth.target === "glucose") depth.target = "";

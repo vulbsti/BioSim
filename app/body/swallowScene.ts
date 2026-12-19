@@ -4,6 +4,7 @@ import { contour, section } from "./incision";
 import { refine } from "../pulse/refine";
 import type { BodyMeshes } from "./anatomy";
 import { swallowAt } from "./swallow";
+import { voiceBox } from "./larynx";
 import { swallowBasin, coatRadius, mouthRadius } from "./swallowBasin";
 
 // Millimetres in the BodyParts3D frame. Centreline follows 20 mm bands
@@ -38,13 +39,17 @@ const route = new T.CatmullRomCurve3([
   v3(46, 1155, 48),
 ]);
 function point(s: number) {
-  if (s < 0) return oral.getPointAt(Math.max(0, 1 + s / 112));
+  if (s < 0) {
+    const p = oral.getPointAt(Math.max(0, 1 + s / 112));
+    p.z -= 6.8 * smooth(-64, -23, s);
+    return p;
+  }
   // Carry the swallow beyond the lesser curvature into the open
   // body of the stomach before it settles on the dependent surface.
   const p = route.getPointAt(Math.min(1, s / 340)),
     inward = smooth(268, 294, s);
   p.x += inward * 17;
-  p.z += inward * 8;
+  p.z += inward * 8 - 6.8 * (1 - smooth(12, 98, s));
   return p;
 }
 const sideViewAngle = -1.07;
@@ -227,43 +232,12 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     }
   palate.finish();
   add("tongue", new T.Mesh(palate.g, tissue(0xdb927d, "mucosa")), root);
-  // Windpipe and cartilage remain anterior to the bolus. A brief lift and
-  // tilt of the larynx accompanies inversion of the epiglottis.
-  const airway = new T.Group();
-  root.add(airway);
-  const trachea = new T.CatmullRomCurve3([
-    v3(0, 1360, -12),
-    v3(0, 1400, -4),
-    v3(0, 1440, 5),
-    v3(0, 1483, 11),
-  ]);
-  const tracheal = add(
-    "airway",
-    new T.Mesh(new T.TubeGeometry(trachea, 52, 8.8, 26, false), solid(0xb57f72, "muscle")),
-    airway,
-  );
-  const cart = solid(0x90b9b5);
-  for (let j = 0; j < 19; j++) {
-    const u = j / 19,
-      d = trachea.getTangentAt(u);
-    const ring = add("airway", new T.Mesh(new T.TorusGeometry(9, 1.38, 9, 34, 1.71 * pi), cart), airway);
-    ring.position.copy(trachea.getPointAt(u));
-    ring.quaternion.setFromUnitVectors(v3(0, 0, 1), d);
-    ring.rotateZ(0.28 * pi);
-  }
-  atlas(2440, "airway", 0x83aeae, 0.93, airway);
-  atlas(2808, "airway", 0x90b9b5, 0.37, airway);
-  atlas(2772, "airway", 0xdab69f, 0.25, airway);
-  const tilt = new T.Group();
-  airway.add(tilt);
-  tilt.position.set(0, 1487, 14);
-  const flap = atlas(2770, "airway", 0x8bd5c4, 1, tilt);
-  flap?.geometry.translate(0, -1487, -14);
+  const protect = voiceBox(add, atlas, root);
   // Tissue from the throat through the lower sphincter. The cut edge,
   // mucosa and outer coat use the same cross sections at every time.
   const spans = [
     [-78, -12, "tube"],
-    [-12, 14, "tube"],
+    [-12, 14, "upper"],
     [14, 246, "tube"],
     [246, 268, "inlet"],
   ] as const;
@@ -309,7 +283,8 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
   let last = -1,
     prevWater = false,
     prevLate = false,
-    prevCut = -1;
+    prevCut = -1,
+    under = false;
   function update(
     f: Parameters<InteriorScene["update"]>[0],
     _dt: number,
@@ -318,21 +293,28 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     opening: number,
     elapsed = 0,
     late = false,
+    study?: import("./depth").Study,
   ) {
     focus(target);
     const drink = f.water + f.intestinalWater + f.absorbed > 0;
-    if (last === elapsed && prevWater === drink && prevLate === late && opening === prevCut) return;
+    const inside = !!study?.lumen;
+    if (
+      last === elapsed &&
+      prevWater === drink &&
+      prevLate === late &&
+      opening === prevCut &&
+      under === inside
+    )
+      return;
+    under = inside;
+    for (const m of shared) m.visible = !inside;
     last = elapsed;
     prevWater = drink;
     prevLate = late;
     prevCut = opening;
     const q = swallowAt(elapsed, late);
-    const { center: s, length, radius: extent } = mouthful(q.place, drink, q.open),
-      flip = q.airway;
-    airway.position.set(0, 7 * flip, 3 * flip);
-    tilt.rotation.x = -1.24 * flip;
-    tilt.scale.y = 1 - 0.51 * flip;
-    tracheal.scale.x = 1 - 0.035 * flip;
+    const { center: s, length, radius: extent } = mouthful(q.place, drink, q.open);
+    protect(q.airway, q.cords, inside ? 0 : opening, inside);
     if (tongue && relaxed && actual) {
       for (let i = 0; i < tongue.count; i++) {
         const x = relaxed.getX(i),
@@ -347,6 +329,12 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       actual.geometry.boundingSphere = null;
     }
     basin?.move(opening);
+    // A flattened opening leaves room in front for the moving larynx.
+    function flatten(v: T.Vector3, p: T.Vector3, u: number) {
+      const f = smooth(-66, -26, u) * (1 - smooth(47, 101, u));
+      v.z += (p.z - v.z) * 0.28 * f;
+      v.x *= 1 + 0.19 * f;
+    }
     const closed = opening < 0.005;
     const cut = opening * 1.58;
     for (const { rings, inside, outside, edges } of layers) {
@@ -375,6 +363,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
             .copy(center)
             .addScaledVector(across, r * sin(a))
             .addScaledVector(out, r * cos(a));
+          flatten(loc, center, u);
           surface.points.setXYZ(k, loc.x, loc.y, loc.z);
           surface.color.setXYZ(k, light, light * (1 - 0.31 * squeeze), light * (1 - 0.31 * squeeze));
         };
@@ -460,6 +449,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
           .copy(center)
           .addScaledVector(across, r * sin(a))
           .addScaledVector(out, r * cos(a));
+        flatten(loc, center, u);
         restAtBottom(loc, r, a, t);
         body.points.setXYZ(k, loc.x, loc.y, loc.z);
         const tint = 1 - 0.14 * sin(a * 3 + 8 * t + 0.6 * sin(5 * a));
@@ -477,6 +467,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
           .copy(center)
           .addScaledVector(across, r * sin(a))
           .addScaledVector(out, r * cos(a));
+        flatten(dot.position, center, s + t * length);
         restAtBottom(dot.position, r, a, t);
         dot.rotation.set(i * 0.2, i * 2, i);
         dot.scale.setScalar(0.41 + noise(i * 0.8) * 0.68);
@@ -490,7 +481,10 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
   }
   return {
     group,
-    pick,
+    pick(ray) {
+      const key = pick(ray);
+      return under && key && !["cords", "flap", "airway"].includes(key) ? undefined : key;
+    },
     update,
     dispose: () => {
       dispose();
