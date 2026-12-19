@@ -1479,9 +1479,16 @@ try {
     await p.getByTitle("Zoom in").click();
     await click("Red pulp");
     await p.locator("canvas[data-target=red]").waitFor();
+    // view transitions briefly scale the canvas from .94 to 1. Compare the
+    // final bounds on each side while keeping normal motion enabled.
+    const settledHeight = async () =>
+      cv.evaluate(async (el) => {
+        await Promise.all(el.getAnimations().map((a) => a.finished));
+        return el.getBoundingClientRect().height;
+      });
     const reopen = async (mode: string) => {
       const pose = await cv.getAttribute("data-camera");
-      const h = (await cv.boundingBox())!.height;
+      const h = await settledHeight();
       await click("Link to this view");
       const href = await p.getByLabel("View link", { exact: true }).inputValue();
       const dest = new URL(href);
@@ -1490,7 +1497,7 @@ try {
       await p.goto(href);
       await p.locator("canvas[data-tissue=" + mode + "]").waitFor();
       assert.equal(await cv.getAttribute("data-camera"), pose);
-      const restored = (await cv.boundingBox())!.height;
+      const restored = await settledHeight();
       assert.equal(h, restored);
       console.log(mode, pose, h, restored);
       assert.ok(new URL(p.url()).searchParams.has("pose"));
@@ -3228,6 +3235,34 @@ try {
     await click("Day & night");
     await scene.waitFor();
     assert.equal(await time.inputValue(), "675");
+  }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=pineal&view=night");
+    await ready();
+    const path = p.locator("canvas[data-tissue=night]");
+    await path.waitFor();
+    await click("Inspect pineal");
+    await p.locator("canvas[data-tissue=night][data-target=gland]").waitFor();
+    const pose = await path.getAttribute("data-camera");
+    await click("Open gland");
+    const section = p.locator("canvas[data-tissue=pineal]");
+    await section.waitFor();
+    const cut = p.getByLabel("Open pineal gland");
+    await cut.fill("39");
+    await click("One vessel");
+    await p.locator("canvas[data-extent=pineal-bed]").waitFor();
+    assert.equal(await cut.inputValue(), "100");
+    const cam = await section.getAttribute("data-camera");
+    await click("Nerve endings");
+    await p.locator("canvas[data-tissue=pineal][data-target=ending]").waitFor();
+    assert.equal(await section.getAttribute("data-camera"), cam);
+    await click("Light at 21:00");
+    await p.locator("canvas[data-evening=room][data-target=ending]").waitFor();
+    await p.getByLabel("Time of day").fill("675");
+    await click("Back to light path");
+    await p.locator("canvas[data-tissue=night][data-evening=room][data-target=gland]").waitFor();
+    assert.equal(await path.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Time of day").inputValue(), "675");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

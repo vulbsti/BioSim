@@ -1,4 +1,4 @@
-import { eveningStudy } from "./eveningStudy";
+import { eveningStudy, pinealStudy } from "./eveningStudy";
 import { remodelStudy } from "./remodelStudy";
 import { distalStudy } from "./distalStudy";
 import { calciumStudy } from "./calciumStudy";
@@ -66,6 +66,7 @@ export type StudyKind =
   | "thyrocyte"
   | "thyroid-axis"
   | "night"
+  | "pineal"
   | "parathyroid"
   | "distal"
   | "remodel"
@@ -167,6 +168,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   thyroid: "Thyroid · model over 56 days",
   follicle: "Follicle · 95 micrometres",
   "thyroid-axis": "Head and neck · 56 days",
+  pineal: "Pineal · section",
   night: "Eye to pineal · one day",
   parathyroid: "Behind the thyroid · 60 min",
   distal: "Kidney · distal tubule",
@@ -331,6 +333,11 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
       id,
     )!;
     return distalStudy(variant(gland, mode === "fixed" ? "fixed" : "", gland.target), target, mode);
+  }
+  if (focus === "pineal" && name === "pineal") {
+    const mode = sample === "room" ? "room" : "dim";
+    const prev = studyFor("pineal", parent.split("~")[0] === "night" ? parent : "night", id)!;
+    return pinealStudy(variant(prev, mode === "room" ? "room" : "", prev.target), target, mode);
   }
   if (focus === "pineal" && name === "night")
     return eveningStudy(parent, target, sample === "room" ? "room" : "dim");

@@ -1,3 +1,5 @@
+import { pinealScene } from "../../app/body/pineal";
+import { channelY } from "../../app/body/pinealBed";
 import { circadianScene } from "../../app/body/circadian";
 import { parathyroidScene } from "../../app/body/parathyroid";
 import { parathyroids } from "../../app/body/calciumStudy";
@@ -165,6 +167,54 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.ok(active.has("axon") && active.has("terminal") && active.has("blood"));
     pit.dispose();
     g.dispose();
+  }
+  {
+    const view = pinealScene(body),
+      frame = snapshot(createBody());
+    const hit = (x: number, y = channelY(x)) =>
+      view.pick(new T.Raycaster(new T.Vector3(x, y, 13), new T.Vector3(0, 0, -1)));
+    const draw = (opening: number, t = 10.5 / 24, room = false) => {
+      view.update(
+        frame,
+        0,
+        0,
+        "",
+        opening,
+        t,
+        false,
+        studyFor("pineal", room ? "pineal~~~room" : "pineal", "run")!,
+      );
+      view.group.updateMatrixWorld(true);
+    };
+    draw(0);
+    assert.equal(hit(0), "shell");
+    draw(0.4);
+    assert.equal(hit(-2), "vessel");
+    assert.equal(hit(2), "shell");
+    draw(1);
+    for (let x = -5.16; x < 5.2; x += 0.14) assert.equal(hit(x), "vessel", "Continuity at " + x.toFixed(2));
+    assert.equal(hit(-1.5, -1.12), "ending");
+    assert.equal(hit(-1, 1), "cells");
+    assert.equal(hit(0.8, -0.5), "stroma");
+    const cells = view.group.getObjectByName("cells") as T.InstancedMesh<
+      T.BufferGeometry,
+      T.MeshStandardMaterial
+    >;
+    let red: T.InstancedMesh | undefined;
+    view.group.traverse((obj) => {
+      if (obj instanceof T.InstancedMesh) {
+        assert.ok(obj.count > 0 && obj.count <= obj.instanceMatrix.count);
+        if (obj.name === "vessel" && obj.geometry.type === "LatheGeometry") red = obj;
+      }
+    });
+    const active = cells.material.emissive.r;
+    const before = red!.instanceMatrix.array.slice();
+    draw(1, 10.5 / 24, true);
+    assert.ok(cells.material.emissive.r < active / 3);
+    assert.deepEqual(red!.instanceMatrix.array, before);
+    draw(1, 11.25 / 24, true);
+    assert.notDeepEqual(red!.instanceMatrix.array, before);
+    view.dispose();
   }
   {
     const view = circadianScene(body),
