@@ -1,7 +1,7 @@
 import { loadSurface } from "../surfaces/data";
 import { lighting, motion } from "../surfaces/light";
 import { leaflets } from "./leaflets";
-import { valveOrigin, valveNormal, leafletGroup, leafletIds } from "./valveSeat";
+import { fitInnerRim, valveOrigin, valveNormal, leafletGroup, leafletIds } from "./valveSeat";
 import { trabeculae } from "./trabeculae";
 import { chamberContents, oxygenShades, type OxygenSides } from "./chamberContents";
 import { bloodStreams } from "./streams";
@@ -38,6 +38,8 @@ varying float rise;
 #endif
 #ifdef SURFACE
 attribute float contact,fat;
+attribute vec3 rimShift;
+uniform float roomKey;
 varying vec2 baked;
 #endif
 varying vec3 pos,norm,eye,local;
@@ -53,6 +55,7 @@ void main(){
  vec3 n=normal;
  #ifdef SURFACE
  baked=vec2(contact,fat);
+ if(roomKey>0.)p+=rimShift;
  #endif
  deform(p,n,squeeze,atrium);
  if(kind>5.5){p=position;n=normal;if(kind>6.5){p.xz*=1.+.025*breath;p.y-=breath*5.;}}
@@ -78,7 +81,40 @@ float chamber(vec3 p){
 #ifdef TRABECULAE
  varying float rise;
 #endif
-uniform float deficit,highlight,chest,section,sideGlow,lensOn;
+// Close range from the blood side. Anchor the fine folds to
+// undeformed muscle so the texture follows the contraction.
+vec3 endocardium(vec3 p,vec3 E,vec3 N){
+ vec3 v=normalize(E),n=normalize(N);
+ if(dot(v,n)<0.)n=-n;
+ vec3 axis=normalize(vec3(30.,-22.,31.));
+ vec3 lateral=normalize(cross(axis,vec3(0.,1.,0.)));
+ vec3 st=vec3(dot(p,lateral),dot(p,cross(lateral,axis)),dot(p,axis));
+ float broad=field(p*.177),sinew=field(st*vec3(.82,.57,.133)+broad*1.21);
+ float ribbon=field(st*vec3(1.87,1.29,.32)+sinew*1.3+broad);
+ float pores=field(p*3.7+ribbon);
+ float fold=1.-abs(.5-sinew)*2.;
+ float line=pow(max(.0,1.-2.*abs(.52-.68*ribbon-.32*sinew)),5.);
+ float relief=.23*broad+.071*fold+.047*ribbon+.013*pores;
+ vec3 dx=dFdx(-E),dy=dFdy(-E),a=cross(dy,n),b=cross(n,dx);
+ float det=dot(dx,a);
+ n=normalize(n-sign(det)*(a*dFdx(relief)+b*dFdy(relief))/max(abs(det),.000002));
+ vec3 key=normalize(vec3(-.51,.75,.68)),rim=normalize(vec3(.7,.3,.54));
+ float spark=pow(max(.0,dot(n,normalize(v+key))),48.);
+ float second=pow(max(.0,dot(n,normalize(v+rim))),94.);
+ float facing=clamp(dot(n,v),.0,1.);
+ float diffuse=.52+.36*max(.0,dot(key,n))+.27*facing+.2*max(.0,dot(rim,n));
+ float gloss=.68+.66*pores;
+ vec3 c=mix(vec3(.205,.039,.051),vec3(.71,.193,.141),.49*broad+.32*sinew+.19*ribbon);
+ c=c*diffuse+vec3(.17,.089,.063)*line*.63;
+ #ifdef PAPILLARY
+ c=c*vec3(1.16,1.21,1.22)+vec3(.049,.008,.006);
+ #elif defined(TRABECULAE)
+ c*=.65+.55*smoothstep(.023,.88,rise);
+ #endif
+ c+=vec3(1.,.81,.79)*(.62*spark+.34*second+.13*pow(1.-facing,3.))*gloss;
+ return mix(c,vec3(.096,.012,.019),smoothstep(12.,80.,length(E))*.89);
+}
+uniform float deficit,highlight,chest,section,sideGlow,lensOn,roomKey;
 uniform vec3 seatCenter,seatNormal;
 uniform vec3 selectedCenter;
 void main(){
@@ -92,6 +128,9 @@ void main(){
  gl_FragColor=vec4(mix(vec3(.23,.54,.69),vec3(.58,.73,.86),bone),alpha);
  return;
  }
+ // Great-vessel exteriors include closed ends. From within a
+ // chamber use the continuous valve roots, never those end faces.
+ if(roomKey>0.&&tissue>.5)discard;
  if(section>.5&&acrossCut(local)>0.)discard;
  if(lensOn>.5&&(tissue>.5||dot(pos-seatCenter,seatNormal)>-4.))discard;
  // Modelled ends of great vessels behind the atria can be isolated
@@ -109,10 +148,14 @@ void main(){
  #elif defined(PAPILLARY)
  float keyId=2.;
  #else
- float keyId=plane<15.&&tissue<.5?chamber(pos):1.;
+ float keyId=roomKey==0.&&plane<15.&&tissue<.5?chamber(pos):1.;
  #endif
  if(lensOn>.5)keyId=6.;
  if(picking>.5){gl_FragColor=idColor(keyId);return;}
+ if(roomKey>0.){
+    gl_FragColor=vec4(endocardium(pos,eye,norm),emphasis(keyId));
+    return;
+ }
  vec3 c=illuminate(pos,eye,norm,pigment(tissue),.65,baked.x,baked.y,tissue);
  if(tissue<.5){
  float local=1.-smoothstep(15.,56.,length(pos-vec3(36.,-55.,28.)));
@@ -219,6 +262,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     planeNormal: { value: fourChamberNormal },
     section: { value: 0 },
     sideGlow: { value: 1 },
+    roomKey: { value: 0 },
     oxygenShade: { value: new T.Vector2() },
     selectedCenter: { value: new T.Vector3() },
   };
@@ -356,6 +400,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     const mesh = new T.Mesh(combined, body ? context : tissue);
     (body ? ribs : heart).add(mesh);
     if (!body) {
+      if (surface) fitInnerRim(combined);
       heart.add(new T.Mesh(combined, ghost));
       section.include(combined);
       contents.lining(combined);
@@ -426,7 +471,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     present,
     build,
     update(
-      model: Pick<Circulation, "met"> & { gases?: OxygenSides },
+      model: Pick<Circulation, "met"> & { gases?: OxygenSides; inRoom?: Chamber },
       cycle: HeartCycle,
       phase: number,
       breath: number,
@@ -454,10 +499,11 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       uniforms.selectedCenter.value.copy(chamberCenters[room]);
       uniforms.sideGlow.value = +(room[0] === "l");
       oxygenShades(uniforms.oxygenShade.value, model.gases);
+      uniforms.roomKey.value = model.inRoom ? partId(model.inRoom) : 0;
       section.group.visible = sectional && wall < 100;
       section.update(planeHeight);
       muscles.visible = sectional;
-      streams.group.visible = sectional && wall < 100;
+      streams.group.visible = sectional && (wall < 100 || !!model.inRoom);
       if (streams.group.visible) streams.update(cycle, phase);
       uniforms.shortening.value.set(
         sectional ? contraction(cycle, phase, "lv") : 0,

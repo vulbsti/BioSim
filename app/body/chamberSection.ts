@@ -39,7 +39,7 @@ const sites: Site[] = [
   },
   {
     id: "supports",
-    name: "Papillary muscles",
+    name: "Papillary muscles and cords",
     note: "These muscles pull on the pale cords attached to the filling valves during contraction. The cords hold the leaflets in place as pressure rises.",
   },
   {
@@ -77,7 +77,7 @@ export function chamberStudy(parent: string, target: string): Study {
           Math.round(left ? f.content : f.venousContent) +
           " mL of oxygen per litre. The beat slider tracks blood volume in the chamber."
       : () =>
-          "The smaller clock shows one slowed heartbeat. Filling and Ejection change the cut to expose the valves. The body clock below stays at the same instant.",
+          "Scrub one slowed beat. Try Filling, then Ejection. Tap a flap to check the pressure across it. Blood is shown translucent inside the chambers.",
   };
 }
 export const valveIn = (key: string) => VALVES.find((v) => v === key);
@@ -126,14 +126,26 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
   const group = new T.Group();
   const surface = body!.get("heart")!.geometry;
   const model = sectionFromBody(surface, body!.structures);
-  group.add(model.heart, model.valves.group, model.cavities);
+  // Beyond the local roots, absorb light in the blood instead
+  // of showing the page background through an open vessel.
+  const deep = new T.Mesh(
+    new T.SphereGeometry(150, 24, 16),
+    new T.MeshBasicMaterial({ color: 0x21050b, side: T.BackSide, depthWrite: false }),
+  );
+  deep.renderOrder = -25;
+  group.add(model.heart, model.valves.group, model.cavities, deep);
   group.visible = false;
+  let inside = false;
   return {
     group,
     pick: () => undefined,
     pickPixel(renderer, scene, camera, x, y) {
-      const id = model.pick(renderer, scene, camera, x, y);
-      return parts[id] ?? undefined;
+      deep.visible = false;
+      try {
+        return parts[model.pick(renderer, scene, camera, x, y)] ?? undefined;
+      } finally {
+        deep.visible = inside;
+      }
     },
     update(f, _dt, _breath, target, opening, phase = 0.7, _late, info) {
       if (!info?.pulse) {
@@ -141,21 +153,24 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
         return;
       }
       group.visible = true;
-      const focus = parts.find((part) => part === target) ?? null;
+      deep.visible = inside = !!info.inRoom;
+      const focus = target === info.inRoom ? null : (parts.find((part) => part === target) ?? null);
       model.update(
-        { met: 1, gases: f },
+        { met: 1, gases: f, inRoom: info.inRoom },
         info.pulse,
         phase,
         0,
         false,
         true,
-        chamberIn(target),
-        100 * (1 - opening),
+        info.inRoom ?? chamberIn(target),
+        info.inRoom ? 100 : 100 * (1 - opening),
         false,
         focus,
       );
     },
     dispose() {
+      deep.geometry.dispose();
+      deep.material.dispose();
       model.dispose();
     },
   };

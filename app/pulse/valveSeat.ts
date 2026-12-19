@@ -84,6 +84,44 @@ function annulus(k: FillingValve, angle: number) {
   return new V(r * Math.cos((angle * pi) / 180), r * Math.sin((angle * pi) / 180), lineAt(data.z, angle));
 }
 
+// At full chamber scale a few triangles of the reduced wall extend
+// through the moving AV sheets. Fit only that narrow rim to the measured
+// hinge profile. Store the offset once, before applying the shared beat.
+// The original sectional surface and the blood casts stay unchanged.
+export function fitInnerRim(geometry: T.BufferGeometry) {
+  const p = geometry.getAttribute("position"),
+    kind = geometry.getAttribute("kind");
+  const offset = new Float32Array(3 * p.count),
+    v = new V();
+  for (const k of ["mitral", "tricuspid"] as const) {
+    const f = frame(k),
+      inv = f.clone().invert();
+    for (let i = 0; i < p.count; i++) {
+      if (kind.getX(i) !== 0) continue;
+      v.fromBufferAttribute(p, i).applyMatrix4(inv);
+      const r = Math.hypot(v.x, v.y);
+      if (r < 7 || r > 29 || v.z < -23 || v.z > 6) continue;
+      const a = (Math.atan2(v.y, v.x) * 180) / pi;
+      const dz = Math.abs(v.z - lineAt(roots[k].z, a));
+      const dr = r - lineAt(roots[k].radius, a);
+      if (dz >= 10 || dr > 4 || dr < -6) continue;
+      const ease = T.MathUtils.smoothstep;
+      const rim = 1 - ease(dz, 4, 10);
+      const side = ease(dr, -6, -3) * (1 - ease(dr, 1, 4));
+      // Leave a shallow overlap with the leaflet base at the hinge.
+      const delta = (-0.66 + 0.81 * ease(dz, 0.5, 3.7) - dr) * rim * side;
+      if (delta <= 0) continue;
+      v.x *= 1 + delta / r;
+      v.y *= 1 + delta / r;
+      v.applyMatrix4(f);
+      offset[3 * i] = v.x - p.getX(i);
+      offset[3 * i + 1] = v.y - p.getY(i);
+      offset[3 * i + 2] = v.z - p.getZ(i);
+    }
+  }
+  geometry.setAttribute("rimShift", new T.BufferAttribute(offset, 3));
+}
+
 // Neighboring leaflets must land on the very same curve, including
 // between samples. Mitral has one bowed line and tricuspid has a Y.
 // The inward turn at the lip shows a band of apposition at closure.
@@ -159,28 +197,68 @@ function sheet(point: (s: number, t: number) => T.Vector3) {
 
 // Representative branching chordae. Forks follow the blade while the
 // trunk remains at the tip of the corresponding atlas papillary muscle.
-function support(k: FillingValve, i: number, point: (s: number, t: number) => T.Vector3) {
+function support(k: FillingValve, i: number, point: (s: number, t: number) => T.Vector3, open: boolean) {
   const muscles = roots[k].muscles;
   const pieces: T.BufferGeometry[] = [];
-  function cord(a: T.Vector3, b: T.Vector3, r: number, curve: number) {
-    const mid = a
-      .clone()
-      .lerp(b, 0.5)
-      .add(new V(curve, 0.3 * curve, 0.18));
-    const g = new T.TubeGeometry(new T.QuadraticBezierCurve3(a, mid, b), 7, r, 7, false);
-    g.deleteAttribute("uv");
+  function cord(a: T.Vector3, b: T.Vector3, radius: number, bow: number, terminal: boolean) {
+    const across = a.clone().add(b).setZ(0).normalize();
+    const mid = a.clone().lerp(b, 0.48).addScaledVector(across, bow);
+    const path = new T.QuadraticBezierCurve3(a, mid, b);
+    const steps = 12,
+      sides = 8;
+    const pts = [],
+      indices = [];
+    const axis = new V(0, 1, 0);
+    for (let n = 0; n <= steps; n++) {
+      const t = n / steps,
+        p = path.getPoint(t),
+        z = path.getTangent(t);
+      const x = axis.clone().cross(z).normalize(),
+        y = z.clone().cross(x);
+      // Branching fibres thicken into the origin and flare slightly at
+      // insertion. Match the same ring vertices through the full beat.
+      const width =
+        radius *
+        (1.05 - 0.34 * t + (terminal ? 0.45 : 0.72) * (1 - t) ** 4 + (terminal ? 0.83 : 0.21) * t ** 5);
+      for (let j = 0; j < sides; j++) {
+        const q = (j * 2 * pi) / sides;
+        const v = p
+          .clone()
+          .addScaledVector(x, width * Math.cos(q))
+          .addScaledVector(y, width * 0.88 * Math.sin(q));
+        pts.push(v.x, v.y, v.z);
+        if (n) {
+          const l = n * sides + j,
+            h = n * sides + ((j + 1) % sides);
+          indices.push(l - sides, h - sides, l, h - sides, h, l);
+        }
+      }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(pts, 3));
+    g.setIndex(indices);
+    g.computeVertexNormals();
     pieces.push(g);
   }
+  // Each fan starts in a muscle head. Use actual vertices on the
+  // moving sheet, including some nearer its base than the free edge.
   for (let j = 0; j < 6; j++) {
-    const s = (j + 0.5) / 6;
+    const seed = i * 13 + j * 7.23;
+    const s = (j + 0.5 + 0.12 * Math.cos(seed)) / 6;
     const start = new V().fromArray(muscles[(i + +(j >= 3)) % muscles.length]);
-    const mid = start.clone().lerp(point(s, 0.89), 0.58);
-    mid.x += 0.85 * Math.sin(j * 2 + i);
-    cord(start, mid, 0.47, 0.35);
+    start.x += 0.53 * Math.cos(seed);
+    start.y += 0.48 * Math.sin(3 * seed);
+    const mid = start.clone().lerp(point(s, 0.89), 0.53 + 0.119 * Math.sin(seed));
+    mid.x += 0.64 * Math.sin(2 * j + i);
+    const curve = open ? 0.85 : 0.18;
+    const width = 0.31 + 0.068 * Math.cos(3 * seed + 0.27);
+    cord(start, mid, width * 1.29, curve, false);
     for (let m = 0; m < 3; m++) {
-      const v = point(s + 0.061 * (m - 1), m === 1 ? 0.77 : 0.946);
-      v.lerp(mid, 0.042);
-      cord(mid, v, m === 1 ? 0.34 : 0.29, 0.12 * (m - 1));
+      const v = point(
+        Math.round((s + 0.054 * (m - 1)) * segments) / segments,
+        (m === 1 ? 17 + (j % 3) : 23) / rows,
+      );
+      cord(mid, v, width * (m === 1 ? 0.72 : 0.55), curve * (0.18 + 0.16 * m), true);
     }
   }
   return pieces;
@@ -225,7 +303,7 @@ export function valveLeaflet(k: Valve, id: string) {
   const pose = (open: boolean) => {
     const av = k === "mitral" || k === "tricuspid";
     const at = av ? patch(k, i, open) : pocket(k, i, open);
-    const parts = [sheet(at), ...(av ? support(k, i, at) : [])];
+    const parts = [sheet(at), ...(av ? support(k, i, at, open) : [])];
     const g = mergeGeometries(parts);
     parts.forEach((p) => p.dispose());
     return g.applyMatrix4(frame(k));
@@ -243,7 +321,7 @@ export function valveLeaflet(k: Valve, id: string) {
 // A local enlargement can expose the caps on the simplified vessel
 // meshes. Continue the measured mouth into a short, flared lining and
 // keep the ventricular tissue visible through the opening.
-export function valveSeat(k: Valve) {
+export function valveSeat(k: Valve, inside = false) {
   const sections = 128,
     depth = 38;
   const av = k === "mitral" || k === "tricuspid";
@@ -257,16 +335,19 @@ export function valveSeat(k: Valve) {
         theta = a * 2 * pi;
       const surface = av ? annulus(k, a * 360).z : 0;
       const radius = lineAt(roots[k].radius, a * 360);
-      const d = av ? (t - 0.33) * 19 : (t - 0.47) * 29;
+      const d = inside ? (av ? (t - 0.5) * 9 : -12 + 39 * t) : av ? (t - 0.33) * 19 : (t - 0.47) * 29;
       const curl = av ? 0.71 * Math.max(0, d) : 0.71 * Math.max(0, d - 3.6);
       const flare = av ? 0.28 * curl * curl : 0.44 * curl * curl;
       const basal = Math.max(0, -d);
-      const wall = radius - (av ? 1 : 0.6) + flare + basal * (av ? 0.39 : 0.014);
+      const wall = inside
+        ? radius - 0.42 + (av ? 0.184 * d * d : 0.062 * Math.max(0, -d - 4) ** 2 + 1.67 * Math.sin(0.13 * d))
+        : radius - (av ? 1 : 0.6) + flare + basal * (av ? 0.39 : 0.014);
       const fold =
         Math.sin(13 * theta + 0.8 * Math.sin(6 * theta) + t) * 0.11 + Math.sin(21 * theta - 1.8 * t) * 0.073;
       const R = wall + fold - 0.47 * Math.exp(-d * d * 0.43);
       const z = surface + (av ? -d : d);
-      pos.push(Math.cos(theta) * R, Math.sin(theta) * R, z);
+      const bend = inside && !av ? Math.max(0, d - 8) ** 2 : 0;
+      pos.push(Math.cos(theta) * R + 0.018 * bend, Math.sin(theta) * R - 0.012 * bend, z);
       rim.push(d);
       if (j) {
         const n = j * sections + m,

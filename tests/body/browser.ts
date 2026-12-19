@@ -7458,6 +7458,70 @@ try {
     assert.equal(await menu.inputValue(), "la");
     assert.equal(await cv.getAttribute("data-camera"), start);
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.68&still=1");
+    await ready();
+    const cv = p.locator("canvas[data-tissue=chambers][data-camera]"),
+      pose = () => cv.getAttribute("data-camera");
+    const menu = p.getByLabel("Inspect a heart structure"),
+      dial = p.locator(".chamberDial"),
+      view = p.getByLabel("Heart viewpoint");
+    const cut = p.getByLabel("Open the heart wall"),
+      beat = p.getByLabel("Scrub one heartbeat");
+    await cut.fill("74");
+    await beat.fill("314");
+    await cv.waitFor();
+    await p.waitForTimeout(350);
+    const original = await pose();
+    await p.locator(".roomMenu button").click();
+    await view.waitFor();
+    await p.locator('canvas[data-camera^="25.000,-47.000"]').waitFor();
+    assert.equal(await view.inputValue(), "in-lv-mitral");
+    assert.equal(await beat.inputValue(), "314");
+    assert.equal(await cut.count(), 0);
+    assert.equal(await p.locator(".chamberLabels").count(), 0);
+    const fromInside = await pose(),
+      box = (await cv.boundingBox())!;
+    await cv.click({ position: { x: box.width * 0.5, y: box.height * 0.45 } });
+    await p.locator('canvas[data-target="mitral"]').waitFor();
+    assert.equal(await menu.inputValue(), "mitral");
+    assert.equal(await pose(), fromInside);
+    await click("Filling");
+    await p.locator('.chamberDial[data-stage="Open"]').waitFor();
+    assert.equal(await pose(), fromInside);
+    await click("Ejection");
+    await p.locator('.chamberDial[data-stage="Closed"]').waitFor();
+    const phase = await beat.inputValue();
+    const seen = new Set<string>();
+    for (const option of await view
+      .locator("option")
+      .evaluateAll((list) => list.map((v) => (v as HTMLOptionElement).value))) {
+      await view.selectOption(option);
+      await p.waitForTimeout(245);
+      assert.equal(await beat.inputValue(), phase);
+      assert.ok(await dial.locator("output").textContent());
+      seen.add((await pose())!);
+    }
+    assert.equal(seen.size, 6);
+    const last = await pose();
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    assert.equal(new URL(link).searchParams.get("angle"), "in-ra-tricuspid");
+    await p.keyboard.press("Escape");
+    await click("Back to section");
+    await cut.waitFor();
+    await p.waitForTimeout(340);
+    assert.equal(await cut.inputValue(), "74");
+    assert.equal(await pose(), original);
+    assert.equal(await beat.inputValue(), phase);
+    await p.goto(link);
+    await ready();
+    await view.waitFor();
+    await p.waitForTimeout(250);
+    assert.equal(await view.inputValue(), "in-ra-tricuspid");
+    assert.equal(await pose(), last);
+    assert.equal(await beat.inputValue(), phase);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

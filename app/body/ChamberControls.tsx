@@ -31,26 +31,35 @@ export function ChamberControls({
   depth,
   change,
   seek,
+  enter,
 }: {
   panel: RefObject<HTMLDivElement | null>;
   depth: Study;
   change: (view: string) => void;
   seek: (phase: number) => void;
+  enter?: () => void;
 }) {
   return (
     <div className="chamberDial" ref={panel}>
-      <select
-        value={depth.target}
-        onChange={(e) => change(address(depth.kind, depth.parent, e.target.value))}
-        aria-label={depth.kind === "caval-return" ? "Inspect venous return" : "Inspect a heart structure"}
-      >
-        <option value="">All structures</option>
-        {depth.sites.map((part) => (
-          <option key={part.id} value={part.id}>
-            {part.name}
-          </option>
-        ))}
-      </select>
+      <div className="roomMenu">
+        <select
+          value={depth.target}
+          onChange={(e) => change(address(depth.kind, depth.parent, e.target.value))}
+          aria-label={depth.kind === "caval-return" ? "Inspect venous return" : "Inspect a heart structure"}
+        >
+          <option value="">All structures</option>
+          {depth.sites.map((part) => (
+            <option key={part.id} value={part.id}>
+              {part.name}
+            </option>
+          ))}
+        </select>
+        {enter && (
+          <button type="button" className="depthBack" onClick={enter}>
+            Enter
+          </button>
+        )}
+      </div>
       <label>
         <small>{depth.kind === "caval-return" ? "Right atrium" : "Left ventricle"}</small>
         <strong>One beat</strong>
