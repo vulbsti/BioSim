@@ -1,3 +1,4 @@
+import { liverLobule } from "./liverLobule";
 import { liverSection } from "./liverSection";
 import { collectorScene } from "./collector";
 import { lymphReturnScene } from "./lymphReturn";
@@ -153,6 +154,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   islet: isletScene,
   reserve: () => storageScene(true),
   "liver-cut": liverSection,
+  sinusoids: liverLobule,
   lobule: () => storageScene(false),
   kidney: kidneyScene,
   v2: vasopressinScene,

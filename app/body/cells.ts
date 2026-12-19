@@ -71,7 +71,7 @@ export function cell(seed: number) {
   g.finish();
   return g.g;
 }
-export function disc() {
+export function disc(sides = 18) {
   const shape = [
     [0, 0.15],
     [0.22, 0.175],
@@ -89,7 +89,7 @@ export function disc() {
   ];
   return new T.LatheGeometry(
     shape.map(([x, y]) => new T.Vector2(x, y)),
-    18,
+    sides,
   );
 }
 export function channel(

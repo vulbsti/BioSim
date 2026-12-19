@@ -3101,3 +3101,38 @@ test("The same acid pulse faces two buffer supplies. Neutralization consumes mat
   assert.ok(low > 70 && low < 90 && high > 0 && high < 25);
   view.dispose();
 });
+import { liverLobule } from "../../app/body/liverLobule";
+import { lobularPaths, openings } from "../../app/body/lobularPaths";
+
+test("A lobule conducts blood centrally and bile into peripheral ducts. The openings are individually inspectable.", () => {
+  const paths = lobularPaths();
+  for (const p of paths) {
+    const a = p.curve.getPoint(0),
+      b = p.curve.getPoint(1);
+    if (p.role === "portal") assert.ok(b.length() < a.length());
+    if (p.role === "bile") assert.ok(b.length() > a.length());
+  }
+  const s = liverLobule(),
+    series = timeline("meal", 75, false, null, "mixed");
+  s.update(series[0], 0, 0, "", 1);
+  s.group.updateMatrixWorld(true);
+  const pick = (p: T.Vector3) =>
+    s.pick(new T.Raycaster(new T.Vector3(p.x, p.y, 50), new T.Vector3(0, 0, -1)));
+  assert.equal(pick(new T.Vector3()), "central");
+  for (let i = 0; i < 6; i++)
+    for (const [name, p] of Object.entries(openings(i))) assert.equal(pick(p), name);
+  const moving = s.group.children.find(
+    (a) => a.name === "blood" && a instanceof T.InstancedMesh,
+  ) as T.InstancedMesh;
+  const before = moving.instanceMatrix.array.slice();
+  s.update(series[120], 0.17, 0, "bile", 1);
+  assert.notDeepEqual(before, moving.instanceMatrix.array);
+  assert.ok((moving.material as T.Material).opacity < 0.2);
+  for (const m of s.group.children)
+    if (m instanceof T.InstancedMesh) {
+      assert.ok(m.count <= m.instanceMatrix.count);
+      assert.ok(m.instanceMatrix.array.every(Number.isFinite));
+    }
+  assert.equal(pick(openings(0).artery), "artery");
+  s.dispose();
+});
