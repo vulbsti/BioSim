@@ -13,12 +13,12 @@ const angle = (v: number) => (tau * v) / rings;
 // Tile a cylinder rather than pushing individual closed sacs through
 // a pipe. The mouth of each pocket is bounded by its actual neighbors.
 // Clip on the unrolled coordinates and compare across the periodic seam.
-export function openings(): Tile[] {
+export function openings(seed = 0): Tile[] {
   const sites = Array.from({ length: rings * rows }, (_, i): Pair => {
     const j = Math.floor(i / rings);
     return [
-      j + 0.33 + 0.32 * noise(i + 0.74),
-      (i % rings) + 0.21 + 0.44 * (j % 2) + 0.34 * (noise(4 * i + 0.17) - 0.5),
+      j + 0.33 + 0.32 * noise(i + seed + 0.74),
+      (i % rings) + 0.21 + 0.44 * (j % 2) + 0.34 * (noise(4 * i + seed + 0.17) - 0.5),
     ];
   });
   return sites
@@ -59,6 +59,7 @@ function project(x: number, y: number, r: number, out: T.Vector3) {
   const shift = smooth(0, 0.21, u);
   const soft =
     shift *
+    (1 - smooth(0.91, 1, u)) *
     (0.036 * sin(3 * a + x * 0.8) +
       0.027 * sin(5 * a - x * 1.31) +
       0.034 * sin(2.55 * x) +
@@ -289,13 +290,13 @@ function vascular(coarse: boolean) {
   m.customProgramCacheKey = () => "alveolar-bed-" + Number(coarse);
   return m;
 }
-export function sleeve(d: Section, parent: T.Group, reduced = false, overview = reduced) {
-  const tiles = openings();
+export function sleeve(d: Section, parent: T.Group, reduced = false, overview = reduced, variant = 0) {
+  const tiles = openings(variant);
   const rings: Batch = [],
     pockets: Batch = [],
     surfaces: Batch = [];
   for (const t of tiles) {
-    const n = t.vertices.length * (reduced ? 3 : 9);
+    const n = t.vertices.length * (reduced ? (overview ? 5 : 3) : 9);
     rings.push(face(t, n, reduced ? 3 : 8, ring));
     pockets.push(face(t, n, reduced ? 7 : 19, pocket));
     surfaces.push(face(t, n, reduced ? 8 : 20, shell));

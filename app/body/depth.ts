@@ -413,7 +413,10 @@ export function acidGateAddress(d: Study, occupied: boolean, target = d.target) 
   );
 }
 export function targetAddress(d: Study, target: string) {
-  if ((d.kind === "capacity" || d.kind === "tunnel" || d.kind === "alveoli") && target === d.targetGroup)
+  if (
+    (d.kind === "capacity" || d.kind === "tunnel" || d.kind === "bronchiole" || d.kind === "alveoli") &&
+    target === d.targetGroup
+  )
     target = d.target;
   if (d.transfer) return variant(d, d.transfer, d.target === target ? "" : target);
   if (d.bladderView) return d.bladderView + (target && target !== d.target ? "~" + target : "");
