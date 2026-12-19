@@ -1,7 +1,15 @@
 import * as T from "three";
-import { cellGeometry, bloodLoad } from "./micro";
+import { cellGeometry } from "./micro";
+import {
+  middleRelease,
+  perWindow,
+  samples,
+  transitFraction,
+  passageSeconds,
+  oxygenShares,
+} from "./fibreExchange";
 import { scatter, smallBall, type Section } from "./cells";
-import { v3, sin, cos, pi, sat, smooth, tissue, noise } from "./tissue";
+import { v3, sin, cos, pi, sat, smooth, tissue } from "./tissue";
 import { axis } from "./myofibrils";
 import type { Frame } from "./model";
 
@@ -10,7 +18,7 @@ const track = (path: (x: number) => T.Vector3) =>
   new T.CatmullRomCurve3(Array.from({ length: 55 }, (_, i) => path(-5.48 + (10.96 * i) / 54)));
 const amt = (x: number) => sat(x / 10.96 + 0.5);
 function channels(scene: Section, profile: T.CatmullRomCurve3) {
-  const inner = tissue(0x8f3040, "vessel", 0.39, 6, 0.036);
+  const inner = tissue(0x8f3040, "vessel", 0.39, 6, 0.009);
   const wall = new T.TubeGeometry(profile, 96, 0.43, 43);
   // Retain the wall behind the red cells and a small part of its rim.
   const opened = wall.toNonIndexed();
@@ -20,7 +28,7 @@ function channels(scene: Section, profile: T.CatmullRomCurve3) {
   for (let i = 0; i < n.count; i += 3) if (n.getZ(i) < 0.19) idx.push(i, i + 1, i + 2);
   opened.setIndex(idx);
   scene.add("vessel", new T.Mesh(opened, inner));
-  const lip = tissue(0xf59c86, "vessel", 0.45, 6, 0.036);
+  const lip = tissue(0xf59c86, "vessel", 0.45, 6, 0.009);
   const nucleus = tissue(0x693a5e, "vessel", 0.45, 6, 0.036);
   const form = new T.SphereGeometry(1, 18, 12);
   for (const sign of [-1, 1]) {
@@ -56,85 +64,100 @@ export function capillary(scene: Section, sites: T.Vector3[]) {
   const channel = track(at);
   channels(scene, channel);
   const form = cellGeometry();
-  const warm = new T.Color(0xe52e22),
-    dark = new T.Color(0x780d26);
-  const count = 14;
-  const cells = Array.from({ length: count }, () =>
-    scene.add("cells", new T.Mesh(form, new T.MeshStandardMaterial({ roughness: 0.32, side: T.DoubleSide }))),
+  const warm = new T.Color(0xb71e23),
+    dark = new T.Color(0x4f1023);
+  const cells = Array.from({ length: samples }, () =>
+    scene.add("cells", new T.Mesh(form, tissue(0xb51819, "vessel", 0.427, 12, 0.00145))),
   );
-  const gas = scatter(scene, "oxygen", smallBall(), new T.MeshBasicMaterial({ color: 0x87f8ff }), count * 10);
+  const perCell = 6; // up to five units, with a possible split
+  const gas = scatter(
+    scene,
+    "oxygen",
+    new T.SphereGeometry(1, 14, 11),
+    new T.MeshBasicMaterial({ color: 0xacefff }),
+    samples * perCell * 2,
+  );
+  const ring = scatter(
+    scene,
+    "oxygen",
+    smallBall(),
+    new T.MeshBasicMaterial({ color: 0x0c7a9a, side: T.BackSide }),
+    samples * perCell * 2,
+  );
   const blur = scatter(
     scene,
     "oxygen",
     smallBall(),
     new T.MeshBasicMaterial({
-      color: 0x68e3ff,
+      color: 0x3deaff,
       transparent: true,
-      opacity: 0.12,
+      opacity: 0.065,
       depthWrite: false,
       blending: T.AdditiveBlending,
     }),
-    count * 5,
+    samples * perCell,
   );
-  let travel = 0,
-    clock = 0;
-  function pair(p: T.Vector3, r: number, i: number, spread: number) {
-    const a = i * 6.81 + clock * 5;
-    const x = 0.032 * r * cos(a),
-      y = 0.032 * r * sin(a);
-    gas.put(p.x + x, p.y + y, p.z, 0.037 * r);
-    gas.put(p.x - x, p.y - y, p.z, 0.037 * r);
-    blur.put(p.x, p.y, p.z, 0.123 * r * spread);
+  function pair(p: T.Vector3, r: number, angle: number, free: number) {
+    const x = 0.033 * r * cos(angle),
+      y = 0.033 * r * sin(angle);
+    for (const s of [-1, 1]) {
+      gas.put(p.x + s * x, p.y + s * y, p.z, 0.037 * r);
+      ring.put(p.x + s * x, p.y + s * y, p.z, 0.047 * r);
+    }
+    blur.put(p.x, p.y, p.z, r * (0.087 + 0.052 * free));
   }
-  const p = v3();
-  return (f: Frame, dt: number, target: string) => {
-    clock += dt;
-    travel = (travel + dt * (0.069 + 0.043 * Math.sqrt(f.muscleFlow))) % 1;
-    const focus = target === "oxygen" ? 1.3 : 1;
-    const incoming = bloodLoad(f, true, 0).pairs,
-      leaving = bloodLoad(f, true, 1).pairs;
-    // Each released pair starts at the moving cell, passes through the
-    // wall and ends beside a mitochondrion. A displayed pair stands for
-    // a fraction of a load, never for a particular oxygen molecule.
+  const p = v3(),
+    offset = v3();
+  let fallback = 0.46;
+  return (f: Frame, dt: number, target: string, phase?: number) => {
+    fallback = phase ?? (fallback + dt / passageSeconds(f.muscleFlow)) % 1;
+    const { bound, offload, step } = oxygenShares(f);
+    const count = bound.length + offload.length;
+    const focus = target === "oxygen" ? 1.22 : 1;
     for (const [i, m] of cells.entries()) {
-      const t = (i / count + travel) % 1;
+      const t = transitFraction(fallback, i);
+      const lane = i % perWindow;
+      const goal = sites[[3, 5, 2, 4][lane]];
+      const release = lane === 0 ? middleRelease : amt(goal.x) - 0.015;
       m.position.copy(channel.getPointAt(t));
-      const edge = smooth(0, 0.035, Math.min(t, 1 - t));
-      const r = 0.662 * edge;
-      m.scale.set(r, r * 0.88, r);
+      const edge = smooth(0, 0.038, Math.min(t, 1 - t));
+      m.scale.setScalar(0.765 * edge);
       m.rotation.set(
-        0.54 + 0.22 * sin(clock * 1.6 + i * 2),
-        0.36 * sin(clock + i),
-        -0.34 + 0.36 * sin(i * 5.7 + clock * 2),
+        0.97 + 0.26 * sin(t * 21 + lane),
+        0.31 * sin(t * 17 + 2 * lane),
+        -0.36 + 0.48 * cos(lane * 5 + t * 17),
       );
-      m.material.color.copy(dark).lerp(warm, bloodLoad(f, true, t).tint ** 1.7);
-      for (let j = 0; j < incoming; j++) {
-        const turn = i * 1.45 + (j * 2 * pi) / incoming;
-        const offset = v3(0.144 * cos(turn), 0.104 * sin(turn), 0.253);
-        if (j < leaving) {
-          pair(p.copy(m.position).add(offset), 0.76 * edge * focus, i + j, 0.91);
+      let remaining = f.content;
+      for (let j = 0; j < count; j++) {
+        const free = j - bound.length;
+        const factor = free >= 0 ? offload[free] : bound[j];
+        const radius = 0.818 * Math.cbrt(factor) * focus * edge;
+        const turn = 1.202 * lane + (j * 2 * pi) / count;
+        const spin = turn + t * 13;
+        offset.set(0.153 * cos(turn), 0.114 * sin(turn), 0.325);
+        const start = release + Math.max(0, free) * 0.019;
+        const q = (t - start) / 0.19;
+        if (free < 0 || q <= 0) {
+          pair(p.copy(m.position).add(offset), 0.91 * radius, spin, 0);
           continue;
         }
-        const k = 2 + ((i * 7 + j * 11) % 4);
-        const goal = sites[k];
-        const release = amt(goal.x) - 0.058 + 0.077 * noise(2 * i + 7 * j);
-        const q = (t - release) / 0.185;
+        remaining -= factor * step * smooth(0, 0.35, q);
         if (q >= 1) continue;
-        if (q <= 0) {
-          pair(p.copy(m.position).add(offset), 0.76 * edge * focus, i + j, 0.95);
-          continue;
-        }
-        p.copy(channel.getPointAt(release))
+        // Leave the position the cell occupied at release. Later cell
+        // movement must not drag already released oxygen down the vessel.
+        p.copy(channel.getPointAt(start))
           .add(offset)
           .lerp(goal, smooth(0, 1, q));
-        const d = sin(pi * q);
-        p.x += d * (0.097 * sin(q * 13 + i) + 0.17);
-        p.y += d * 0.066 * cos(q * 18 + 5 * i);
-        p.z += d * (0.22 + 0.14 * cos(q * 12 + i));
-        pair(p, focus * (0.76 + 0.44 * d) * (1 - smooth(0.85, 1, q)), i + j, 1.15);
+        const through = sin(pi * q);
+        p.x += through * (0.071 * sin(q * 13 + lane) + 0.18 * (free - 0.46));
+        p.y += through * 0.045 * cos(q * 13 + 5 * lane);
+        p.z += through * (0.28 + 0.084 * cos(q * 11 + lane));
+        pair(p, radius * (0.91 + 0.44 * through) * (1 - smooth(0.88, 1, q)), spin + q * 4, through);
       }
+      m.material.color.copy(dark).lerp(warm, sat(remaining / Math.max(0.01, f.capacity)) ** 1.7);
     }
     gas.end();
+    ring.end();
     blur.end();
   };
 }

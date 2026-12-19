@@ -1,6 +1,7 @@
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { v3, sin, cos, pi, noise, tissue, sheet } from "./tissue";
+import { reticulum, repeatLength } from "./fibreMembranes";
 import type { Section } from "./cells";
 
 // Enlarged window through one muscle cell. Keep the filament geometry
@@ -28,18 +29,22 @@ function banded(color: number, wide = false) {
         "#include <color_fragment>",
         `
   #include <color_fragment>
-  float w=sin(1.6*ref.y+.64*ref.x)+sin(3.5*ref.z+1.16*ref.x);
-  float row=ref.x*19.6+w*.43+sin(ref.z*5.+ref.y*.7)*.48;
-  float b=cos(row);
-  float z=smoothstep(.88,.999,b);
-  float line=.91+.09*cos(po.y*6.2832*${wide ? "145." : "16."}+.62*w+ref.x*.52);
-  float fiber=.956+.044*sin(po.y*6.2832*${wide ? "52." : "8."}+.42*sin(ref.y+2.*ref.x));
-  vec3 pale=vec3(.91,.48,.29);
-  float d=max(fwidth(row),.04);
-  float show=1.-smoothstep(1.2,3.,d);
-  float stripe=smoothstep(.1,.49,b)*${wide ? ".18" : ".34"}*show;
-  diffuseColor.rgb=mix(diffuseColor.rgb,pale,stripe);
-  diffuseColor.rgb*=line*fiber*(1.-.36*z*show)*(.96+.064*sin(ref.z*8.+ref.y*2.3));
+  vec3 p=ref;
+  float shift=.038*sin(4.6*floor((p.y+.33-.046*p.x-.07*sin(.64*p.x))/.285+.5));
+  float w=sin(6.8*p.y+.64*p.x)+sin(4.7*p.z+1.16*p.x);
+  float band=(p.x-shift)*${((2 * Math.PI) / repeatLength).toFixed(6)}+.079*w+.061*cos(p.y*21.+5.6*p.z);
+  float b=cos(band);
+  float stria=po.y*6.2832*${wide ? "139." : "18."}+.47*w+p.x*1.21;
+  float line=.87+.08*cos(stria)+.09*sin(3.*stria+.4*w+p.x*2.5)+.035*sin(5.6*stria+w*2.);
+  float fiber=.93+.082*sin(stria*.29+.44*w);
+  float show=1.-smoothstep(.35,1.9,fwidth(band));
+  float disc=smoothstep(.958,.998,b);
+  float centre=1.-smoothstep(-1.,-.819,b);
+  float thin=smoothstep(.013,.48,b);
+  float rag=sin(p.z*82.+.33*stria)+sin(p.x*126.+w)+sin(91.*p.y+p.x*61.);
+  float stripe=smoothstep(.024,.94,thin)*${wide ? ".06" : ".147"}*show;
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.796,.39,.29),stripe);
+  diffuseColor.rgb*=line*fiber*(1.-.49*disc*show+.098*centre*show)*(.98+.042*rag+.11*sin(p.z*6.3+p.y*4.2)*sin(p.x*2.3));
   `,
       );
   };
@@ -157,6 +162,7 @@ export function nearby(scene: Section) {
 export function contractile(scene: Section) {
   const list: T.BufferGeometry[] = [],
     ends: T.BufferGeometry[] = [];
+  const net = reticulum(scene);
   const rot = new T.Quaternion().setFromUnitVectors(v3(0, 0, 1), v3(1, 0, 0));
   for (let row = -5; row <= 5; row++) {
     for (let col = -5; col <= 5; col++) {
@@ -170,7 +176,8 @@ export function contractile(scene: Section) {
         return v3(x, axis(x) + y + 0.016 * cos(x + y * 3 + z * 4), z + 0.014 * sin(x * 0.87 + z));
       });
       const curve = new T.CatmullRomCurve3(trace);
-      list.push(new T.TubeGeometry(curve, 60, r, 12));
+      list.push(new T.TubeGeometry(curve, 69, r, 18));
+      if (Math.hypot(y, z + 0.322) > 1.344 && z > 0.42) net.wrap(curve, r, row);
       for (const k of [0, 20]) {
         const p = trace[k];
         const disc = new T.CircleGeometry(r, 12).applyQuaternion(rot).translate(p.x, p.y, p.z);
@@ -178,7 +185,8 @@ export function contractile(scene: Section) {
       }
     }
   }
-  const striated = banded(0xc24d3a);
+  net.finish();
+  const striated = banded(0x9d3736);
   striated.side = T.FrontSide;
   filled(list, "contractile", striated, scene);
   filled(ends, "contractile", tissue(0xf5836d, "vessel", 0.53, 7, 0.034), scene);

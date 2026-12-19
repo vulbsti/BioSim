@@ -5929,6 +5929,61 @@ try {
     await click("Oxygen transfer");
     await p.locator("canvas[data-extent=oxygen]").waitFor();
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=muscle&scope=body&view=FJ1394");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    await cv.waitFor();
+    await click("Freeze motion");
+    await heading("Lateral head of right gastrocnemius");
+    const initial = await cv.getAttribute("data-camera");
+    await click("See oxygen");
+    await p.locator("canvas[data-tissue=fibres]").waitFor();
+    const cut = p.getByLabel("Open muscle fibre", { exact: true });
+    await cut.fill("72");
+    await click("At capillary");
+    await p.locator("canvas[data-extent=fibre-wall]").waitFor();
+    const near = await cv.getAttribute("data-camera"),
+      bounds = (await cv.boundingBox())!;
+    const tabs = p.locator(".fibreRoom .depthTop button");
+    for (const b of await tabs.all()) {
+      const pos = (await b.boundingBox())!;
+      assert.ok(
+        pos.x >= 0 && pos.x + pos.width <= p.viewportSize()!.width && pos.y + pos.height <= bounds.y + 1,
+        "controls clear the capillary",
+      );
+    }
+    const slider = p.getByLabel("Follow oxygen from blood into the fibre");
+    await slider.fill("8");
+    await p.waitForTimeout(240);
+    const first = await cv.screenshot();
+    await slider.fill("58");
+    await p.waitForTimeout(240);
+    assert.equal(await slider.getAttribute("aria-valuetext"), "Into fibre");
+    assert.ok(!first.equals(await cv.screenshot()));
+    await click("Calcium store");
+    await heading("Calcium store");
+    assert.equal(await cv.getAttribute("data-camera"), near);
+    await click("See recovery · 20:30");
+    await p.waitForTimeout(150);
+    assert.equal(await slider.inputValue(), "58");
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(saved).searchParams.get("phase"), "0.58");
+    await p.keyboard.press("Escape");
+    await click("Whole fibre");
+    assert.equal(await cut.inputValue(), "72");
+    await click("Back to body");
+    await p.locator("canvas[data-part=FJ1394]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), initial);
+    await p.goto(saved);
+    await ready();
+    await p.locator("canvas[data-extent=fibre-wall][data-target=reticulum]").waitFor();
+    assert.equal(await slider.inputValue(), "58");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "123");
+    await click("Back to muscles");
+    await heading("Lateral head of right gastrocnemius");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -8336,3 +8336,54 @@
     display: none;
   }
 }
+.passageScrub span:last-child {
+  min-width: 66px;
+  text-align: right;
+  color: #91edff;
+}
+.passageScrub input {
+  accent-color: #91edff;
+}
+
+@media (max-width: 710px) {
+  .whole .bodyScene.fibreRoom .depthTop {
+    gap: 3px;
+    flex-wrap: nowrap;
+    width: 99%;
+  }
+  .whole .bodyScene.fibreRoom .depthTop .depthBack {
+    font-size: clamp(10px, 2.8vw, 12px);
+    padding: 8px 5px;
+    white-space: nowrap;
+  }
+  .whole .bodyScene.fibreRoom .sites {
+    gap: 4px;
+    width: 99%;
+  }
+  .whole .bodyScene.fibreRoom .sites button {
+    padding: 6px 8px;
+  }
+  .whole .intro .organActions:has(.organScenes + .organScenes) {
+    gap: 4px;
+  }
+  .whole .intro .organActions:has(.organScenes + .organScenes) button {
+    padding-inline: 8px;
+    gap: 3px;
+  }
+}
+
+.fibreRoom .smallSiteName {
+  display: none;
+}
+@media (max-width: 420px) {
+  .fibreRoom .fullSiteName {
+    display: none;
+  }
+  .fibreRoom .smallSiteName {
+    display: inline;
+  }
+  .whole .bodyScene.fibreRoom .depthTop .depthBack {
+    padding: 8px clamp(4px, 1.62vw, 8px);
+    font-size: clamp(10px, 3vw, 12px);
+  }
+}
