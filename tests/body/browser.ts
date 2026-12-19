@@ -3503,6 +3503,58 @@ try {
       "true",
     );
   }
+  {
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=parietal~gland!cutaway!parietal~pump",
+    );
+    await ready();
+    const cell = p.locator("canvas[data-tissue=parietal][data-target=pump]");
+    await cell.waitFor();
+    const phase = p.getByLabel("Parietal cell response");
+    await phase.fill("94");
+    const pose = await cell.getAttribute("data-camera");
+    await click("One pump");
+    const gate = p.locator("canvas[data-tissue=acid-gate]");
+    await gate.waitFor();
+    const time = p.getByLabel("Acid pump exchange");
+    await time.fill("94");
+    const cut = p.getByLabel("Cut through acid pump");
+    await click("Pocket view");
+    await p.locator("canvas[data-extent=potassium-site]").waitFor();
+    await p.locator("[data-ion=potassium]").filter({ hasText: "Held" }).waitFor();
+    const pocketPose = await gate.getAttribute("data-camera");
+    const opened = await gate.screenshot();
+    await cut.fill("0");
+    await p.waitForTimeout(320);
+    assert.ok(!opened.equals(await gate.screenshot()), "the near membrane must open");
+    await cut.fill("100");
+    await p.waitForTimeout(370);
+    const box = (await gate.boundingBox())!;
+    await gate.click({
+      position: {
+        x: box.width * 0.5,
+        y: box.height * (0.5 + 0.42 / Math.max(2.89, (3.58 * box.height) / box.width)),
+      },
+    });
+    await p.locator("canvas[data-tissue=acid-gate][data-target=potassium]").waitFor();
+    assert.equal(await gate.getAttribute("data-camera"), pocketPose);
+    await click("Block gate");
+    await p.locator("canvas[data-secretion=closed]").waitFor();
+    await p.locator("[data-ion=potassium]").filter({ hasText: "In gland" }).waitFor();
+    assert.equal(await time.inputValue(), "94");
+    await click("Back to cell");
+    await cell.waitFor();
+    assert.equal(await cell.getAttribute("data-secretion"), "closed");
+    assert.equal(await phase.inputValue(), "94");
+    assert.equal(await cell.getAttribute("data-camera"), pose);
+    await click("One pump");
+    await gate.waitFor();
+    assert.equal(await time.inputValue(), "94");
+    await click("Clear gate");
+    await click("Back to cell");
+    await cell.waitFor();
+    assert.equal(await cell.getAttribute("data-secretion"), "ready");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
