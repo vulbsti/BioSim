@@ -10,6 +10,7 @@ import {
   type ColonState,
 } from "../simulation/colon";
 import type { Frame } from "./model";
+import { sampleStation, stretchAt } from "./colonStudy";
 
 const start = smallBowelDelay * 60,
   end = start + 60 * (residence[0] + 2);
@@ -61,7 +62,8 @@ function progress(f: ColonState) {
   if (f.filled < 0.99999) return "Entering colon";
   if (f.passed > 0.99999) return "In rectum";
   if (f.passed > 0) return "Reaching rectum";
-  return "In colon";
+  const section = stretchAt(sampleStation(f));
+  return section.id === "cecum" || section.id === "rectum" ? section.name : section.name + " colon";
 }
 export function ColonPlayer({ s, moving, freeze }: { s: Later; moving: boolean; freeze: () => void }) {
   const Icon = s.playing ? Pause : s.minute === end ? RotateCcw : Play;

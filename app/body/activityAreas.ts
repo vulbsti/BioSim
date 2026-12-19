@@ -22,7 +22,7 @@ export const areas = [
     "passage bend tunnel proteolysis pan-amylase villus brush pept1",
     "gut bowel",
   ),
-  area("Colon", ["gut"], "colon flora", "gut large intestine bowel"),
+  area("Colon", ["gut"], "colon colon-path flora", "gut large intestine bowel"),
   area("Pancreas", ["pancreas"], "pancreas-cut islet acinus", "pancreatic"),
   area("Gallbladder & ducts", ["gallbladder", "pancreas", "liver"], "biliary mixing", "gall bladder bile"),
   area("Liver", ["liver"], "liver-cut sinusoids lobule caval-return", "hepatic"),

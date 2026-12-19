@@ -189,7 +189,7 @@ function bowelSite(id: string, code: string, meal: boolean): Site {
     ...site,
     text: "The wide outer passage receives the remains of a meal. Enter the colon to see water leave the sample and bacteria ferment fibre over several hours.",
     scope,
-    action: ["Enter colon", address("colon", id)],
+    action: ["Enter colon", address("colon-path", id)],
   };
 }
 export function lobeView(branch: Detail | null) {

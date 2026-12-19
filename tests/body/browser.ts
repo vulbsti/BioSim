@@ -1134,6 +1134,7 @@ try {
   const later = p.getByLabel("Time after meal");
   await later.fill("360");
   await click("Freeze motion");
+  await click("Open sample");
   await p.locator("canvas[data-tissue=colon]").waitFor();
   await p.waitForTimeout(450);
   const colonPose = await canvas.getAttribute("data-camera");
@@ -1170,6 +1171,7 @@ try {
   assert.ok(!exitSample.equals(await canvas.screenshot()));
   assert.ok(p.url().includes("later=1560") && p.url().includes("transit=8"));
   await click("Resume motion");
+  await click("Whole colon");
   await click("Intestine");
   assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   assert.ok(p.url().includes("compare=lipase"));
@@ -5010,7 +5012,7 @@ try {
     await heading("Duodenum");
     await sel.selectOption({ label: "Large intestine" });
     await click("Enter colon");
-    await p.locator("canvas[data-tissue=colon]").waitFor();
+    await p.locator('canvas[data-tissue="colon-path"]').waitFor();
     await click("Intestine");
     await heading("Large intestine");
     assert.equal(await pose(), before);
@@ -7202,6 +7204,55 @@ try {
     await heading("Gut veins");
     assert.match(await gut.innerText(), /0\.0 mL\/min/);
     assert.equal(await p.getByRole("button", { name: "See uptake", exact: true }).count(), 0);
+  }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-path~large&later=720");
+    await ready();
+    const cv = p.locator('canvas[data-tissue="colon-path"][data-camera]');
+    await cv.waitFor();
+    await p.waitForTimeout(480);
+    const pose = () => cv.getAttribute("data-camera"),
+      home = await pose();
+    const open = p.getByLabel("Open the large intestine");
+    const time = p.getByLabel("Time after meal");
+    const b = (await cv.boundingBox())!,
+      r = Math.min(b.height / 358, b.width / 369);
+    const pt: [number, number] = [b.x + b.width / 2 - 102 * r, b.y + b.height / 2 - 31 * r];
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(...pt);
+    else await p.mouse.click(...pt);
+    await heading("Ascending colon");
+    assert.equal(home, await pose());
+    assert.equal(await time.inputValue(), "720");
+    await click("Transverse");
+    await heading("Transverse colon");
+    await open.fill("78");
+    await p.waitForTimeout(180);
+    await click("Open sample");
+    await p.locator('canvas[data-tissue="colon"]').waitFor();
+    await click("Fibre");
+    await click("Microbes");
+    await p.locator('canvas[data-tissue="flora"]').waitFor();
+    await click("Butyrate");
+    await click("Colon");
+    await p.locator("canvas[data-tissue=colon][data-target=fibre]").waitFor();
+    await click("Whole colon");
+    await heading("Transverse colon");
+    await cv.waitFor();
+    await p.waitForTimeout(400);
+    assert.equal(await time.inputValue(), "720");
+    assert.equal(await pose(), home);
+    assert.equal(await open.inputValue(), "78");
+    await click("Transverse");
+    await heading("Through the colon");
+    await time.fill("1560");
+    const choices = p.getByRole("group", { name: "Time in colon", exact: true });
+    await choices.getByRole("button", { name: "8 hours" }).click();
+    await p.locator(".intro p").filter({ hasText: "61.7 mL" }).waitFor();
+    await choices.getByRole("button", { name: "20 hours" }).click();
+    await p.locator(".intro p").filter({ hasText: "16.3 mL" }).waitFor();
+    await click("Intestine");
+    await heading("Large intestine");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

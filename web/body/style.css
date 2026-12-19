@@ -2645,6 +2645,9 @@
     font-size: 11px;
     padding: 7px 5px;
   }
+  .whole .bodyScene.colonAtlas:not(.maximized) {
+    min-height: clamp(438px, 60dvh, 570px);
+  }
   .whole .bodyScene.floraView:not(.maximized) {
     min-height: 438px;
   }

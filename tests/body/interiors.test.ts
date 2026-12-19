@@ -5003,3 +5003,35 @@ test("Water colors the gut veins by current uptake while both branches report th
     assert.equal(d.back, "Back to branches");
   }
 });
+import { sampleShape } from "../../app/body/largeIntestine";
+import { stretchAt } from "../../app/body/colonStudy";
+test("The whole colon and its enlarged sample share one later clock and keep all three levels of selection", () => {
+  const path = address("colon-path", "surface~large", "ascending");
+  const open = address("colon", path, "fibre"),
+    layer = address("flora", open, "fuel");
+  const d = studyFor("gut", layer, "meal")!;
+  assert.equal(d.parent, open);
+  assert.equal(studyFor("gut", d.parent, "meal")!.parent, path);
+  const map = studyFor("gut", path, "meal")!;
+  assert.equal(map.target, "ascending");
+  assert.equal(map.parent, "surface~large");
+  const f = arrivals(timeline("meal", 75, false, null, "mixed"));
+  for (const fast of [true, false]) {
+    let last = 0;
+    const parts = new Set<string>();
+    for (let h = 4; h < 26.01; h += 0.1) {
+      const run = colonAt(f, h, fast, true);
+      const x = sampleShape(run);
+      assert.ok(x.station + 0.00001 >= last && x.from >= 0 && x.to <= 1);
+      if (run.filled) parts.add(stretchAt(x.station).id);
+      last = x.station;
+      atSample(map, run);
+      assert.equal(map.target, "ascending");
+    }
+    assert.deepEqual([...parts], ["cecum", "ascending", "transverse", "descending", "sigmoid", "rectum"]);
+  }
+  const quick = sampleShape(colonAt(f, 26, true, true));
+  const long = sampleShape(colonAt(f, 26, false, true));
+  assert.ok(quick.fluid > long.fluid && quick.scale > long.scale);
+  assert.equal(quick.station, long.station);
+});

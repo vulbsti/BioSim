@@ -39,7 +39,11 @@ export function colonStudy(parent: string, target: string): Study {
     parent: parent || "large",
     target: s?.id ?? "",
     sites,
-    back: parent.startsWith("passage") || parent.startsWith("tunnel") ? "Small intestine" : "Intestine",
+    back: parent.startsWith("colon-path")
+      ? "Whole colon"
+      : parent.startsWith("passage") || parent.startsWith("tunnel")
+        ? "Small intestine"
+        : "Intestine",
     opening: "Open the colon",
     title: s?.name ?? "After the small intestine",
     note:
@@ -52,6 +56,22 @@ export function colonStudy(parent: string, target: string): Study {
 }
 export function atSample(d: Study, f: ColonState) {
   d.colon = f;
+  if (d.kind === "colon-path") {
+    if (!d.target) {
+      if (!f.filled)
+        d.note =
+          "The end of the small intestine meets the cecum. Move ahead to see the first material arrive just after hour four.";
+      else if (f.passed > 0.9999)
+        d.note =
+          "The rectum now holds " +
+          f.retained.toFixed(1) +
+          " mL from the sample. Change the time in the colon and watch how much reaches the end.";
+      else
+        d.note =
+          "The amber sample shows approximate progress. Watch the lining recover water as the contents move. Open sample to see the material up close.";
+    }
+    return;
+  }
   if (d.kind === "flora") {
     if (["fibre", "fuel", ""].includes(d.target)) {
       if (!f.withFibre)
@@ -153,6 +173,75 @@ export function floraStudy(parent: string, target: string): Study {
       "Look for microbes around the gold strands. Short chains of butyrate cross the pale mucus layer to reach the cells below. Switch fibre off to see which activity depends on it.",
     scope: "Colon · magnified",
     metrics: ["gut"],
+    reading: () => "",
+  };
+}
+
+// The later experiment supplies aggregate contact time and recovery.
+// Stations and region boundaries only locate the illustration on this atlas.
+export const stretches = [
+  {
+    id: "cecum",
+    end: 0.056,
+    name: "Cecum",
+    note: "The end of the small intestine enters this pouch. Material that escaped digestion arrives here along with fluid. The narrow blind branch is the appendix.",
+  },
+  {
+    id: "ascending",
+    end: 0.21,
+    name: "Ascending",
+    note: "This stretch climbs the body’s right side. The pouches mix the contents. The lining absorbs salts and water as the material spends time here.",
+  },
+  {
+    id: "transverse",
+    end: 0.493,
+    name: "Transverse",
+    note: "Below the liver, the colon bends across the abdomen. Contractions mix the material and sometimes propel it farther. The sample shows average progress.",
+  },
+  {
+    id: "descending",
+    end: 0.704,
+    name: "Descending",
+    note: "After the bend near the spleen, the colon runs down the body’s left side. Watch the sample change as the lining recovers more water.",
+  },
+  {
+    id: "sigmoid",
+    end: 0.89,
+    name: "Sigmoid",
+    note: "This curved section connects the descending colon to the rectum. Material can collect here between larger propulsive movements.",
+  },
+  {
+    id: "rectum",
+    end: 1,
+    name: "Rectum",
+    note: "The rectum holds the material left after transit. Compare how much fluid reaches it with a shorter or longer stay in the colon.",
+  },
+];
+export function stretchAt(station: number) {
+  return stretches.find((s) => station <= s.end) ?? stretches[stretches.length - 1];
+}
+export function sampleStation(f: ColonState) {
+  return 0.024 + 0.947 * f.progress;
+}
+export function colonPathStudy(parent: string, target: string): Study {
+  const s = stretches.find((o) => o.id === target);
+  return {
+    kind: "colon-path",
+    parent: parent || "large",
+    target: s?.id ?? "",
+    sites: stretches,
+    opening: "Open the large intestine",
+    title: s
+      ? ["ascending", "transverse", "descending", "sigmoid"].includes(s.id)
+        ? s.name + " colon"
+        : s.name
+      : "Through the colon",
+    back: "Intestine",
+    scope: "Illustrated position · whole sample",
+    metrics: ["gut"],
+    note:
+      s?.note ??
+      "Watch the sample travel from the small intestine to the rectum. Open it for a closer look at the material and microbes.",
     reading: () => "",
   };
 }

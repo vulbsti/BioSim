@@ -1,3 +1,5 @@
+import { colonAt } from "../../app/simulation/colon";
+import { largeIntestine } from "../../app/body/largeIntestine";
 import { bladderJoin } from "../../app/body/urinaryTransit";
 import { cavalReturn } from "../../app/body/cavalReturn";
 import { traceOrganVessels } from "../../app/body/organVessels";
@@ -174,6 +176,47 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  {
+    const d = largeIntestine(body),
+      view = studyFor("gut", "colon-path~large", "meal")!;
+    const frame = snapshot(createBody()),
+      parcel = d.group.children.find((m) => m.name === "sample") as T.Mesh;
+    d.group.updateMatrixWorld(true);
+    try {
+      for (const [hour, part] of [
+        [4, ""],
+        [6, "ascending"],
+        [12, "transverse"],
+        [19, "descending"],
+        [26, "rectum"],
+      ] as const) {
+        view.colon = colonAt([{ hour: 5, share: 1 }], hour, false, true);
+        d.update(frame, 0, 0, "", 1, 0, false, view);
+        assert.equal(parcel.visible, !!part);
+        if (!part) continue;
+        parcel.geometry.computeBoundingBox();
+        const point = parcel.geometry.boundingBox!.getCenter(new T.Vector3());
+        point.z = 800;
+        assert.equal(d.pick(new T.Raycaster(point, new T.Vector3(0, 0, -1))), part);
+      }
+      for (const [x, y, part] of [
+        [-102, 1021, "ascending"],
+        [0, 1095, "transverse"],
+        [95, 1010, "descending"],
+        [55, 939, "sigmoid"],
+        [-3, 879, "rectum"],
+        [-99, 968, "cecum"],
+      ] as const) {
+        const r = new T.Raycaster(new T.Vector3(x, y, 800), new T.Vector3(0, 0, -1));
+        assert.equal(d.pick(r), part);
+        d.update(frame, 0, 0, part, 0, 0, false, view);
+        assert.equal(d.pick(r), part);
+        d.update(frame, 0, 0, "", 1, 0, false, view);
+      }
+    } finally {
+      d.dispose();
+    }
+  }
   {
     const frame = snapshot(createBody());
     for (const key of ["thyroid", "parathyroids", "thymus", "adrenals"] as const) {
@@ -1034,7 +1077,7 @@ test("the assembled body retains every selectable range, group and connection", 
       for (const [i, entry] of list.entries()) {
         const inside = studyFor("gut", entry.site!.action![1], "meal")!;
         assert.equal(inside.parent, entry.id);
-        assert.equal(inside.kind, ["bend", "passage", "tunnel", "colon"][i]);
+        assert.equal(inside.kind, ["bend", "passage", "tunnel", "colon-path"][i]);
         const solid = closeUp(g, entry, false);
         const labels = solid.getAttribute("kind");
         for (let j = 0; j < labels.count; j++) assert.equal(labels.getX(j), 14 + i);
