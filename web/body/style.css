@@ -7114,3 +7114,157 @@
     margin: 12px auto 0;
   }
 }
+.supplyPin {
+  position: absolute;
+  z-index: 1;
+  text-align: left;
+  padding: 5px 7px;
+  transform: translateY(-50%);
+  font-size: 12px;
+  min-width: 96px;
+  color: #d4e2ee;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+  border-radius: 7px;
+  line-height: 1.3;
+  background: #101c2640;
+}
+.supplyPin[hidden] {
+  display: none;
+}
+.supplyPin.left {
+  transform: translate(-100%, -50%);
+  text-align: right;
+}
+.supplyPin i {
+  position: absolute;
+  display: block;
+  left: 0;
+  top: 50%;
+  height: 1px;
+  background: linear-gradient(90deg, #a3cfe836, #b9e6ffb0);
+  transform-origin: left;
+  pointer-events: none;
+}
+.supplyPin.left i {
+  left: 100%;
+}
+.supplyPin i:after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #f7fcff;
+  box-shadow: 0 0 0 3px #86e4d045;
+}
+.supplyPin small {
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  color: #f4fafc;
+}
+.supplyPin.left small {
+  flex-direction: row-reverse;
+}
+.supplyPin em,
+.supplyPin .lungLoop {
+  color: #74e3cf;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 550;
+}
+.supplyPin .lungLoop {
+  color: #92c8f4;
+  font-size: 10px;
+}
+.supplyPin .flowRuler {
+  display: block;
+  height: 4px;
+  background: #344756;
+  border-radius: 4px;
+  position: relative;
+  margin: 1px 0;
+}
+.supplyPin .flowRuler span {
+  display: block;
+  height: 100%;
+  background: #77dacb;
+  border-radius: 4px;
+}
+.supplyPin .flowRuler u {
+  position: absolute;
+  top: -2px;
+  height: 8px;
+  width: 1px;
+  background: #f5fbff;
+}
+.supplyPin.faint {
+  opacity: 0.76;
+}
+.supplyPin[aria-pressed="true"],
+.supplyPin:hover {
+  background: #1b363edb;
+  box-shadow: inset 0 0 0 1px #71d7d390;
+  opacity: 1;
+  color: #9ef6ee;
+}
+.supplyPin[aria-pressed="true"] i,
+.supplyPin:hover i {
+  background: #85eddf;
+  height: 2px;
+}
+.supplyPin[aria-pressed="true"] i:after {
+  background: #9ef6ee;
+  box-shadow:
+    0 0 0 5px #99efea55,
+    0 0 15px #80e9d9;
+}
+@media (max-width: 960px) {
+  .supplyPin {
+    min-width: 78px;
+    font-size: 11px;
+    padding: 4px;
+    gap: 2px;
+  }
+  .supplyPin em,
+  .supplyPin small {
+    font-size: 11px;
+  }
+  .whole .exerciseWide .mealSwitch button,
+  .whole .mealSwitch:has(button:nth-child(4)) button {
+    padding-inline: 7px;
+    font-size: 11px;
+  }
+}
+
+.supplyPin sub {
+  font-size: 9px;
+  color: #a4bdca;
+  font-weight: 400;
+  vertical-align: baseline;
+}
+@media (max-width: 960px) {
+  .supplyPin sub {
+    font-size: 8px;
+  }
+  .supplyPin small {
+    gap: 3px;
+  }
+  .supplyPin small:has(+ .lungLoop) {
+    font-size: 10px;
+  }
+  .supplyPin .lungLoop {
+    font-size: 9px;
+  }
+  .supplyPin {
+    white-space: nowrap;
+  }
+}

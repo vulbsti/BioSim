@@ -1,5 +1,12 @@
 import { createBody, advance, applyAction } from "../../app/simulation/engine";
 import { gasResiduals } from "../../app/simulation/transport";
+import {
+  shareOfOutput,
+  routeMetric,
+  flowVolume,
+  systemicDestinations,
+  splitReading,
+} from "../../app/body/flow";
 import { balance } from "../../app/body/balance";
 import { metricsFor, routes } from "../../app/body/routes";
 import { test } from "node:test";
@@ -34,10 +41,20 @@ for (const id of ids)
       for (const key of Object.keys(readings) as Metric[]) assert.ok(Number.isFinite(f[key]), key);
       const { heart, brain, kidneys, gut, liver, peripheral, lungs } = f.beds;
       assert.ok(Math.abs(heart + brain + kidneys + gut + liver + peripheral - lungs) < 1e-9);
+      const whole = systemicDestinations.reduce((sum, key) => sum + shareOfOutput(f, key), 0);
+      assert.ok(Math.abs(whole - 1) < 1e-8);
+      assert.ok(Math.abs(shareOfOutput(f, "lungs") - 1) < 1e-8);
+      for (const key of systemicDestinations)
+        assert.ok(Math.abs(flowVolume(f, key) - f[routeMetric[key]]) < 1e-8, key);
+      assert.ok(f.peripheralFlow > f.muscleFlow);
+      assert.ok(Math.abs(f.hepaticArtery + f.gutFlow - f.beds.hepatic * 60000) < 1e-8);
     }
     assert.ok(a[48][p.focus] > b[48][p.focus]);
     if (id === "run") {
       assert.ok(a[60].heartRate > a[180].heartRate);
+      assert.ok(a[48].brainFlow > b[48].brainFlow);
+      assert.ok(shareOfOutput(a[48], "brain") < shareOfOutput(b[48], "brain"));
+      assert.match(splitReading("brain", a[48], b[48], "Rest"), /rose faster/);
       assert.ok(a[60].muscleFlow > a[180].muscleFlow);
     }
     if (id === "meal") {

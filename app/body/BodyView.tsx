@@ -99,6 +99,7 @@ import {
 import { isLandmark, landmarks } from "./landmarks";
 import { organs, regions, type Region } from "./organs";
 import { type Series, type Frame, type Case, type Metric, display, readings } from "./model";
+import { FlowMap, projectFlow } from "./FlowMap";
 import { flowLayer, regionsOfFlow, traceRegion, flowVolume, flowView, routeWindow } from "./flow";
 const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
   run: { heart: "heartRate", muscle: "muscleFlow", lungs: "breaths" },
@@ -107,6 +108,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
   heat: { heart: "heartRate", skin: "sweat", kidneys: "urine" },
 };
 type Props = {
+  otherRun: string;
   share: { mark?: ViewMark; query: string; pause: () => void };
   bookmark: { current: (() => string) | null };
   resumeBeat?: number;
@@ -2893,6 +2895,7 @@ export function BodyView(props: Props) {
         marker.current.style.left = canvas.offsetLeft + ((p.x + 1) * canvas.clientWidth) / 2 + "px";
         marker.current.style.top = canvas.offsetTop + ((1 - p.y) * canvas.clientHeight) / 2 + "px";
       }
+      if (dirty && trace) projectFlow(board, canvas, camera);
       if (dirty) {
         arr.forEach((button, i) => {
           const [k, dir, baseY] = pins[i],
@@ -5446,6 +5449,15 @@ export function BodyView(props: Props) {
               )}
             </div>
           )}
+          {tracingBlood && !selection && !nearRoute && (
+            <FlowMap
+              frame={props.frame}
+              reference={props.reference}
+              selected={bed}
+              choose={(key) => study(flowView(key))}
+              other={props.otherRun}
+            />
+          )}
           {tracingBlood && !selection && (
             <div className="flowPick">
               <label>
@@ -5620,6 +5632,7 @@ export function BodyView(props: Props) {
             <button onClick={() => props.watch?.switch(true)} aria-pressed={monitoring}>
               {oxygenResponse ? "Oxygen transfer" : waterResponse ? "ADH response" : "Insulin response"}
             </button>
+            {oxygenResponse && <button onClick={() => props.select("vessels")}>Blood split</button>}
             {oxygenResponse && <button onClick={() => study("stride~body")}>Walk</button>}
             <button
               onClick={() => {

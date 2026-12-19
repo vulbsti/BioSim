@@ -129,8 +129,11 @@ export function snapshot(
     100 * oxygenFraction(oxygenPressure(value / 1000, s.params.oxygenCarrying));
   const delivery = flow("muscle").flow * content;
 
+  const beds = bedFlows(s);
   return {
-    beds: bedFlows(s),
+    beds,
+    peripheralFlow: 60000 * beds.peripheral,
+    hepaticArtery: 60000 * beds.liver,
     time: s.time,
     air: s.inputs.temperature,
     exercise: s.inputs.exercise,
@@ -425,6 +428,8 @@ export const readings = {
   kidneyFlow: ["Kidney flow", "L/min", 2],
   gutFlow: ["Gut flow", "L/min", 2],
   heartFlow: ["Heart muscle flow", "L/min", 2],
+  peripheralFlow: ["Peripheral flow", "L/min", 2],
+  hepaticArtery: ["Liver artery", "L/min", 2],
   glucose: ["Blood glucose", "mg/dL", 1],
   portal: ["Portal glucose", "mg/dL", 1],
   insulin: ["Insulin", "× baseline", 2],

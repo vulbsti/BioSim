@@ -1173,7 +1173,15 @@ try {
     assert.ok(await p.locator(".shares").evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
   }
   await p.setViewportSize({ width: 1366, height: 768 });
-  await p.waitForTimeout(450);
+  // Wait for the WebGL backing buffer to catch up with the CSS box.
+  // On a busy renderer a fixed delay can still leave the phone aspect.
+  await p.waitForFunction(() => {
+    const scene = document.querySelector<HTMLCanvasElement>(".bodyScene canvas")!;
+    return (
+      scene.clientWidth > 500 &&
+      Math.abs(scene.width / scene.height - scene.clientWidth / scene.clientHeight) < 0.006
+    );
+  });
   const abdomen = (await canvas.boundingBox())!;
   const bellyCamera = await canvas.getAttribute("data-camera");
   await p.mouse.click(abdomen.x + abdomen.width * 0.46, abdomen.y + abdomen.height * 0.401);
@@ -4321,6 +4329,58 @@ try {
     await click("Back to veins");
     await p.locator("canvas[data-walk=veins]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48");
+    await ready();
+    await p.locator(".whole .bodyScene[data-state=ready]").waitFor();
+    await click("Blood split");
+    await heading("Blood vessels");
+    const scene = p.locator(".bodyScene canvas");
+    const labels = p.locator(".supplyPins button");
+    await p.locator(".supplyPins [data-supply=heart]").waitFor();
+    assert.equal(await labels.count(), 7);
+    const bounds = await labels.evaluateAll((nodes) =>
+      nodes.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x, y: r.y, w: r.width, h: r.height, edge: window.innerWidth };
+      }),
+    );
+    for (const [i, r] of bounds.entries()) {
+      assert.ok(r.x >= 0 && r.w > 0 && r.x + r.w <= r.edge, JSON.stringify(r));
+      for (const q of bounds.slice(i + 1))
+        assert.ok(
+          q.x + q.w <= r.x || r.x + r.w <= q.x || q.y + q.h <= r.y || r.y + r.h <= q.y,
+          JSON.stringify([q, r]),
+        );
+    }
+    const at = await scene.getAttribute("data-camera");
+    const other = p.locator(".comparison p");
+    const trace = p.getByLabel("Trace blood flow");
+    await click("Trace Brain");
+    assert.equal(await trace.inputValue(), "brain");
+    assert.match(await other.innerText(), /rose faster/);
+    await click("Trace Muscle + other");
+    assert.equal(await trace.inputValue(), "peripheral");
+    assert.match(await other.innerText(), /7.68 of these 8.57/);
+    assert.equal(await scene.getAttribute("data-camera"), at);
+    await p.getByLabel("Experiment time").fill("221");
+    assert.doesNotMatch(await other.innerText(), /7.68 of these/);
+    await click("Trace Liver artery");
+    assert.equal(await trace.inputValue(), "liver");
+    assert.equal(await scene.getAttribute("data-camera"), at);
+    await click("See route");
+    await p.locator('canvas[data-extent="route:liver"]').waitFor();
+    await p.locator(".supplyPins").waitFor({ state: "hidden" });
+    await click("Full view");
+    await p.locator(".supplyPins [data-supply=gut]").waitFor();
+    await click("Trace Gut to liver");
+    assert.equal(await trace.inputValue(), "gut");
+    await click("Trace Gut to liver");
+    assert.equal(await trace.inputValue(), "all");
+    await click("Trace Lungs");
+    assert.match(await other.innerText(), /no extra lung share/);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "221");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

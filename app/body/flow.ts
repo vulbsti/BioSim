@@ -1,6 +1,6 @@
 import * as T from "three";
 import { createVesselFlow, type VesselGraph } from "../physical/vessel-flow";
-import type { Frame } from "./model";
+import type { Frame, Metric } from "./model";
 import type { BodyMeshes } from "./anatomy";
 import { stations, locate } from "./vascular";
 import { detailsFor } from "./explore";
@@ -11,8 +11,9 @@ export const regionsOfFlow = {
   heart: "Heart muscle",
   brain: "Brain",
   kidneys: "Kidneys",
+  liver: "Liver artery",
   gut: "Gut to liver",
-  peripheral: "Peripheral tissues",
+  peripheral: "Muscle + other",
 };
 export type FlowRegion = keyof typeof regionsOfFlow;
 export function traceRegion(view: string): FlowRegion {
@@ -24,6 +25,7 @@ export const routeWindow: Record<FlowRegion, [number, number, number]> = {
   kidneys: [1230, 422, 336],
   heart: [1317, 193, 201],
   lungs: [1315, 309, 343],
+  liver: [1202, 455, 388],
   gut: [1165, 532, 427],
   brain: [1488, 456, 322],
   peripheral: [892, 1008, 780],
@@ -34,19 +36,21 @@ export function flowView(bed: FlowRegion, part = "", near = false) {
 export function flowNote(key: FlowRegion) {
   switch (key) {
     case "lungs":
-      return "Blue leaves the right heart for the lungs. Oxygen-rich blood returns to the left heart in red. Follow the beat in Heart → Activity.";
+      return "The right heart sends the entire output through the lungs. Blue blood leaves for the lungs and returns to the left heart in red. This circuit is separate from the six shares.";
     case "heart":
       return "The coronary arteries feed the heart muscle itself. Follow blue veins back toward the right atrium. Shared vessels also serve other tissues.";
     case "brain":
       return "Two sets of arteries bring blood to the brain. The atlas lacks a continuous route for blood leaving it, so only supply lights up.";
     case "kidneys":
       return "See both kidneys draw blood from the aorta and return it to the large blue vein. Only a fraction of their plasma enters the filters.";
+    case "liver":
+      return "The hepatic artery takes one share of the pump’s output. Blood also comes to the liver through the gut. Select Gut to see the second source.";
     case "gut":
       return "Blood leaving the gut travels through the portal vein to the liver. The flow here covers the gut alone. The liver also has its own arterial supply.";
     case "peripheral":
-      return "These routes serve muscle, skin, fat and endocrine tissue together. Try a different effort. Compare this combined supply with the muscle reading.";
+      return "Muscle, skin, fat and other tissues share these vessels. The muscle reading is one part of the larger total. Try changing effort.";
     default:
-      return "Follow the moving bands. Red carries more oxygen. Blue carries less. Pick a destination below the body to see its supply and return.";
+      return "Choose a destination on the body. Each bar shows a share of pump output. The white mark shows the comparison. Muscle + includes skin, fat and other tissues.";
   }
 }
 export function flowVolume(f: Frame, key: FlowRegion) {
@@ -171,4 +175,63 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       return count;
     },
   };
+}
+export const systemicDestinations = ["heart", "brain", "kidneys", "gut", "liver", "peripheral"] as const;
+export const routeMetric: Record<FlowRegion, Metric> = {
+  all: "output",
+  lungs: "output",
+  heart: "heartFlow",
+  brain: "brainFlow",
+  kidneys: "kidneyFlow",
+  gut: "gutFlow",
+  liver: "hepaticArtery",
+  peripheral: "peripheralFlow",
+};
+export function routeReadings(key: FlowRegion): Metric[] {
+  if (key === "all") return ["output", "brainFlow", "muscleFlow"];
+  if (key === "lungs") return ["output", "breaths", "ventilation"];
+  return [
+    routeMetric[key],
+    "output",
+    key === "peripheral"
+      ? "muscleFlow"
+      : key === "liver"
+        ? "gutFlow"
+        : key === "gut"
+          ? "hepaticArtery"
+          : "heartRate",
+  ];
+}
+export function shareOfOutput(f: Frame, key: FlowRegion) {
+  return f.output > 0 ? flowVolume(f, key) / f.output : 0;
+}
+export function splitReading(key: FlowRegion, f: Frame, ref: Frame, other: string) {
+  if (key === "lungs")
+    return "Every litre pumped to the body also passes through the lungs in this model. There is no extra lung share to add.";
+  if (key === "all")
+    return (
+      "Muscles alone receive " +
+      Math.round((100 * f.muscleFlow) / f.output) +
+      "% of the total. Choose Muscle + to see the vessels they share with other tissues."
+    );
+  const share = (t: Frame) => (100 * shareOfOutput(t, key)).toFixed(1) + "%";
+  const a = share(f),
+    b = share(ref);
+  const line = "Share of the total · " + a + " now, " + b + " for " + other + ". ";
+  if (key === "peripheral")
+    return (
+      line +
+      "Muscles get " +
+      f.muscleFlow.toFixed(2) +
+      " of these " +
+      flowVolume(f, key).toFixed(2) +
+      " L/min."
+    );
+  if (key === "gut" || key === "liver")
+    return (
+      line + "The two routes into the liver together carry " + (60000 * f.beds.hepatic).toFixed(2) + " L/min."
+    );
+  if (flowVolume(f, key) > flowVolume(ref, key) && shareOfOutput(f, key) < shareOfOutput(ref, key) && a !== b)
+    return line + "Its rate rose, but the heart’s total output rose faster.";
+  return line + "Compare litres per minute as well as the percentage.";
 }
