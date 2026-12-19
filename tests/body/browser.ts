@@ -5799,6 +5799,75 @@ try {
     await click("Follow the duct");
     await p.locator("canvas[data-tissue=lymph]").waitFor();
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&organ=gut&scope=body");
+    await ready();
+    const cv = p.locator('.bodyScene canvas[data-preview="gut"]'),
+      bar = p.getByLabel("Open intestine in place"),
+      time = p.getByLabel("Experiment time");
+    await cv.waitFor();
+    await click("Freeze motion");
+    await p.waitForTimeout(530);
+    const origin = await cv.getAttribute("data-camera"),
+      b = (await cv.boundingBox())!;
+    const coil = () =>
+      p.screenshot({
+        clip: {
+          x: b.x + 0.5 * b.width - 0.064 * b.height,
+          y: b.y + 0.49 * b.height,
+          width: 0.139 * b.height,
+          height: 0.143 * b.height,
+        },
+      });
+    assert.equal(await bar.inputValue(), "100");
+    const mixture = await coil();
+    await bar.fill("0");
+    await p.waitForTimeout(290);
+    const wall = await coil();
+    await bar.fill("50");
+    await p.waitForTimeout(290);
+    const half = await coil();
+    assert.ok(!mixture.equals(wall) && !wall.equals(half) && !mixture.equals(half));
+    assert.equal(await cv.getAttribute("data-camera"), origin);
+    await bar.fill("100");
+    await p.locator(".comparison p").filter({ hasText: "carbohydrate fell" }).waitFor({ state: "attached" });
+    await time.fill("0");
+    await p.waitForTimeout(320);
+    const empty = await coil();
+    assert.ok(!empty.equals(mixture));
+    await time.fill("40");
+    await click("Fat");
+    await p.locator(".comparison p").filter({ hasText: "amount of fat grew" }).waitFor({ state: "attached" });
+    assert.match(await p.locator(".measures").first().innerText(), /Into lymph/i);
+    await bar.fill("67");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("cut"), "67");
+    await p.goto(link);
+    await ready();
+    await cv.waitFor();
+    assert.equal(await bar.inputValue(), "67");
+    await click("Enter intestine");
+    await p
+      .locator('canvas[data-lens="Activity"][data-focus="gut"],.outerInspection canvas[data-lens="Activity"]')
+      .first()
+      .waitFor();
+    assert.equal(await bar.inputValue(), "67");
+    const sect = p.getByLabel("Bowel sections");
+    await sect.selectOption({ label: "Jejunum" });
+    await click("See uptake");
+    await p.locator("canvas[data-target=uptake][data-tissue=passage]").waitFor();
+    await click("Back to intestine");
+    await sect.waitFor();
+    assert.equal(await sect.inputValue(), "surface~jejunum~activity");
+    assert.equal(await bar.inputValue(), "67");
+    assert.equal(await time.inputValue(), "40");
+    await p.goto(url + "?case=drink&dose=600&t=40&organ=gut&scope=body");
+    await ready();
+    await cv.waitFor();
+    assert.match(await p.locator(".measures").first().innerText(), /mL\/min/);
+    assert.match(await p.locator(".intro p").first().innerText(), /Blue pockets/);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

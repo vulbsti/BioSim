@@ -1717,6 +1717,66 @@ test("the assembled body retains every selectable range, group and connection", 
     true,
   );
   assert.equal(gastric.mealView.value.x, 0);
+  {
+    const u = body.get("gut")!.material.uniforms;
+    paint(body, null, plate, rest, 0, 0, -1, "meal", true, "Activity", 52, null, null, 0, false, "gut");
+    assert.equal(u.bowelCut.value, 0.52);
+    assert.equal(u.pocket.value.w, 0);
+    const map = u.bowelMap.value;
+    assert.ok(map instanceof T.Data3DTexture);
+    const { data, width: w, height: h, depth: d } = map.image;
+    const slice = w * h;
+    let inner = 0;
+    for (let j = 0; j < data.length; j += 4) {
+      if (data[j] < 215) continue;
+      inner++;
+      if (j < slice * 4 || j >= slice * 4 * (d - 1) || data[j + 3] === 0)
+        assert.fail("unbounded or unregistered lumen");
+      if (Math.abs(Math.hypot(data[j + 1] - 128, data[j + 2] - 128) - 127) > 1) assert.fail("broken wave");
+    }
+    assert.ok(inner > 100000);
+    paint(
+      body,
+      "gut",
+      { ...rest, gut: 22, gutProtein: 8, gutFat: 4 },
+      rest,
+      0,
+      0,
+      -1,
+      "meal",
+      false,
+      "Activity",
+      100,
+    );
+    assert.equal(u.bowelMap.value, map);
+    assert.equal(u.pocket.value.w, 1);
+    assert.equal(u.pocket.value.y, 1);
+    assert.equal(u.pocket.value.z, 1);
+    const mixedLoad = u.pocket.value.x;
+    paint(
+      body,
+      null,
+      { ...rest, water: 7, intestinalWater: 27 },
+      rest,
+      0,
+      0,
+      -1,
+      "drink",
+      true,
+      "Activity",
+      100,
+      null,
+      null,
+      0,
+      false,
+      "gut",
+    );
+    assert.equal(u.transfer.value.w, 1);
+    assert.ok(u.pocket.value.x > 0 && u.pocket.value.x < mixedLoad);
+    assert.equal(u.pocket.value.y, 0);
+    paint(body, "gut", rest, rest, 0, 0, -1, "meal", false, "Surface");
+    assert.equal(u.bowelCut.value, -1);
+  }
   const shared = body.get("skin")!.material.uniforms.tissueCells.value;
   assert.ok(shared instanceof T.Data3DTexture);
   for (const mesh of body.values()) {

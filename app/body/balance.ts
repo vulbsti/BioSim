@@ -57,3 +57,65 @@ export function balance(id: Case, focus: Region | null, f: Frame, m: Metric | nu
   if (id === "meal") return f.mealLost > 0 ? [...food, ["mealLost", "Lost", "#f99aab"]] : food;
   return id === "heat" ? heat : id === "drink" ? drink : [];
 }
+
+export function intestinalBalance(drink: boolean, portion: Portion) {
+  const fat = !drink && portion === "Fat",
+    protein = !drink && portion === "Protein";
+  const incoming: Metric = drink
+    ? "drinkOutflow"
+    : protein
+      ? "proteinOutflow"
+      : fat
+        ? "fatOutflow"
+        : "emptying";
+  const held: Metric = drink ? "intestinalWater" : protein ? "gutProtein" : fat ? "gutFat" : "gut";
+  const crossing: Metric = drink
+    ? "waterUptake"
+    : protein
+      ? "proteinUptake"
+      : fat
+        ? "fatUptake"
+        : "absorption";
+  const element = drink ? "water" : protein ? "protein" : fat ? "fat" : "carbohydrate";
+  const metrics: Metric[] = [
+    held,
+    incoming,
+    crossing,
+    drink ? "absorbed" : protein ? "proteinPortal" : fat ? "lymphFat" : "taggedPortal",
+  ];
+  return {
+    metrics,
+    incoming,
+    held,
+    crossing,
+    element,
+    describe(f: Frame, prior?: Frame) {
+      if (!prior || !f.time) return "Choose a later time to compare what entered with what crossed the wall.";
+      const delta = f[incoming] - f[crossing],
+        step = drink ? 0.1 : 0.01;
+      if (Math.abs(delta) < step)
+        return !f[held]
+          ? "No " + element + " from this " + (drink ? "drink" : "meal") + " remains in the intestine."
+          : "The amount of " + element + " is nearly steady over this interval.";
+      const why =
+        delta > 0
+          ? "More is arriving than crossing the lining."
+          : "More is crossing the lining than arriving.";
+      const length = f.time - prior.time;
+      return (
+        why +
+        " The amount of " +
+        element +
+        " " +
+        (delta > 0 ? "grew" : "fell") +
+        " by " +
+        Math.abs(f[held] - prior[held]).toFixed(drink ? 2 : 3) +
+        " " +
+        (drink ? "mL" : "g") +
+        " over the last " +
+        length +
+        " seconds."
+      );
+    },
+  };
+}

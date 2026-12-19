@@ -107,7 +107,7 @@ export const ileum: Point[] = [
   [-68, 958, 29],
 ];
 type Station = { p: T.Vector3; distance: number };
-function stations() {
+export function gutStations() {
   const rows: Station[][] = [];
   const first = Array.from({ length: 57 }, (_, i) => {
     const r = crossSection(i / 56);
@@ -136,7 +136,7 @@ export function bowelCoordinates(g: T.BufferGeometry) {
     region = g.getAttribute("kind"),
     n = p.count;
   const out = new Float32Array(n * 3);
-  const rows = stations().map((group) =>
+  const rows = gutStations().map((group) =>
     group.map(({ p, distance: d }) => {
       const theta = (d * 2 * Math.PI) / pulseSpan;
       return {

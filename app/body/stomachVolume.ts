@@ -6,7 +6,17 @@ import * as T from "three";
 // material and estimate a wall normal without assuming a sphere.
 export const grid = { origin: [-40, 1108, -28], width: 80, height: 68, depth: 68, pitch: 2 };
 export function gastricVolume(g: T.BufferGeometry) {
-  const { origin, width: w, height: h, depth: d, pitch } = grid;
+  const { width: w, height: h, depth: d } = grid;
+  const map = new T.Data3DTexture(wallGrid(g, grid, 4), w, h, d);
+  map.format = T.RedFormat;
+  map.minFilter = map.magFilter = T.LinearFilter;
+  map.generateMipmaps = false;
+  map.needsUpdate = true;
+  return map;
+}
+export function wallGrid(g: T.BufferGeometry, dimensions: typeof grid, passes: number, lastKind?: number) {
+  const { origin, width: w, height: h, depth: d, pitch } = dimensions;
+  const kinds = g.getAttribute("kind");
   const slice = w * h;
   const cells = new Uint8Array(slice * d);
   const p = g.getAttribute("position"),
@@ -19,6 +29,7 @@ export function gastricVolume(g: T.BufferGeometry) {
     const a = faces ? faces[i] : i,
       b = faces ? faces[i + 1] : i + 1,
       c = faces ? faces[i + 2] : i + 2;
+    if (lastKind !== undefined && kinds.getX(a) > lastKind) continue;
     const x0 = x(a),
       x1 = x(b),
       x2 = x(c),
@@ -53,17 +64,12 @@ export function gastricVolume(g: T.BufferGeometry) {
   // wall, never its tail at the edge of a scan line.
   let a = cells,
     b = new Uint8Array(cells.length);
-  for (let step = 0; step < 4; step++)
+  for (let step = 0; step < passes; step++)
     for (const s of [1, w, slice]) {
       for (let i = s; i < a.length - s; i++) b[i] = (a[i - s] + 2 * a[i] + a[i + s] + 2) >> 2;
       const t = a;
       a = b;
       b = t;
     }
-  const map = new T.Data3DTexture(a, w, h, d);
-  map.format = T.RedFormat;
-  map.minFilter = map.magFilter = T.LinearFilter;
-  map.generateMipmaps = false;
-  map.needsUpdate = true;
-  return map;
+  return a;
 }

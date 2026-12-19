@@ -271,7 +271,14 @@ export function BodyView(props: Props) {
     props.preview === "stomach" &&
     (props.id === "meal" || props.id === "drink");
   const [mealCut, setMealCut] = useState(openInPlace ? (mark?.cut ?? 100) : 100);
-  const reveal = openInPlace ? mealCut : props.focus ? (fades[props.focus] ?? 75) : 75;
+  const bowelOpen =
+    props.stage < 0 &&
+    !props.depth &&
+    (props.id === "meal" || props.id === "drink") &&
+    ((props.preview === "gut" && !props.watch?.active) ||
+      (props.focus === "gut" && (props.view === "activity" || props.view.endsWith("~activity"))));
+  const [bowelCut, setBowelCut] = useState(bowelOpen ? (mark?.cut ?? 100) : 100);
+  const reveal = bowelOpen ? bowelCut : openInPlace ? mealCut : props.focus ? (fades[props.focus] ?? 75) : 75;
   const setReveal = (n: number) => {
     if (props.focus) setFades((prev) => ({ ...prev, [props.focus!]: n }));
   };
@@ -446,7 +453,9 @@ export function BodyView(props: Props) {
     depth?.kind === "bend";
   const gastricBar = useRef<HTMLDivElement>(null);
   const gastricTime = useRef(
-    (gastricPanel || openInPlace) && mark?.moment !== undefined ? mark.moment * squeezeSeconds : 0,
+    (gastricPanel || openInPlace || bowelOpen) && mark?.moment !== undefined
+      ? mark.moment * squeezeSeconds
+      : 0,
   );
   const enterWall = (target: string, n = 0) => {
     setOpenings((prev) => ({ ...prev, cutaway: n }));
@@ -2536,7 +2545,15 @@ export function BodyView(props: Props) {
             const material = source.material.clone();
             material.uniforms.tissueCells = source.material.uniforms.tissueCells;
             if (selection.site) {
-              for (const name of ["transfer", "beat", "travel", "meal", "stomachWave", "fill"]) {
+              for (const name of [
+                "transfer",
+                "beat",
+                "travel",
+                "meal",
+                "stomachWave",
+                "fill",
+                ...(selection.key === "gut" ? ["bowelMap", "bowelCut", "pocket"] : []),
+              ]) {
                 material.uniforms[name] = source.material.uniforms[name];
               }
             }
@@ -3664,20 +3681,22 @@ export function BodyView(props: Props) {
           ))}
         </div>
       )}
-      {state === "ready" && openInPlace && (
-        <label className="mealPeek">
-          Wall
-          <input
-            type="range"
-            min="0"
-            max="100"
-            value={mealCut}
-            aria-label="Open stomach in place"
-            onChange={(e) => setMealCut(+e.target.value)}
-          />
-          Contents
-        </label>
-      )}
+      {state === "ready" &&
+        (openInPlace || bowelOpen) &&
+        (!bowelOpen || !selection?.id.includes("~large")) && (
+          <label className={"mealPeek" + (bowelOpen && showSurface ? " deeperPeek" : "")}>
+            Wall
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={reveal}
+              aria-label={bowelOpen ? "Open intestine in place" : "Open stomach in place"}
+              onChange={(e) => (bowelOpen ? setBowelCut : setMealCut)(+e.target.value)}
+            />
+            Contents
+          </label>
+        )}
       {state === "ready" && props.preview && maximized && (
         <button className="enterOrgan floatingEnter" onClick={props.enter}>
           {props.routeActive ? routePin.action : "Enter " + organs[props.preview][0]}
@@ -6732,7 +6751,7 @@ export function BodyView(props: Props) {
                   ? nervePhase.current
                   : depth?.pace
                     ? stepAt.current
-                    : gastricPanel || openInPlace
+                    : gastricPanel || openInPlace || bowelOpen
                       ? (gastricTime.current / squeezeSeconds) % 1
                       : delivery
                         ? deliveryAt.current
@@ -6746,13 +6765,13 @@ export function BodyView(props: Props) {
                                 ? airPhase.current
                                 : undefined;
                 const moment = props.clip?.current ?? phase;
-                if (gastricPanel || openInPlace) props.freeze();
+                if (gastricPanel || openInPlace || bowelOpen) props.freeze();
                 props.share.pause();
                 return viewLink(url.href, {
                   pose,
                   zone,
-                  cut: openInPlace ? mealCut : depth?.opening ? live.current.opening : undefined,
-                  fade: openInPlace ? undefined : reveal,
+                  cut: openInPlace || bowelOpen ? reveal : depth?.opening ? live.current.opening : undefined,
+                  fade: openInPlace || bowelOpen ? undefined : reveal,
                   moment,
                   wide: wide === props.id,
                   expanded: maximized,

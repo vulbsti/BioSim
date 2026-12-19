@@ -42,7 +42,7 @@ import { AcidTrace } from "./AcidTrace";
 import { SwallowCompare, SwallowPlayer, SwallowStatus, useSwallow } from "./SwallowPlayer";
 import { Trend } from "./Trend";
 import { additions, recipeFor } from "./recipe";
-import { balance, tracing, routeReadings } from "./balance";
+import { balance, tracing, routeReadings, intestinalBalance } from "./balance";
 import { journey, parseStage, guidedStudy } from "./oxygen";
 import { metricsFor, nextStop, observation, exampleHere } from "./routes";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -365,7 +365,13 @@ export default function Body() {
       }
       enteredPatch.current = focus === "skin" && aboutSkin(view) ? view : "";
       if (enteredPatch.current) return;
-      study(focus === "vessels" ? "activity" : isLayer(focus) ? "inside" : "");
+      study(
+        focus === "vessels" || (focus === "gut" && (id === "drink" || id === "meal"))
+          ? "activity"
+          : isLayer(focus)
+            ? "inside"
+            : "",
+      );
     }
   }
   const step = journey[stage];
@@ -425,7 +431,7 @@ export default function Body() {
   }
   function trace(m: Metric) {
     pick(m);
-    if (!focus || transfer) saveMetric(m);
+    if (!focus || transfer || bowel) saveMetric(m);
   }
   function startCase(id: typeof config.id) {
     setPaired(false);
@@ -633,8 +639,18 @@ export default function Body() {
   const hormoneOverview = watch && id === "meal" && !focus;
   const circulation = focus === "vessels" && !step && !preview && !depth && view.split("~")[0] === "activity";
   const split = circulation && !view.split("~")[2];
+  const bowel =
+    focus === "gut" &&
+    !depth &&
+    !step &&
+    !watch &&
+    (preview || view === "activity" || view.endsWith("~activity")) &&
+    (id === "meal" || id === "drink")
+      ? intestinalBalance(id === "drink", nutrient)
+      : undefined;
   const keys: Metric[] =
     transfer?.readings ??
+    bowel?.metrics ??
     (depth?.metrics.length ? depth.metrics : undefined) ??
     step?.metrics ??
     (split ? vesselReadings(traceRegion(view)) : undefined) ??
@@ -1248,15 +1264,21 @@ export default function Body() {
     ref = data.reference[i],
     desc = readings[k];
   const readingName = (m: Metric) =>
-    hormoneOverview && m === "mealMuscle"
-      ? "Meal sugar in muscle"
-      : mixed && m === "emptying"
-        ? "Carbs leaving"
-        : mixed && m === "absorption"
-          ? "Carb uptake"
-          : depth && focus === "gut" && (m === "drinkOutflow" || m === "emptying")
-            ? "From stomach"
-            : readings[m][0];
+    m === bowel?.incoming
+      ? "From stomach"
+      : m === bowel?.crossing
+        ? m === "fatUptake"
+          ? "Into lymph"
+          : "Across lining"
+        : hormoneOverview && m === "mealMuscle"
+          ? "Meal sugar in muscle"
+          : mixed && m === "emptying"
+            ? "Carbs leaving"
+            : mixed && m === "absorption"
+              ? "Carb uptake"
+              : depth && focus === "gut" && (m === "drinkOutflow" || m === "emptying")
+                ? "From stomach"
+                : readings[m][0];
   const noInterval = intervalMetric(k) && i === 0;
   const delta = Number(display(frame, k)) - Number(display(ref, k)),
     n = Number(delta.toFixed(desc[2]));
@@ -1394,29 +1416,39 @@ export default function Body() {
               : depth.note
             : currentPart
               ? (airwayNote(currentPart, breathing) ?? functionOf(currentPart))
-              : (localInfo?.text ??
-                (carrying ? deliveryIntro : pumping ? pumpIntro : step?.note) ??
-                (breathing
-                  ? "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
-                  : circulation
-                    ? flowNote(traceRegion(view))
-                    : focus === "skin" &&
-                        !preview &&
-                        (!view || view.startsWith("surface") || view.startsWith("activity"))
-                      ? "Tap the skin to inspect this spot. Droplets show sweat leaving the surface. Warm color follows blood flow to the skin. Open Gland to see how sweat forms."
-                      : studyText(focus, view)) ??
-                (id === "meal" && focus === "muscle"
-                  ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
-                  : undefined) ??
-                (id === "drink" && focus === "gut"
-                  ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
-                  : id === "drink" && focus === "kidneys"
-                    ? "Select either kidney or a blood vessel. Open Section to follow the fluid. The rates combine both kidneys."
-                    : focus
-                      ? organs[focus][1]
-                      : pending
-                        ? "Updating the body and comparison…"
-                        : (explain(data, i, k) ?? p.note)));
+              : focus === "gut" && (preview || view === "activity") && (id === "drink" || id === "meal")
+                ? !frame.time
+                  ? "The stomach still holds this " +
+                    (id === "meal" ? "meal" : "drink") +
+                    ". Move the clock forward to see what arrives in the folds."
+                  : id === "drink"
+                    ? "Blue pockets show water from the drink. Watch the rings mix it, then compare how much remains with how much has crossed the wall."
+                    : "Rings of muscle mix the meal against the folds. The cut shows the mixture. The readings follow " +
+                      (bowel?.element ?? "food") +
+                      " across the small intestine."
+                : (localInfo?.text ??
+                  (carrying ? deliveryIntro : pumping ? pumpIntro : step?.note) ??
+                  (breathing
+                    ? "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
+                    : circulation
+                      ? flowNote(traceRegion(view))
+                      : focus === "skin" &&
+                          !preview &&
+                          (!view || view.startsWith("surface") || view.startsWith("activity"))
+                        ? "Tap the skin to inspect this spot. Droplets show sweat leaving the surface. Warm color follows blood flow to the skin. Open Gland to see how sweat forms."
+                        : studyText(focus, view)) ??
+                  (id === "meal" && focus === "muscle"
+                    ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
+                    : undefined) ??
+                  (id === "drink" && focus === "gut"
+                    ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
+                    : id === "drink" && focus === "kidneys"
+                      ? "Select either kidney or a blood vessel. Open Section to follow the fluid. The rates combine both kidneys."
+                      : focus
+                        ? organs[focus][1]
+                        : pending
+                          ? "Updating the body and comparison…"
+                          : (explain(data, i, k) ?? p.note)));
   const readingScope =
     (transfer ? "From this meal" : undefined) ??
     depth?.scope ??
@@ -2749,31 +2781,33 @@ export default function Body() {
                   <p>
                     {pending
                       ? "Calculating both runs…"
-                      : transfer
-                        ? transfer.reading(frame)
-                        : split && k === routeMetric[traceRegion(view)]
-                          ? splitReading(traceRegion(view), frame, ref, labels[1])
-                          : offer
-                            ? offer.why
-                            : data.trial === "aldosterone" && saltControl
-                              ? "Aldosterone can still rise or fall. Hold the kidney’s response to it at baseline and compare how much sodium reaches urine each minute."
-                              : data.trial === "adrenaline" && !step && (!focus || adrenalTrial)
-                                ? adrenalComparison(frame, ref)
-                                : depth && !atStop
-                                  ? depth.reading(frame, k)
-                                  : step
-                                    ? step.explain(frame, ref, labels[1])
-                                    : oxygenOverview
-                                      ? oxygenExplanation(
-                                          frame,
-                                          data.trial === "hemoglobin" ? ref : undefined,
-                                        )
-                                      : ((!focus ? insight(data, i, k) : undefined) ??
-                                        (watch && preview && focus === "pituitary"
-                                          ? regulationNote(frame, k)
-                                          : landmarkView
-                                            ? "The graph follows the current experiment. This surface shows anatomy."
-                                            : observation(id, focus, frame, data.resting[i], dose)))}
+                      : bowel
+                        ? bowel.describe(frame, data.frames[i - 1])
+                        : transfer
+                          ? transfer.reading(frame)
+                          : split && k === routeMetric[traceRegion(view)]
+                            ? splitReading(traceRegion(view), frame, ref, labels[1])
+                            : offer
+                              ? offer.why
+                              : data.trial === "aldosterone" && saltControl
+                                ? "Aldosterone can still rise or fall. Hold the kidney’s response to it at baseline and compare how much sodium reaches urine each minute."
+                                : data.trial === "adrenaline" && !step && (!focus || adrenalTrial)
+                                  ? adrenalComparison(frame, ref)
+                                  : depth && !atStop
+                                    ? depth.reading(frame, k)
+                                    : step
+                                      ? step.explain(frame, ref, labels[1])
+                                      : oxygenOverview
+                                        ? oxygenExplanation(
+                                            frame,
+                                            data.trial === "hemoglobin" ? ref : undefined,
+                                          )
+                                        : ((!focus ? insight(data, i, k) : undefined) ??
+                                          (watch && preview && focus === "pituitary"
+                                            ? regulationNote(frame, k)
+                                            : landmarkView
+                                              ? "The graph follows the current experiment. This surface shows anatomy."
+                                              : observation(id, focus, frame, data.resting[i], dose)))}
                   </p>
                   {step ? (
                     <div className="during">
