@@ -1,7 +1,7 @@
 import * as T from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
-import type { Chewing } from "./jaw";
+import { pivot, type Chewing } from "./jaw";
 import { v3, smooth, sin, cos, pi, noise, tissue } from "./tissue";
 import type { Section } from "./cells";
 
@@ -81,7 +81,12 @@ export function portions() {
   });
 }
 type Gap = (x: number, z: number, q: Chewing) => { upper: number; lower: number };
-export function bite(s: Section, group: T.Group, gap: Gap) {
+export function bite(
+  s: Section,
+  group: T.Group,
+  gap: Gap,
+  tongueAt: (x: number, z: number) => number | undefined,
+) {
   const crumb = tissue(0xfccc7a, "chyme", 0.68, 3.5, 0.084);
   const light = new T.Color(0xffcf84),
     wet = new T.Color(0xe9a952);
@@ -94,16 +99,19 @@ export function bite(s: Section, group: T.Group, gap: Gap) {
   return (q: Chewing) => {
     const release = smooth(0.165, 0.277, q.t);
     const shear = smooth(0.328, 0.689, q.t);
-    const lift = sin(pi * q.collect);
+    const gather = smooth(0.665, 0.742, q.t);
     crumb.color.copy(light).lerp(wet, q.wet);
     crumb.roughness = 0.74 - 0.53 * q.wet;
     // Fragments are rearranged, never regenerated or added to the meal.
     for (const { p, pos, rest, surface, i } of solids) {
       const roll = (noise(i + 0.8) - 0.5) * (release + 1.3 * shear);
       const shrink = 1 - 0.13 * release - 0.134 * shear + 0.095 * q.collect;
-      const baseX = 23.64 + q.lateral + 0.37 * sin(q.t * 26) - 1.85 * shear;
-      const baseZ = 46.42 - 0.45 * q.forward + 1.8 * sin(q.t * 21);
-      const take = smooth(0.731, 0.962, q.t + noise(i + 0.33) * 0.026 - 0.013);
+      const baseX = 22.98 + q.lateral + 0.37 * sin(q.t * 26) - 0.95 * shear;
+      // Follow the supporting molars through the arc of the jaw, then
+      // carry the softened pieces inward across the sloping crowns.
+      const baseZ =
+        pivot.z + (46.74 - pivot.z) * cos(q.opening) - 44 * sin(q.opening) + q.forward + 0.91 * sin(q.t * 21);
+      const take = smooth(0.73, 0.932, q.t + (noise(i + 0.33) - 0.5) * 0.026);
       const c = cos(roll),
         w = sin(roll);
       for (let k = 0; k < pos.count; k++) {
@@ -113,20 +121,20 @@ export function bite(s: Section, group: T.Group, gap: Gap) {
         const px = (a * c - d * w) * shrink + p.x;
         const pz = (d * c + a * w) * shrink + p.z;
         const py = b * shrink + p.y;
-        const x = baseX + (5.82 + 1.4 * q.pressure + 1.16 * shear) * px + p.x * 0.84 * release;
+        const x = baseX + (5.42 + 1.16 * q.pressure + 0.63 * shear) * px + p.x * 0.65 * release - 2.78 * pz;
         const z = baseZ + (7.21 + 1.31 * q.pressure + 0.62 * shear) * pz + p.z * 2.33 * release;
-        const sample = gap(x, z, q);
-        const lo = sample.lower;
-        const hi = Math.max(lo + 1.18, sample.upper);
-        const v = Math.max(0, Math.min(1, 0.5 + 0.48 * py));
-        const thickness = Math.min(11.6 - 3.7 * shear, hi - lo - 0.21);
-        const yy = lo + 0.142 + v * thickness;
-        pos.setXYZ(
-          k,
-          x + (0.54 + 6.74 * px - x) * take,
-          yy + (1548.29 + 4.43 * py - yy) * take + (7.48 + 5.18 * (1 - smooth(0.53, 0.89, q.collect))) * lift,
-          z + (54.1 + 8.44 * pz - z) * take,
-        );
+        // A fragment leaves a crown as the moving tongue reaches under
+        // it. Sample both surfaces at the actual position of each vertex.
+        const mx = x + (0.12 + 7.32 * px - x) * take,
+          mz = z + (49.9 + 10.65 * pz - z) * take;
+        const { lower, upper } = gap(mx, mz, q);
+        const tongue = gather > 0 ? tongueAt(mx, mz) : undefined;
+        const crown = smooth(11.4, 18.7, mx);
+        const floor = lower + gather * Math.max(0, (tongue ?? lower) - lower);
+        const roof = upper + (1 - crown) * gather * (1559.2 - upper);
+        const v = smooth(-1.09, 1.09, py);
+        const thickness = Math.min(11.6 - 3.7 * shear + 6.58 * take, Math.max(1.02, roof - floor - 0.23));
+        pos.setXYZ(k, mx, floor + 0.086 + v * thickness, mz);
       }
       pos.needsUpdate = true;
       surface.geometry.computeVertexNormals();

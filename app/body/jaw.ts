@@ -14,7 +14,7 @@ export function chewingAt(t: number) {
   const phase = ((t - 0.085) * 3) / 0.7;
   const strength = smooth(0, 0.08, t) * (1 - smooth(0.707, 0.852, t));
   const pressure = (0.5 - 0.5 * cos(2 * pi * phase)) * strength;
-  const opening = 0.237 - 0.196 * pressure + 0.033 * collect;
+  const opening = (0.237 - 0.196 * pressure) * (1 - collect);
   const lateral = 1.89 * sin(2 * pi * phase - 0.63) * strength;
   const forward = 14 * opening;
   const wet = 0.08 + 0.91 * smooth(0.07, 0.75, t);
@@ -105,6 +105,7 @@ export function jaws(s: Section, group: T.Group, meshes?: BodyMeshes) {
   const tonguePaint = tissue(0xcd6365, "mucosa", 0.334, 3.1, 0.081);
   tonguePaint.vertexColors = false;
   const tongue = asset(2761, "tongue", tonguePaint, false, 2);
+  const support = refSurface(-15, 24, 3);
   const pos = tongue?.geometry.getAttribute("position");
   const rest = pos?.clone();
   const height = rest
@@ -118,10 +119,12 @@ export function jaws(s: Section, group: T.Group, meshes?: BodyMeshes) {
   base.blend(true);
   back.blend(false);
   return {
-    reveal(t: number, focus: string) {
+    reveal(t: number, focus: string, above = false) {
       for (const { paint, site } of seeThrough) {
         const dim = !!focus && site !== focus;
-        const alpha = (dim ? 0.135 : 1) * (focus === site ? 1 : 1 - 0.964 * smooth(0.745, 0.857, t));
+        const alpha = above
+          ? 0.016
+          : (dim ? 0.135 : 1) * (focus === site ? 1 : 1 - 0.964 * smooth(0.745, 0.857, t));
         paint.opacity = alpha;
         if (paint.transparent !== alpha < 1) {
           paint.transparent = alpha < 1;
@@ -130,6 +133,7 @@ export function jaws(s: Section, group: T.Group, meshes?: BodyMeshes) {
         }
       }
     },
+    tongueAt: support.at,
     gap(x: number, z: number, q: Chewing) {
       const c = cos(q.opening),
         w = sin(q.opening);
@@ -144,20 +148,28 @@ export function jaws(s: Section, group: T.Group, meshes?: BodyMeshes) {
       mandible.rotation.x = q.opening;
       if (!tongue || !pos || !rest || !height) return;
       const raise = sin(pi * q.collect),
-        sideways = 2.25 * sin(q.t * 24) + 4.2 * raise;
+        sideways =
+          (2.25 * sin(q.t * 24) - 3.7 * (1 - smooth(0.66, 0.759, q.t))) * (1 - q.collect) + 2.5 * raise;
       for (let i = 0; i < pos.count; i++) {
         const x = rest.getX(i),
           y = rest.getY(i),
           z = rest.getZ(i);
         const arch = height[i];
         const low = (z + 4) * q.opening;
-        const lift = (q.collect * 10.5 + 6.3 * raise) * arch;
+        // Turn the working edge toward the molars. A shallow central groove
+        // receives the pieces as the tongue returns to the midline.
+        const lift = arch * (2.74 * raise * smooth(-1, 14, x) + q.collect * (1.2 - 3.3 * bump(x / 6.5)));
         pos.setXYZ(
           i,
           x + arch * sideways * smooth(-10, 20, x),
           y - low * (0.68 - 0.31 * q.collect) + lift + arch * 1.3 * q.pressure,
-          z - 24 * q.opening + 3.72 * q.collect,
+          z - q.opening * (24 + 22 * smooth(47, 66, z)),
         );
+      }
+      if (q.t > 0.665) {
+        support.clear();
+        support.register(tongue.geometry, true);
+        support.bridge();
       }
       pos.needsUpdate = true;
       tongue.geometry.computeVertexNormals();
@@ -168,12 +180,34 @@ export function jaws(s: Section, group: T.Group, meshes?: BodyMeshes) {
 
 // Rasterize the actual working surfaces once. Keep the highest point on
 // lower crowns and the lowest on uppers, then sample at moving bite sites.
-function refSurface() {
+function refSurface(x0 = 5, z0 = 27, scale = 4) {
   const side = 144;
   const image = new Float32Array(side * side);
-  const sx = (x: number) => 4 * (x - 5),
-    sz = (z: number) => 4 * (z - 27);
+  const sx = (x: number) => scale * (x - x0),
+    sz = (z: number) => scale * (z - z0);
   return {
+    clear() {
+      image.fill(0);
+    },
+    // Bridge the steep free edge as the soft bite moves off the teeth.
+    // Propagate a slope limit in both directions so two neighbours on
+    // the same crumb don't drop to opposite sides of a vertical wall.
+    bridge() {
+      const step = 0.94 / scale;
+      for (const dir of [1, -1]) {
+        const row = side * dir;
+        for (let z = dir === 1 ? 1 : side - 2; z >= 1 && z < side - 1; z += dir) {
+          for (let x = dir === 1 ? 1 : side - 2; x >= 1 && x < side - 1; x += dir) {
+            const k = z * side + x;
+            image[k] = Math.max(
+              image[k],
+              Math.max(image[k - dir], image[k - row]) - step,
+              Math.max(image[k - row - dir], image[k - row + dir]) - 1.414 * step,
+            );
+          }
+        }
+      }
+    },
     register(g: T.BufferGeometry, lower: boolean) {
       const pos = g.getAttribute("position"),
         index = g.index!.array;
@@ -210,7 +244,7 @@ function refSurface() {
     blend(lower: boolean) {
       const copy = image.slice();
       for (let k = 0; k < image.length; k++) {
-        const z = Math.floor(k / side) / 4 + 27;
+        const z = Math.floor(k / side) / scale + z0;
         const table = lower ? 1535.1 - 0.31 * (z - 47) : 1538.26 - 0.23 * (z - 47);
         image[k] = copy[k] ? Math.max(table - 1.69, Math.min(table + 1.69, copy[k])) : table;
       }

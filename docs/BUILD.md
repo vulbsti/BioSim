@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Play one beat](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=heart&view=caval-mouths~caval-return!draining%2521activity&beat=.24&still=1&angle=ra-inlets&pose=0,0,1,0,0,0&phase=.5) · [Face the tricuspid valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&still=1&angle=in-ra-tricuspid&cut=93&pose=-0.666620,0.601685,-0.439993,0,0,0) · [PR 244](https://github.com/vulbsti/BioSim/pull/244). Choose **Play beat**, drag the small curve to hold a phase, then change **Body** time. The large timeline and heartbeat operate independently. Select the valve to see its pressure difference instead of chamber volume.
+**Current work.** [See the pickup from above](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=chew~body&phase=.82&angle=above-jaw&pose=0.0444581,0.9879585,0.1481938,0,0,0&still=1) · [PR 245](https://github.com/vulbsti/BioSim/pull/245). Try **Side view**, **Gather** and **From above**. The lower jaw now carries the bite and the wet pieces rest against the moving tongue as the jaw closes. Select a structure to inspect it in place.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect where chewed fragments leave the teeth and pass to the tongue. Track the same material through the change from the open jaw view to the oral swallow. Check contact from the side and above, including what happens when the user jumps in early.
+**Next visible work.** Carry this same group of pieces and the tongue into the start of the oral swallow. Show how the tongue presses and carries the bite backward. Keep the meal clock and any earlier selection intact on return.
 
 **Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 239 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 234 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 235 all 117 gallery previews decoded. At PR 243 all 233 Body checks passed. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · From the lower teeth to the tongue · [PR 245](https://github.com/vulbsti/BioSim/pull/245)
+
+- A view down onto the teeth revealed the old forward drift as the lower jaw opened. The bite follows the arc of the working molars and then samples the deformed tongue for support. From above, the upper row fades. In the side view it fades during collection.
+- Scrub the last part in both directions. Independent ray casts sample contact during pickup and test for a bite floating above or crossing into the tongue. The movement is an illustration with a separate clock. The full transfer into the throat still uses a separate surface.
 
 ### 20 December · Read and play one beat independently · [PR 244](https://github.com/vulbsti/BioSim/pull/244)
 

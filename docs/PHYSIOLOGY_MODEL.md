@@ -382,6 +382,12 @@ The motion illustrates net uptake and clearance for both lungs. Pair and triplet
 
 Following slows the passage and holds at the outlet. One displayed passage covers the stretched central portion of the vessel, excluding the ends where cells fade in and out. Leaving the camera on a cell and selecting a different structure keeps the current cell as the camera reference. There is no measured transit time, local gradient calculation or individual molecule tracking. When entered through a small airway, expansion and direction of air movement follow the local filling example. The blood readouts still cover the original experiment. A local restriction alone cannot establish total gas exchange.
 
+## Chewing and collecting a bite
+
+In the oral replay the lower jaw rotates and translates around a pivot between the reference condyles. Nineteen neighbouring regions of one irregular bite compress between sampled crown surfaces. A shallow tongue groove and the working edge support the pieces during collection. A slope limit bridges the steep transition at the edge of the tongue. The upper row fades to make this visible, including when viewing from above.
+
+This is a slowed teaching sequence. [Fluoroscopic studies](https://pmc.ncbi.nlm.nih.gov/articles/PMC4871608/) and [tongue motion during chewing and swallowing](https://pmc.ncbi.nlm.nih.gov/articles/PMC10781858/) describe tongue rotation, collection and transport. In life, some food can pass backward while chewing continues. The example separates these actions for inspection. Crumb count, motion, saliva, contact and duration are illustrative. The local clock precedes the meal and adds no food to its balance.
+
 ## Crossing the intestinal lining
 
 The five-step replay opens when the corresponding uptake rate is positive. Glucose uses `absorption`, amino acids use `proteinUptake`, long-chain fat uses `fatUptake` and water uses `waterUptake`. Values are totals across the intestine. A single cell, ring or cluster cannot be read as a measured quantity. The experiment stays at the chosen minute. The replay makes no change to the balances.

@@ -9980,3 +9980,15 @@
     height: 36px;
   }
 }
+/* Reserve the same strip for Gather and Show step when picking a part. */
+@media (max-width: 390px) {
+  .whole .depthStudy .depthTop.jawTools,
+  .whole.localScene .depthTop.jawTools {
+    gap: 3px;
+  }
+  .whole .depthStudy .depthTop.jawTools .depthBack,
+  .whole.localScene .depthTop.jawTools .depthBack {
+    padding-inline: 3px;
+    font-size: 10.5px;
+  }
+}

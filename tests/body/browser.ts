@@ -8988,6 +8988,38 @@ try {
     assert.equal(await beat.inputValue(), "240");
     assert.equal(await clock.inputValue(), held);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=chew~body&phase=.82&angle=above-jaw&pose=0.0444581,0.9879585,0.1481938,0,0,0&still=1",
+    );
+    await ready();
+    const jaw = p.locator("canvas[data-tissue=chew]"),
+      slider = p.getByLabel("Scrub chewing");
+    await p.locator('canvas[data-extent="above-jaw"]').waitFor();
+    await p.waitForTimeout(700);
+    const overhead = await jaw.getAttribute("data-camera");
+    assert.equal(await slider.inputValue(), "82");
+    await click("Tongue");
+    await p.locator("canvas[data-target=tongue]").waitFor();
+    assert.equal(await jaw.getAttribute("data-camera"), overhead);
+    await click("Show step");
+    assert.equal(await slider.inputValue(), "91");
+    await click("Side view");
+    await p.locator('canvas[data-tissue=chew]:not([data-extent="above-jaw"])').waitFor();
+    assert.notEqual(await jaw.getAttribute("data-camera"), overhead);
+    await click("From above");
+    await p.locator('canvas[data-extent="above-jaw"]').waitFor();
+    assert.equal(await jaw.getAttribute("data-camera"), overhead);
+    await slider.fill("19");
+    await click("Food");
+    await p.locator('canvas[data-target="bite"]').waitFor();
+    assert.equal(await slider.inputValue(), "19");
+    assert.equal(await jaw.getAttribute("data-camera"), overhead);
+    await click("Back to body");
+    await p.locator('canvas[data-tissue=""]').waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

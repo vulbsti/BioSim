@@ -919,6 +919,30 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.equal(start.hit, "bite");
     assert.equal(end.hit, "bite", "The fading arch should let the user click the collected bite");
     assert.deepEqual(measure(0.06), start);
+    // Cast independently onto the animated tongue rather than sampling
+    // the support used to place the food. Within the pickup, the soft
+    // bite must approach the surface and stay there as the jaw closes.
+    const tongue = new T.Mesh(
+      surfaces.find((m) => m.name === "tongue")!.geometry,
+      new T.MeshBasicMaterial({ side: T.DoubleSide }),
+    );
+    for (const t of [0.78, 0.82, 0.86, 0.91, 1]) {
+      measure(t);
+      let gap = Infinity;
+      for (const mesh of fragments) {
+        const p = mesh.geometry.attributes.position;
+        for (let k = 0; k < p.count; k += 10) {
+          const ray = new T.Raycaster(new T.Vector3(p.getX(k), 1585, p.getZ(k)), new T.Vector3(0, -1, 0));
+          const roof = ray.intersectObject(tongue, false)[0]?.point.y;
+          if (roof !== undefined) gap = Math.min(gap, p.getY(k) - roof);
+        }
+      }
+      assert.ok(
+        gap >= -0.2 && gap < (t < 0.82 ? 1.6 : 0.7),
+        "Pickup at " + t + " differs from the tongue surface by " + gap + " mm",
+      );
+    }
+    tongue.material.dispose();
     scene.dispose();
   }
 
