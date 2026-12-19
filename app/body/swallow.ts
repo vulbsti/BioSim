@@ -1,4 +1,23 @@
 import type { Study, Site } from "./depth";
+import { inhaleShare, inspiration } from "../simulation/smallAirway";
+
+// One pre-meal example. Integrate a smooth start and stop so the lung
+// volume holds through closure and expiration resumes from that volume.
+export function swallowingBreath(second: number) {
+  const gate = (a: number, b: number) => {
+    const u = Math.min(1, Math.max(0, (second - a) / (b - a)));
+    return { speed: u * u * (3 - 2 * u), passed: (b - a) * u ** 3 * (1 - u * 0.5) + Math.max(0, second - b) };
+  };
+  const down = gate(0.34, 0.82),
+    up = gate(2.055, 2.47);
+  const speed = 1 - down.speed + up.speed;
+  const phase = (0.51 + (second - down.passed + up.passed) / 4.4) % 1;
+  const fill = inspiration(phase);
+  const inhaling = phase < inhaleShare;
+  const slope = Math.sin(Math.PI * (inhaling ? phase / inhaleShare : (1 - phase) / (1 - inhaleShare)));
+  const flow = speed * slope * (inhaling ? 1 : -inhaleShare / (1 - inhaleShare));
+  return { fill, flow, label: speed < 0.005 ? "Paused" : inhaling ? "Inhale" : "Exhale" };
+}
 
 // A single representative mouthful before the body clock starts. Times are
 // for illustration. Along the centreline 0 is the upper sphincter, 266 is
@@ -38,6 +57,7 @@ export function swallowAt(second: number, late = false) {
               ? "Stomach"
               : "Through the inlet";
   return {
+    breathing: swallowingBreath(second),
     place,
     open,
     upper,
@@ -51,6 +71,9 @@ export function swallowAt(second: number, late = false) {
 }
 
 export function swallowPart(view: string, key: string) {
+  if (view === "chest")
+    return ["airway", "bronchi", "lungs", "diaphragm", "bolus", "tube", "inlet", "stomach"].includes(key);
+  if (["bronchi", "lungs", "diaphragm"].includes(key)) return view === "route";
   if (view === "under-folds") return ["airway", "cords"].includes(key);
   if (view === "throat") return ["airway", "flap", "cords", "hyoid", "upper", "bolus"].includes(key);
   if (view === "entrance") return ["inlet", "bolus", "tube", "stomach", "folds"].includes(key);
@@ -74,6 +97,24 @@ export function swallowStudy(water: boolean, parent: string, target: string): St
       name: "Airway",
       color: "#8dcdd9",
       note: "The voice box lifts. The airway closes at several levels. The epiglottis folds back as the mouthful passes behind the airway.",
+    },
+    {
+      id: "bronchi",
+      name: "Bronchi",
+      color: "#89e0d8",
+      note: "At the fork the windpipe divides. One branch enters each lung. The blue-green bands track air movement and pause during the swallow.",
+    },
+    {
+      id: "lungs",
+      name: "Lungs",
+      color: "#ed9b95",
+      note: "As the mouthful passes the windpipe, the lungs briefly hold their volume. In this example exhalation resumes while the mouthful is still in the esophagus.",
+    },
+    {
+      id: "diaphragm",
+      name: "Diaphragm",
+      color: "#ed886a",
+      note: "This sheet of muscle moves down as you breathe in. The food tube passes through it to reach the stomach. Watch it pause while the airway closes.",
     },
     {
       id: "flap",

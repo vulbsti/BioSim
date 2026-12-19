@@ -4,6 +4,7 @@ import { contour, section } from "./incision";
 import { refine } from "../pulse/refine";
 import type { BodyMeshes } from "./anatomy";
 import { swallowAt } from "./swallow";
+import { swallowingChest } from "./swallowChest";
 import { voiceBox } from "./larynx";
 import { swallowBasin, coatRadius, mouthRadius } from "./swallowBasin";
 
@@ -162,10 +163,10 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
   const root = new T.Group();
   root.rotation.y = sideViewAngle;
   group.add(root);
+  const chest = swallowingChest(root, meshes);
   const shared: T.Material[] = [];
   for (const [name, alpha] of [
     ["skin", 0.24],
-    ["lungs", 0.115],
     ["bones", 0.043],
   ] as const) {
     const geometry = meshes?.get(name)?.geometry;
@@ -298,6 +299,16 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     focus(target);
     const drink = f.water + f.intestinalWater + f.absorbed > 0;
     const inside = !!study?.lumen;
+    const view = study?.swallowView ?? (inside ? "under-folds" : "route");
+    const q = swallowAt(elapsed, late);
+    chest.update(q.breathing, view, target, opening);
+    protect(
+      q.airway,
+      q.cords,
+      inside ? 0 : opening,
+      inside,
+      view === "route" || view === "chest" ? q.breathing : undefined,
+    );
     if (
       last === elapsed &&
       prevWater === drink &&
@@ -312,9 +323,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     prevWater = drink;
     prevLate = late;
     prevCut = opening;
-    const q = swallowAt(elapsed, late);
     const { center: s, length, radius: extent } = mouthful(q.place, drink, q.open);
-    protect(q.airway, q.cords, inside ? 0 : opening, inside);
     if (tongue && relaxed && actual) {
       for (let i = 0; i < tongue.count; i++) {
         const x = relaxed.getX(i),
@@ -482,12 +491,13 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
   return {
     group,
     pick(ray) {
-      const key = pick(ray);
+      const key = pick(ray) ?? chest.pick(ray);
       return under && key && !["cords", "flap", "airway"].includes(key) ? undefined : key;
     },
     update,
     dispose: () => {
       dispose();
+      chest.dispose();
       horizontal?.dispose();
       basin?.dispose();
       shared.forEach((m) => m.dispose());

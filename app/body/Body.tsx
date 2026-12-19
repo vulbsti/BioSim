@@ -702,6 +702,11 @@ export default function Body() {
     mixed,
     data.frames[i].bladder,
   );
+  if (depth?.kind === "swallow" && replay.zone === "chest" && !depth.target) {
+    depth.title = "Why does breathing pause?";
+    depth.note =
+      "The windpipe splits toward the lungs. The food tube runs behind it to the stomach. Watch the blue-green air bands stop while the airway closes.";
+  }
   if (depth?.kind === "swallow" && replay.throat && !depth.target) {
     const below = replay.zone === "under-folds";
     depth.title = below ? "Under the vocal folds" : "Two passages";

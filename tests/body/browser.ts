@@ -8565,6 +8565,57 @@ try {
     await p.locator("canvas[data-tissue=sinusoids][data-target=blood]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~body&swallow=156&pose=-.453,.069,.889,0,0,0&angle=chest&cut=88&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=swallow][data-extent=chest]");
+    await cv.waitFor();
+    await p.waitForTimeout(340);
+    const position = await cv.getAttribute("data-camera"),
+      stamp = p.getByLabel("Swallow time");
+    const at = await cv.boundingBox();
+    assert.ok(at);
+    await cv.click({ position: { x: at.width * 0.5 + 0.122 * at.height, y: 0.41 * at.height } });
+    await p.locator("canvas[data-target=bronchi],canvas[data-target=lungs]").waitFor();
+    const part = await cv.getAttribute("data-target");
+    assert.equal(await stamp.inputValue(), "156");
+    assert.equal(await cv.getAttribute("data-camera"), position);
+    await click(part === "lungs" ? "Lungs" : "Bronchi");
+    await p.locator('canvas[data-target=""]').waitFor();
+    const narrow = (p.viewportSize()?.width ?? 1000) <= 710;
+    if (narrow) await stamp.fill("6");
+    else await click("Before");
+    await p.locator("footer[data-breathing=Exhale]").waitFor();
+    await click(narrow ? "Breathing pause" : "During");
+    await p.locator("footer[data-breathing=Paused]").waitFor();
+    assert.equal(await stamp.inputValue(), "42");
+    assert.ok(await p.getByText("Breath held", { exact: true }).first().isVisible());
+    assert.equal(await cv.getAttribute("data-camera"), position);
+    await click("Diaphragm");
+    await p.locator("canvas[data-target=diaphragm]").waitFor();
+    const held = await cv.screenshot();
+    await click("After swallow");
+    await p.locator("footer[data-breathing=Exhale]").waitFor();
+    assert.equal(await stamp.inputValue(), "84");
+    assert.equal(await cv.getAttribute("data-camera"), position);
+    assert.ok(!held.equals(await cv.screenshot()));
+    await click("Throat");
+    await p.locator('canvas[data-extent=throat][data-target=""]').waitFor();
+    assert.equal(await stamp.inputValue(), "84");
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&organ=stomach&view=swallow~body&swallow=42&pose=-.453,.069,.889,0,0,0&angle=chest&cut=88&still=1",
+    );
+    await ready();
+    await cv.waitFor();
+    await click("Route");
+    await p.locator("canvas[data-extent=route]").waitFor();
+    await p.locator(".swallowStatus").filter({ hasText: "Paused" }).waitFor();
+    assert.equal(await stamp.inputValue(), "42");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

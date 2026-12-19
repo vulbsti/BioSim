@@ -5870,3 +5870,21 @@ test("One insulin trace crosses an open sieve plate and binds the liver receptor
   }
   scene.dispose();
 });
+test("One illustrated swallow holds lung volume while the mouthful keeps moving", () => {
+  const exhale = swallowAt(0.2),
+    during = swallowAt(1.3),
+    after = swallowAt(2.8);
+  assert.equal(exhale.breathing.label, "Exhale");
+  assert.equal(after.breathing.label, "Exhale");
+  assert.ok(exhale.breathing.fill > during.breathing.fill && during.breathing.fill > after.breathing.fill);
+  assert.ok(during.cords > 0.999 && after.place < 240);
+  for (let i = 26; i <= 61; i++) {
+    const p = swallowAt(i / 30);
+    assert.equal(p.breathing.label, "Paused");
+    assert.equal(Math.abs(p.breathing.flow), 0);
+    assert.ok(Math.abs(p.breathing.fill - during.breathing.fill) < 1e-10);
+    assert.deepEqual(swallowAt(i / 30, true).breathing, p.breathing);
+  }
+  assert.ok(swallowAt(1.8).place > swallowAt(1).place + 30);
+  assert.equal(swallowAt(4.8).breathing.label, "Inhale");
+});
