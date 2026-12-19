@@ -5461,3 +5461,20 @@ test("The folds meet before the upper food passage opens and part after the mout
   assert.deepEqual(folds[0].matrixWorld, origin);
   s.dispose();
 });
+import { firstLook } from "../../app/body/gallery";
+test("First views have distinct addresses and searchable anatomy, separate from the current experiment", () => {
+  assert.equal(new Set(firstLook).size, firstLook.length);
+  for (const k of firstLook) assert.equal(destinations.filter((d) => previewId(d) === k).length, 1, k);
+  for (const [q, key, angle] of [
+    ["vocal folds", "stomach-swallow", "throat"],
+    ["vocal cords", "stomach-swallow", "throat"],
+    ["mitral", "heart-chambers", "in-lv-mitral"],
+    ["ride food", "gut-bend", "in-bend"],
+  ]) {
+    const d = findScenes(q, null)[0];
+    assert.equal(previewId(d), key, q);
+    const sample = new URL(sampleFor(d).href, "http://localhost");
+    assert.equal(readView(sample.searchParams)?.zone, angle);
+    assert.equal(available(d, "run"), key !== "stomach-swallow");
+  }
+});

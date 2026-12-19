@@ -97,9 +97,9 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
         " Choose Follow uptake to see a crossing in a representative villus."
       : (site?.note ??
         (water
-          ? "Follow water through the ring. Choose Step inside to look around the passage on the way to the folds."
+          ? "Water passes through the outlet in pulses. Follow one through the first bend of the intestine to the folds in its lining."
           : meal
-            ? "Follow food through the ring. Choose Step inside to ride just above the meal. Look for the small opening where two digestive fluids arrive."
+            ? "The stomach lets a little food through at a time. Follow it around the bend. Look for the small opening where bile and pancreatic juice arrive."
             : "The duodenum is the first bend of the small intestine. Select a duct or open the wall. Try a mixed meal for the meeting of the fluids.")),
     metrics: uptake
       ? water
