@@ -7562,3 +7562,89 @@
 .whole .patchReport > div:not([data-salt]) > span:first-child {
   text-transform: none;
 }
+.whole .dermalSites {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 48px;
+  transform: translateX(-50%);
+  width: min(100%, 546px);
+  text-align: center;
+  font-size: 12px;
+}
+.whole .dermalSites > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+}
+.whole .dermalSites .siteReadout {
+  margin-bottom: 6px;
+  font-weight: 600;
+  color: #d9eff3;
+  text-shadow: 1px 1px 5px #111b29;
+}
+.whole .dermalSites .siteReadout span {
+  color: #8da6b3;
+  font-weight: 450;
+  margin-left: 4px;
+}
+.whole .dermalSites button {
+  border-radius: 21px;
+  border: 1px solid #495b70;
+  padding: 7px 10px;
+  color: #dfedf4;
+  background: #14222ee8;
+}
+.whole .dermalSites button:hover,
+.whole .dermalSites .near {
+  border-color: #62cbbd;
+  color: #72e1cf;
+}
+.whole .dermalSites button[aria-pressed="true"] {
+  border-color: #75dacc;
+  color: #18282e;
+  background: #84dece;
+}
+@media (max-width: 710px) {
+  .whole .dermalSites {
+    bottom: 42px;
+  }
+  .whole .dermalSites button {
+    padding: 5px 7px;
+    font-size: 11.5px;
+    min-height: 30px;
+  }
+  .whole .dermalSites .siteReadout {
+    font-size: 11px;
+    margin-bottom: 3px;
+  }
+}
+
+.whole .bodyScene.skinField > canvas {
+  top: 45px;
+  height: calc(100% - 171px);
+}
+.whole .dermalSites .siteReadout {
+  min-height: 32px;
+}
+.whole .dermalSites .siteReadout button:first-of-type {
+  margin-left: 8px;
+}
+.whole .dermalSites > div > span {
+  color: #a7b8c9;
+  font-weight: 400;
+}
+@media (max-width: 710px) {
+  .whole .bodyScene.skinField > canvas {
+    top: 40px;
+    height: calc(100% - 151px);
+  }
+  .whole:not(.journey) .bodyScene.skinField:not(.maximized) {
+    min-height: 412px;
+  }
+  .whole .dermalSites {
+    font-size: 11.5px;
+  }
+}

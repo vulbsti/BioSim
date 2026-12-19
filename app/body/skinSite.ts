@@ -1,0 +1,67 @@
+import { Vector3 } from "three";
+
+// Shared links store a point on the synthetic reference surface in mm.
+// The regional names orient the viewer. They are not gland territories.
+export const landmarksOnSkin = [
+  { name: "Chest", point: new Vector3(-66, 1263, 124) },
+  { name: "Forearm", point: new Vector3(230, 1013, 23) },
+  { name: "Hand", point: new Vector3(282, 815, 53) },
+  { name: "Lower leg", point: new Vector3(113, 337, 12) },
+];
+export function skinName(p: Vector3) {
+  const side = p.x > 0 ? "Left " : "Right ",
+    x = Math.abs(p.x);
+  if (p.y > 1490) return "Head";
+  if (p.y > 1420 && x < 91) return "Neck";
+  if (p.y > 675 && x >= (p.y < 1210 ? 192 : 163)) {
+    if (p.y < 900) return side + "hand";
+    if (p.y < 1110) return side + "forearm";
+    return side + (p.y < 1340 ? "upper arm" : "shoulder");
+  }
+  if (p.y < 125) return side + "foot";
+  if (p.y < 475) return side + "lower leg";
+  if (p.y < 800) return side + "thigh";
+  if (p.y < 963) return "Hip region";
+  if (p.z < 0) return p.y > 1160 ? "Upper back" : "Lower back";
+  return p.y > 1160 ? "Chest" : "Abdomen";
+}
+function decode(v?: string) {
+  if (!v || !/^(-?\d{1,4},){2}-?\d{1,4}$/.test(v)) return;
+  const p = new Vector3().fromArray(v.split(",").map(Number));
+  if (Math.abs(p.x) <= 336 && p.y >= 0 && p.y <= 1720 && Math.abs(p.z) <= 147) return p;
+}
+export function chosenSkin(view: string) {
+  const [mode, selected, near] = view.split("~");
+  if (mode !== "surface" && mode !== "activity") return;
+  const point = decode(selected),
+    anchor = decode(near);
+  if (!point && !anchor) return;
+  return { point, anchor, activity: mode === "activity" };
+}
+const encode = (p?: Vector3) => (p ? p.toArray().map(Math.round).join(",") : "");
+export function showSkin(view: string, point?: Vector3, anchor?: Vector3) {
+  const active = view.split("~")[0] === "activity";
+  if (!point && !anchor) return active ? "activity" : "";
+  return (active ? "activity" : "surface") + "~" + encode(point) + (anchor ? "~" + encode(anchor) : "");
+}
+export function pickSkin(view: string, hit?: Vector3) {
+  const now = chosenSkin(view);
+  const clear = !hit || (!!now?.point && hit.distanceTo(now.point) < 32);
+  return showSkin(view, clear ? undefined : hit, now?.anchor);
+}
+export function aboutSkin(view: string) {
+  const chosen = chosenSkin(view);
+  if (!chosen?.point) return;
+  const name = skinName(chosen.point);
+  const where = name.endsWith("forearm")
+    ? "Compare two fictional forearm patches. Their salt readings belong to those samples alone."
+    : name === "Upper back"
+      ? "The temperature pathway starts on the upper back. Trace the signal to the brain and back to a gland."
+      : "Use Close-up to see a bead form. Open Gland to see how fluid reaches the surface.";
+  return {
+    name,
+    text: chosen.anchor
+      ? "Beads grow against the surface. The mist represents water evaporating. Larger drops run down. The droplets are enlarged examples."
+      : where,
+  };
+}

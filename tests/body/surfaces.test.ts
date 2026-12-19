@@ -1,3 +1,5 @@
+import { transfers } from "../../app/body/transfers";
+import { landmarksOnSkin, chosenSkin, skinName, showSkin, pickSkin } from "../../app/body/skinSite";
 import { walkingScene } from "../../app/body/walkingAnatomy";
 import { functionOf } from "../../app/body/inspect";
 import { voidingScene } from "../../app/body/voiding";
@@ -159,6 +161,46 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  {
+    const effects = transfers(body);
+    try {
+      // The atlas also contains an inward-facing shell of almost the
+      // same size. It must never supply surface droplets.
+      const { outer, near, drops } = effects;
+      assert.equal(outer.faces.length, 22379);
+      assert.ok(outer.area > 1.77e6 && outer.area < 1.79e6);
+      for (const { point, name } of landmarksOnSkin) {
+        assert.ok(outer.nearest(point).point.distanceTo(point) < 0.5);
+        assert.ok(outer.nearest(point).normal.z > 0.78);
+        assert.ok(skinName(point).toLowerCase().includes(name.toLowerCase()));
+        const mark = showSkin("activity", point, point);
+        assert.ok(chosenSkin(mark)?.anchor?.equals(point));
+        assert.equal(chosenSkin(pickSkin(mark, point))?.point, undefined);
+        for (const path of outer.field(point)) {
+          assert.ok(path.at(-1)!.point.y < path[0].point.y);
+          for (let i = 1; i < path.length; i++) assert.ok(path[i].point.distanceTo(path[i - 1].point) < 5);
+        }
+      }
+      const p = landmarksOnSkin[1].point;
+      assert.equal(chosenSkin("surface~999,601,31"), undefined);
+      const f = { ...snapshot(createBody()), sweat: 5.19, efficiency: 0.75 };
+      effects.update("heat", "skin", f, 0.22, true);
+      assert.ok(drops.visible && !near.group.visible && drops.count > 200);
+      effects.update("heat", "skin", f, 0.23, true, p, p);
+      const pose = Array.from(near.water.instanceMatrix.array);
+      const vapor = near.mist.count;
+      assert.ok(near.group.visible && !drops.visible && near.water.count === 49 && vapor > 0);
+      effects.update("heat", "skin", f, 0, true, p, p);
+      assert.deepEqual(Array.from(near.water.instanceMatrix.array), pose);
+      effects.update("heat", "skin", { ...f, efficiency: 0.25 }, 0, true, p, p);
+      assert.ok(near.mist.count < vapor);
+      assert.notDeepEqual(Array.from(near.water.instanceMatrix.array), pose);
+      effects.update("heat", "skin", f, 0, false);
+      assert.ok(!near.group.visible && !drops.visible);
+    } finally {
+      effects.dispose();
+    }
+  }
   {
     const muscle = detailsFor(body.get("muscle")!.geometry),
       bones = detailsFor(body.get("bones")!.geometry);

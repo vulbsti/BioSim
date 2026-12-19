@@ -1,3 +1,4 @@
+import { chosenSkin } from "./skinSite";
 import type { Study, Site } from "./depth";
 import type { Moment } from "./replaySteps";
 import { patchId, type PatchId } from "./sweatPatch";
@@ -42,14 +43,15 @@ export function sweatDuctStudy(parent: string, target: string, sample?: string):
     sites = parts(patch),
     picked = sites.find((s) => s.id === target);
   const fromCoil = parent.startsWith("sweat-coil~");
+  const fromSkin = !!chosenSkin(parent);
   return {
     kind: "sweat-duct",
     patch,
-    parent: fromCoil || parent.split("~")[0] === "sweat" ? parent : "sweat~~passage",
+    parent: fromSkin || fromCoil || parent.split("~")[0] === "sweat" ? parent : "sweat~~passage",
     target: picked?.id ?? "",
     sites,
     title: picked?.name ?? "Where does salt go?",
-    back: fromCoil ? "Back to coil" : "Back to gland",
+    back: fromSkin ? "Back to skin" : fromCoil ? "Back to coil" : "Back to gland",
     opening: "Open the sweat duct",
     scope: "Fictional forearm patch",
     metrics: [],

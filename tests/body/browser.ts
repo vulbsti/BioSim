@@ -4633,6 +4633,82 @@ try {
     assert.equal(await open.inputValue(), "88");
     assert.equal(await t.inputValue(), "94");
   }
+  {
+    await p.goto(url + "?case=heat&dose=36&t=192");
+    await ready();
+    const canvas = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await canvas.waitFor();
+    await p.waitForTimeout(410);
+    const pose = () => canvas.getAttribute("data-camera");
+    const from = await pose();
+    const tap = async (dx: number, dy: number) => {
+      const b = (await canvas.boundingBox())!,
+        x = b.x + b.width / 2 + b.height * dx,
+        y = b.y + b.height * dy;
+      if (p.viewportSize()!.width > 710) await p.mouse.click(x, y);
+      else await p.touchscreen.tap(x, y);
+    };
+    await tap(0.13, 0.415);
+    await heading("Left forearm");
+    await p.locator("canvas[data-preview=skin]").waitFor();
+    const entry = await canvas.getAttribute("data-target");
+    assert.match(entry!, /^surface~/);
+    assert.equal(await pose(), from);
+    await tap(0.05, 0.777);
+    await heading("Left lower leg");
+    assert.equal(await pose(), from);
+    await tap(0.13, 0.415);
+    await heading("Left forearm");
+    await click("Enter skin");
+    await p.locator('canvas[data-preview=""][data-droplets]').waitFor();
+    await p.waitForTimeout(480);
+    const surface = await pose();
+    await click("Freeze motion");
+    await tap(0, 0.276);
+    await heading("Chest");
+    assert.equal(await pose(), surface);
+    await tap(0, 0.092);
+    await heading("Head");
+    assert.equal(await pose(), surface);
+    await click("Forearm");
+    await heading("Left forearm");
+    assert.equal(await pose(), surface);
+    await click("Close-up");
+    await p.locator('canvas[data-extent="skin-near"]').waitFor();
+    await p.waitForTimeout(410);
+    const near = await pose();
+    assert.notEqual(near, surface);
+    assert.equal(await canvas.getAttribute("data-droplets"), "49");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await click("Patch test");
+    await p.locator("canvas[data-tissue=sweat-duct]").waitFor();
+    await click("Back to skin");
+    await p.locator('canvas[data-extent="skin-near"]').waitFor();
+    assert.equal(await pose(), near);
+    await click("Gland");
+    await p.locator("canvas[data-tissue=sweat]").waitFor();
+    await click("Back to skin");
+    await p.locator('canvas[data-extent="skin-near"]').waitFor();
+    assert.equal(await pose(), near);
+    await click("Back to position");
+    await p.locator('canvas[data-extent="surface"]').waitFor();
+    assert.equal(await pose(), surface);
+    await click("Clear");
+    await click("Back to body");
+    await p.locator("canvas[data-preview=skin]").waitFor();
+    await heading("Left forearm");
+    assert.equal(await pose(), from);
+    assert.equal(await canvas.getAttribute("data-target"), entry);
+    await p.goto(link);
+    await ready();
+    await p.locator('canvas[data-extent="skin-near"]').waitFor();
+    await heading("Left forearm");
+    assert.equal(await canvas.getAttribute("data-droplets"), "49");
+    await click("Resume motion");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "192");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
