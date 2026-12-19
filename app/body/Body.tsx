@@ -1,3 +1,4 @@
+import { experimentMoments, type ExperimentMoment } from "./experimentMoments";
 import { renalReadings } from "./renalConnections";
 import { liverReadings } from "./liverConnections";
 import { pancreasReadings } from "./pancreasConnections";
@@ -157,12 +158,14 @@ function Plot({
   k,
   i,
   seek,
+  moments,
   mouthful,
 }: {
   data: Series;
   k: Metric;
   i: number;
   seek: (n: number) => void;
+  moments: ExperimentMoment[];
   mouthful?: boolean;
 }) {
   const offset = intervalMetric(k) ? 1 : 0;
@@ -194,6 +197,16 @@ function Plot({
               <stop offset="1" stopColor="currentColor" stopOpacity="0" />
             </linearGradient>
           </defs>
+          {moments.slice(1, -1).map((m) => (
+            <path
+              key={m.at}
+              d={"M" + (m.at * 1000) / steps + " 1v56"}
+              stroke="#a0e6e0"
+              strokeWidth={i === m.at ? 3 : 1.5}
+              strokeOpacity={i === m.at ? 1 : 0.48}
+              strokeDasharray={i === m.at ? undefined : "3 4"}
+            />
+          ))}
           {data.trial === "walk" && (
             <rect x={1000 / 6} width={1000 / 6} height="58" fill="#75e3cf" opacity=".17" />
           )}
@@ -229,40 +242,58 @@ function Plot({
           onChange={(e) => seek(+e.target.value)}
         />
       </div>
-      <div className={"ends" + (data.id === "run" ? " runTimes" : "")}>
-        {data.id === "run" ? (
-          <button aria-label="Rest before exercise" aria-current={i === 0} onClick={() => seek(0)}>
-            Rest<span> · 0 min</span>
-          </button>
-        ) : (
-          <span>0 min</span>
-        )}
-        {data.id === "run" ? (
-          <>
-            <button aria-label="Exercise at 8:00" aria-current={i === 48} onClick={() => seek(48)}>
-              Effort<span> · 8:00</span>
+      {moments.length ? (
+        <div className="ends bodyMoments" role="group" aria-label="Moments in this experiment">
+          {moments.map((m) => (
+            <button
+              key={m.at}
+              data-moment={m.at}
+              title={m.note}
+              aria-label={m.name + " · " + m.clock}
+              aria-current={i === m.at ? "time" : undefined}
+              onClick={() => seek(m.at)}
+            >
+              {m.name}
+              {m.at > 0 && m.at < steps ? <span> · {m.clock}</span> : null}
             </button>
-            <button aria-label="See recovery · 20:30" aria-current={i === 123} onClick={() => seek(123)}>
-              Recovery<span> · 20:30</span>
+          ))}
+        </div>
+      ) : (
+        <div className={"ends" + (data.id === "run" ? " runTimes" : "")}>
+          {data.id === "run" ? (
+            <button aria-label="Rest before exercise" aria-current={i === 0} onClick={() => seek(0)}>
+              Rest<span> · 0 min</span>
             </button>
-          </>
-        ) : mouthful ? (
-          <button onClick={() => seek(i < 24 ? 24 : i < 90 ? 90 : 2)}>
-            {i < 24 ? "Mixing · 12 min" : i < 90 ? "Later · 45 min" : "Early · 1 min"}
-          </button>
-        ) : data.trial === "walk" ? (
-          <button onClick={() => seek(i <= 40 ? 60 : i <= 80 ? 100 : 40)}>
-            {i <= 40 ? "Walking · 30 min" : i <= 80 ? "After walk · 50 min" : "Before walk · 20 min"}
-          </button>
-        ) : display(data.frames[extreme], k) !== display(data.frames[0], k) ? (
-          <button onClick={() => seek(extreme)}>
-            Jump to {rising ? "high" : "low"} · {display(data.frames[extreme], k)} {readings[k][1]}
-          </button>
-        ) : (
-          <span>Drag to inspect</span>
-        )}
-        <span>{experiments[data.id].minutes} min</span>
-      </div>
+          ) : (
+            <span>0 min</span>
+          )}
+          {data.id === "run" ? (
+            <>
+              <button aria-label="Exercise at 8:00" aria-current={i === 48} onClick={() => seek(48)}>
+                Effort<span> · 8:00</span>
+              </button>
+              <button aria-label="See recovery · 20:30" aria-current={i === 123} onClick={() => seek(123)}>
+                Recovery<span> · 20:30</span>
+              </button>
+            </>
+          ) : mouthful ? (
+            <button onClick={() => seek(i < 24 ? 24 : i < 90 ? 90 : 2)}>
+              {i < 24 ? "Mixing · 12 min" : i < 90 ? "Later · 45 min" : "Early · 1 min"}
+            </button>
+          ) : data.trial === "walk" ? (
+            <button onClick={() => seek(i <= 40 ? 60 : i <= 80 ? 100 : 40)}>
+              {i <= 40 ? "Walking · 30 min" : i <= 80 ? "After walk · 50 min" : "Before walk · 20 min"}
+            </button>
+          ) : display(data.frames[extreme], k) !== display(data.frames[0], k) ? (
+            <button onClick={() => seek(extreme)}>
+              Jump to {rising ? "high" : "low"} · {display(data.frames[extreme], k)} {readings[k][1]}
+            </button>
+          ) : (
+            <span>Drag to inspect</span>
+          )}
+          <span>{experiments[data.id].minutes} min</span>
+        </div>
+      )}
     </div>
   );
 }
@@ -1494,6 +1525,8 @@ export default function Body() {
     normal = usual ? frame : ref,
     reduced = usual ? ref : frame,
     desc = readings[k];
+  const moments = !focus && !watch && !step && !pending ? experimentMoments(data, k) : [];
+  const momentNote = !play ? moments.find((m) => m.at === i)?.note : undefined;
   const readingName = (m: Metric) =>
     transfer && m === "mealLiver"
       ? "Stored in liver"
@@ -2248,7 +2281,7 @@ export default function Body() {
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
           <h1 aria-live="polite">{title}</h1>
-          <p>{note}</p>
+          <p>{momentNote ?? note}</p>
           {!focus &&
             !step &&
             (compareInsulin ? (
@@ -3344,6 +3377,7 @@ export default function Body() {
             </div>
           </div>
           <Plot
+            moments={moments}
             data={data}
             k={k}
             i={i}

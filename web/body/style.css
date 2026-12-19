@@ -9782,3 +9782,49 @@
   color: #a1fae8;
   background: #254640;
 }
+.whole .timeline .bodyMoments {
+  gap: 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.whole .timeline .bodyMoments button {
+  padding: 1px 3px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.whole .timeline .bodyMoments span {
+  color: #a0adb9;
+}
+.whole .timeline .bodyMoments button:is([aria-current], :hover) {
+  color: #95f5e0;
+  background: #23423e;
+}
+.whole .timeline .bodyMoments button[aria-current] span {
+  color: inherit;
+}
+.whole .timeline .bodyMoments button::after {
+  inset: -6px -1px;
+}
+@media (max-width: 840px) {
+  .whole .timeline .bodyMoments span {
+    display: none;
+  }
+}
+@media (max-width: 390px) {
+  .whole .timeline .bodyMoments {
+    gap: 2px;
+  }
+  .whole .timeline .bodyMoments button {
+    font-size: 10px;
+    padding-inline: 1px;
+  }
+}
+@media (max-width: 344px) {
+  .whole:has(.bodyMoments) .transport {
+    width: 96px;
+  }
+  .whole .timeline .bodyMoments button {
+    font-size: 9.8px;
+  }
+}

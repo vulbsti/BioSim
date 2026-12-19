@@ -750,3 +750,46 @@ test("Two emptying mechanisms give the same flow. Applying the chosen end change
     }
   }
 });
+import { experimentMoments } from "../../app/body/experimentMoments";
+test("Timeline stops belong to the displayed run, in time order even when peaks change places", () => {
+  const mixed = simulate({ id: "meal", dose: 75, trial: null, recipe: "mixed" });
+  const locate = (m: Metric) => experimentMoments(mixed, m);
+  for (const [chart, gut, other] of [
+    ["glucose", "gut", "glucose"],
+    ["stomachProtein", "gutProtein", "proteinUptake"],
+    ["stomachFat", "gutFat", "fatUptake"],
+  ] as const) {
+    const stops = locate(chart),
+      gutAt = stops.find((s) => s.name === "Most in gut")!.at;
+    const peakAt = stops.find((s) => s.name.startsWith("Peak"))!.at;
+    assert.deepEqual(
+      stops.map((s) => s.at),
+      [0, Math.min(gutAt, peakAt), Math.max(gutAt, peakAt), steps],
+    );
+    for (const f of mixed.frames) {
+      assert.ok(mixed.frames[gutAt][gut] >= f[gut]);
+      assert.ok(mixed.frames[peakAt][other] >= f[other]);
+    }
+  }
+  assert.ok(locate("glucose")[1].name.startsWith("Peak"));
+  assert.equal(locate("stomachProtein")[1].name, "Most in gut");
+  assert.deepEqual(experimentMoments({ ...mixed, trial: "walk" }, "glucose"), []);
+  const small = timeline("meal", 15);
+  assert.equal(
+    experimentMoments({ ...mixed, frames: small, recipe: "carbs" }, "glucose")[1].name,
+    "Most in gut",
+  );
+  const flat = small.map(() => small[0]);
+  assert.deepEqual(
+    experimentMoments({ ...mixed, frames: flat }, "glucose").map((m) => m.at),
+    [0, steps],
+  );
+  const water = simulate({ id: "drink", dose: 150, trial: 600 });
+  const peak = experimentMoments(water, "urine").find((s) => s.name === "Peak urine")!;
+  assert.equal(water.frames[peak.at].urine, Math.max(...water.frames.map((f) => f.urine)));
+  assert.ok(water.reference[peak.at].urine < Math.max(...water.reference.map((f) => f.urine)));
+  const hour = simulate({ id: "heat", dose: 36, trial: "runoff" });
+  const half = experimentMoments(hour, "sweat")[1].at;
+  const released = (i: number) => hour.frames[i].vapor + hour.frames[i].runoff;
+  assert.ok(released(half - 1) < released(steps) / 2 && released(half) >= released(steps) / 2);
+});
