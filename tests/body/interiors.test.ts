@@ -2863,3 +2863,28 @@ test("The same T cell enters at a venule, leaves via lymph or stays in blood. Th
   assert.ok(patrolSpot(patrolAt(0.946)).distanceTo(patrolSpot(patrolAt(0.946, "pass"))) > 4);
   s.dispose();
 });
+import { returnAt } from "../../app/simulation/return";
+import { returnPosition } from "../../app/body/lymphMap";
+test("Both exits share the groin. Only a cell that entered lymph needs the thoracic duct to rejoin blood.", () => {
+  const start = returnPosition(returnAt(0));
+  for (const mode of ["pass", "enter"] as const) {
+    const d = studyFor("vessels", "drainage~node!thymus!hev~~" + mode, "run")!;
+    assert.equal(d.patrol, mode);
+    assert.equal(studyFor("vessels", d.parent, "run")?.target, "hev");
+    assert.equal(studyFor("vessels", d.parent, "run")?.patrol, mode);
+    const clicked = studyFor("vessels", targetAddress(d, "angle"), "run")!;
+    assert.equal(clicked.patrol, mode);
+    assert.equal(clicked.parent, d.parent);
+    let prev = start;
+    for (let j = 0; j <= 1000; j++) {
+      const s = returnAt(j / 1000, mode);
+      assert.equal(s.backInBlood, mode === "pass" || j >= 844);
+      const p = returnPosition(s);
+      assert.ok(p.distanceTo(prev) < 1.45, "discontinuous " + j + " " + mode);
+      prev = p;
+    }
+    assert.ok(mode === "pass" ? prev.y < 1300 : prev.y > 1340);
+  }
+  assert.ok(returnPosition(returnAt(0.82)).y > 1424);
+  assert.ok(returnPosition(returnAt(0.82, "pass")).y < 1220);
+});

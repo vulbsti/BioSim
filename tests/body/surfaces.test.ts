@@ -1,3 +1,4 @@
+import { lymphReturnScene } from "../../app/body/lymphReturn";
 import { thymusScene } from "../../app/body/thymus";
 import { pinealScene } from "../../app/body/pineal";
 import { channelY } from "../../app/body/pinealBed";
@@ -168,6 +169,20 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.ok(active.has("axon") && active.has("terminal") && active.has("blood"));
     pit.dispose();
     g.dispose();
+  }
+  {
+    const routes = lymphReturnScene(body);
+    routes.update(snapshot(createBody()), 0, 0, "", 1, 0.66);
+    routes.group.updateMatrixWorld(true);
+    for (const id of [2103, 2102, 3484, 3465, 3659, 3441, 3485, 3486, 3482, 3645])
+      assert.ok(body.structures.get("FJ" + id), "missing vein " + id);
+    const ray = (x: number, y: number) =>
+      routes.pick(new T.Raycaster(new T.Vector3(x, y, 300), new T.Vector3(0, 0, -1)));
+    assert.equal(ray(34, 856), "node");
+    assert.equal(ray(54, 904), "pelvis");
+    assert.equal(ray(-12, 1170), "vein");
+    assert.ok(routes.group.getObjectByName("route")!.position.y > 1250);
+    routes.dispose();
   }
   {
     const view = thymusScene(body),

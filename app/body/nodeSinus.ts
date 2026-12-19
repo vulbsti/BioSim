@@ -11,8 +11,8 @@ export function capsulePoint(u: number, v: number, w = 0) {
   const x = 12.61 * u * slope - 5.3 * smooth(0.61, 0.99, u) * Math.exp(-6.55 * v * v - 3.52 * w * w);
   return v3(x, 9.31 * v * slope + 0.42 * u, 6.91 * w * slope);
 }
-export function nodeSurface() {
-  const source = new T.SphereGeometry(1, 138, 94).rotateY(0.017);
+export function nodeSurface(detail = 1) {
+  const source = new T.SphereGeometry(1, Math.floor(138 * detail), Math.floor(94 * detail)).rotateY(0.017);
   source.deleteAttribute("normal");
   source.deleteAttribute("uv");
   const g = mergeVertices(source, 0.00001);

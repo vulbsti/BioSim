@@ -3348,6 +3348,44 @@ try {
     assert.equal(await thymus.getAttribute("data-camera"), cam);
     assert.equal(await p.getByLabel("T cell development").inputValue(), "95");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=vessels&view=node~activity");
+    await ready();
+    const node = p.locator("canvas[data-tissue=node]");
+    await node.waitFor();
+    await p.getByLabel("T cell visit").fill("91");
+    await p.getByLabel("Node view").selectOption("node-exit");
+    await p.locator("canvas[data-extent=node-exit]").waitFor();
+    const exit = await node.getAttribute("data-camera");
+    await click("Body route");
+    const route = p.locator("canvas[data-tissue=drainage]");
+    await route.waitFor();
+    const phase = p.getByLabel("Return route"),
+      zone = p.getByLabel("Drainage view");
+    await phase.fill("65");
+    await p.locator('button[data-segment="duct"]').waitFor();
+    const camera = await route.getAttribute("data-camera");
+    assert.equal(await phase.getAttribute("aria-valuetext"), "In the duct");
+    await click("Inspect current route segment");
+    await p.locator("canvas[data-target=duct]").waitFor();
+    assert.equal(await route.getAttribute("data-camera"), camera);
+    await click("Inspect current route segment");
+    await p.locator("canvas[data-target='']").waitFor();
+    await click("Compare veins");
+    await p.locator("canvas[data-patrol=pass]").waitFor();
+    assert.equal(await phase.inputValue(), "65");
+    assert.equal(await phase.getAttribute("aria-valuetext"), "In venous blood");
+    for (const z of ["groin", "neck-duct", "leg-map"]) {
+      await zone.selectOption(z);
+      await p.locator("canvas[data-extent=" + z + "]").waitFor();
+      assert.notEqual(await route.getAttribute("data-camera"), camera);
+    }
+    await click("Back to node");
+    await p.locator("canvas[data-tissue=node][data-patrol=pass]").waitFor();
+    assert.equal(await node.getAttribute("data-camera"), exit);
+    assert.equal(await p.getByLabel("T cell visit").inputValue(), "91");
+    assert.equal(await p.getByLabel("T cell visit").getAttribute("aria-valuetext"), "In blood");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
