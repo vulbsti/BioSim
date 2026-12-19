@@ -3300,3 +3300,55 @@ test("The follicle opens only near release. The same gland bends and lengthens a
     if (item instanceof T.InstancedMesh) assert.ok(item.count <= item.instanceMatrix.count);
   scene.dispose();
 });
+import { motionAt } from "../../app/simulation/inertia";
+import { otolithScene } from "../../app/body/otolith";
+import { shaftLength } from "../../app/body/macule";
+test("Tilt matches translation at peak acceleration and differs while coasting", () => {
+  const peak = motionAt(0.215, "slide");
+  const held = motionAt(0.215, "tilt");
+  assert.ok(Math.abs(peak.shift - held.shift) < 1e-7 && held.first < held.second);
+  assert.ok(motionAt(0.5, "tilt").first < 0.3);
+  assert.ok(motionAt(0.5, "slide").speed > 1);
+  assert.equal(motionAt(0.5, "slide").first, 1);
+  assert.ok(motionAt(0.785, "slide").first > 1.7);
+  assert.ok(motionAt(0.215, "lift").first > 1.7);
+  assert.ok(motionAt(1, "lift").distance > 2 && motionAt(1, "lift").speed === 0);
+  for (const mode of ["tilt", "slide", "lift"] as const)
+    for (let i = 1; i < 100; i++) {
+      const e = 0.00001,
+        lo = motionAt(i / 100 - e, mode),
+        hi = motionAt(i / 100 + e, mode),
+        now = motionAt(i / 100, mode);
+      assert.ok(Math.abs((hi.speed - lo.speed) / (hi.seconds - lo.seconds) - now.acceleration) < 1e-6);
+      assert.ok(Math.abs((hi.distance - lo.distance) / (hi.seconds - lo.seconds) - now.speed) < 1e-6);
+      assert.ok(Math.abs((hi.a - lo.a) / (28 * e) - now.first) < 1e-6);
+      assert.ok(Math.abs((hi.b - lo.b) / (28 * e) - now.second) < 1e-6);
+    }
+});
+test("Shear, bundle tips and activity on the nerve all follow replay time and direction", () => {
+  const d = studyFor("brain", "otolith~canals!balance~~slide", "run")!;
+  assert.equal(studyFor("brain", targetAddress(d, "bundle"), "run")!.motion, "slide");
+  const s = otolithScene(),
+    f = timeline("run", 60)[48];
+  function sample(t: number) {
+    s.update(f, 0, 0, "", 1, t, false, d);
+    const stones = s.group.getObjectByName("stones")!;
+    const m = stones.parent!.children;
+    const tall = m.find((c) => c.userData.tilt !== undefined)!;
+    assert.ok(Math.abs(shaftLength * Math.sin(tall.userData.tilt) - stones.position.x) < 1e-6);
+    assert.ok(Math.abs(stones.position.x - 0.84 * motionAt(t, "slide").shift) < 1e-6);
+    assert.equal(
+      m.filter((c) => c.name === "stones").reduce((a, b) => a + (b as T.InstancedMesh).count, 0),
+      412,
+    );
+    for (const c of m) if (c instanceof T.InstancedMesh) assert.ok(c.count <= c.instanceMatrix.count);
+    const nerve = m.find((c) => c.userData.side === 0) as T.Mesh;
+    return Array.from(nerve.geometry.getAttribute("color").array);
+  }
+  const signal = sample(0.215);
+  assert.notDeepEqual(sample(0.245), signal);
+  sample(0.5);
+  sample(0.785);
+  assert.deepEqual(sample(0.215), signal);
+  s.dispose();
+});

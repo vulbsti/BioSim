@@ -21,6 +21,7 @@ const examples = {
   voiding: ["Bladder outlet · 1 h", water],
   ovarian: ["One 28-day example", water],
   pelvis: ["Female pelvic reference", water],
+  gravity: ["Tilt and acceleration", run],
   balance: ["One head turn", run],
   thyroid: ["56-day illustration", run],
   collector: ["One squeeze", run],
@@ -365,6 +366,15 @@ export const destinations: Destination[] = [
     view: "balance",
     preset: "balance",
     words: "balance head gaze vestibulo ocular reflex semicircular canals eye muscles ear direction VOR",
+  },
+  {
+    subject: "Senses",
+    title: "Feel tilt, speed and gravity",
+    region: "brain",
+    view: "otolith~canals!balance",
+    preset: "gravity",
+    words:
+      "elevator sideways linear acceleration gravity motion head balance otolith organs saccule utricle ear hair cells crystals macula otoconia vestibular",
   },
   {
     subject: "Senses",

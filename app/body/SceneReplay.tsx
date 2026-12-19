@@ -1,3 +1,4 @@
+import { MotionNow } from "./MotionCue";
 import { OutNow } from "./VoidingTrace";
 import { CycleNow } from "./OvarianTrace";
 import { EveningNow } from "./EveningTrace";
@@ -153,13 +154,13 @@ export function ReplayPlayer({ d, clock }: Clip) {
             type="range"
             min={0}
             max={d.evening ? 1440 : 100}
-            step={d.kind === "ovarian" ? 0.1 : 1}
+            step={d.motion || d.kind === "ovarian" ? 0.1 : 1}
             aria-label={d.replay!.name}
             aria-valuetext={label}
             value={
               d.evening
                 ? Math.round(1440 * clock.current)
-                : d.kind === "ovarian"
+                : d.motion || d.kind === "ovarian"
                   ? Math.round(position * 10) / 10
                   : Math.round(position)
             }
@@ -167,6 +168,7 @@ export function ReplayPlayer({ d, clock }: Clip) {
           />
         </div>
       </div>
+      {d.motion && <MotionNow clock={clock} mode={d.motion} />}
       {d.outflow && <OutNow clock={clock} {...d.outflow} />}
       {d.kind === "ovarian" && <CycleNow clock={clock} held={!!d.blocked} />}
       {d.refill && <RemodelNow clock={clock} mode={d.refill} />}

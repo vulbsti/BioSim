@@ -426,6 +426,7 @@ export function BodyView(props: Props) {
   const [cycleAngle, setCycleAngle] = useState(
     mark?.zone === "ovary" || mark?.zone === "endometrium" ? mark.zone : "cycle-pair",
   );
+  const [byGel, seeGel] = useState(mark?.zone === "utricular-hairs" || mark?.zone === "saccular-hairs");
   const [atOutlet, viewOutlet] = useState(mark?.zone === "at-neck");
   const [pelvicAngle, setPelvicAngle] = useState(
     mark?.zone === "pelvic-side" || mark?.zone === "pelvic-ring" || mark?.zone === "pelvic-tube"
@@ -434,8 +435,15 @@ export function BodyView(props: Props) {
   );
   const [atTract, seeTract] = useState(mark?.zone === "portal-tract");
   const [atGranule, seeGranule] = useState(mark?.zone === "one-granule");
-  const locationView =
-    depth?.kind === "voiding"
+  const locationView = depth?.motion
+    ? depth.motion === "lift"
+      ? byGel
+        ? "saccular-hairs"
+        : "saccule"
+      : byGel
+        ? "utricular-hairs"
+        : "utricle"
+    : depth?.kind === "voiding"
       ? atOutlet
         ? "at-neck"
         : "voiding"
@@ -1204,6 +1212,16 @@ export function BodyView(props: Props) {
         if (atWall) center.set(-21, -7.15, 34);
         else center.set(0, mode === "passage" ? -3 : inBowel ? 4.8 : 0, 0);
         camera.near = 0.15;
+      } else if (mode === "otolith") {
+        const up = live.current.depth?.motion === "lift",
+          zoom = live.current.zone.endsWith("-hairs");
+        size = zoom
+          ? Math.max(6.33, 7.68 / camera.aspect)
+          : up
+            ? Math.max(15.66, 9.87 / camera.aspect)
+            : Math.max(9.95, 15.98 / camera.aspect);
+        center.set(up && zoom ? -1.12 : 0, !up && zoom ? 1.06 : -0.15, zoom ? 0.82 : -0.31);
+        camera.near = 0.006;
       } else if (mode === "voiding") {
         const close = live.current.zone === "at-neck";
         size = close ? Math.max(46.5, 57 / camera.aspect) : Math.max(132, 115 / camera.aspect);
@@ -1542,6 +1560,7 @@ export function BodyView(props: Props) {
           .setLength(distance)
           .add(center);
       else if (mode === "node") camera.position.set(-0.035, 0.044, 1).setLength(distance).add(center);
+      else if (mode === "otolith") camera.position.set(-0.11, 0.15, 1).setLength(distance).add(center);
       else if (mode === "voiding") camera.position.set(0.041, 0.035, 1).setLength(distance).add(center);
       else if (mode === "ovarian") camera.position.set(0.025, 0.146, 1).setLength(distance).add(center);
       else if (mode === "pelvis") {
@@ -2184,6 +2203,7 @@ export function BodyView(props: Props) {
         (mode !== "uptake" || deliveryAt.current === oldDrop) &&
         (swallow?.frame ?? -1) === oldMouthful &&
         (swallow?.late ?? false) === oldDelay &&
+        (depth?.motion ?? "") === (canvas.dataset.motionCue ?? "") &&
         (depth?.outflow?.mode ?? "") === (canvas.dataset.outletMode ?? "") &&
         (depth?.refill ?? "") === (canvas.dataset.refill ?? "") &&
         (depth?.leak ? "gap" : "sealed") === (canvas.dataset.seal ?? "sealed") &&
@@ -2215,6 +2235,7 @@ export function BodyView(props: Props) {
       oldHeld = !!depth?.held;
       oldBlocked = !!depth?.blocked;
       canvas.dataset.cleavage = mode === "thyrocyte" ? (oldBlocked ? "held" : "active") : "";
+      canvas.dataset.motionCue = depth?.motion ?? "";
       canvas.dataset.outletMode = depth?.outflow?.mode ?? "";
       canvas.dataset.refill = depth?.refill ?? "";
       canvas.dataset.seal = depth?.leak ? "gap" : "sealed";
@@ -2958,7 +2979,8 @@ export function BodyView(props: Props) {
             {(props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) && (
               <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
                 ‹{" "}
-                {depth.kind === "voiding" ||
+                {depth.motion ||
+                depth.kind === "voiding" ||
                 depth.kind === "ovarian" ||
                 depth.kind === "pelvis" ||
                 depth.kind === "liver-cut" ||
@@ -3149,6 +3171,26 @@ export function BodyView(props: Props) {
                 <option value="node-tissue">T cell zone</option>
                 <option value="node-exit">Both exits</option>
               </select>
+            )}
+            {depth.motion && (
+              <>
+                <select
+                  className="microscope"
+                  aria-label="Motion to compare"
+                  value={depth.motion}
+                  onChange={(e) => {
+                    passed?.pause();
+                    study(variant(depth, e.target.value === "tilt" ? "" : e.target.value, depth.target));
+                  }}
+                >
+                  <option value="tilt">Tilt left</option>
+                  <option value="slide">Slide right</option>
+                  <option value="lift">Elevator up</option>
+                </select>
+                <button className="depthBack" onClick={() => seeGel(!byGel)}>
+                  {byGel ? "Whole patch" : "At the hairs"}
+                </button>
+              </>
             )}
             {depth.outflow && (
               <>
@@ -3589,6 +3631,15 @@ export function BodyView(props: Props) {
                           }}
                         >
                           Hair cells
+                        </button>
+                        <button
+                          className="depthBack"
+                          onClick={() => {
+                            passed?.pause();
+                            study(address("otolith", props.view));
+                          }}
+                        >
+                          Gravity
                         </button>
                       </>
                     ) : (
@@ -4518,7 +4569,8 @@ export function BodyView(props: Props) {
                   </button>
                 ))}
               </div>
-            ) : depth.kind === "voiding" ||
+            ) : depth.motion ||
+              depth.kind === "voiding" ||
               depth.kind === "ovarian" ||
               depth.kind === "acinus" ||
               depth.kind === "pancreas-cut" ||

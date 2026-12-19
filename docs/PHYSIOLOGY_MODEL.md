@@ -144,6 +144,14 @@ The leading follicle produces estradiol as it grows. Sustained high estradiol ca
 
 The curves encode this sequence as timed ramps with a shared state for release, collapse, gland shape and secretion. Each hormone has a separate relative scale from 0 to 1. They are not concentrations, comparable doses or estimates of a person's hormone levels. The egg and glands are enlarged by different factors. The alternative suppresses the surge and assumes regression of this follicle without a luteal rise. Other patterns of bleeding, hormone production and timing are possible. The 28-day frame is illustrative and cannot locate a person's ovulation or predict fertility.
 
+### Tilt, acceleration and two sensory patches
+
+[Inertia](../app/simulation/inertia.ts) drives a separate four-second replay. The [NIDCD balance overview](https://www.nidcd.nih.gov/health/balance-disorders) and [Purves et al.](https://www.ncbi.nlm.nih.gov/books/NBK10792/) describe the weighted membrane and its sensory cells. The two selected populations have opposite preferred directions, [toward the reversal region in the utricle and away in the saccule](https://pmc.ncbi.nlm.nih.gov/articles/PMC11200673/). They are an illustrated local pair from each organ. Direction varies across real maculae.
+
+Project gravity onto one idealized axis, subtract acceleration of the head and express the result relative to the load at rest. A held 12° tilt and a rightward acceleration of 9.81 sin(12°) m/s² give the same tangential stimulus at 0.86 s. This [ambiguity](https://pmc.ncbi.nlm.nih.gov/articles/PMC2853943/) is local. A whole head turn offers other cues. The sideways ride and elevator use two opposite smooth pulses. Speed and position integrate those pulses. At 2 s the ride is still moving but the added shear is zero.
+
+The gel and bundle tips move together. The pivot angle is enlarged. Wave spacing along each fibre comes from integrating the relative activity since the start. Baseline, gain, display rate and pulse brightness are illustrative. This omits mechanical lag, adaptation and fusion with other sensory cues. It cannot infer an individual's balance function.
+
 ## Known gaps
 
 - A simulated 24-hour day takes tens of seconds to compute; day replay needs it to be a few seconds.

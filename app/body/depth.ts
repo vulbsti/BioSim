@@ -1,3 +1,5 @@
+import { gravityStudy } from "./otolithStudy";
+import { asMotion, type MotionCue } from "../simulation/inertia";
 import { voidStudy } from "./voidingStudy";
 import { outletMode, type OutletMode } from "../simulation/voiding";
 import { ovarianStudy } from "./ovarianStudy";
@@ -72,6 +74,7 @@ export type StudyKind =
   | "pituitary"
   | "rhythm"
   | "balance"
+  | "otolith"
   | "canals"
   | "ampulla"
   | "chromaffin"
@@ -194,6 +197,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   pituitary: "Brain & pituitary · enlarged fibres",
   rhythm: "Heart · illustrated activation",
   ampulla: "Vestibular hair cell · enlarged",
+  otolith: "Inner ear · sensory patch",
   canals: "Semicircular canals · mm",
   balance: "Inner ears & eyes · slow replay",
   chromaffin: "Adrenal medulla · enlarged cell",
@@ -241,6 +245,7 @@ export type Study = {
   opening?: string;
   noGradient?: boolean;
   turn?: Turn;
+  motion?: MotionCue;
   earLeft?: boolean;
   refill?: import("../simulation/remodel").Refill;
   leak?: boolean;
@@ -357,6 +362,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.calcium) return variant(d, d.calcium === "fixed" ? "fixed" : "", d.target === target ? "" : target);
   if (d.thyroid) return variant(d, d.thyroid === "steady" ? "steady" : "", d.target === target ? "" : target);
   if (d.turn) return turnAddress(d, d.turn, d.earLeft, d.target === target ? "" : target);
+  if (d.motion) return variant(d, d.motion === "tilt" ? "" : d.motion, d.target === target ? "" : target);
   if (d.outflow)
     return variant(d, d.outflow.mode === "open" ? "" : d.outflow.mode, d.target === target ? "" : target);
   if (d.kind === "ovarian") return variant(d, d.blocked ? "absent" : "", d.target === target ? "" : target);
@@ -484,6 +490,12 @@ export function studyFor(
     const left = side ? sample!.startsWith("l-") : loop.earLeft!;
     return sensorStudy(turnAddress(loop, turn, left), target, turn, left);
   }
+  if (focus === "brain" && name === "otolith")
+    return gravityStudy(
+      parent.split("~")[0] === "canals" ? parent : "canals~balance",
+      target,
+      asMotion(sample),
+    );
   if (focus === "brain" && name === "canals") {
     const head = studyFor("brain", parent.split("~")[0] === "balance" ? parent : "balance", id)!;
     const side = sample?.startsWith("l-") || sample?.startsWith("r-");
