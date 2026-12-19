@@ -4012,6 +4012,36 @@ try {
       assert.equal(q.get("scope"), "body");
     }
   }
+  {
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=120&organ=muscle&view=reserve~inside&compare=sensitivity",
+    );
+    await ready();
+    const sample = p.locator(".bodyScene canvas[data-tissue=reserve]");
+    await sample.waitFor();
+    await p.waitForTimeout(530);
+    const pose = await sample.getAttribute("data-camera");
+    await click("New stores");
+    await p.locator("canvas[data-target=glycogen]").waitFor();
+    assert.equal(await sample.getAttribute("data-camera"), pose);
+    const value = () => p.locator(".measures b").first().innerText();
+    assert.match(await value(), /2\.87/);
+    await click("Usual");
+    await ready();
+    assert.match(await value(), /4\.15/);
+    assert.equal(await sample.getAttribute("data-camera"), pose);
+    await click("Half sensitivity");
+    await ready();
+    assert.match(await value(), /2\.87/);
+    const time = p.getByLabel("Experiment time");
+    await time.fill("0");
+    await p.waitForTimeout(240);
+    assert.match(await value(), /^0(\.0+)?\s*g/);
+    await time.fill("120");
+    await p.waitForTimeout(300);
+    assert.equal(await sample.getAttribute("data-camera"), pose);
+    assert.match(await value(), /2\.87/);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

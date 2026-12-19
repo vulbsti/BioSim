@@ -73,9 +73,9 @@ export function metabolicStudy(
           id: "action",
           trace: "action",
           name: muscle ? "Transport" : "Action",
-          color: "#6ee2ce",
+          color: muscle ? "#c8a1ff" : "#6ee2ce",
           note: muscle
-            ? "Insulin helps glucose transporters reach the muscle surface. The teal marks illustrate insulin action. Exercise can also stimulate uptake."
+            ? "Insulin brings more GLUT4 transporters to the surface. Purple marks the extra carriers in this example. Exercise can also help sugar enter."
             : "Insulin favors storage in liver cells. Teal ripples illustrate the signal inside the cell. Glucose can enter without this signal.",
         },
         {
@@ -83,14 +83,18 @@ export function metabolicStudy(
           trace: muscle ? "glucose" : "portal",
           name: "Sugar",
           color: "#ffd66b",
-          note: "Gold in the vessel marks sugar from this meal. Its movement toward clusters illustrates a net increase in storage.",
+          note: muscle
+            ? "Gold rings trace meal sugar. Watch them cross at purple carriers on the fibre. Several chemical steps between entry and storage are condensed here."
+            : "Gold in the vessel marks sugar from this meal. Its movement toward clusters illustrates a net increase in storage.",
         },
         {
           id: "glycogen",
           trace: meal ? stored : muscle ? "muscleStore" : "stored",
           name: "New stores",
           color: "#f6aa3d",
-          note: "Gold clusters are glycogen made from this meal. The picture enlarges them so you can see a difference even for a small meal.",
+          note: muscle
+            ? "The fibre links glucose into branches of glycogen. Gold shows fuel retained from this meal. Move the timeline to see how much has accumulated."
+            : "Gold clusters are glycogen made from this meal. The picture enlarges them so you can see a difference even for a small meal.",
         },
         {
           id: "reserve",
@@ -118,7 +122,7 @@ export function metabolicStudy(
         ? "Watch the cells along the vessel. As blood sugar rises, they release more insulin in tiny teal bursts."
         : meal
           ? muscle
-            ? "Watch sugar move from blood into the striped fibre. Try weaker insulin action and compare the gold stores."
+            ? "Follow gold rings through the purple carriers. Scrub forward to see meal sugar stored as golden branches in the fibre."
             : "Follow sugar from the gut through this channel. Watch gold clusters build up in the liver cells beside it."
           : "The muted clusters are stored fuel. Choose Meal to follow newly absorbed sugar into these cells."),
     scope: muscle ? "All skeletal muscles" : islet ? "Pancreas and blood" : "Whole liver",

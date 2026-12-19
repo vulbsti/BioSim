@@ -7,7 +7,7 @@ import type { Frame } from "./model";
 // above the atlas. The buttons use exactly the same centre and diameter.
 export const windows = [
   { key: "pancreas", kind: "islet", point: [-25, 1111, 22], scale: 119, name: "Pancreas" },
-  { key: "muscle", kind: "reserve", point: [75, 665, 34], scale: 129, name: "Muscle" },
+  { key: "muscle", kind: "reserve", point: [75, 665, 34], scale: 111, name: "Muscle" },
 ] as const;
 // The bend already sits in the atlas at FJ2573. The antrum is a
 // straightened view looking down the same passage toward the ring.
