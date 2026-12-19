@@ -211,3 +211,13 @@ The two structures have different experimental stabilizers. The clear entrance i
 [The preparation script](../scripts/pelvis.py) extracts 47 internal surfaces from the united female GLB. It converts metres to millimetres, recentres every part together, quantizes to a 0.01 mm grid and delta encodes the meshes. This grid expresses storage precision. The viewer smooths selected surfaces and adds its own colors, materials, transparency, names and pulse cue. Local endings of the vessels and ligaments mark limits of the selected meshes. The scene keeps this reference separate from BodyParts3D.
 
 Anatomical context follows the NCBI Bookshelf overviews of the [female pelvis](https://www.ncbi.nlm.nih.gov/books/NBK538435/), [uterine tubes](https://www.ncbi.nlm.nih.gov/books/NBK547660/) and [broad ligament](https://www.ncbi.nlm.nih.gov/books/NBK499943/).
+
+## Walking
+
+Luís Moreira, Joana Figueiredo, Pedro Fonseca, João P. Vilas-Boas and Cristina P. Santos. [Lower limb kinematic, kinetic, and EMG data from young healthy humans during walking at controlled speeds](https://www.nature.com/articles/s41597-021-00881-3), Scientific Data 8, 103 (2021). [Figshare data, version 1](https://doi.org/10.6084/m9.figshare.13169240.v1), CC0. The right-leg curves in `app/body/gaitProfiles.json` combine processed samples at 2, 3 and 4 km/h across the same 13 contributors. These aggregates drive an illustrative pose of BodyParts3D.
+
+To reproduce, download the ASCII archive outside the checkout and run with Python 3 and NumPy.
+
+```sh
+python3 scripts/movement/walking.py "/path/to/ASCII files.zip" > app/body/gaitProfiles.json
+```

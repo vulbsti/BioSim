@@ -44,6 +44,7 @@ import { opticalScene } from "./optics";
 import { eyeScene } from "./eyes";
 import { opticScene } from "./optic";
 import { spinalScene } from "./spinal";
+import { walkingScene } from "./walkingAnatomy";
 import { legScene } from "./knee";
 import { floraScene } from "./mucus";
 import { colonScene } from "./colon";
@@ -126,6 +127,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   eyes: eyeScene,
   optic: opticScene,
   spinal: spinalScene,
+  stride: walkingScene,
   tap: legScene,
   knee: legScene,
   joint: legScene,
@@ -202,6 +204,7 @@ const anatomical = new Set<StudyKind>([
   "liver-cut",
   "biliary",
   "pituitary",
+  "stride",
   "tap",
   "knee",
   "joint",

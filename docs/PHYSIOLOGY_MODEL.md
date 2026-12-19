@@ -160,6 +160,16 @@ Project gravity onto one idealized axis, subtract acceleration of the head and e
 
 The gel and bundle tips move together. The pivot angle is enlarged. Wave spacing along each fibre comes from integrating the relative activity since the start. Baseline, gain, display rate and pulse brightness are illustrative. This omits mechanical lag, adaptation and fusion with other sensory cues. It cannot infer an individual's balance function.
 
+## Walking and muscle activity
+
+**Walk** illustrates a stride during the exercise experiment. The short slider runs from right heel contact to the next right heel contact. The lower experiment timeline covers 40 minutes. Step timing comes from the selected reference speed. The effort control drives the existing workload and oxygen calculations. The replay stops at rest. Blood flow, muscle oxygen use and heart rate continue to follow the whole-body experiment.
+
+We use [Moreira et al. 2021](https://www.nature.com/articles/s41597-021-00881-3) and their [open walking data](https://doi.org/10.6084/m9.figshare.13169240.v1). At 2, 3 and 4 km/h, 13 contributors had usable trials at all three speeds. The reducer takes medians within each contributor, then across contributors at each phase. The 244, 242 and 234 right-leg strides yield reference durations of 2.115, 1.410 and 1.070 seconds. Curves are sampled every 1% of a stride. Angles and muscle signals have a short centered average across 11 of the original 1001 samples. The first and last point share a boundary at heel strike. We use the first vertical force sample below 20 N after midstride for an illustrative toe-off marker.
+
+The four traces follow surface electromyography envelopes for vastus lateralis, lateral gastrocnemius, tibialis anterior and biceps femoris. The last is shown on the long head. Brightness and line height use each channel’s own maximum across all three speeds. Compare the timing of two muscles, or compare the same muscle across speeds. Signal amplitude alone cannot establish force or regional oxygen consumption. The left side repeats the right half a stride later. See [gait phases](https://now.aapmr.org/biomechanics-normal-gait/).
+
+The skeleton uses reference hip, knee and ankle flexion curves with foot roll and ground contact constraints. During stance the contact point follows a moving belt. The knee and hip are solved to reach the foot with fixed segment lengths. Arm swing, trunk motion, the kneecap, toe bending, muscle shape and shading are illustrative. The accent under the foot follows aggregate vertical loading. It cannot locate pressure within a foot. The atlas gives one anatomy, distinct from the recorded group.
+
 ## Known gaps
 
 - A simulated 24-hour day takes tens of seconds to compute; day replay needs it to be a few seconds.

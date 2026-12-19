@@ -42,6 +42,8 @@ import {
 } from "./Insulin";
 import { Pitch } from "./Sound";
 import { TargetDistance } from "./FocusPanel";
+import { walkRead, WalkControl, Signals } from "./StrideControls";
+import { strideProfile, wrap } from "./walking";
 import { inRightLeg } from "./movement";
 import { proteaseLabel, proteinMoment } from "./peptides";
 import { mixingSeconds, mixingLabel, mixStep } from "./mixingStudy";
@@ -577,19 +579,27 @@ export function BodyView(props: Props) {
                                                                                                 organ,
                                                                                                 lens,
                                                                                               );
-  const zone = emptying
-    ? "emptying"
-    : depth?.refill
-      ? closerBone
-        ? "bone-cell"
-        : "bone-plate"
-      : depth?.kind === "parathyroid"
-        ? parathyroid
-        : depth?.kind === "distal"
-          ? crossDistal
-            ? "mineral-cell"
-            : "mineral-duct"
-          : locationView;
+  const stepAt = useRef(resumePhase("stride", 0.08));
+  const stepBar = useRef<HTMLDivElement>(null);
+  const [walkingLegs, seeLegs] = useState(mark?.zone === "walking-legs");
+  const [slowWalk, setSlowWalk] = useState(true);
+  const zone = depth?.pace
+    ? walkingLegs
+      ? "walking-legs"
+      : "walking"
+    : emptying
+      ? "emptying"
+      : depth?.refill
+        ? closerBone
+          ? "bone-cell"
+          : "bone-plate"
+        : depth?.kind === "parathyroid"
+          ? parathyroid
+          : depth?.kind === "distal"
+            ? crossDistal
+              ? "mineral-cell"
+              : "mineral-duct"
+            : locationView;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -617,6 +627,9 @@ export function BodyView(props: Props) {
     showAll(null);
     showFrontEyes(false);
     seeSignal("conduction");
+    stepAt.current = 0.08;
+    seeLegs(false);
+    setSlowWalk(true);
     lookAt("route");
     setSampleZoom("cycle");
     seeVas("two-sides");
@@ -674,6 +687,7 @@ export function BodyView(props: Props) {
     zoom = useRef((n: number) => {}),
     live = useRef({
       ...props,
+      slowWalk,
       detail: false,
       lens,
       reveal,
@@ -697,6 +711,7 @@ export function BodyView(props: Props) {
     (props.id === "meal" || props.id === "drink");
   live.current = {
     ...props,
+    slowWalk,
     detail,
     lens,
     reveal,
@@ -1201,6 +1216,11 @@ export function BodyView(props: Props) {
         size = Math.max(196, 262 / camera.aspect);
         center.set(0, -2, 0);
         camera.near = 0.35;
+      } else if (mode === "stride") {
+        const close = live.current.zone === "walking-legs";
+        size = close ? Math.max(1100, 1090 / camera.aspect) : Math.max(1900, 1150 / camera.aspect);
+        center.set(0, close ? 488 : 838, 0);
+        camera.near = 8;
       } else if (mode === "knee" || mode === "tap") {
         size = Math.max(813, 1160 / camera.aspect);
         center.set(0, -137, 0);
@@ -1639,6 +1659,7 @@ export function BodyView(props: Props) {
           .set(0, live.current.zone === "eye-motion" ? 0.065 : 0.59, 1)
           .setLength(distance)
           .add(center);
+      else if (mode === "stride") camera.position.set(-1.54, 0.093, 1).setLength(distance).add(center);
       else if (mode === "fibres") camera.position.set(0.51, 0.092, 1).setLength(distance).add(center);
       else if (live.current.zone === "pump")
         camera.position.set(0.48, 0.12, -1).setLength(distance).add(center);
@@ -2223,6 +2244,7 @@ export function BodyView(props: Props) {
           (replay.current === oldDrop && oldHeld === !!depth?.held && oldBlocked === !!depth?.blocked)) &&
         lastWave === gastricTime.current &&
         (mode !== "sarcomere" || contraction.current === oldDrop) &&
+        (mode !== "stride" || (stepAt.current === oldDrop && String(depth?.pace) === canvas.dataset.pace)) &&
         (mode !== "mixing" || dropAt.current === oldDrop) &&
         (mode !== "proteolysis" || peptideAt.current === oldDrop) &&
         (mode !== "uptake" || deliveryAt.current === oldDrop) &&
@@ -2361,6 +2383,15 @@ export function BodyView(props: Props) {
         if (dropLabel.current && dropLabel.current.textContent !== label)
           dropLabel.current.textContent = label;
       }
+      if (depth?.pace) {
+        canvas.dataset.pace = String(depth.pace);
+        if (moving && f.exercise > 0)
+          stepAt.current = wrap(
+            stepAt.current + (dt * (live.current.slowWalk ? 0.4 : 1)) / strideProfile(depth.pace).duration,
+          );
+        oldDrop = stepAt.current;
+        walkRead(stepBar.current, depth.pace, oldDrop, f.exercise > 0);
+      } else if (canvas.dataset.pace) delete canvas.dataset.pace;
       oldResp = airPhase.current;
       const cycle = breathAt(f, oldResp),
         breath = cycle.full;
@@ -2447,19 +2478,21 @@ export function BodyView(props: Props) {
             local?.fill ?? breath,
             target,
             live.current.opening / 100,
-            mode === "rhythm"
-              ? beatPhase.current
-              : replay || mode === "sarcomere"
-                ? oldDrop
-                : mode === "cutaway" || mode === "bend" || mode === "antrum"
-                  ? lastWave
-                  : mode === "uptake"
-                    ? oldDrop * deliverySeconds
-                    : mode === "proteolysis" || mode === "mixing"
-                      ? oldDrop * mixingSeconds
-                      : swallow
-                        ? swallow.frame / 30
-                        : travel,
+            mode === "stride"
+              ? stepAt.current
+              : mode === "rhythm"
+                ? beatPhase.current
+                : replay || mode === "sarcomere"
+                  ? oldDrop
+                  : mode === "cutaway" || mode === "bend" || mode === "antrum"
+                    ? lastWave
+                    : mode === "uptake"
+                      ? oldDrop * deliverySeconds
+                      : mode === "proteolysis" || mode === "mixing"
+                        ? oldDrop * mixingSeconds
+                        : swallow
+                          ? swallow.frame / 30
+                          : travel,
             swallow?.late,
             mode === "ovarian" && depth
               ? { ...depth, cycleView: zone }
@@ -2863,6 +2896,7 @@ export function BodyView(props: Props) {
         "bodyScene" +
         (maximized && state === "ready" ? " maximized" : "") +
         (depth?.patrol || depth?.kind === "collector" ? " nodeControls" : "") +
+        (depth?.pace ? " walking" : "") +
         (tissueRoom ? " tissueRoom" : "") +
         (band
           ? " bands"
@@ -3022,7 +3056,8 @@ export function BodyView(props: Props) {
             {(props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) && (
               <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
                 ‹{" "}
-                {depth.motion ||
+                {depth.pace ||
+                depth.motion ||
                 depth.kind === "voiding" ||
                 depth.kind === "ovarian" ||
                 depth.kind === "pelvis" ||
@@ -3079,6 +3114,35 @@ export function BodyView(props: Props) {
                                       ? "Muscles"
                                       : depth.back}
               </button>
+            )}
+            {depth.pace && (
+              <>
+                <select
+                  aria-label="Reference walking speed"
+                  className="microscope"
+                  value={depth.pace}
+                  onChange={(e) =>
+                    study(variant(depth, e.target.value === "4" ? "" : e.target.value, depth.target))
+                  }
+                >
+                  {[2, 3, 4].map((speed) => (
+                    <option value={speed} key={speed}>
+                      {speed} km/h
+                    </option>
+                  ))}
+                </select>
+                <button className="depthBack" onClick={() => seeLegs(!walkingLegs)}>
+                  {walkingLegs ? "Full stride" : "Legs"}
+                </button>
+                <button
+                  className="depthBack"
+                  aria-label="Slow walking playback"
+                  aria-pressed={slowWalk}
+                  onClick={() => setSlowWalk(!slowWalk)}
+                >
+                  {slowWalk ? "0.4×" : "1×"}
+                </button>
+              </>
             )}
             {depth.kind === "thyroid" && (
               <>
@@ -4637,13 +4701,15 @@ export function BodyView(props: Props) {
               depth.calcium ||
               depth.kind === "thyrocyte" ? null : (
               <span>
-                {depth.kind === "pelvis"
-                  ? "Female · HRA"
-                  : conduction
-                    ? "Illustrated conduction"
-                    : depth.opening
-                      ? "Illustrated section"
-                      : "Enlarged · representative"}
+                {depth.pace
+                  ? "Illustrated gait"
+                  : depth.kind === "pelvis"
+                    ? "Female · HRA"
+                    : conduction
+                      ? "Illustrated conduction"
+                      : depth.opening
+                        ? "Illustrated section"
+                        : "Enlarged · representative"}
               </span>
             )}
           </div>
@@ -4867,11 +4933,26 @@ export function BodyView(props: Props) {
                 </span>
               </label>
             )}
+          {depth.pace && (
+            <WalkControl
+              control={stepBar}
+              active={props.frame.exercise > 0}
+              playing={props.moving}
+              toggle={props.toggleMotion}
+              seek={(t) => {
+                stepAt.current = t;
+                live.current.moving = false;
+                props.freeze();
+              }}
+            />
+          )}
           <div className="sites" role="group" aria-label="Inspect the tissue">
             {depth.kind === "ovarian" && depth.target === "egg" && (
               <button onClick={() => passed?.seek(0.5)}>Find egg</button>
             )}
-            {depth.kind === "pelvis" ? (
+            {depth.pace ? (
+              <Signals study={depth} open={study} active={props.frame.exercise > 0} />
+            ) : depth.kind === "pelvis" ? (
               <>
                 <select
                   className="kneeParts"
@@ -5069,6 +5150,11 @@ export function BodyView(props: Props) {
             {(organ === "muscle" || organ === "bones") && (
               <button className="depthEntry" onClick={() => study(address("knee", view, inRightLeg(view)))}>
                 Knee
+              </button>
+            )}
+            {organ === "muscle" && props.id === "run" && (
+              <button className="depthEntry" onClick={() => study(address("stride", view))}>
+                Walk
               </button>
             )}
             {organ === "bones" && (
@@ -5332,6 +5418,7 @@ export function BodyView(props: Props) {
             <button onClick={() => props.watch?.switch(true)} aria-pressed={monitoring}>
               {oxygenResponse ? "Oxygen transfer" : waterResponse ? "ADH response" : "Insulin response"}
             </button>
+            {oxygenResponse && <button onClick={() => study("stride~body")}>Walk</button>}
             <button
               onClick={() => {
                 showAll(props.id);
@@ -5557,19 +5644,21 @@ export function BodyView(props: Props) {
                 const pose = local.get("orbit")!.split(",").map(Number);
                 const url = new URL("/body/?" + props.share.query, location.origin);
                 if (pumping || conduction) url.searchParams.set("beat", String(beatPhase.current));
-                const phase = gastricPanel
-                  ? (gastricTime.current / squeezeSeconds) % 1
-                  : delivery
-                    ? deliveryAt.current
-                    : pulling
-                      ? contraction.current
-                      : protein
-                        ? peptideAt.current
-                        : depth?.kind === "mixing"
-                          ? dropAt.current
-                          : breathing || airway || zone === "oxygen"
-                            ? airPhase.current
-                            : undefined;
+                const phase = depth?.pace
+                  ? stepAt.current
+                  : gastricPanel
+                    ? (gastricTime.current / squeezeSeconds) % 1
+                    : delivery
+                      ? deliveryAt.current
+                      : pulling
+                        ? contraction.current
+                        : protein
+                          ? peptideAt.current
+                          : depth?.kind === "mixing"
+                            ? dropAt.current
+                            : breathing || airway || zone === "oxygen"
+                              ? airPhase.current
+                              : undefined;
                 const moment = props.clip?.current ?? phase;
                 if (gastricPanel) props.freeze();
                 props.share.pause();

@@ -3471,3 +3471,68 @@ test("Meal-derived branches grow in place at one scale and delivery stops withou
   }
   scene.dispose();
 });
+import {
+  stride,
+  strideProfile,
+  ball,
+  heel,
+  sole,
+  tip,
+  toeOff,
+  measure,
+  signalMax,
+} from "../../app/body/walking";
+
+test("Recorded stride timing is independent of exercise effort and survives a change of muscle", () => {
+  const d = studyFor("muscle", "stride~body~calf~3", "run")!;
+  assert.equal(d.pace, 3);
+  assert.equal(d.target, "calf");
+  const shin = studyFor("muscle", targetAddress(d, "shin"), "run")!;
+  assert.equal(shin.pace, 3);
+  assert.equal(shin.parent, "body");
+  assert.equal(studyFor("muscle", "stride~body~calf~3", "drink"), null);
+  const a = measure(4, 0.46),
+    b = measure(4, 0.08);
+  assert.ok(a.calf > 4 * b.calf && b.quad > a.quad * 3 && b.shin > a.shin * 4);
+  assert.ok(a.calf < signalMax.calf);
+  assert.deepEqual(
+    [2, 3, 4].map((p) => strideProfile(p as 2 | 3 | 4).strides),
+    [244, 242, 234],
+  );
+  assert.ok(
+    strideProfile(2).duration > strideProfile(3).duration &&
+      strideProfile(3).duration > strideProfile(4).duration,
+  );
+});
+test("A stance foot stays on its moving support and a swing foot clears it", () => {
+  for (const pace of [2, 3, 4] as const) {
+    const duration = strideProfile(pace).duration;
+    const travel = ((duration * pace) / 3.6) * 1000;
+    assert.ok(toeOff(pace) > 0.55 && toeOff(pace) < 0.7);
+    let previous = stride(pace, 0);
+    let peak = 0;
+    for (let i = 0; i <= 1000; i++) {
+      const t = i / 1000,
+        f = stride(pace, t);
+      const l = f.right,
+        p = l.pitch;
+      assert.ok(Math.abs(previous.right.knee - l.knee) < 0.02);
+      assert.ok(l.knee > 0 && l.knee < 1.27);
+      assert.ok(l.m.contact || f.left.m.contact);
+      const pivot = p > 0 ? heel : ball;
+      const front = p > 0 ? 0 : tip - ball;
+      const y = l.y - sole * Math.cos(p) + pivot * Math.sin(p) + front * Math.sin(p + l.toeBend);
+      const z = l.z + sole * Math.sin(p) + pivot * (Math.cos(p) - 1) + front * (Math.cos(p + l.toeBend) - 1);
+      if (l.m.contact) {
+        assert.ok(Math.abs(y) < 1e-6);
+        assert.ok(Math.abs(z - travel * (0.23 - l.m.phase)) < 1e-6);
+      } else {
+        if (t >= 0.71 && t <= 0.91) assert.ok(y >= 10);
+        peak = Math.max(peak, y);
+      }
+      previous = f;
+    }
+    assert.ok(peak > 30);
+    assert.deepEqual(previous, stride(pace, 0));
+  }
+});

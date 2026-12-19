@@ -34,7 +34,12 @@ export const areas = [
   area("Lymph & fat", ["vessels", "gut"], "lymph adipose", "lacteal"),
   area("Lymph nodes & ducts", ["vessels"], "drainage collector node", "lymphatic"),
   area("Thymus", ["thymus"], "thymus", "immune"),
-  area("Muscle", ["muscle"], "fibres sarcomere mitochondrion crista synthase reserve uptake", "muscles"),
+  area(
+    "Muscle",
+    ["muscle"],
+    "stride fibres sarcomere mitochondrion crista synthase reserve uptake",
+    "muscles",
+  ),
   area("Knee & reflexes", ["bones", "muscle"], "knee joint tap spinal", "leg"),
   area("Bone & marrow", ["bones"], "marrow remodel", "bones"),
   area("Skin", ["skin"], "sweat", "sweating"),
