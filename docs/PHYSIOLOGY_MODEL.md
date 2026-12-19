@@ -45,6 +45,12 @@ The two examples share a fictional blood LDL of 175 mg/dL. With no local observa
 
 [Branch supply](../app/simulation/coronary.ts) reads instantaneous total pump output. Relative need is output divided by a reference 5.04 L/min. A segment with radius fraction r accounts for 4% of the assumed open, maximally dilated resistance. The rest stays fixed. Capacity is 4 / (0.96 + 0.04 / r⁴) in multiples of resting flow. The displayed percentage is the smaller of capacity and need divided by need. Changing the artery in Pulse overrides the drawing until restored. No edits flow back to the input or into the full circulation. No attempt is made to predict symptoms or actual perfusion.
 
+### One mouthful before minute zero
+
+The [swallow](../app/body/swallowScene.ts) follows the esophagus of the BodyParts3D reference. The illustrative lower sphincter relaxes before a mouthful arrives. In the delayed example the material shortens and collects upstream until the opening can admit it. The direction of the squeeze, distension and release draw on [observations with fluoroscopy and pressure recordings](https://pmc.ncbi.nlm.nih.gov/articles/PMC4137111/). The motion and timing are illustrative. The contrast changes one local event. It cannot establish the presence or cause of a swallowing disorder.
+
+The [gastric cavity](../app/body/swallowBasin.ts) starts with the atlas surface. An opening joins the inlet, and an inset layer illustrates [folds in the lining](https://www.ncbi.nlm.nih.gov/books/NBK482334/). The waterline is the horizontal section of that inner layer. The supporting surface and bite shape are approximate. No pressure, volume or meal inventory is calculated here. The experiment clock starts with the complete meal or drink.
+
 ### Following the same meal
 
 The side view inside the stomach represents the gland-bearing lining of the body of the stomach. Enlarged pit openings follow the same folds as the outlet view. Each highlighted film runs along a moving fold and spreads only after reaching the free surface. In the absence of a meal or drink the film can still wet the wall. The illustrated timing repeats on the contraction clock for scrubbing. This does not specify any relationship between the frequency of muscle contractions and secretion, or a measured release volume. Acidity and protein cleavage remain separate inputs and state. See [stomach physiology](https://www.ncbi.nlm.nih.gov/books/NBK535425/) and the [gastric parietal cell review](https://journals.physiology.org/doi/full/10.1152/physrev.00016.2019).

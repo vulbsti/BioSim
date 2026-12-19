@@ -1425,7 +1425,13 @@ export function BodyView(props: Props) {
       } else if (mode === "swallow") {
         const view = live.current.zone;
         if (view === "follow" && live.current.swallow) {
-          center.copy(followSwallow(live.current.swallow.phase.place, live.current.id === "drink"));
+          center.copy(
+            followSwallow(
+              live.current.swallow.phase.place,
+              live.current.id === "drink",
+              live.current.swallow.phase.open,
+            ),
+          );
           size = Math.max(124, 161 / camera.aspect);
         } else if (view === "oral") {
           center.set(-24, 1510, 12);
@@ -2399,6 +2405,9 @@ export function BodyView(props: Props) {
         if (live.current.zone === "fibre-wall") camera.position.set(0.059, 0.14, 1);
         else camera.position.set(0.51, 0.092, 1);
         camera.position.setLength(distance).add(center);
+      } else if (mode === "swallow" && live.current.zone === "follow") {
+        // This oblique view spans the open throat and the gastric section.
+        camera.position.set(-0.34, 0, 1).setLength(distance).add(center);
       } else if (live.current.zone === "pump")
         camera.position.set(0.48, 0.12, -1).setLength(distance).add(center);
       else
@@ -3319,7 +3328,9 @@ export function BodyView(props: Props) {
       }
       // Preserve the viewer's pan, zoom and angle as the focus travels.
       if (zone === "follow" && swallow) {
-        const shift = followSwallow(swallow.phase.place, live.current.id === "drink").sub(center);
+        const shift = followSwallow(swallow.phase.place, live.current.id === "drink", swallow.phase.open).sub(
+          center,
+        );
         center.add(shift);
         orbit.target.add(shift);
         camera.position.add(shift);
@@ -4191,7 +4202,7 @@ export function BodyView(props: Props) {
             f,
             0,
             null,
-            swallowWindows(swallow.phase.place, live.current.id === "drink"),
+            swallowWindows(swallow.phase.place, live.current.id === "drink", swallow.phase.open),
             () => current,
           );
         }

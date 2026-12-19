@@ -7733,6 +7733,57 @@ try {
     await heading("The first bend");
     assert.equal(await p.getByRole("button", { name: "Villi", exact: true }).count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=swallow&swallow=239&pose=-.8077151,0,.589573,0,0,0&angle=entrance&cut=86&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=swallow][data-extent=entrance]");
+    const cut = p.getByLabel("Open the esophagus"),
+      time = p.getByLabel("Swallow time");
+    await cv.waitFor();
+    await p.waitForTimeout(330);
+    const angle = () => cv.getAttribute("data-camera"),
+      start = await angle();
+    assert.equal(await time.inputValue(), "239");
+    await cut.fill("0");
+    await p.waitForTimeout(230);
+    const closed = await cv.screenshot();
+    await cut.fill("100");
+    await p.waitForTimeout(260);
+    assert.ok(!closed.equals(await cv.screenshot()));
+    const box = (await cv.boundingBox())!;
+    await cv.click({ position: { x: box.width * 0.55, y: box.height * 0.63 } });
+    await p.locator('canvas[data-target="folds"]').waitFor();
+    assert.equal(await angle(), start);
+    await click("Bite");
+    await p.locator('canvas[data-target="bolus"]').waitFor();
+    await click("Jump to entry");
+    const compare = p.getByRole("button", { name: "Try late opening", exact: true });
+    if (await compare.isVisible()) await compare.click();
+    else await click("Late opening");
+    await p.locator(".swallowPlayer .readout b").filter({ hasText: "Held above entry" }).waitFor();
+    assert.equal(await angle(), start);
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(saved);
+    await ready();
+    await cv.waitFor();
+    assert.equal(await cut.inputValue(), "100");
+    assert.equal(await time.inputValue(), "249");
+    await p.locator(".swallowPlayer .readout b").filter({ hasText: "Held above entry" }).waitFor();
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&organ=stomach&view=swallow&swallow=248&pose=-.8077151,0,.589573,0,0,0&angle=entrance&cut=86&still=1",
+    );
+    await ready();
+    await cv.waitFor();
+    await click("Jump to arrival");
+    await click("Sip");
+    await p.locator('canvas[data-target="bolus"]').waitFor();
+    assert.equal(await time.inputValue(), "330");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
