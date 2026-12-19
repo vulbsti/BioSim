@@ -3353,9 +3353,10 @@ export default function Body() {
             <a href="https://www.ncbi.nlm.nih.gov/books/NBK554544/" target="_blank" rel="noreferrer">
               glomerular structure
             </a>
-            . Back in the nephron, bright blue marks water moving across the lining. Rings on the gold duct
-            show the effect of ADH on water channels. The gold stream widens as more urine leaves. The rates
-            cover both kidneys together. See{" "}
+            . In the unfolded nephron, slide the wall open, then select Tubule and compare the two limbs of
+            the loop. Blue spreading toward the surrounding vessels illustrates water recovery. Rings on the
+            gold duct show the effect of ADH on water channels. The gold stream widens as more urine leaves.
+            The rates cover both kidneys together. See{" "}
             <a href="https://pubmed.ncbi.nlm.nih.gov/34238461/" target="_blank" rel="noreferrer">
               ADH and kidney water channels
             </a>

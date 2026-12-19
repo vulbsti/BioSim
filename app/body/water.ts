@@ -109,14 +109,14 @@ const nephron: Site[] = [
     id: "tubule",
     trace: "reclaimed",
     name: "Tubule",
-    note: "Filtrate winds through a tubule. Water and useful substances cross the lining as the fluid travels through different segments.",
+    note: "Choose a coil or a side of the loop. Compare where water crosses into the surrounding tissue and where it stays inside.",
   },
   {
     id: "recovery",
     trace: "reclaimed",
     name: "Return",
     color: "#77e3f6",
-    note: "Blue marks the movement of water back toward blood. Compare all the fluid filtered in one minute with what goes back.",
+    note: "Blue spreads from the tubule to nearby vessels. Compare the water filtered each minute with the amount returned to blood.",
   },
   {
     id: "gate",
@@ -133,10 +133,37 @@ const nephron: Site[] = [
     note: "This collecting duct joins many tubules. Less water recovered here leaves more urine to drain toward the bladder.",
   },
 ];
+export const nephronSegments: Site[] = [
+  {
+    id: "proximal",
+    name: "Proximal tubule",
+    trace: "reclaimed",
+    note: "This first coil recovers much of the filtered water. Its brush border gives the lining a large area to take back useful solutes.",
+  },
+  {
+    id: "descending",
+    name: "Descending limb",
+    trace: "reclaimed",
+    note: "Water can leave the thin descending limb. Short blue streams show it returning to vessels beside the loop.",
+  },
+  {
+    id: "ascending",
+    name: "Ascending limb",
+    trace: "reclaimed",
+    note: "Salt leaves this side of the loop. It lets very little water through, so the stream continues upward without the blue wash.",
+  },
+  {
+    id: "distal",
+    name: "Distal tubule",
+    trace: "reclaimed",
+    note: "The last coil adjusts the salts that remain. Choose Calcium to see how a hormone changes calcium recovery across its cells.",
+  },
+];
 export function nephronStudy(parent: string, target: string): Study {
-  const site = nephron.find((s) => s.id === target);
+  const site = [...nephron, ...nephronSegments].find((s) => s.id === target);
   return {
     kind: "nephron",
+    opening: "Open nephron",
     sites: nephron,
     parent: parent || "kidney",
     target: site?.id ?? "",
@@ -149,7 +176,7 @@ export function nephronStudy(parent: string, target: string): Study {
         : "Back to section",
     note:
       site?.note ??
-      "Follow the blue filtrate from the red knot into the loop. Water returns to blood. What remains drains down the golden duct at right.",
+      "Follow the blue current around this unfolded tubule. Water crosses the wall where blue spreads toward red vessels. The gold stream carries what remains.",
     metrics:
       target === "duct"
         ? ["urine", "urinarySodium", "saltResponse", "kidneySodium"]

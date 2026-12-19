@@ -4936,3 +4936,48 @@ test("water passes through the filter while moving red cells clear each other an
     s.dispose();
   }
 });
+test("the cut travels along the tubule, and the loop can transfer focus without resetting the cut", () => {
+  const view = nephronScene(),
+    f = timeline("drink", 600)[48];
+  const wall = (id: string) =>
+    view.group.children.find((o) => o.name === id) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  const width = (id: string) => {
+    const pos = wall(id).geometry.getAttribute("position");
+    return new T.Vector3()
+      .fromBufferAttribute(pos, 0)
+      .distanceTo(new T.Vector3().fromBufferAttribute(pos, 26));
+  };
+  const at = (x: number) => view.pick(new T.Raycaster(new T.Vector3(x, -29, 89), new T.Vector3(0, 0, -1)));
+  try {
+    view.group.updateMatrixWorld();
+    view.update(f, 0, 0, "", 0);
+    assert.ok(width("proximal") < 0.001 && width("duct") < 0.001);
+    view.update(f, 0.25, 0, "", 0.44);
+    assert.ok(width("proximal") > 5 && width("duct") < 0.001);
+    view.update(f, 0.25, 0, "", 1);
+    assert.ok(width("duct") > 8);
+    assert.equal(at(-14), "descending");
+    assert.equal(at(9), "ascending");
+    const parent = address("kidney", "surface~kidney-right", "pyramid-2");
+    const pieces = ["proximal", "descending", "ascending", "distal"];
+    for (const id of pieces) {
+      const d = studyFor("kidneys", address("nephron", parent, id), "drink")!;
+      assert.equal(d.target, id);
+      assert.equal(d.parent, parent);
+      view.update(f, 0.1, 0, id, 1);
+      assert.deepEqual(
+        pieces.filter((k) => wall(k).material.opacity === 1),
+        [id],
+      );
+      assert.ok(width("duct") > 8);
+    }
+    view.update(f, 0.2, 0, "tubule", 1);
+    assert.ok(pieces.every((k) => wall(k).material.opacity === 1));
+    const paths = view.group.children.filter((o) => o.name === "recovery") as T.Mesh[];
+    assert.equal(paths.length, 5);
+    for (const route of paths)
+      assert.ok(route.geometry.getAttribute("position").array.every(Number.isFinite));
+  } finally {
+    view.dispose();
+  }
+});
