@@ -806,6 +806,38 @@ test("the assembled body retains every selectable range, group and connection", 
     body.get("gut")!.geometry.index!.count,
   );
   {
+    const g = body.get("gut")!.geometry;
+    const pieces = detailsFor(g);
+    for (const pulse of [true, false]) {
+      const list = exteriorList(pieces, "gut", pulse);
+      assert.deepEqual(
+        list.map((e) => e.name),
+        ["Duodenum", "Jejunum", "Ileum", "Large intestine"],
+      );
+      assert.equal(
+        list.reduce((total, e) => total + e.count, 0),
+        g.index!.count,
+      );
+      for (const [i, entry] of list.entries()) {
+        const inside = studyFor("gut", entry.site!.action![1], "meal")!;
+        assert.equal(inside.parent, entry.id);
+        assert.equal(inside.kind, ["bend", "passage", "tunnel", "colon"][i]);
+        const solid = closeUp(g, entry, false);
+        const labels = solid.getAttribute("kind");
+        for (let j = 0; j < labels.count; j++) assert.equal(labels.getX(j), 14 + i);
+        assert.ok(solid.getAttribute("bowelArc"));
+        solid.dispose();
+      }
+      assert.equal(exteriorList(pieces, "gut", pulse, false).at(-1)!.site!.action, undefined);
+      const right = exteriorList(detailsFor(body.get("kidneys")!.geometry), "kidneys", pulse).find(
+        (p) => p.name === "Right kidney",
+      )!;
+      const outlet = studyFor("kidneys", right.site!.action![1], "drink")!;
+      assert.equal(outlet.kidneySide, "right");
+      assert.equal(outlet.parent, right.id);
+    }
+  }
+  {
     const renal = exteriorList(
       ["kidneys", "renalA", "renalV"].flatMap((key) => detailsFor(body.get(key as Piece)!.geometry)),
       "kidneys",

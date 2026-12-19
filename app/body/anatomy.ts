@@ -5,7 +5,7 @@ import { gastricState, gastricMotion } from "./gastric";
 import { isLandmark, landmarks, landmark } from "./landmarks";
 import { deliveryIds } from "./trails";
 import { thoraxIds } from "./pump";
-import { kidneyRanges, surfaceParts } from "./surfaceParts";
+import { bowelRanges, kidneyRanges, surfaceParts } from "./surfaceParts";
 import { airwaySurface, type Breath } from "./breathing";
 import { opticIds } from "./visualStudy";
 import { rightLegIds } from "./movement";
@@ -629,6 +629,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     const g = gs.length === 1 ? gs[0] : mergeGeometries(gs);
     if (sources.has(k)) g.userData.details = surfaceParts(k, catalog(sources.get(k)!, k));
     if (k === "kidneys") g.userData.details = kidneyRanges(g);
+    if (k === "gut") g.userData.details = bowelRanges(g);
     if (k !== "lungs")
       g.setAttribute("lobe", new T.BufferAttribute(new Float32Array(g.getAttribute("position").count), 1));
     g.computeBoundingSphere();
@@ -1077,13 +1078,19 @@ export function paint(
       obj.renderOrder = -1;
     }
     if (isLandmark(k) && (stage >= 0 || insulinView)) obj.visible = false;
-    if (!obj.visible) continue;
-    if (waterResponse && !dim) {
+    // The isolated triangles still use the original mesh's deformation.
+    const selectedSurface = selection?.site && selection.key === k;
+    if (!obj.visible && !selectedSurface) continue;
+    if (k === "gut" && focus === "gut" && !inside) {
+      abdominalSignal(u.transfer.value, k, id, f);
+      // Keep the same contractions without the explanatory overlay.
+      if (lens === "Surface") u.transfer.value.x *= -1;
+    } else if (waterResponse && !dim) {
       if (k === "vessels" || k === "renalA") u.transfer.value.set(10, Math.min(1, f.adh / 2.25), 0, 0);
       else if (k === "pituitary")
         u.transfer.value.set(3, Math.min(1, f.adhRelease / 2.4), Math.min(1, f.adhRelease / 2.4), 0);
       else abdominalSignal(u.transfer.value, k, "drink", f);
-    } else if (!supply && abdomen && (!preview || r === preview) && !dim)
+    } else if (!supply && abdomen && (!preview || r === preview) && (!dim || selectedSurface))
       abdominalSignal(u.transfer.value, k, id, f, insulinView && !preview);
     else u.transfer.value.set(0, 0, 0, 0);
     if (k === "skin") {

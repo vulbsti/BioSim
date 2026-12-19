@@ -29,7 +29,14 @@ import { Narrow, BreathStrip } from "./Airway";
 import { regionAt } from "../simulation/smallAirway";
 import { BreathControls, breathingView, updateBreath } from "./Breath";
 import { SurfacePicker } from "./SurfacePicker";
-import { branchFamily, exteriorMember, exteriorList, lobeView } from "./surfaceParts";
+import {
+  activeExterior,
+  exteriorId,
+  branchFamily,
+  exteriorMember,
+  exteriorList,
+  lobeView,
+} from "./surfaceParts";
 import { breathAt, respiratoryHits, respiratoryPose } from "./breathing";
 import { deliverySeconds, deliveryStage, recruitment } from "./recruitment";
 import { turnMode } from "../simulation/headTurn";
@@ -333,7 +340,12 @@ export function BodyView(props: Props) {
   const tracingBlood = organ === "vessels" && !depth && view.split("~")[0] === "activity";
   const bed = traceRegion(view);
   const nearRoute = tracingBlood && bed !== "all" && view.split("~")[3] === "near";
-  const surfaces = useMemo(() => exteriorList(parts, organ), [parts, organ]);
+  const onActivity =
+    !!active && !depth && activeExterior(organ) && (view === "activity" || view.endsWith("~activity"));
+  const surfaces = useMemo(
+    () => exteriorList(parts, organ, onActivity, props.id === "meal"),
+    [parts, organ, onActivity, props.id],
+  );
   const outside = !depth ? surfaces.find((entry) => entry.id === view) : undefined;
   const tree = useMemo(
     () => (organ === "lungs" ? branchFamily(options, airTarget || view) : undefined),
@@ -372,6 +384,7 @@ export function BodyView(props: Props) {
     breathing ||
     (tracingBlood && !selection) ||
     !organ ||
+    onActivity ||
     ((view === "activity" || skinDetail?.activity) && active)
       ? "Activity"
       : inside
@@ -379,7 +392,7 @@ export function BodyView(props: Props) {
         : "Surface";
   // Surface and Cutaway use opposite sides of the same moving sheet.
   // Activity and Connections retain the registered, in-body atlas.
-  const showSurface = !!organ && !depth && lens === "Surface" && surfaces.length > 0;
+  const showSurface = !!organ && !depth && (lens === "Surface" || onActivity) && surfaces.length > 0;
   const stomachSurface = organ === "stomach" && !depth && lens === "Surface";
   const gastricPanel =
     emptying ||
@@ -2053,7 +2066,11 @@ export function BodyView(props: Props) {
           if (skin) study(pickSkin(live.current.view, ray.intersectObject(skin)[0]?.point));
           return;
         }
-        if (focus && lens === "Surface" && !isLayer(focus)) {
+        if (
+          focus &&
+          (lens === "Surface" || (lens === "Activity" && activeExterior(focus))) &&
+          !isLayer(focus)
+        ) {
           const items = [...meshes.values()].filter(
             (m) =>
               (zone === "close" ? m.name === selection?.key : m.visible) &&
@@ -2063,10 +2080,11 @@ export function BodyView(props: Props) {
           for (const h of hits) {
             const item = picked((h.object as T.Mesh).geometry, h.faceIndex ?? -1);
             if (!item?.site || (zone === "close" && item.id !== selection?.id)) continue;
-            study(selection?.id === item.id ? "" : item.id);
+            const id = exteriorId(item.id, lens === "Activity");
+            study(selection?.id === id ? exteriorId("", lens === "Activity") : id);
             return;
           }
-          if (selection?.site) study("");
+          if (selection?.site) study(exteriorId("", lens === "Activity"));
           return;
         }
         if (focus && lens !== "Inside" && !isLayer(focus) && zone !== "breath") return;
@@ -2366,6 +2384,11 @@ export function BodyView(props: Props) {
             const source = meshes.get(selection.key)!;
             const material = source.material.clone();
             material.uniforms.tissueCells = source.material.uniforms.tissueCells;
+            if (selection.site) {
+              for (const name of ["transfer", "beat", "travel", "meal", "stomachWave", "fill"]) {
+                material.uniforms[name] = source.material.uniforms[name];
+              }
+            }
             delete material.defines.CIRCULATION;
             material.blending = T.NormalBlending;
             material.transparent = false;
@@ -5683,11 +5706,13 @@ export function BodyView(props: Props) {
                     aria-pressed={!carrying && lens === name}
                     onClick={() =>
                       study(
-                        organ === "lungs" && branchId
-                          ? name === "Activity"
-                            ? breathingView(branchId)
-                            : (lobe ?? outside?.id ?? "surface~" + branchId)
-                          : (name === "Surface" ? (skinDetail ? "surface" : "") : "activity") +
+                        outside && activeExterior(organ)
+                          ? exteriorId(outside.id.replace(/~activity$/, ""), name === "Activity")
+                          : organ === "lungs" && branchId
+                            ? name === "Activity"
+                              ? breathingView(branchId)
+                              : (lobe ?? outside?.id ?? "surface~" + branchId)
+                            : (name === "Surface" ? (skinDetail ? "surface" : "") : "activity") +
                               (skinDetail ? "~" + view.split("~").slice(1).join("~") : ""),
                       )
                     }
@@ -5797,7 +5822,8 @@ export function BodyView(props: Props) {
               parts={surfaces}
               part={selection}
               near={close}
-              choose={study}
+              reading={onActivity && active ? readings[active][0] + " · " + tint : undefined}
+              choose={(next) => study(next || exteriorId("", onActivity))}
               zoom={() => setClose(close ? "" : (selection?.id ?? ""))}
             />
           )}
@@ -5912,6 +5938,7 @@ export function BodyView(props: Props) {
           {!emptying &&
             organ !== "skin" &&
             !tracingBlood &&
+            !showSurface &&
             !carrying &&
             !pumping &&
             !breathing &&

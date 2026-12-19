@@ -7755,3 +7755,15 @@
     padding: 9px 5px;
   }
 }
+.whole .bodyScene .outerPick .outerTint {
+  position: static;
+  transform: none;
+  border: 0;
+  background: transparent;
+  line-height: 1.2;
+  flex: none;
+  font-size: 12px;
+  padding: 3px;
+  max-width: 53%;
+  white-space: normal;
+}

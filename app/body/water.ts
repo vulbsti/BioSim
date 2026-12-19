@@ -51,7 +51,7 @@ const kidney: Site[] = [
 ];
 export function kidneyStudy(parent: string, target: string): Study {
   const site = kidney.find((s) => s.id === target);
-  const right = /^surface~(kidney|renalA|renalV)-right$/.test(parent);
+  const right = /^surface~(kidney|renalA|renalV)-right(?:~activity)?$/.test(parent);
   return {
     kind: "kidney",
     kidneySide: right ? "right" : "left",
