@@ -512,6 +512,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
+    title: "Two ways out of the pancreas",
+    region: "pancreas",
+    view: "pancreas-cut",
+    preset: "section",
+    words: "hormone endocrine islet pancreatic duct accessory insulin lipase exocrine head tail duodenum",
+  },
+  {
+    subject: "Digestion",
     title: "Through the liver",
     region: "liver",
     view: "liver-cut",

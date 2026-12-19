@@ -1,3 +1,5 @@
+import { pancreasSection, pancreaticVessels } from "../../app/body/pancreasSection";
+import { depthAt, levelAt } from "../../app/body/pancreaticSlice";
 import { liverSection } from "../../app/body/liverSection";
 import { hepaticBranches } from "../../app/body/hepaticBranches";
 import { abdominalSignal } from "../../app/body/abdominal";
@@ -741,6 +743,39 @@ test("the assembled body retains every selectable range, group and connection", 
     for (const id of thoraxIds) assert.ok(body.structures.has(id), id);
     const graph: VesselGraph = JSON.parse(readFileSync("public/models/vessel-graph.json", "utf8"));
     const paths = stations(graph);
+    {
+      const pancreas = pancreasSection(body),
+        f = snapshot(createBody());
+      for (const key of pancreaticVessels) assert.ok(body.structures.has(key), key);
+      const inspect = (level: number, target = "") => {
+        pancreas.update(f, 0.035, 0.5, target, level);
+        pancreas.group.updateMatrixWorld(true);
+      };
+      const hit = (x: number, y: number) =>
+        pancreas.pick(new T.Raycaster(new T.Vector3(x, y, 90), new T.Vector3(0, 0, -1)));
+      inspect(0);
+      assert.equal(hit(21, 1135), "surface");
+      inspect(0.63);
+      assert.equal(hit(21, 1135), "tissue");
+      for (const level of [0.33, 0.67, 0.84, 1]) {
+        inspect(level);
+        const cap = pancreas.group.getObjectByName("tissue") as T.Mesh;
+        const p = cap.geometry.getAttribute("position");
+        assert.ok(cap.visible && p.count > 100);
+        for (let i = 0; i < p.count; i++)
+          assert.ok(Math.abs(p.getZ(i) - depthAt(p.getX(i)) - levelAt(level)) < 0.0001);
+      }
+      assert.equal(hit(21, 1135), "juice");
+      assert.equal(hit(-45, 1122.6), "accessory");
+      assert.equal(hit(-3, 1118), "hormone");
+      assert.equal(hit(-55, 1123), "outlet");
+      inspect(1, "juice");
+      const opacity = (id: string) =>
+        (pancreas.group.getObjectByName(id) as T.Mesh<T.BufferGeometry, T.Material>).material.opacity;
+      assert.equal(opacity("juice"), 1);
+      assert.ok(opacity("accessory") < 0.2);
+      pancreas.dispose();
+    }
     {
       const liver = liverSection(body),
         f = snapshot(createBody());

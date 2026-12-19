@@ -112,7 +112,7 @@ export function exampleHere(
     case "pancreas":
       return meal(
         "islet",
-        ["islet"],
+        ["islet", "pancreas-cut"],
         48,
         "See insulin release 24 minutes after a mixed meal in a separate experiment.",
       );

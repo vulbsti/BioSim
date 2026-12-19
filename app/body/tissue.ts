@@ -189,11 +189,13 @@ export function tissue(
         .replace(
           "#include <normal_fragment_maps>",
           `#include <normal_fragment_maps>
+      {
       vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);
       vec3 qx=cross(sy,normal),qy=cross(normal,sx);
       float d=dot(sx,qx);
       vec3 change=sign(d)*(dFdx(bumpHeight)*qx+dFdy(bumpHeight)*qy);
       normal=normalize(max(0.00001,abs(d))*normal-${microrelief.toFixed(4)}*change);
+      }
     `,
         );
   };

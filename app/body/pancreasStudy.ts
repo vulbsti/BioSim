@@ -1,0 +1,84 @@
+import type { Study, Site } from "./depth";
+import { display, type Case } from "./model";
+export function pancreasStudy(parent: string, target: string, id: Case): Study {
+  const sites: Site[] = [
+    {
+      id: "surface",
+      name: "Surface",
+      note: "The head sits in the curve of the small intestine. The narrow tail bends back towards the spleen. The curved slice follows this bend.",
+    },
+    {
+      id: "tissue",
+      name: "Gland",
+      color: "#f69f71",
+      trace: "lipaseSupply",
+      note: "Most of the pancreas is made of small clusters of digestive cells. They supply enzymes to the ducts. The reading follows the model’s lipase supply before it acts on fat in the intestine.",
+    },
+    {
+      id: "juice",
+      name: "Main duct",
+      color: "#5fe1cc",
+      trace: "lipaseSupply",
+      note: "Enzymes enter through small side branches. The main duct runs from the tail through the head and empties into the first part of the intestine near the bile duct.",
+    },
+    {
+      id: "accessory",
+      name: "Accessory duct",
+      color: "#abfff0",
+      note: "A smaller branch in this atlas reaches a second opening higher in the intestine. This route varies between people. We do not know how much flows through it.",
+    },
+    {
+      id: "bile",
+      name: "Bile duct",
+      color: "#cedf6d",
+      note: "The lower part of the bile duct passes through or behind the head of the pancreas. It carries bile from the liver and gallbladder to the intestine.",
+    },
+    {
+      id: "hormone",
+      name: "Islets",
+      color: "#ffcd65",
+      trace: "release",
+      note: "The small gold clusters are enlarged examples of islets. Their beta cells release insulin directly to blood. Open Islet to inspect a cluster and its capillary.",
+    },
+    {
+      id: "artery",
+      name: "Arteries",
+      color: "#f26455",
+      note: "These arteries bring blood to the gland. Branches around its broad head also feed the nearby intestine.",
+    },
+    {
+      id: "vein",
+      name: "Veins",
+      color: "#839ffe",
+      trace: "insulin",
+      note: "Small veins carry hormones into the portal circulation and on to the liver. A few of the larger veins around the head are shown here.",
+    },
+    {
+      id: "outlet",
+      name: "Duodenum",
+      color: "#eda98d",
+      note: "The first bend of the small intestine receives food from the stomach and fluids from the ducts. Follow Secretions to see the fluids meet food.",
+    },
+  ];
+  const site = sites.find((s) => s.id === target);
+  return {
+    kind: "pancreas-cut",
+    parent,
+    back: parent === "inside" ? "Back to connections" : "Back to pancreas",
+    sites,
+    target: site?.id ?? "",
+    title: site?.name ?? "One gland, two routes",
+    note:
+      site?.note ??
+      "Open the gland. Digestive enzymes leave in teal ducts. Gold clusters release hormones into the blood. Follow Secretions or look inside an Islet.",
+    scope: "Pancreas and blood",
+    opening: "Dissect the pancreas",
+    metrics: ["lipaseSupply", "release", "insulin"],
+    reading: (f) =>
+      id === "meal"
+        ? "Insulin release is " +
+          display(f, "release") +
+          "× baseline. Duct highlights follow the model’s lipase supply. Speeds and islet locations are illustrative."
+        : "Try a mixed meal to compare hormone release and enzyme supply. The islets are enlarged examples.",
+  };
+}

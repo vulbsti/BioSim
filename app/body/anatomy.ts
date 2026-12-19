@@ -257,7 +257,18 @@ void main(){
    float grain=field(.48*P+field(.17*P)*.52);
    color*=.916+.106*smoothstep(.22,.76,grain);
  }
+ #ifdef PANCREAS
+ float coarse=field(.32*P+.55*field(.13*P));
+ float fine=field(.59*P+.47*field(.24*P));
+ float seam=1.-smoothstep(.01,.089,abs(coarse+.14*(fine-.5)-.49));
+ color=color*(.81+.32*fine-.17*seam)+.09*vec3(1.,.79,.64)*seam;
+ vec3 dx=dFdx(P),dy=dFdy(P),qx=cross(dy,n),qy=cross(n,dx);
+ float det=dot(dx,qx),height=.31*fine-.22*seam;
+ vec3 rind=normalize(max(1.e-7,abs(det))*n-sign(det)*(dFdx(height)*qx+dFdy(height)*qy));
+ vec3 c=illuminate(P,E,rind,color,.35,detail.y,detail.z,detail.x);
+ #else
  vec3 c=illuminate(P,E,N,color,coat,detail.y,detail.z,detail.x);
+ #endif
  #else
  vec3 color=base;
  float shadow=0.;
@@ -345,6 +356,15 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   const structures = new Map<string, T.BufferGeometry>();
   const retained = new Set([
     ...hepaticBranches.map(([id]) => id),
+    "FJ3401",
+    "FJ3409",
+    "FJ3419",
+    "FJ3433",
+    "FJ3444",
+    "FJ3546",
+    "FJ3557",
+    "FJ3545",
+    "FJ3646",
     ...rightLegIds,
     "FJ2541",
     "FJ3673",
@@ -570,7 +590,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
       defines: {
         ...transportDefines(k),
         ...(special
-          ? { SURFACE: 1, ...(k === "gut" ? { BOWEL: 1 } : {}) }
+          ? { SURFACE: 1, ...(k === "pancreas" ? { PANCREAS: 1 } : {}), ...(k === "gut" ? { BOWEL: 1 } : {}) }
           : {
               ...(g.hasAttribute("contact") ? { SHADED: 1 } : {}),
               ...(isLandmark(k) ? { ORGAN: 1 } : {}),
@@ -725,8 +745,7 @@ export function paint(
         k === "renalV" ||
         k === "gastricA" ||
         k === "gastricV" ||
-        k === "pancreaticA" ||
-        k === "pancreaticV";
+        (lens === "Activity" && (k === "pancreaticA" || k === "pancreaticV"));
       obj.visible = active && stage < 0 && (inside || external);
       ghost = 0;
       if (k === "diaphragm" && !isolate) {
