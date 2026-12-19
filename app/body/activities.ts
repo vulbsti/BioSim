@@ -827,6 +827,14 @@ export const destinations: Destination[] = [
     words: "water urine collecting storage ureter urethra",
   },
   {
+    subject: "Blood",
+    title: "Inside a moving calf vein",
+    region: "muscle",
+    view: "calf-section~stride!body!!veins-4",
+    preset: "exercise",
+    words: "venous sinus return leg veins blood walking calf pump popliteal femoral vena cava heel rise",
+  },
+  {
     subject: "Movement",
     title: "Watch muscles power a step",
     region: "muscle",
@@ -868,7 +876,7 @@ export function sampleFor(d: Destination) {
   return { label, href };
 }
 export function available(d: Destination, id: Case) {
-  if (d.view.startsWith("stride~")) return id === "run";
+  if (d.view.startsWith("stride~") || d.view.startsWith("calf-section")) return id === "run";
   if (
     d.view.startsWith("pept1") ||
     d.view.startsWith("proteolysis") ||

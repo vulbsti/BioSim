@@ -1,4 +1,5 @@
 import * as T from "three";
+import { walkingReturn } from "./walkingReturn";
 import type { BodyMeshes } from "./anatomy";
 import { detailsFor, type Detail } from "./explore";
 import { right, left, head, pelvis, trunk, strideRig } from "./strideRig";
@@ -170,6 +171,9 @@ export function walkingScene(parts?: BodyMeshes): InteriorScene {
   const d = diorama();
   const { rig, pose } = strideRig();
   const floor = ground();
+  let network: ReturnType<typeof walkingReturn> | undefined;
+  let venous = false;
+  d.group.matrixAutoUpdate = false;
   d.add("", floor.belt);
   const surfaces: Draw[] = [],
     highlights = new Map<Draw, { signal: Signal; mirror: boolean }>();
@@ -212,6 +216,7 @@ export function walkingScene(parts?: BodyMeshes): InteriorScene {
   return {
     group: d.group,
     pick(ray) {
+      if (venous) return network?.pick(ray);
       const hits = ray.intersectObjects([...highlights.keys()], false);
       return hits[0]?.object.name;
     },
@@ -219,17 +224,40 @@ export function walkingScene(parts?: BodyMeshes): InteriorScene {
       const pace: Pace = study?.pace ?? 4;
       const active = f.exercise > 0;
       const frame = pose(pace, elapsed, active);
+      venous = !!study?.veins;
+      if (venous && !network) network = walkingReturn(d, parts, rig);
+      network?.update(venous, target, elapsed, pace, active);
+      const close = venous && !!study?.calfLens;
+      if (close) d.group.matrix.copy(rig.bones[right.tibia].matrixWorld).invert();
+      else d.group.matrix.identity();
+      d.group.matrixWorldNeedsUpdate = true;
+      floor.belt.visible = !close;
       floor.set(rig, right, 0, active ? frame.right.m.force : 0);
       floor.set(rig, left, 1, active ? frame.left.m.force : 0);
       for (const m of surfaces) {
         const h = highlights.get(m),
           selected = target === m.name,
-          dim = !!target && !selected;
+          dim = venous || (!!target && !selected);
         const mat = m.material;
         if (mat.transparent !== dim) mat.needsUpdate = true;
         mat.transparent = dim;
         mat.depthWrite = !dim;
-        mat.opacity = dim ? 0.225 : 1;
+        mat.opacity = venous
+          ? h?.signal === "calf" && !h.mirror
+            ? 0.53
+            : close
+              ? 0.057
+              : 0.125
+          : dim
+            ? 0.225
+            : 1;
+        if (venous) {
+          const muscle = h?.signal === "calf" && !h.mirror;
+          mat.color.set(muscle ? 0xc0523a : 0x7090a7);
+          mat.emissive.set(0xff8e3a);
+          mat.emissiveIntensity = muscle && active ? (0.6 * frame.right.m.calf) / signalMax.calf : 0;
+          continue;
+        }
         if (h) {
           const a = frame[h.mirror ? "left" : "right"].m[h.signal] / signalMax[h.signal];
           mat.color.set(dim ? 0x5b7184 : 0xb7513d);

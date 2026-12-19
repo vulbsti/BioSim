@@ -3536,3 +3536,47 @@ test("A stance foot stays on its moving support and a swing foot clears it", () 
     assert.deepEqual(previous, stride(pace, 0));
   }
 });
+import { calfPhase } from "../../app/body/calf";
+import { sinusSection } from "../../app/body/calfSection";
+test("Calf vein phase stays distinct from its parent muscle signal and follows the step across scales", () => {
+  for (const pace of [2, 3, 4] as const) {
+    const from = "stride~body~sinus~veins-" + pace;
+    const entry = studyFor("muscle", address("calf-section", from), "run")!;
+    const follow = studyFor("muscle", targetAddress(entry, "lining"), "run")!;
+    assert.equal(follow.pace, pace);
+    assert.equal(follow.parent, from);
+    assert.equal(calfPhase(pace, 0.18, true).open, 0);
+    assert.ok(calfPhase(pace, 0.44, true).open > 0.98);
+    assert.equal(calfPhase(pace, 0.75, true).open, 0);
+    assert.equal(calfPhase(pace, 0.75, false).open, 1);
+  }
+  const d = sinusSection(),
+    s = studyFor("muscle", "calf-section", "run")!;
+  const wall = d.group.children.find(
+    (m) => m.name === "lining" && m.position.z === 0 && m instanceof T.Mesh,
+  )! as T.Mesh;
+  const opening = (t: number, active: boolean) => {
+    d.update(
+      { exercise: active ? 0.6 : 0 } as import("../../app/body/model").Frame,
+      0,
+      0,
+      "",
+      1,
+      t,
+      false,
+      s,
+    );
+    d.group.updateMatrixWorld(true);
+    wall.geometry.computeBoundingBox();
+    return wall.geometry.boundingBox!.getSize(new T.Vector3()).y;
+  };
+  const heel = opening(0.44, true),
+    swing = opening(0.75, true),
+    standing = opening(0.75, false);
+  assert.ok(heel > 3 * swing && standing > 1.5 * heel);
+  const backwards = new T.Raycaster(new T.Vector3(53, 0, -80), new T.Vector3(0, 0, 1));
+  assert.equal(d.pick(backwards), "muscle");
+  const side = new T.Raycaster(new T.Vector3(105, 0, -25), new T.Vector3(-1, 0, 0));
+  assert.equal(d.pick(side), "muscle");
+  d.dispose();
+});

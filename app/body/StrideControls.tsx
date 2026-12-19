@@ -1,11 +1,16 @@
 import type { RefObject } from "react";
+import { calfPhase } from "./calf";
 import { Pause, Play } from "lucide-react";
 import { measure, phaseLabel, signalMax, strideProfile, type Pace, type Signal } from "./walking";
 import { type Study, targetAddress } from "./depth";
 
 export function walkRead(el: HTMLDivElement | null, pace: Pace, t: number, active: boolean) {
   if (!el) return;
-  const label = active ? phaseLabel(pace, t) : "At rest";
+  const label = el.closest(".legVeins")
+    ? calfPhase(pace, t, active).title
+    : active
+      ? phaseLabel(pace, t)
+      : "At rest";
   const input = el.querySelector("input")!;
   const pct = String(Math.round(t * 100));
   el.dataset.phase = pct;
@@ -69,6 +74,22 @@ export function Signals({
   open: (s: string) => void;
   active: boolean;
 }) {
+  if (study.veins)
+    return (
+      <>
+        {study.sites.map((s, i) => (
+          <button
+            key={s.id}
+            title={s.note}
+            onClick={() => open(targetAddress(study, s.id))}
+            aria-pressed={s.id === study.target}
+          >
+            <span aria-hidden="true">{i + 1}</span>
+            {s.name}
+          </button>
+        ))}
+      </>
+    );
   const profile = strideProfile(study.pace!);
   return (
     <>
