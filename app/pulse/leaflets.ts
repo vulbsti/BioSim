@@ -2,7 +2,8 @@ import * as T from "three";
 import { VALVES, type Valve, type HeartCycle } from "../simulation/heart";
 import { motion, lighting } from "../surfaces/light";
 import { cutGLSL, sectionMotion, partId, pickGLSL } from "./section";
-import { valveLeaflet, valveSeat, leafletGroup } from "./valveSeat";
+import { valveLeaflet, valveSeat, leafletGroup, bladeNumber, currentSection } from "./valveSeat";
+import { valveFlow } from "./streams";
 import { swing } from "./valveTiming";
 
 export function leaflets(grain: T.Texture, shared: { focus: T.IUniform; picking: T.IUniform }) {
@@ -19,7 +20,7 @@ export function leaflets(grain: T.Texture, shared: { focus: T.IUniform; picking:
   };
   const lining = new T.ShaderMaterial({
     side: T.DoubleSide,
-    uniforms: { ...pose, picking: shared.picking },
+    uniforms: { ...pose, picking: shared.picking, focus: shared.focus },
     vertexShader: `
     ${motion}
     ${sectionMotion}
@@ -40,9 +41,9 @@ export function leaflets(grain: T.Texture, shared: { focus: T.IUniform; picking:
     ${lighting}
     varying float edge;
     varying vec3 P,E,N;
-    uniform float picking;
+    ${pickGLSL}
     void main(){
-     if(picking>.5){gl_FragColor=vec4(0.,0.,0.,1.);return;}
+     if(picking>.5){gl_FragColor=idColor(5.);return;}
      float noise=field(P*.72);
      float detail=field(P*2.24+noise);
      float tie=1.-smoothstep(.1,2.3,abs(edge)+.36*noise);
@@ -54,9 +55,64 @@ export function leaflets(grain: T.Texture, shared: { focus: T.IUniform; picking:
      c*=.76+.33*smoothstep(-6.,.6,edge);
      c+=color*.32*(1.-smoothstep(-6.,2.,edge));
      c*=1.-.58*smoothstep(5.,12.,edge);
-     gl_FragColor=vec4(c,1.);
+     gl_FragColor=vec4(c,emphasis(5.));
     }`,
   });
+  // Use the same pressure interval as the currents in the section.
+  // Receding and approaching highlights indicate direction. Preserve
+  // sight of the chamber wall through the current and temporarily
+  // clear it when studying a structure.
+  const fluid = new T.ShaderMaterial({
+    side: T.DoubleSide,
+    transparent: true,
+    depthWrite: false,
+    uniforms: { ...pose, picking: shared.picking, passage: { value: new T.Vector4() } },
+    vertexShader: `
+    ${motion}
+    ${sectionMotion}
+    uniform float squeeze,atrium;
+    varying vec2 st;
+    void main(){
+      vec3 p=position,n=normal;
+      deform(p,n,squeeze,atrium);
+      st=2.*uv-1.;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+    }`,
+    fragmentShader: `
+    ${lighting}
+    uniform vec4 passage;
+    uniform float picking;
+    varying vec2 st;
+    void main(){
+      if(picking>.5)discard;
+      float phase=passage.x,drive=passage.y,dir=passage.z;
+      vec2 cp=st+vec2(.058,.063);
+      float r=length(cp);
+      float t=phase*3.3;
+      float a=dir*t*.19*exp(-.9*r);
+      vec2 p=mat2(cos(a),sin(a),-sin(a),cos(a))*cp;
+      p*=1.+dir*.37*(phase-.5);
+      float curl=field(vec3(5.2*p,1.62*phase));
+      float fibres=field(vec3(17.*p+.95*curl,t));
+      float mist=field(vec3(43.*p+.58*curl,t*.7));
+      float sheen=smoothstep(.62,.88,.36*curl+.36*fibres+.28*mist);
+      float layer=1.-smoothstep(.64,.98,r+.065*curl);
+      vec3 c=mix(vec3(.54,.011,.09),vec3(.76,.015,.045),passage.w);
+      c*=.48+.44*curl+.29*fibres;
+      c+=vec3(.97,.39,.21)*(.72*sheen+.08*mist);
+      gl_FragColor=vec4(c,(.42+.18*fibres+.1*sheen)*layer*drive);
+    }`,
+  });
+  fluid.forceSinglePass = true;
+  const currents = new Map(
+    VALVES.map((k) => {
+      const m = new T.Mesh(currentSection(k), fluid);
+      m.renderOrder = 2;
+      m.visible = false;
+      group.add(m);
+      return [k, m] as const;
+    }),
+  );
   const collars = new Map(
     VALVES.map((k) => {
       const m = new T.Mesh(valveSeat(k), lining);
@@ -78,6 +134,7 @@ export function leaflets(grain: T.Texture, shared: { focus: T.IUniform; picking:
         focus: shared.focus,
         picking: shared.picking,
         keyId: { value: partId(k) },
+        blade: { value: bladeNumber(k, id) },
         amount: openings.get(k)!,
         grain: { value: grain },
         variation: { value: (surfaces.length % 3) * 0.045 },
@@ -103,12 +160,13 @@ ${pickGLSL}
  uniform float keyId;
  varying vec3 local;
  uniform sampler2D grain;
- uniform float variation,closeView;
+ uniform float variation,closeView,blade;
  varying float contact;
  varying vec3 E,N,P;
  void main(){
  if(focus!=keyId && (acrossCut(local)>0. || (keyId==8. && plane< -16.)))discard;
- if(picking>.5){gl_FragColor=idColor(keyId);return;}
+ float part=closeView>.5?(contact<0.?4.:blade):keyId;
+ if(picking>.5){gl_FragColor=idColor(part);return;}
  vec3 n=normalize(N),v=normalize(E);
  if(dot(n,v)<0.)n=-n;
  vec3 light=normalize(vec3(-.45,.7,.56));
@@ -123,7 +181,8 @@ ${pickGLSL}
  float crease=smoothstep(.75,1.,contact);
  c+=mix(vec3(.19,.13,.12),vec3(.079,.041,.026),closeView);
  c*=1.-.46*crease;
- gl_FragColor=vec4(c,emphasis(keyId));
+ if(closeView>.5&&focus==part)c+=vec3(.11,.079,.039);
+ gl_FragColor=vec4(c,emphasis(part));
  }`,
     });
     const m = new T.Mesh(g, material);
@@ -138,6 +197,7 @@ ${pickGLSL}
     add,
     sets,
     surfaces,
+    lining,
     inHeart(
       cycle: HeartCycle,
       phase: number,
@@ -149,6 +209,18 @@ ${pickGLSL}
       lens: Valve | null = null,
     ) {
       pose.closeView.value = +!!lens;
+      const flow = lens ? valveFlow(cycle, lens, phase) : null;
+      for (const [k, m] of currents) m.visible = k === lens && !!flow && !shared.focus.value;
+      if (lens && flow) {
+        const av = lens === "mitral" || lens === "tricuspid";
+        const left = lens === "mitral" || lens === "aortic";
+        fluid.uniforms.passage.value.set(
+          flow.elapsed,
+          flow.aperture * (0.66 + 0.34 * Math.min(1, flow.gradient / 4)),
+          av ? 1 : -1,
+          +left,
+        );
+      }
       for (const [k, m] of collars) m.visible = k === lens;
       pose.squeeze.value = squeeze;
       pose.atrium.value = atrium;
@@ -162,6 +234,8 @@ ${pickGLSL}
     },
     dispose() {
       for (const m of collars.values()) m.geometry.dispose();
+      for (const m of currents.values()) m.geometry.dispose();
+      fluid.dispose();
       lining.dispose();
       for (const m of surfaces) {
         m.material.dispose();

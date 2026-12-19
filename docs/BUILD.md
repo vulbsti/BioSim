@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Inspect a valve from inside the heart](https://github.com/vulbsti/BioSim/pull/126) keeps the attachment and the chamber behind it visible. Replay filling and ejection in the same section.
+**Current work.** [Tap a moving leaflet](https://github.com/vulbsti/BioSim/pull/127) in the magnifier. Select a cord during filling, drag the beat to closure, then tap the same place and inspect the covering leaflet.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the leaflet, lining and supporting cords selectable in close-up and connect the visible opening to the direction of transfer.
+**Next visible work.** Follow light from the eye through the brain clock and sympathetic relay to the pineal gland. Compare the same evening with and without light. Show the lag between release and circulating melatonin.
 
 **Open observations from the December 13 baseline.**
 
@@ -62,7 +62,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Colon and microbiome · atlas, opened wall, sample transit, water recovery, fibre fermentation, crypts, goblet cells, mucus, representative microbes, product uptake and storage in the rectum | Review the link between the open segment and atlas. Show regional rates only with support. | Substrate and transit scenario → local change, water balance and remaining material. A stool report cannot locate individual microbes. |
 | Pancreas, liver and biliary system · ducts, gallbladder, lipase activity, amylase, trypsin and the intestinal protease response, islet secretion, portal insulin and glucose, arterial insulin, receptor binding, muscle GLUT4 delivery and tagged liver and muscle storage | Review duct and lining alignment, enzyme and product scale. Review enzyme activation and pancreatic drive. | Absorption, glucose and sensitivity → secretion, response and storage in liver and muscle. Trace a meal separately from existing reserves. |
 | Lungs · five lobes, diaphragm, 23 named airway groups, illustrated extensions, scrubbed breath, airway narrowing, mucus and cilia, arterial and venous flow highlights, selectable air sac in the oxygen journey, blood load and saturation | Review vessel ends, intermediate branching and airway wall scale. | Breath phase, tidal volume and aggregate exchange → air entering, oxygen entering blood and carbon dioxide returning to air. Continue to the heart. |
-| Heart · sinus node, AV delay, conducting network on chamber walls, steady versus responsive adrenal release with matched aortic flow, timed activation and contraction, moving section, four fitted valves with shared closing edges, supports, ventricular ridges, phase-gated currents, moving sections through all four blood spaces, reversible pulmonary return and ejection | Review leaflet contact, wall alignment and motion at vessel junctions. Complete small-vessel connections and review motion at the aortic root. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
+| Heart · sinus node, AV delay, conducting network on chamber walls, steady versus responsive adrenal release with matched aortic flow, timed activation and contraction, moving section, four fitted valves with selectable leaflets and shared closing edges, supports, ventricular ridges, phase-gated currents, moving sections through all four blood spaces, reversible pulmonary return and ejection | Review leaflet contact, wall alignment and motion at vessel junctions. Complete small-vessel connections and review motion at the aortic root. | Phase, pressure difference, valve state and chamber volume → filling and ejection through the correct opening into the next vessel. |
 | Vessels and blood · six regional traces on actual vessel walls, portal and mesenteric activity, systemic flow to the thighs and back, paired muscle samples, oxygen balance, hemoglobin input, molecular sites, heme formation, oxygen per litre, layered coronary wall, section, lumen and optional local scan example | Continuous inlet and outlet geometry, blood within a lumen, walls and capillary beds. Separate material transport from signaling. | Organ flows and transported substances → visible exchange with tissue. Local narrowing needs a finding or a labelled what-if. |
 | Kidneys and bladder · section, representative filter and tubule, a distal section with PTH-responsive calcium recovery and calcium transfer into blood, opening collecting duct with channel redistribution and water return, ADH binding to V2 and vesicle fusion, four aquaporin pores in 4NEF, whole-kidney sodium loss with delayed aldosterone response, ENaC and ATP-driven sodium exchange in a principal cell, collecting system, ureters, bladder cutaway and replayable emptying | Review the timing and limits of prolonged storage. Extend the renal model before adding segment readings. | Drink, water balance and ADH → filtration, reabsorption, urine and accumulation. Preserve mixing after water enters circulation. |
 | Skin and temperature · gland, duct, skin section, perfusion, vapor, runoff and salt residue at a magnified pore | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Choose the actual moving surface · [PR 127](https://github.com/vulbsti/BioSim/pull/127)
+
+- The valve enlargement now shares the pressure interval with the section. Looking from the atrium shows the red or burgundy current receding. Looking from the outlet shows it approaching. The effect is illustrative. It stops when the model closes the passage.
+- Pick an individual leaflet or cusp, the supporting cords of an inlet, the surrounding lining or muscle. The view clears the current, fades neighbors and preserves the same camera and time. Names provide the same selections. Repeat the tap to release it.
+- Verified on the exercise example in a 390 × 844 viewport. A point over the cords during filling selects the covering leaflet after closure. Tested controls for all eleven leaflets and cusps. The valve model has no leak or pathology assumption.
 
 ### 19 December · Valves in their tissue setting · [PR 126](https://github.com/vulbsti/BioSim/pull/126)
 

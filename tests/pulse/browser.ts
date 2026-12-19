@@ -121,6 +121,17 @@ try {
     const canvas = page.locator("canvas");
     await page.waitForTimeout(500);
     const open = await canvas.screenshot();
+    const picker = page.locator(".leafPicks button");
+    assert.equal(await picker.count(), valve === "tricuspid" ? 6 : 5);
+    const cameraOnValve = await canvas.getAttribute("data-camera");
+    for (const part of await picker.all()) {
+      await part.click();
+      assert.equal(await part.getAttribute("aria-pressed"), "true");
+      assert.equal(await rail.inputValue(), time);
+      assert.equal(await canvas.getAttribute("data-camera"), cameraOnValve);
+    }
+    await click("Muscle");
+    await page.locator('canvas[data-detail="0"]').waitFor();
     await page
       .locator(".gateSeek")
       .nth(valve === "mitral" || valve === "tricuspid" ? 1 : 0)
@@ -197,10 +208,30 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(url.split("#")[0] + "?case=run&dose=60&t=48#mitral");
   await page.locator('canvas[data-valve=mitral][data-swing="1.0000"]').waitFor();
+  // Finish the entrance scale animation before checking later taps against this pose.
+  await scene.evaluate(async (el) => {
+    await Promise.all(el.getAnimations().map((a) => a.finished));
+  });
   const model = await page.locator("canvas").boundingBox(),
     bar = await rail.boundingBox();
   assert.ok(model && bar && bar.y > model.y + model.height && bar.y + bar.height <= 844);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  const phonePose = await scene.getAttribute("data-camera");
+  const phoneTime = await rail.inputValue();
+  // The moving cords are visible through the current. The same tap
+  // reaches a different surface after closure.
+  const cord = { x: model.width * 0.525, y: model.height * 0.34 };
+  await scene.click({ position: cord });
+  await page.getByRole("button", { name: "Cords", pressed: true }).waitFor();
+  await matches(".valveIntro p", "link the leaflets");
+  await rail.fill("330");
+  await page.locator('canvas[data-detail="4"][data-swing="0.0000"]').waitFor();
+  await scene.click({ position: cord });
+  await page.locator('canvas[data-detail="1"],canvas[data-detail="2"]').waitFor();
+  assert.equal(await scene.getAttribute("data-camera"), phonePose);
+  assert.deepEqual(await scene.boundingBox(), model);
+  await page.locator(".leafPicks [aria-pressed=true]").click();
+  await rail.fill(phoneTime);
   await click("Play");
   await page.locator(".gatePressure[data-open=false]").waitFor();
   await click("Pause");

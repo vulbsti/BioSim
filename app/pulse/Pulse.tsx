@@ -6,6 +6,7 @@ import { beatAt } from "../body/beat";
 import { valveFor } from "./chambers";
 import { ValvePressures } from "./ValvePressures";
 import { across, midpoint } from "./valveTiming";
+import { ValveDetails } from "./ValveDetails";
 import { ValvePanel } from "./ValvePanel";
 import type { Snapshot } from "./model";
 import { useState, useEffect, useRef, useMemo, type RefObject } from "react";
@@ -433,9 +434,10 @@ function About({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
           paths and colors are illustrations. The inner ridges, called trabeculae carneae, illustrate the
           different textures of the two ventricles. Use the magnifier beside a valve. Look down from the
           atrium for a filling valve, or back into the ventricle from the artery for an outlet. The leaflet
-          edges, cords and short surrounding passage are reconstructed from atlas landmarks. The edges meet in
-          the closed pose. A short transition inside each flow interval illustrates motion. The pressure
-          difference sets the valve state in this model. Pressures are rounded for display. See the{" "}
+          edges, cords and short surrounding passage are reconstructed from atlas landmarks. Tap a structure
+          to fade its neighbors and temporarily clear the current. The edges meet in the closed pose. A short
+          transition inside each flow interval illustrates motion. The pressure difference sets the valve
+          state in this model. Pressures are rounded for display. See the{" "}
           <a
             href="https://www.heart.org/en/health-topics/heart-valve-problems-and-disease/about-heart-valves"
             target="_blank"
@@ -596,6 +598,9 @@ export default function Pulse() {
   const [lens, enlarge] = useState<Valve | null>(null),
     [available, setAvailable] = useState(false);
   const valve = view === "Chambers" && available ? lens : null;
+  const [selectedDetail, pickDetail] = useState(0);
+  const detail = valve ? selectedDetail : 0;
+  const selectDetail = (i: number) => pickDetail((old) => (old === i ? 0 : i));
   const cycle = cycles[settings.effort];
   const opened = useRef(false);
   useEffect(() => {
@@ -620,6 +625,7 @@ export default function Pulse() {
   function inspectValve(k: Valve) {
     setPaused(true);
     enlarge(k);
+    pickDetail(0);
     setSpeed(0.1);
     if (matchMedia("(max-width:960px)").matches)
       requestAnimationFrame(() => document.querySelector(".intro")?.scrollIntoView({ block: "start" }));
@@ -755,11 +761,7 @@ export default function Pulse() {
           </div>
           {valve ? (
             <>
-              <h1>{valve[0].toUpperCase() + valve.slice(1)} valve</h1>
-              <p>
-                Blood flows from the {across[valve][2].toLowerCase()} to the {across[valve][3].toLowerCase()}{" "}
-                when pressure is higher upstream. Scrub the beat to see the leaflets meet.
-              </p>
+              <ValveDetails valve={valve} part={detail} select={selectDetail} />
               <button className="valveBack" onClick={() => enlarge(null)}>
                 ← All chambers
               </button>
@@ -873,6 +875,8 @@ export default function Pulse() {
           <Scene
             {...{ direction, changeDirection, vesselPart, selectVessel }}
             valve={valve}
+            detail={detail}
+            selectDetail={selectDetail}
             available={setAvailable}
             room={room}
             choose={choose}

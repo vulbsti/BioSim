@@ -215,6 +215,9 @@ function pocket(k: "aortic" | "pulmonary", i: number, open: boolean) {
     return p;
   };
 }
+// Close-up hit map. First three numbers are leaflets in atlas order,
+// followed by cords, the attachment and ventricular muscle.
+export const bladeNumber = (k: Valve, id: string) => roots[k].ids.indexOf(id) + 1;
 export function valveLeaflet(k: Valve, id: string) {
   const i = roots[k].ids.indexOf(id);
   if (i === -1) throw Error("Unknown leaflet " + id);
@@ -228,7 +231,7 @@ export function valveLeaflet(k: Valve, id: string) {
   };
   const g = pose(false),
     open = pose(true);
-  const rim = new Float32Array(g.attributes.position.count);
+  const rim = new Float32Array(g.attributes.position.count).fill(-1);
   for (let j = 0; j <= rows; j++) rim.fill(j / rows, (segments + 1) * j, (segments + 1) * (j + 1));
   g.setAttribute("rim", new T.BufferAttribute(rim, 1));
   g.setAttribute("opened", open.attributes.position);
@@ -277,4 +280,9 @@ export function valveSeat(k: Valve) {
   g.setIndex(indices);
   g.computeVertexNormals();
   return g.applyMatrix4(frame(k));
+}
+
+export function currentSection(k: Valve) {
+  const filling = k === "mitral" || k === "tricuspid";
+  return new T.PlaneGeometry(47, 47, 18, 18).translate(0, 0, filling ? 10.5 : -11.7).applyMatrix4(frame(k));
 }
