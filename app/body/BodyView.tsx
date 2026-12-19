@@ -249,7 +249,7 @@ const lymphPins: Partial<Record<Region, number>> = {
 };
 const placement: Partial<Record<Case, Partial<Record<Region, number>>>> = {
   meal: { liver: 17, stomach: 24, pancreas: 40, gut: 59, vessels: 65 },
-  drink: { stomach: 16, kidneys: 33, gut: 48, bladder: 68 },
+  drink: { stomach: 16, vessels: 17, kidneys: 36, gut: 48, bladder: 68 },
   heat: { heart: 22, kidneys: 37, skin: 53 },
 };
 function extent(r: Region | null, lens: Lens) {
@@ -304,7 +304,7 @@ export function BodyView(props: Props) {
     if (props.focus) setFades((prev) => ({ ...prev, [props.focus!]: n }));
   };
   const portion = props.nutrient;
-  const routePin = mealRoute(portion, props.territory);
+  const routePin = mealRoute(props.id === "drink" ? "Water" : portion, props.territory);
   const markers: Partial<Record<Region, Metric>> = bloodInput(props.series.trial)
     ? { lungs: "content", heart: "carried", muscle: "delivery" }
     : props.series.trial === "filtration"
@@ -2720,6 +2720,15 @@ export function BodyView(props: Props) {
           if (isLayer(focus)) return region(key) === focus;
           if ((working || zone === "insulin" || zone === "oxygen") && key === "muscle") return true;
           if (focus) return key in interior && region(key) === focus;
+          if (
+            live.current.id === "drink" &&
+            live.current.detail &&
+            !live.current.preview &&
+            stage < 0 &&
+            zone !== "adh" &&
+            (key === "ureters" || renalWall(key))
+          )
+            return true;
           return (
             !["bones", "muscle", "skin", "veins", "vessels", "airway", "ureters"].includes(key) &&
             !(key in interior)
@@ -2732,7 +2741,16 @@ export function BodyView(props: Props) {
                 candidates,
                 ((e.pointerType === "touch" ? 8 : 3) * 2 * Math.tan((camera.fov * Math.PI) / 360)) / b.height,
               )
-            : ray.intersectObjects(candidates);
+            : ray
+                .intersectObjects(candidates)
+                .filter(
+                  (h) =>
+                    !renalWall(h.object.name as Piece) ||
+                    (h.point.y > 1044 && h.point.y < 1164) ||
+                    !!focus ||
+                    !live.current.detail ||
+                    live.current.id !== "drink",
+                );
         // The transverse colon is faded over the pancreas. A tap on the
         // exposed tissue should reach it through that layer. In Water the
         // intestinal wall also recedes to show the kidneys and bladder.
@@ -2744,6 +2762,8 @@ export function BodyView(props: Props) {
                 if (zone === "adh") return ["pituitary", "kidneys", "bladder"].includes(h.object.name);
                 if ((working || zone === "insulin" || zone === "oxygen") && h.object.name === "muscle")
                   return h.point.y < 887 || Math.abs(h.point.x) > 183;
+                if (live.current.id === "drink" && h.object.name === "liver" && live.current.detail)
+                  return false;
                 if (h.object.name !== "gut") return true;
                 if (zone === "insulin" && h.object.name === "gut") return false;
                 if (live.current.id === "drink") return false;
@@ -2956,7 +2976,12 @@ export function BodyView(props: Props) {
       const replay = live.current.clip;
       const moving = replay?.playing ?? animation;
       const atSurface = focus === "skin" && !mode && lens !== "Inside";
-      if (!tracedVessels && vessels && meshes.has("portal") && (focus === "liver" || focus === "kidneys")) {
+      if (
+        !tracedVessels &&
+        vessels &&
+        meshes.has("portal") &&
+        (focus === "liver" || focus === "kidneys" || (id === "drink" && !focus && detail && stage < 0))
+      ) {
         traceOrganVessels(meshes, vessels);
         tracedVessels = true;
         dirty = true;
@@ -3611,12 +3636,15 @@ export function BodyView(props: Props) {
           lastWave,
           zone === "emptying" ? target : undefined,
           skin,
-          id === "meal" &&
+          (id === "meal" || id === "drink") &&
             !focus &&
             stage < 0 &&
             zone !== "insulin" &&
+            zone !== "adh" &&
             (!live.current.preview || live.current.routeActive)
-            ? live.current.nutrient
+            ? id === "drink"
+              ? "Water"
+              : live.current.nutrient
             : undefined,
           live.current.territory,
           inChest,
@@ -3664,9 +3692,11 @@ export function BodyView(props: Props) {
         !mode &&
         !focus &&
         stage < 0 &&
-        id === "meal" &&
+        (id === "meal" || id === "drink") &&
         zone !== "insulin" &&
+        zone !== "adh" &&
         (!live.current.preview || onRoute);
+      const intake = id === "drink" ? "Water" : live.current.nutrient;
       if (tracking && !mealField && meshes.size) {
         mealField = absorptionField(meshes);
         scene.add(mealField.group);
@@ -3674,7 +3704,7 @@ export function BodyView(props: Props) {
       }
       mealField?.update(
         f,
-        tracking ? live.current.nutrient : undefined,
+        tracking ? intake : undefined,
         onRoute,
         !detail,
         travel,
@@ -3684,7 +3714,7 @@ export function BodyView(props: Props) {
       if (tracking && live.current.territory) canvas.dataset.territory = live.current.territory;
       else delete canvas.dataset.territory;
       if (tracking) {
-        canvas.dataset.nutrient = live.current.nutrient;
+        canvas.dataset.nutrient = intake;
         canvas.dataset.absorption = onRoute ? "selected" : "body";
         const vein = meshes.get("portal"),
           gut = meshes.get("mesenteric");
@@ -5967,9 +5997,11 @@ export function BodyView(props: Props) {
                       Follow uptake
                     </button>
                   )}
-                  <button className="depthBack" onClick={() => study(address("lymph", props.view))}>
-                    Lymph route
-                  </button>
+                  {props.id !== "drink" && (
+                    <button className="depthBack" onClick={() => study(address("lymph", props.view))}>
+                      Lymph route
+                    </button>
+                  )}
                 </>
               )
             ) : depth.kind === "lymph" ? (
@@ -7643,7 +7675,11 @@ export function BodyView(props: Props) {
             {k === "vessels" ? (
               <>
                 {routePin.pin}
-                <small className={"travelName " + portion}>{routePin.destination}</small>
+                <small className={"travelName " + (props.id === "drink" ? "Water" : portion)}>
+                  {props.id === "drink"
+                    ? display(props.frame, "waterUptake") + " mL/min"
+                    : routePin.destination}
+                </small>
               </>
             ) : (
               organs[k][0]

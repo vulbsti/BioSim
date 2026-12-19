@@ -371,7 +371,7 @@ export default function Body() {
     }
     if (!transfer) inspect("vessels", true);
     study(branchView(next));
-    pick(mealRoute(nutrient).trace);
+    pick(mealRoute(id === "drink" ? "Water" : nutrient).trace);
   }
   function enter() {
     if (focus) {
@@ -379,6 +379,12 @@ export default function Body() {
       rememberEntry(focus);
       if (transfer) {
         enteredPatch.current = view;
+        if (id === "drink") {
+          select("gut");
+          study(address("villus", view));
+          pick("waterUptake");
+          return;
+        }
         if (territory) {
           select("gut");
           study(address("villus", view, transfer.fat ? "lymph" : "blood"));
@@ -619,11 +625,15 @@ export default function Body() {
   const nutrient = tracing(data.frames[i], wholeMetric);
   const territory = preview ? territoryIn(view) : undefined;
   const transfer =
-    preview && focus === "vessels" && !watch && (view === "absorption-route" || territory) && id === "meal"
-      ? mealRoute(nutrient, territory)
+    preview &&
+    focus === "vessels" &&
+    !watch &&
+    (view === "absorption-route" || territory) &&
+    (id === "meal" || id === "drink")
+      ? mealRoute(id === "drink" ? "Water" : nutrient, territory)
       : undefined;
   const fromCrossing = transfer && lastCrossing ? studyFor("gut", lastCrossing, id, mixed) : undefined;
-  const material = transfer?.fat ? "fat" : transfer?.protein ? "amino" : "glucose";
+  const material = id === "drink" ? "water" : transfer?.fat ? "fat" : transfer?.protein ? "amino" : "glucose";
   const pickup =
     transfer && inTransit(data.frames[i], material)
       ? {
@@ -638,7 +648,15 @@ export default function Body() {
               ? variant(fromCrossing, material, fromCrossing.transfer === material ? fromCrossing.target : "")
               : address("villus", view) + "~~" + material;
             study(dest);
-            pick(transfer.fat ? "fatUptake" : transfer.protein ? "proteinUptake" : "absorption");
+            pick(
+              id === "drink"
+                ? "waterUptake"
+                : transfer.fat
+                  ? "fatUptake"
+                  : transfer.protein
+                    ? "proteinUptake"
+                    : "absorption",
+            );
           },
         }
       : undefined;
@@ -943,18 +961,18 @@ export default function Body() {
               : digestiveStep();
   const applyOutflow = !!(depth?.outflow?.volume && !emptyAt && i > 0 && !pending);
   function follow() {
-    if (id === "meal" && depth?.transfer) {
+    if ((id === "meal" || id === "drink") && depth?.transfer) {
       // A local replay is explanatory. Join the full route at the current
       // experiment minute, independent of the phase of this one crossing.
       clip?.pause();
-      const route = mealRoute(following);
+      const route = mealRoute(id === "drink" ? "Water" : following);
       run(false);
       rememberCrossing(view);
       setWatch(false);
       inspect("vessels", true);
       saveMetric(route.trace);
       pick(route.trace);
-      study(branchView());
+      study(branchView(territoryIn(depth.parent)));
       return;
     }
     if (depth?.kind === "fingertip") {
@@ -1589,7 +1607,7 @@ export default function Body() {
                           ? "Updating the body and comparison…"
                           : (explain(data, i, k) ?? p.note)));
   const readingScope =
-    (transfer ? "From this meal" : undefined) ??
+    (transfer ? (id === "drink" ? "Whole intestine" : "From this meal") : undefined) ??
     depth?.scope ??
     currentPart?.site?.scope ??
     (skinSite ? "Whole skin and body" : undefined) ??
@@ -1676,7 +1694,9 @@ export default function Body() {
       ? depth.transfer === "fat"
         ? "See lymph route"
         : "See portal route"
-      : next?.[2]
+      : id === "drink"
+        ? "See gut veins"
+        : next?.[2]
     : depth?.kind === "fingertip"
       ? "Follow touch"
       : depth?.kind === "touch" && depth.target === "finger"
@@ -2132,7 +2152,11 @@ export default function Body() {
           {landmarkView && <div className="readingScope">Anatomy · {locations[focus][1]}</div>}
           {transfer && (
             <div className="readingScope">
-              From this meal · {transfer.fat ? "intestinal lymph" : "portal blood"}
+              {id === "drink"
+                ? "Whole intestine and plasma"
+                : transfer.fat
+                  ? "From this meal · intestinal lymph"
+                  : "From this meal · portal blood"}
             </div>
           )}
           {preview && focus && (
@@ -2462,7 +2486,7 @@ export default function Body() {
             )
               select("gut");
             if (
-              id === "meal" &&
+              (id === "meal" || id === "drink") &&
               depth?.kind === "villus" &&
               (next === "absorption-route" || territoryIn(next))
             ) {

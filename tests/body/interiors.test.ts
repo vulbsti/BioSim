@@ -4981,3 +4981,25 @@ test("the cut travels along the tubule, and the loop can transfer focus without 
     view.dispose();
   }
 });
+test("Water colors the gut veins by current uptake while both branches report the same whole-intestine exchange", () => {
+  const frames = timeline("drink", 600),
+    gut = mealRoute("Water");
+  const wet = frames[48],
+    late = frames[210];
+  assert.match(gut.note(frames[0]), /upstream/);
+  assert.equal(gut.trace, "waterUptake");
+  assert.ok(late.absorbed > wet.absorbed && late.waterUptake < wet.waterUptake * 0.02);
+  assert.ok(late.bladder > wet.bladder && late.urine < wet.urine);
+  assert.ok(Math.abs(wet.water + wet.intestinalWater + wet.absorbed - 600) < 0.0001);
+  for (const site of ["jejunum", "ileum"] as const) {
+    const r = mealRoute("Water", site);
+    assert.equal(r.reading(wet), gut.reading(wet));
+    assert.match(r.reading(wet), /13\.4 mL\/min across the whole intestine/);
+    assert.equal(r.readings.includes("taggedPortal"), false);
+    const parent = "absorption-route~" + site;
+    const d = studyFor("gut", address("villus", parent) + "~~water", "drink")!;
+    assert.equal(d.transfer, "water");
+    assert.equal(d.parent, parent);
+    assert.equal(d.back, "Back to branches");
+  }
+});

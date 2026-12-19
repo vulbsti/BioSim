@@ -191,7 +191,7 @@ export function explain(data: Series, i: number, k: Metric) {
   }
   if (data.id === "drink") {
     if (k === "absorbed")
-      return "Water crosses from the intestine into the blood. From here it mixes with body water and we lose track of individual drops.";
+      return "Green shows water crossing into blood now. Absorbed counts everything that has crossed so far. It mixes with body water.";
     if (k === "water" || k === "intestinalWater")
       return "The drink moves from stomach to intestine before absorption. Select Absorbed to see how much has crossed into blood.";
     if (k === "bladder")
@@ -204,7 +204,7 @@ export function explain(data: Series, i: number, k: Metric) {
       );
     if (k === "adh")
       return "ADH tells the kidneys to save water. With a weaker signal, less of the filtered water returns to the blood.";
-    return "As water enters the blood, the signal to save it (ADH) can fall. The kidneys then let more water leave as urine.";
+    return "Green veins show water entering blood. As the signal to save water (ADH) falls, the kidneys release more urine along the gold tubes.";
   }
 }
 export function adrenalComparison(f: Frame, r: Frame) {

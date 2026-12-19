@@ -1012,7 +1012,7 @@ export function paint(
   gastricTime = travel,
   emptying?: string,
   selectedSkin?: ReturnType<typeof chosenSkin>,
-  nutrient?: import("./balance").Portion,
+  nutrient?: import("./mealRoute").Intake,
   territory?: import("./mealRoute").Territory,
   showPump = false,
   pulsePhase = 0,
@@ -1024,6 +1024,7 @@ export function paint(
     airways || oxygenResponse || stage === 0 || (focus === "lungs" && lens === "Activity" && stage < 0);
   const abdomen = stage < 0 && (id === "meal" || id === "drink") && lens === "Activity";
   const overview = abdomen && !focus && !preview;
+  const drinkMap = overview && id === "drink" && !waterResponse && detail;
   const exercising =
     id === "run" && !focus && stage < 0 && !detail && !oxygenResponse && (!preview || preview === "muscle");
   const reservoir = gastricState(f),
@@ -1114,6 +1115,28 @@ export function paint(
     obj.renderOrder = 0;
     if (overview) {
       if (k === "esophagus" && !detail) obj.visible = true;
+      if (drinkMap) {
+        if (renalWall(k)) {
+          obj.visible = true;
+          ghost = 1;
+          shell = 1;
+          obj.renderOrder = -1;
+        }
+        if (k === "liver") {
+          obj.visible = true;
+          ghost = 1;
+          shell = 0.23;
+          obj.renderOrder = 1;
+        }
+        if (k === "ureters") {
+          // Leave the inlets in the bladder but show the active urine
+          // wave through the coils in front of the two tubes.
+          obj.visible = true;
+          ghost = 1;
+          shell = 1;
+          obj.renderOrder = 4;
+        }
+      }
       if (id === "meal") {
         if (k === "portal" || k === "mesenteric") obj.visible = true;
         if (k === "muscle" && !detail && f.mealMuscle > 0) obj.visible = true;
@@ -1502,7 +1525,7 @@ export function paint(
       if (k === "pancreaticBile") u.transfer.value.set(2, Math.min(1, f.bileRelease / 1.45), 0, 0);
     }
     if (renalWall(k)) {
-      const show = focus === "kidneys" && stage < 0 && !inside;
+      const show = drinkMap || (focus === "kidneys" && stage < 0 && !inside);
       u.vesselNow.value.set(
         show ? (lens === "Activity" && obj.geometry.userData.traced ? 2 : -2) : 0,
         0,
@@ -1523,7 +1546,7 @@ export function paint(
     }
     if (k === "liver" && focus === "liver" && stage < 0) u.transfer.value.set(0, 0, 0, 0);
     u.portion.value = nutrient === "Fat" ? 2 : nutrient === "Protein" ? 1 : 0;
-    if (nutrient && nutrient !== "Carbs") {
+    if (nutrient && nutrient !== "Carbs" && nutrient !== "Water") {
       if (k === "liver")
         u.transfer.value.set(4, nutrient === "Fat" ? 0 : Math.min(1, f.proteinLiver / 850), 0, 0);
       if (k === "muscle" || k === "pancreas") u.transfer.value.set(0, 0, 0, 0);

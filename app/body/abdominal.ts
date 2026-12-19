@@ -133,7 +133,14 @@ vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha,vec3 no
     vec3 core=inner*(.59+.18*swirl+.25*fleck)*(.58+.54*c.r)+.24*c;
     float sheen=pow(max(0.,dot(normal,normalize(vec3(-.21,.27,.81)))),38.);
     vec3 surface=c*(1.-.39*pinch)+.12*sheen;
-    alpha=water?.27+.55*wet:.83+.15*edge;
+    if(water){
+      // The wall is a window onto the kidneys. Cool highlights on the
+      // contracting coils show the still unabsorbed volume in front.
+      float load=sqrt(amount);
+      surface=mix(surface,food*(.28+.42*swirl+.23*fleck),.66*load);
+      core+=food*.21*load;
+      alpha=.25+.23*load+.45*wet;
+    }else alpha=.83+.15*edge;
     return mix(surface,core,wet*(.88-.52*edge))*(1.-.36*pinch);
  }
  #endif
