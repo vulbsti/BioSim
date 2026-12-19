@@ -18,6 +18,7 @@ const run = "case=run&dose=60&t=48";
 const meal = "case=meal&dose=75&food=mixed";
 const water = "case=drink&dose=600&t=120";
 const examples = {
+  ovarian: ["One 28-day example", water],
   pelvis: ["Female pelvic reference", water],
   balance: ["One head turn", run],
   thyroid: ["56-day illustration", run],
@@ -777,6 +778,15 @@ export const destinations: Destination[] = [
     view: "nephron~kidney",
     preset: "drink",
     words: "nephron ADH water filtration reabsorption renal glomerulus urine",
+  },
+  {
+    subject: "Water & heat",
+    title: "Watch the menstrual cycle",
+    region: "bladder",
+    view: "ovarian~pelvis",
+    preset: "ovarian",
+    words:
+      "ovarian ovaries uterus ovulation female pelvis egg cycle follicle glands lining progesterone corpus luteum endocrine estradiol hormone LH surge period endometrium",
   },
   {
     subject: "Water & heat",

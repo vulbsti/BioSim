@@ -3241,3 +3241,62 @@ test("The female reference retains 47 aligned surfaces, open tubes and distinct 
   assert.equal(scene.pick(new T.Raycaster(before.clone().add(new T.Vector3(0, 0, 40)), dir)), "ovary-l");
   scene.dispose();
 });
+import { ovarianAt, cycleDay } from "../../app/simulation/ovarian";
+import { ovarianScene } from "../../app/body/ovarian";
+test("The LH surge precedes egg release. Luteal tissue and glands respond later at the same replay time", () => {
+  const day = (d: number, off = false) => ovarianAt(cycleDay(d), off);
+  assert.ok(day(2).shed > day(5).shed && day(5).lining < day(12).lining);
+  assert.ok(day(13).lh > 0.95 && day(13).release === 0 && day(13).secretion === 0);
+  assert.ok(day(14.5).release > 0.8 && day(14.5).coil === 0);
+  assert.ok(
+    day(21).luteal > 0.96 && day(21).progesterone > 0.95 && day(21).coil > 0.99 && day(21).secretion > 0.99,
+  );
+  assert.ok(day(28).progesterone < 0.05 && day(28).scar > 0.98);
+  assert.equal(day(13, true).growth, day(13).growth);
+  for (let i = 1; i <= 28; i++) {
+    const f = day(i, true);
+    assert.ok(!f.luteal && !f.secretion && !f.release && f.progesterone < 0.05);
+    for (const mode of [true, false]) {
+      const { day: _, noSurge, ...signals } = day(i, mode);
+      assert.ok(Object.values(signals).every((t) => t >= 0 && t <= 1));
+    }
+  }
+  const q = studyFor("bladder", "ovarian~pelvis!!ovary-l~~absent", "drink")!;
+  const pick = studyFor("bladder", targetAddress(q, "glands"), "drink")!;
+  assert.equal(pick.parent, "pelvis~~ovary-l");
+  assert.ok(pick.blocked);
+  assert.equal(pick.target, "glands");
+});
+test("The follicle opens only near release. The same gland bends and lengthens after release. Scrubbing restores it.", () => {
+  const scene = ovarianScene();
+  const f = timeline("drink", 600)[120];
+  const gland = scene.group.children.find(
+    (c) => c.name === "glands" && !(c instanceof T.InstancedMesh),
+  ) as T.Mesh;
+  const egg = scene.group.getObjectByName("egg")!;
+  const fol = scene.group.getObjectByName("follicle")!;
+  const q = studyFor("bladder", "ovarian~pelvis", "drink")!;
+  const sample = (day: number, blocked = false, cycleView = "cycle-pair") => {
+    scene.update(f, 0, 0, "", 1, cycleDay(day), false, { ...q, blocked, cycleView });
+    return Array.from(gland.geometry.getAttribute("position").array);
+  };
+  sample(13);
+  const before = egg.position.y;
+  sample(14.5);
+  assert.ok(egg.visible && egg.position.y > before + 3 && fol.userData.open > 0.09);
+  sample(14.5, true);
+  assert.ok(egg.visible && egg.position.y < before + 1 && fol.userData.open === 0);
+  const secretory = sample(21);
+  assert.ok(!egg.visible && gland.userData.coil > 0.96 && fol.userData.open === 0);
+  const straight = sample(21, true);
+  assert.equal(gland.userData.coil, 0);
+  assert.ok(secretory.some((v, i) => Math.abs(v - straight[i]) > 2));
+  assert.deepEqual(sample(21), secretory);
+  sample(14, false, "endometrium");
+  assert.ok(!egg.visible && gland.visible);
+  sample(14, false, "ovary");
+  assert.ok(egg.visible && !gland.visible);
+  for (const item of scene.group.children)
+    if (item instanceof T.InstancedMesh) assert.ok(item.count <= item.instanceMatrix.count);
+  scene.dispose();
+});

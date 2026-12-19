@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Female pelvic reference](https://github.com/vulbsti/BioSim/pull/144). Open **Explore → Find the uterus, tubes and ovaries** or **Bladder → Filling → Female pelvis**. Choose **Left tube** and inspect Fimbriae. Compare **Side view** as the surroundings reappear. A separate HRA scene retains one common frame across 47 surfaces.
+**Current work.** [Ovary and uterine lining](https://github.com/vulbsti/BioSim/pull/145). Open **Explore → Watch the menstrual cycle** or **Female pelvis → Cycle**. At **Glands coil** compare **LH surge** and **No surge**. Change the viewpoint to a single section and scrub through release. Come back to the same pelvic selection.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the link from an ovarian follicle to the uterine lining visible through a representative cycle. Keep elapsed days and signal strength distinct from the active body experiment. Add the bladder outlet in its own reference and preserve the vestibular gravity and translation gap.
+**Next visible work.** Use the existing bladder experiment as the starting amount for a local, reversible emptying example. Inspect the passage at the neck, prostate and sphincter. Show why the same residual volume can have different causes. Then address gravity and translation sensing.
 
 **Open observations from the December 13 baseline.**
 
@@ -68,7 +68,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Skin and temperature · gland, duct, skin section, perfusion, vapor, runoff and salt residue at a magnified pore | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells, ribbon synapse, a horizontal vestibulo-ocular reflex, opening semicircular canals, an anchored cupula, a vestibular hair cell and paired sensory signals | Review the alignment of the two inner ears. Review the illustrated branch paths. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
 | Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, section through the hypothalamus and pituitary, release and circulation of ADH, thyroid lobes, a follicle with a capillary bed, uptake and cleavage of thyroglobulin in one cell, carrier-mediated T4 exit and an eight-week TSH feedback comparison in the head and neck, with a short portal bed and anterior pituitary cells, four opening parathyroid glands, chief-cell release, blood PTH and delayed calcium conservation, a day of retinal illumination with a sympathetic pathway to pineal melatonin release and a section through the nerve endings, pinealocytes and blood, a section through the left adrenal gland with adrenaline, aldosterone and cortisol, nerve stimulation and secretion from a chromaffin cell, moving splenic section, red cell passage, clearance, iron export, an opened breastbone, red cell formation, iron incorporation into heme and entry into blood, a section through both thymic lobes with three T cell histories and a lymph node with two exits linked to regional and central vessels, one contracting collector with paired valves and a leak comparison | Review downstream branches and the effects of external compression. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
-| Pelvis · 47 aligned Human Reference Atlas surfaces, 18 inspectable groups, four viewpoints and an arterial pulse cue | Keep this female reference separate from the existing BodyParts3D anatomy with prostate and testes. Add paired ovarian and uterine sections, the urinary outlet and local hormone effects. Check the pelvic floor and partial vessel paths. | Follow a cycle from follicle to lining. Show a change at the outlet alter flow and residual volume. Keep examples and measured findings separate. |
+| Pelvis · 47 aligned Human Reference Atlas surfaces, 18 inspectable groups, four viewpoints, an arterial pulse cue and separate paired ovarian and uterine sections with an LH comparison | Keep this female reference separate from the existing BodyParts3D anatomy with prostate and testes. Add the urinary outlet and prostatic anatomy. Check the pelvic floor and partial vessel paths. | Follow a cycle from follicle to lining. Show a change at the outlet alter flow and residual volume. Keep examples and measured findings separate. |
 | Remaining systems · incomplete or unverified | Audit age and sex variation, missing reference anatomy, gravity and translation sensing. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
 ## One body, many working parts
@@ -126,6 +126,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · One ovarian cycle, two changing sections · [PR 145](https://github.com/vulbsti/BioSim/pull/145)
+
+- [Illustration and limits](PHYSIOLOGY_MODEL.md#ovarian-and-uterine-changes). Paired sections share relative signals and a 28-day example. See the upper lining shed, then rebuild. A leading follicle opens at its surface. Its remaining tissue folds into a corpus luteum as glands become coiled and secretory.
+- The alternative removes the assumed LH surge. Compare day 21 at identical framing. The egg stays inside a receding follicle and there is no luteal rise or secretory response. This is one illustrative sequence. Both sections have their own scale and the HRA reference stays fixed.
+- Verified release order, the physical gap, egg position, changes in gland vertices, exact rewind and both close-ups. Browser checks exercise signal change, **Find egg**, a visit back to the original ovary and resumption on the same day. The model does not infer personal hormone concentrations, bleeding or fertility.
 
 ### 19 December · Pelvic relationships · [PR 144](https://github.com/vulbsti/BioSim/pull/144)
 
