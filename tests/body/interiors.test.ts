@@ -3387,3 +3387,30 @@ test("The two sacs fit the OpenEar cast and carry distinct crystal beds", () => 
   cast.geometry.dispose();
   s.dispose();
 });
+import { areaOf, areas, anatomicalOrder, sceneKey } from "../../app/body/activityAreas";
+import { previewId } from "../../app/body/gallery";
+import { findLocations } from "../../app/body/Locations";
+test("The browser shows each activity once in its anatomical area with a distinct preview key", () => {
+  const list = anatomicalOrder(destinations);
+  assert.equal(new Set(list).size, destinations.length);
+  assert.deepEqual(
+    list.map(sceneKey),
+    areas.flatMap((a) => a.views),
+  );
+  assert.equal(new Set(list.map(previewId)).size, list.length);
+  for (const d of list) {
+    assert.ok(areaOf(d), d.view);
+    assert.match(previewId(d), /^[a-z0-9-]+$/);
+  }
+});
+test("An anatomical search matches the visible location even if the entry belongs to another route", () => {
+  const find = (q: string) => findScenes(q, null).map(sceneKey);
+  assert.ok(find("ear").includes("cochlea"));
+  assert.ok(!find("ear").includes("heart-activity") && !findLocations("ear").includes("heart"));
+  assert.ok(find("stomach").includes("acid-gate") && !find("stomach").includes("chew"));
+  assert.ok(find("throat").includes("chew"));
+  assert.deepEqual(findLocations("stomach"), ["stomach"]);
+  assert.deepEqual(findLocations("thyroid"), ["thyroid"]);
+  assert.ok(find("heat").includes("sweat") && !find("heat").includes("ovarian"));
+  assert.equal(find("red cell")[0], "hemoglobin");
+});

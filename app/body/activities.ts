@@ -1,5 +1,6 @@
 import type { Region } from "./organs";
-import { organs } from "./organs";
+import { wordMatch } from "./wordSearch";
+import { areaOf } from "./activityAreas";
 import type { Case } from "./model";
 import type { StudyKind } from "./depth";
 
@@ -192,7 +193,7 @@ export const destinations: Destination[] = [
     region: "skin",
     view: "sweat",
     preset: "heat",
-    words: "duct sweat gland evaporate skin cooling temperature",
+    words: "heat hot duct sweat gland evaporate skin cooling temperature",
   },
   {
     subject: "Movement",
@@ -875,12 +876,9 @@ export function available(d: Destination, id: Case) {
   return d.preset !== "artery";
 }
 function matches(d: Destination, query: string) {
-  const text = [d.subject, d.title, d.region, organs[d.region][0], d.view, d.words].join(" ").toLowerCase();
-  return query
-    .toLowerCase()
-    .trim()
-    .split(/\s+/)
-    .every((word) => text.includes(word));
+  const area = areaOf(d);
+  if (query.toLowerCase() === d.subject.toLowerCase()) return true;
+  return wordMatch(query, [d.title, area?.name, area?.terms, d.words].join(" "));
 }
 export function findScenes(query: string, category: Subject | null, current?: Case) {
   const q = query.trim().toLowerCase();
@@ -888,7 +886,6 @@ export function findScenes(query: string, category: Subject | null, current?: Ca
     (d) => (!category || d.subject === category) && matches(d, q) && (!current || available(d, current)),
   );
   // Typing "red cell" should open that cell before other scenes that mention it.
-  const score = (d: Destination) =>
-    d.title.toLowerCase().includes(q) ? 2 : organs[d.region][0].toLowerCase().includes(q) ? 1 : 0;
+  const score = (d: Destination) => (wordMatch(q, d.title) ? 2 : wordMatch(q, areaOf(d)?.name ?? "") ? 1 : 0);
   return q ? found.sort((a, b) => score(b) - score(a)) : found;
 }

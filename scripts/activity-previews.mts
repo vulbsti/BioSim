@@ -1,0 +1,101 @@
+// Capture the transparent 3D canvas of each built-in example. No app UI,
+// page screenshots, local storage, custom queries or personal inputs.
+import { chromium } from "@playwright/test";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { sep, resolve, relative } from "node:path";
+import { destinations, sampleFor } from "../app/body/activities";
+import { previewId } from "../app/body/gallery";
+
+const out = process.argv[2];
+if (!out || !relative(process.cwd(), resolve(out)).startsWith(".." + sep))
+  throw new Error("Supply an output path outside the checkout");
+const dir = out + ".frames";
+await mkdir(dir, { recursive: true });
+const base = new URL(process.env.BIOSIM_URL || "http://localhost:3016");
+const browser = await chromium.launch({
+  args: ["--use-angle=" + (process.env.BIOSIM_GL || "gl-egl"), "--enable-unsafe-swiftshader"],
+});
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 836 }, reducedMotion: "reduce" });
+  await page.addInitScript(() => {
+    // Keep the final frame available even when the scene has gone idle.
+    HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+      apply(target, canvas, args) {
+        if (args[0] === "webgl2" || args[0] === "webgl")
+          args[1] = { ...args[1], preserveDrawingBuffer: true };
+        return Reflect.apply(target, canvas, args);
+      },
+    });
+  });
+  const shots: Record<string, string> = {};
+  const missed: string[] = [];
+  for (const [index, d] of destinations.entries()) {
+    const key = previewId(d),
+      path = dir + "/" + key + ".webp";
+    if (key in shots) throw Error("Duplicate scene key " + key);
+    const existing = await readFile(path).catch(() => null);
+    if (existing) {
+      shots[key] = "data:image/webp;base64," + existing.toString("base64");
+      continue;
+    }
+    const url = new URL(sampleFor(d).href, base);
+    try {
+      await page.goto(url.href, { waitUntil: "domcontentloaded" });
+      const target = d.view.startsWith("#")
+        ? 'canvas[data-view="' + (d.view === "#chambers" ? "Chambers" : "Artery") + '"]'
+        : ".whole[data-updating=false] .bodyScene[data-state=ready] canvas[data-camera]";
+      const canvas = page.locator(target);
+      await canvas.waitFor({ timeout: 60000 });
+      await page.waitForTimeout(360);
+      const picture = await canvas.evaluate((node) => {
+        const c = node as HTMLCanvasElement,
+          read = document.createElement("canvas");
+        const width = (read.width = c.width),
+          height = (read.height = c.height);
+        const r = read.getContext("2d")!;
+        r.drawImage(c, 0, 0);
+        const data = r.getImageData(0, 0, width, height).data;
+        let left = width,
+          right = 0,
+          top = height,
+          bottom = 0;
+        for (let y = 0; y < height; y += 2)
+          for (let x = 0; x < width; x += 2) {
+            const k = 4 * (width * y + x);
+            if (data[k + 3] < 54) continue;
+            left = Math.min(left, x);
+            right = Math.max(right, x);
+            top = Math.min(top, y);
+            bottom = Math.max(bottom, y);
+          }
+        if (bottom - top < 22 || right - left < 22) throw Error("Empty scene");
+        const card = document.createElement("canvas");
+        const w = (card.width = 416),
+          h = (card.height = 232);
+        const paint = card.getContext("2d")!;
+        paint.imageSmoothingQuality = "high";
+        const s = Math.min((w - 16) / (right - left), (h - 10) / (bottom - top));
+        paint.drawImage(
+          read,
+          (w - s * (left + right)) / 2,
+          (h - s * (top + bottom)) / 2,
+          s * width,
+          s * height,
+        );
+        return card.toDataURL("image/webp", 0.83);
+      });
+      if (!picture.startsWith("data:image/webp;base64,") || picture.length < 950) throw Error("No WebP");
+      await writeFile(path, Buffer.from(picture.split(",")[1], "base64"));
+      shots[key] = picture;
+      console.log(index + 1, key, picture.length);
+    } catch (e) {
+      missed.push(key);
+      console.warn(index + 1, key, String(e).slice(0, 204));
+    }
+  }
+  if (missed.length) throw Error("Missing previews, rerun to resume " + missed.join(" "));
+  await writeFile(out, JSON.stringify(shots) + "\n");
+  console.log("Prepared", Object.keys(shots).length, "previews", JSON.stringify(shots).length, "bytes");
+} finally {
+  await browser.close();
+}
