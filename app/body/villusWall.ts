@@ -24,7 +24,7 @@ export const edgePoint = (i: number, opening: number) => {
   const left = i < rows;
   return liningPoint(left ? i / (rows - 1) : 2 - i / (rows - 1), (left ? -1 : 1) * opening * pi * 0.5);
 };
-function column() {
+export function column() {
   // Rounded corners, broader cap, narrowed base and shallow nucleus bulge.
   const form = sheet(12, 10);
   for (let i = 0; i <= form.rows; i++) {
@@ -76,6 +76,12 @@ function columnPositions(cut: number) {
   }
   list.push({ ...liningPoint(1, pi), theta: pi, width: 4.55, goblet: false, key: 5212 });
   return list;
+}
+// Present one of the actual absorptive cells at the right edge of the cut.
+export function absorptionCell() {
+  const anchors = columnPositions(1).filter((mark) => !mark.goblet && mark.p.x > 0);
+  const score = (m: Mark) => Math.abs(m.p.y - 16) + 3 * Math.abs(m.p.z);
+  return anchors.reduce((best, m) => (score(m) < score(best) ? m : best));
 }
 export function epithelium(s: Section) {
   const scale = new T.Object3D(),

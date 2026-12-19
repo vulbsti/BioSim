@@ -1,3 +1,4 @@
+import { inTransit } from "./absorptionStudy";
 import { mealRoute, branchView, territoryIn, type Territory } from "./mealRoute";
 import { setBloodExample } from "./capacityStudy";
 import { MotionTrace } from "./MotionCue";
@@ -613,6 +614,14 @@ export default function Body() {
     mixed,
     data.frames[i].bladder,
   );
+  if (depth?.transfer && !inTransit(data.frames[i], depth.transfer)) {
+    depth.transfer = undefined;
+    depth.replay = undefined;
+    depth.opening = "Open villus";
+    depth.title = "No uptake yet";
+    depth.note =
+      "The selected material is not crossing at this time. Move the experiment to a minute with uptake to follow it.";
+  }
   if (depth?.kind === "capacity" || depth?.kind === "hemoglobin") setBloodExample(depth, data, i);
   const clip = clockFor(replays, depth, moving);
   // A bookmarked release can be the first view in this tab. Preserve
@@ -695,7 +704,17 @@ export default function Body() {
                       : focus && organs[focus][2].length
                         ? metricsFor(id, focus)
                         : defaults[id]);
-  const following = mixed && depth?.kind === "gland" ? "Protein" : mixed ? nutrient : "Carbs";
+  const following = depth?.transfer
+    ? depth.transfer === "fat"
+      ? "Fat"
+      : depth.transfer === "amino"
+        ? "Protein"
+        : "Carbs"
+    : mixed && depth?.kind === "gland"
+      ? "Protein"
+      : mixed
+        ? nutrient
+        : "Carbs";
   const saltPore = depth?.kind === "sweat" && depth.target === "salt";
   const saltControl = depth?.metrics.includes("saltResponse");
   const saltDetail = saltPore || saltControl || (!focus && data.trial === "aldosterone");
@@ -707,7 +726,7 @@ export default function Body() {
   const fatPath =
     depth?.kind === "lymph"
       ? "adipose"
-      : depth?.kind === "villus" && (depth?.target === "lymph" || following === "Fat")
+      : depth?.kind === "villus" && ((!depth.transfer && depth.target === "lymph") || following === "Fat")
         ? "lymph"
         : undefined;
   const secretions = depth?.kind === "biliary" || depth?.kind === "mixing";
@@ -1558,8 +1577,9 @@ export default function Body() {
       : depth?.kind === "gland" && depth.target === "mucus"
         ? "Test the lining"
         : undefined;
-  const locateAction =
-    depth?.kind === "fingertip"
+  const locateAction = depth?.transfer
+    ? (fatAction ?? next?.[2])
+    : depth?.kind === "fingertip"
       ? "Follow touch"
       : depth?.kind === "touch" && depth.target === "finger"
         ? "Open fingertip"

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Select one villus](https://github.com/vulbsti/BioSim/pull/194). [Stand beside the intestinal lining](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1). Tap a projection, then another. **Villi** gives the same access by keyboard. The surrounding tissue fades. **One villus → Back inside** keeps the selected site and angle.
+**Current work.** [Follow uptake](https://github.com/vulbsti/BioSim/pull/195). [Travel with glucose](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~tunnel~~glucose&phase=.35&angle=with-nutrient&pose=.3665,.1649,.9164,0,0,0&still=1). Drag the replay from the brush border to the vessel. Choose **Food fat** at the same point. Look for a package forming inside the cell, then watch where it goes in **Whole villus**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make uptake visible across the boundary. Show food at the villus, crossing the lining and entering blood or lymph, with reversible time. Then restore tissue around the liver's internal branches.
+**Next visible work.** Restore a sense of depth in the liver dissection. Keep a bed of tissue around the vessels while opening the wall, show where the small branches reach the tissue and preserve every selectable branch.
 
-**Verification so far.** PR 189 passed full Body, Pulse, oxygen, responsive and asset fallback walkthroughs. PR 190 passed the Pulse walkthrough, 181 Body tests and heart section checks at desktop and phone widths. Physical phones and independent comprehension still need review.
+**Verification so far.** PR 192 passed the full Body, Pulse and oxygen walkthroughs, including phone widths and fallbacks. PR 194 passed 184 Body tests and selection checks on desktop and phone layouts. Physical phones and independent comprehension still need review.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Travel with a nutrient · [PR 195](https://github.com/vulbsti/BioSim/pull/195)
+
+- From one projection or **Uptake** in the passage, choose **Follow uptake**. This opens a representative villus. Scrub a single example in five steps. **Travel with it** moves with the material. **Whole villus** restores the previous angle. The same controls work from **One villus**.
+- Current uptake gates the available materials. The replay anchors the example to a lining cell and the displayed vessel curves. Whole-organ flow remains separate. See [model limits](PHYSIOLOGY_MODEL.md#crossing-the-intestinal-lining).
+- Verify the camera on the same cell when rewinding, the divergence of blood and lymph, switching a paused replay, return to the selected villus, reopening a link, water and an empty intestine.
 
 ### 19 December · Stay with one villus · [PR 194](https://github.com/vulbsti/BioSim/pull/194)
 

@@ -4,6 +4,8 @@ import type { Frame } from "./model";
 
 export type InteriorScene = {
   group: T.Group;
+  // Optional world point for explicit travel with a moving subject.
+  follow?: T.Vector3;
   connect?: (paths: import("../physical/vessel-flow").VesselGraph) => void;
   update: (
     frame: Frame,

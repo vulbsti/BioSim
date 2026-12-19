@@ -274,6 +274,12 @@ The visible section runs through two air spaces and a capillary in the wall betw
 
 The motion illustrates net uptake and clearance for both lungs. Pair and triplet counts are compressed for legibility. Bound pairs on red cells follow mixed venous and arterial blood oxygen content with a smooth transition. One breath replays one illustrated transit so the same phase can be revisited. There is no measured transit time, local gradient calculation or individual molecule tracking. When entered through a small airway, expansion and direction of air movement follow the local filling example. The blood readouts still cover the original experiment. A local restriction alone cannot establish total gas exchange.
 
+## Crossing the intestinal lining
+
+The five-step replay opens when the corresponding uptake rate is positive. Glucose uses `absorption`, amino acids use `proteinUptake`, long-chain fat uses `fatUptake` and water uses `waterUptake`. Values are totals across the intestine. A single cell, ring or cluster cannot be read as a measured quantity. The experiment stays at the chosen minute. The replay makes no change to the balances.
+
+The illustrative blood route crosses an absorptive cell, traverses tissue fluid and joins a capillary draining toward the portal vein. Water can also move between cells. In the fat example, digestion products are assembled into a chylomicron before entering the central lymphatic vessel. The shapes condense many molecular steps and the intervals have no physiological time scale. See [OpenStax on absorption](https://openstax.org/books/anatomy-and-physiology/pages/23-7-chemical-digestion-and-absorption-a-closer-look), [intestinal lymphatics](https://pmc.ncbi.nlm.nih.gov/articles/PMC7000543/) and [the brush border](https://histologyguide.com/EM-view/EM-303-microvilli/02-photo-1.html).
+
 ## Known gaps
 
 - A simulated 24-hour day takes tens of seconds to compute; day replay needs it to be a few seconds.

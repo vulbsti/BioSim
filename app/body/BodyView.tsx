@@ -1,3 +1,4 @@
+import { opportunities, uptakeKinds, type Crossing } from "./absorptionStudy";
 import { BladderControls } from "./BladderControls";
 import { releaseAt, traceSeconds } from "../simulation/duplex";
 import { CapacityLabels, CapacityControl, alignSamples } from "./Capacity";
@@ -309,6 +310,12 @@ export function BodyView(props: Props) {
   const organ = props.stage < 0 ? props.focus : null;
   const layer = isLayer(organ);
   const { depth, study, sensitivity } = props;
+  const nutrients = depth?.kind === "villus" || depth?.kind === "tunnel" ? opportunities(props.frame) : [];
+  const followNutrient = (key: Crossing) => {
+    if (!depth) return;
+    if (depth.kind === "tunnel") study(address("villus", props.view) + "~~" + key);
+    else study(variant(depth, key, ""));
+  };
   const tissueRoom =
     depth &&
     ["fibres", "sarcomere", "mitochondrion", "synthase", "crista", "hemoglobin", "air-sac"].includes(
@@ -321,7 +328,13 @@ export function BodyView(props: Props) {
     : depth?.kind === "hemoglobin" && depth.parent.startsWith("capacity~")
       ? 0
       : 100;
-  const opening = depth?.bladderView ? 0 : depth ? (openings[depth.kind] ?? startingDepth) : 100;
+  const opening = depth?.transfer
+    ? 100
+    : depth?.bladderView
+      ? 0
+      : depth
+        ? (openings[depth.kind] ?? startingDepth)
+        : 100;
   const cut = (n: number) => {
     if (depth) {
       setOpenings((prev) => ({ ...prev, [depth.kind]: n }));
@@ -549,6 +562,7 @@ export function BodyView(props: Props) {
   const [vasZoom, seeVas] = useState(
     mark?.zone === "v2-pocket" || mark?.zone === "fusion" ? mark.zone : "two-sides",
   );
+  const [ride, trackNutrient] = useState(mark?.zone === "with-nutrient");
   const [pitView, facePits] = useState(mark?.zone === "gastric-pits");
   const atPits = depth?.kind === "antrum" && pitView;
   const nearestVillus = useRef<() => string | undefined>(() => undefined);
@@ -766,70 +780,75 @@ export function BodyView(props: Props) {
     mark?.zone === "calf-view" || props.depth?.kind === "calf-section",
   );
   const lastChannel = useRef("calf");
-  const zone = atPits
-    ? "gastric-pits"
-    : cardiac
-      ? "four-chambers"
-      : survey
-        ? "body-" + survey
-        : chest && (lungWindow || heartWindow)
-          ? "chest"
-          : fibreWall
-            ? "fibre-wall"
-            : depth?.kind === "reservoir" && atInlets && !depth.bladderView
-              ? "inlet-view"
-              : depth?.kind === "touch"
-                ? touchZone +
-                  (["touch-hand", "touch-wrist", "touch-neck"].includes(touchZone) ? "~" + depth.hand : "")
-                : depth?.kind === "fingertip"
-                  ? fingerView
-                  : depth?.kind === "ureter"
-                    ? atInlet
-                      ? "ureter-end"
-                      : "ureter-wall"
-                    : depth?.patch
-                      ? nearPatch
-                        ? "patch-wall"
-                        : "patch-duct"
-                      : coilStudy
-                        ? nearCoil
-                          ? "one-clear-cell"
-                          : "coiled-gland"
-                        : heatRoute
-                          ? heatAngle
-                          : airDuct
-                            ? lookDuct
-                              ? "down-duct"
-                              : "air-pockets"
-                            : atSac && wallClose
-                              ? "gas-wall"
-                              : depth?.duplex
-                                ? depth.duplex === "a" || depth.duplex === "b"
-                                  ? "one-valve"
-                                  : "two-valves"
-                                : depth?.pace
-                                  ? depth.kind === "calf-section"
-                                    ? "calf-section"
-                                    : depth.veins
-                                      ? calfLens
-                                        ? "calf-view"
-                                        : "walking"
-                                      : walkingLegs
-                                        ? "walking-legs"
-                                        : "walking"
-                                  : emptying
-                                    ? "emptying"
-                                    : depth?.refill
-                                      ? closerBone
-                                        ? "bone-cell"
-                                        : "bone-plate"
-                                      : depth?.kind === "parathyroid"
-                                        ? parathyroid
-                                        : depth?.kind === "distal"
-                                          ? crossDistal
-                                            ? "mineral-cell"
-                                            : "mineral-duct"
-                                          : locationView;
+  const zone =
+    depth?.transfer && ride
+      ? "with-nutrient"
+      : atPits
+        ? "gastric-pits"
+        : cardiac
+          ? "four-chambers"
+          : survey
+            ? "body-" + survey
+            : chest && (lungWindow || heartWindow)
+              ? "chest"
+              : fibreWall
+                ? "fibre-wall"
+                : depth?.kind === "reservoir" && atInlets && !depth.bladderView
+                  ? "inlet-view"
+                  : depth?.kind === "touch"
+                    ? touchZone +
+                      (["touch-hand", "touch-wrist", "touch-neck"].includes(touchZone)
+                        ? "~" + depth.hand
+                        : "")
+                    : depth?.kind === "fingertip"
+                      ? fingerView
+                      : depth?.kind === "ureter"
+                        ? atInlet
+                          ? "ureter-end"
+                          : "ureter-wall"
+                        : depth?.patch
+                          ? nearPatch
+                            ? "patch-wall"
+                            : "patch-duct"
+                          : coilStudy
+                            ? nearCoil
+                              ? "one-clear-cell"
+                              : "coiled-gland"
+                            : heatRoute
+                              ? heatAngle
+                              : airDuct
+                                ? lookDuct
+                                  ? "down-duct"
+                                  : "air-pockets"
+                                : atSac && wallClose
+                                  ? "gas-wall"
+                                  : depth?.duplex
+                                    ? depth.duplex === "a" || depth.duplex === "b"
+                                      ? "one-valve"
+                                      : "two-valves"
+                                    : depth?.pace
+                                      ? depth.kind === "calf-section"
+                                        ? "calf-section"
+                                        : depth.veins
+                                          ? calfLens
+                                            ? "calf-view"
+                                            : "walking"
+                                          : walkingLegs
+                                            ? "walking-legs"
+                                            : "walking"
+                                      : emptying
+                                        ? "emptying"
+                                        : depth?.refill
+                                          ? closerBone
+                                            ? "bone-cell"
+                                            : "bone-plate"
+                                          : depth?.kind === "parathyroid"
+                                            ? parathyroid
+                                            : depth?.kind === "distal"
+                                              ? crossDistal
+                                                ? "mineral-cell"
+                                                : "mineral-duct"
+                                              : locationView;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -887,6 +906,7 @@ export function BodyView(props: Props) {
     setTube("section");
     seeWall(false);
     seeFibre(false);
+    trackNutrient(false);
     frameChest(false);
     passage.current = 0.512;
   }, [props.experiment]);
@@ -1603,7 +1623,10 @@ export function BodyView(props: Props) {
                 ? 19.5
                 : 117
               : Math.max(132, 154 / camera.aspect);
-        if (atWall) center.set(-21, -7.15, 34);
+        if (mode === "villus" && live.current.zone === "with-nutrient") {
+          size = Math.max(27, 36 / camera.aspect);
+          center.set(0, 0, 0);
+        } else if (atWall) center.set(-21, -7.15, 34);
         else center.set(0, mode === "passage" ? -3 : inBowel ? 4.8 : 0, 0);
         camera.near = 0.15;
       } else if (mode === "otolith") {
@@ -1933,6 +1956,8 @@ export function BodyView(props: Props) {
         const orientation = effects.outer.nearest(pos).normal;
         camera.position.copy(orientation).setLength(distance).add(center);
       } else if (sideWall) camera.position.set(-1, 0.32, 0.27).setLength(distance).add(center);
+      else if (live.current.zone === "with-nutrient")
+        camera.position.set(0.4, 0.18, 1).setLength(distance).add(center);
       else if (atWall) camera.position.set(0.89, 0.71, 0.49).setLength(distance).add(center);
       else if (inBowel) camera.position.set(0, 0.05, 1).setLength(distance).add(center);
       else if (mode === "reflux")
@@ -2957,6 +2982,7 @@ export function BodyView(props: Props) {
         (mode !== "uptake" || deliveryAt.current === oldDrop) &&
         (swallow?.frame ?? -1) === oldMouthful &&
         (swallow?.late ?? false) === oldDelay &&
+        (depth?.transfer ?? "") === (canvas.dataset.crossing ?? "") &&
         (depth?.motion ?? "") === (canvas.dataset.motionCue ?? "") &&
         (depth?.outflow?.mode ?? "") === (canvas.dataset.outletMode ?? "") &&
         (depth?.refill ?? "") === (canvas.dataset.refill ?? "") &&
@@ -2997,6 +3023,7 @@ export function BodyView(props: Props) {
       oldHeld = !!depth?.held;
       oldBlocked = !!depth?.blocked;
       canvas.dataset.cleavage = mode === "thyrocyte" ? (oldBlocked ? "held" : "active") : "";
+      canvas.dataset.crossing = depth?.transfer ?? "";
       canvas.dataset.motionCue = depth?.motion ?? "";
       canvas.dataset.outletMode = depth?.outflow?.mode ?? "";
       canvas.dataset.refill = depth?.refill ?? "";
@@ -3286,6 +3313,15 @@ export function BodyView(props: Props) {
                           : (depth ?? undefined),
             cycle,
           );
+        const follow = zone === "with-nutrient" ? details.get(mode)?.follow : undefined;
+        if (follow) {
+          anchor.copy(follow).sub(center);
+          center.copy(follow);
+          camera.position.add(anchor);
+          orbit.target.add(anchor);
+          camera.updateMatrixWorld();
+          canvas.dataset.camera = [...camera.position, ...orbit.target].map((v) => v.toFixed(3)).join(",");
+        }
       } else
         paint(
           meshes,
@@ -3811,6 +3847,8 @@ export function BodyView(props: Props) {
             ? " organPanel fittedRows"
             : showSurface ||
                 (props.clip && depth) ||
+                depth?.kind === "villus" ||
+                (depth?.kind === "tunnel" && (depth.targetGroup === "villi" || depth.target === "uptake")) ||
                 depth?.kind === "pelvis" ||
                 depth?.kind === "reservoir" ||
                 depth?.kind === "gland" ||
@@ -5133,11 +5171,14 @@ export function BodyView(props: Props) {
                 </button>
               </>
             )}
-            {depth.kind === "villus" && props.id === "meal" && depth.target === "uptake" && (
-              <button className="depthBack" onClick={() => study(address("pept1", props.view))}>
-                PepT1
-              </button>
-            )}
+            {depth.kind === "villus" &&
+              !depth.transfer &&
+              props.id === "meal" &&
+              depth.target === "uptake" && (
+                <button className="depthBack" onClick={() => study(address("pept1", props.view))}>
+                  PepT1
+                </button>
+              )}
             {depth.esophagus && (
               <>
                 <select
@@ -5195,6 +5236,7 @@ export function BodyView(props: Props) {
               </button>
             )}
             {props.id === "meal" &&
+              !depth.transfer &&
               (depth.kind === "villus" && ["brush", "epithelium", "uptake"].includes(depth.target) ? (
                 <button
                   className="depthBack"
@@ -5480,9 +5522,58 @@ export function BodyView(props: Props) {
                 </button>
               )
             ) : depth.kind === "villus" ? (
-              <button className="depthBack" onClick={() => study(address("lymph", props.view))}>
-                Lymph route
-              </button>
+              depth.transfer ? (
+                <>
+                  {nutrients.length > 1 && (
+                    <select
+                      className="microscope"
+                      aria-label="Material to follow"
+                      value={depth.transfer}
+                      onChange={(e) => {
+                        passed?.pause();
+                        followNutrient(e.target.value as Crossing);
+                      }}
+                    >
+                      {nutrients.map((k) => (
+                        <option key={k} value={k}>
+                          {uptakeKinds[k].name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <button className="depthBack" onClick={() => trackNutrient(!ride)}>
+                    {ride ? "Whole villus" : "Travel with it"}
+                  </button>
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      passed?.pause();
+                      trackNutrient(false);
+                      study(variant(depth, "", ""));
+                    }}
+                  >
+                    End replay
+                  </button>
+                </>
+              ) : (
+                <>
+                  {nutrients.length > 0 && (
+                    <button
+                      className="depthBack membraneEntry"
+                      onClick={() =>
+                        followNutrient(
+                          depth.target === "lymph" && nutrients.includes("fat") ? "fat" : nutrients[0],
+                        )
+                      }
+                    >
+                      Follow uptake
+                    </button>
+                  )}
+                  <button className="depthBack" onClick={() => study(address("lymph", props.view))}>
+                    Lymph route
+                  </button>
+                </>
+              )
             ) : depth.kind === "lymph" ? (
               <>
                 <button className="depthBack" onClick={() => setNeck(!neck)}>
@@ -5666,6 +5757,13 @@ export function BodyView(props: Props) {
                     {atLining ? "Along folds" : "At the lining"}
                   </button>
                 )}
+                {depth.kind === "tunnel" &&
+                  nutrients.length > 0 &&
+                  (depth.targetGroup === "villi" || depth.target === "uptake") && (
+                    <button className="depthBack membraneEntry" onClick={() => followNutrient(nutrients[0])}>
+                      Follow uptake
+                    </button>
+                  )}
                 <button className="depthBack" onClick={() => study(address("villus", props.view))}>
                   One villus
                 </button>
