@@ -47,6 +47,7 @@ import { slitStudy } from "./slitStudy";
 import { vasopressinStudy } from "./adhStudy";
 import { poreStudy } from "./poreStudy";
 import { pituitaryStudy } from "./vasopressin";
+import { touchStudy } from "./touchStudy";
 import { ureterStudy } from "./ureterStudy";
 import { adrenalStudy } from "./adrenalStudy";
 import { splenicStudy } from "./splenicStudy";
@@ -160,6 +161,7 @@ export type StudyKind =
   | "liver-cut"
   | "lobule"
   | "reserve"
+  | "touch"
   | "ureter"
   | "kidney"
   | "nephron"
@@ -237,6 +239,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   adrenal: "Left adrenal · illustrated layers",
   splenic: "Spleen · illustrated section",
   kidney: "Left kidney · illustrated section",
+  touch: "Fine touch · illustrative route",
   ureter: "Ureter · enlarged segment",
   "acid-gate": "Gastric pump · 5YLU + 6JXH",
   "pancreas-cut": "Pancreas · curved section",
@@ -254,6 +257,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
 };
 export type Site = { id: string; name: string; note: string; color?: string; trace?: Metric };
 export type Study = {
+  hand?: import("./touchSignal").Hand;
   kidneySide?: "left" | "right";
   kind: StudyKind;
   parent: string;
@@ -379,6 +383,7 @@ export function acidGateAddress(d: Study, occupied: boolean, target = d.target) 
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.hand) return variant(d, d.hand + (d.blocked ? "-held" : ""), d.target === target ? "" : target);
   if (d.pace)
     return variant(
       d,
@@ -524,6 +529,7 @@ export function studyFor(
   if (focus === "spleen" && name === "iron-export") return exportStudy(parent, target, sample === "blocked");
   if (focus === "spleen" && name === "clearance") return clearanceStudy(parent, target);
   if (focus === "spleen" && name === "slit") return slitStudy(parent, target, sample === "held");
+  if (focus === "brain" && name === "touch") return touchStudy(parent, target, sample);
   if (focus === "brain" && name === "ampulla") {
     const loop = studyFor("brain", parent.split("~")[0] === "canals" ? parent : "canals~balance", id)!;
     const side = sample?.startsWith("l-") || sample?.startsWith("r-");

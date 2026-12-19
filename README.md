@@ -23,6 +23,7 @@ Open [Body](http://localhost:3016/body/) or the root address. The links here poi
 | [Sugar and insulin](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&compare=sensitivity&pair=1) | Select **Carriers** and **New stores**. Compare the rows and enter either sample. | Can the pancreas send a stronger signal while muscle stores less of the meal? |
 | [Breathing during exercise](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen) | Open **Paths → Oxygen**. Follow the same instant from a breath to an air sac, through blood and into a muscle. [Blood split](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=activity~all) compares flow to different organs. | Compare oxygen delivered with oxygen used. Try lower hemoglobin. |
 | [What powers a step?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=stride~body) | Select **Calf → Legs**. Scrub to heel rise, then try **Veins → Calf view → Inside**. Compare with standing after minute 20. Try [two valves after release](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=duplex~stride!body!popliteal!veins-4). | When does the passage inside the calf open, and where does blood go next? |
+| [From a finger to the brain](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=touch) | Switch hands at the last step. Watch which fold responds. Try **Stop at wrist** and **Let through** at the same moment. |
 | [One drink](http://localhost:3016/body/?case=drink&dose=600&t=120&watch=adh) | Compare a smaller drink and inspect the kidney duct. | Watch the change in water recovery, then check how much has collected in the bladder. |
 | [A hot day](http://localhost:3016/body/?case=heat&dose=36&t=192) | Choose [Sweat signal](http://localhost:3016/body/?case=heat&dose=36&t=192&organ=skin&view=heat-path~body). Tap the [forearm](http://localhost:3016/body/?case=heat&dose=36&t=192&organ=skin&view=surface~230,1013,23), then choose **Close-up**. Compare 75% and 25% evaporation. | Compare the sweat that cools the body with the liquid that runs off. |
 
@@ -75,7 +76,7 @@ The full 3D walks benefit from a GPU. The original atlas has its own `npm run te
 
 ## Anatomy data
 
-BodyParts3D 4.0 with 34 additive 4.3 thyroid, parathyroid and cranial venous meshes, plus five 3.0 lung lobe reference surfaces. The 4.0 archive is CC BY 4.0. The additional packages carry CC BY-SA 2.1 Japan terms. Full credits are in [ATTRIBUTION.md](public/ATTRIBUTION.md). Geometry rebuild scripts are in `scripts/` (`convert-anatomy.py`, `optimize-anatomy.mjs`, `compress-models.mjs`).
+BodyParts3D 4.0 with 34 additive 4.3 thyroid, parathyroid and cranial venous meshes, 18 more 4.3 nervous system surfaces for the touch replay and five 3.0 lung lobe reference surfaces. The 4.0 archive is CC BY 4.0. The additional packages carry CC BY-SA 2.1 Japan terms. Full credits are in [ATTRIBUTION.md](public/ATTRIBUTION.md). Geometry rebuild scripts are in `scripts/` (`convert-anatomy.py`, `optimize-anatomy.mjs`, `compress-models.mjs`).
 
 The eight hearing surfaces come from [OpenEar ZETA](https://zenodo.org/records/1473724) under CC BY 4.0. Rebuild with `uv run scripts/ear/prepare.py`. The coiled sensory partition is an illustrative fit.
 

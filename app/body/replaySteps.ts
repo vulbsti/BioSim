@@ -1,3 +1,4 @@
+import { touchSteps } from "./touchStudy";
 import { ureterSteps } from "./ureterStudy";
 import { gravitySteps } from "./otolithStudy";
 import { voidSteps } from "./voidingStudy";
@@ -32,6 +33,7 @@ import type { Study } from "./depth";
 // replay. The experiment clock and the scale of a particular clip differ.
 export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
+  if (d.hand) return touchSteps(d.hand, !!d.blocked);
   if (d.kind === "ureter") return ureterSteps(!!d.blocked);
   if (d.kind === "thyrocyte") return releaseSteps(!!d.blocked);
   if (d.motion) return gravitySteps(d.motion);

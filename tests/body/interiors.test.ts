@@ -4083,3 +4083,25 @@ test("a squeezing ring follows the pocket and a held wave loses that push", () =
     scene.dispose();
   }
 });
+import { touchSignal } from "../../app/body/touchSignal";
+test("index input ascends on one side, crosses in the medulla and reaches the opposite cortex only with a continuous route", () => {
+  for (const hand of ["left", "right"] as const) {
+    const other = hand === "left" ? "right" : "left";
+    assert.deepEqual(touchSignal(0.12, hand, false), touchSignal(0.12, hand, true));
+    assert.ok(!touchSignal(0.54, hand, false).medulla);
+    assert.ok(touchSignal(0.59, hand, false).medulla);
+    assert.ok(!touchSignal(0.59, hand, false).crossed);
+    assert.ok(touchSignal(0.65, hand, false).crossed);
+    assert.ok(!touchSignal(0.65, hand, false).thalamus);
+    assert.ok(touchSignal(0.78, hand, false).thalamus);
+    assert.equal(touchSignal(0.83, hand, false).cortex, undefined);
+    assert.equal(touchSignal(0.95, hand, false).cortex, other);
+    assert.equal(touchSignal(0.95, hand, true).cortex, undefined);
+    assert.ok(touchSignal(0.95, hand, true).stopped);
+    const d = studyFor("brain", "touch~~~" + hand + "-held", "drink")!;
+    const ping = studyFor("brain", targetAddress(d, "crossing"), "drink")!;
+    assert.equal(ping.hand, hand);
+    assert.equal(ping.blocked, true);
+    assert.equal(ping.target, "crossing");
+  }
+});

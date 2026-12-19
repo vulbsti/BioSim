@@ -3,6 +3,9 @@ import { drawPairedMeal } from "./pairedMeal";
 import { CompareParts, TissueComparison } from "./TissueComparison";
 import { OutletKey } from "./VoidingTrace";
 import { shownInCycle } from "./ovarianStudy";
+import { cameraSite, touchZones, touchSignal } from "./touchSignal";
+import { TouchControls, TouchLabels, alignTouch } from "./TouchControls";
+import { prepareTouch, touchReady } from "./touchPath";
 import { preparePelvis, pelvicReady } from "./pelvis";
 import { pancreaticBlock, samples as isletSamples } from "./pancreasSites";
 import { brainBlock } from "./brainSurface";
@@ -488,6 +491,9 @@ export function BodyView(props: Props) {
   const airDuct = depth?.kind === "alveoli";
   const heatRoute = depth?.kind === "heat-path";
   const coilStudy = depth?.kind === "sweat-coil";
+  const [touchZone, setTouchZone] = useState<string>(
+    touchZones.find((s) => s === mark?.zone?.split("~")[0]) ?? "touch-body",
+  );
   const [atInlet, lookIn] = useState(mark?.zone === "ureter-end");
   const [nearPatch, lookPatch] = useState(mark?.zone === "patch-wall");
   const [nearCoil, lookCoil] = useState(mark?.zone === "one-clear-cell");
@@ -656,53 +662,55 @@ export function BodyView(props: Props) {
   );
   const lastChannel = useRef("calf");
   const zone =
-    depth?.kind === "ureter"
-      ? atInlet
-        ? "ureter-end"
-        : "ureter-wall"
-      : depth?.patch
-        ? nearPatch
-          ? "patch-wall"
-          : "patch-duct"
-        : coilStudy
-          ? nearCoil
-            ? "one-clear-cell"
-            : "coiled-gland"
-          : heatRoute
-            ? heatAngle
-            : airDuct
-              ? lookDuct
-                ? "down-duct"
-                : "air-pockets"
-              : atSac && wallClose
-                ? "gas-wall"
-                : depth?.duplex
-                  ? depth.duplex === "a" || depth.duplex === "b"
-                    ? "one-valve"
-                    : "two-valves"
-                  : depth?.pace
-                    ? depth.kind === "calf-section"
-                      ? "calf-section"
-                      : depth.veins
-                        ? calfLens
-                          ? "calf-view"
-                          : "walking"
-                        : walkingLegs
-                          ? "walking-legs"
-                          : "walking"
-                    : emptying
-                      ? "emptying"
-                      : depth?.refill
-                        ? closerBone
-                          ? "bone-cell"
-                          : "bone-plate"
-                        : depth?.kind === "parathyroid"
-                          ? parathyroid
-                          : depth?.kind === "distal"
-                            ? crossDistal
-                              ? "mineral-cell"
-                              : "mineral-duct"
-                            : locationView;
+    depth?.kind === "touch"
+      ? touchZone + (["touch-hand", "touch-wrist", "touch-neck"].includes(touchZone) ? "~" + depth.hand : "")
+      : depth?.kind === "ureter"
+        ? atInlet
+          ? "ureter-end"
+          : "ureter-wall"
+        : depth?.patch
+          ? nearPatch
+            ? "patch-wall"
+            : "patch-duct"
+          : coilStudy
+            ? nearCoil
+              ? "one-clear-cell"
+              : "coiled-gland"
+            : heatRoute
+              ? heatAngle
+              : airDuct
+                ? lookDuct
+                  ? "down-duct"
+                  : "air-pockets"
+                : atSac && wallClose
+                  ? "gas-wall"
+                  : depth?.duplex
+                    ? depth.duplex === "a" || depth.duplex === "b"
+                      ? "one-valve"
+                      : "two-valves"
+                    : depth?.pace
+                      ? depth.kind === "calf-section"
+                        ? "calf-section"
+                        : depth.veins
+                          ? calfLens
+                            ? "calf-view"
+                            : "walking"
+                          : walkingLegs
+                            ? "walking-legs"
+                            : "walking"
+                      : emptying
+                        ? "emptying"
+                        : depth?.refill
+                          ? closerBone
+                            ? "bone-cell"
+                            : "bone-plate"
+                          : depth?.kind === "parathyroid"
+                            ? parathyroid
+                            : depth?.kind === "distal"
+                              ? crossDistal
+                                ? "mineral-cell"
+                                : "mineral-duct"
+                              : locationView;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -847,6 +855,22 @@ export function BodyView(props: Props) {
   const [atlasState, setAtlasState] = useState("loading"),
     [context, setContext] = useState("loading"),
     [percent, progress] = useState(0);
+  const [armState, setArmState] = useState(touchReady() ? "ready" : "loading");
+  useEffect(() => {
+    if (depth?.kind !== "touch") return;
+    let active = true;
+    prepareTouch().then(
+      () => {
+        if (active) setArmState("ready");
+      },
+      () => {
+        if (active) setArmState("error");
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [depth?.kind]);
   const [pelvicState, setPelvicState] = useState(pelvicReady() ? "ready" : "loading");
   useEffect(() => {
     if (depth?.kind !== "pelvis") return;
@@ -864,11 +888,13 @@ export function BodyView(props: Props) {
     };
   }, [depth?.kind]);
   const state =
-    context === "ready" && depth?.kind === "pelvis"
-      ? pelvicState
-      : context === "ready" && requiresBody(depth?.kind, stomachSurface)
-        ? atlasState
-        : context;
+    context === "ready" && depth?.kind === "touch" && armState !== "ready"
+      ? armState
+      : context === "ready" && depth?.kind === "pelvis"
+        ? pelvicState
+        : context === "ready" && requiresBody(depth?.kind, stomachSurface)
+          ? atlasState
+          : context;
   useEffect(() => {
     replayReady?.(state === "ready");
     if (!swallowing) lookAt("route");
@@ -1241,6 +1267,11 @@ export function BodyView(props: Props) {
           center.set(-23, -1, -24);
           size = Math.max(447, 296 / camera.aspect);
         }
+      } else if (mode === "touch") {
+        const c = cameraSite(live.current.zone.split("~")[0], live.current.depth!.hand!);
+        center.set(c.x, c.y, c.z);
+        size = Math.max(c.size, (c.size * 0.98) / camera.aspect);
+        camera.near = 0.44;
       } else if (mode === "ureter") {
         const near = live.current.zone === "ureter-end";
         center.set(near ? -8.66 : 0, near ? 0.62 : 0, 0);
@@ -1778,7 +1809,10 @@ export function BodyView(props: Props) {
           .set(downDuct ? 0 : -0.205, downDuct ? 0 : 0.152, 1)
           .setLength(distance)
           .add(center);
-      else if (mode === "ureter")
+      else if (mode === "touch") {
+        const v = cameraSite(live.current.zone.split("~")[0], live.current.depth!.hand!).view;
+        camera.position.fromArray(v).setLength(distance).add(center);
+      } else if (mode === "ureter")
         camera.position
           .copy(
             live.current.zone === "ureter-end"
@@ -2284,6 +2318,7 @@ export function BodyView(props: Props) {
       oldBeat = -1,
       oldCycle: typeof beatCycle.current = null,
       oldTarget = "",
+      oldHand = "",
       oldSample = "",
       oldFlat = false,
       oldHeld = false,
@@ -2310,6 +2345,7 @@ export function BodyView(props: Props) {
       const dt = last ? Math.min(0.1, (now - last) * 0.001) : 0;
       last = now;
       if (live.current.depth?.kind === "pelvis" && !pelvicReady()) return;
+      if (live.current.depth?.kind === "touch" && !touchReady()) return;
       if (!meshes.size && requiresBody(live.current.depth?.kind, live.current.stomachSurface)) {
         if (!requested) requestAtlas();
         return;
@@ -2577,12 +2613,14 @@ export function BodyView(props: Props) {
         target === oldTarget &&
         (depth?.esophagus?.kind ?? "") === (canvas.dataset.esophagus ?? "") &&
         !!depth?.noGradient === oldFlat &&
+        (depth?.hand ?? "") === oldHand &&
         (depth?.sample ?? "") === oldSample &&
         isolated === oldIsolate
       )
         return;
       if (target !== oldTarget && live.current.preview === "skin") dirty = true;
       oldTarget = target;
+      oldHand = depth?.hand ?? "";
       oldSample = depth?.sample ?? "";
       oldFlat = !!depth?.noGradient;
       oldHeld = !!depth?.held;
@@ -2695,6 +2733,11 @@ export function BodyView(props: Props) {
         if (dropLabel.current && dropLabel.current.textContent !== label)
           dropLabel.current.textContent = label;
       }
+      if (depth?.kind === "touch") {
+        const signal = touchSignal(oldDrop, depth.hand!, !!depth.blocked);
+        const mark = signal.stopped ? "wrist" : (signal.cortex ?? (signal.crossed ? "crossed" : "travel"));
+        if (canvas.dataset.touch !== mark) canvas.dataset.touch = mark;
+      } else if (canvas.dataset.touch) delete canvas.dataset.touch;
       if (depth?.pace) {
         canvas.dataset.pace = String(depth.pace);
         canvas.dataset.walk = depth.veins ? "veins" : "muscle";
@@ -2953,6 +2996,7 @@ export function BodyView(props: Props) {
       canvas.dataset.paired = String(showPair);
       canvas.dataset.highlight = showPair ? live.current.metric : "";
       if (!showPair) renderer.render(scene, camera);
+      if (mode === "touch" && depth) alignTouch(board, canvas, camera, depth, zone, oldDrop);
       if (mode === "heat-path" && zone === "thermal") signalSites(board, canvas, camera, oldNerve);
       if (
         (mode === "collector" && zone === "lymph-pump") ||
@@ -3298,7 +3342,7 @@ export function BodyView(props: Props) {
         (emptying ? " emptying" : stomachSurface ? " cavity" : "") +
         (gastricPanel
           ? " gastricPanel fittedRows"
-          : !depth && (organ === "liver" || organ === "pancreas")
+          : !depth && (organ === "liver" || organ === "pancreas" || organ === "brain")
             ? " organPanel fittedRows"
             : (props.clip && depth) ||
                 depth?.kind === "pelvis" ||
@@ -3454,7 +3498,8 @@ export function BodyView(props: Props) {
             {(props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) && (
               <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
                 ‹{" "}
-                {depth.kind === "ureter" ||
+                {depth.kind === "touch" ||
+                depth.kind === "ureter" ||
                 depth.parent.startsWith("ureter~") ||
                 depth.kind === "kidney" ||
                 depth.patch
@@ -3528,6 +3573,17 @@ export function BodyView(props: Props) {
                                                 ? "Muscles"
                                                 : depth.back}
               </button>
+            )}
+            {depth.kind === "touch" && (
+              <TouchControls
+                d={depth}
+                zone={touchZone}
+                move={setTouchZone}
+                visit={(s) => {
+                  passed?.pause();
+                  study(s);
+                }}
+              />
             )}
             {depth.kind === "ureter" && (
               <>
@@ -5311,6 +5367,7 @@ export function BodyView(props: Props) {
               depth.kind === "acinus" ||
               coilStudy ||
               depth.kind === "ureter" ||
+              depth.kind === "touch" ||
               depth.patch ||
               depth.kind === "pancreas-cut" ||
               depth.kind === "sinusoids" ||
@@ -5426,6 +5483,9 @@ export function BodyView(props: Props) {
             </>
           )}
           {props.sound && <Pitch s={props.sound} />}
+          {depth.kind === "touch" && (
+            <TouchLabels d={depth} zone={touchZone} choose={(key) => study(targetAddress(depth, key))} />
+          )}
           {heatRoute && zone === "thermal" && (
             <SignalSites
               f={props.frame}
@@ -5741,6 +5801,7 @@ export function BodyView(props: Props) {
             className={
               "lenses" +
               (organ === "vessels" ? " vesselTabs" : "") +
+              (organ === "brain" ? " brainTabs" : "") +
               (organ === "lungs" ? " lungTabs" : "") +
               (organ === "gut" && props.id === "meal" ? " gutTabs" : "")
             }
@@ -5849,6 +5910,16 @@ export function BodyView(props: Props) {
             {organ === "gut" && props.id === "meal" && (
               <button className="depthEntry" onClick={() => study(address("colon", view || "surface"))}>
                 Colon
+              </button>
+            )}
+            {organ === "brain" && (
+              <button
+                className="depthEntry"
+                onClick={() =>
+                  study(address("touch", view) + (view.startsWith("surface~FJ1797") ? "~~right" : ""))
+                }
+              >
+                Touch
               </button>
             )}
             {organ === "brain" && (

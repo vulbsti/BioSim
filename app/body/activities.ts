@@ -36,6 +36,7 @@ const examples = {
   ear: ["500 Hz tone", run + "&hz=500"],
   spiral: ["Low tone · 250 Hz", run + "&hz=250&deg=90"],
   focus: ["Near target · 25 cm", run + "&light=0&object=near&lens=0"],
+  touch: ["One fingertip press", run],
   eyes: ["Light pulse · 1.4 s", run + "&light=1400"],
   optic: ["Light pulse · 0.5 s", run + "&light=500"],
   airway: ["Narrower by 40%", run + "&narrow=40"],
@@ -384,6 +385,15 @@ export const destinations: Destination[] = [
     view: "islet",
     preset: "insulin",
     words: "islets beta cell release glucose hormone signal blood sugar",
+  },
+  {
+    subject: "Senses",
+    title: "Trace a touch to the opposite side",
+    region: "brain",
+    view: "touch",
+    preset: "touch",
+    words:
+      "touch hand palm fingertip pressure sensory signal wrist index finger median nerve shoulder plexus crossing spinal cord medulla thalamus brain cortex postcentral gyrus",
   },
   {
     subject: "Senses",
