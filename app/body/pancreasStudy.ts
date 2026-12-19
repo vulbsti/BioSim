@@ -1,3 +1,4 @@
+import { isletAt } from "./pancreasSites";
 import type { Study, Site } from "./depth";
 import { display, type Case } from "./model";
 export function pancreasStudy(parent: string, target: string, id: Case): Study {
@@ -60,17 +61,20 @@ export function pancreasStudy(parent: string, target: string, id: Case): Study {
       note: "The first bend of the small intestine receives food from the stomach and fluids from the ducts. Follow Secretions to see the fluids meet food.",
     },
   ];
-  const site = sites.find((s) => s.id === target);
+  const sample = isletAt(target);
+  const site = sites.find((s) => s.id === (sample ? "hormone" : target));
   return {
     kind: "pancreas-cut",
     parent,
     back: parent === "inside" ? "Back to connections" : "Back to pancreas",
     sites,
-    target: site?.id ?? "",
-    title: site?.name ?? "One gland, two routes",
-    note:
-      site?.note ??
-      "Open the gland. Digestive enzymes leave in teal ducts. Gold clusters release hormones into the blood. Enter an Acinus to see enzymes leave or an Islet for hormones.",
+    target: sample?.id ?? site?.id ?? "",
+    targetGroup: sample ? site?.id : undefined,
+    title: sample?.label ?? site?.name ?? "One gland, two routes",
+    note: sample
+      ? "This gold cluster is an enlarged example. Its beta cells release insulin into tiny blood vessels. Digestive enzymes nearby travel through a different route, the ducts. Choose Islet to look inside."
+      : (site?.note ??
+        "Open the gland. Digestive enzymes leave in teal ducts. Gold clusters release hormones into the blood. Enter an Acinus to see enzymes leave or an Islet for hormones."),
     scope: "Pancreas and blood",
     opening: "Dissect the pancreas",
     metrics: ["lipaseSupply", "release", "insulin"],
@@ -78,7 +82,7 @@ export function pancreasStudy(parent: string, target: string, id: Case): Study {
       id === "meal"
         ? "Insulin release is " +
           display(f, "release") +
-          "× baseline. Duct highlights follow the model’s lipase supply. Speeds and islet locations are illustrative."
+          "× baseline across the gland. Duct highlights follow lipase supply. Speeds and islet locations are illustrative."
         : "Try a mixed meal to compare hormone release and enzyme supply. The islets are enlarged examples.",
   };
 }

@@ -5095,6 +5095,49 @@ try {
     assert.equal(await area.inputValue(), "surface~lateral~activity");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&organ=pancreas");
+    await ready();
+    const sel = p.getByLabel("Pancreas regions"),
+      cv = p.locator("canvas[data-camera]").first();
+    await sel.waitFor();
+    await cv.waitFor();
+    const pose = () => cv.getAttribute("data-camera"),
+      before = await pose();
+    assert.equal(await sel.locator("option").count(), 4);
+    await sel.selectOption("surface~tail");
+    await p.locator('canvas[data-part="surface~tail"]').waitFor();
+    assert.equal(await pose(), before);
+    await click("Find islet");
+    await p.locator("canvas[data-tissue=pancreas-cut][data-target=cluster-12]").waitFor();
+    const samples = p.getByLabel("Illustrative islet");
+    assert.equal(await samples.inputValue(), "cluster-12");
+    await p.getByLabel("Dissect the pancreas").fill("91");
+    await samples.selectOption("cluster-6");
+    await p.locator("canvas[data-target=cluster-6]").waitFor();
+    await click("Islet");
+    await p.locator("canvas[data-tissue=islet]").waitFor();
+    await click("Back to section");
+    await samples.waitFor();
+    assert.equal(await samples.inputValue(), "cluster-6");
+    assert.equal(await p.getByLabel("Dissect the pancreas").inputValue(), "91");
+    await click("Back to pancreas");
+    await sel.waitFor();
+    assert.equal(await sel.inputValue(), "surface~tail");
+    await p.locator('canvas[data-part="surface~tail"]').waitFor();
+    assert.equal(await pose(), before);
+    await click("Activity");
+    await sel.selectOption({ label: "Head and neck" });
+    await click("Open ducts");
+    await p.locator("canvas[data-target=juice]").waitFor();
+    await click("Back to pancreas");
+    await sel.waitFor();
+    assert.equal(await sel.inputValue(), "surface~head~activity");
+    await sel.selectOption({ label: "Body of pancreas" });
+    await click("See gland");
+    await p.locator("canvas[data-target=tissue]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

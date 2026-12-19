@@ -754,7 +754,7 @@ export default function Body() {
     if (depth?.kind === "acinus")
       return { label: "Follow to ducts", view: address("biliary", view, "juice") };
     if (depth?.kind === "pancreas-cut") {
-      if (["hormone", "vein", "artery"].includes(depth.target))
+      if (["hormone", "vein", "artery"].includes(depth.targetGroup ?? depth.target))
         return { label: "See insulin release", view: address("islet", view) };
       if (["bile", "outlet", "juice", "accessory"].includes(depth.target))
         return {

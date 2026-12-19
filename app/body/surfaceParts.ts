@@ -1,3 +1,4 @@
+import { pancreaticSite } from "./pancreasSites";
 import { liverSite } from "./liverSurface";
 import { address } from "./depth";
 import { Box3, type BufferGeometry } from "three";
@@ -139,7 +140,7 @@ export function bowelRanges(g: BufferGeometry) {
   return surfaceRanges(g, "gut", (i) => sections[kind.getX(i) - 14] ?? "", bowel);
 }
 export function activeExterior(organ: Region | null) {
-  return organ === "gut" || organ === "kidneys" || organ === "liver";
+  return organ === "gut" || organ === "kidneys" || organ === "liver" || organ === "pancreas";
 }
 export function exteriorId(id: string, active: boolean) {
   return active ? (id ? id + "~activity" : "activity") : id;
@@ -208,6 +209,7 @@ export function exteriorList(parts: Detail[], organ: Region | null, active = fal
     if (organ === "gut") return { ...p, id, site: bowelSite(id, code, meal) };
     if (!active) return p;
     if (organ === "liver") return { ...p, id, site: liverSite(code, id) };
+    if (organ === "pancreas") return { ...p, id, site: pancreaticSite(code, id) };
     return { ...p, id, site: renalSite(code, p.name, p.site!.text, id) };
   });
 }

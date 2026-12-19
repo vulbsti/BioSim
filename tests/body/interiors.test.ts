@@ -396,6 +396,7 @@ test("Selection suggests a scoped measurement without fabricating site-level phy
     ["kidneys", "nephron", "filter", "gfr"],
     ["kidneys", "nephron", "duct", "urine"],
     ["pancreas", "islet", "granules", "release"],
+    ["pancreas", "pancreas-cut", "cluster-6", "release"],
     ["liver", "lobule", "glycogen", "mealLiver"],
     ["muscle", "reserve", "action", "action"],
     ["skin", "sweat", "mist", "cooling"],

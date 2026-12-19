@@ -4,6 +4,7 @@ import { landmarksOnSkin, chosenSkin, skinName, showSkin, pickSkin } from "../..
 import { walkingScene } from "../../app/body/walkingAnatomy";
 import { functionOf } from "../../app/body/inspect";
 import { voidingScene } from "../../app/body/voiding";
+import { pancreaticBlock, samples as isletSamples } from "../../app/body/pancreasSites";
 import { pancreasSection, pancreaticVessels } from "../../app/body/pancreasSection";
 import { depthAt, levelAt } from "../../app/body/pancreaticSlice";
 import { regionForBranch, tissueBlock } from "../../app/body/liverSurface";
@@ -1064,14 +1065,48 @@ test("the assembled body retains every selectable range, group and connection", 
       }
       assert.equal(hit(21, 1135), "juice");
       assert.equal(hit(-45, 1122.6), "accessory");
-      assert.equal(hit(-3, 1118), "hormone");
+      assert.equal(hit(-3, 1118), "cluster-6");
+      assert.equal(hit(51, 1147), "cluster-12");
       assert.equal(hit(-55, 1123), "outlet");
       inspect(1, "juice");
       const opacity = (id: string) =>
         (pancreas.group.getObjectByName(id) as T.Mesh<T.BufferGeometry, T.Material>).material.opacity;
       assert.equal(opacity("juice"), 1);
       assert.ok(opacity("accessory") < 0.2);
+      inspect(1, "cluster-6");
+      assert.equal(opacity("cluster-6"), 1);
+      assert.ok(opacity("cluster-12") < 0.2);
+      inspect(1, "hormone");
+      for (const { id } of isletSamples) assert.equal(opacity(id), 1);
       pancreas.dispose();
+      const g = body.get("pancreas")!.geometry;
+      const areas = exteriorList(detailsFor(g), "pancreas", true);
+      assert.equal(areas.length, 3);
+      for (const area of areas) {
+        const volume = pancreaticBlock(g, area.id)!;
+        volume.computeBoundingBox();
+        const size = volume.boundingBox!.getSize(new T.Vector3());
+        assert.ok(size.x > 20 && size.y > 8 && size.z > 8, area.id);
+        const pos = volume.getAttribute("position"),
+          n = volume.getAttribute("normal");
+        const ends = new Set<number>();
+        for (let j = 0; j < pos.count; j += 3) {
+          if (
+            Math.abs(n.getX(j)) === 1 &&
+            pos.getX(j) === pos.getX(j + 1) &&
+            pos.getX(j) === pos.getX(j + 2)
+          ) {
+            const x = pos.getX(j);
+            const cross =
+              (pos.getY(j + 1) - pos.getY(j)) * (pos.getZ(j + 2) - pos.getZ(j)) -
+              (pos.getZ(j + 1) - pos.getZ(j)) * (pos.getY(j + 2) - pos.getY(j));
+            assert.ok(cross * n.getX(j) >= 0, "Cap faces outwards");
+            ends.add(x);
+          }
+        }
+        assert.equal(ends.size, area.id.split("~")[1] === "body" ? 2 : 1, area.id);
+        volume.dispose();
+      }
     }
     {
       const liver = liverSection(body),

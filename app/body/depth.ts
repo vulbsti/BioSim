@@ -258,6 +258,8 @@ export type Study = {
   kind: StudyKind;
   parent: string;
   target: string;
+  /** An individually selectable example can share a category and a reading. */
+  targetGroup?: string;
   sites: Site[];
   title: string;
   note: string;
@@ -302,7 +304,7 @@ export type Study = {
 };
 /** Choose an existing scoped reading. Never invent a per-site measurement. */
 export function siteTrace(d: Study | null) {
-  const trace = d?.sites.find((s) => s.id === d.target)?.trace;
+  const trace = d?.sites.find((s) => s.id === (d.targetGroup ?? d.target))?.trace;
   return trace && d?.metrics.includes(trace) ? trace : undefined;
 }
 export function entry(focus: Region | null): [StudyKind, string] | undefined {

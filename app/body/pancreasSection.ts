@@ -5,6 +5,7 @@ import { scatter, smallBall, type Section } from "./cells";
 import { refine } from "../pulse/refine";
 import { depthAt, pancreasWall } from "./pancreaticSlice";
 import { pancreaticDuct, juiceSignal } from "./pancreaticDuct";
+import { samples } from "./pancreasSites";
 
 const bloodSupply = {
   artery: ["FJ3401", "FJ3409", "FJ3419", "FJ3433", "FJ3444", "FJ3546", "FJ3557"],
@@ -12,30 +13,17 @@ const bloodSupply = {
 };
 export const pancreaticVessels = Object.values(bloodSupply).flat();
 
-// Sparse teaching samples, attached to the curved section and enlarged.
-// Their locations and number are not measurements of the atlas donor.
-const islets = [
-  [-38, 1110],
-  [-33, 1128],
-  [-24, 1091],
-  [-18, 1111],
-  [-13, 1134],
-  [-3, 1118],
-  [6, 1138],
-  [14, 1123],
-  [24, 1142],
-  [31, 1130],
-  [38, 1145],
-  [51, 1147],
-  [60, 1149],
-  [64, 1143],
-];
+// Each sample can be picked on its own. The gold surface and the bed
+// beneath it carry the same identity at every opening.
 function clusters(s: Section) {
-  const mat = tissue(0xffde82, "fluid", 0.41, 1.4, 0.084);
-  const cells = scatter(s, "hormone", smallBall(), mat, 32 * islets.length);
-  const halo = tissue(0xffac66, "vessel", 0.46, 1);
-  const bed = scatter(s, "hormone", smallBall(), halo, islets.length);
-  for (const [x, y] of islets) {
+  const paints = new Set<T.Material>();
+  const glows = samples.map(({ x, y, id }) => {
+    const mat = tissue(0xffde82, "fluid", 0.41, 1.4, 0.084);
+    const cells = scatter(s, id, smallBall(), mat, 32);
+    const halo = tissue(0xffac66, "vessel", 0.46, 1);
+    const bed = scatter(s, id, smallBall(), halo, 1);
+    paints.add(mat);
+    paints.add(halo);
     const z = depthAt(x) - 0.93;
     const a = 0.95 + 0.47 * noise(x);
     bed.put(x, y, z, 1.53 * a, 1.35 * a, 1.29 * a);
@@ -45,12 +33,22 @@ function clusters(s: Section) {
         u = a * Math.sqrt(1 - h * h);
       cells.put(x + 1.44 * u * cos(t), y + 1.2 * u * sin(t), z + a * h * 1.29, 0.43, 0.39, 0.39, t);
     }
-  }
-  cells.end();
-  bed.end();
-  return (seconds: number, release: number) => {
-    const level = sat((release - 0.63) / 2.12);
-    mat.emissive.set(0xffba34).multiplyScalar((0.26 + 0.75 * level) * (0.85 + 0.15 * sin(seconds * 3)));
+    cells.end();
+    bed.end();
+    return { mat, id };
+  });
+  return {
+    paints,
+    update(seconds: number, release: number, selected: string) {
+      const level = sat((release - 0.63) / 2.12);
+      for (const { id, mat } of glows) {
+        mat.emissive
+          .set(0xffba34)
+          .multiplyScalar(
+            (0.26 + 0.75 * level) * (0.85 + 0.15 * sin(seconds * 3)) + (selected === id ? 0.32 : 0),
+          );
+      }
+    },
   };
 }
 
@@ -107,10 +105,10 @@ export function pancreasSection(body?: BodyMeshes): InteriorScene {
     update(f, dt, _breath, target, opening) {
       clock.value += dt;
       supply.value = juiceSignal(f);
-      hormone(clock.value, f.release);
+      hormone.update(clock.value, f.release, target);
       wall.update(opening);
       through = !!target && !["surface", "tissue", "outlet"].includes(target);
-      s.focus(target);
+      s.focus(target, target === "hormone" ? hormone.paints : undefined);
       backdrop.opacity = target === "outlet" ? 0.72 : target ? 0.049 : 0.19;
     },
   };
