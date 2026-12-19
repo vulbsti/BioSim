@@ -4047,7 +4047,9 @@ try {
         await p.getByRole("button", { name: "This experiment" }).getAttribute("aria-pressed"),
         "true",
       );
-      assert.equal(await list.locator(".destination").count(), organ === "Stomach" ? 8 : 2);
+      assert.equal(await list.locator(".destination").count(), organ === "Stomach" ? 9 : 2);
+      if (organ === "Stomach")
+        assert.equal(await list.getByRole("button", { name: /Microbes in gastric juice/ }).count(), 1);
       await click("Close explorer");
       assert.equal(await canvas.getAttribute("data-camera"), pose);
       await click("Explore " + organ + " activities");
@@ -6591,6 +6593,41 @@ try {
     await probe.waitFor();
     assert.equal(await challenge.inputValue(), "42");
     assert.equal(await probe.inputValue(), "72");
+  }
+  {
+    await p.goto(url + "?case=meal&dose=90&food=mixed&t=67&compare=sensitivity");
+    await ready();
+    const links = p.getByRole("group", { name: "Look inside", exact: true });
+    await links.waitFor();
+    const home = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await home.waitFor();
+    await p.waitForTimeout(380);
+    const before = await home.getAttribute("data-camera");
+    assert.equal(await links.getByRole("button").count(), 2);
+    await click("Go inside · Insulin release");
+    await p.locator("canvas[data-tissue=islet]").waitFor();
+    assert.equal(await links.count(), 0);
+    await click("Link to this view");
+    const q = new URL(await p.getByLabel("View link", { exact: true }).inputValue()).searchParams;
+    for (const [k, v] of new URLSearchParams("case=meal&dose=90&food=mixed&t=67&compare=sensitivity"))
+      assert.equal(q.get(k), v, k);
+    await p.keyboard.press("Escape");
+    await click("Previous view");
+    await links.waitFor();
+    await p.waitForTimeout(450);
+    assert.equal(await home.getAttribute("data-camera"), before);
+    await click("Go inside · Sugar storage");
+    await p.locator("canvas[data-tissue=reserve]").waitFor();
+    await click("Whole body");
+    await links.waitFor();
+    const toggle = p.locator(".quick [aria-controls=experiment]");
+    if (await toggle.isVisible()) await toggle.click();
+    await click("Water");
+    await ready();
+    await click("Go inside · Kidney tubule");
+    await p.locator("canvas[data-tissue=nephron]").waitFor();
+    await click("Whole body");
+    await links.waitFor();
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

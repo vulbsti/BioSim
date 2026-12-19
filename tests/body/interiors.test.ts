@@ -4648,3 +4648,28 @@ test("A moving gastric sample separates suspended material, surface motion and a
   }
   scene.dispose();
 });
+import { entryViews } from "../../app/body/EntryViews";
+test("Look inside opens working places in this experiment, including when running a comparison", () => {
+  const extras = {
+    run: ["hemoglobin", "ferritin", "adrenaline"],
+    meal: ["sensitivity", "acidity", "lipase", "protease", "walk"],
+    drink: ["filtration"],
+    heat: ["runoff"],
+  } as const;
+  for (const id of ids)
+    for (const trial of [null, ...extras[id]])
+      for (const watch of [false, true]) {
+        const pair = entryViews(id, watch, trial);
+        assert.equal(new Set(pair.map((x) => x.key)).size, 2);
+        for (const { place, key } of pair) {
+          assert.ok(place, key);
+          assert.ok(available(place, id));
+          assert.equal(previewId(place), key);
+          assert.equal(
+            studyFor(place.region, place.view, id, true)?.kind,
+            place.view.split("~")[0],
+            place.title,
+          );
+        }
+      }
+});

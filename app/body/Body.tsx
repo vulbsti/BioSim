@@ -30,6 +30,7 @@ import { usePupils, PupilPlayer, PupilStatus, PupilCompare } from "./PupilPlayer
 import { setLight } from "./visualStudy";
 import { Explore, type BrowseHere } from "./ActivityFinder";
 import { destinations, available } from "./activities";
+import { EntryViews } from "./EntryViews";
 import { nearOrgan } from "./activityAreas";
 import { useReflex, ReflexPlayer, ReflexStatus, ReflexCompare } from "./ReflexPlayer";
 import { KneePlayer, KneeCompare, KneeStatus, useKnee } from "./KneePlayer";
@@ -2020,6 +2021,19 @@ export default function Body() {
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
           <h1 aria-live="polite">{title}</h1>
           <p>{note}</p>
+          {!focus && !step && (
+            <EntryViews
+              id={id}
+              trial={trial}
+              watch={watch}
+              enter={(d) => {
+                pauseClocks();
+                if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+                choose(d.region);
+                study(d.view);
+              }}
+            />
+          )}
           {!clip &&
             !swallowing &&
             !later &&
