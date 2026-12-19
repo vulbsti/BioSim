@@ -5033,7 +5033,7 @@ try {
     const pose = () => cv.getAttribute("data-camera"),
       before = await pose(),
       box = (await cv.boundingBox())!;
-    assert.equal(await sel.locator("option").count(), 12);
+    assert.equal(await sel.locator("option").count(), 15);
     for (const [x, y, id] of [
       [-0.012, 0.21, "aortic"],
       [-0.04, 0.33, "pulmonary"],
@@ -9427,6 +9427,51 @@ try {
     assert.equal(await cv.getAttribute("data-target"), "");
     await click("Back to arch");
     await p.locator("canvas[data-extent=aortic-arch]").waitFor();
+  }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&view=surface~coronary&beat=.74&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      camera = () => cv.getAttribute("data-camera"),
+      menu = p.getByLabel("Heart structures"),
+      beat = p.getByLabel("Scrub one heartbeat");
+    await heading("Coronary arteries");
+    await menu.waitFor();
+    await p.waitForTimeout(490);
+    const pose = await camera();
+    await click("Front branch");
+    await heading("Front coronary artery");
+    assert.equal(await camera(), pose);
+    await menu.selectOption("surface~circumflex");
+    await heading("Circumflex artery");
+    await click("Left main");
+    for (const name of ["left-main", "right-coronary"]) {
+      if (name === "right-coronary") await menu.selectOption("surface~" + name);
+      const title = name === "left-main" ? "Left main coronary artery" : "Right coronary artery";
+      await heading(title);
+      await p.waitForTimeout(350);
+      assert.equal(await camera(), pose);
+      await click("See origin");
+      await p.locator("canvas[data-extent=coronary-root][data-target=" + name + "]").waitFor();
+      assert.equal(await beat.inputValue(), "740");
+      await click("Look into opening");
+      await p
+        .locator("canvas[data-extent=" + (name === "left-main" ? "left-mouth" : "right-mouth") + "]")
+        .waitFor();
+      await p.waitForTimeout(450);
+      const button = await p.getByRole("button", { name: "On heart", exact: true }).boundingBox();
+      assert.ok(button && button.x > 0 && button.x + button.width <= p.viewportSize()!.width);
+      await click("On heart");
+      await p.locator('canvas[data-part="surface~' + name + '"][data-beat="0.74"]').waitFor();
+      await heading(title);
+      await p.waitForTimeout(380);
+      assert.equal(await camera(), pose);
+      assert.equal(await menu.inputValue(), "surface~" + name);
+    }
+    await click("See origin");
+    await click("Back to heart");
+    await menu.waitFor();
+    assert.equal(await menu.inputValue(), "surface~right-coronary");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
