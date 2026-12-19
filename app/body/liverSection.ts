@@ -117,12 +117,13 @@ export function liverSection(body?: BodyMeshes): InteriorScene {
         return object.name !== "FJ3079" || p.y >= 1133;
       })?.object.name;
     },
-    update(frame, dt, _breath, target, opening) {
+    update(frame, dt, _breath, target, opening, _elapsed, _late, study) {
+      const protein = study?.parent === "protein-body";
       const changed = picked !== target;
       picked = target;
       cut(opening);
-      trees.update(frame, dt);
-      stored.value = sat(frame.mealLiver / 15);
+      trees.update(frame, dt, protein);
+      stored.value = protein ? 0 : sat(frame.mealLiver / 15);
       d.focus(target, materials.get(target));
       if (changed) {
         mapped.show(target);

@@ -75,6 +75,7 @@ export const transportLight = `
 varying vec3 motility;
 #endif
 uniform vec4 transfer, stomachWave;
+uniform float portion;
 varying float squeeze;
 uniform float travel;
 // The response view is shaded once. Its two translucent layers do not
@@ -125,7 +126,7 @@ vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha,vec3 no
     float wet=smoothstep(.11,.79,pulse+.062*amountHere);
     float swirl=field(.14*p+vec3(.43*travel,.22*travel,0.)+.74*sin(.21*p));
     float fleck=smoothstep(.51,.82,swirl+.24*(field(.41*p+swirl)-.5));
-    vec3 inner=water?food:vec3(1.,.63,.16);
+    vec3 inner=water?food:portion>1.5?vec3(.78,.99,.61):portion>.5?vec3(1.,.51,.41):vec3(1.,.63,.16);
     vec3 core=inner*(.59+.18*swirl+.25*fleck)*(.58+.54*c.r)+.24*c;
     float sheen=pow(max(0.,dot(normal,normalize(vec3(-.21,.27,.81)))),38.);
     vec3 surface=c*(1.-.39*pinch)+.12*sheen;
@@ -142,6 +143,7 @@ vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha,vec3 no
  #endif
  #ifdef ABDOMINAL
  if(role<4.5){
+    if(portion>.5) gold=vec3(1.,.54,.42);
     float pool=field(.084*p+.36*field(p*.31));
     float glow=smoothstep(.89-.48*sqrt(amount),.97-.44*sqrt(amount),pool);
     alpha=.58+edge*.41;

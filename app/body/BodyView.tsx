@@ -90,7 +90,9 @@ import { links } from "./explanation";
 import { SkinControls } from "./SkinControls";
 import { chosenSkin, pickSkin } from "./skinSite";
 import { transfers } from "./transfers";
-import { tracing, type Share } from "./balance";
+import { absorptionField } from "./absorbed";
+import { mealRoute } from "./mealRoute";
+import { type Portion, type Share } from "./balance";
 import { needsAtlas, specimens } from "./specimens";
 import { releasePigment, type InteriorScene } from "./tissue";
 import { legBlood, stationKey } from "./trails";
@@ -153,6 +155,9 @@ type Props = {
   seeEmptying: () => void;
   preview: Region | null;
   inspect: (id: Region) => void;
+  nutrient: Portion;
+  routeActive: boolean;
+  inspectRoute: () => void;
   skinPreview: (value: string) => void;
   onPart: (part: Detail | null) => void;
   enter: () => void;
@@ -195,22 +200,33 @@ const pins: [Region, number, number][] = [
   ["muscle", 1, 61],
   ["pancreas", -1, 45],
   ["skin", 1, 63],
+  ["vessels", -1, 0],
 ];
 // A full-body view has less room between organs than a torso view.
 const mealPins: Partial<Record<Region, number>> = {
   brain: 7,
-  lungs: 13,
+  lungs: 9,
   heart: 20,
-  liver: 28,
-  stomach: 35,
-  pancreas: 47,
+  liver: 25,
+  stomach: 36,
+  pancreas: 42,
   gut: 54,
-  kidneys: 63,
+  kidneys: 74,
   muscle: 72,
-  bladder: 77,
+  bladder: 87,
+  vessels: 58,
+};
+const lymphPins: Partial<Record<Region, number>> = {
+  ...mealPins,
+  vessels: 9,
+  lungs: 26,
+  liver: 41,
+  pancreas: 56,
+  kidneys: 71,
+  bladder: 87,
 };
 const placement: Partial<Record<Case, Partial<Record<Region, number>>>> = {
-  meal: { liver: 17, stomach: 24, pancreas: 40, gut: 59 },
+  meal: { liver: 17, stomach: 24, pancreas: 40, gut: 59, vessels: 65 },
   drink: { stomach: 16, kidneys: 33, gut: 48, bladder: 68 },
   heat: { heart: 22, kidneys: 37, skin: 53 },
 };
@@ -258,7 +274,8 @@ export function BodyView(props: Props) {
   const setReveal = (n: number) => {
     if (props.focus) setFades((prev) => ({ ...prev, [props.focus!]: n }));
   };
-  const portion = tracing(props.frame, props.metric);
+  const portion = props.nutrient;
+  const routePin = mealRoute(portion);
   const markers: Partial<Record<Region, Metric>> = bloodInput(props.series.trial)
     ? { lungs: "content", heart: "carried", muscle: "delivery" }
     : props.series.trial === "filtration"
@@ -962,6 +979,7 @@ export function BodyView(props: Props) {
       camera.position.copy(orbit.target).add(delta);
       orbit.update();
     };
+    let mealField: ReturnType<typeof absorptionField> | undefined;
     let effects: ReturnType<typeof transfers> | undefined,
       oldCase: Case | undefined,
       wasDetail = false;
@@ -2207,6 +2225,10 @@ export function BodyView(props: Props) {
           return;
         }
         if (focus && lens !== "Inside" && !isLayer(focus) && zone !== "breath") return;
+        if (!focus && mealField?.pick(ray)) {
+          live.current.inspectRoute();
+          return;
+        }
         const candidates = [...meshes.values()].filter((m) => {
           if (!m.visible) return false;
           const key = m.name as Piece;
@@ -2332,6 +2354,7 @@ export function BodyView(props: Props) {
         .then((graph) => {
           if (!ctl.signal.aborted) {
             vessels = graph;
+            mealField?.connect(graph);
             for (const detail of details.values()) detail.connect?.(graph);
 
             dirty = true;
@@ -2396,6 +2419,8 @@ export function BodyView(props: Props) {
       oldHeld = false,
       oldBlocked = false,
       oldPreview: Region | null = null,
+      oldPortion: Portion | undefined,
+      oldRouteActive = false,
       oldIsolate: Interior | null = null;
     const p = new T.Vector3();
     let boardState = board.dataset.state;
@@ -2692,6 +2717,8 @@ export function BodyView(props: Props) {
         (depth?.earLeft === undefined ? "" : depth.earLeft ? "left" : "right") ===
           (canvas.dataset.earSide ?? "") &&
         oldPreview === live.current.preview &&
+        oldRouteActive === live.current.routeActive &&
+        oldPortion === live.current.nutrient &&
         target === oldTarget &&
         (depth?.esophagus?.kind ?? "") === (canvas.dataset.esophagus ?? "") &&
         !!depth?.noGradient === oldFlat &&
@@ -2754,6 +2781,9 @@ export function BodyView(props: Props) {
       oldLight = depth?.light;
       oldKnee = depth?.knee;
       oldIsolate = isolated;
+      if (oldPortion !== live.current.nutrient || oldRouteActive !== live.current.routeActive) dirty = true;
+      oldPortion = live.current.nutrient;
+      oldRouteActive = live.current.routeActive;
       if (oldPreview !== live.current.preview) dirty = true;
       oldPreview = live.current.preview;
       canvas.dataset.lens = lens;
@@ -2994,7 +3024,45 @@ export function BodyView(props: Props) {
           lastWave,
           zone === "emptying" ? target : undefined,
           skin,
+          id === "meal" &&
+            !focus &&
+            stage < 0 &&
+            zone !== "insulin" &&
+            (!live.current.preview || live.current.routeActive)
+            ? live.current.nutrient
+            : undefined,
         );
+      const onRoute = live.current.routeActive;
+      const tracking =
+        !mode &&
+        !focus &&
+        stage < 0 &&
+        id === "meal" &&
+        zone !== "insulin" &&
+        (!live.current.preview || onRoute);
+      if (tracking && !mealField && meshes.size) {
+        mealField = absorptionField(meshes);
+        scene.add(mealField.group);
+        if (vessels) mealField.connect(vessels);
+      }
+      mealField?.update(
+        f,
+        tracking ? live.current.nutrient : undefined,
+        onRoute,
+        !detail,
+        travel,
+        moving ? dt : 0,
+      );
+      if (tracking) {
+        canvas.dataset.nutrient = live.current.nutrient;
+        canvas.dataset.absorption = onRoute ? "selected" : "body";
+        const vein = meshes.get("portal"),
+          gut = meshes.get("mesenteric");
+        if (vein && gut && (vessels || live.current.nutrient === "Fat")) vein.visible = gut.visible = false;
+      } else {
+        delete canvas.dataset.nutrient;
+        delete canvas.dataset.absorption;
+      }
       if (zone === "emptying") {
         for (const { kind } of emptyingWindows) {
           let q = details.get(kind);
@@ -3332,7 +3400,7 @@ export function BodyView(props: Props) {
               detail || id === "heat"
                 ? placement[id]?.[k]
                 : id === "meal"
-                  ? mealPins[k]
+                  ? (live.current.nutrient === "Fat" ? lymphPins : mealPins)[k]
                   : i < 9
                     ? baseY
                     : undefined,
@@ -3352,6 +3420,10 @@ export function BodyView(props: Props) {
           if (k === "skin") {
             if (skin?.point) p.copy(skin.point);
             else p.set(112, 719, 51);
+          }
+          if (k === "vessels") {
+            if (live.current.nutrient === "Fat") detail ? p.set(-7, 1105, 19) : p.set(24, 1421, 16);
+            else p.set(-10, 1144, 24);
           }
           if (k === "pancreas") p.set(-25, 1111, 22);
           if (k === "stomach" && detail) p.set(96, 1186, 43);
@@ -3392,6 +3464,7 @@ export function BodyView(props: Props) {
       inlet?.dispose();
       outlet?.dispose();
       effects?.dispose();
+      mealField?.dispose();
       loupes?.dispose();
       details.forEach((d) => d.dispose());
       meshes.releaseField();
@@ -3576,7 +3649,7 @@ export function BodyView(props: Props) {
       )}
       {state === "ready" && props.preview && maximized && (
         <button className="enterOrgan floatingEnter" onClick={props.enter}>
-          Enter {organs[props.preview][0]}
+          {props.routeActive ? routePin.action : "Enter " + organs[props.preview][0]}
         </button>
       )}
       {state === "ready" && depth && (
@@ -6439,20 +6512,27 @@ export function BodyView(props: Props) {
         </>
       )}
       {pins.map(([k, dir]) => {
-        const m = k === marked ? props.metric : markers[k];
+        const m = k === "vessels" ? undefined : k === marked ? props.metric : markers[k];
         return (
           <button
             key={k}
-            aria-label={organs[k][0]}
+            aria-label={k === "vessels" ? routePin.pin : organs[k][0]}
             className={
               "tag " + (dir < 0 ? "left" : "right") + (k === (props.preview ?? marked) ? " marked" : "")
             }
             aria-pressed={props.preview === k}
             hidden
-            onClick={() => props.inspect(k)}
+            onClick={() => (k === "vessels" ? props.inspectRoute() : props.inspect(k))}
           >
             <i />
-            {organs[k][0]}
+            {k === "vessels" ? (
+              <>
+                {routePin.pin}
+                <small className={"travelName " + portion}>{routePin.destination}</small>
+              </>
+            ) : (
+              organs[k][0]
+            )}
             {m && (
               <>
                 <small>

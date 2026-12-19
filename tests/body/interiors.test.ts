@@ -4333,3 +4333,31 @@ test("equal volumes change protein count with hemoglobin and occupancy with the 
     view.dispose();
   }
 });
+import { mealRoute } from "../../app/body/mealRoute";
+test("Portal concentrations, interstitial amount and lymph return use different parts of the same marked meal", () => {
+  const frames = timeline("meal", 75, false, null, "mixed");
+  const usual = frames[120];
+  const sugar = mealRoute("Carbs"),
+    protein = mealRoute("Protein"),
+    fat = mealRoute("Fat");
+  assert.equal(usual[sugar.trace].toFixed(1), "104.3");
+  assert.equal(usual[protein.trace].toFixed(1), "44.7");
+  assert.equal(usual.proteinLiver.toFixed(1), "491.1");
+  assert.equal(usual[fat.trace].toFixed(2), "3.87");
+  assert.ok(usual.proteinLiver / 1000 <= usual.proteinCirculating);
+  for (const route of [sugar, protein, fat]) {
+    assert.equal(frames[0][route.trace], 0);
+    assert.ok(route.note(frames[0]).includes("yet"));
+    const detail = studyFor(route.fat ? "vessels" : "liver", route.view, "meal", true)!;
+    assert.equal(detail.back, "Back to route");
+    assert.ok(detail.metrics.includes(route.trace));
+    assert.match(route.reading(usual), route.fat ? /g remain/ : /portal blood/);
+  }
+  for (const f of frames) {
+    assert.ok(Math.abs(f.lymphFat + f.fatReturn + f.fatDigest - f.fatIn) < 0.0001);
+    assert.ok(f.taggedPortal >= 0 && f.proteinPortal >= 0 && f.proteinLiver >= 0);
+  }
+  const plain = timeline("meal", 75)[120];
+  assert.ok(plain.taggedPortal > 0);
+  assert.equal(plain.proteinPortal + plain.proteinLiver + plain.lymphFat, 0);
+});

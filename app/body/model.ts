@@ -187,6 +187,9 @@ export function snapshot(
     // Tracer concentrations (mg/dL) use the actual blood compartment volumes.
     // They exclude sugar already present before the meal.
     taggedPortal: (100000 * s.transport.mark.pools.portal.glucose) / s.transport.compartments.portal.volume,
+    proteinPortal:
+      (100000 * s.transport.mark.pools.portal.aminoAcids) / s.transport.compartments.portal.volume,
+    proteinLiver: 1000 * s.transport.mark.pools["liver-tissue"].aminoAcids,
     taggedArterial:
       (100000 * s.transport.mark.pools.arterial.glucose) / s.transport.compartments.arterial.volume,
     liverChange: 0,
@@ -432,6 +435,9 @@ export const readings = {
   hepaticArtery: ["Liver artery", "L/min", 2],
   glucose: ["Blood glucose", "mg/dL", 1],
   portal: ["Portal glucose", "mg/dL", 1],
+  taggedPortal: ["Meal glucose", "mg/dL", 1],
+  proteinPortal: ["Amino acids", "mg/dL", 1],
+  proteinLiver: ["In liver fluid", "mg", 1],
   insulin: ["Insulin", "× baseline", 2],
   portalInsulin: ["Portal insulin", "× resting artery", 2],
   venousInsulin: ["Venous insulin", "× resting artery", 2],

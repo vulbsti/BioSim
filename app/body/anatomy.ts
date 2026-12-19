@@ -418,6 +418,10 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     "FJ3139",
     "FJ3148",
     ...hepaticBranches.map(([id]) => id),
+    "FJ3438",
+    "FJ3647",
+    "FJ3415",
+    "FJ3440",
     ...liverParts,
     ...brainParts,
     "FJ3401",
@@ -737,6 +741,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         context: { value: 0 },
         signal: { value: 0 },
         transfer: { value: new T.Vector4(0, 0, 0, 0) },
+        portion: { value: 0 },
         beat: { value: 0 },
         breath: { value: 0 },
         fill: { value: 1 },
@@ -795,6 +800,7 @@ export function paint(
   gastricTime = travel,
   emptying?: string,
   selectedSkin?: ReturnType<typeof chosenSkin>,
+  nutrient?: import("./balance").Portion,
 ) {
   const breathing = oxygenResponse || stage === 0 || (focus === "lungs" && lens === "Activity" && stage < 0);
   const abdomen = stage < 0 && (id === "meal" || id === "drink") && lens === "Activity";
@@ -1038,6 +1044,8 @@ export function paint(
         ghost = 0;
       } else dim = true;
     }
+    if (preview === "vessels" && nutrient && (r === "vessels" || k === "mesenteric" || k === "portal"))
+      obj.visible = false;
     if (oxygenResponse && preview && k in interior && region(k) !== preview) dim = true;
     if (waterResponse && preview && k === "renalA" && preview !== "kidneys") dim = true;
     if (inside && isolate && focus !== "skin" && k in interior && isolate !== k) dim = true;
@@ -1148,6 +1156,14 @@ export function paint(
     } else if (!supply && abdomen && (!preview || r === preview) && (!dim || selectedSurface))
       abdominalSignal(u.transfer.value, k, id, f, insulinView && !preview);
     else u.transfer.value.set(0, 0, 0, 0);
+    u.portion.value = nutrient === "Fat" ? 2 : nutrient === "Protein" ? 1 : 0;
+    if (nutrient && nutrient !== "Carbs") {
+      if (k === "liver")
+        u.transfer.value.set(4, nutrient === "Fat" ? 0 : Math.min(1, f.proteinLiver / 850), 0, 0);
+      if (k === "muscle" || k === "pancreas") u.transfer.value.set(0, 0, 0, 0);
+      if (k === "gut")
+        u.transfer.value.y = Math.min(1, nutrient === "Fat" ? f.gutFat / 7 : f.gutProtein / 11);
+    }
     if (k === "skin") {
       const activeSkin = (focus === "skin" && lens !== "Inside") || preview === "skin";
       const patch = activeSkin ? selectedSkin?.point : undefined;

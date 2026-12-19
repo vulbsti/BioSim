@@ -1,3 +1,4 @@
+import { mealRoute } from "./mealRoute";
 import { setBloodExample } from "./capacityStudy";
 import { MotionTrace } from "./MotionCue";
 import { outletMode, type OutletMode } from "../simulation/voiding";
@@ -331,14 +332,30 @@ export default function Body() {
     setStage(-1);
     select(r);
     pick(wholeMetric);
-    study(r === "skin" && entered === "skin" && locating ? enteredPatch.current : "");
+    study(locating && entered === r && (r === "skin" || r === "vessels") ? enteredPatch.current : "");
     previewAt(true);
     rememberEntry(null);
+  }
+  function inspectRoute() {
+    if (transfer) {
+      choose(null);
+      return;
+    }
+    inspect("vessels", true);
+    study("absorption-route");
+    pick(mealRoute(nutrient).trace);
   }
   function enter() {
     if (focus) {
       previewAt(false);
       rememberEntry(focus);
+      if (transfer) {
+        enteredPatch.current = "absorption-route";
+        select(transfer.fat ? "vessels" : "liver");
+        study(transfer.view);
+        pick(transfer.trace);
+        return;
+      }
       enteredPatch.current = focus === "skin" && aboutSkin(view) ? view : "";
       if (enteredPatch.current) return;
       study(focus === "vessels" ? "activity" : isLayer(focus) ? "inside" : "");
@@ -401,7 +418,7 @@ export default function Body() {
   }
   function trace(m: Metric) {
     pick(m);
-    if (!focus) saveMetric(m);
+    if (!focus || transfer) saveMetric(m);
   }
   function startCase(id: typeof config.id) {
     setPaired(false);
@@ -559,6 +576,10 @@ export default function Body() {
     );
   const mixed = id === "meal" && data.recipe === "mixed";
   const nutrient = tracing(data.frames[i], wholeMetric);
+  const transfer =
+    preview && focus === "vessels" && !watch && view === "absorption-route" && id === "meal"
+      ? mealRoute(nutrient)
+      : undefined;
   const guided = guidedStudy(stage, view);
   const depth = studyFor(
     (step && !guided) || preview ? null : focus,
@@ -605,6 +626,7 @@ export default function Body() {
   const circulation = focus === "vessels" && !step && !preview && !depth && view.split("~")[0] === "activity";
   const split = circulation && !view.split("~")[2];
   const keys: Metric[] =
+    transfer?.readings ??
     (depth?.metrics.length ? depth.metrics : undefined) ??
     step?.metrics ??
     (split ? vesselReadings(traceRegion(view)) : undefined) ??
@@ -1315,6 +1337,7 @@ export default function Body() {
     focus && stage < 0 ? destinations.filter((d) => nearOrgan(d, focus) && available(d, id)).length : 0;
   const inspecting = !!(depth?.target || currentPart || localInfo || preview || landmarkView);
   const title =
+    transfer?.pin ??
     (atStop ? step?.heading : depth?.title) ??
     currentPart?.name ??
     localInfo?.name ??
@@ -1330,61 +1353,64 @@ export default function Body() {
             : pending
               ? p.question
               : (question(data, frame) ?? p.question));
-  const note = oxygenOverview
-    ? oxygenNote(frame)
-    : waterOverview
-      ? regulationNote(frame, k)
-      : hormoneOverview
-        ? pairMode && k !== "action"
-          ? frame.mealMuscle < ref.mealMuscle - 0.005 && frame.insulin > ref.insulin + 0.005
-            ? "The lower row has more insulin in blood. Muscle responds less and stores less. Try Carriers, then New stores, or enter either sample."
-            : "Each row shows the same meal and time. Compare pancreas release with the effect on muscle. Choose any sample to enter it."
-          : k === "action"
-            ? "Insulin in blood and its effect can differ. Half sensitivity halves the change in action above baseline for a given signal. Blood insulin itself can change."
-            : k === "portalInsulin"
-              ? "Insulin reaches the liver first. The liver removes some of it. Both blood readings use the same reference, the resting arterial level."
-              : data.trial === "sensitivity"
-                ? frame.release > ref.release + 0.005 && frame.mealMuscle < ref.mealMuscle - 0.005
-                  ? "The pancreas releases more insulin, yet muscle stores less sugar from this meal. Compare the signal in blood with its effect on tissue."
-                  : "Teal marks insulin. Gold shows sugar. Scrub forward and compare the pancreas and muscle at the same time."
-                : "Watch the pancreas release insulin into blood. Compare the signal with muscle’s response. Gold marks sugar. Tap either sample to locate it on the body."
-        : depth
-          ? depth.kind === "reservoir" && emptyAt && !depth.target
-            ? (emptyMode === "open"
-                ? "Both runs empty at "
-                : (emptyMode === "weak" ? "Weak squeeze" : "Narrow passage") +
-                  " leaves " +
-                  data.frames[emptyAt].bladder.toFixed(1) +
-                  " mL at ") +
-              timeLabel(data.frames[emptyAt].time) +
-              ". Scrub across the mark to see filling resume. Undo removes this event."
-            : depth.note
-          : currentPart
-            ? (airwayNote(currentPart, breathing) ?? functionOf(currentPart))
-            : (localInfo?.text ??
-              (carrying ? deliveryIntro : pumping ? pumpIntro : step?.note) ??
-              (breathing
-                ? "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
-                : circulation
-                  ? flowNote(traceRegion(view))
-                  : focus === "skin" &&
-                      !preview &&
-                      (!view || view.startsWith("surface") || view.startsWith("activity"))
-                    ? "Tap the skin to inspect this spot. Droplets show sweat leaving the surface. Warm color follows blood flow to the skin. Open Gland to see how sweat forms."
-                    : studyText(focus, view)) ??
-              (id === "meal" && focus === "muscle"
-                ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
-                : undefined) ??
-              (id === "drink" && focus === "gut"
-                ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
-                : id === "drink" && focus === "kidneys"
-                  ? "Select either kidney or a blood vessel. Open Section to follow the fluid. The rates combine both kidneys."
-                  : focus
-                    ? organs[focus][1]
-                    : pending
-                      ? "Updating the body and comparison…"
-                      : (explain(data, i, k) ?? p.note)));
+  const note = transfer
+    ? transfer.note(frame)
+    : oxygenOverview
+      ? oxygenNote(frame)
+      : waterOverview
+        ? regulationNote(frame, k)
+        : hormoneOverview
+          ? pairMode && k !== "action"
+            ? frame.mealMuscle < ref.mealMuscle - 0.005 && frame.insulin > ref.insulin + 0.005
+              ? "The lower row has more insulin in blood. Muscle responds less and stores less. Try Carriers, then New stores, or enter either sample."
+              : "Each row shows the same meal and time. Compare pancreas release with the effect on muscle. Choose any sample to enter it."
+            : k === "action"
+              ? "Insulin in blood and its effect can differ. Half sensitivity halves the change in action above baseline for a given signal. Blood insulin itself can change."
+              : k === "portalInsulin"
+                ? "Insulin reaches the liver first. The liver removes some of it. Both blood readings use the same reference, the resting arterial level."
+                : data.trial === "sensitivity"
+                  ? frame.release > ref.release + 0.005 && frame.mealMuscle < ref.mealMuscle - 0.005
+                    ? "The pancreas releases more insulin, yet muscle stores less sugar from this meal. Compare the signal in blood with its effect on tissue."
+                    : "Teal marks insulin. Gold shows sugar. Scrub forward and compare the pancreas and muscle at the same time."
+                  : "Watch the pancreas release insulin into blood. Compare the signal with muscle’s response. Gold marks sugar. Tap either sample to locate it on the body."
+          : depth
+            ? depth.kind === "reservoir" && emptyAt && !depth.target
+              ? (emptyMode === "open"
+                  ? "Both runs empty at "
+                  : (emptyMode === "weak" ? "Weak squeeze" : "Narrow passage") +
+                    " leaves " +
+                    data.frames[emptyAt].bladder.toFixed(1) +
+                    " mL at ") +
+                timeLabel(data.frames[emptyAt].time) +
+                ". Scrub across the mark to see filling resume. Undo removes this event."
+              : depth.note
+            : currentPart
+              ? (airwayNote(currentPart, breathing) ?? functionOf(currentPart))
+              : (localInfo?.text ??
+                (carrying ? deliveryIntro : pumping ? pumpIntro : step?.note) ??
+                (breathing
+                  ? "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
+                  : circulation
+                    ? flowNote(traceRegion(view))
+                    : focus === "skin" &&
+                        !preview &&
+                        (!view || view.startsWith("surface") || view.startsWith("activity"))
+                      ? "Tap the skin to inspect this spot. Droplets show sweat leaving the surface. Warm color follows blood flow to the skin. Open Gland to see how sweat forms."
+                      : studyText(focus, view)) ??
+                (id === "meal" && focus === "muscle"
+                  ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
+                  : undefined) ??
+                (id === "drink" && focus === "gut"
+                  ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
+                  : id === "drink" && focus === "kidneys"
+                    ? "Select either kidney or a blood vessel. Open Section to follow the fluid. The rates combine both kidneys."
+                    : focus
+                      ? organs[focus][1]
+                      : pending
+                        ? "Updating the body and comparison…"
+                        : (explain(data, i, k) ?? p.note)));
   const readingScope =
+    (transfer ? "From this meal" : undefined) ??
     depth?.scope ??
     currentPart?.site?.scope ??
     (skinSite ? "Whole skin and body" : undefined) ??
@@ -1872,10 +1898,15 @@ export default function Body() {
               </div>
             )}
           {landmarkView && <div className="readingScope">Anatomy · {locations[focus][1]}</div>}
+          {transfer && (
+            <div className="readingScope">
+              From this meal · {transfer.fat ? "intestinal lymph" : "portal blood"}
+            </div>
+          )}
           {preview && focus && (
             <div className="organActions">
               <button className="enterOrgan" onClick={enter}>
-                Enter {organs[focus][0].toLowerCase()} <ChevronRight size={16} />
+                {transfer?.action ?? "Enter " + organs[focus][0].toLowerCase()} <ChevronRight size={16} />
               </button>
               {activityCount > 0 && (
                 <button
@@ -2069,6 +2100,7 @@ export default function Body() {
                   active: watch && (!focus || preview),
                   signal: id === "run" ? "oxygen" : id === "meal" ? "insulin" : "adh",
                   switch(show: boolean) {
+                    if (!show && !watch && id === "meal") return;
                     if (!show) setPaired(false);
                     if (preview) choose(null);
                     setWatch(show);
@@ -2143,6 +2175,14 @@ export default function Body() {
           follow={follow}
           view={guided ?? view}
           study={(next) => {
+            if (
+              ["sugar-body", "fat-body", "protein-body"].includes(next) &&
+              id === "meal" &&
+              (depth?.kind === "liver-cut" || depth?.kind === "lymph")
+            ) {
+              inspectRoute();
+              return;
+            }
             if (next === "heat-path~body" && (!focus || preview)) {
               choose("skin");
               study(next);
@@ -2245,7 +2285,10 @@ export default function Body() {
           shares={shares}
           metric={k}
           trace={(m) => {
-            if (watch && preview) {
+            if (preview && id === "meal" && !watch) {
+              pick(m);
+              saveMetric(m);
+            } else if (watch && preview) {
               choose(null);
               saveMetric(m);
               pick(m);
@@ -2339,6 +2382,9 @@ export default function Body() {
           focus={preview ? null : focus}
           preview={preview ? focus : null}
           inspect={inspect}
+          nutrient={nutrient}
+          routeActive={!!transfer}
+          inspectRoute={inspectRoute}
           skinPreview={(spot) => {
             if (!spot) {
               choose(null);
@@ -2685,26 +2731,31 @@ export default function Body() {
                   <p>
                     {pending
                       ? "Calculating both runs…"
-                      : split && k === routeMetric[traceRegion(view)]
-                        ? splitReading(traceRegion(view), frame, ref, labels[1])
-                        : offer
-                          ? offer.why
-                          : data.trial === "aldosterone" && saltControl
-                            ? "Aldosterone can still rise or fall. Hold the kidney’s response to it at baseline and compare how much sodium reaches urine each minute."
-                            : data.trial === "adrenaline" && !step && (!focus || adrenalTrial)
-                              ? adrenalComparison(frame, ref)
-                              : depth && !atStop
-                                ? depth.reading(frame, k)
-                                : step
-                                  ? step.explain(frame, ref, labels[1])
-                                  : oxygenOverview
-                                    ? oxygenExplanation(frame, data.trial === "hemoglobin" ? ref : undefined)
-                                    : ((!focus ? insight(data, i, k) : undefined) ??
-                                      (watch && preview && focus === "pituitary"
-                                        ? regulationNote(frame, k)
-                                        : landmarkView
-                                          ? "The graph follows the current experiment. This surface shows anatomy."
-                                          : observation(id, focus, frame, data.resting[i], dose)))}
+                      : transfer
+                        ? transfer.reading(frame)
+                        : split && k === routeMetric[traceRegion(view)]
+                          ? splitReading(traceRegion(view), frame, ref, labels[1])
+                          : offer
+                            ? offer.why
+                            : data.trial === "aldosterone" && saltControl
+                              ? "Aldosterone can still rise or fall. Hold the kidney’s response to it at baseline and compare how much sodium reaches urine each minute."
+                              : data.trial === "adrenaline" && !step && (!focus || adrenalTrial)
+                                ? adrenalComparison(frame, ref)
+                                : depth && !atStop
+                                  ? depth.reading(frame, k)
+                                  : step
+                                    ? step.explain(frame, ref, labels[1])
+                                    : oxygenOverview
+                                      ? oxygenExplanation(
+                                          frame,
+                                          data.trial === "hemoglobin" ? ref : undefined,
+                                        )
+                                      : ((!focus ? insight(data, i, k) : undefined) ??
+                                        (watch && preview && focus === "pituitary"
+                                          ? regulationNote(frame, k)
+                                          : landmarkView
+                                            ? "The graph follows the current experiment. This surface shows anatomy."
+                                            : observation(id, focus, frame, data.resting[i], dose)))}
                   </p>
                   {step ? (
                     <div className="during">
@@ -3151,10 +3202,20 @@ export default function Body() {
             <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8539055/" target="_blank" rel="noreferrer">
               meal contents on MRI
             </a>
-            . Intestinal waves and glints in the liver represent the current amounts. Teal marks pancreatic
-            release. Gold pulses on the available intestinal and portal veins illustrate delivery of sugar to
-            the liver. Open Liver → Inside → Gut veins to see which branches the atlas includes. Some small
-            branches are absent. Direction is approximate and pulse speed is illustrative.
+            . Choose Carbs, Protein or Fat below a mixed meal. Gold and peach follow sugar and amino acids
+            through the mesenteric and portal veins. Pale branches follow packages of long-chain fat into
+            lymph and then a vein near the left collarbone. Select Portal vein or Lymph duct to look at what
+            has crossed. Portal concentrations exclude earlier meals. Liver fluid means the fluid between its
+            cells. The duct is an enlarged illustration. See{" "}
+            <a
+              href="https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works"
+              target="_blank"
+              rel="noreferrer"
+            >
+              how nutrients travel
+            </a>
+            . Open Liver → Inside → Gut veins to see which branches the atlas includes. Some small branches
+            are absent. Direction is approximate and pulse speed is illustrative.
           </p>
           <p>
             Knee → Tap tendon shows a slowed{" "}

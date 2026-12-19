@@ -27,6 +27,7 @@ const light: Record<Tree, number> = {
 export function hepaticFlow(s: Section, body: BodyMeshes) {
   const elapsed = { value: 0 },
     sugar = { value: 0 },
+    tint = { value: new T.Vector3(1, 0.528, 0.036) },
     beat = { value: 0 };
   const bottom = new T.Plane(v3(0, 1, 0), -1133);
   const routes = hepaticBranches.flatMap(([id, role]) => {
@@ -44,6 +45,7 @@ export function hepaticFlow(s: Section, body: BodyMeshes) {
       Object.assign(shader.uniforms, {
         elapsed,
         sugar,
+        tint,
         beat,
         enabled,
         accent: { value: new T.Color(light[role]) },
@@ -52,7 +54,7 @@ export function hepaticFlow(s: Section, body: BodyMeshes) {
         "attribute float pathMm;varying float mm;\n" +
         shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nmm=pathMm;");
       shader.fragmentShader =
-        "uniform float elapsed,sugar,beat,enabled;uniform vec3 accent;varying float mm;\n" +
+        "uniform float elapsed,sugar,beat,enabled;uniform vec3 accent,tint;varying float mm;\n" +
         shader.fragmentShader.replace(
           "#include <color_fragment>",
           `
@@ -60,7 +62,7 @@ export function hepaticFlow(s: Section, body: BodyMeshes) {
        vec3 hue=accent;
        float speed=elapsed*4.6;
        ${role === "supply" ? "speed=beat*6.283185;" : ""}
-       ${role === "portal" ? "hue=mix(hue,vec3(1.,.528,.036),sugar);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.41,.16,.025),sugar*.58);" : ""}
+       ${role === "portal" ? "hue=mix(hue,tint,sugar);diffuseColor.rgb=mix(diffuseColor.rgb,tint*.38,sugar*.58);" : ""}
        float wave=pow(max(0.,.59+.41*cos(mm*.225-speed)),5.);
        diffuseColor.rgb+=hue*(.063+.84*wave*enabled);
       `,
@@ -83,10 +85,11 @@ export function hepaticFlow(s: Section, body: BodyMeshes) {
       branch.userData.traced = true;
     }
   }
-  function update(f: Frame, dt: number) {
+  function update(f: Frame, dt: number, protein = false) {
     elapsed.value += dt;
     beat.value = (beat.value + (dt * f.heartRate) / 60) % 100;
-    sugar.value = Math.sqrt(sat(f.taggedPortal / 157));
+    tint.value.set(1, protein ? 0.193 : 0.528, protein ? 0.136 : 0.036);
+    sugar.value = Math.sqrt(sat(protein ? f.proteinPortal / 69 : f.taggedPortal / 157));
   }
   return { routes, connect, update };
 }

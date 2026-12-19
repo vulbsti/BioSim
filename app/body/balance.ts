@@ -24,7 +24,7 @@ const fat: Share[] = [
 export type Portion = "Carbs" | "Protein" | "Fat";
 export function tracing(f: Frame, m: Metric | null): Portion {
   if (!f.fatIn || !m) return "Carbs";
-  if (m.endsWith("Fat") || m.startsWith("fat")) return "Fat";
+  if (m.endsWith("Fat") || m.startsWith("fat") || m === "lymphOutflow") return "Fat";
   if (m.endsWith("Protein") || m.startsWith("protein") || m === "gutPeptides" || m === "protease")
     return "Protein";
   return "Carbs";

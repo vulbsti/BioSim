@@ -8262,3 +8262,18 @@
 .mealPeek ~ .tag.marked i:after {
   box-shadow: 0 0 0 3px #72eddf42;
 }
+.tag .travelName.Carbs {
+  color: #ffd376;
+}
+.tag .travelName.Protein {
+  color: #ffab95;
+}
+.tag .travelName.Fat {
+  color: #b8ffc8;
+}
+
+@media (max-width: 710px), (max-height: 690px) {
+  .bodyScene.mealStage .tag {
+    padding-block: 3px;
+  }
+}

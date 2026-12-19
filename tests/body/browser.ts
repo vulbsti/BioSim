@@ -5694,6 +5694,66 @@ try {
     assert.equal(await cv.getAttribute("data-camera"), pose);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120");
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    await p.locator('canvas[data-nutrient="Carbs"]').waitFor();
+    await click("Freeze motion");
+    await p.waitForTimeout(350);
+    const origin = await cv.getAttribute("data-camera");
+    await click("Protein");
+    await p.locator('canvas[data-nutrient="Protein"]').waitFor();
+    // Hit the projected portal trunk, outside the rectangular tag.
+    const spot = await p.locator(".tag[aria-label='Portal vein'] i").evaluate((el) => {
+      const line = el.getBoundingClientRect();
+      return [line.right, line.top];
+    });
+    await p.mouse.click(spot[0], spot[1]);
+    await p.locator('canvas[data-absorption="selected"]').waitFor();
+    await heading("Portal vein");
+    assert.equal(await cv.getAttribute("data-camera"), origin);
+    assert.match(await p.locator(".measures").first().innerText(), /44.7 mg/);
+    await click("Open liver branches");
+    await p.locator("canvas[data-tissue=liver-cut][data-target=portal]").waitFor();
+    assert.match(await p.locator(".measures").first().innerText(), /491.1 mg/);
+    await click("Back to route");
+    await p.locator('canvas[data-absorption="selected"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), origin);
+    await click("Fat");
+    await p.locator('canvas[data-nutrient="Fat"]').waitFor();
+    await heading("Lymph duct");
+    assert.equal(await cv.getAttribute("data-camera"), origin);
+    assert.match(await p.locator(".measures").first().innerText(), /3.87 g/);
+    await click("Full body");
+    await p.waitForTimeout(630);
+    const full = await cv.getAttribute("data-camera");
+    assert.notEqual(full, origin);
+    assert.equal(await cv.getAttribute("data-nutrient"), "Fat");
+    const duct = p.locator(".tag[aria-label='Lymph duct']");
+    const box = (await duct.boundingBox())!,
+      lung = (await p.locator(".tag[aria-label='Lungs']").boundingBox())!;
+    assert.ok(box.y + box.height <= lung.y, "Lymph label clears Lungs");
+    await click("Follow the duct");
+    await p.locator("canvas[data-tissue=lymph]").waitFor();
+    await click("Back to route");
+    await p.locator('canvas[data-absorption="selected"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), full);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator('canvas[data-absorption="selected"][data-nutrient="Fat"]').waitFor();
+    await click("Digestion");
+    await p.waitForTimeout(510);
+    await click("Carbs");
+    await p.locator('canvas[data-nutrient="Carbs"]').waitFor();
+    await heading("Portal vein");
+    assert.match(await p.locator(".measures").first().innerText(), /104.3 mg/);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await click("Portal vein");
+    await p.locator('canvas[data-absorption="body"]').waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
