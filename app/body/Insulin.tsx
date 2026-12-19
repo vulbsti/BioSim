@@ -6,7 +6,10 @@ export type WatchResponse = {
   active: boolean;
   signal: "insulin" | "adh" | "oxygen";
   switch: (show: boolean) => void;
-  open: (organ: "pancreas" | "muscle" | "pituitary" | "kidneys" | "bladder" | "lungs" | "vessels") => void;
+  open: (
+    organ: "pancreas" | "muscle" | "pituitary" | "kidneys" | "bladder" | "lungs" | "vessels",
+    half?: boolean,
+  ) => void;
 };
 export function changeAgainstUsual(value: number, base: number) {
   if (Math.abs(value - base) < 0.005) return "Same as usual";
@@ -108,13 +111,20 @@ export function ResponseWindows({
     </>
   );
 }
+export type SensitivityChoice = {
+  half: boolean;
+  change: (half: boolean) => void;
+  pending: boolean;
+  both: boolean;
+  pair: () => void;
+};
 export function InsulinControls({
   s,
   frame,
   trace,
   metric,
 }: {
-  s?: { half: boolean; change: (half: boolean) => void; pending: boolean };
+  s?: SensitivityChoice;
   frame: Frame;
   metric: Metric;
   trace: (m: Metric) => void;
@@ -127,51 +137,56 @@ export function InsulinControls({
             <button
               key={String(half)}
               disabled={s.pending}
-              aria-pressed={s.half === half}
-              onClick={() => half !== s.half && s.change(half)}
+              aria-pressed={!s.both && s.half === half}
+              onClick={() => (s.both || half !== s.half) && s.change(half)}
             >
               {half ? "Half sensitivity" : "Usual"}
             </button>
           ))}
+          <button aria-pressed={s.both} disabled={s.pending} onClick={() => !s.both && s.pair()}>
+            Compare both
+          </button>
         </div>
       )}
-      <div className="comparisonChain" role="group" aria-label="Follow insulin">
-        {(
-          [
-            ["portalInsulin", "Portal vein"],
-            ["insulin", "In arteries"],
-            ["action", "Effect"],
-            ["mealMuscle", "In muscle"],
-          ] as const
-        ).map(([key, label], j) => (
-          <button
-            key={key}
-            aria-label={
-              [
-                "Trace portal insulin",
-                "Trace arterial insulin",
-                "Trace insulin action",
-                "Trace muscle storage",
-              ][j]
-            }
-            onClick={() => trace(key)}
-            aria-pressed={metric === key}
-            title={
-              j < 2
-                ? "Relative to resting arterial insulin"
-                : j === 2
-                  ? "Relative to baseline action"
-                  : "This meal stored in all skeletal muscles"
-            }
-          >
-            <span>{label}</span>
-            <b>
-              {display(frame, key)}
-              {j < 3 ? "×" : " g"}
-            </b>
-          </button>
-        ))}
-      </div>
+      {!s?.both && (
+        <div className="comparisonChain" role="group" aria-label="Follow insulin">
+          {(
+            [
+              ["portalInsulin", "Portal vein"],
+              ["insulin", "In arteries"],
+              ["action", "Effect"],
+              ["mealMuscle", "In muscle"],
+            ] as const
+          ).map(([key, label], j) => (
+            <button
+              key={key}
+              aria-label={
+                [
+                  "Trace portal insulin",
+                  "Trace arterial insulin",
+                  "Trace insulin action",
+                  "Trace muscle storage",
+                ][j]
+              }
+              onClick={() => trace(key)}
+              aria-pressed={metric === key}
+              title={
+                j < 2
+                  ? "Relative to resting arterial insulin"
+                  : j === 2
+                    ? "Relative to baseline action"
+                    : "This meal stored in all skeletal muscles"
+              }
+            >
+              <span>{label}</span>
+              <b>
+                {display(frame, key)}
+                {j < 3 ? "×" : " g"}
+              </b>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
