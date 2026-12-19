@@ -1,3 +1,4 @@
+import { addSacs } from "./vestibule";
 import * as T from "three";
 import { earMesh } from "./ear";
 import { canals, specimens, partition, cupPosition, ductRadius, direction, type Canal } from "./canalPaths";
@@ -104,34 +105,9 @@ export function canalScene(): InteriorScene {
   pieces.push(d.add("cochlea", new T.Mesh(earMesh("tympani"), coil)));
   for (const k of specimens) pieces.push(d.add(k, duct(k, k === "lateral" ? shift : { value: 0 })));
 
-  // A representative utricle joins the four duct entrances and
-  // the separate posterior opening deep in the vestibule.
-  const core = new T.SphereGeometry(1, 42, 36);
-  const p = core.getAttribute("position");
-  const axis = new T.CatmullRomCurve3([
-    v3(2.09, 3.83, -2.15),
-    v3(2.12, 3.32, -2.67),
-    v3(2.41, 2.62, -3.93),
-    v3(2.7, 1.83, -5.1),
-    v3(2.69, 0.87, -5.52),
-    v3(2.57, -0.18, -5.98),
-  ]);
-  const edge = v3(),
-    height = v3(),
-    centre = v3(),
-    tangent = v3();
-  for (let i = 0; i < p.count; i++) {
-    const t = (1 - p.getY(i)) / 2;
-    axis.getPointAt(t, centre);
-    axis.getTangentAt(t, tangent);
-    edge.crossVectors(tangent, v3(0, 1, 0)).normalize();
-    height.crossVectors(tangent, edge);
-    const r = 0.798 - 0.08 * t;
-    centre.addScaledVector(edge, r * p.getX(i)).addScaledVector(height, r * p.getZ(i));
-    p.setXYZ(i, centre.x, centre.y, centre.z);
-  }
-  core.computeVertexNormals();
-  pieces.push(d.add("vestibule", new T.Mesh(core, tissue(0x47a6a2, "fluid", 0.28, 11, 0.013))));
+  const sacs = addSacs(d);
+  pieces.push(...sacs);
+  const beds = new Set(sacs.map((s) => s.material as T.Material));
   const loop = canals.lateral,
     pos = loop.getPointAt(cupPosition),
     along = loop.getTangentAt(cupPosition);
@@ -220,7 +196,7 @@ export function canalScene(): InteriorScene {
       }
     },
     update(_f, _dt, _b, target, opening, t = 0.36, _delayed, study) {
-      d.focus(target);
+      d.focus(target, target === "vestibule" ? beds : undefined);
       const response = turnAt(t, study?.turn);
       const amount = response.stimulus * (study?.earLeft === false ? -1 : 1);
       cut.value = 1.11 - 1.22 * opening;

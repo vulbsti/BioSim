@@ -3352,3 +3352,38 @@ test("Shear, bundle tips and activity on the nerve all follow replay time and di
   assert.deepEqual(sample(0.215), signal);
   s.dispose();
 });
+import { addSacs } from "../../app/body/vestibule";
+test("The two sacs fit the OpenEar cast and carry distinct crystal beds", () => {
+  const s = diorama(),
+    parts = addSacs(s);
+  const ray = new T.Raycaster(),
+    dir = new T.Vector3(1, 0.003, -0.004).normalize();
+  const paint = new T.MeshBasicMaterial({ side: T.DoubleSide });
+  const cast = new T.Mesh(earMesh("vestibuli"), paint);
+  for (const [i, name] of ["utricle", "saccule"].entries()) {
+    const shell = new T.Mesh(parts[i].geometry, paint);
+    const p = shell.geometry.getAttribute("position");
+    for (let j = 7; j < p.count; j += 89) {
+      ray.set(new T.Vector3().fromBufferAttribute(p, j), dir);
+      assert.equal(ray.intersectObject(cast, false).length % 2, 1);
+    }
+    const crystals = parts.find((m) => m.name === name && m instanceof T.InstancedMesh) as T.InstancedMesh;
+    const m = new T.Matrix4(),
+      q = new T.Vector3(),
+      b = new T.Box3();
+    for (let j = 0; j < crystals.count; j++) {
+      crystals.getMatrixAt(j, m);
+      q.setFromMatrixPosition(m);
+      b.expandByPoint(q);
+      if (j % 9 === 0) {
+        ray.set(q, dir);
+        assert.equal(ray.intersectObject(shell, false).length % 2, 1);
+      }
+    }
+    const span = b.getSize(q);
+    assert.ok(i ? span.y > span.x * 2 : span.x > span.y * 2);
+  }
+  paint.dispose();
+  cast.geometry.dispose();
+  s.dispose();
+});

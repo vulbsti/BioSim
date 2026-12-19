@@ -3915,6 +3915,35 @@ try {
     await click("Gravity");
     await canvas.waitFor();
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=brain&view=canals~balance");
+    await ready();
+    const canvas = p.locator("canvas[data-tissue=canals]");
+    await canvas.waitFor();
+    const time = p.getByLabel("Head turn", { exact: true });
+    await time.fill("35");
+    await click("Vestibule");
+    await click("At the sacs");
+    await p.locator("canvas[data-extent=two-sacs]").waitFor();
+    const camera = await canvas.getAttribute("data-camera");
+    await click("Utricle");
+    await heading("Utricle");
+    await click("Saccule");
+    await heading("Saccule");
+    assert.equal(await canvas.getAttribute("data-camera"), camera);
+    await click("Gravity");
+    await p.locator("canvas[data-motion-cue=lift]").waitFor();
+    await click("Back to canals");
+    await p.locator("canvas[data-extent=two-sacs][data-target=saccule]").waitFor();
+    assert.equal(await time.inputValue(), "35");
+    assert.equal(await canvas.getAttribute("data-camera"), camera);
+    await click("Utricle");
+    await click("Gravity");
+    await p.locator("canvas[data-motion-cue=tilt]").waitFor();
+    await click("Back to canals");
+    await click("All canals");
+    await p.locator("canvas[data-extent=labyrinth]").waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

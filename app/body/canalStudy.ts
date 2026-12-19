@@ -36,7 +36,19 @@ const sites: Site[] = [
   {
     id: "vestibule",
     name: "Vestibule",
-    note: "This central space houses the utricle and saccule. The semicircular ducts connect to the utricle. The utricle and saccule respond to linear motion and gravity.",
+    note: "This space in bone holds two delicate sacs. The loops enter the larger one. Choose At the sacs to see the crystal beds on their inner surfaces.",
+  },
+  {
+    id: "utricle",
+    name: "Utricle",
+    color: "#61ddca",
+    note: "Five openings link the three loops to this larger sac. Its pale sensory patch sits mostly on the floor. Choose Gravity to compare a tilt with a sideways ride.",
+  },
+  {
+    id: "saccule",
+    name: "Saccule",
+    color: "#ffa47a",
+    note: "This smaller sac sits nearer the cochlea. Look for a patch of crystals on its upright inner wall. Choose Gravity to feel an elevator start and brake.",
   },
   {
     id: "cochlea",
@@ -63,7 +75,7 @@ export function canalStudy(parent: string, target: string, turn: Turn, earLeft: 
     scope: side + " ear · local replay",
     metrics: ["brainFlow"],
     reading: () =>
-      "Both ears use the same OpenEar specimen, aligned for comparison. The cast shows the spaces in bone. The inner ducts, sensor and enlarged motion are illustrations.",
+      "Both ears use one OpenEar cast of the spaces in bone. The ducts, sacs and sensory patches are illustrations. Gravity opens a separate replay of a patch.",
     replay: {
       name: "Head turn",
       span: 7.8,
