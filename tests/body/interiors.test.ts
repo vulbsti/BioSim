@@ -5401,3 +5401,31 @@ test("A villus keeps its real attachment when the near window scrolls or the res
     assert.equal(bendIndex(bad), undefined);
   scene.dispose();
 });
+test("The closed lower ring stays beyond both the waiting bite and the longer sip", () => {
+  const view = swallowScene();
+  const [bite, sip] = view.group.getObjectsByProperty("name", "bolus") as T.Mesh[];
+  const inlet = (view.group.getObjectByName("inlet") as T.Mesh).geometry.attributes.position;
+  function center(i: number) {
+    const q = new T.Vector3(),
+      p = new T.Vector3();
+    for (let j = 0; j < 32; j++) q.add(p.fromBufferAttribute(inlet, 33 * i + j));
+    return q.multiplyScalar(1 / 32);
+  }
+  for (const drink of [false, true]) {
+    const f = drink ? timeline("drink", 600)[0] : timeline("meal", 75)[0];
+    const limits = (tick: number, late: boolean) => {
+      view.update(f, 0, 0, "", 0, tick / 30, late);
+      const ring = center(7),
+        axis = center(8).sub(center(6)).normalize();
+      const p = (drink ? sip : bite).geometry.attributes.position;
+      const q = new T.Vector3();
+      let far = -Infinity;
+      for (let i = 0; i < p.count; i++) far = Math.max(far, q.fromBufferAttribute(p, i).sub(ring).dot(axis));
+      return far;
+    };
+    for (let tick = 208; tick <= 255; tick += 3) assert.ok(limits(tick, true) < -2);
+    assert.ok(limits(249, false) > 25);
+    assert.ok(limits(309, true) > 25);
+  }
+  view.dispose();
+});

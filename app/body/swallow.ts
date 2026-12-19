@@ -86,9 +86,15 @@ export function swallowStudy(water: boolean, parent: string, target: string): St
       note: "The lower esophageal sphincter normally relaxes ahead of the wave. At 8.3 s, try a late opening. Watch the bite or sip wait above the stomach.",
     },
     {
+      id: "folds",
+      name: "Folds",
+      color: "#eb9074",
+      note: "These folds in the stomach lining are called rugae. They can flatten as the stomach fills. This replay shows the lining receiving one mouthful.",
+    },
+    {
       id: "stomach",
       name: "Stomach",
-      note: "The upper stomach receives each swallow. The experiment clock begins after all the food or water arrives.",
+      note: "Open the wall to see the folds where the bite or sip lands. The experiment clock begins after all the food or water arrives.",
     },
   ];
   const pick = sites.find((s) => s.id === target);

@@ -701,7 +701,13 @@ test("the assembled body retains every selectable range, group and connection", 
     const view = swallowScene(body),
       water = { ...snapshot(createBody()), water: 600 };
     const pool = view.group.getObjectsByProperty("name", "bolus").find((o) => o.userData.pool) as T.Mesh;
-    const slice = body
+    // The waterline follows the full internal surface. The outer atlas
+    // is the containment boundary, with muscle between the two.
+    view.update(water, 0, 0, "", 0, 0);
+    const lining = (view.group.getObjectByName("folds") as T.Mesh).geometry;
+    const slice = lining.clone().rotateX(Math.PI / 2);
+    slice.setIndex(Array.from(lining.index!.array.slice(0, lining.drawRange.count)));
+    const coat = body
       .get("stomach")!
       .geometry.clone()
       .rotateX(Math.PI / 2);
@@ -728,6 +734,8 @@ test("the assembled body retains every selectable range, group and connection", 
             surface.expandByPoint(new T.Vector2(points.getX(i), -points.getZ(i)));
         }
         assert.ok(wall.min.distanceTo(surface.min) + wall.max.distanceTo(surface.max) < 0.005);
+        const outside = new T.Box2().setFromPoints(contour(coat, "z", height)[0]);
+        assert.ok(outside.containsBox(surface.clone().expandByScalar(1)));
         count++;
       }
       assert.ok(count >= 8);
@@ -735,8 +743,46 @@ test("the assembled body retains every selectable range, group and connection", 
       view.update(water, 0, 0, "", 0.86, 1.3, late);
       assert.ok(!pool.visible);
     }
+    const bite = { ...water, water: 0 };
+    const [food, sip] = view.group.getObjectsByProperty("name", "bolus") as T.Mesh[];
+    const read = (tick: number, open: number, drink: boolean) => {
+      view.update(drink ? water : bite, 0, 0, "", open, tick / 30);
+      view.group.updateMatrixWorld(true);
+      const parcel = drink ? sip : food;
+      const p = parcel.geometry.attributes.position;
+      const center = new T.Vector3()
+        .fromBufferAttribute(p, 21 * 33)
+        .lerp(new T.Vector3().fromBufferAttribute(p, 21 * 33 + 16), 0.5)
+        .applyMatrix4(parcel.matrixWorld);
+      const toward = new T.Vector3(-1.37, 0, 1).normalize();
+      return view.pick(new T.Raycaster(center.addScaledVector(toward, 176), toward.negate()));
+    };
+    for (const drink of [false, true]) {
+      assert.equal(read(239, 0, drink), "stomach");
+      assert.equal(read(239, 1, drink), "bolus");
+    }
+    // The final closure must not draw the bite back up from the floor.
+    read(261, 0, false);
+    const landed = Array.from(food.geometry.attributes.position.array);
+    read(330, 0, false);
+    const p = food.geometry.attributes.position;
+    assert.ok(landed.every((v, i) => Math.abs(v - p.array[i]) < 0.002));
+    let space = Infinity;
+    const down = new T.Vector3(0, -1, 0),
+      point = new T.Vector3(),
+      floor = new T.Mesh(lining, new T.MeshBasicMaterial({ side: T.DoubleSide }));
+    for (let i = 0; i < p.count; i += 7) {
+      point.fromBufferAttribute(p, i);
+      if (point.y > 1124) continue;
+      point.y += 10;
+      const contact = new T.Raycaster(point, down).intersectObject(floor, false)[0];
+      if (contact) space = Math.min(space, contact.distance - 10);
+    }
+    assert.ok(Math.abs(space) < 0.35, "the bite touches the lining");
+    floor.material.dispose();
     view.dispose();
     slice.dispose();
+    coat.dispose();
   }
   {
     const f = snapshot(createBody());
