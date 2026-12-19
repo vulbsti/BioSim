@@ -17,6 +17,22 @@ export const featured = [
   "villus",
   "island",
 ] as const;
+// A few of the atlas views require the running viewer. Their stable
+// preview ids also work in the list even without offscreen rendering.
+export const firstLook = [
+  "cutaway",
+  "heart-chambers",
+  "stomach-swallow",
+  "air-sac",
+  "gut-bend",
+  "islet",
+  "ear",
+  "sweat",
+  "sarcomere",
+  "slit",
+  "villus",
+  "island",
+];
 export type Picture = (typeof featured)[number];
 type Pics = Partial<Record<string, string>>;
 export function pictureOf(d: Destination) {
@@ -90,7 +106,7 @@ export function PictureLink({
   const { href, label } = sampleFor(entry);
   return (
     <a href={href} onClick={close} className="destination sceneImage">
-      <div className="sceneStill" data-scene={pictureOf(entry)} aria-hidden="true">
+      <div className="sceneStill" data-scene={previewId(entry)} aria-hidden="true">
         {picture ? <img alt="" src={picture} /> : <Placeholder entry={entry} />}
         <ArrowUpRight size={15} className="launch" />
       </div>

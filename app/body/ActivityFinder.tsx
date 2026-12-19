@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { featured, pictureOf, usePreviews, PictureLink, previewId } from "./gallery";
+import { firstLook, usePreviews, PictureLink, previewId } from "./gallery";
 import { type Ref, useImperativeHandle, useEffect, useRef, useState } from "react";
 import { ChevronRight, Compass, Grid2x2, Search, X } from "lucide-react";
 import { subjects, sampleFor, findScenes, type Destination, type Subject } from "./activities";
@@ -93,7 +93,7 @@ export function Explore({
   const count = visible.length + (visible.length === 1 ? " scene" : " scenes");
   const gallery = shown && !mapping && !local && !q.trim() && !place && !category;
   const pics = usePreviews(shown && !mapping);
-  const highlights = gallery ? featured.flatMap((k) => visible.filter((d) => pictureOf(d) === k)) : [];
+  const highlights = gallery ? firstLook.flatMap((k) => visible.filter((d) => previewId(d) === k)) : [];
   const rest = visible.filter((d) => !highlights.includes(d));
   const others = q.trim() ? rest : anatomicalOrder(rest);
   const current =
@@ -267,7 +267,7 @@ export function Explore({
                           <PictureLink
                             key={d.title}
                             entry={d}
-                            picture={pics[pictureOf(d)!]}
+                            picture={pics[previewId(d)]}
                             close={() => modal.current?.close()}
                           />
                         ))}
@@ -291,7 +291,9 @@ export function Explore({
                               )}
                             </div>
                             <div className="resultTitle">
-                              <strong>{d.title}</strong>
+                              <strong>
+                                {local && d.preset === "portion" ? "Inside the first bend" : d.title}
+                              </strong>
                               <span>
                                 {d === current
                                   ? "You’re here · " + area

@@ -101,7 +101,7 @@ import { regulationNote, waterTrace, oxygenNote, oxygenTrace, oxygenExplanation 
 import { intervalMetric } from "./paths";
 import { Paths, PathBar } from "./Paths";
 import { readPath, pathAt, onPath, type PathPosition } from "./paths";
-import { BodyView } from "./BodyView";
+import { BodyView, type InsideView } from "./BodyView";
 import { isLayer, type Detail } from "./explore";
 import {
   address,
@@ -321,6 +321,7 @@ export default function Body() {
   const [preview, previewAt] = useState(initialStage < 0 && !!initialFocus && params.get("scope") === "body");
   const [entered, rememberEntry] = useState<Region | null>(null);
   const localBrowser = useRef<BrowseHere>(null);
+  const enterInside = useRef<InsideView>(null);
   const position = onPath(markedPath, focus, view, watch);
   const lastStop = useRef(new Map<string, string>());
   const currentTag = position ? pathAt(position) : null;
@@ -1975,6 +1976,11 @@ export default function Body() {
                 if (preview) enteredPatch.current = bodySelection;
               }
               study(d.view);
+              enterInside.current?.(d.view);
+              if (d.view === "swallow") {
+                replay.lookAt("throat");
+                if (!swallowing) replay.seek(42);
+              }
             }}
           />
           <Paths
@@ -2487,6 +2493,7 @@ export default function Body() {
             pause: pauseClocks,
           }}
           bookmark={bookmark}
+          enterInside={enterInside}
           resumeBeat={resumeBeat}
           returnOrbit={returnOrbit}
           breathDot={breathDot}

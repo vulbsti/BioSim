@@ -7854,6 +7854,50 @@ try {
     await click("Inlet view");
     await p.locator('canvas[data-extent="entrance"][data-target=""]').waitFor();
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=60&compare=sensitivity&t=63");
+    await ready();
+    const locate = async (word: string) => {
+      await click("Explore");
+      const input = p.getByLabel("Search activities");
+      await click("This experiment");
+      await input.fill(word);
+      await input.press("Enter");
+    };
+    const same = () => {
+      const query = new URL(p.url()).searchParams;
+      for (const [k, v] of new URLSearchParams("case=meal&food=mixed&dose=60&compare=sensitivity&t=63"))
+        assert.equal(query.get(k), v, k);
+    };
+    await click("Explore");
+    const hero = p.locator(".sceneShelf .sceneStill");
+    assert.deepEqual(
+      (await hero.evaluateAll((ns) => ns.map((n) => n.getAttribute("data-scene")))).slice(0, 5),
+      ["cutaway", "heart-chambers", "stomach-swallow", "air-sac", "gut-bend"],
+    );
+    await click("Close explorer");
+    await locate("vocal cords");
+    await p.locator('canvas[data-extent="throat"]').waitFor();
+    await heading("Two passages");
+    assert.equal(await p.getByLabel("Swallow time").inputValue(), "42");
+    same();
+    await click("Look up from airway");
+    await heading("Under the vocal folds");
+    await locate("mitral");
+    await p.locator('canvas[data-tissue="chambers"][data-camera^="25.000,-47.000"]').waitFor();
+    assert.equal(await p.getByLabel("Heart viewpoint").inputValue(), "in-lv-mitral");
+    same();
+    await locate("ride food");
+    await p.locator('canvas[data-extent="in-bend"]').waitFor();
+    await p.getByLabel("Follow one portion").waitFor();
+    same();
+    await p.goto(url + "?case=run&dose=50&t=36");
+    await ready();
+    await locate("pylorus");
+    await p.locator("canvas[data-tissue=bend]").waitFor();
+    assert.equal(await p.getByLabel("Follow one portion").count(), 0);
+    assert.equal(new URL(p.url()).searchParams.get("t"), "36");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

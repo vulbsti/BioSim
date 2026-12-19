@@ -44,6 +44,18 @@ const examples = {
   steady: ["Steady release · 8 min", run + "&compare=adrenaline"],
   blood: ["Lower Hb · 8 min", run + "&compare=hemoglobin"],
   artery: ["Scan · 8 min", run + "&compare=scan"],
+  valve: [
+    "From the left ventricle",
+    run + "&beat=.775&still=1&angle=in-lv-mitral&cut=93&pose=.498348,-.496996,.710383,0,0,0",
+  ],
+  throat: [
+    "One bite · side view",
+    meal + "&t=48&swallow=42&pose=.5793,.1303,.8047,0,0,0&angle=throat&cut=92&still=1",
+  ],
+  portion: [
+    "Inside the first bend",
+    meal + "&t=48&angle=in-bend&pose=0,0,1,0,0,0&phase=.257&cut=100&still=1",
+  ],
   swallow: ["One mouthful", meal + "&t=48&swallow=122"],
   early: ["Mixed meal · 24 min", meal + "&t=48"],
   meal: ["Mixed meal · 1 h", meal + "&t=120"],
@@ -84,6 +96,15 @@ export type Destination = {
 // A jump within the current body only changes the site of inspection.
 export const destinations: Destination[] = [
   {
+    subject: "Blood",
+    title: "Look up at the mitral valve",
+    region: "heart",
+    view: "chambers",
+    preset: "valve",
+    words:
+      "step inside chambers aortic pulmonary tricuspid bicuspid cardiac heart valves ventricle atrium atria heartbeat filling pumping",
+  },
+  {
     subject: "Digestion",
     title: "Look down the stomach",
     region: "stomach",
@@ -110,11 +131,12 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
-    title: "Round the first bend",
+    title: "Ride through the pylorus",
     region: "gut",
     view: "bend~antrum!cutaway",
-    preset: "early",
-    words: "pylorus duodenum pancreatic bile ducts papilla small intestine passage chyme",
+    preset: "portion",
+    words:
+      "food ride portion from stomach outlet pylorus duodenum pancreatic bile ducts papilla small intestine passage chyme folds bend",
   },
   {
     subject: "Blood",
@@ -564,11 +586,12 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
-    title: "Follow a swallow",
+    title: "Swallow past the vocal folds",
     region: "stomach",
     view: "swallow",
-    preset: "swallow",
-    words: "food esophagus oesophagus teeth tongue saliva throat inlet mouth drink",
+    preset: "throat",
+    words:
+      "swallowing food esophagus oesophagus teeth tongue saliva throat inlet mouth drink epiglottis windpipe airway larynx voice box vocal cords protection pharynx",
   },
   {
     subject: "Digestion",
@@ -1013,7 +1036,7 @@ export function available(d: Destination, id: Case) {
     return id === "meal";
   if (d.view.startsWith("uptake")) return id === "meal";
   if (d.preset === "colon" || d.preset === "fibre" || d.preset === "transit") return id === "meal";
-  if (d.preset === "swallow") return id === "meal" || id === "drink";
+  if (d.preset === "swallow" || d.preset === "throat") return id === "meal" || id === "drink";
   // The scan is a separate input, never imported by a jump within the current body.
   return d.preset !== "artery";
 }

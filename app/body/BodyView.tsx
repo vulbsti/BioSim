@@ -140,7 +140,7 @@ import { releasePigment, type InteriorScene } from "./tissue";
 import { legBlood, stationKey } from "./trails";
 import { bloodSample, bloodWindows } from "./bloodSample";
 import { Samples } from "./Delivery";
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useEffect, useRef, useState, useMemo, useImperativeHandle, type Ref } from "react";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Grid2x2, Minus, Plus, Crosshair, Rotate3D, Maximize2, Minimize2 } from "lucide-react";
@@ -173,7 +173,9 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
   drink: { stomach: "water", gut: "intestinalWater", kidneys: "urine", bladder: "bladder" },
   heat: { heart: "heartRate", skin: "sweat", kidneys: "urine" },
 };
+export type InsideView = (view: string) => void;
 type Props = {
+  enterInside: Ref<InsideView>;
   otherRun: string;
   changeBlood: (known: boolean) => void;
   related?: { count: number; label: string; open: () => void };
@@ -666,6 +668,13 @@ export function BodyView(props: Props) {
       gastricTime.current = onWave(gastricTime.current);
     seeBend(next);
   }
+  // Enter through Explore without replacing the active clock or replay.
+  // A dry bend still opens as a section, with no invented portion.
+  useImperativeHandle(props.enterInside, () => (destination: string) => {
+    if (destination === "chambers") goInHeart("in-lv-mitral");
+    if (destination.startsWith("bend~"))
+      moveInBend(followingAllowed(entryAt(props.frame, 0)) ? "in-bend" : "duodenum");
+  });
   const [atAcidGate, showAcidGate] = useState(mark?.zone === "potassium-site");
   const [cellSide, seeSide] = useState(
     mark?.zone === "na-channel" || mark?.zone === "na-pump" ? mark.zone : "principal-cell",
