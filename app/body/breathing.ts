@@ -70,7 +70,10 @@ export function respiratoryHits(ray: T.Raycaster, objects: T.Mesh[], slop = 0) {
   let nearby: T.Intersection | undefined;
   const hits = objects
     .flatMap((m) => {
-      if (!(m.material instanceof T.ShaderMaterial) || (m.name !== "bronchi" && m.name !== "diaphragm"))
+      if (
+        !(m.material instanceof T.ShaderMaterial) ||
+        !["bronchi", "diaphragm", "airway", "lungs"].includes(m.name)
+      )
         return ray.intersectObject(m);
       const scale = m.material.uniforms.breath.value;
       if (!scale && !slop) return ray.intersectObject(m);
@@ -78,10 +81,15 @@ export function respiratoryHits(ray: T.Raycaster, objects: T.Mesh[], slop = 0) {
         a = m.geometry.getAttribute("position"),
         xyz = new Float32Array(a.count * 3);
       const v = new T.Vector3();
+      const lobe = m.name === "lungs" ? m.geometry.getAttribute("lobe") : undefined;
       let best = slop * slop,
         closest = -1;
       for (let i = 0; i < a.count; i++) {
-        respiratoryPose(v.fromBufferAttribute(a, i), scale, m.name === "diaphragm").toArray(xyz, i * 3);
+        respiratoryPose(
+          v.fromBufferAttribute(a, i),
+          lobe ? scale * (1 + lobe.getX(i) * 0.054) : scale,
+          m.name === "diaphragm",
+        ).toArray(xyz, i * 3);
         if (slop && m.name === "bronchi") {
           const distance = ray.ray.distanceSqToPoint(v) / ray.ray.origin.distanceToSquared(v);
           if (distance < best) {

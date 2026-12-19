@@ -114,6 +114,8 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
+[Choose a lung lobe](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs). Tap the tissue or use **Lobes & windpipe**. Select **Right middle lobe** → **Branches**. Choose one of its highlighted trees, or keep the pair. In **Activity**, drag through one breath. Compare direction on the inward and outward strokes. **Surface** locates the corresponding lobe. **Close-up** changes the camera and **Back to position** restores it. The [segmental branches](https://www.ncbi.nlm.nih.gov/books/NBK470197/) are grouped by anatomical name. A left lung can have different branching patterns. The total volume reflects both lungs.
+
 [Open the wall between two air spaces](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-sac~activity&pose=0,0,1,0,0,0&angle=gas-wall&cut=100&phase=0.45&still=1). Run the breath slider forward slowly. Follow a blue pair into the blood and an amber group toward the air. Pause a cell beside the wall and slide the cut toward **Closed**. Which layers separate the cell from air? Try **Air spaces** to see both sides. Tap **Red cells** and enter **Hemoglobin**. Go back to the same cell and phase. See [what is enlarged](PHYSIOLOGY_MODEL.md#the-air-and-blood-barrier).
 
 - [Exercise and recovery](http://localhost:3016/body/?case=run&dose=30&compare=60&t=123&trace=heartRate) compares two effort levels. Tap the time below the chart to switch between exercise and recovery. Compare the pulse with muscle oxygen use.

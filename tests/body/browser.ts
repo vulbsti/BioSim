@@ -588,6 +588,11 @@ try {
       await phase.fill("45");
       await p.locator('.airControl[data-phase="0.45"]').waitFor();
       assert.ok(parseInt(await air.innerText()) > start);
+    } else if (organ === "skin") {
+      assert.match(
+        await p.locator(".dermalSites .siteReadout").innerText(),
+        /Whole skin · \d+\.\d{2} mL\/min/,
+      );
     } else assert.doesNotMatch(await p.locator(".tintKey").innerText(), /NaN|Infinity/);
     await click("Whole body");
   }
@@ -4766,6 +4771,68 @@ try {
     await click("Back to gland");
     await p.locator("canvas[data-tissue=sweat][data-target=coil]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "192");
+  }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=lungs");
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await cv.waitFor();
+    const pose = () => cv.getAttribute("data-camera");
+    const before = await pose();
+    const lobes = p.getByLabel("Lobes & windpipe");
+    await lobes.waitFor();
+    assert.equal(await lobes.locator("option").count(), 9);
+    await p.waitForTimeout(400);
+    const rect = (await cv.boundingBox())!;
+    const tap = async (d: number) => {
+      const x = rect.x + rect.width / 2 + d * rect.height,
+        y = rect.y + 0.33 * rect.height;
+      if (p.viewportSize()!.width > 710) await p.mouse.click(x, y);
+      else await p.touchscreen.tap(x, y);
+    };
+    await tap(-0.15);
+    await heading("Right upper lobe");
+    assert.equal(await pose(), before);
+    await tap(0.15);
+    await heading("Left upper lobe");
+    assert.equal(await pose(), before);
+    await tap(0.15);
+    await heading("Lungs");
+    assert.equal(await lobes.inputValue(), "");
+    await lobes.selectOption({ label: "Right middle lobe" });
+    await p.locator('canvas[data-part="surface~BP3D3-FMA7383"]').waitFor();
+    assert.equal(await pose(), before);
+    await click("Branches");
+    await heading("Right middle airways");
+    const picker = p.getByLabel("Inspect one structure");
+    assert.equal(await picker.inputValue(), "tree-7383");
+    await click("Activity");
+    const active = p.getByLabel("Inspect breathing structure");
+    assert.equal(await active.inputValue(), "tree-7383");
+    const phase = p.getByLabel("Scrub one breath");
+    await phase.fill("24");
+    await p.locator('.airControl[data-direction=in][data-phase="0.24"]').waitFor();
+    const lung = await cv.screenshot();
+    await phase.fill("71");
+    await p.locator('.airControl[data-direction=out][data-phase="0.71"]').waitFor();
+    assert.ok(!lung.equals(await cv.screenshot()));
+    assert.equal(await active.inputValue(), "tree-7383");
+    await click("Inside");
+    await picker.selectOption("FJ2449");
+    await heading("Lateral segmental");
+    await click("Show lobe");
+    await heading("Right middle lobe");
+    await p.locator("canvas[data-extent=surface]").waitFor();
+    assert.equal(await pose(), before);
+    await click("Close-up");
+    await p.locator("canvas[data-extent=close]").waitFor();
+    assert.notEqual(await pose(), before);
+    await click("Back to position");
+    await p.locator("canvas[data-extent=surface]").waitFor();
+    assert.equal(await pose(), before);
+    await click("Clear");
+    await heading("Lungs");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

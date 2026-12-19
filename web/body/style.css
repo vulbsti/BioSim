@@ -7715,3 +7715,43 @@
     gap: 0;
   }
 }
+.whole .bodyScene.study.outerInspection canvas {
+  height: calc(100% - 140px);
+}
+.whole .bodyScene.study.outerInspection.accounting canvas {
+  height: calc(100% - 232px);
+}
+.whole .bodyScene.outerInspection.accounting .outerPick {
+  bottom: 147px;
+}
+.whole .outerPick {
+  width: min(98%, 540px);
+}
+.whole .outerPick button {
+  flex: none;
+}
+.whole .outerPick select {
+  max-width: 230px;
+}
+@media (max-width: 710px) {
+  .whole .bodyScene.study.outerInspection canvas {
+    height: calc(100% - 140px);
+  }
+  .whole .bodyScene.study.outerInspection.accounting canvas {
+    height: calc(100% - 200px);
+  }
+  .whole .bodyScene.outerInspection.accounting .outerPick {
+    bottom: 116px;
+  }
+  .whole .partPick:has(button:nth-of-type(3)) {
+    gap: 2px;
+  }
+  .whole .partPick:has(button:nth-of-type(3)) button {
+    font-size: 11px;
+    padding: 9px 6px;
+  }
+  .whole .partPick:has(button:nth-of-type(3)) select {
+    font-size: 11px;
+    padding: 9px 5px;
+  }
+}

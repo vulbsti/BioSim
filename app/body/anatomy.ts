@@ -5,6 +5,7 @@ import { gastricState, gastricMotion } from "./gastric";
 import { isLandmark, landmarks, landmark } from "./landmarks";
 import { deliveryIds } from "./trails";
 import { thoraxIds } from "./pump";
+import { surfaceParts } from "./surfaceParts";
 import { airwaySurface, type Breath } from "./breathing";
 import { opticIds } from "./visualStudy";
 import { rightLegIds } from "./movement";
@@ -584,7 +585,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
           bins.get(k)!.push(branch);
           continue;
         }
-        if (isLayer(region(k))) {
+        if (isLayer(region(k)) || k === "lungs" || k === "airway") {
           if (!sources.has(k)) sources.set(k, []);
           sources.get(k)!.push(p);
         }
@@ -626,7 +627,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   for (const [k, gs] of bins) {
     const special = !!replacements.get(k as Surface);
     const g = gs.length === 1 ? gs[0] : mergeGeometries(gs);
-    if (sources.has(k)) g.userData.details = catalog(sources.get(k)!, k);
+    if (sources.has(k)) g.userData.details = surfaceParts(k, catalog(sources.get(k)!, k));
     if (k !== "lungs")
       g.setAttribute("lobe", new T.BufferAttribute(new Float32Array(g.getAttribute("position").count), 1));
     g.computeBoundingSphere();
