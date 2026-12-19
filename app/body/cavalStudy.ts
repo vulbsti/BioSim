@@ -83,6 +83,18 @@ export function cavalStudy(parent: string, target: string, renal = false): Study
 
 export function insideCavae(parent: string, target: string): Study {
   const veins = sites.filter((s) => s.id === "upper" || s.id === "cava" || s.id === "ra");
+  veins.push(
+    {
+      id: "crest",
+      name: "Terminal crest",
+      note: "This ridge of muscle marks the boundary between the smooth receiving area and the ridged side of the chamber. The smaller muscle bundles branch from it.",
+    },
+    {
+      id: "pectinate",
+      name: "Pectinate muscles",
+      note: "These branching bands of atrial muscle look like teeth of a comb. They shorten with the wall late in the beat. Compare the relaxed wall with its squeeze, and watch the outflow below.",
+    },
+  );
   const site = veins.find((s) => s.id === target);
   return {
     kind: "caval-mouths",
@@ -103,8 +115,10 @@ export function insideCavae(parent: string, target: string): Study {
     metrics: ["venousContent", "venousSaturation"],
     back: parent.startsWith("caval-return") ? "Back to venous return" : "Back to heart",
     reading: (f) =>
-      "Returning blood carries " +
-      Math.round(f.venousContent) +
-      " mL of oxygen per litre. In combines the returning flow. Negative means brief backflow. Out crosses the tricuspid valve. The two streams illustrate direction with enlarged cells.",
+      site?.id === "crest" || site?.id === "pectinate"
+        ? "The wall view hides the blood cells. The folds illustrate one possible pattern. Their movement follows this beat’s atrial activation. Out measures blood passing through the tricuspid valve."
+        : "Returning blood carries " +
+          Math.round(f.venousContent) +
+          " mL of oxygen per litre. In combines the returning flow. Negative means brief backflow. Out crosses the tricuspid valve. The two streams illustrate direction with enlarged cells.",
   };
 }

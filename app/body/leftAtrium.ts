@@ -1,3 +1,4 @@
+import { atrialStrength, lateralSites } from "./atrialMuscle";
 import { cavae } from "./cavalView";
 import { rightLining, venousPath } from "./rightAtrium";
 import { lumen, enlargedCells } from "./bloodSpace";
@@ -62,7 +63,8 @@ export function fromAtrium(right = false): InteriorScene {
   );
   const lamp = new T.PointLight(0xffcfba, right ? 453 : 205, right ? 85 : 56, 1.54);
   lamp.position.set(-0.7, 1.8, 1.4);
-  const lining = right ? rightLining() : lineChamber(),
+  const rightWall = right ? rightLining() : null;
+  const lining = rightWall ?? lineChamber(),
     room = new T.Group();
   room.matrixAutoUpdate = false;
   room.name = "Atrial openings";
@@ -70,7 +72,11 @@ export function fromAtrium(right = false): InteriorScene {
   group.add(room, lamp, background);
   const spot = new T.PointLight(0xffba91, 0, right ? 30 : 16, 1.35);
   room.add(spot);
-  const ids = [right ? "ra" : "la", ...openings.map((p) => p.id)];
+  const ids = [
+    right ? "ra" : "la",
+    ...openings.map((p) => p.id),
+    ...(right ? lateralSites.map((s) => s.id) : []),
+  ];
   const discShape = enlargedCells();
   const streams = openings.map((port, k) => {
     const blood = new T.MeshStandardMaterial({
@@ -124,7 +130,7 @@ export function fromAtrium(right = false): InteriorScene {
       }
       s.end();
     }
-    return { fill, ...port };
+    return { fill, discs: s.mesh, ...port };
   });
   return {
     group,
@@ -134,14 +140,26 @@ export function fromAtrium(right = false): InteriorScene {
       const { side, position: at } = study.atrialView ?? { side: "la-left", position: 0.5 };
       const oxygen = Math.min(1, (right ? f.venousContent : f.content) / 210);
       const { inflow, stretch } = atrialFlow(c, phase, right);
-      const { frame, eye } = atrialFrame(right ? "ra-inlets" : side, at, stretch);
+      const lateral = right && side === "ra-wall";
+      const { frame, eye } = atrialFrame(right && !lateral ? "ra-inlets" : side, at, stretch);
+      if (right) {
+        lining.morphTargetInfluences![0] = atrialStrength(c, phase);
+        lamp.intensity = lateral ? 236 - 166 * at : 453;
+        lamp.position.set(lateral ? -3.1 : -0.7, lateral ? 5 : 1.8, lateral ? -0.9 : 1.4);
+      }
       room.matrix.copy(frame);
       room.matrixWorldNeedsUpdate = true;
+      const isolated = rightWall?.selectMuscle(target) ?? false;
       for (const [i, m] of lining.material.entries()) {
-        const dim = !!target && ids[i] !== target;
-        m.opacity = dim ? (i === 0 ? 0.4 : 0.25) : 1;
-        m.transparent = dim;
-        m.depthWrite = !dim;
+        const dim = !!target && ids[i] !== target && !(right && target === "ra" && i >= 3);
+        m.opacity = dim && !isolated ? (i === 0 ? 0.4 : 0.25) : 1;
+        m.color.setScalar(isolated ? 1.24 : 1);
+        const transparent = isolated || dim;
+        if (m.transparent !== transparent) {
+          m.transparent = transparent;
+          m.needsUpdate = true;
+        }
+        m.depthWrite = !transparent;
       }
       spot.intensity = 0;
       for (const inlet of streams) {
@@ -152,6 +170,7 @@ export function fromAtrium(right = false): InteriorScene {
         }
       }
       scene.focus(target);
+      if (right) for (const stream of streams) stream.discs.visible = !lateral;
     },
     pick(ray: T.Raycaster) {
       const hit = ray.intersectObject(room, true)[0];

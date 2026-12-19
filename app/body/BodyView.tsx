@@ -61,6 +61,7 @@ import { ArchLabels, alignArch } from "./ArchLabels";
 import { ChamberLabels, alignChambers } from "./ChamberLabels";
 import { inTrunk } from "./trunkView";
 import { OutletLabels, trunkMarks } from "./OutletLabels";
+import { atrialPeak } from "./atrialMuscle";
 import { atVeins, type VeinSide } from "./atrialView";
 import { VeinLabels, inletMarks } from "./VeinLabels";
 import { PulmonaryLabels, arteryMarks, venousMarks } from "./PulmonaryLabels";
@@ -210,6 +211,7 @@ type Props = {
   share: { mark?: ViewMark; query: string; pause: () => void };
   bookmark: { current: (() => string) | null };
   resumeBeat?: number;
+  atrialWallView: [boolean, (value: boolean) => void];
   returnOrbit?: number[];
   breathDot: { current: SVGCircleElement | null };
   constrict: (value: number) => void;
@@ -427,19 +429,28 @@ export function BodyView(props: Props) {
     mark?.zone === "lung-veins" || depth?.kind === "vein-mouths" || !!depth?.parent.startsWith("vein-mouths"),
   );
   const [pair, showPairOfVeins] = useState<VeinSide>(
-    atVeins(mark?.zone) && mark.zone !== "ra-inlets"
+    atVeins(mark?.zone) && !mark.zone.startsWith("ra-")
       ? mark.zone
       : depth?.target.startsWith("right")
         ? "la-right"
         : "la-left",
   );
-  const [veinAt, approachVein] = useState(inlets ? (mark?.moment ?? 0.5) : 0.5);
+  const [faceWall, seeAtrialWall] = props.atrialWallView;
+  const [wallNear, approachWall] = useState(faceWall ? (mark?.moment ?? 0) : 0);
+  const [inletAt, approachVein] = useState(inlets && !faceWall ? (mark?.moment ?? 0.5) : 0.5);
+  const atrialWall = systemic && faceWall;
+  const veinAt = atrialWall ? wallNear : inletAt;
+  function faceAtrium(wall: boolean) {
+    seeAtrialWall(wall);
+    if (systemic && depth.target && depth.target !== "ra") study(address(depth.kind, depth.parent));
+  }
   const enterRightAtrium = () => {
     if (depth?.parent.startsWith("caval-mouths")) {
       goInHeart("");
       study(depth.parent);
       return;
     }
+    seeAtrialWall(false);
     approachVein(0.5);
     const site = returning && ["upper", "cava"].includes(depth.target) ? depth.target : "";
     study(address("caval-mouths", props.view, site));
@@ -1025,7 +1036,9 @@ export function BodyView(props: Props) {
                       ? "pulmonary-root"
                       : "lung-split"
                     : systemic
-                      ? "ra-inlets"
+                      ? faceWall
+                        ? "ra-wall"
+                        : "ra-inlets"
                       : inlets
                         ? pair
                         : lungLoop
@@ -1139,6 +1152,8 @@ export function BodyView(props: Props) {
     setOpenings({});
     seeInlets(false);
     seeCava(false);
+    seeAtrialWall(false);
+    approachWall(0);
     showBulb(false);
     travelArch(undefined);
     turnChest(false);
@@ -3809,9 +3824,11 @@ export function BodyView(props: Props) {
         canvas.dataset.veinPosition = String(live.current.veinAt);
         if (scene.fog instanceof T.Fog)
           scene.fog.far =
-            zone === "ra-inlets"
-              ? 82 - 51 * Math.abs(live.current.veinAt - 0.5) * 2
-              : 42 - 23 * Math.abs(live.current.veinAt - 0.5) * 2;
+            zone === "ra-wall"
+              ? 55 - 31 * live.current.veinAt
+              : zone === "ra-inlets"
+                ? 82 - 51 * Math.abs(live.current.veinAt - 0.5) * 2
+                : 42 - 23 * Math.abs(live.current.veinAt - 0.5) * 2;
       }
       if (zone === "in-aorta") canvas.dataset.archPosition = String(live.current.archAt);
       else if (canvas.dataset.archPosition) delete canvas.dataset.archPosition;
@@ -4371,7 +4388,11 @@ export function BodyView(props: Props) {
           board,
           canvas,
           camera,
-          inletMarks(details.get(mode)!.group.getObjectByName("Atrial openings"), mode === "caval-mouths"),
+          inletMarks(
+            details.get(mode)!.group.getObjectByName("Atrial openings"),
+            mode === "caval-mouths",
+            zone === "ra-wall",
+          ),
         );
       if (mode === "lung-loop")
         alignHead(board, canvas, camera, zone === "lung-veins" ? venousMarks : arteryMarks);
@@ -5043,7 +5064,7 @@ export function BodyView(props: Props) {
                   ‹{" "}
                   {systemic
                     ? depth.parent.startsWith("caval-return")
-                      ? "Veins"
+                      ? "Route"
                       : "Heart"
                     : inlets
                       ? "Veins"
@@ -6832,6 +6853,24 @@ export function BodyView(props: Props) {
                   {atBulb ? "Full arch" : "At valve"}
                 </button>
               </>
+            ) : atrialWall ? (
+              <>
+                <button className="depthBack" onClick={() => faceAtrium(false)}>
+                  Inlets
+                </button>
+                <button className="depthBack" onClick={() => setHeartTime(0.24)}>
+                  Relaxed
+                </button>
+                <button
+                  className="depthBack"
+                  onClick={() => {
+                    const c = beatCycle.current;
+                    if (c) setHeartTime(atrialPeak(c));
+                  }}
+                >
+                  Squeeze
+                </button>
+              </>
             ) : systemic ? (
               <>
                 <button className="depthBack" aria-pressed={veinAt === 0} onClick={() => approachVein(0)}>
@@ -6842,6 +6881,9 @@ export function BodyView(props: Props) {
                 </button>
                 <button className="depthBack" aria-pressed={veinAt === 1} onClick={() => approachVein(1)}>
                   Below
+                </button>
+                <button className="depthBack" onClick={() => faceAtrium(true)}>
+                  Wall
                 </button>
               </>
             ) : inlets ? (
@@ -7850,23 +7892,25 @@ export function BodyView(props: Props) {
           )}
           {inlets && (
             <label className="opening">
-              <span>Upper</span>
+              <span>{atrialWall ? "Wall" : "Upper"}</span>
               <input
                 type="range"
                 min={0}
                 max={1000}
-                aria-label="Move toward a vein"
+                aria-label={atrialWall ? "Approach the atrial muscle" : "Move toward a vein"}
                 aria-valuetext={
-                  Math.abs(veinAt - 0.5) < 0.02
-                    ? "In the atrium"
-                    : veinAt < 0.5
-                      ? "Toward upper vein"
-                      : "Toward lower vein"
+                  atrialWall
+                    ? Math.round(wallNear * 100) + "% toward the bundles"
+                    : Math.abs(veinAt - 0.5) < 0.02
+                      ? "In the atrium"
+                      : veinAt < 0.5
+                        ? "Toward upper vein"
+                        : "Toward lower vein"
                 }
                 value={Math.round(veinAt * 1000)}
-                onChange={(e) => approachVein(+e.currentTarget.value / 1000)}
+                onChange={(e) => (atrialWall ? approachWall : approachVein)(+e.currentTarget.value / 1000)}
               />
-              <span>Lower</span>
+              <span>{atrialWall ? "Close" : "Lower"}</span>
             </label>
           )}
           {depth.opening &&
@@ -7984,13 +8028,20 @@ export function BodyView(props: Props) {
                                 : "Enter"
                 }
                 depth={
-                  insideArch
-                    ? { ...depth, sites: depth.sites.filter((s) => s.id !== "lv" && s.id !== "aortic") }
-                    : arch && atBulb
-                      ? { ...depth, sites: depth.sites.filter((s) => s.id === "aortic" || s.id === "lv") }
-                      : heartVisit
-                        ? { ...depth, sites: depth.sites.filter((s) => inSight(heartVisit, s.id)) }
-                        : depth
+                  systemic
+                    ? {
+                        ...depth,
+                        sites: depth.sites.filter(
+                          (s) => s.id === "ra" || atrialWall === (s.id === "crest" || s.id === "pectinate"),
+                        ),
+                      }
+                    : insideArch
+                      ? { ...depth, sites: depth.sites.filter((s) => s.id !== "lv" && s.id !== "aortic") }
+                      : arch && atBulb
+                        ? { ...depth, sites: depth.sites.filter((s) => s.id === "aortic" || s.id === "lv") }
+                        : heartVisit
+                          ? { ...depth, sites: depth.sites.filter((s) => inSight(heartVisit, s.id)) }
+                          : depth
                 }
                 change={study}
                 seek={setHeartTime}
@@ -8792,6 +8843,7 @@ export function BodyView(props: Props) {
       {inlets && (
         <VeinLabels
           right={systemic}
+          wall={atrialWall}
           selected={depth.target}
           choose={(id) => study(targetAddress(depth, id))}
         />

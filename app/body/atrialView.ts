@@ -6,9 +6,9 @@ import { smooth, v3 } from "./tissue";
 import { atPhase, type HeartCycle } from "../simulation/heart";
 import { transport } from "./beat";
 
-export type VeinSide = "la-left" | "la-right" | "ra-inlets";
+export type VeinSide = "la-left" | "la-right" | "ra-inlets" | "ra-wall";
 export function atVeins(key?: string): key is VeinSide {
-  return key === "ra-inlets" || key === "la-left" || key === "la-right";
+  return key === "ra-wall" || key === "ra-inlets" || key === "la-left" || key === "la-right";
 }
 
 export const ports = Object.entries(shell.inlets).map(([id, p]) => ({
@@ -31,7 +31,7 @@ export function atrialFlow(c: HeartCycle, phase: number, right = false) {
 const middle = v3(-6, -16, -33);
 
 export function atrialFrame(side: VeinSide, position: number, stretch: number) {
-  if (side === "ra-inlets") return cavalFrame(position, stretch);
+  if (side === "ra-inlets" || side === "ra-wall") return cavalFrame(position, stretch, side === "ra-wall");
   const left = side === "la-left",
     x = position * 2 - 1;
   const eye = left ? v3(-7, -13, -41) : v3(-11, -21, -29);

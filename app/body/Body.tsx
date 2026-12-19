@@ -299,6 +299,7 @@ function Plot({
   );
 }
 export default function Body() {
+  const atrialWallView = useState(markedView?.zone === "ra-wall");
   const [config, set] = useState({ ...start, trial: initialTrial, recipe: recipeFor(start.id, params) }),
     [source, load] = useState<Series>(),
     [event, setEvent] = useState(() => ({
@@ -734,6 +735,13 @@ export default function Body() {
     mixed,
     data.frames[i].bladder,
   );
+  if (depth?.kind === "caval-mouths" && atrialWallView[0] && !depth.target) {
+    depth.title = "The ridged wall";
+    depth.note =
+      "The curved crest separates the smooth area that receives blood from the ridged wall. Pick either structure. Compare Relaxed and Squeeze while watching flow out through the valve.";
+    depth.reading = () =>
+      "The blood cells are hidden to reveal the muscle. At Squeeze, the smaller ridges thicken as the chamber contracts. This illustrates the timing of the atrial muscle in one modeled beat.";
+  }
   if (depth?.kind === "swallow" && replay.zone === "with-bite" && !depth.target) {
     depth.title = id === "meal" ? "Behind one bite" : "Behind one sip";
     depth.note =
@@ -2630,6 +2638,7 @@ export default function Body() {
           }}
           bookmark={bookmark}
           enterInside={enterInside}
+          atrialWallView={atrialWallView}
           resumeBeat={resumeBeat}
           returnOrbit={returnOrbit}
           breathDot={breathDot}
