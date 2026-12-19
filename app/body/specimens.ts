@@ -87,6 +87,7 @@ import { collectingScene } from "./collecting";
 import { nephronScene } from "./nephron";
 import { bladderScene } from "./bladder";
 import { thermalPath } from "./thermalPath";
+import { sweatCoil } from "./sweatCoil";
 import { sweatScene } from "./skin";
 import { kidneyScene } from "./renal";
 
@@ -186,6 +187,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   pelvis: pelvisScene,
   reservoir: () => bladderScene(),
   sweat: sweatScene,
+  "sweat-coil": sweatCoil,
   "heat-path": thermalPath,
 };
 

@@ -196,6 +196,12 @@ The [existing output law](../app/simulation/thermal.ts) adds 0.30 mL/min at base
 
 Only the evaporated share provides modeled cooling. Multiply the evaporated mL/min by 2,426 J/mL and divide by 60. The remainder runs off. For [36 °C at minute 48](http://localhost:3016/body/?case=heat&dose=36&t=192&organ=skin&view=heat-path~body), changing the evaporated share from 75% to 25% raises output from 5.19 to 5.64 mL/min but drops cooling from 157 to 57 W. Both shares are assumed. No heat safety or individual response can be inferred.
 
+### The secretory coil
+
+[How sweat forms](http://localhost:3016/body/?case=heat&dose=36&t=192&organ=skin&view=sweat-coil~sweat!!coil) expands one cell in a curved section of an eccrine gland. [The secretory mechanism](https://pmc.ncbi.nlm.nih.gov/articles/PMC6773238/) and [the cell types](https://pmc.ncbi.nlm.nih.gov/articles/PMC5508982/) guide the illustration. A nerve releases acetylcholine. Activation of receptors on the outer face of a clear cell raises calcium inside. Chloride moves toward the cavity. Sodium can move between neighboring cells and water follows by osmosis.
+
+The seven local steps separate events that can overlap. The replay omits ion recycling and many steps in receptor signaling. It enlarges channels, packets and ions by different factors. Color identifies the components, including the contribution of one burst of water. **Hold response** suppresses the illustrated gland cell response while the nerve still sends the same message. Existing sweat keeps moving. The experiment sets background flow and stays at its current instant. This local comparison has no effect on total sweating, sodium or body temperature.
+
 ## The air and blood barrier
 
 The airway example represents one expanding region. Divide the airway into short lengths, add the relative resistances weighted by inverse diameter to the fourth power and multiply a reference 0.12 seconds by their sum with unit total length. Solve the first-order filling response over a repeating breath using the same pressure pattern for the reference and restricted cases. The reported percentage compares their changes in volume over a breath. The visual expansion is exaggerated. Distance and elapsed time between small branches are condensed.

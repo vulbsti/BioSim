@@ -7460,3 +7460,29 @@
     gap: 4px;
   }
 }
+.whole .coilCells .sites {
+  max-width: 580px;
+  gap: 5px;
+}
+.whole .coilCells .sites button {
+  padding-inline: 6px;
+}
+@media (max-width: 710px) {
+  .whole :is(.sweatTools, .coilCells) .depthTop {
+    gap: 4px;
+  }
+  .whole :is(.sweatTools, .coilCells) .depthTop button {
+    font-size: 11.25px;
+    padding-inline: 6px;
+  }
+  .whole .sweatTools .depthTop .heatChoice span {
+    display: none;
+  }
+  .whole .sweatTools .depthTop .heatChoice button {
+    padding: 6px;
+  }
+  .whole .coilCells .sites button {
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+}

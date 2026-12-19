@@ -761,7 +761,12 @@ export default function Body() {
         ? { label: "Follow the bile", view: address("biliary", view, "hepatic") }
         : { label: "See sugar storage", view: address("lobule", view) };
   }
-  const inGland = digestiveStep();
+  const inGland =
+    depth?.kind === "sweat" && depth.target === "coil"
+      ? { label: "Enter secretory coil", view: address("sweat-coil", view) }
+      : depth?.kind === "sweat-coil"
+        ? { label: "Return to gland", view: depth.parent }
+        : digestiveStep();
   const applyOutflow = !!(depth?.outflow?.volume && !emptyAt && i > 0 && !pending);
   function follow() {
     if (depth?.motion) {

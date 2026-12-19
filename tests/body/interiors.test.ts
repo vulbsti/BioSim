@@ -3865,3 +3865,50 @@ test("The thermal path shows the current secretion budget separately from evapor
     view.dispose();
   }
 });
+import { sweatCoil } from "../../app/body/sweatCoil";
+import { coilBurst } from "../../app/body/clearCell";
+test("The nerve can release a packet without stimulating new water entry in the clear cell", () => {
+  const frame = { sweat: 5.19 } as import("../../app/body/model").Frame;
+  const enabled = studyFor("skin", "sweat-coil~sweat!!coil", "heat")!,
+    held = studyFor("skin", "sweat-coil~sweat!!coil~~held", "heat")!;
+  assert.equal(held.blocked, true);
+  assert.equal(enabled.parent, "sweat~~coil");
+  for (let i = 0; i < 101; i++) {
+    const t = i / 100,
+      a = coilBurst(t, false),
+      b = coilBurst(t, true);
+    assert.equal(a.message, b.message);
+    assert.equal(b.calcium + b.gate + b.sodium + b.water, 0);
+  }
+  assert.ok(coilBurst(0.39, false).calcium > 0.94 && coilBurst(0.39, false).gate === 0);
+  assert.ok(coilBurst(0.51, false).gate > 0.94 && coilBurst(0.51, false).sodium === 0);
+  assert.ok(coilBurst(0.67, false).sodium > 0.94 && coilBurst(0.67, false).water === 0);
+  const d = sweatCoil();
+  try {
+    const batch = (id: string) =>
+      d.group.children.find((o): o is T.InstancedMesh => o.name === id && o instanceof T.InstancedMesh)!;
+    const added = d.group.children.find(
+      (m): m is T.Mesh =>
+        m.name === "water" && m instanceof T.Mesh && m.geometry.getAttribute("color")?.itemSize === 4,
+    )!;
+    const step = (t: number, s = enabled) => d.update(frame, 0, 0, "", 1, t, false, s);
+    step(0.2);
+    const signal = Array.from(batch("ach").instanceMatrix.array);
+    step(0.2, held);
+    assert.equal(batch("ach").count, 36);
+    assert.deepEqual(Array.from(batch("ach").instanceMatrix.array), signal);
+    step(0.79);
+    const ions = ["calcium", "chloride", "sodium"];
+    assert.ok(added.visible && ions.every((n) => batch(n).count > 0));
+    const plume = Array.from(added.geometry.getAttribute("position").array);
+    step(0.79, held);
+    assert.ok(!added.visible && ions.every((n) => batch(n).count === 0));
+    assert.ok(batch("water").count > 0);
+    step(0.22);
+    assert.ok(!added.visible);
+    step(0.79);
+    assert.deepEqual(Array.from(added.geometry.getAttribute("position").array), plume);
+  } finally {
+    d.dispose();
+  }
+});
