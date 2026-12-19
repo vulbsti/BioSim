@@ -1,6 +1,7 @@
 import { loadSurface } from "../surfaces/data";
 import { lighting, motion } from "../surfaces/light";
 import { leaflets, rigData } from "./leaflets";
+import { trabeculae } from "./trabeculae";
 import { chamberContents } from "./chamberContents";
 import { bloodStreams } from "./streams";
 import {
@@ -31,6 +32,10 @@ const vertexShader = `
 ${motion}
 ${sectionMotion}
 attribute float kind;
+#ifdef TRABECULAE
+attribute float attachment;
+varying float rise;
+#endif
 #ifdef SURFACE
 attribute float contact,fat;
 varying vec2 baked;
@@ -41,6 +46,9 @@ uniform float squeeze,atrium,breath;
 void main(){
  pos=position;
  tissue=kind;
+ #ifdef TRABECULAE
+ rise=attachment;
+ #endif
  vec3 p=position;
  vec3 n=normal;
  #ifdef SURFACE
@@ -67,6 +75,9 @@ float chamber(vec3 p){
  float m=min(min(d.x,d.y),min(d.z,d.w));
  return m==d.x?3.:m==d.y?4.:m==d.z?5.:6.;
 }
+#ifdef TRABECULAE
+ varying float rise;
+#endif
 uniform float deficit,highlight,chest,section,sideGlow;
 uniform vec3 selectedCenter;
 void main(){
@@ -88,7 +99,9 @@ void main(){
  if(tissue>.5&&tissue<2.5&&(pos.y>76.||pos.y< -81.||pos.x>60.||pos.x< -62.))discard;
  vec2 baked=vec2(0.);
  #endif
- #ifdef PAPILLARY
+ #if defined(TRABECULAE)
+ float keyId=${partId("ridges")}.;
+ #elif defined(PAPILLARY)
  float keyId=2.;
  #else
  float keyId=plane<15.&&tissue<.5?chamber(pos):1.;
@@ -112,6 +125,9 @@ void main(){
     c+=vec3(.35,.135,.057)*(1.-smoothstep(.1,1.,depth));
     #ifdef PAPILLARY
       c=c*1.19+vec3(.14,.075,.026);
+    #elif defined(TRABECULAE)
+      float shine=pow(max(0.,dot(n,normalize(view+normalize(vec3(-.4,.61,.84))))),38.);
+      c=c*(.78+.52*light)+vec3(.105,.035,.023)+vec3(.64,.4,.32)*shine;
     #endif
  }
  if(tissue>4.5)c+=vec3(.44,.27,.16)*highlight;
@@ -120,6 +136,12 @@ void main(){
  #else
  float alpha=emphasis(keyId);
  if(focus>.5&&alpha==1.)c+=vec3(.14,.053,.02);
+ #ifdef TRABECULAE
+  c*=.32+.68*smoothstep(.06,.84,rise);
+  if(focus==keyId)c*=.86;
+ #else
+  if(focus==${partId("ridges")}.&&tissue<.5)alpha+=.22*(1.-smoothstep(-60.,-30.,pos.y));
+ #endif
  gl_FragColor=vec4(c,alpha);
  #endif
 }`;
@@ -181,6 +203,9 @@ export async function anatomy(signal: AbortSignal) {
   const pap = tissue.clone();
   pap.uniforms = uniforms;
   pap.defines = { PAPILLARY: 1 };
+  const bundle = tissue.clone();
+  bundle.uniforms = uniforms;
+  bundle.defines = { TRABECULAE: 1 };
   const valves = rig ? leaflets(rig, grain, uniforms) : null;
   const heart = new T.Group();
   const ribs = new T.Group();
@@ -260,6 +285,13 @@ export async function anatomy(signal: AbortSignal) {
           } else if (k === 8) {
             const id = chambers[Number(p.id.slice(2))];
             contents.add(id, g);
+            if (id === "lv" || id === "rv") {
+              const ridges = trabeculae(g, id);
+              const relief = new T.Mesh(ridges, bundle);
+              relief.name = id + " ridges";
+              muscles.add(relief);
+              section.include(ridges);
+            }
             const m = cast(g, id, grain);
             g.dispose();
             blood.set(id, m);
@@ -291,6 +323,7 @@ export async function anatomy(signal: AbortSignal) {
     fade(tissue, id > 1);
     fade(section.material, id > 1);
     fade(pap, id > 0 && id !== partId("supports"));
+    fade(bundle, id > 0 && id !== partId("ridges"));
     if (valves)
       for (const mesh of valves.surfaces)
         fade(mesh.material, id > 0 && id !== mesh.material.uniforms.keyId.value);
@@ -399,6 +432,7 @@ export async function anatomy(signal: AbortSignal) {
       streams.dispose();
       contents.dispose();
       pap.dispose();
+      bundle.dispose();
       muscles.children.forEach((m) => (m as T.Mesh).geometry.dispose());
       ghost.dispose();
       arrows.dispose();

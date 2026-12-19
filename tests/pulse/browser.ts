@@ -50,6 +50,12 @@ try {
   await page.locator('canvas[data-focus="supports"]').waitFor();
   await matches(".intro h1", "Papillary muscles");
   const selected = await scene.screenshot();
+  await click("Ridges");
+  await page.locator('canvas[data-focus="ridges"]').waitFor();
+  await matches(".intro h1", "Muscle ridges");
+  assert.equal(await scene.getAttribute("data-camera"), camera);
+  assert.equal(await rail.inputValue(), t);
+  assert.ok(!selected.equals(await scene.screenshot()));
   await click("Clear heart selection");
   await page.locator('canvas[data-focus=""]').waitFor();
   const exposed = await scene.screenshot();

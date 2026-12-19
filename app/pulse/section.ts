@@ -15,7 +15,7 @@ export function contraction(cycle: HeartCycle, phase: number, id: "lv" | "rv") {
   return 1 - Math.pow(Math.min(1, Math.max(0.18, fill)), 0.395);
 }
 
-export const parts = [null, "wall", "supports", ...CHAMBERS, ...VALVES] as const;
+export const parts = [null, "wall", "supports", ...CHAMBERS, ...VALVES, "ridges"] as const;
 export type HeartPart = (typeof parts)[number];
 export const partId = (part: HeartPart) => parts.indexOf(part);
 export const pickGLSL = `
@@ -136,11 +136,18 @@ export function cutSurface(uniforms: Record<string, T.IUniform>) {
          float strands=field(p*.76);
          float fieldA=field(p*.13+.24*strands);
          float marbling=field(p*2.25+fieldA*.3);
-         float twist=sin(length(p.xz+vec2(5.,-12.)) * 3.81+fieldA*5.+strands);
-         float d=.82+.22*strands+.21*marbling+.075*twist;
-         vec3 pigment=mix(vec3(.54,.135,.12),vec3(.93,.42,.26),.75*fieldA+.25*marbling);
+         // Vary the orientation of the fascicles over the curved cut.
+         vec2 root=p.xz-vec2(-7.,-3.);
+         float along=dot(root,vec2(.67,.742));
+         float crosswise=dot(root,vec2(.742,-.67));
+         float bend=crosswise*(1.+.00026*along*along)+4.*fieldA+strands;
+         float bundles=field(vec3(along*.158,bend*.52,.17*p.y));
+         float fibres=field(vec3(along*.44,bend*2.6,.3*p.y)+bundles);
+         float d=.75+.19*strands+.16*marbling+.21*fibres;
+         float tone=.27*fieldA+.24*marbling+.49*bundles;
+         vec3 pigment=mix(vec3(.37,.061,.072),vec3(.93,.44,.36),smoothstep(-.09,1.12,tone));
          vec3 col=illuminate(p,eye,N,pigment,.37,0.,0.,-1.);
-         gl_FragColor=vec4(col*d+vec3(.11,.033,.021),emphasis(1.));
+         gl_FragColor=vec4(col*d+vec3(.097,.036,.023),emphasis(1.));
        }
      `,
   });
