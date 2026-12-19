@@ -349,6 +349,7 @@ export type Study = {
   branch?: import("../simulation/smallAirway").Airway;
   lumen?: boolean;
   swallowView?: string;
+  arrival?: number;
   archPosition?: number;
   outletView?: { side: import("./trunkView").OutletView; position: number };
   atrialView?: { side: import("./atrialView").VeinSide; position: number };
@@ -1183,4 +1184,32 @@ function gutStudy(
                       (water ? display(f, "waterUptake") + " mL/min" : display(f, "absorption") + " g/min") +
                       " crossed the intestinal wall.",
   };
+}
+export function receivingStudy(d: Study, id: Case, mixed: boolean, progress: number, target: string) {
+  const g = gastricStudy(id, "", target, mixed),
+    water = id === "drink";
+  d.arrival = progress;
+  d.sites = g.sites;
+  d.target = g.target;
+  d.title = g.target ? g.title : water ? "From sip to drink" : "From bite to meal";
+  const notes: Record<string, string> = {
+    meal: water
+      ? "The rising waterline shows successive sips entering the same space."
+      : "Each mouthful contains smaller pieces. Follow a group into the growing pool.",
+    muscle: "The upper stomach relaxes to make room. Watch the wall expand while the inlet stays in place.",
+    entry:
+      "Successive mouthfuls enter here from the esophagus. Return to One swallow to follow the timing of the gate.",
+    juice:
+      "The glints show juice reaching the surface. Open the stomach at minute zero to investigate a gland.",
+    gate: "This illustration isolates filling. Start the experiment at minute zero to follow emptying through the outlet.",
+    duodenum:
+      "This is the start of the small intestine. Watch the first portions arrive here after minute zero.",
+  };
+  d.note = g.target
+    ? (notes[g.target] ?? g.note)
+    : "Look along the inlet as each portion arrives. The folds spread as the stomach makes room. Scrub to the end to see the full " +
+      (water ? "drink." : "meal.");
+  d.opening = g.opening;
+  d.scope = "Filling · before minute zero";
+  d.reading = () => "This replay shows filling alone. The body clock starts with the complete amount.";
 }

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { arrivalPoint, receiving, batches } from "./receiving";
 import { portions } from "./bite";
 import { noise, smooth, sin, cos, pi, sat, tissue, v3, type diorama } from "./tissue";
 import type { gastricState } from "./gastric";
@@ -22,6 +23,9 @@ const packed = [
   [101, 0.0, 8, 0.58],
   [110, 0.61, 6.8, 0.61],
 ];
+// Start in the body of the stomach. As new mouthfuls come in,
+// settle some closer to the outlet. Each uses its normal seat at t=0.
+const arrivalOrder = [11, 9, 8, 6, 1, 5, 0, 4, 2, 10, 3, 7];
 export function mouthfulAt(i: number, load: Load, phase: number) {
   const [start, across, size, when] = packed[i];
   const t = 2 * pi * (phase - 0.714 + noise(i + 32) * 0.038) + 0.017 * (start - 27);
@@ -94,12 +98,35 @@ export function boluses(scene: ReturnType<typeof diorama>, inside: boolean, proj
   const inclusion = new T.Color(0xc55531),
     hydrated = new T.Color(0xd69144),
     color = new T.Color();
-  return (load: Load, phase: number) => {
+  return (load: Load, phase: number, arrival?: number) => {
     let count = 0;
+    const intake = arrival === undefined ? null : receiving(arrival);
     for (let i = 0; i < packed.length; i++) {
+      const rank = arrivalOrder[i];
+      if (intake && rank > intake.batch + 1) continue;
+      const incoming = intake && rank === intake.batch + 1 ? intake.through : undefined;
       const b = mouthfulAt(i, load, phase);
-      if (b.scale < 0.39) continue;
-      const size = project(b, i, site) * b.scale;
+      if (b.scale < 0.39 && !intake) continue;
+      let size = project(b, i, site) * b.scale;
+      if (intake) {
+        const fresh = 1 - smooth(0.1, 0.82, intake.landed / (batches - 1));
+        const y = -63 + 52 * load.fill;
+        site.x *= 1 - 0.51 * fresh;
+        site.y += (y + 1.76 - site.y) * fresh * 0.68;
+        site.z += fresh * 3.8;
+        size += (8.4 + 1.3 * sin(i * 1.24) - size) * fresh;
+        if (b.scale < 0.39) size *= 1 - smooth(0.85, 0.99, intake.landed / (batches - 1));
+      }
+      if (incoming !== undefined && incoming < 0.98) {
+        // Take this same group of nineteen pieces from the open inlet
+        // down to its seat in the pool, where digestion will continue.
+        const y = -63 + 52 * load.fill;
+        const landing = smooth(0.58, 0.98, incoming);
+        arrivalPoint(axis, incoming / 0.78, y);
+        site.lerp(axis, 1 - landing);
+        const inletSize = (4.68 + 1.92 * smooth(0.26, 0.44, incoming)) * smooth(0, 0.094, incoming);
+        size = size * landing + inletSize * (1 - landing);
+      }
       if (size < 0.17) continue;
       const { spin, spread } = b;
       drag.setFromEuler(

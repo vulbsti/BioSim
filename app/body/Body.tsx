@@ -53,6 +53,7 @@ import { condition, investigation, type Condition } from "./inputScenes";
 import { arteryInput, bloodInput } from "../simulation/prepared";
 import { links, phase, comparison, explain, question, insight } from "./explanation";
 import { AcidTrace } from "./AcidTrace";
+import { passageNote, lastSwallowFrame } from "./swallow";
 import { SwallowCompare, SwallowPlayer, SwallowStatus, useSwallow } from "./SwallowPlayer";
 import { Trend } from "./Trend";
 import { additions, recipeFor } from "./recipe";
@@ -108,6 +109,7 @@ import { BodyView, type InsideView } from "./BodyView";
 import { isLayer, type Detail } from "./explore";
 import {
   address,
+  receivingStudy,
   acidGateAddress,
   enzymeAddress,
   sodiumAddress,
@@ -742,6 +744,20 @@ export default function Body() {
       "The curved crest separates the smooth area that receives blood from the ridged wall. Pick either structure. Compare Relaxed and Squeeze while watching flow out through the valve.";
     depth.reading = () =>
       "The blood cells are hidden to reveal the muscle. At Squeeze, the smaller ridges thicken as the chamber contracts. This illustrates the timing of the atrial muscle in one modeled beat.";
+  }
+  function showFilling() {
+    if (depth?.kind !== "swallow") return;
+    if (depth.target) study(address("swallow", depth.parent));
+    replay.lookAt("filling");
+  }
+  if (depth?.kind === "swallow" && replay.filling) {
+    receivingStudy(depth, id, mixed, replay.frame / lastSwallowFrame, view.split("~")[2] ?? "");
+  } else if (
+    depth?.kind === "swallow" &&
+    !depth.target &&
+    ["route", "follow", "entrance"].includes(replay.zone)
+  ) {
+    depth.note = passageNote(replay.phase, id === "drink") || depth.note;
   }
   if (depth?.kind === "swallow" && replay.zone === "with-bite" && !depth.target) {
     depth.title = id === "meal" ? "Behind one bite" : "Behind one sip";
@@ -2818,7 +2834,7 @@ export default function Body() {
             } else trace(m);
           }}
           id={data.id}
-          frame={frame}
+          frame={swallowing && replay.filling ? data.frames[0] : frame}
           series={data}
           bladderAction={{
             disabled: pending || (!emptyAt && !i),
@@ -3235,7 +3251,7 @@ export default function Body() {
               ) : later ? (
                 <ColonCompare s={passage} back={follow} />
               ) : swallowing ? (
-                <SwallowCompare s={replay} open={follow} />
+                <SwallowCompare s={replay} open={follow} collect={showFilling} />
               ) : (
                 <div className="part comparison" aria-busy={pending}>
                   <div className="heading">
@@ -3389,7 +3405,7 @@ export default function Body() {
       ) : later ? (
         <ColonPlayer s={passage} moving={moving} freeze={() => animate(!moving)} />
       ) : swallowing ? (
-        <SwallowPlayer s={replay} water={id === "drink"} />
+        <SwallowPlayer s={replay} water={id === "drink"} collect={showFilling} />
       ) : (
         <footer className={insideBeat ? "bodyDuringBeat" : undefined}>
           <div className="transport">

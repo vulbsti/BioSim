@@ -9197,6 +9197,76 @@ try {
     await board.locator("[aria-current=step]").getByText("Pass the outlet").waitFor();
     await click("Close paths");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~chew!body&swallow=330&angle=follow&pose=-.20396,.12335,.97118,0,0,0&cut=87&still=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      s = p.getByLabel("Swallow time"),
+      display = p.locator(".whole");
+    await p.locator("canvas[data-extent=follow]").waitFor();
+    assert.match((await display.textContent()) ?? "", /rests on the folds/);
+    await click("See filling →");
+    const time = p.getByLabel("Stomach filling"),
+      cut = p.getByLabel("Open stomach wall");
+    await p.locator("canvas[data-extent=filling]").waitFor();
+    assert.equal(await time.inputValue(), "0");
+    await cut.fill("92");
+    await p.waitForTimeout(540);
+    const one = await cv.screenshot();
+    await click("Next arrival");
+    assert.equal(await time.inputValue(), "15");
+    await time.fill("165");
+    await p.waitForTimeout(350);
+    assert.ok(!one.equals(await cv.screenshot()));
+    const cam = await cv.getAttribute("data-camera");
+    await p.locator(".sites").getByRole("button", { name: "Contents", exact: true }).click();
+    await p.locator("canvas[data-target=meal]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), cam);
+    assert.equal(await time.inputValue(), "165");
+    await click("‹ One swallow");
+    await p.locator("canvas[data-extent=follow]").waitFor();
+    assert.equal(await s.inputValue(), "330");
+    await click("See filling →");
+    await time.fill("233");
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(saved).searchParams.get("filling"), "233");
+    assert.equal(new URL(saved).searchParams.get("fillFrom"), "follow");
+    await p.goto(saved);
+    await ready();
+    await p.locator("canvas[data-extent=filling]").waitFor();
+    assert.equal(await time.inputValue(), "233");
+    assert.equal(await cut.inputValue(), "92");
+    await click("Full meal");
+    assert.equal(await time.inputValue(), "330");
+    await click("Digestion at 0:00 →");
+    await p.locator("canvas[data-tissue=cutaway]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "0");
+    assert.equal(await cut.inputValue(), "92");
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&organ=stomach&view=swallow~body&swallow=330&filling=165&angle=filling&pose=0,.04,.9992,0,0,0&cut=98&still=1",
+    );
+    await ready();
+    await p.locator("canvas[data-extent=filling]").waitFor();
+    await click("One sip");
+    await p.getByTitle("Play filling").click();
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>('[aria-label="Stomach filling"]')?.value) > 8,
+    );
+    await p.locator(".sites").getByRole("button", { name: "Folds", exact: true }).click();
+    await p.locator("canvas[data-target=lining]").waitFor();
+    const at = await time.inputValue();
+    await p.waitForTimeout(390);
+    assert.equal(await time.inputValue(), at);
+    await click("Full drink");
+    await click("Digestion at 0:00 →");
+    await p.locator("canvas[data-tissue=cutaway]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "0");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
