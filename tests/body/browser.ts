@@ -9054,6 +9054,46 @@ try {
     assert.equal(await chew.inputValue(), "51");
     assert.equal(await scene.getAttribute("data-camera"), angle);
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&compare=scan&still=1");
+    await ready();
+    const pairs = p.getByLabel("Same effort in two coronary models"),
+      time = p.getByLabel("Experiment time");
+    const canvas = p.locator("canvas[data-extent=artery-pair]");
+    await canvas.waitFor();
+    await p.waitForTimeout(730);
+    const angle = await canvas.getAttribute("data-camera");
+    assert.equal(await pairs.locator("[data-branch-slot]").count(), 4);
+    const row = pairs.locator(".branch-finding");
+    assert.match(await row.innerText(), /16% area left/);
+    assert.match(await row.innerText(), /64% of need/);
+    const cross = pairs.locator('[data-branch-slot="finding-cross"]');
+    const box = (await cross.boundingBox())!;
+    const full = await cross.screenshot();
+    await cross.click({ position: { x: 0.5 * box.width, y: 0.56 * box.height } });
+    await p.locator("canvas[data-highlight=plaque]").waitFor();
+    await p.getByRole("button", { name: "Plaque", exact: true, pressed: true }).waitFor();
+    assert.ok(!full.equals(await cross.screenshot()));
+    assert.equal(await canvas.getAttribute("data-camera"), angle);
+    await time.fill("0");
+    await row.filter({ hasText: "100% of need" }).waitFor();
+    assert.match(await row.innerText(), /16% area left/);
+    await time.fill("48");
+    await click("Use LDL only");
+    await ready();
+    await pairs.getByText("Opening unknown").waitFor();
+    assert.equal(await pairs.locator("[data-branch-slot]").count(), 2);
+    assert.ok(await pairs.getByRole("button", { name: "Plaque", exact: true }).isDisabled());
+    assert.equal(await time.inputValue(), "48");
+    await click("Add example scan");
+    await ready();
+    await row.filter({ hasText: "64% of need" }).waitFor();
+    await click("Full body");
+    await p.locator("canvas[data-extent=surface]").waitFor();
+    await click("Artery");
+    await canvas.waitFor();
+    assert.equal(await time.inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

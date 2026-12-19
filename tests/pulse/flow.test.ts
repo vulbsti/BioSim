@@ -132,8 +132,19 @@ test("artery sections keep visible cells in their lumen and remove the deposit w
         vessel.update(c, travel, direction);
         vessel.group.updateMatrixWorld();
         assert.ok(mesh.count > 24);
-        for (const key of ["cap", "plaque"])
-          assert.equal(vessel.group.getObjectByName(key)!.visible, narrowing > 0);
+        for (const key of ["cap", "plaque"]) {
+          const part = vessel.group.getObjectByName(key) as THREE.Mesh;
+          assert.equal(part.visible, narrowing > 0);
+          if (part.visible && travel === 0) {
+            const g = part.geometry,
+              idx = g.index!,
+              p = g.attributes.position;
+            assert.ok(g.drawRange.count > 300 && g.drawRange.count < idx.count);
+            let upstream = 0;
+            for (let j = 0; j < g.drawRange.count; j++) upstream = Math.min(upstream, p.getX(idx.getX(j)));
+            assert.ok(upstream < -2 && upstream > -2.8, "A selected deposit should end before the inlet");
+          }
+        }
         for (let i = 0; i < mesh.count; i++) {
           mesh.getMatrixAt(i, matrix);
           const [x, y, z] = matrix.elements.slice(12, 15);
