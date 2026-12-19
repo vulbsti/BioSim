@@ -11,7 +11,7 @@ export function hepaticStudy(parent: string, target: string, id: Case): Study {
       id: "capsule",
       name: "Surface",
       color: "#e1967d",
-      note: "The thin capsule encloses the liver. Open the front to expose the branches inside. The large vessels and ducts remain in position as the tissue around them is cut away.",
+      note: "The thin capsule encloses the liver. Slide through the front to expose vessels and ducts. A translucent layer keeps the far side visible where the tissue is thin.",
     },
     {
       id: "tissue",
@@ -19,8 +19,8 @@ export function hepaticStudy(parent: string, target: string, id: Case): Study {
       color: "#e47961",
       trace: protein ? "proteinLiver" : meal ? "mealLiver" : "stored",
       note: protein
-        ? "The liver receives amino acids from the intestine. The fluid reading covers the spaces between its cells. Choose One lobule to inspect exchange."
-        : "Cells between small blood channels receive nutrients and make bile. Warm highlights suggest the liver’s growing store of sugar from this meal. Open Storage for a sample.",
+        ? "The liver receives amino acids from the intestine. A peach flush near small portal branches illustrates delivery. Choose One lobule to inspect exchange."
+        : "Cells beside small blood channels receive nutrients and make bile. A local flush suggests delivery from portal branches. The slower change in warmth reflects stored sugar from this meal.",
     },
     {
       id: "portal",

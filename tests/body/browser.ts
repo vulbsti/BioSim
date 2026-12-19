@@ -6432,6 +6432,42 @@ try {
     await heading("No uptake yet");
     assert.equal(await phase.count(), 0);
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&organ=liver&view=liver-cut");
+    await ready();
+    const cv = p.locator('canvas[data-tissue="liver-cut"]'),
+      bar = p.getByLabel("Dissect the liver"),
+      pick = p.getByLabel("Inspect liver branch");
+    await cv.waitFor();
+    await bar.fill("30");
+    await p.waitForTimeout(320);
+    const angle = await cv.getAttribute("data-camera"),
+      front = await cv.screenshot();
+    await bar.fill("100");
+    await p.waitForTimeout(370);
+    assert.ok(!front.equals(await cv.screenshot()));
+    const tap = async (x: number, y: number, id: string) => {
+      const b = (await cv.boundingBox())!,
+        u = b.x + 0.5 * b.width + x * b.height,
+        v = b.y + y * b.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(u, v);
+      else await p.mouse.click(u, v);
+      await p.locator('canvas[data-target="' + id + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), angle);
+    };
+    await tap(0.406, 0.33, "tissue");
+    await tap(0.343, 0.4, "FJ2415");
+    assert.equal(await pick.inputValue(), "FJ2415");
+    await bar.fill("64");
+    await pick.selectOption("FJ3074");
+    await p.locator("canvas[data-target=FJ3074]").waitFor();
+    await click("One lobule");
+    await p.locator("canvas[data-tissue=sinusoids]").waitFor();
+    await click("Back to section");
+    await p.locator("canvas[data-tissue=liver-cut][data-target=FJ3074]").waitFor();
+    assert.equal(await bar.inputValue(), "64");
+    assert.equal(await cv.getAttribute("data-camera"), angle);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
