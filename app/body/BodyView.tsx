@@ -4,6 +4,7 @@ import { CompareParts, TissueComparison } from "./TissueComparison";
 import { OutletKey } from "./VoidingTrace";
 import { shownInCycle } from "./ovarianStudy";
 import { preparePelvis, pelvicReady } from "./pelvis";
+import { pancreaticBlock, samples as isletSamples } from "./pancreasSites";
 import { tissueBlock } from "./liverSurface";
 import { hepaticBranches, namedBranch } from "./hepaticBranches";
 import { BarrierProbe } from "./BarrierProbe";
@@ -2411,9 +2412,11 @@ export function BodyView(props: Props) {
               zone === "close" ? 0 : selection.site?.action || zone === "breath" ? 0.06 : 0.48;
             material.uniforms.signal.value = 0;
             const volume =
-              selection.key === "liver"
-                ? tissueBlock(meshes.structures, selection.id.split("~")[1])
-                : undefined;
+              selection.key === "pancreas"
+                ? pancreaticBlock(source.geometry, selection.id)
+                : selection.key === "liver"
+                  ? tissueBlock(meshes.structures, selection.id.split("~")[1])
+                  : undefined;
             if (volume) material.side = T.DoubleSide;
             enlarged = new T.Mesh(
               volume ?? closeUp(source.geometry, selection, zone === "close" && !selection.site),
@@ -4379,6 +4382,22 @@ export function BodyView(props: Props) {
             )}
             {depth.kind === "pancreas-cut" && (
               <>
+                {(depth.targetGroup ?? depth.target) === "hormone" && (
+                  <select
+                    aria-label="Illustrative islet"
+                    className="microscope"
+                    style={{ maxWidth: "min(33vw,151px)" }}
+                    value={depth.target}
+                    onChange={(e) => study(address("pancreas-cut", depth.parent, e.target.value))}
+                  >
+                    <option value="hormone">All islets</option>
+                    {isletSamples.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <button className="depthBack" onClick={() => study(address("acinus", props.view))}>
                   Acinus
                 </button>
@@ -5654,6 +5673,7 @@ export function BodyView(props: Props) {
                     key={s.id}
                     aria-pressed={
                       depth.target === s.id ||
+                      s.id === depth.targetGroup ||
                       (depth.kind === "liver-cut" && namedBranch(depth.target)?.[1] === s.id)
                     }
                     onClick={() => study(targetAddress(depth, s.id))}
