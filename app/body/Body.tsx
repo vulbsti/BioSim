@@ -990,6 +990,8 @@ export default function Body() {
         };
       return { label: "See enzyme release", view: address("acinus", view) };
     }
+    if (depth?.kind === "sinusoids" && id === "meal" && ["portal", "artery", "blood"].includes(depth.target))
+      return { label: "Open blood channel", view: address("sinusoid-wall", view) };
     if (depth?.kind === "liver-cut") return { label: "Explore a lobule", view: address("sinusoids", view) };
     if (
       depth?.kind === "sinusoids" &&

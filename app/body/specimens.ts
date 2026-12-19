@@ -48,6 +48,7 @@ import { adrenalScene } from "./adrenal";
 import { spleenScene } from "./spleen";
 import { alveolarScene } from "./alveoli";
 import { bronchioleScene } from "./bronchiole";
+import { sinusoidScene } from "./crossSinusoid";
 import { captureScene } from "./insulinCapture";
 import { uptakeScene } from "./uptake";
 import { organOfCorti } from "./organOfCorti";
@@ -202,6 +203,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   acinus: acinusScene,
   "pancreas-cut": pancreasSection,
   "liver-cut": liverSection,
+  "sinusoid-wall": sinusoidScene,
   "insulin-capture": captureScene,
   sinusoids: liverLobule,
   lobule: () => storageScene(false),

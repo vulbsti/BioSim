@@ -471,6 +471,15 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Fuel",
+    title: "Through the sinusoid wall",
+    region: "liver",
+    view: "sinusoid-wall~sinusoids!body!blood",
+    preset: "section",
+    words:
+      "insulin receptor pores space Disse liver cells blood capillary fenestrations sieve plate microvilli plasma hepatocyte",
+  },
+  {
+    subject: "Fuel",
     title: "How liver cells take in insulin",
     region: "liver",
     view: "insulin-capture~sinusoids!body!tissue",
@@ -1086,7 +1095,12 @@ export function available(d: Destination, id: Case) {
     d.view.startsWith("pan-amylase")
   )
     return id === "meal";
-  if (d.view.startsWith("uptake") || d.view.startsWith("insulin-capture")) return id === "meal";
+  if (
+    d.view.startsWith("uptake") ||
+    d.view.startsWith("sinusoid-wall") ||
+    d.view.startsWith("insulin-capture")
+  )
+    return id === "meal";
   if (d.preset === "colon" || d.preset === "fibre" || d.preset === "transit") return id === "meal";
   if (d.preset === "swallow" || d.preset === "throat") return id === "meal" || id === "drink";
   // The scan is a separate input, never imported by a jump within the current body.

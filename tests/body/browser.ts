@@ -8519,6 +8519,52 @@ try {
     await ready();
     assert.equal(await time.inputValue(), "51");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&watch=insulin&trace=liverInsulin&organ=liver&view=sinusoids~body~blood",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      scrub = p.getByLabel("Scrub sinusoid crossing");
+    await click("Blood channel");
+    await scrub.fill("49");
+    await p.locator("canvas[data-extent=blood-channel]").waitFor();
+    const original = await cv.getAttribute("data-camera");
+    await click("Select crossing insulin");
+    await p.locator("canvas[data-target=insulin]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), original);
+    await click("One insulin");
+    const open = p.getByLabel("Open blood channel", { exact: true });
+    await open.fill("0");
+    await p.waitForTimeout(280);
+    const closed = await cv.screenshot();
+    await open.fill("100");
+    await p.waitForTimeout(280);
+    assert.ok(!closed.equals(await cv.screenshot()));
+    await click("At the pores");
+    await p.locator("canvas[data-extent=sieve-plate]").waitFor();
+    await click("Follow insulin");
+    await p.locator("canvas[data-extent=with-insulin]").waitFor();
+    assert.equal(await scrub.inputValue(), "49");
+    await scrub.fill("96");
+    await p.waitForFunction(
+      () =>
+        Number(document.querySelector(".bodyScene canvas")?.getAttribute("data-camera")?.split(",")[4]) < -12,
+    );
+    const contact = await cv.getAttribute("data-camera");
+    await click("Binding site");
+    await p.locator("canvas[data-target=tip]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), contact);
+    await click("Insulin uptake");
+    await p.getByLabel("Scrub insulin capture").fill("38");
+    await click("Back to channel");
+    await p.locator("canvas[data-extent=with-insulin][data-target=tip]").waitFor();
+    assert.equal(await scrub.inputValue(), "96");
+    await click("Back to lobule");
+    await p.locator("canvas[data-tissue=sinusoids][data-target=blood]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

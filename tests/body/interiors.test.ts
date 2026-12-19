@@ -5831,3 +5831,42 @@ test("Receptor enters with its lipids, preserving the fluid face and shedding it
   );
   s.dispose();
 });
+import { passageAt, sinusoidScene } from "../../app/body/crossSinusoid";
+import {
+  point as poreAt,
+  endpoint as receptorAnchor,
+  thickness as liningThickness,
+} from "../../app/body/sinusoidalWall";
+test("One insulin trace crosses an open sieve plate and binds the liver receptor at the surface", () => {
+  const d = studyFor("liver", "sinusoid-wall~sinusoids!body!blood", "meal")!;
+  assert.equal(d.parent, "sinusoids~body~blood");
+  assert.equal(studyFor("liver", "sinusoid-wall", "drink"), null);
+  const scene = sinusoidScene(),
+    frame = captureMeal({ id: "meal", dose: 75, recipe: "mixed", trial: "sensitivity" }).frames[120];
+  const ray = new T.Raycaster(poreAt(0, 0, -1.1), new T.Vector3(0, -1, 0), 0, 2.9);
+  const wall = scene.group.getObjectByName("lining")!;
+  // Through an opening or into solid tissue less than one lip-width away.
+  scene.group.updateMatrixWorld();
+  assert.equal(ray.intersectObject(wall).length, 0);
+  ray.ray.origin.x = 1.28;
+  assert.ok(ray.intersectObject(wall).length > 0);
+  for (let i = 0; i <= 100; i++) {
+    const t = i / 100,
+      p = passageAt(t);
+    if (t > 0.365 && t < 0.61) assert.equal(Math.hypot(p.x, p.z), 0);
+    if (t < 0.365) assert.ok(p.y > poreAt(p.x, 0, 0).y);
+    if (t >= 0.61) assert.ok(p.y < poreAt(p.x, 0, liningThickness).y);
+  }
+  const m = scene.group.getObjectByName("insulin") as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  for (const t of [0, 0.27, 0.47, 0.64, 0.93, 1]) {
+    scene.update(frame, 0, 0, "insulin", 1, t);
+    scene.group.updateMatrixWorld();
+    m.geometry.computeBoundingBox();
+    const pos = m.localToWorld(m.geometry.boundingBox!.getCenter(new T.Vector3()));
+    assert.ok(pos.distanceTo(passageAt(t)) < 0.002);
+    assert.ok(scene.follow!.distanceTo(pos) < 0.002);
+    assert.ok(m.material.opacity > 0.99);
+    if (t === 1) assert.ok(pos.distanceTo(receptorAnchor()) < 3.2);
+  }
+  scene.dispose();
+});
