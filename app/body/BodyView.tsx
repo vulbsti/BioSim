@@ -4,6 +4,7 @@ import { CompareParts, TissueComparison } from "./TissueComparison";
 import { OutletKey } from "./VoidingTrace";
 import { shownInCycle } from "./ovarianStudy";
 import { preparePelvis, pelvicReady } from "./pelvis";
+import { tissueBlock } from "./liverSurface";
 import { hepaticBranches, namedBranch } from "./hepaticBranches";
 import { BarrierProbe } from "./BarrierProbe";
 import { TractLabels, trackTract } from "./TractLabels";
@@ -2409,8 +2410,13 @@ export function BodyView(props: Props) {
             material.uniforms.context.value =
               zone === "close" ? 0 : selection.site?.action || zone === "breath" ? 0.06 : 0.48;
             material.uniforms.signal.value = 0;
+            const volume =
+              selection.key === "liver"
+                ? tissueBlock(meshes.structures, selection.id.split("~")[1])
+                : undefined;
+            if (volume) material.side = T.DoubleSide;
             enlarged = new T.Mesh(
-              closeUp(source.geometry, selection, zone === "close" && !selection.site),
+              volume ?? closeUp(source.geometry, selection, zone === "close" && !selection.site),
               material,
             );
             if (selection.key === "heart") {

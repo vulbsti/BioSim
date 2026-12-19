@@ -21,15 +21,17 @@ export function SurfacePicker({
 }) {
   const action = part?.site?.action;
   const label =
-    organ === "heart"
-      ? "Heart structures"
-      : organ === "gut"
-        ? "Bowel sections"
-        : organ === "lungs"
-          ? "Lobes & windpipe"
-          : organ === "kidneys"
-            ? "Kidneys & vessels"
-            : "Surface structures";
+    organ === "liver"
+      ? "Liver regions"
+      : organ === "heart"
+        ? "Heart structures"
+        : organ === "gut"
+          ? "Bowel sections"
+          : organ === "lungs"
+            ? "Lobes & windpipe"
+            : organ === "kidneys"
+              ? "Kidneys & vessels"
+              : "Surface structures";
   return (
     <div className="partPick outerPick" role="group" aria-label="Inspect the surface">
       <select value={part?.id ?? ""} aria-label={label} onChange={(e) => choose(e.target.value)}>

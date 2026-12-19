@@ -5052,6 +5052,49 @@ try {
       assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     }
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&organ=liver");
+    await ready();
+    const area = p.getByLabel("Liver regions"),
+      cv = p.locator("canvas[data-camera]").first();
+    await area.waitFor();
+    await cv.waitFor();
+    const pose = () => cv.getAttribute("data-camera"),
+      before = await pose();
+    assert.equal(await area.locator("option").count(), 6);
+    for (const [key, branch] of [
+      ["caudate", "FJ3124"],
+      ["posterior", "FJ3113"],
+    ]) {
+      await area.selectOption("surface~" + key);
+      await p.locator('canvas[data-part="surface~' + key + '"]').waitFor();
+      assert.equal(await pose(), before);
+      await click("Trace inflow");
+      await p.locator("canvas[data-tissue=liver-cut][data-target=" + branch + "]").waitFor();
+      const picker = p.getByLabel("Inspect liver branch");
+      assert.equal(await picker.inputValue(), branch);
+      await p.getByLabel("Dissect the liver").fill("68");
+      await click("One lobule");
+      await p.locator("canvas[data-tissue=sinusoids]").waitFor();
+      await click("Back to section");
+      await picker.waitFor();
+      assert.equal(await picker.inputValue(), branch);
+      assert.equal(await p.getByLabel("Dissect the liver").inputValue(), "68");
+      await click("Back to liver");
+      await area.waitFor();
+      assert.equal(await area.inputValue(), "surface~" + key);
+      await p.locator('canvas[data-part="surface~' + key + '"]').waitFor();
+      assert.equal(await pose(), before);
+    }
+    await click("Activity");
+    await area.selectOption({ label: "Left lateral" });
+    await click("Trace inflow");
+    await p.locator("canvas[data-target=FJ3126]").waitFor();
+    await click("Back to liver");
+    await area.waitFor();
+    assert.equal(await area.inputValue(), "surface~lateral~activity");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

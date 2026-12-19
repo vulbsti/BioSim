@@ -108,4 +108,24 @@ def heart():
     export("heart", labels)
 
 
+def liver():
+    pos, _, faces = decode("liver")
+    # Match the exact source list of build.py. Pairs 1858/2823 and
+    # 2409/2822 overlap despite different segment names. Keep them together
+    # in one posterior region instead of asserting a numbered boundary.
+    groups = {
+        "caudate": [2816],
+        "lateral": [2818, 2819],
+        "medial": [2820],
+        "anterior": [2821, 2824],
+        "posterior": [1858, 2409, 2822, 2823],
+    }
+    source = {i for i, p in parts.items() if p["name"].startswith("Hepatovenous segment")
+              or p["name"] == "Caudate lobe of liver"}
+    assert source == {i for ids in groups.values() for i in ids}
+    closest = source_tree(groups)
+    export("liver", [closest(p) for p in pos[faces].mean(1).tolist()])
+
+
 heart()
+liver()
