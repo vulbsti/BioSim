@@ -5567,6 +5567,81 @@ try {
     await ready();
     assert.equal(await clock.inputValue(), "91");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&compare=hemoglobin");
+    await ready();
+    await click("Compare blood");
+    const cv = p.locator("canvas[data-tissue=capacity]");
+    await cv.waitFor();
+    await p.waitForTimeout(480);
+    const captureSample = async (k: string) => p.locator(".sampleBar[data-blood=" + k + "]").innerText();
+    assert.match(await captureSample("reference"), /15.0 g\/dL[\s\S]*94.6% full[\s\S]*193 mL\/L/);
+    assert.match(await captureSample("current"), /10.5 g\/dL[\s\S]*93.8% full[\s\S]*134 mL\/L/);
+    const pose = await cv.getAttribute("data-camera"),
+      size = (await cv.boundingBox())!;
+    await click("Freeze motion");
+    await p.waitForTimeout(380);
+    const still = await cv.screenshot();
+    await p.waitForTimeout(250);
+    // Chromium can round a few color channels up or down by one
+    // when compositing identical frames on a GPU.
+    const changed = await p.evaluate(
+      async ([a, b]) => {
+        const [x, y] = await Promise.all(
+          [a, b].map(async (src: string) => {
+            const bitmap = new Image();
+            bitmap.src = "data:image/png;base64," + src;
+            await bitmap.decode();
+            const c = document.createElement("canvas");
+            c.width = bitmap.width;
+            c.height = bitmap.height;
+            const ctx = c.getContext("2d")!;
+            ctx.drawImage(bitmap, 0, 0);
+            return ctx.getImageData(0, 0, c.width, c.height).data;
+          }),
+        );
+        return x.length !== y.length || x.some((v, i) => Math.abs(v - y[i]) > 2);
+      },
+      [still.toString("base64"), (await cv.screenshot()).toString("base64")],
+    );
+    assert.equal(changed, false, "The sample should hold still");
+    // The middle protein in the reference field. This hit uses the
+    // actual molecular surface, never the label above it.
+    await p.mouse.click(size.x + size.width * 0.5, size.y + size.height * (0.5 - 114 / 449));
+    await heading("One hemoglobin");
+    const slot = await cv.getAttribute("data-target");
+    assert.match(slot!, /^reference-/);
+    assert.match(await p.locator(".readingScope").innerText(), /reference readings/i);
+    assert.match(await p.locator(".measures b").first().innerText(), /193 mL/);
+    await click("After tissues");
+    await p.locator("canvas[data-tissue=capacity][data-sample=venous]").waitFor();
+    assert.match(await captureSample("current"), /29.8% full[\s\S]*42 mL\/L/);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Open protein");
+    const fade = p.getByLabel("Fade protein surface");
+    await p.locator("canvas[data-tissue=hemoglobin][data-sample=venous]").waitFor();
+    assert.equal(await fade.inputValue(), "0");
+    assert.match(await p.locator(".measures b").first().innerText(), /100 mL/);
+    await fade.fill("100");
+    await click("Heme");
+    await heading("Heme");
+    await click("Back to samples");
+    await cv.waitFor();
+    assert.equal(await cv.getAttribute("data-target"), slot);
+    await click("Reference");
+    await click("Ferritin alone");
+    await ready();
+    await p.locator('canvas[data-tissue=capacity][data-target=""]').waitFor();
+    assert.match(await captureSample("current"), /15.0 g\/dL[\s\S]*49.5% full[\s\S]*100 mL\/L/);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("With hemoglobin");
+    await ready();
+    await click("Bound O₂");
+    await heading("Bound O₂");
+    await click("Back to body");
+    await heading("Same effort");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

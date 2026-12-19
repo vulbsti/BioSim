@@ -1,5 +1,6 @@
 import { BladderControls } from "./BladderControls";
 import { releaseAt, traceSeconds } from "../simulation/duplex";
+import { CapacityLabels, CapacityControl, alignSamples } from "./Capacity";
 import { drawPairedMeal } from "./pairedMeal";
 import { CompareParts, TissueComparison } from "./TissueComparison";
 import { OutletKey } from "./VoidingTrace";
@@ -130,6 +131,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
 };
 type Props = {
   otherRun: string;
+  changeBlood: (known: boolean) => void;
   related?: { count: number; label: string; open: () => void };
   share: { mark?: ViewMark; query: string; pause: () => void };
   bookmark: { current: (() => string) | null };
@@ -275,7 +277,8 @@ export function BodyView(props: Props) {
       depth.kind,
     );
   const [atInlets, seeInlets] = useState(mark?.zone === "inlet-view");
-  const opening = depth?.bladderView ? 0 : depth ? (openings[depth.kind] ?? 100) : 100;
+  const startingDepth = depth?.kind === "hemoglobin" && depth.parent.startsWith("capacity~") ? 0 : 100;
+  const opening = depth?.bladderView ? 0 : depth ? (openings[depth.kind] ?? startingDepth) : 100;
   const cut = (n: number) => {
     if (depth) {
       setOpenings((prev) => ({ ...prev, [depth.kind]: n }));
@@ -1725,6 +1728,10 @@ export function BodyView(props: Props) {
         size = large ? Math.max(27, 31 / camera.aspect) : Math.max(6.8, 11.3 / camera.aspect);
         center.set(0, large ? 6.9 : 0, 0);
         camera.near = 0.06;
+      } else if (mode === "capacity") {
+        size = Math.max(449, 409 / camera.aspect);
+        center.set(0, 0, 0);
+        camera.near = 0.21;
       } else if (mode === "hemoglobin") {
         size = Math.max(78, 78 / camera.aspect);
         center.set(0, 0, 0);
@@ -1956,7 +1963,8 @@ export function BodyView(props: Props) {
         if (live.current.zone === "calf-view") camera.position.set(-0.37, 0.02, -1);
         else camera.position.set(-1.54, 0.093, 1);
         camera.position.setLength(distance).add(center);
-      } else if (mode === "fibres") camera.position.set(0.51, 0.092, 1).setLength(distance).add(center);
+      } else if (mode === "capacity") camera.position.set(0, 0, 1).setLength(distance).add(center);
+      else if (mode === "fibres") camera.position.set(0.51, 0.092, 1).setLength(distance).add(center);
       else if (live.current.zone === "pump")
         camera.position.set(0.48, 0.12, -1).setLength(distance).add(center);
       else
@@ -3059,6 +3067,7 @@ export function BodyView(props: Props) {
       canvas.dataset.paired = String(showPair);
       canvas.dataset.highlight = showPair ? live.current.metric : "";
       if (!showPair) renderer.render(scene, camera);
+      if (mode === "capacity") alignSamples(board, canvas, camera);
       if (mode === "touch" && depth) alignTouch(board, canvas, camera, depth, zone, oldDrop);
       if (mode === "heat-path" && zone === "thermal") signalSites(board, canvas, camera, oldNerve);
       if (
@@ -3389,6 +3398,11 @@ export function BodyView(props: Props) {
         "bodyScene" +
         (showSurface ? " outerInspection" : "") +
         (depth?.kind === "reservoir" ? " bladderRoom" : "") +
+        (depth?.kind === "capacity"
+          ? " capacityRoom fittedRows"
+          : depth?.kind === "hemoglobin"
+            ? " fittedRows"
+            : "") +
         (organ === "skin" && !depth && lens !== "Inside" ? " skinField" : "") +
         (maximized && state === "ready" ? " maximized" : "") +
         (depth?.patrol || depth?.kind === "collector" ? " nodeControls" : "") +
@@ -5084,6 +5098,14 @@ export function BodyView(props: Props) {
                   </>
                 )}
               </>
+            ) : depth.kind === "capacity" ? (
+              <CapacityControl
+                d={depth}
+                view={props.view}
+                change={study}
+                trial={String(props.series.trial)}
+                compare={props.changeBlood}
+              />
             ) : depth.kind === "hemoglobin" ? (
               <div className="responseChoice heatChoice" role="group" aria-label="Blood sample">
                 {[false, true].map((back) => (
@@ -5718,7 +5740,13 @@ export function BodyView(props: Props) {
             !(depth.esophagus && insideJunction) && (
               <label className={atSac || airDuct ? "opening pinching" : "opening"}>
                 <span>
-                  {depth.kind === "pelvis" ? "Surroundings" : depth.kind === "barrier" ? "Juice" : "Closed"}
+                  {depth.kind === "hemoglobin"
+                    ? "Surface"
+                    : depth.kind === "pelvis"
+                      ? "Surroundings"
+                      : depth.kind === "barrier"
+                        ? "Juice"
+                        : "Closed"}
                 </span>
                 <input
                   type="range"
@@ -5733,7 +5761,13 @@ export function BodyView(props: Props) {
                   }}
                 />
                 <span>
-                  {depth.kind === "pelvis" ? "Organs" : depth.kind === "barrier" ? "Cells" : "Open"}
+                  {depth.kind === "hemoglobin"
+                    ? "Ribbons"
+                    : depth.kind === "pelvis"
+                      ? "Organs"
+                      : depth.kind === "barrier"
+                        ? "Cells"
+                        : "Open"}
                 </span>
               </label>
             )}
@@ -6219,6 +6253,7 @@ export function BodyView(props: Props) {
         aria-label="Rotate and explore the body"
         style={state === "ready" ? undefined : { visibility: "hidden" }}
       />
+      {depth?.kind === "capacity" && <CapacityLabels study={depth} frame={props.frame} change={study} />}
       {emptying && state === "ready" && (
         <OutletWindows
           frame={props.frame}

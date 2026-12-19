@@ -2,6 +2,7 @@ import * as T from "three";
 import chains from "./hemoglobin.json" with { type: "json" };
 import { diorama, sheet, smooth, v3, type InteriorScene } from "./tissue";
 import { boundSites } from "./bloodStudy";
+import { globinGeometry, chainColors } from "./globinSurface";
 
 // Park et al. 2DN1. Coordinates in 0.1 Å. The second AB pair follows the
 // assembly transform recorded in the entry. See scripts/molecules/hemoglobin.py.
@@ -20,7 +21,7 @@ export function assembly() {
   );
   const center = new T.Box3().setFromPoints(structure.flatMap((c) => c.trace)).getCenter(v3());
   for (const c of structure) for (const p of [...c.trace, ...c.heme, ...c.oxygen]) p.sub(center);
-  return structure;
+  return structure.map((chain) => ({ ...chain, center }));
 }
 
 // Follow the observed CA trace. The radial curvature direction orients the
@@ -84,8 +85,16 @@ export function hemoglobinScene(): InteriorScene {
   const temp = new T.Object3D();
   add("heme", atoms, body);
   add("heme", bonds, body);
+  const shells: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
   const gas = assembly().map((c, i) => {
-    const paint = coat([0xe95748, 0x8975d4, 0xff9356, 0xaa88eb][i], 0.34);
+    const paint = coat(chainColors[i], 0.34);
+    const enamel = coat(0xffffff, 0.48);
+    enamel.vertexColors = true;
+    enamel.transparent = true;
+    enamel.depthWrite = false;
+    enamel.side = T.FrontSide;
+    const shell = add(c.name, new T.Mesh(globinGeometry(i, c.center), enamel), body);
+    shells.push(shell);
     add(c.name, new T.Mesh(ribbon(c.trace, c.helices), paint), body);
     let idx = 42 * i;
     const fe = c.heme[c.elements.indexOf("FE")];
@@ -153,14 +162,25 @@ export function hemoglobinScene(): InteriorScene {
       shine.dispose();
       dispose();
     },
-    update(f, dt, _breath, target, _opening, _elapsed, _late, study) {
+    update(f, dt, _breath, target, opening, _elapsed, _late, study) {
       focus(target);
+      shells.forEach((shell) => {
+        const solid = !target || target === shell.name;
+        shell.material.opacity = (1 - smooth(0.02, 0.99, opening)) * (solid ? 1 : 0.068);
+        shell.visible = shell.material.opacity > 0.008;
+        const opaque = shell.material.opacity > 0.991;
+        if (shell.material.transparent === opaque) {
+          shell.material.transparent = !opaque;
+          shell.material.depthWrite = opaque;
+          shell.material.needsUpdate = true;
+        }
+      });
       if (target === "heme") {
         iron.opacity = 1;
         oxy.opacity = 0.92;
       }
       let n = 0;
-      const count = boundSites(f, study?.sample);
+      const count = study?.loadedSites ?? boundSites(f, study?.sample);
       gas.forEach((g, i) => {
         const wanted = [0, 3, 2, 1][i] < count ? 1 : 0;
         if (g.occupancy < 0 || !dt) g.occupancy = wanted;

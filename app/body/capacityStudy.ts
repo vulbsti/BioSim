@@ -1,0 +1,145 @@
+import type { Study, Site } from "./depth";
+import type { Frame, Series } from "./model";
+import { display } from "./model";
+import { bloodSaturation, type BloodSample } from "./bloodStudy";
+import { bloodInput } from "../simulation/prepared";
+import { referenceHemoglobin } from "../simulation/transport";
+
+export type Lane = "reference" | "current";
+export type Cluster = { lane: Lane; protein?: number };
+export function cluster(target: string): Cluster | undefined {
+  const m = /^(reference|current)(?:-([0-9]))?$/.exec(target);
+  return m ? { lane: m[1] as Lane, protein: m[2] ? Number(m[2]) : undefined } : undefined;
+}
+
+// One compact field represents hemoglobin per equal volume of blood.
+// At the supported baselines 15 and 10.5 g/dL that gives 10 and 7 models.
+// Spread vacancies across proteins. The result is an illustration of
+// the fraction of occupied sites, not a distribution of binding states.
+export function globinField(f: Frame, sample: BloodSample = "arterial") {
+  const count = Math.max(0, Math.min(10, Math.round((f.hemoglobin * 10) / referenceHemoglobin)));
+  const saturation = bloodSaturation(f, sample);
+  const total = 4 * count,
+    occupied = Math.round((total * saturation) / 100);
+  const amounts = Array.from({ length: count }, (_, i) => Math.floor((occupied + i) / count));
+  return { count, total, occupied, saturation, amounts };
+}
+export function capacityStudy(parent: string, target: string, returned: boolean): Study {
+  const sample = returned ? "venous" : "arterial";
+  const sites: Site[] = [
+    {
+      id: "reference",
+      name: "Reference",
+      trace: "hemoglobin",
+      note: "At 15 g/dL, ten enlarged proteins represent the amount of hemoglobin in the reference volume. Each protein can bind four O₂ molecules.",
+    },
+    {
+      id: "current",
+      name: "This run",
+      trace: "hemoglobin",
+      note: "The protein count follows the hemoglobin concentration. Ferritin alone leaves it unknown, so the model keeps the same reference amount.",
+    },
+    {
+      id: "oxygen",
+      name: "Bound O₂",
+      trace: returned ? "venousSaturation" : "saturation",
+      color: "#70f6ff",
+      note: "Blue pairs show occupied sites. Watch some pairs leave when you switch from arterial blood to blood returning from tissues. This illustration rounds the number of occupied sites.",
+    },
+  ];
+  const item = cluster(target);
+  const which = sites.find((s) => s.id === (item?.lane ?? target));
+  return {
+    kind: "capacity",
+    parent: parent === "body" ? "body" : parent || "activity",
+    sample,
+    sites,
+    target: which ? target : "",
+    targetGroup: item?.lane,
+    title: item?.protein !== undefined ? "One hemoglobin" : (which?.name ?? "Equal blood volumes"),
+    scope: returned ? "Mixed venous blood" : "Systemic arterial blood",
+    note:
+      which?.note ??
+      "Compare the amount of hemoglobin, then look at the blue oxygen pairs. Fewer binding sites can carry less oxygen even when nearly all are full. Each shape represents protein inside red cells.",
+    back: parent === "body" ? "Back to body" : "Back to vessels",
+    metrics: [
+      returned ? "venousContent" : "content",
+      returned ? "venousSaturation" : "saturation",
+      "hemoglobin",
+      "capacity",
+    ],
+    reading(f) {
+      const row = globinField(f, sample);
+      return (
+        row.count +
+        " protein symbols in this run. " +
+        row.occupied +
+        " of " +
+        row.total +
+        " sites shown filled. The oxygen reading also includes dissolved gas."
+      );
+    },
+  };
+}
+
+export function setBloodExample(d: Study, data: Series, index: number) {
+  const current = data.frames[index],
+    reference = data.reference[index];
+  const sample = d.sample ?? "arterial";
+  if (d.kind === "capacity") {
+    d.equalBlood = reference;
+    let picked = cluster(d.target);
+    const line = picked?.lane === "reference" ? reference : current;
+    const field = globinField(line, sample);
+    if (picked?.protein !== undefined) {
+      const value = field.amounts[picked.protein];
+      if (value === undefined) {
+        d.target = d.targetGroup = "";
+        d.title = "Equal blood volumes";
+        picked = undefined;
+        d.note = "This run shows fewer proteins. Choose a visible molecule to inspect its sites.";
+      } else {
+        d.note =
+          (picked.lane === "reference" ? "Reference" : "This run") +
+          " · " +
+          value +
+          " of 4 sites filled on this protein. Choose Open protein to inspect its iron and oxygen. The readings cover the whole sample.";
+      }
+    }
+    if (!d.target && data.trial === "ferritin")
+      d.note =
+        "Ferritin is known. Hemoglobin is missing. Both samples use 15 g/dL, so their proteins and oxygen match. Add a hemoglobin result to see the difference.";
+    else if (!d.target && !bloodInput(data.trial))
+      d.note =
+        "These equal volumes show this experiment and its comparison. Both use the usual concentration. Choose With hemoglobin to compare a lower result at the same effort.";
+    d.referenceReadings = picked?.lane === "reference";
+    const tag = d.referenceReadings ? "Reference" : "This run";
+    const m = sample === "arterial" ? "content" : "venousContent";
+    d.reading = () =>
+      tag +
+      " · " +
+      field.occupied +
+      " of " +
+      field.total +
+      " sites shown filled. " +
+      display(line, m) +
+      " mL/L includes dissolved oxygen.";
+  } else if (d.kind === "hemoglobin" && d.parent.startsWith("capacity~")) {
+    const choice = cluster(d.parent.split("~")[2] ?? "");
+    const ref = choice?.lane === "reference";
+    const f = ref ? reference : current;
+    const shape = globinField(f, sample);
+    const n = shape.amounts[choice?.protein ?? shape.count - 1] ?? shape.amounts[0];
+    d.loadedSites = n;
+    d.referenceReadings = ref;
+    d.back = "Back to samples";
+    if (!d.target)
+      d.note =
+        "The blue pairs show oxygen bound in the protein. Fade the outer surface to see the ribbons and the four iron sites. The shape comes from a structure of oxygenated hemoglobin.";
+    d.reading = () =>
+      n +
+      " of 4 sites on this protein. " +
+      shape.saturation.toFixed(1) +
+      "% occupied across the illustrated sample.";
+  }
+}
