@@ -414,6 +414,12 @@ With the [same bite](../app/body/flavor.ts) at the end of chewing, dissolved sug
 
 The [air space](https://pubmed.ncbi.nlm.nih.gov/19131483/) is a standardized reference. The [attribution and model notes](../public/ATTRIBUTION.md#flavor-and-the-upper-airway) distinguish it from the dental and olfactory references and the hand-shaped margins. Two sampled curves lie inside the air space, with a wider visible mist for legibility. The zone of smell receptors is illustrative. No respiratory flow or concentration field is calculated. The tongue tint is an example site, without a map of different tastes.
 
+### A sweet taste cell
+
+Open a [representative bud](../app/body/tasteBud.ts) near the front of the tongue on a [fungiform papilla](https://www.ncbi.nlm.nih.gov/books/NBK10827/). A single Type II cell stands out among its neighbors. Dissolved sugar meets a microvillus at the pore. A moving tint condenses the cell's internal response to receptor activation. [ATP signaling](https://pmc.ncbi.nlm.nih.gov/articles/PMC10078839/) links this response to a sensory fiber. ATP passes through CALHM1/3 channels and can activate purinergic receptors at the ending. The ending carries electrical activity toward the brainstem.
+
+The [local replay](../app/body/tasteSignal.ts) keeps receptor and cell activation identical under **Hold ATP** and suppresses release and its downstream pulse at the illustrated contact. Pinching the nose changes a separate route. Timing, spacing, cell arrangement and marker size are illustrative. The replay does not compute concentrations, individual channel kinetics or how sweet the bite tastes.
+
 ## Chewing and collecting a bite
 
 In the oral replay the lower jaw rotates and translates around a pivot between the reference condyles. Nineteen neighbouring regions of one irregular bite compress between sampled crown surfaces. A shallow tongue groove and the working edge support the pieces during collection. A slope limit bridges the steep transition at the edge of the tongue. The upper row fades to make this visible, including when viewing from above.

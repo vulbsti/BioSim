@@ -1089,124 +1089,131 @@ export function BodyView(props: Props) {
     mark?.zone === "calf-view" || props.depth?.kind === "calf-section",
   );
   const lastChannel = useRef("calf");
-  const viewpoint = onTube
-    ? "urine-ride"
-    : renalPair && onActivity && organ === "kidneys" && !close
-      ? "renal-pair"
-      : depth?.kind === "sinusoid-wall"
-        ? sinusoidAngle
-        : depth?.kind === "filter-wall" && atSlit
-          ? "renal-slit"
-          : depth?.kind === "brain-barrier" && capillary
-            ? capillary
-            : depth?.kind === "gastric-fluid" && inCurrent
-              ? "with-current"
-              : depth?.transfer && ride
-                ? "with-nutrient"
-                : withBite
-                  ? "at-bite-" + tracedBite
-                  : atPits
-                    ? "gastric-pits"
-                    : outlet
-                      ? valveView
-                        ? "pulmonary-root"
-                        : "lung-split"
-                      : systemic
-                        ? faceWall
-                          ? "ra-wall"
-                          : "ra-inlets"
-                        : inlets
-                          ? pair
-                          : lungLoop
-                            ? posterior
-                              ? "lung-veins"
-                              : "lung-arteries"
-                            : branchMap
-                              ? "head-supply"
-                              : arch
-                                ? atOrigins
-                                  ? atOrigins
-                                  : atBulb
-                                    ? "aortic-root"
-                                    : insideArch
-                                      ? "in-aorta"
-                                      : "aortic-arch"
-                                : returning
-                                  ? atCava
-                                    ? "caval-inlet"
-                                    : depth.renalReturn
-                                      ? "renal-cava"
-                                      : "caval"
-                                  : cardiac
-                                    ? "four-chambers"
-                                    : survey
-                                      ? "body-" + survey
-                                      : chest && (lungWindow || heartWindow)
-                                        ? "chest"
-                                        : fibreWall
-                                          ? "fibre-wall"
-                                          : depth?.kind === "reservoir" && atInlets && !depth.bladderView
-                                            ? "inlet-view"
-                                            : depth?.kind === "touch"
-                                              ? touchZone +
-                                                (["touch-hand", "touch-wrist", "touch-neck"].includes(
-                                                  touchZone,
-                                                )
-                                                  ? "~" + depth.hand
-                                                  : "")
-                                              : depth?.kind === "fingertip"
-                                                ? fingerView
-                                                : depth?.kind === "ureter"
-                                                  ? atInlet
-                                                    ? "ureter-end"
-                                                    : "ureter-wall"
-                                                  : depth?.patch
-                                                    ? nearPatch
-                                                      ? "patch-wall"
-                                                      : "patch-duct"
-                                                    : coilStudy
-                                                      ? nearCoil
-                                                        ? "one-clear-cell"
-                                                        : "coiled-gland"
-                                                      : heatRoute
-                                                        ? heatAngle
-                                                        : airDuct
-                                                          ? mouth
-                                                            ? "at-rim-" +
-                                                              (lookDuct ? "end-" : "side-") +
-                                                              mouth
-                                                            : lookDuct
-                                                              ? "down-duct"
-                                                              : "air-pockets"
-                                                          : atSac && wallClose
-                                                            ? "gas-wall"
-                                                            : depth?.duplex
-                                                              ? depth.duplex === "a" || depth.duplex === "b"
-                                                                ? "one-valve"
-                                                                : "two-valves"
-                                                              : depth?.pace
-                                                                ? depth.kind === "calf-section"
-                                                                  ? "calf-section"
-                                                                  : depth.veins
-                                                                    ? calfLens
-                                                                      ? "calf-view"
-                                                                      : "walking"
-                                                                    : walkingLegs
-                                                                      ? "walking-legs"
-                                                                      : "walking"
-                                                                : emptying
-                                                                  ? "emptying"
-                                                                  : depth?.refill
-                                                                    ? closerBone
-                                                                      ? "bone-cell"
-                                                                      : "bone-plate"
-                                                                    : depth?.kind === "parathyroid"
-                                                                      ? parathyroid
-                                                                      : depth?.kind === "distal"
-                                                                        ? crossDistal
-                                                                          ? "mineral-cell"
-                                                                          : "mineral-duct"
-                                                                        : locationView;
+  const [budView, placeBud] = useState(
+    mark?.zone === "taste-pore" || mark?.zone === "taste-fiber" ? mark.zone : "taste-bud",
+  );
+  const viewpoint =
+    depth?.kind === "taste-bud"
+      ? budView
+      : onTube
+        ? "urine-ride"
+        : renalPair && onActivity && organ === "kidneys" && !close
+          ? "renal-pair"
+          : depth?.kind === "sinusoid-wall"
+            ? sinusoidAngle
+            : depth?.kind === "filter-wall" && atSlit
+              ? "renal-slit"
+              : depth?.kind === "brain-barrier" && capillary
+                ? capillary
+                : depth?.kind === "gastric-fluid" && inCurrent
+                  ? "with-current"
+                  : depth?.transfer && ride
+                    ? "with-nutrient"
+                    : withBite
+                      ? "at-bite-" + tracedBite
+                      : atPits
+                        ? "gastric-pits"
+                        : outlet
+                          ? valveView
+                            ? "pulmonary-root"
+                            : "lung-split"
+                          : systemic
+                            ? faceWall
+                              ? "ra-wall"
+                              : "ra-inlets"
+                            : inlets
+                              ? pair
+                              : lungLoop
+                                ? posterior
+                                  ? "lung-veins"
+                                  : "lung-arteries"
+                                : branchMap
+                                  ? "head-supply"
+                                  : arch
+                                    ? atOrigins
+                                      ? atOrigins
+                                      : atBulb
+                                        ? "aortic-root"
+                                        : insideArch
+                                          ? "in-aorta"
+                                          : "aortic-arch"
+                                    : returning
+                                      ? atCava
+                                        ? "caval-inlet"
+                                        : depth.renalReturn
+                                          ? "renal-cava"
+                                          : "caval"
+                                      : cardiac
+                                        ? "four-chambers"
+                                        : survey
+                                          ? "body-" + survey
+                                          : chest && (lungWindow || heartWindow)
+                                            ? "chest"
+                                            : fibreWall
+                                              ? "fibre-wall"
+                                              : depth?.kind === "reservoir" && atInlets && !depth.bladderView
+                                                ? "inlet-view"
+                                                : depth?.kind === "touch"
+                                                  ? touchZone +
+                                                    (["touch-hand", "touch-wrist", "touch-neck"].includes(
+                                                      touchZone,
+                                                    )
+                                                      ? "~" + depth.hand
+                                                      : "")
+                                                  : depth?.kind === "fingertip"
+                                                    ? fingerView
+                                                    : depth?.kind === "ureter"
+                                                      ? atInlet
+                                                        ? "ureter-end"
+                                                        : "ureter-wall"
+                                                      : depth?.patch
+                                                        ? nearPatch
+                                                          ? "patch-wall"
+                                                          : "patch-duct"
+                                                        : coilStudy
+                                                          ? nearCoil
+                                                            ? "one-clear-cell"
+                                                            : "coiled-gland"
+                                                          : heatRoute
+                                                            ? heatAngle
+                                                            : airDuct
+                                                              ? mouth
+                                                                ? "at-rim-" +
+                                                                  (lookDuct ? "end-" : "side-") +
+                                                                  mouth
+                                                                : lookDuct
+                                                                  ? "down-duct"
+                                                                  : "air-pockets"
+                                                              : atSac && wallClose
+                                                                ? "gas-wall"
+                                                                : depth?.duplex
+                                                                  ? depth.duplex === "a" ||
+                                                                    depth.duplex === "b"
+                                                                    ? "one-valve"
+                                                                    : "two-valves"
+                                                                  : depth?.pace
+                                                                    ? depth.kind === "calf-section"
+                                                                      ? "calf-section"
+                                                                      : depth.veins
+                                                                        ? calfLens
+                                                                          ? "calf-view"
+                                                                          : "walking"
+                                                                        : walkingLegs
+                                                                          ? "walking-legs"
+                                                                          : "walking"
+                                                                    : emptying
+                                                                      ? "emptying"
+                                                                      : depth?.refill
+                                                                        ? closerBone
+                                                                          ? "bone-cell"
+                                                                          : "bone-plate"
+                                                                        : depth?.kind === "parathyroid"
+                                                                          ? parathyroid
+                                                                          : depth?.kind === "distal"
+                                                                            ? crossDistal
+                                                                              ? "mineral-cell"
+                                                                              : "mineral-duct"
+                                                                            : locationView;
   const [aboveJaw, viewJaw] = useState(mark?.zone === "above-jaw");
   const zone = branch
     ? atBed
@@ -2285,6 +2292,18 @@ export function BodyView(props: Props) {
         size = Math.max(3.38, 5.45 / camera.aspect);
         center.set(0.014, 0.13, 0.36);
         camera.near = 0.015;
+      } else if (mode === "taste-bud") {
+        const pore = live.current.zone === "taste-pore",
+          nerve = live.current.zone === "taste-fiber";
+        size = pore
+          ? Math.max(21, 24 / camera.aspect)
+          : nerve
+            ? Math.max(16, 18.6 / camera.aspect)
+            : Math.max(96, 98 / camera.aspect);
+        if (pore) center.set(0, 25.8, 0);
+        else if (nerve) center.set(1.5, -9.45, 10.7);
+        else center.set(0, -2.9, 0);
+        camera.near = 0.08;
       } else if (mode === "flavor") {
         size = Math.max(146, 156 / camera.aspect);
         center.set(0, -4, -6);
@@ -2608,7 +2627,18 @@ export function BodyView(props: Props) {
       else if (mode === "brush") camera.position.set(0.051, 0.068, 1).setLength(distance).add(center);
       else if (mode === "amylase" || mode === "pan-amylase")
         camera.position.set(0.22, 0.55, 1).setLength(distance).add(center);
-      else if (mode === "flavor") camera.position.set(1, 0.078, 0.098).setLength(distance).add(center);
+      else if (mode === "taste-bud") {
+        camera.position
+          .copy(
+            live.current.zone === "taste-pore"
+              ? new T.Vector3(0.08, 0.68, 1)
+              : live.current.zone === "taste-fiber"
+                ? new T.Vector3(-0.33, 0.055, 1)
+                : new T.Vector3(0.18, 0.13, 1),
+          )
+          .setLength(distance)
+          .add(center);
+      } else if (mode === "flavor") camera.position.set(1, 0.078, 0.098).setLength(distance).add(center);
       else if (mode === "chew") {
         if (live.current.zone === "above-jaw")
           camera.position.set(0.045, 1, 0.15).setLength(distance).add(center);
@@ -5239,7 +5269,9 @@ export function BodyView(props: Props) {
           <div
             className={
               "depthTop" +
-              (depth.kind === "chew" ? " jawTools" : "") +
+              (depth.kind === "chew" || depth.kind === "taste-bud" || depth.kind === "flavor"
+                ? " jawTools"
+                : "") +
               (depth.turn
                 ? " turnTools"
                 : depth.kind === "thyroid" ||
@@ -5365,12 +5397,15 @@ export function BodyView(props: Props) {
                                             depth.kind === "principal" ||
                                             depth.kind === "pept1" ||
                                             depth.kind === "brush" ||
+                                            depth.kind === "taste-bud" ||
                                             depth.kind === "flavor" ||
                                             depth.kind === "v2" ||
                                             depth.kind === "collecting"
                                           ? depth.kind === "flavor"
                                             ? "Chewing"
-                                            : depth.back.replace("Back to ", "")
+                                            : depth.kind === "taste-bud"
+                                              ? "Flavor"
+                                              : depth.back.replace("Back to ", "")
                                           : depth.kind === "iron-export"
                                             ? "Cell"
                                             : crossing
@@ -6640,12 +6675,49 @@ export function BodyView(props: Props) {
                   Trypsin
                 </button>
               )}
+            {depth.kind === "taste-bud" && (
+              <>
+                <button
+                  className="depthBack"
+                  onClick={() => placeBud(budView === "taste-pore" ? "taste-bud" : "taste-pore")}
+                >
+                  {budView === "taste-pore" ? "Whole bud" : "At pore"}
+                </button>
+                <button
+                  className="depthBack"
+                  onClick={() => placeBud(budView === "taste-fiber" ? "taste-bud" : "taste-fiber")}
+                >
+                  {budView === "taste-fiber" ? "Whole bud" : "At nerve"}
+                </button>
+                <button
+                  className="depthBack pinchNose"
+                  aria-pressed={!!depth.blocked}
+                  onClick={() => {
+                    passed?.pause();
+                    study(variant(depth, depth.blocked ? "" : "held", depth.target));
+                  }}
+                >
+                  {depth.blocked ? "Restore ATP" : "Hold ATP"}
+                </button>
+              </>
+            )}
             {depth.kind === "flavor" && passed && (
               <FlavorDial
                 clock={passed}
                 blocked={!!depth.blocked}
                 toggle={() => study(variant(depth, depth.blocked ? "" : "pinched", depth.target))}
               />
+            )}
+            {depth.kind === "flavor" && depth.target === "tongue" && (
+              <button
+                className="depthBack"
+                onClick={() => {
+                  passed?.pause();
+                  study(address("taste-bud", props.view));
+                }}
+              >
+                Taste bud
+              </button>
             )}
             {depth.kind === "chew" && (
               <button
@@ -7862,6 +7934,8 @@ export function BodyView(props: Props) {
               depth.selection ||
               depth.evening ||
               depth.calcium ||
+              depth.kind === "taste-bud" ||
+              depth.kind === "flavor" ||
               depth.kind === "thyrocyte" ? null : (
               <span>
                 {depth.pace
