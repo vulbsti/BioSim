@@ -7,8 +7,9 @@ import { opticIds } from "./visualStudy";
 import { rightLegIds } from "./movement";
 import { loadLayers, loadSurface, surfaces, type Surface } from "../surfaces/data";
 import { bowelCoordinates, gutVertex } from "./gutWaves";
-import { abdominalSignal, transportLight } from "./abdominal";
-import { lighting, motion } from "../surfaces/light";
+import { abdominalSignal, transportLight, transportDefines } from "./abdominal";
+import { atlasField, pigmentVolume } from "./atlasField";
+import { lightResponse, motion } from "../surfaces/light";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { loadAtlas } from "../atlas-loader";
@@ -170,7 +171,8 @@ void main(){
  N=normalMatrix*n;E=-mv.xyz;
 }`;
 const frag = `
-${lighting}
+${atlasField}
+${lightResponse}
 ${transportLight}
 #ifdef CIRCULATION
 uniform vec4 transit;
@@ -239,13 +241,15 @@ void main(){
  // The insulin overview renders every translucent muscle and vessel.
  // Shade those layers directly instead of doing opaque tissue lighting
  // and texture work behind every other surface.
+ #if defined(MUSCLE) || defined(CARRIER)
  if(transfer.x>8.5){
   float side=clamp(dot(n,normalize(vec3(-.34,.58,.87))),0.,1.);
   float a=0.;
-  vec3 c=paintTransfer(base*(.52+.47*side),P,edge,-1.,a,n);
+  vec3 c=hormoneLayer(base*(.52+.47*side),P,edge,a);
   gl_FragColor=vec4(c,a);
   return;
  }
+ #endif
  #ifdef SURFACE
  vec3 color=pigment(detail.x);
  if(abs(detail.x-13.)<.4){
@@ -542,6 +546,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     }
   }
   const pieces = new Map<Piece, T.Mesh<T.BufferGeometry, T.ShaderMaterial>>();
+  const tissueCells = pigmentVolume();
   for (const [k, gs] of bins) {
     const special = !!replacements.get(k as Surface);
     const g = gs.length === 1 ? gs[0] : mergeGeometries(gs);
@@ -560,21 +565,25 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
               ? landmarks[k].color
               : colors[region(k) as keyof typeof colors];
     const m = new T.ShaderMaterial({
-      defines: special
-        ? { SURFACE: 1, ...(k === "gut" ? { BOWEL: 1 } : {}) }
-        : {
-            ...(g.hasAttribute("contact") ? { SHADED: 1 } : {}),
-            ...(isLandmark(k) ? { ORGAN: 1 } : {}),
-            ...(k === "muscle" ? { MUSCLE: 1 } : {}),
-            ...(k === "bones" ? { BONE: 1 } : {}),
-            ...(k === "lungs" ? { LUNG: 1 } : {}),
-            ...(k === "bronchi" ? { BRONCHUS: 1 } : {}),
-            ...(k === "diaphragm" ? { DIAPHRAGM: 1 } : {}),
-          },
+      defines: {
+        ...transportDefines(k),
+        ...(special
+          ? { SURFACE: 1, ...(k === "gut" ? { BOWEL: 1 } : {}) }
+          : {
+              ...(g.hasAttribute("contact") ? { SHADED: 1 } : {}),
+              ...(isLandmark(k) ? { ORGAN: 1 } : {}),
+              ...(k === "muscle" ? { MUSCLE: 1 } : {}),
+              ...(k === "bones" ? { BONE: 1 } : {}),
+              ...(k === "lungs" ? { LUNG: 1 } : {}),
+              ...(k === "bronchi" ? { BRONCHUS: 1 } : {}),
+              ...(k === "diaphragm" ? { DIAPHRAGM: 1 } : {}),
+            }),
+      },
       side: k === "heart" ? T.DoubleSide : T.FrontSide,
       vertexShader: vert,
       fragmentShader: frag,
       uniforms: {
+        tissueCells: { value: tissueCells },
         air: { value: new T.Vector3() },
         coat: {
           value:
@@ -619,7 +628,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     mesh.name = k;
     pieces.set(k, mesh);
   }
-  return Object.assign(pieces, { structures });
+  return Object.assign(pieces, { structures, releaseField: () => tissueCells.dispose() });
 }
 export type BodyMeshes = Awaited<ReturnType<typeof loadBody>>;
 export function paint(

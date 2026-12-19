@@ -16,7 +16,7 @@ void contract(inout vec3 p,inout vec3 n,float squeeze,float atrium){
 // Object-space pigment stays fixed to moving tissue. The two broad area
 // highlights and grazing reflection approximate a thin moist coating.
 // Color and sheen are illustrative. Occlusion comes from atlas geometry.
-export const lighting = `
+const proceduralField = `
 float hash3(vec3 p){
  p=fract(p*vec3(.1031,.1030,.0973));
  p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);
@@ -27,6 +27,8 @@ float field(vec3 v){
  return mix(mix(mix(hash3(i),hash3(i+a),t.x),mix(hash3(i+b),hash3(i+a+b),t.x),t.y),
  mix(mix(hash3(i+c),hash3(i+a+c),t.x),mix(hash3(i+b+c),hash3(i+a+b+c),t.x),t.y),t.z);
 }
+`;
+export const lightResponse = `
 vec3 illuminate(vec3 pos,vec3 eye,vec3 normal,vec3 color,float damp,float contact,float bank,float kind){
  vec3 v=normalize(eye),n=normalize(normal);
  if(dot(n,v)<0.)n=-n;
@@ -76,3 +78,4 @@ vec3 pigment(float k){
  return vec3(.69,.407,.328);
 }
 `;
+export const lighting = proceduralField + lightResponse;
