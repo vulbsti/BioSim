@@ -7981,6 +7981,66 @@ try {
     await click("Back to heart");
     await heading("Aorta and branches");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&view=aorta~chambers&beat=.24&still=1");
+    await ready();
+    await heading("Between beats");
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      beat = p.getByLabel("Scrub one heartbeat");
+    const path = p.getByLabel("Move along the aorta"),
+      angle = () => cv.getAttribute("data-camera");
+    await p.locator('canvas[data-extent="aortic-arch"]').waitFor();
+    await p.waitForTimeout(360);
+    const outside = await angle(),
+      phase = await beat.inputValue();
+    await click("Enter");
+    await p.locator('canvas[data-arch-position="0.448"]').waitFor();
+    const marks = p.locator(".archMarks button:visible");
+    await marks.first().waitFor();
+    assert.deepEqual(await marks.allTextContents(), ["Trunk", "Carotid", "Subclavian"]);
+    const camera = await angle();
+    assert.notEqual(camera, outside);
+    const mark = p.locator('[data-port="carotid"] circle'),
+      box = (await mark.boundingBox())!;
+    await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await heading("Left common carotid");
+    assert.equal(await angle(), camera);
+    assert.equal(await beat.inputValue(), phase);
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    assert.equal(new URL(link).searchParams.get("angle"), "in-aorta");
+    assert.equal(new URL(link).searchParams.get("phase"), "0.448");
+    await p.keyboard.press("Escape");
+    await path.fill("800");
+    await heading("Between beats");
+    await p.locator('canvas[data-arch-position="0.8"]').waitFor();
+    await marks.first().waitFor({ state: "hidden" });
+    assert.equal(await beat.inputValue(), phase);
+    await click("At valve");
+    await p.locator('canvas[data-extent="aortic-root"]').waitFor();
+    await click("Look ahead");
+    await p.locator('canvas[data-arch-position="0"]').waitFor();
+    await click("Branches");
+    await click("Subclavian");
+    await heading("Left subclavian");
+    await click("Recoil");
+    await p.locator('.chamberDial[data-stage="Recoiling"]').waitFor();
+    const later = await beat.inputValue();
+    assert.notEqual(later, phase);
+    assert.equal(await path.inputValue(), "448");
+    await click("Back to arch");
+    await p.locator('canvas[data-extent="aortic-arch"]').waitFor();
+    assert.equal(await beat.inputValue(), later);
+    assert.equal(await angle(), outside);
+    await p.goto(link);
+    await ready();
+    await heading("Left common carotid");
+    await p.locator('canvas[data-arch-position="0.448"]').waitFor();
+    assert.equal(await beat.inputValue(), phase);
+    assert.equal(await angle(), camera);
+    await click("Trunk");
+    await heading("Brachiocephalic trunk");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

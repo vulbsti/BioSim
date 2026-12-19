@@ -1,7 +1,7 @@
 import * as T from "three";
 import { sheet, tissue, v3, pi, smooth } from "./tissue";
 import type { Section } from "./cells";
-import { archLength, ports, station, atRadius, spiral, halfAngle, daughter } from "./archPath";
+import { archLength, ports, station, atRadius, spiral, halfAngle, daughter, lip } from "./archPath";
 
 type Paint = T.MeshStandardMaterial;
 type Point = (i: number, j: number, opening: number, stretch: number) => T.Vector3;
@@ -33,6 +33,24 @@ export function arteryWalls(d: Section) {
       0.92,
       layer === "edge" ? 0.08 : 0.105,
     );
+    if (layer === "vessel") {
+      paint.vertexColors = true;
+      paint.roughness = 0.43;
+      const prepare = paint.onBeforeCompile;
+      paint.customProgramCacheKey = () => "arterial lining";
+      paint.onBeforeCompile = (shader, renderer) => {
+        prepare.call(paint, shader, renderer);
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <roughnessmap_fragment>",
+          `
+         float stripe=tissueField(vec3(posLocal.xy*.83,posLocal.z*.145)+medium*.6);
+         float fold=smoothstep(.56,.91,stripe);
+         diffuseColor.rgb*=.82+.43*stripe+.36*fold;
+         diffuseColor.rgb+=vec3(.09,.042,.029)*smoothstep(.65,.94,pores);
+         #include <roughnessmap_fragment>`,
+        );
+      };
+    }
     const mesh = d.add(name, new T.Mesh(g.g, paint));
     let cut = -1,
       last = -1;
@@ -47,6 +65,10 @@ export function arteryWalls(d: Section) {
               b = point(i, j, next, 1);
             a.toArray(base, 3 * k);
             b.sub(a).toArray(widen, 3 * k);
+            if (layer === "vessel" && ["carotid", "trunk", "arm"].includes(name)) {
+              const light = 0.54 + 0.62 * Math.exp(-i * 0.27);
+              g.color.setXYZ(k, light, light * 0.89, light);
+            }
             if (layer === "edge") {
               const l = j / m,
                 value = 0.93 + 0.12 * Math.cos(44 * l) + 0.065 * Math.sin(i * 0.73 + l);
@@ -68,6 +90,7 @@ export function arteryWalls(d: Section) {
       }
     };
     surfaces.push({ mesh, refresh });
+    return g.color;
   }
   const bounds = [0, 54, ...ports.flatMap((p) => [p.s - p.half, p.s + p.half]), 144, archLength];
   const steps = 24;
@@ -87,21 +110,31 @@ export function arteryWalls(d: Section) {
     });
     const id = hi <= 54 ? "ascending" : lo >= 144 ? "descending" : "arch";
     for (const sign of [1, -1]) {
+      const cols = sign === 1 ? 24 : 51;
+      let color: T.BufferAttribute | undefined;
       function point(row: number, t: number, opening: number, pulse: number, w: number) {
         const { a, gap, cap } = locs[row];
         const edge = sign > 0 ? cap * opening : TAU - 1.67 * opening;
         const theta = T.MathUtils.lerp(edge, pi * 0.5 - sign * gap, t);
+        if (!pulse && !w && color) {
+          const k = row * (cols + 1) + Math.round(t * cols);
+          const seam = lip(a.s, (theta - pi * 0.5) * a.r);
+          const l = 1 + 0.39 * seam;
+          color.setXYZ(k, l, l + 0.47 * seam, l + 0.35 * seam);
+        }
         return atRadius(a, theta, spiral(a, theta, pulse) + w * thickness);
       }
-      for (const w of [0, 1])
-        panel(
+      for (const w of [0, 1]) {
+        const tone = panel(
           id,
           n,
-          sign === 1 ? 24 : 51,
+          cols,
           w ? 0xb63e39 : 0xb34a43,
           w ? "muscle" : "vessel",
-          (i, j, cut, pulse) => point(i, j / (sign === 1 ? 24 : 51), cut, pulse, w),
+          (i, j, cut, pulse) => point(i, j / cols, cut, pulse, w),
         );
+        if (!w) color = tone;
+      }
       panel(id, n, 12, 0xffbd93, "edge", (i, j, cut, pulse) => point(i, 0, cut, pulse, j / 12), true);
       if (!lo || hi === archLength)
         panel(id, 68, 12, 0xffbd93, "edge", (i, j, cut, pulse) =>

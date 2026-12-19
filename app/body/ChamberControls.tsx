@@ -51,12 +51,14 @@ export function ChamberControls({
   change,
   seek,
   enter,
+  entryName = "Enter",
 }: {
   panel: RefObject<HTMLDivElement | null>;
   depth: Study;
   change: (view: string) => void;
   seek: (phase: number) => void;
   enter?: () => void;
+  entryName?: string;
 }) {
   return (
     <div className="chamberDial" ref={panel}>
@@ -91,7 +93,7 @@ export function ChamberControls({
         </select>
         {enter && (
           <button type="button" className="depthBack" onClick={enter}>
-            Enter
+            {entryName}
           </button>
         )}
       </div>

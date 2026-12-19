@@ -7,6 +7,7 @@ import { moveCast } from "../pulse/chambers";
 import { valveLeaflet, leafletGroup, leafletIds } from "../pulse/valveSeat";
 import { arteryWalls } from "./arteryWalls";
 import { station, archLength, ports, daughter } from "./archPath";
+import { positionInArch } from "./insideArch";
 import { outflowAt } from "./arterialCycle";
 
 function valve(d: Section) {
@@ -54,38 +55,48 @@ function stream(d: Section) {
     #include <roughnessmap_fragment>`,
       );
   };
-  d.add("blood", new T.Mesh(field.g, paint));
+  const slice = d.add("blood", new T.Mesh(field.g, paint));
   const locs = Array.from({ length: rows + 1 }, (_, i) => station((archLength * i) / rows));
   const discs = scatter(d, "blood", disc(12), tissue(0xf03830, "vessel", 0.28, 1.52, 0.09), 380);
   const branches = ports.map((p) => {
     const section = daughter(p);
     const { frames } = section;
     const panel = sheet(frames.length - 1, 12);
-    d.add(p.id, new T.Mesh(panel.g, tissue(0x950821, "fluid", 0.28, 1.3)));
-    return { p, ...section, panel };
+    const opened = d.add(p.id, new T.Mesh(panel.g, tissue(0x950821, "fluid", 0.28, 1.3)));
+    const a = station(p.s - 14),
+      b = station(p.s - 5);
+    const feeder = new T.CatmullRomCurve3([
+      a.c.clone().addScaledVector(a.out, 2.4),
+      b.c.clone().addScaledVector(b.out, 4.8),
+      section.mouth,
+      ...p.points,
+    ]);
+    return { p, ...section, panel, opened, feeder };
   });
   const fade = (a: number) => smooth(0, 0.035, a) * smooth(1, 0.965, a);
-  return ({ valve, beds, stretch, aperture }: Outflow) => {
+  return ({ valve, beds, stretch, aperture }: Outflow, eye?: T.Vector3) => {
+    slice.visible = !eye;
     sweep.value.set(valve.progress, beds.progress);
-    for (let i = 0; i <= rows; i++) {
-      const a = locs[i],
-        r = a.r + stretch * a.spread;
-      const size = smooth(14, 34, i);
-      const arc = i / rows,
-        move = T.MathUtils.lerp(valve.progress, beds.progress, smooth(0.1, 0.85, arc));
-      for (let j = 0; j <= m; j++) {
-        const t = (j / m) * 2 - 1;
-        const stripe = Math.sin(
-          30 * t + 3 * Math.sin(arc * 21) + 4 * Math.cos((arc * 4 - move) * 2 * pi) + arc * 64,
-        );
-        const q = a.c
-          .clone()
-          .addScaledVector(a.front, r * (-0.85 + 0.94 * size - 0.24 * t * t + 0.02 * stripe))
-          .addScaledVector(a.out, t * r * (0.44 + 0.54 * size));
-        field.points.setXYZ(i * (m + 1) + j, q.x, q.y, q.z);
+    if (!eye)
+      for (let i = 0; i <= rows; i++) {
+        const a = locs[i],
+          r = a.r + stretch * a.spread;
+        const size = smooth(14, 34, i);
+        const arc = i / rows,
+          move = T.MathUtils.lerp(valve.progress, beds.progress, smooth(0.1, 0.85, arc));
+        for (let j = 0; j <= m; j++) {
+          const t = (j / m) * 2 - 1;
+          const stripe = Math.sin(
+            30 * t + 3 * Math.sin(arc * 21) + 4 * Math.cos((arc * 4 - move) * 2 * pi) + arc * 64,
+          );
+          const q = a.c
+            .clone()
+            .addScaledVector(a.front, r * (-0.85 + 0.94 * size - 0.24 * t * t + 0.02 * stripe))
+            .addScaledVector(a.out, t * r * (0.44 + 0.54 * size));
+          field.points.setXYZ(i * (m + 1) + j, q.x, q.y, q.z);
+        }
       }
-    }
-    field.finish();
+    if (!eye) field.finish();
     // Each lane repeats one beat later. Only the measured valve
     // integral can move an enlarged cell through the valve plane.
     for (let lane = 1; lane <= 62; lane++) {
@@ -111,43 +122,60 @@ function stream(d: Section) {
                 0.35 * (1 - smooth(0.06, 0.13, x)) * Math.sin(lane * 15)),
           )
           .addScaledVector(loc.out, side * r * (0.43 + 0.57 * smooth(0.08, 0.22, x)));
+        if (eye) {
+          const y = side * 0.92;
+          a.copy(loc.c)
+            .addScaledVector(loc.front, (noise(lane * 36.55) * 1.44 - 0.72) * r * Math.sqrt(1 - y * y))
+            .addScaledVector(loc.out, y * r);
+        }
         const s = archLength * x;
         const clear = smooth(1, 4, s) * (1 - smooth(17, 24, s));
         const gate = 1 - clear * (1 - smooth(0.19, 0.72, aperture));
         const scale =
-          (0.64 + 0.78 * noise(lane * 4.9)) * fade(x) * (0.69 + 0.31 * smooth(0.09, 0.2, x)) * gate;
+          (0.64 + 0.78 * noise(lane * 4.9)) *
+          fade(x) *
+          (0.69 + 0.31 * smooth(0.09, 0.2, x)) *
+          gate *
+          (eye ? 0.68 * smooth(3, 9, eye.distanceTo(a)) : 1);
         if (scale < 0.04) continue;
         const angle = x * 17 + lane * 3;
         discs.put(a.x, a.y, a.z, scale, scale, scale, angle, 0.64 + angle * 0.46, angle * 0.18);
       }
     }
-    for (const { frames, p, panel, f } of branches) {
-      for (let i = 0; i < frames.length; i++) {
-        const a = frames[i],
-          size = p.r * (1 + 0.075 * stretch);
-        for (let j = 0; j <= 12; j++) {
-          const x = j / 6 - 1;
-          const pt = a.c
-            .clone()
-            .addScaledVector(a.front, (0.045 + 0.12 * (1 - x * x)) * size)
-            .addScaledVector(a.along, x * size * 0.99)
-            .addScaledVector(f.out, f.spread * stretch * (1 - smooth(0, 0.74, a.u)));
-          panel.points.setXYZ(i * 13 + j, pt.x, pt.y, pt.z);
+    for (const { frames, p, panel, f, opened, feeder } of branches) {
+      opened.visible = !eye;
+      if (!eye)
+        for (let i = 0; i < frames.length; i++) {
+          const a = frames[i],
+            size = p.r * (1 + 0.075 * stretch);
+          for (let j = 0; j <= 12; j++) {
+            const x = j / 6 - 1;
+            const pt = a.c
+              .clone()
+              .addScaledVector(a.front, (0.045 + 0.12 * (1 - x * x)) * size)
+              .addScaledVector(a.along, x * size * 0.99)
+              .addScaledVector(f.out, f.spread * stretch * (1 - smooth(0, 0.74, a.u)));
+            panel.points.setXYZ(i * 13 + j, pt.x, pt.y, pt.z);
+          }
         }
-      }
-      panel.finish();
+      if (!eye) panel.finish();
       for (let i = 0; i < 20; i++) {
-        const x = (i + noise(i + 47)) * 0.05;
+        const x = ((i % 10) + noise((i % 10) + 47)) * 0.05 + (i >= 10 ? 0.5 : 0);
         const t = (x + beds.progress * 0.5) % 1;
         const index = t * (frames.length - 1),
           a = frames[Math.floor(index)];
-        const angle = i * 3.45;
+        const angle = (i % 10) * 3.45;
         const q = a.c
           .clone()
           .lerp(frames[Math.ceil(index)].c, index % 1)
           .addScaledVector(a.front, p.r * (0.31 + 0.18 * Math.sin(angle)))
           .addScaledVector(a.along, p.r * Math.cos(angle) * 0.6);
-        const w = 0.83 * fade(t);
+        if (eye)
+          q.copy(feeder.getPointAt(t))
+            .addScaledVector(a.front, p.r * 0.5 * Math.sin(angle))
+            .addScaledVector(a.along, p.r * 0.34 * Math.cos(angle));
+        const w = 0.83 * fade(t) * (eye ? 0.78 * smooth(2.8, 7, eye.distanceTo(q)) : 1);
+        if (w < 0.04) continue;
         discs.put(q.x, q.y, q.z, w, w, w, angle, t * 8, angle - 0.52);
       }
     }
@@ -201,6 +229,7 @@ export function aorticArch(body?: BodyMeshes): InteriorScene {
   }
   lv.material.transparent = true;
   lv.material.depthWrite = false;
+  const place = positionInArch(d.group);
   return {
     group: d.group,
     pick(ray) {
@@ -211,8 +240,9 @@ export function aorticArch(body?: BodyMeshes): InteriorScene {
       d.group.visible = !!c;
       if (!c) return;
       const flow = outflowAt(c, phase);
-      wall(opening, flow.stretch);
-      blood(flow);
+      const eye = place.set(study?.archPosition, target, flow.stretch);
+      wall(eye ? 0 : opening, flow.stretch);
+      blood(flow, eye);
       leaf(flow.aperture);
       moveCast(lv, "lv", c, phase, target === "lv");
       seal();
@@ -220,6 +250,7 @@ export function aorticArch(body?: BodyMeshes): InteriorScene {
       d.focus(target);
     },
     dispose() {
+      place.dispose();
       d.dispose();
       lv.geometry.dispose();
       lv.material.dispose();

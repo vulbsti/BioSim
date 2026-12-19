@@ -57,7 +57,9 @@ import { passageSeconds, passageLabel } from "./fibreExchange";
 import { pullLabel, repeatSeconds } from "./contraction";
 import { inSight, heartSeat, seatFor, viewsInHeart } from "./heartVisit";
 import { sectionAt, chamberIn, valveIn, insideHeart } from "./chamberSection";
+import { ArchLabels, alignArch } from "./ArchLabels";
 import { ChamberLabels, alignChambers } from "./ChamberLabels";
+import { alongside, enterAt } from "./insideArch";
 import { rootEye } from "./archPath";
 import { recoilPhase } from "./arterialCycle";
 import { ChamberControls, updateChamberControl } from "./ChamberControls";
@@ -372,6 +374,20 @@ export function BodyView(props: Props) {
   const returning = depth?.kind === "caval-return";
   const arch = depth?.kind === "aorta";
   const [atBulb, showBulb] = useState(mark?.zone === "aortic-root");
+  const [archAt, travelArch] = useState<number | undefined>(
+    mark?.zone === "in-aorta" ? (mark.moment ?? enterAt("")) : undefined,
+  );
+  const insideArch = arch && archAt !== undefined;
+  function enterArch() {
+    showBulb(false);
+    const site = depth?.target ?? "";
+    if ((site === "lv" || site === "aortic") && depth) study(address("aorta", depth.parent));
+    travelArch(atBulb ? 0 : enterAt(site));
+  }
+  function moveInArch(u: number) {
+    if (depth?.target && depth.target !== "blood") study(address("aorta", depth.parent));
+    travelArch(u);
+  }
   const cardiac = depth?.kind === "chambers" || returning || arch;
   const [whereInHeart, goInHeart] = useState(mark?.zone ?? "");
   const heartVisit = depth?.kind === "chambers" ? heartSeat(whereInHeart) : undefined;
@@ -903,7 +919,9 @@ export function BodyView(props: Props) {
                 : arch
                   ? atBulb
                     ? "aortic-root"
-                    : "aortic-arch"
+                    : insideArch
+                      ? "in-aorta"
+                      : "aortic-arch"
                   : returning
                     ? atCava
                       ? "caval-inlet"
@@ -1004,6 +1022,7 @@ export function BodyView(props: Props) {
     seeInlets(false);
     seeCava(false);
     showBulb(false);
+    travelArch(undefined);
     frameKidneys(false);
     followTube("");
     gastricTime.current = 0;
@@ -1105,6 +1124,7 @@ export function BodyView(props: Props) {
       isolated,
       selection,
       zone,
+      archAt,
       opening,
       stomachSurface,
       enterWall,
@@ -1133,6 +1153,7 @@ export function BodyView(props: Props) {
     isolated,
     selection,
     zone,
+    archAt,
     opening: stomachSurface ? 0 : swallowing ? swallowCut : opening,
     stomachSurface,
     enterWall,
@@ -1399,7 +1420,10 @@ export function BodyView(props: Props) {
             ? rootEye
             : undefined;
       const inBend = mode === "bend" && live.current.zone === "in-bend";
-      const inTube = inBend || (mode === "swallow" && live.current.zone === "under-folds");
+      const inTube =
+        inBend ||
+        live.current.zone === "in-aorta" ||
+        (mode === "swallow" && live.current.zone === "under-folds");
       const inPassage = mode === "antrum" || atMouth || downDuct || downAirway || insideInlet || inBowel;
       const sideWall = mode === "antrum" && live.current.zone === "gastric-pits";
       camera.fov = inTube
@@ -1512,6 +1536,10 @@ export function BodyView(props: Props) {
           center.set(0, -8.4, -1);
         }
         camera.near = 0.085;
+      } else if (live.current.zone === "in-aorta") {
+        center.set(0, 0, 0);
+        size = 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360);
+        camera.near = 0.038;
       } else if (mode === "aorta" && !chamberEye) {
         size = Math.max(205, 161 / camera.aspect);
         center.set(-4, 20, -26);
@@ -3341,15 +3369,17 @@ export function BodyView(props: Props) {
         scene.fog =
           mode === "flora"
             ? new T.Fog(0x281319, 0, 120)
-            : zone === "under-folds"
-              ? new T.Fog(0x46100e, 10, 29)
-              : zone === "in-bend"
-                ? new T.Fog(0x421417, 6, 44)
-                : mode === "antrum"
-                  ? new T.Fog(0x391011, 48, 157)
-                  : mode === "tunnel"
-                    ? new T.Fog(0x2a0d0b, 23, 162)
-                    : null;
+            : zone === "in-aorta"
+              ? new T.Fog(0x3f0910, 7, 43)
+              : zone === "under-folds"
+                ? new T.Fog(0x46100e, 10, 29)
+                : zone === "in-bend"
+                  ? new T.Fog(0x421417, 6, 44)
+                  : mode === "antrum"
+                    ? new T.Fog(0x391011, 48, 157)
+                    : mode === "tunnel"
+                      ? new T.Fog(0x2a0d0b, 23, 162)
+                      : null;
         oldDepth = mode;
 
         oldStage = stage;
@@ -3389,9 +3419,15 @@ export function BodyView(props: Props) {
         camera.position.add(shift);
       }
       orbit.update();
-      if (mode === "chambers" || zone === "aortic-root" || zone === "in-bend" || zone === "under-folds") {
+      if (
+        mode === "chambers" ||
+        zone === "aortic-root" ||
+        zone === "in-aorta" ||
+        zone === "in-bend" ||
+        zone === "under-folds"
+      ) {
         const seat =
-          zone === "in-bend" || zone === "under-folds"
+          zone === "in-bend" || zone === "in-aorta" || zone === "under-folds"
             ? passageEye
             : zone === "aortic-root"
               ? rootEye
@@ -3466,6 +3502,7 @@ export function BodyView(props: Props) {
         (depth?.duplex ?? "") === (canvas.dataset.duplex ?? "") &&
         (depth?.leak ? "gap" : "sealed") === (canvas.dataset.seal ?? "sealed") &&
         (depth?.patrol ?? "") === (canvas.dataset.patrol ?? "") &&
+        (zone !== "in-aorta" || canvas.dataset.archPosition === String(live.current.archAt)) &&
         (depth?.selection ?? "") === (canvas.dataset.selection ?? "") &&
         (depth?.evening ?? "") === (canvas.dataset.evening ?? "") &&
         (depth?.calcium ?? "") === (canvas.dataset.calcium ?? "") &&
@@ -3565,6 +3602,8 @@ export function BodyView(props: Props) {
       else delete canvas.dataset.surge;
       canvas.dataset.part = selection?.id ?? "";
       canvas.dataset.extent = zone;
+      if (zone === "in-aorta") canvas.dataset.archPosition = String(live.current.archAt);
+      else if (canvas.dataset.archPosition) delete canvas.dataset.archPosition;
       canvas.dataset.preview = live.current.preview ?? "";
       canvas.dataset.camera = [...camera.position, ...orbit.target].map((v) => v.toFixed(3)).join(",");
       const rider = mode === "air-sac" ? rideId(zone) : 0;
@@ -3828,6 +3867,7 @@ export function BodyView(props: Props) {
                   ? {
                       ...depth,
                       pulse: beatCycle.current ?? undefined,
+                      archPosition: zone === "in-aorta" ? live.current.archAt : undefined,
                       inRoom:
                         zone === "aortic-root"
                           ? "lv"
@@ -4097,6 +4137,8 @@ export function BodyView(props: Props) {
       canvas.dataset.paired = String(showPair);
       canvas.dataset.highlight = showPair ? live.current.metric : "";
       if (!showPair) renderer.render(scene, camera);
+      if (zone === "in-aorta" && oldCycle)
+        alignArch(board, canvas, camera, details.get("aorta")!.group, oldCycle, oldBeat);
       if (mode === "chambers" && oldCycle)
         alignChambers(board, canvas, camera, oldCycle, oldBeat, live.current.opening);
       if (mode === "capacity") alignSamples(board, canvas, camera);
@@ -4680,7 +4722,11 @@ export function BodyView(props: Props) {
           >
             {!depth.bladderView &&
               (props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) &&
-              (heartVisit ? (
+              (insideArch ? (
+                <button className="depthBack" aria-label="Back to arch" onClick={() => travelArch(undefined)}>
+                  ‹ Arch
+                </button>
+              ) : heartVisit ? (
                 <button className="depthBack" aria-label="Back to section" onClick={() => goInHeart("")}>
                   ‹ Section
                 </button>
@@ -6397,6 +6443,7 @@ export function BodyView(props: Props) {
                   onClick={() => {
                     if (!atBulb && depth.target && depth.target !== "lv" && depth.target !== "aortic")
                       study(address("aorta", depth.parent));
+                    travelArch(undefined);
                     showBulb(!atBulb);
                   }}
                 >
@@ -7238,10 +7285,29 @@ export function BodyView(props: Props) {
           )}
           {arch && atBulb && (
             <div className="opening cordAngle">
-              <span>Looking back into the left ventricle</span>
+              <span>Facing the ventricle</span>
+              <button className="depthBack" onClick={enterArch}>
+                Look ahead
+              </button>
             </div>
           )}
+          {insideArch && (
+            <label className="opening archDistance">
+              <span>Valve</span>
+              <input
+                type="range"
+                aria-label="Move along the aorta"
+                aria-valuetext={alongside(archAt)}
+                min={0}
+                max={1000}
+                value={Math.round(archAt * 1000)}
+                onChange={(e) => moveInArch(+e.currentTarget.value / 1000)}
+              />
+              <span>Downstream</span>
+            </label>
+          )}
           {depth.opening &&
+            !insideArch &&
             zone !== "aortic-root" &&
             zone !== "under-folds" &&
             !heartVisit &&
@@ -7319,17 +7385,26 @@ export function BodyView(props: Props) {
             {cardiac ? (
               <ChamberControls
                 panel={sectionBar}
+                entryName={insideArch ? "Branches" : "Enter"}
                 depth={
-                  arch && atBulb
-                    ? { ...depth, sites: depth.sites.filter((s) => s.id === "aortic" || s.id === "lv") }
-                    : heartVisit
-                      ? { ...depth, sites: depth.sites.filter((s) => inSight(heartVisit, s.id)) }
-                      : depth
+                  insideArch
+                    ? { ...depth, sites: depth.sites.filter((s) => s.id !== "lv" && s.id !== "aortic") }
+                    : arch && atBulb
+                      ? { ...depth, sites: depth.sites.filter((s) => s.id === "aortic" || s.id === "lv") }
+                      : heartVisit
+                        ? { ...depth, sites: depth.sites.filter((s) => inSight(heartVisit, s.id)) }
+                        : depth
                 }
                 change={study}
                 seek={setHeartTime}
                 enter={
-                  !returning && !arch && !heartVisit ? () => goInHeart(seatFor(depth.target).zone) : undefined
+                  insideArch
+                    ? () => moveInArch(enterAt(""))
+                    : arch && !atBulb
+                      ? enterArch
+                      : !returning && !arch && !heartVisit
+                        ? () => goInHeart(seatFor(depth.target).zone)
+                        : undefined
                 }
               />
             ) : depth.pace ? (
@@ -8046,6 +8121,7 @@ export function BodyView(props: Props) {
         aria-label="Rotate and explore the body"
         style={state === "ready" ? undefined : { visibility: "hidden" }}
       />
+      {insideArch && <ArchLabels selected={depth.target} choose={(id) => study(targetAddress(depth, id))} />}
       {depth?.kind === "chambers" && !heartVisit && (
         <ChamberLabels selected={depth.target} choose={(id) => study(targetAddress(depth, id))} />
       )}
@@ -8407,6 +8483,7 @@ export function BodyView(props: Props) {
                 zone === "under-folds" ||
                 heartVisit ||
                 zone === "aortic-root" ||
+                insideArch ||
                 depth?.kind === "antrum" ||
                 depth?.kind === "tunnel"
                   ? "Drag to look around"
@@ -8459,9 +8536,10 @@ export function BodyView(props: Props) {
                                         zone === "oxygen"
                                       ? airPhase.current
                                       : undefined;
-                const moment = props.clip?.current ?? phase;
+                const moment = insideArch ? archAt : (props.clip?.current ?? phase);
                 if (
                   onTube ||
+                  insideArch ||
                   heartWindow ||
                   lungWindow ||
                   gastricPanel ||
@@ -8479,7 +8557,7 @@ export function BodyView(props: Props) {
                   moment,
                   wide: wide === props.id,
                   expanded: maximized,
-                  frozen: conduction || !props.moving || phase !== undefined,
+                  frozen: conduction || insideArch || !props.moving || phase !== undefined,
                 });
               }}
             />

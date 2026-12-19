@@ -38,7 +38,7 @@ export function station(s: number) {
   const r =
     11.55 + 1.45 * Math.exp(-(((s - 18) / 8) ** 2)) - 0.88 * smooth(25, 54, s) - 1.62 * smooth(85, 198, s);
   const spread = 1.32 * smooth(16, 34, s) * (1 - 0.3 * smooth(108, 190, s));
-  return { c, direction, out, front, r, spread };
+  return { c, direction, out, front, r, spread, s };
 }
 export type Station = ReturnType<typeof station>;
 export function atRadius(loc: Station, angle: number, r: number) {
@@ -47,9 +47,19 @@ export function atRadius(loc: Station, angle: number, r: number) {
     .addScaledVector(loc.front, r * Math.cos(angle))
     .addScaledVector(loc.out, r * Math.sin(angle));
 }
+export function lip(s: number, cross: number) {
+  let rim = 0;
+  for (const p of ports) {
+    const d = Math.hypot((s - p.s) / p.half, cross / p.r);
+    rim += Math.exp(-(((d - 1) * 3.55) ** 2));
+  }
+  return rim;
+}
 export function spiral(a: Station, theta: number, t: number) {
+  const rim = a.s > 72 && a.s < 114 ? lip(a.s, (theta - Math.PI * 0.5) * a.r) : 0;
   return (
-    a.r +
+    a.r -
+    0.42 * rim +
     a.spread * t +
     0.098 * Math.sin(13 * theta + a.c.y * 0.14) +
     0.14 * Math.cos(7 * theta + 0.24 * a.c.z)

@@ -329,6 +329,7 @@ export type Study = {
   followPortion?: boolean;
   branch?: import("../simulation/smallAirway").Airway;
   lumen?: boolean;
+  archPosition?: number;
   pocket?: number;
   carrier?: number;
   esophagus?: import("../simulation/reflux").EsophagealInput;
