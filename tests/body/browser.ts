@@ -4116,6 +4116,26 @@ try {
     assert.equal(await canvas.getAttribute("data-paired"), "false");
     assert.equal(await p.locator(".liveTissue").count(), 2);
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=bones&view=FJ1439");
+    await ready();
+    await heading("Right tibialis anterior");
+    const c = p.locator(".bodyScene canvas");
+    await p.locator("canvas[data-part=FJ1439]").waitFor();
+    const camera = await c.getAttribute("data-camera");
+    assert.equal(new URL(p.url()).searchParams.get("organ"), "muscle");
+    const pick = p.getByLabel("Inspect one structure");
+    await pick.selectOption("FJ1410M");
+    await heading("Left fibularis longus");
+    assert.equal(await c.getAttribute("data-camera"), camera);
+    await pick.selectOption("FJ1504");
+    await heading("Right subscapularis");
+    assert.equal(await c.getAttribute("data-camera"), camera);
+    await p.getByLabel("Inspect an organ").selectOption("bones");
+    await click("Parts");
+    assert.equal(await pick.locator("option[value=FJ1439]").count(), 0);
+    assert.equal(await pick.locator("option[value=FJ3387]").count(), 1);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

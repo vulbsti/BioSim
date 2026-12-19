@@ -1,3 +1,4 @@
+import { isMusclePart } from "./inspect";
 import { hepaticBranches } from "./hepaticBranches";
 import { gastricState, gastricMotion } from "./gastric";
 import { isLandmark, landmarks, landmark } from "./landmarks";
@@ -68,8 +69,8 @@ export function classify(p: Part, index: ReturnType<typeof createAnatomyIndex>):
   if (/colon|rectum|ileum|jejunum|duodenum|cecum/i.test(n) && p.system === "digestive") return "gut";
   if (p.system === "arterial") return "vessels";
   if (p.system === "venous") return "veins";
+  if (p.system === "muscular" || isMusclePart(id)) return "muscle";
   if (p.system === "skeletal" || p.system === "connective") return "bones";
-  if (p.system === "muscular") return "muscle";
 }
 function innerPart(p: Part, k: Piece): Interior | undefined {
   if (k === "liver") {
@@ -336,6 +337,15 @@ void main(){
  c=paintTransfer(c,P,edge,kind,alpha,n);
  #ifdef LUNG
  if(air.x>0.){c=mix(c,vec3(.31,.65,.78),.29*air.y); alpha*=.78+.28*edge;}
+ #endif
+ #ifdef MUSCLE
+ // A selected muscle can be only a few pixels across or covered by
+ // several translucent neighbours. Keep the fibres warm and opaque.
+ if(context>.4){
+   vec3 lit=c*vec3(1.3,1.04,1.)+vec3(.37,.108,.025);
+   gl_FragColor=vec4(lit+vec3(.18,.19,.085)*edge,1.);
+   return;
+ }
  #endif
  gl_FragColor=vec4(mix(c,vec3(.26,.94,.84)*(.65+.6*length(c)),context),alpha);
 }`;
