@@ -6,12 +6,16 @@ import { valveLeaflet, valveSeat, leafletGroup, bladeNumber, currentSection } fr
 import { valveFlow } from "./streams";
 import { swing } from "./valveTiming";
 
-export function leaflets(grain: T.Texture, shared: { focus: T.IUniform; picking: T.IUniform }) {
+export function leaflets(
+  grain: T.Texture,
+  shared: { focus: T.IUniform; picking: T.IUniform; roomKey: T.IUniform },
+) {
   const group = new T.Group();
   const sets = new Map(VALVES.map((k) => [k, new T.Group()] as const));
   const openings = new Map<Valve, { value: number }>(VALVES.map((k) => [k, { value: 0 }]));
   const pose = {
     closeView: { value: 0 },
+    roomKey: shared.roomKey,
     squeeze: { value: 0 },
     atrium: { value: 0 },
     plane: { value: 200 },
@@ -20,7 +24,7 @@ export function leaflets(grain: T.Texture, shared: { focus: T.IUniform; picking:
   };
   const lining = new T.ShaderMaterial({
     side: T.DoubleSide,
-    uniforms: { ...pose, picking: shared.picking, focus: shared.focus },
+    uniforms: { ...pose, picking: shared.picking, focus: shared.focus, ring: { value: 5 } },
     vertexShader: `
     ${motion}
     ${sectionMotion}
@@ -41,9 +45,10 @@ export function leaflets(grain: T.Texture, shared: { focus: T.IUniform; picking:
     ${lighting}
     varying float edge;
     varying vec3 P,E,N;
+    uniform float ring,roomKey;
     ${pickGLSL}
     void main(){
-     if(picking>.5){gl_FragColor=idColor(5.);return;}
+     if(picking>.5){gl_FragColor=idColor(ring);return;}
      float noise=field(P*.72);
      float detail=field(P*2.24+noise);
      float tie=1.-smoothstep(.1,2.3,abs(edge)+.36*noise);
@@ -55,7 +60,8 @@ export function leaflets(grain: T.Texture, shared: { focus: T.IUniform; picking:
      c*=.76+.33*smoothstep(-6.,.6,edge);
      c+=color*.32*(1.-smoothstep(-6.,2.,edge));
      c*=1.-.58*smoothstep(5.,12.,edge);
-     gl_FragColor=vec4(c,emphasis(5.));
+     if(roomKey>0.)c=mix(c*.85,vec3(.112,.009,.023),smoothstep(13.,71.,length(E))*.67+.27*smoothstep(8.,26.,edge));
+     gl_FragColor=vec4(c,emphasis(ring));
     }`,
   });
   // Use the same pressure interval as the currents in the section.
@@ -121,6 +127,14 @@ export function leaflets(grain: T.Texture, shared: { focus: T.IUniform; picking:
       return [k, m] as const;
     }),
   );
+  const rings = VALVES.filter((k) => k === "aortic" || k === "pulmonary").map((k) => {
+    const m = lining.clone();
+    m.uniforms = { ...lining.uniforms, ring: { value: partId(k) } };
+    const root = new T.Mesh(valveSeat(k, true), m);
+    root.visible = false;
+    group.add(root);
+    return root;
+  });
   const surfaces: T.Mesh<T.BufferGeometry, T.ShaderMaterial>[] = [];
   for (const set of sets.values()) group.add(set);
   function add(id: string) {
@@ -160,12 +174,13 @@ ${pickGLSL}
  uniform float keyId;
  varying vec3 local;
  uniform sampler2D grain;
- uniform float variation,closeView,blade;
+ uniform float variation,closeView,blade,roomKey;
  varying float contact;
  varying vec3 E,N,P;
  void main(){
  if(focus!=keyId && (acrossCut(local)>0. || (keyId==8. && plane< -16.)))discard;
  float part=closeView>.5?(contact<0.?4.:blade):keyId;
+ if(roomKey>0.&&contact<0.)part=2.;
  if(picking>.5){gl_FragColor=idColor(part);return;}
  vec3 n=normalize(N),v=normalize(E);
  if(dot(n,v)<0.)n=-n;
@@ -181,8 +196,16 @@ ${pickGLSL}
  float crease=smoothstep(.75,1.,contact);
  c+=mix(vec3(.19,.13,.12),vec3(.079,.041,.026),closeView);
  c*=1.-.46*crease;
+ if(roomKey>0.){
+   float vein=texture2D(grain,vec2(uv.x+uv.y,.19*uv.y)*.061).r;
+   vec3 tone=mix(vec3(.46,.19,.115),vec3(.97,.702,.509),.39*soft+.41*fiber+.2*vein);
+   c=mix(c,tone*(.36+.64*diffuse)+vec3(.4,.36,.29)*(spec+.51*edge),.69);
+   c*=1.-.54*crease;
+   c*=1.-.65*smoothstep(32.,74.,length(E));
+ }
  if(closeView>.5&&focus==part)c+=vec3(.11,.079,.039);
- gl_FragColor=vec4(c,emphasis(part));
+ // When the valve is selected, keep its own tethering cords in view.
+ gl_FragColor=vec4(c,emphasis(roomKey>0.&&focus==keyId?keyId:part));
  }`,
     });
     const m = new T.Mesh(g, material);
@@ -209,6 +232,12 @@ ${pickGLSL}
       lens: Valve | null = null,
     ) {
       pose.closeView.value = +!!lens;
+      for (const r of rings) {
+        r.visible = shared.roomKey.value > 0;
+        const fade = shared.focus.value > 0 && r.material.uniforms.ring.value !== shared.focus.value;
+        r.material.transparent = fade;
+        r.material.depthWrite = !fade;
+      }
       const flow = lens ? valveFlow(cycle, lens, phase) : null;
       for (const [k, m] of currents) m.visible = k === lens && !!flow && !shared.focus.value;
       if (lens && flow) {
@@ -233,6 +262,10 @@ ${pickGLSL}
       }
     },
     dispose() {
+      rings.forEach((r) => {
+        r.material.dispose();
+        r.geometry.dispose();
+      });
       for (const m of collars.values()) m.geometry.dispose();
       for (const m of currents.values()) m.geometry.dispose();
       fluid.dispose();

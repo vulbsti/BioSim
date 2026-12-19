@@ -3,6 +3,7 @@ import { largeIntestine } from "../../app/body/largeIntestine";
 import { bladderJoin } from "../../app/body/urinaryTransit";
 import { cavalReturn } from "../../app/body/cavalReturn";
 import { traceOrganVessels } from "../../app/body/organVessels";
+import { viewsInHeart } from "../../app/body/heartVisit";
 import { sectionFromBody } from "../../app/pulse/anatomy";
 import { prepareTouch } from "../../app/body/touchPath";
 import { touchScene } from "../../app/body/touch";
@@ -1832,6 +1833,26 @@ test("the assembled body retains every selectable range, group and connection", 
         new T.Vector3().fromBufferAttribute(id.attributes.position, 0).toArray();
       const lv = body.structures.get("FJ2422")!;
       const before = [at(surface), at(lv)];
+      for (const visit of viewsInHeart) {
+        const id = { lv: "FJ2422", rv: "FJ2423", la: "FJ2425", ra: "FJ2424" }[visit.from];
+        const cast = body.structures.get(id)!;
+        const geometry = cast.clone().translate(-20, -1332, -22);
+        const surface = new T.MeshBasicMaterial({ side: T.DoubleSide });
+        const space = new T.Mesh(geometry, surface);
+        for (const dir of [
+          new T.Vector3(1, 0.16, -0.31),
+          new T.Vector3(-0.81, 0.14, 0.67),
+          new T.Vector3(0.2, 1, 0.37),
+          new T.Vector3(0.39, -0.9, -0.07),
+        ]) {
+          const ray = new T.Raycaster(visit.center, dir.normalize());
+          const hits = ray.intersectObject(space, false);
+          assert.equal(hits.length % 2, 1, visit.zone + " starts inside its own chamber");
+          assert.ok(hits[0].distance > 2 * visit.radius);
+        }
+        geometry.dispose();
+        surface.dispose();
+      }
       const model = sectionFromBody(surface, body.structures);
       assert.equal(model.blood.size, 4);
       assert.equal(model.valves.surfaces.length, 11);

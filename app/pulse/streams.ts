@@ -98,7 +98,7 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
    ${cutGLSL}
    ${pickGLSL}
    uniform float keyId;
-   uniform float elapsed,aperture,left,gradient;
+   uniform float elapsed,aperture,left,gradient,roomKey;
    uniform vec2 oxygenShade;
    varying vec2 st;
    varying vec3 local,eye,N;
@@ -116,6 +116,7 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
      c+=mix(vec3(.7,.44,.51),vec3(1.,.56,.35),dye)*(.92*wave+.32*light);
      float plume=smoothstep(.01,.24,st.x)*(1.-smoothstep(.74,1.,st.x));
      float alpha=plume*aperture*(.63+.29*min(1.,gradient/4.))*(.73+.37*eddy);
+     if(roomKey>0.)alpha*=.76*smoothstep(4.,18.,length(eye));
      alpha*=emphasis(keyId)*(.45+.42*abs(dot(normalize(eye),normalize(N))));
  gl_FragColor=vec4(c,alpha);
    }`,

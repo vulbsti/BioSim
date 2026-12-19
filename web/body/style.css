@@ -9317,3 +9317,35 @@
 .whole .chamberLabels[data-small="true"] button i {
   width: 45px;
 }
+.whole .roomMenu {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.whole .roomMenu .depthBack {
+  background: #163b36;
+  border: 1px solid #4f8a81;
+  color: #9cf2db;
+  font-size: 12px;
+  padding: 8px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+}
+.whole .roomMenu .depthBack:hover {
+  background: #195047;
+}
+.whole .cardiacWindow .opening.insideHeart {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.insideHeart select {
+  max-width: min(65vw, 285px);
+  color: #bcf8e9;
+  border: 1px solid #426065;
+  background: #0e2128;
+  font-size: 12px;
+  padding: 7px 9px;
+  border-radius: 18px;
+}
