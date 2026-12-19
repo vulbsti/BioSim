@@ -2,15 +2,15 @@
 
 Read the [experience and quality principles](VISION.md) first. Use this page to resume work. It owns the current sequence, coverage and evidence. See [things to try](TOURS.md) for working examples. Earlier decisions are in the [implementation record](IMPLEMENTATION.md).
 
-## Resume here · 19 December 2026
+## Resume here · 20 December 2026
 
-**Current work.** [Signal and muscle response](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&compare=sensitivity&pair=1&trace=action) · [PR 231](https://github.com/vulbsti/BioSim/pull/231). Keep a 75 g mixed meal at minute 60. Switch between usual, half sensitivity and both. Inspect the purple carriers and the gold stores. Choose Digestion with usual sensitivity to return to the comparison of foods.
+**Current work.** [Insulin comparison](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&compare=sensitivity&pair=1&trace=action) · [PR 232](https://github.com/vulbsti/BioSim/pull/232). Open the link directly. Enter usual muscle storage, return to both samples, then switch to Half sensitivity to see the body at the same moment.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open the paired tissue view directly without downloading the full atlas. Test returning to the whole body. Then make the link from pancreas through the liver to muscle easier to follow in place.
+**Next visible work.** Trace insulin in its actual vessels. The present animation uses height and radial distance for direction, so some vessels appear to carry the signal backwards. Make the portal, liver, arterial and muscle stages legible and inspectable.
 
-**Verification so far.** PR 222 passed the complete Body, Pulse and oxygen browser walkthroughs and the Body, Pulse, anatomy and physiology suites. PR 223 passed 211 Body checks. At PR 228 the suites passed 217 Body, 40 anatomy, 11 Pulse and 18 physiology checks. At PR 230 all 116 previews decoded and 221 Body checks passed. Tests exercise the route from the arch through the brain to a capillary and back. The arch round trip waits for the rendered camera when changing views. Physical phones and independent comprehension still need review.
+**Verification so far.** PR 222 passed the complete Body, Pulse and oxygen browser walkthroughs and the Body, Pulse, anatomy and physiology suites. PR 223 passed 211 Body checks. At PR 228 the suites passed 217 Body, 40 anatomy, 11 Pulse and 18 physiology checks. At PR 230 all 116 previews decoded and 221 Body checks passed. PR 231 passed 222 Body checks including both insulin sensitivities and corrected the heart selection layout from the longer PR 229 walkthrough. A full browser rerun is in progress on a snapshot of PR 232. Tests exercise the route from the arch through the brain to a capillary and back. The arch round trip waits for the rendered camera when changing views. Physical phones and independent comprehension still need review.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Open the two local samples without the body download · [PR 232](https://github.com/vulbsti/BioSim/pull/232)
+
+- A direct link to the four tissue panels now waits to request the anatomical atlas and vessel graph until a view requires them. The browser check watches requests while opening a muscle sample, returning to the pair and switching to the body. It then selects the pancreas at the same minute.
+- In two cold Chromium loads at 390 × 844 and device scale 2 on the same LAN build host, resource transfers fell from 47.22 MB at PR 231 to 4.65 MB at PR 232. The first screenshot check went from about 6.8 to 3.9 seconds, including a 500 ms wait. Single samples under variable load, no conclusion about frame rate.
 
 ### 19 December · Compare the same meal throughout the insulin view · [PR 231](https://github.com/vulbsti/BioSim/pull/231)
 
