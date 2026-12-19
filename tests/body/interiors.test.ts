@@ -2793,3 +2793,31 @@ test("Pineal section shares the chosen evening, including a light switch while i
   assert.equal(dim.evening, "dim");
   assert.equal(clockFor(clocks, dim, true), c);
 });
+import { selectionAt } from "../../app/simulation/thymocyte";
+test("A thymocyte can miss a cortical survival signal, be cleared later, or reach the blood", () => {
+  for (const mode of ["survives", "strong", "miss"] as const) {
+    let departed = 0,
+      cleared = 0;
+    for (let i = 0; i <= 1000; i++) {
+      const s = selectionAt(i / 1000, mode);
+      assert.ok(s.exit >= departed && s.clearance >= cleared);
+      if (mode === "miss") assert.ok(s.phase <= 0.38 && s.signal === 0);
+      if (mode === "strong") assert.ok(s.phase <= 0.702);
+      if (mode !== "survives") assert.equal(s.exit, 0);
+      else assert.equal(s.clearance, 0);
+      cleared = s.clearance;
+      departed = s.exit;
+    }
+    assert.equal(departed + cleared, 1);
+  }
+  assert.deepEqual(selectionAt(0.38), selectionAt(0.38, "strong"));
+  assert.equal(selectionAt(0.55, "miss").site, "removal");
+  assert.equal(selectionAt(0.55, "strong").site, "medulla");
+  assert.equal(selectionAt(0.7, "strong").signal, 1);
+  assert.equal(selectionAt(0.95, "strong").site, "cleared");
+  assert.equal(selectionAt(0.95).site, "blood");
+  const scene = studyFor("thymus", "thymus~~~miss", "run")!;
+  const site = studyFor("thymus", targetAddress(scene, "medulla"), "run")!;
+  assert.equal(site.selection, "miss");
+  assert.equal(stepsOf(site).at(-1)?.name, "No exit");
+});

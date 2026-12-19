@@ -3264,6 +3264,47 @@ try {
     assert.equal(await path.getAttribute("data-camera"), pose);
     assert.equal(await p.getByLabel("Time of day").inputValue(), "675");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=thymus&view=thymus");
+    await ready();
+    const section = p.locator("canvas[data-tissue=thymus]");
+    await section.waitFor();
+    const time = p.getByLabel("T cell development");
+    const opening = p.getByLabel("Open thymus");
+    await time.fill("38");
+    const track = p.getByRole("button", { name: "Inspect developing T cell" });
+    await track.waitFor();
+    const pose = await section.getAttribute("data-camera");
+    await track.click();
+    await p.locator("canvas[data-target=cell]").waitFor();
+    assert.equal(await section.getAttribute("data-camera"), pose);
+    await track.click();
+    await opening.fill("0");
+    await track.waitFor({ state: "hidden" });
+    await click("One lobule");
+    await p.locator("canvas[data-extent=t-lobule]").waitFor();
+    assert.equal(await opening.inputValue(), "100");
+    await time.fill("95");
+    await p.waitForTimeout(370);
+    assert.equal(await time.getAttribute("aria-valuetext"), "In circulation");
+    const cam = await section.getAttribute("data-camera"),
+      late = await section.screenshot();
+    await click("Try strong response");
+    await p.locator("canvas[data-selection=strong]").waitFor();
+    assert.equal(await time.getAttribute("aria-valuetext"), "Cleared here");
+    assert.ok(!late.equals(await section.screenshot()));
+    assert.equal(await section.getAttribute("data-camera"), cam);
+    await p.getByLabel("T cell example").selectOption("miss");
+    await p.locator("canvas[data-selection=miss]").waitFor();
+    assert.equal(await time.inputValue(), "95");
+    await click("Both lobes");
+    await track.waitFor();
+    assert.equal(await section.getAttribute("data-camera"), pose);
+    assert.match(await track.innerText(), /Cleared/);
+    await click("Back to Thymus");
+    await click("Track a T cell");
+    await section.waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

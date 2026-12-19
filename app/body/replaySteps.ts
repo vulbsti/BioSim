@@ -1,3 +1,4 @@
+import { selectionSteps } from "./thymusStudy";
 import { nightSteps } from "./eveningStudy";
 import { boneSteps } from "./remodelStudy";
 import { distalSteps } from "./distalStudy";
@@ -20,6 +21,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.kind === "thyrocyte") return releaseSteps(!!d.blocked);
   if (d.refill) return boneSteps(d.refill);
   if (d.kind === "distal") return distalSteps(d.calcium!);
+  if (d.selection) return selectionSteps(d.selection);
   if (d.evening) return nightSteps(d.evening);
   if (d.calcium) return calciumSteps(d.calcium);
   if (d.thyroid) return feedbackSteps(d.thyroid);

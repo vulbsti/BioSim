@@ -1,3 +1,4 @@
+import { thymusStudy } from "./thymusStudy";
 import { eveningStudy, pinealStudy } from "./eveningStudy";
 import { remodelStudy } from "./remodelStudy";
 import { distalStudy } from "./distalStudy";
@@ -65,6 +66,7 @@ export type StudyKind =
   | "follicle"
   | "thyrocyte"
   | "thyroid-axis"
+  | "thymus"
   | "night"
   | "pineal"
   | "parathyroid"
@@ -169,6 +171,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   follicle: "Follicle · 95 micrometres",
   "thyroid-axis": "Head and neck · 56 days",
   pineal: "Pineal · section",
+  thymus: "Thymus · one lineage",
   night: "Eye to pineal · one day",
   parathyroid: "Behind the thyroid · 60 min",
   distal: "Kidney · distal tubule",
@@ -200,6 +203,7 @@ export type Study = {
   turn?: Turn;
   earLeft?: boolean;
   refill?: import("../simulation/remodel").Refill;
+  selection?: import("../simulation/thymocyte").SelectionCase;
   evening?: import("../simulation/evening").Evening;
   calcium?: import("../simulation/mineral").CalciumMode;
   thyroid?: import("../simulation/thyroid").ThyroidCase;
@@ -228,6 +232,7 @@ export function siteTrace(d: Study | null) {
 export function entry(focus: Region | null): [StudyKind, string] | undefined {
   if (focus === "brain") return ["eyes", "Pupils"];
   if (focus === "heart") return ["rhythm", "Pacemaker"];
+  if (focus === "thymus") return ["thymus", "Track a T cell"];
   if (focus === "pineal") return ["night", "Day & night"];
   if (focus === "parathyroids") return ["parathyroid", "Calcium response"];
   if (focus === "thyroid") return ["thyroid", "Open thyroid"];
@@ -291,6 +296,8 @@ export function targetAddress(d: Study, target: string) {
   if (d.kind === "thyrocyte")
     return releaseAddress(d.parent, d.releaseDay!, !!d.blocked, d.target === target ? "" : target);
   if (d.refill) return variant(d, d.refill === "limited" ? "limited" : "", d.target === target ? "" : target);
+  if (d.selection)
+    return variant(d, d.selection === "survives" ? "" : d.selection, d.target === target ? "" : target);
   if (d.evening) return variant(d, d.evening === "room" ? "room" : "", d.target === target ? "" : target);
   if (d.calcium) return variant(d, d.calcium === "fixed" ? "fixed" : "", d.target === target ? "" : target);
   if (d.thyroid) return variant(d, d.thyroid === "steady" ? "steady" : "", d.target === target ? "" : target);
@@ -334,6 +341,8 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
     )!;
     return distalStudy(variant(gland, mode === "fixed" ? "fixed" : "", gland.target), target, mode);
   }
+  if (focus === "thymus" && name === "thymus")
+    return thymusStudy(parent, target, sample === "miss" || sample === "strong" ? sample : "survives");
   if (focus === "pineal" && name === "pineal") {
     const mode = sample === "room" ? "room" : "dim";
     const prev = studyFor("pineal", parent.split("~")[0] === "night" ? parent : "night", id)!;
