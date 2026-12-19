@@ -1,3 +1,4 @@
+import { barrierStudy } from "./barrierStudy";
 import { gastricPumpStudy } from "./gastricPumpStudy";
 import { parietalStudy } from "./parietalStudy";
 import { collectorStudy } from "./collectorStudy";
@@ -125,6 +126,7 @@ export type StudyKind =
   | "bend"
   | "antrum"
   | "acid-gate"
+  | "barrier"
   | "parietal"
   | "gland"
   | "passage"
@@ -194,6 +196,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   splenic: "Spleen · illustrated section",
   kidney: "Left kidney · illustrated section",
   "acid-gate": "Gastric pump · 5YLU + 6JXH",
+  barrier: "Gastric mucus · local challenge",
   parietal: "Parietal cell · enlarged section",
   gland: "Stomach body · representative gland",
   antrum: "Stomach · looking toward the outlet",
@@ -330,6 +333,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.calcium) return variant(d, d.calcium === "fixed" ? "fixed" : "", d.target === target ? "" : target);
   if (d.thyroid) return variant(d, d.thyroid === "steady" ? "steady" : "", d.target === target ? "" : target);
   if (d.turn) return turnAddress(d, d.turn, d.earLeft, d.target === target ? "" : target);
+  if (d.kind === "barrier") return variant(d, d.blocked ? "low" : "", d.target === target ? "" : target);
   if (d.kind === "parietal" || d.kind === "principal" || d.kind === "pept1" || d.kind === "chromaffin")
     return variant(d, d.blocked ? "locked" : "", d.target === target ? "" : target);
   if (d.esophagus) return variant(d, d.esophagus.kind, d.target === target ? "" : target);
@@ -508,6 +512,12 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
     const off = sample === "locked" || !!child.blocked;
     return gastricPumpStudy(variant(child, off ? "locked" : "", child.target), target, off);
   }
+  if (focus === "stomach" && name === "barrier")
+    return barrierStudy(
+      parent.split("~")[0] === "gland" ? parent : "gland~cutaway~mucus",
+      target,
+      sample === "low",
+    );
   if (focus === "stomach" && name === "parietal")
     return parietalStudy(
       parent.split("~")[0] === "gland" ? parent : "gland~cutaway~parietal",

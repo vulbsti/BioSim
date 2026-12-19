@@ -3069,3 +3069,35 @@ test("An occupied gastric gate leaves gland potassium outside. Clearing it resto
   assert.equal(at(0.94, 0, off), "site");
   scene.dispose();
 });
+import { barrierAt, bufferReading, sampleLayer } from "../../app/simulation/gastricBarrier";
+import { barrierScene } from "../../app/body/mucusBarrier";
+test("The same acid pulse faces two buffer supplies. Neutralization consumes matching amounts and the probe follows the gel.", () => {
+  for (let j = 0; j <= 200; j++) {
+    const s = barrierAt(j / 200),
+      thin = barrierAt(j / 200, true);
+    assert.equal(s.delivered, thin.delivered);
+    for (const run of [s, thin]) {
+      assert.ok(run.acid.every((x) => x >= 0) && run.base.every((x) => x >= 0));
+      assert.ok(Math.abs(run.acid.reduce((a, b) => a + b) + run.consumed - run.delivered) < 1e-9);
+      assert.ok(Math.abs(run.base.reduce((a, b) => a + b) + run.consumed - run.supplied) < 1e-9);
+    }
+    if (j > 184) assert.equal(bufferReading(thin, 1), "Acid present");
+    assert.equal(bufferReading(s, 1), "Buffered");
+  }
+  assert.equal(bufferReading(barrierAt(0.97), 0), "Acid present");
+  const control = barrierAt(0.6),
+    limited = barrierAt(0.6, true);
+  assert.ok(sampleLayer(control, 0.5).base > sampleLayer(limited, 0.5).base);
+  const view = barrierScene(),
+    frame = timeline("meal", 75, false, null, "mixed")[48];
+  view.update(frame, 0, 0, "", 1, 0.97);
+  view.group.updateMatrixWorld(true);
+  const ray = (y: number) => view.pick(new T.Raycaster(new T.Vector3(0, y, 72), new T.Vector3(0, 0, -1)));
+  assert.equal(ray(27), "juice");
+  assert.equal(ray(-21), "cells");
+  assert.equal(ray(-33), "blood");
+  const low = Number(ray(0)?.slice(4)),
+    high = Number(ray(20)?.slice(4));
+  assert.ok(low > 70 && low < 90 && high > 0 && high < 25);
+  view.dispose();
+});

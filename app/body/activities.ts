@@ -42,6 +42,7 @@ const examples = {
   early: ["Mixed meal · 24 min", meal + "&t=48"],
   meal: ["Mixed meal · 1 h", meal + "&t=120"],
   protease: ["Half activity · 24 min", meal + "&t=48&compare=protease"],
+  barrier: ["Mucus · acid pulse", meal + "&t=48"],
   parietal: ["Secretion · one cell", meal + "&t=48"],
   acid: ["Less acid · 24 min", meal + "&t=48&compare=acidity"],
   insulin: ["Weaker response · 1 h", meal + "&t=120&compare=sensitivity"],
@@ -491,6 +492,14 @@ export const destinations: Destination[] = [
     view: "acid-gate~parietal!gland%21cutaway%21parietal!pump",
     preset: "parietal",
     words: "gastric hydrogen potassium ATPase H+ K+ membrane stomach gland molecule protein exchange",
+  },
+  {
+    subject: "Digestion",
+    title: "Why is the stomach wall protected?",
+    region: "stomach",
+    view: "barrier~gland!cutaway!mucus",
+    preset: "barrier",
+    words: "lining epithelial gel mucus bicarbonate buffer neutralization acid stomach protection surface",
   },
   {
     subject: "Digestion",

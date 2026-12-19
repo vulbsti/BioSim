@@ -55,6 +55,7 @@ import { isletScene } from "./islet";
 import { storageScene } from "./storage";
 import { villusScene } from "./villus";
 import { gastricPumpScene } from "./gastricPump";
+import { barrierScene } from "./mucusBarrier";
 import { parietalScene } from "./parietal";
 import { glandScene } from "./gland";
 import { gastricVista } from "./antrum";
@@ -142,6 +143,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   chew: chewingScene,
   antrum: gastricVista,
   "acid-gate": gastricPumpScene,
+  barrier: barrierScene,
   parietal: parietalScene,
   gland: glandScene,
   passage: () => intestineScene(false),
