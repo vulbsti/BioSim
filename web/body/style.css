@@ -9385,3 +9385,49 @@
   width: auto;
   white-space: nowrap;
 }
+
+.whole .flowRates {
+  position: absolute;
+  bottom: clamp(92px, 21vh, 165px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  width: min(99%, 534px);
+  justify-content: space-between;
+  pointer-events: none;
+  font-size: 11px;
+  color: #e7d1c1;
+}
+.whole .flowRates span {
+  background: rgba(15, 24, 34, 0.89);
+  border: 1px solid #744840;
+  border-radius: 8px;
+  padding: 6px 8px;
+}
+.whole .flowRates i {
+  font-style: normal;
+}
+.whole .flowRates b {
+  color: #ffad94;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 710px) {
+  .whole .flowRates {
+    bottom: calc(100% + 55px);
+  }
+  .whole .flowRates span {
+    padding: 6px;
+    min-width: 68px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2px;
+    align-items: baseline;
+  }
+  .whole .flowRates span i {
+    grid-column: 1/-1;
+  }
+  .whole .flowRates span b {
+    min-width: 22px;
+  }
+}

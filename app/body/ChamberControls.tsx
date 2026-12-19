@@ -2,6 +2,7 @@ import type { RefObject } from "react";
 import type { HeartCycle } from "../simulation/heart";
 import type { Study } from "./depth";
 import { address } from "./depth";
+import { outflowAt } from "./arterialCycle";
 import { localHeartReading } from "./chamberSection";
 
 export function updateChamberControl(
@@ -12,6 +13,24 @@ export function updateChamberControl(
 ) {
   if (!label) return;
   const slider = label.querySelector("input")!;
+  const flow = label.querySelector(".flowRates");
+  if (flow) {
+    const x = outflowAt(cycle, phase);
+    const a = Math.round(x.valve.flux),
+      b = Math.round(x.beds.flux),
+      p = Math.round(x.pressure);
+    const status = x.state + " · " + p + " mmHg · Valve " + a + " mL/s · To tissues " + b + " mL/s";
+    if (slider.getAttribute("aria-valuetext") !== status) {
+      slider.setAttribute("aria-valuetext", status);
+      label.dataset.stage = x.state;
+      label.querySelector("strong")!.textContent = x.state === "Stretching" ? "Stretch" : "Recoil";
+      label.querySelector("output")!.textContent = p + " mmHg";
+      flow.querySelector("b")!.textContent = a + "";
+      flow.querySelectorAll("b")[1].textContent = b + "";
+    }
+    slider.value = String(Math.round(phase * 1000));
+    return;
+  }
   const { label: name, stage, detail, amount } = localHeartReading(cycle, phase, key);
   const status = name + " · " + stage + " · " + amount + " · " + detail;
   label.dataset.phase = String(phase);
@@ -41,11 +60,27 @@ export function ChamberControls({
 }) {
   return (
     <div className="chamberDial" ref={panel}>
+      {depth.kind === "aorta" && (
+        <div className="flowRates">
+          <span>
+            <i>Valve</i> <b>—</b> mL/s
+          </span>
+          <span>
+            <i>To tissues</i> <b>—</b> mL/s
+          </span>
+        </div>
+      )}
       <div className="roomMenu">
         <select
           value={depth.target}
           onChange={(e) => change(address(depth.kind, depth.parent, e.target.value))}
-          aria-label={depth.kind === "caval-return" ? "Inspect venous return" : "Inspect a heart structure"}
+          aria-label={
+            depth.kind === "aorta"
+              ? "Inspect the aorta"
+              : depth.kind === "caval-return"
+                ? "Inspect venous return"
+                : "Inspect a heart structure"
+          }
         >
           <option value="">All structures</option>
           {depth.sites.map((part) => (
@@ -61,7 +96,13 @@ export function ChamberControls({
         )}
       </div>
       <label>
-        <small>{depth.kind === "caval-return" ? "Right atrium" : "Left ventricle"}</small>
+        <small>
+          {depth.kind === "aorta"
+            ? "Arterial pressure"
+            : depth.kind === "caval-return"
+              ? "Right atrium"
+              : "Left ventricle"}
+        </small>
         <strong>One beat</strong>
         <input
           type="range"

@@ -114,7 +114,7 @@ vec3 endocardium(vec3 p,vec3 E,vec3 N){
  c+=vec3(1.,.81,.79)*(.62*spark+.34*second+.13*pow(1.-facing,3.))*gloss;
  return mix(c,vec3(.096,.012,.019),smoothstep(12.,80.,length(E))*.89);
 }
-uniform float deficit,highlight,chest,section,sideGlow,lensOn,roomKey;
+uniform float deficit,highlight,chest,section,sideGlow,lensOn,roomKey,fromOutlet;
 uniform vec3 seatCenter,seatNormal;
 uniform vec3 selectedCenter;
 void main(){
@@ -131,6 +131,9 @@ void main(){
  // Great-vessel exteriors include closed ends. From within a
  // chamber use the continuous valve roots, never those end faces.
  if(roomKey>0.&&tissue>.5)discard;
+ // From above the outlet, keep the inner arterial lining in place of
+ // closed triangles on the outer atlas at the vessel attachment.
+ if(fromOutlet>.5&&dot(pos-seatCenter,seatNormal)>-5.)discard;
  if(section>.5&&acrossCut(local)>0.)discard;
  if(lensOn>.5&&(tissue>.5||dot(pos-seatCenter,seatNormal)>-4.))discard;
  // Modelled ends of great vessels behind the atria can be isolated
@@ -248,6 +251,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
   const uniforms = {
     picking: { value: 0 },
     lensOn: { value: 0 },
+    fromOutlet: { value: 0 },
     seatCenter: { value: new T.Vector3() },
     seatNormal: { value: new T.Vector3() },
     focus: { value: 0 },
@@ -471,7 +475,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     present,
     build,
     update(
-      model: Pick<Circulation, "met"> & { gases?: OxygenSides; inRoom?: Chamber },
+      model: Pick<Circulation, "met"> & { gases?: OxygenSides; inRoom?: Chamber; outlet?: Valve },
       cycle: HeartCycle,
       phase: number,
       breath: number,
@@ -485,11 +489,13 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       detail = 0,
     ) {
       uniforms.lensOn.value = +!!lens;
-      if (lens) {
-        uniforms.seatCenter.value.copy(valveOrigin(lens));
+      uniforms.fromOutlet.value = +!!model.outlet;
+      const seat = lens ?? model.outlet;
+      if (seat) {
+        uniforms.seatCenter.value.copy(valveOrigin(seat));
         uniforms.seatNormal.value
-          .copy(valveNormal(lens))
-          .multiplyScalar(lens === "mitral" || lens === "tricuspid" ? -1 : 1);
+          .copy(valveNormal(seat))
+          .multiplyScalar(seat === "mitral" || seat === "tricuspid" ? -1 : 1);
       }
       const sectional = inside && !volumes;
       emphasize(lens ? detail : sectional ? partId(focus) : 0);
@@ -532,6 +538,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
           fourChamberNormal,
           uniforms.shortening.value,
           lens,
+          model.outlet,
         );
       uniforms.breath.value = (1 - Math.cos(breath * 2 * Math.PI)) * 0.5;
       uniforms.deficit.value = 1 - model.met;

@@ -57,7 +57,7 @@ export function crossed(trace: Float32Array, phase: number) {
   const i = Math.min(steps - 1, Math.floor(t));
   return trace[i] + (trace[i + 1] - trace[i]) * (t - i);
 }
-export function transport(cycle: HeartCycle, key: Current, phase: number) {
+export function transport(cycle: HeartCycle, key: Current | "systemic", phase: number) {
   const a = cycle.passed[key];
   const i = Math.max(0, Math.min(a.length - 2, Math.floor(phase * cycle.samples)));
   const value = crossed(a, phase);

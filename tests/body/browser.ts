@@ -7898,6 +7898,89 @@ try {
     assert.equal(await p.getByLabel("Follow one portion").count(), 0);
     assert.equal(new URL(p.url()).searchParams.get("t"), "36");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.28&still=1&angle=in-lv-aortic&cut=93&pose=0.514718,-0.854339,0.071900,0,0,0",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      beat = p.getByLabel("Scrub one heartbeat");
+    await p.getByLabel("Heart viewpoint").waitFor();
+    const angle = () => cv.getAttribute("data-camera");
+    await cv.waitFor();
+    await p.waitForTimeout(400);
+    const start = await angle(),
+      phase = await beat.inputValue();
+    await click("Follow blood into the aorta");
+    await heading("Between beats");
+    const cut = p.getByLabel("Open the aorta"),
+      parts = p.getByLabel("Inspect the aorta"),
+      rates = p.locator(".flowRates b");
+    await cut.waitFor();
+    await p.locator("canvas[data-extent=aortic-arch]").waitFor();
+    assert.equal(await beat.inputValue(), phase);
+    await click("Ejection");
+    await p.locator('.chamberDial[data-stage="Stretching"]').waitFor();
+    assert.ok(+(await rates.first().innerText()) > +(await rates.last().innerText()));
+    await cut.fill("74");
+    const arch = await angle();
+    await parts.selectOption("carotid");
+    await heading("Left common carotid");
+    assert.equal(await angle(), arch);
+    await parts.selectOption("");
+    await click("Recoil");
+    await p.locator('.chamberDial[data-stage="Recoiling"]').waitFor();
+    assert.equal(await rates.first().innerText(), "0");
+    assert.ok(+(await rates.last().innerText()) > 0);
+    const n = await beat.inputValue();
+    await click("At valve");
+    await p.locator('canvas[data-extent="aortic-root"]').waitFor();
+    await p.waitForTimeout(490);
+    assert.equal(await beat.inputValue(), n);
+    assert.equal(await cut.count(), 0);
+    const box = (await cv.boundingBox())!,
+      root = await angle();
+    await cv.click({ position: { x: box.width * 0.52, y: box.height * 0.4 } });
+    await heading("Aortic valve");
+    assert.equal(await angle(), root);
+    assert.equal(await beat.inputValue(), n);
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    assert.equal(new URL(link).searchParams.get("angle"), "aortic-root");
+    await p.keyboard.press("Escape");
+    await click("Full arch");
+    await p.locator('canvas[data-extent="aortic-arch"]').waitFor();
+    await cut.waitFor();
+    assert.equal(await angle(), arch);
+    assert.equal(await cut.inputValue(), "74");
+    await click("Back to chambers");
+    await p.locator('canvas[data-extent="in-lv-aortic"]').waitFor();
+    await p.getByLabel("Heart viewpoint").waitFor();
+    assert.equal(await beat.inputValue(), n);
+    assert.equal(await angle(), start);
+    await p.goto(link);
+    await ready();
+    await heading("Aortic valve");
+    await cv.waitFor();
+    await p.waitForTimeout(280);
+    assert.equal(await beat.inputValue(), n);
+    assert.equal(await angle(), root);
+    await click("Ejection");
+    assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+    for (const r of await p.locator(".flowRates span").all()) {
+      const box = (await r.boundingBox())!;
+      assert.ok(box.y >= 0 && box.x >= 0 && box.y + box.height < (await beat.boundingBox())!.y);
+    }
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&organ=heart&view=surface~aortic&beat=.59&still=1");
+    await ready();
+    await click("Open arch");
+    await heading("Between beats");
+    await beat.waitFor();
+    await p.locator('canvas[data-beat="0.59"]').waitFor();
+    await click("Back to heart");
+    await heading("Aorta and branches");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

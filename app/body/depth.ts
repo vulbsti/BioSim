@@ -1,3 +1,4 @@
+import { aorticStudy } from "./aorticStudy";
 import { cavalStudy } from "./cavalStudy";
 import { withCrossing, type Crossing } from "./absorptionStudy";
 import { chamberStudy } from "./chamberSection";
@@ -89,6 +90,7 @@ import type { Region } from "./organs";
 export type StudyKind =
   | "pituitary"
   | "rhythm"
+  | "aorta"
   | "caval-return"
   | "chambers"
   | "balance"
@@ -263,6 +265,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "acid-gate": "Gastric pump · 5YLU + 6JXH",
   "pancreas-cut": "Pancreas · curved section",
   acinus: "Pancreas · one acinus",
+  aorta: "Aorta · one beat",
   "caval-return": "Venous return · one beat",
   "liver-cut": "Liver · atlas section",
   sinusoids: "Liver · representative lobule",
@@ -575,6 +578,7 @@ export function studyFor(
   if (focus === "bones" && name === "heme") return hemeStudy(parent, target);
   if (focus === "bones" && name === "island") return islandStudy(parent, target);
   if (focus === "bones" && name === "marrow") return marrowStudy(parent, target);
+  if (focus === "heart" && name === "aorta") return aorticStudy(parent, target);
   if (focus === "heart" && name === "chambers") return chamberStudy(parent, target);
   if (focus === "heart" && name === "rhythm")
     return { ...rhythmStudy(parent, target), held: sample === "held" };

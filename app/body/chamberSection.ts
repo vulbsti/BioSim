@@ -156,7 +156,7 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
       deep.visible = inside = !!info.inRoom;
       const focus = target === info.inRoom ? null : (parts.find((part) => part === target) ?? null);
       model.update(
-        { met: 1, gases: f, inRoom: info.inRoom },
+        { met: 1, gases: f, inRoom: info.inRoom, outlet: info.kind === "aorta" ? "aortic" : undefined },
         info.pulse,
         phase,
         0,

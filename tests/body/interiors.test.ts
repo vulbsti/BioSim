@@ -5478,3 +5478,59 @@ test("First views have distinct addresses and searchable anatomy, separate from 
     assert.equal(available(d, "run"), key !== "stomach-swallow");
   }
 });
+import { HEART_PARAMETERS } from "../../app/simulation/heart";
+import { outflowAt, recoilPhase } from "../../app/body/arterialCycle";
+import { arteryWalls } from "../../app/body/arteryWalls";
+test("The systemic arteries store part of the stroke and deliver blood after the valve shuts", () => {
+  for (const [heartRate, strokeVolume, map, sympathetic] of [
+    [55, 61, 85, 0.12],
+    [72, 70, 90, 0.15],
+    [138, 90, 105, 0.68],
+    [170, 105, 110, 0.9],
+  ]) {
+    const c = heartCycle({ heartRate, strokeVolume, map, sympathetic });
+    const recoil = outflowAt(c, recoilPhase(c)!);
+    assert.equal(recoil.aperture, 0);
+    assert.equal(recoil.valve.flux, 0);
+    assert.ok(recoil.beds.flux > 0);
+    assert.equal(recoil.state, "Recoiling");
+    const e = outflowAt(c, sectionAt(c, "lv", false)!.phase);
+    assert.ok(e.aperture > 0.99 && e.valve.flux > e.beds.flux);
+    assert.ok(e.stretch > recoil.stretch);
+    assert.ok(Math.abs(c.passed.aortic[c.samples] - c.passed.systemic[c.samples]) < 0.12);
+    for (let n = 1; n < c.samples; n++) {
+      const stored = c.passed.aortic[n] - c.passed.systemic[n];
+      const expected =
+        (c.pressure.aorta[n] - c.pressure.aorta[0]) * HEART_PARAMETERS.compliance.systemicArteries;
+      assert.ok(Math.abs(stored - expected) < 0.002);
+    }
+  }
+});
+test("All three artery mouths stay attached in the open and closed arch at both pressures", () => {
+  const d = diorama(),
+    update = arteryWalls(d);
+  const key = (points: T.BufferAttribute, i: number) =>
+    [points.getX(i), points.getY(i), points.getZ(i)].map((x) => x.toFixed(4)).join(",");
+  for (const cut of [0, 0.62, 1])
+    for (const pulse of [0, 1]) {
+      update(cut, pulse);
+      const main = new Set<string>(),
+        join = new Map<string, Set<string>>();
+      for (const e of d.group.children) {
+        if (!(e instanceof T.Mesh) || !e.visible) continue;
+        const pos = e.geometry.attributes.position;
+        if (e.name === "arch") for (let i = 0; i < pos.count; i++) main.add(key(pos, i));
+        else if (["trunk", "carotid", "arm"].includes(e.name)) {
+          const ends = join.get(e.name) ?? new Set<string>();
+          join.set(e.name, ends);
+          if (pos.count === 53 * 25) for (let i = 0; i < 25; i++) ends.add(key(pos, i));
+        }
+      }
+      assert.equal(join.size, 3);
+      for (const [name, points] of join) {
+        assert.equal(points.size, 96, name);
+        for (const p of points) assert.ok(main.has(p), name + " " + p);
+      }
+    }
+  d.dispose();
+});
