@@ -187,15 +187,7 @@ import { organs, regions, type Region } from "./organs";
 import { type Series, type Frame, type Case, type Metric, display, readings } from "./model";
 import { FlowMap, projectFlow } from "./FlowMap";
 import { flowLayer, regionsOfFlow, traceRegion, flowVolume, flowView, routeWindow } from "./flow";
-const usesHeartbeat = (k?: string | null) =>
-  k === "chambers" ||
-  k === "aorta" ||
-  k === "caval-return" ||
-  k === "head-supply" ||
-  k === "lung-loop" ||
-  k === "vein-mouths" ||
-  k === "caval-mouths" ||
-  k === "lung-outlet";
+import { usesHeartbeat } from "./beatTrace";
 const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
   run: { heart: "heartRate", muscle: "muscleFlow", lungs: "breaths" },
   meal: { stomach: "stomach", gut: "gut", liver: "mealLiver", pancreas: "insulin", muscle: "mealMuscle" },
@@ -4000,7 +3992,9 @@ export function BodyView(props: Props) {
               ? "ra"
               : mode === "chambers" && !target
                 ? (heartSeat(zone)?.to ?? target)
-                : target,
+                : mode === "chambers" && (target === "wall" || target === "ridges" || target === "supports")
+                  ? (heartSeat(zone)?.from ?? target)
+                  : target,
           );
         canvas.dataset.wallOpening = String(live.current.opening);
         canvas.dataset.beat = String(oldBeat);
@@ -7998,6 +7992,8 @@ export function BodyView(props: Props) {
             {cardiac ? (
               <ChamberControls
                 panel={sectionBar}
+                playing={props.moving}
+                toggle={props.moving ? props.freeze : props.toggleMotion}
                 entryName={
                   outlet
                     ? valveView

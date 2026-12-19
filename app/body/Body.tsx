@@ -1,3 +1,4 @@
+import { usesHeartbeat } from "./beatTrace";
 import { experimentMoments, type ExperimentMoment } from "./experimentMoments";
 import { renalReadings } from "./renalConnections";
 import { liverReadings } from "./liverConnections";
@@ -249,13 +250,13 @@ function Plot({
             <button
               key={m.at}
               data-moment={m.at}
-              title={m.note}
-              aria-label={m.name + " · " + m.clock}
+              title={m.note || "Hold the beat at this phase and change the experiment time"}
+              aria-label={m.note ? m.name + " · " + m.clock : "Body time · " + m.name}
               aria-current={i === m.at ? "time" : undefined}
               onClick={() => seek(m.at)}
             >
               {m.name}
-              {m.at > 0 && m.at < steps ? <span> · {m.clock}</span> : null}
+              {m.note && m.at > 0 && m.at < steps ? <span> · {m.clock}</span> : null}
             </button>
           ))}
         </div>
@@ -1534,8 +1535,19 @@ export default function Body() {
     normal = usual ? frame : ref,
     reduced = usual ? ref : frame,
     desc = readings[k];
-  const moments = !focus && !watch && !step && !pending ? experimentMoments(data, k) : [];
-  const momentNote = !play ? moments.find((m) => m.at === i)?.note : undefined;
+  const insideBeat = usesHeartbeat(depth?.kind);
+  const moments =
+    insideBeat && id !== "run" && data.trial !== "walk"
+      ? [0, steps / 2, steps].map((at) => ({
+          at,
+          clock: timeLabel(data.frames[at].time),
+          name: at === 0 ? "Start" : (experiments[data.id].minutes * at) / steps + " min",
+          note: "",
+        }))
+      : !focus && !watch && !step && !pending
+        ? experimentMoments(data, k)
+        : [];
+  const momentNote = !insideBeat && !play ? moments.find((m) => m.at === i)?.note : undefined;
   const readingName = (m: Metric) =>
     transfer && m === "mealLiver"
       ? "Stored in liver"
@@ -2875,7 +2887,10 @@ export default function Body() {
               : undefined
           }
           rest={data.resting[i]}
-          toggleMotion={() => animate(!moving)}
+          toggleMotion={() => {
+            if (insideBeat) run(false);
+            animate(!moving);
+          }}
           moving={
             hearing
               ? sound.playing
@@ -3375,13 +3390,14 @@ export default function Body() {
       ) : swallowing ? (
         <SwallowPlayer s={replay} water={id === "drink"} />
       ) : (
-        <footer>
+        <footer className={insideBeat ? "bodyDuringBeat" : undefined}>
           <div className="transport">
             <button
               className="pause"
               title={play ? "Pause timeline" : "Play timeline"}
               onClick={() => {
                 if (i === steps) move(0);
+                if (insideBeat) animate(false);
                 run(!play);
               }}
             >
@@ -3389,7 +3405,17 @@ export default function Body() {
             </button>
             <div>
               <b>{timeLabel(frame.time)}</b>
-              <small>{play ? "Playing" : "Paused"} · m:s</small>
+              <small>
+                {insideBeat ? (
+                  <>
+                    <span>Body</span> · m:s
+                  </>
+                ) : play ? (
+                  "Playing · m:s"
+                ) : (
+                  "Paused · m:s"
+                )}
+              </small>
             </div>
           </div>
           <Plot
@@ -3397,7 +3423,14 @@ export default function Body() {
             data={data}
             k={k}
             i={i}
-            seek={seek}
+            seek={
+              insideBeat
+                ? (n) => {
+                    animate(false);
+                    seek(n);
+                  }
+                : seek
+            }
             mouthful={
               id === "meal" &&
               focus === "stomach" &&
@@ -3413,7 +3446,11 @@ export default function Body() {
             <b>{readingName(k)}</b>
             <strong>{noInterval ? "—" : display(frame, k) + " " + desc[1]}</strong>
             <span>– – {labels[1]}</span>
-            <button onClick={() => animate(!moving)}>{moving ? "Freeze motion" : "Resume motion"}</button>
+            {insideBeat ? (
+              <span>{play ? "Beat held" : moving ? "Beat in slow motion" : "Beat paused"}</span>
+            ) : (
+              <button onClick={() => animate(!moving)}>{moving ? "Freeze motion" : "Resume motion"}</button>
+            )}
           </div>
         </footer>
       )}

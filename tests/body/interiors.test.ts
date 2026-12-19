@@ -6064,3 +6064,28 @@ test("Atrial squeeze follows the activation of this heart rate", () => {
   });
   assert.ok(peak.every((p, i) => !i || p < peak[i - 1]));
 });
+import { beatTrace } from "../../app/body/beatTrace";
+test("Beat charts follow the selected chamber, vessel pressure or signed valve difference", () => {
+  const c = heartCycle({ heartRate: 120, strokeVolume: 82, map: 92, sympathetic: 0.4 });
+  const pressure = beatTrace(c, "chambers", "tricuspid");
+  assert.ok(pressure.zero && pressure.zero > 0 && pressure.zero < 30);
+  for (const p of [0.001, 0.271, 0.694, 0.946]) {
+    const i = Math.floor(c.samples * p);
+    assert.ok(Math.abs(pressure.at(p) - (c.pressure.ra[i] - c.pressure.rv[i])) < 0.001);
+    for (const [kind, target, data] of [
+      ["chambers", "lv", c.volume.lv],
+      ["caval-return", "ra", c.volume.ra],
+      ["lung-loop", "rv", c.pressure.pulmonaryArtery],
+      ["lung-outlet", "rightA", c.pressure.pulmonaryArtery],
+      ["head-supply", "aortic", c.pressure.aorta],
+      ["aorta", "lv", c.pressure.aorta],
+      ["vein-mouths", "rightUpper", c.volume.la],
+      ["caval-mouths", "crest", c.volume.ra],
+    ] as const) {
+      const curve = beatTrace(c, kind, target);
+      assert.equal(curve.at(i / c.samples).toFixed(3), data[i].toFixed(3));
+      assert.ok(curve.height(p) >= 3.99 && curve.height(p) <= 26.01);
+      assert.ok(!curve.line.includes("NaN"));
+    }
+  }
+});

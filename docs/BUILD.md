@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Inspect the right atrial wall](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=heart&view=caval-mouths~caval-return!draining%2521activity&beat=.24&still=1&angle=ra-wall&pose=0,0,1,0,0,0&phase=0) · [PR 243](https://github.com/vulbsti/BioSim/pull/243). Select the crest or the bands branching from it. Switch between **Relaxed** and **Squeeze**, slide closer, then go back to **Inlets**. The blood cells are hidden in the muscle view.
+**Current work.** [Play one beat](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=heart&view=caval-mouths~caval-return!draining%2521activity&beat=.24&still=1&angle=ra-inlets&pose=0,0,1,0,0,0&phase=.5) · [Face the tricuspid valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&still=1&angle=in-ra-tricuspid&cut=93&pose=-0.666620,0.601685,-0.439993,0,0,0) · [PR 244](https://github.com/vulbsti/BioSim/pull/244). Choose **Play beat**, drag the small curve to hold a phase, then change **Body** time. The large timeline and heartbeat operate independently. Select the valve to see its pressure difference instead of chamber volume.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make it easy to play and read one beat while the body timeline stays at a chosen minute. Address the two independent clocks. The large play control beside the body plot can currently advance two hours while the chamber stays still. Compare the visible event with its local curve.
+**Next visible work.** Inspect where chewed fragments leave the teeth and pass to the tongue. Track the same material through the change from the open jaw view to the oral swallow. Check contact from the side and above, including what happens when the user jumps in early.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 239 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 234 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 235 all 117 gallery previews decoded. At PR 242 all 231 Body checks passed. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 239 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 234 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 235 all 117 gallery previews decoded. At PR 243 all 233 Body checks passed. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Read and play one beat independently · [PR 244](https://github.com/vulbsti/BioSim/pull/244)
+
+- Added a local play control and a scrubbable plot on the chamber, venous return, pulmonary and arterial routes. Play beat holds body time. Changing body time holds the phase. The shape and valve state at that phase can still change with the body state.
+- The plot follows the selected volume, vessel pressure or pressure difference from the same loop. Tested trace samples, the start and pause controls, preserving body time, changing structures and narrow layouts. The loop is slowed to about four seconds for inspection.
 
 ### 20 December · Follow muscle on the right atrial wall · [PR 243](https://github.com/vulbsti/BioSim/pull/243)
 
