@@ -20,6 +20,7 @@ const water = "case=drink&dose=600&t=120";
 const examples = {
   balance: ["One head turn", run],
   thyroid: ["56-day illustration", run],
+  collector: ["One squeeze", run],
   drainage: ["Return to heart", run],
   node: ["One node visit", run],
   thymus: ["One T cell lineage", run],
@@ -241,6 +242,14 @@ export const destinations: Destination[] = [
     view: "distal~parathyroid",
     preset: "calcium",
     words: "kidney calcium channel TRPV5 PTH parathyroid tubule distal filtrate reabsorption calbindin urine",
+  },
+  {
+    subject: "Blood",
+    title: "Inside a lymph pump",
+    region: "vessels",
+    view: "collector~drainage!node%21activity!leg",
+    preset: "collector",
+    words: "lymphangion lymphatics drainage pump contraction valve leak lymph collector leg groin",
   },
   {
     subject: "Blood",
@@ -744,7 +753,9 @@ export const destinations: Destination[] = [
 export function sampleFor(d: Destination) {
   const [label, q] = examples[d.preset];
   const href =
-    d.view[0] === "#" ? "/pulse/?" + q + d.view : "/body/?" + q + "&organ=" + d.region + "&view=" + d.view;
+    d.view[0] === "#"
+      ? "/pulse/?" + q + d.view
+      : "/body/?" + q + "&organ=" + d.region + "&view=" + encodeURIComponent(d.view);
   return { label, href };
 }
 export function available(d: Destination, id: Case) {
