@@ -543,7 +543,7 @@ try {
   for (const [organ, mode, count] of [
     ["lungs", "Inside", 4],
     ["kidneys", "Inside", 3],
-    ["pancreas", "Inside", 3],
+    ["pancreas", "Connections", 3],
     ["stomach", "Connections", 4],
     ["bladder", "Connections", 2],
     ["gut", "Sections", 4],
@@ -3668,6 +3668,31 @@ try {
     await p.locator("canvas[data-target=bile]").waitFor();
     await click("Back to section");
     await p.locator("canvas[data-tissue=liver-cut]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&organ=pancreas");
+    await ready();
+    await click("Cutaway");
+    const section = p.locator('canvas[data-tissue="pancreas-cut"]');
+    await section.waitFor();
+    const pose = await section.getAttribute("data-camera");
+    const level = p.getByLabel("Dissect the pancreas");
+    await level.fill("91");
+    await click("Accessory duct");
+    await p.locator("canvas[data-target=accessory]").waitFor();
+    assert.equal(await section.getAttribute("data-camera"), pose);
+    await click("Secretions");
+    await p.locator("canvas[data-tissue=biliary][data-target=juice]").waitFor();
+    await click("Back to section");
+    await p.locator("canvas[data-target=accessory]").waitFor();
+    assert.equal(await level.inputValue(), "91");
+    await click("Islets");
+    await click("Islet");
+    await p.locator("canvas[data-tissue=islet]").waitFor();
+    await click("Back to section");
+    await p.locator("canvas[data-target=hormone]").waitFor();
+    assert.equal(await section.getAttribute("data-camera"), pose);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.

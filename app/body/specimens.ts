@@ -1,3 +1,4 @@
+import { pancreasSection } from "./pancreasSection";
 import { liverLobule } from "./liverLobule";
 import { liverSection } from "./liverSection";
 import { collectorScene } from "./collector";
@@ -153,6 +154,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   villus: villusScene,
   islet: isletScene,
   reserve: () => storageScene(true),
+  "pancreas-cut": pancreasSection,
   "liver-cut": liverSection,
   sinusoids: liverLobule,
   lobule: () => storageScene(false),
@@ -185,6 +187,7 @@ const anatomical = new Set<StudyKind>([
   "splenic",
   "marrow",
   "bend",
+  "pancreas-cut",
   "liver-cut",
   "biliary",
   "pituitary",

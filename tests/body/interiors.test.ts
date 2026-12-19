@@ -425,7 +425,11 @@ test("Pancreas, liver and bowel open the same secretion route and each remembers
   const half = timeline("meal", 75, false, "lipase", "mixed");
   assert.equal(ductState(normal[0]).bile, 0);
   assert.ok(ductState(normal[0]).pouch > ductState(normal[120]).pouch);
-  assert.ok(ductState(normal[120]).enzyme > ductState(half[120]).enzyme);
+  assert.ok(normal[120].lipase > half[120].lipase);
+  assert.equal(normal[120].lipaseSupply, normal[120].lipase);
+  assert.equal(half[120].lipaseSupply, 2 * half[120].lipase);
+  // A local modifier cannot dim the upstream duct for a fixed supply.
+  assert.equal(ductState(normal[120]).supply, ductState({ ...normal[120], lipase: 0 }).supply);
 });
 import { diorama } from "../../app/body/tissue";
 import { oilCluster } from "../../app/body/oil";

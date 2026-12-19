@@ -109,7 +109,7 @@ export function metabolicStudy(
     title: site?.name ?? organ,
     back: parent.startsWith("sinusoids")
       ? "Back to lobule"
-      : parent.startsWith("liver-cut")
+      : parent.startsWith("liver-cut") || parent.startsWith("pancreas-cut")
         ? "Back to section"
         : "Back to " + organ.toLowerCase(),
     note:

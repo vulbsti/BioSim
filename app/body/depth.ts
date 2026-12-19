@@ -1,3 +1,4 @@
+import { pancreasStudy } from "./pancreasStudy";
 import { lobularStudy } from "./lobuleStudy";
 import { hepaticStudy } from "./hepaticStudy";
 import { barrierStudy } from "./barrierStudy";
@@ -136,6 +137,7 @@ export type StudyKind =
   | "villus"
   | "islet"
   | "sinusoids"
+  | "pancreas-cut"
   | "liver-cut"
   | "lobule"
   | "reserve"
@@ -200,6 +202,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   splenic: "Spleen · illustrated section",
   kidney: "Left kidney · illustrated section",
   "acid-gate": "Gastric pump · 5YLU + 6JXH",
+  "pancreas-cut": "Pancreas · curved section",
   "liver-cut": "Liver · atlas section",
   sinusoids: "Liver · representative lobule",
   barrier: "Gastric mucus · local challenge",
@@ -366,6 +369,7 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
   if (focus === "liver" && name === "sinusoids") return lobularStudy(parent, target, id);
+  if (focus === "pancreas" && name === "pancreas-cut") return pancreasStudy(parent, target, id);
   if (focus === "liver" && name === "liver-cut") return hepaticStudy(parent, target, id);
   if (focus === "bones" && name === "remodel") {
     const prev = ["marrow", "parathyroid"].includes(parent.split("~")[0]) ? parent : "marrow~~struts";

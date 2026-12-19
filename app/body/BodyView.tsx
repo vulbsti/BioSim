@@ -1054,6 +1054,10 @@ export function BodyView(props: Props) {
         size = near ? Math.max(29, 33 / camera.aspect) : Math.max(122, 137 / camera.aspect);
         center.set(near ? 45.22 : 0, near ? -1.57 : 0, 0);
         camera.near = 0.12;
+      } else if (mode === "pancreas-cut") {
+        size = Math.max(102, 157 / camera.aspect);
+        center.set(3, 1110, 19);
+        camera.near = 0.21;
       } else if (mode === "liver-cut") {
         size = Math.max(194, 259 / camera.aspect);
         center.set(-12, 1187, 32);
@@ -1437,6 +1441,7 @@ export function BodyView(props: Props) {
       else if (mode === "acid-gate") camera.position.set(0.02, 0.011, 1).setLength(distance).add(center);
       else if (mode === "barrier") camera.position.set(0.131, 0.104, 1).setLength(distance).add(center);
       else if (mode === "sinusoids") camera.position.set(0.074, -0.16, 1).setLength(distance).add(center);
+      else if (mode === "pancreas-cut") camera.position.set(0.11, 0.13, 1).setLength(distance).add(center);
       else if (mode === "liver-cut") camera.position.set(-0.17, 0.15, 1).setLength(distance).add(center);
       else if (mode === "parietal") camera.position.set(0.067, 0.09, 1).setLength(distance).add(center);
       else if (mode === "collector")
@@ -2393,6 +2398,7 @@ export function BodyView(props: Props) {
         mode === "collecting" ||
         mode === "distal" ||
         mode === "liver-cut" ||
+        mode === "pancreas-cut" ||
         mode === "acid-gate" ||
         mode === "principal" ||
         mode === "pept1" ||
@@ -2704,11 +2710,12 @@ export function BodyView(props: Props) {
         (emptying ? " emptying" : stomachSurface ? " cavity" : "") +
         (gastricPanel
           ? " gastricPanel fittedRows"
-          : !depth && organ === "liver"
+          : !depth && (organ === "liver" || organ === "pancreas")
             ? " organPanel fittedRows"
             : (props.clip && depth) ||
                 depth?.kind === "gland" ||
                 depth?.kind === "liver-cut" ||
+                depth?.kind === "pancreas-cut" ||
                 depth?.kind === "sinusoids"
               ? " fittedRows"
               : "") +
@@ -2851,6 +2858,8 @@ export function BodyView(props: Props) {
                 ‹{" "}
                 {depth.kind === "liver-cut" ||
                 depth.parent.startsWith("liver-cut") ||
+                depth.kind === "pancreas-cut" ||
+                depth.parent.startsWith("pancreas-cut") ||
                 depth.kind === "sinusoids" ||
                 depth.parent.startsWith("sinusoids") ||
                 depth.kind === "bend" ||
@@ -3455,6 +3464,16 @@ export function BodyView(props: Props) {
               <button className="depthBack" onClick={() => seeTract(!atTract)}>
                 {atTract ? "Full lobule" : "At the edge"}
               </button>
+            )}
+            {depth.kind === "pancreas-cut" && (
+              <>
+                <button className="depthBack" onClick={() => study(address("islet", props.view))}>
+                  Islet
+                </button>
+                <button className="depthBack" onClick={() => study(address("biliary", props.view, "juice"))}>
+                  Secretions
+                </button>
+              </>
             )}
             {depth.kind === "liver-cut" && (
               <>
@@ -4287,7 +4306,8 @@ export function BodyView(props: Props) {
                   </button>
                 ))}
               </div>
-            ) : depth.kind === "sinusoids" ||
+            ) : depth.kind === "pancreas-cut" ||
+              depth.kind === "sinusoids" ||
               depth.kind === "liver-cut" ||
               depth.kind === "barrier" ||
               depth.kind === "acid-gate" ||
@@ -4663,6 +4683,11 @@ export function BodyView(props: Props) {
                   {studyLabels[organ] ?? "Inside"}
                 </button>
               )
+            )}
+            {organ === "pancreas" && (
+              <button className="depthEntry" onClick={() => study(address("pancreas-cut", view))}>
+                Cutaway
+              </button>
             )}
             {organ === "liver" && (
               <button className="depthEntry" onClick={() => study(address("liver-cut", view))}>

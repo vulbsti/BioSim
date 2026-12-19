@@ -35,7 +35,7 @@ const channels: Site[] = [
     name: "Pancreatic duct",
     color: "#94f4da",
     trace: "lipase",
-    note: "Pancreatic juice reaches the intestine through this branching duct. It contains enzymes, including lipase, and bicarbonate that helps neutralize acid. Only the enzyme effect is quantified here.",
+    note: "Pancreatic juice reaches the intestine through this branching duct. It contains enzymes, including lipase, and bicarbonate that helps neutralize acid. Light in the duct follows the enzyme supply. Half lipase reduces its activity in the intestine.",
   },
   {
     id: "outlet",
@@ -54,7 +54,7 @@ export function biliaryStudy(origin: Region, mixed: boolean, parent: string, tar
     sites: channels,
     back: parent.startsWith("sinusoids")
       ? "Back to lobule"
-      : parent.startsWith("liver-cut")
+      : parent.startsWith("liver-cut") || parent.startsWith("pancreas-cut")
         ? "Back to section"
         : parent.startsWith("bend")
           ? "Back to bend"

@@ -1,3 +1,4 @@
+import { pancreaticDuct, juiceSignal } from "./pancreaticDuct";
 import * as T from "three";
 import { refine } from "../pulse/refine";
 import type { BodyMeshes } from "./anatomy";
@@ -14,7 +15,7 @@ export function ductState(f: Frame) {
   return {
     pouch: Math.cbrt(0.18 + (0.82 * f.bileStore) / 100),
     bile: sat(f.bileRelease / 1.45),
-    enzyme: sat(f.lipase / 1.6),
+    supply: juiceSignal(f),
     food: sat(amount / 13),
     flow: sat((f.emptying + f.proteinOutflow + f.fatOutflow) / 1.6),
   };
@@ -82,30 +83,22 @@ export function biliaryScene(meshes?: BodyMeshes): InteriorScene {
   const bowel = anatomy("outlet", structures?.get("FJ2573"), 0xe78d75, 0.48, 2);
   // A short rippling highlight follows the orientation of each duct in
   // the source model. Neither the speed nor the width is a flow reading.
-  function tree(key: string, geo: T.BufferGeometry, kind: "branches" | "neck" | "main" | "pancreatic") {
-    const pancreas = kind === "pancreatic";
-    const paint = tissue(
-      pancreas ? 0x24c4b0 : kind === "branches" ? 0x98a542 : 0xc7c446,
-      "vessel",
-      0.29,
-      0.9,
-    );
+  function tree(key: string, geo: T.BufferGeometry, kind: "branches" | "neck" | "main") {
+    const paint = tissue(kind === "branches" ? 0x98a542 : 0xc7c446, "vessel", 0.29, 0.9);
     const base = paint.onBeforeCompile;
     paint.customProgramCacheKey = () => "biliary-" + kind;
     const path =
       kind === "branches"
         ? "-posLocal.y-.4*abs(posLocal.x+24.)"
-        : pancreas
-          ? "-posLocal.x-.32*(posLocal.y-1112.)"
-          : kind === "neck"
-            ? "posLocal.x-posLocal.y"
-            : "-posLocal.y";
+        : kind === "neck"
+          ? "posLocal.x-posLocal.y"
+          : "-posLocal.y";
     paint.onBeforeCompile = function (s, r) {
       base.call(this, s, r);
       Object.assign(s.uniforms, {
         ductTime: clock,
-        level: pancreas ? juice : bile,
-        light: { value: new T.Color(pancreas ? 0xadfff9 : 0xfaff6a) },
+        level: bile,
+        light: { value: new T.Color(0xfaff6a) },
       });
       s.fragmentShader =
         "uniform float ductTime,level;uniform vec3 light;\n" +
@@ -120,11 +113,11 @@ export function biliaryScene(meshes?: BodyMeshes): InteriorScene {
      `,
         );
     };
-    const g = refine(geo, pancreas ? 2 : 1);
+    const g = refine(geo, 1);
     const points = g.getAttribute("position"),
       normals = g.getAttribute("normal");
     // Widen the tree just enough to keep the smallest branches legible.
-    const r = pancreas ? 0.4 : kind === "branches" ? 0.16 : 0.32;
+    const r = kind === "branches" ? 0.16 : 0.32;
     for (let i = 0; i < points.count; i++)
       points.setXYZ(
         i,
@@ -136,7 +129,7 @@ export function biliaryScene(meshes?: BodyMeshes): InteriorScene {
     add(key, new T.Mesh(g, paint));
   }
   for (const [id, g] of structures ?? []) {
-    if (id === "FJ1896") tree("juice", g, "pancreatic");
+    if (id === "FJ1896") pancreaticDuct(scene, g, false, clock, juice);
     else if (id === "FJ3079") tree("bile", g, "main");
     else if (id === "FJ3080") tree("bile", g, "neck");
     else if (/^FJ(307[12]|308[89]|3090|3096|310[34589]|3110|3123)$/.test(id)) tree("hepatic", g, "branches");
@@ -196,7 +189,7 @@ export function biliaryScene(meshes?: BodyMeshes): InteriorScene {
       scene.focus(target);
       clock.value = elapsed ?? clock.value + dt;
       bile.value = s.bile;
-      juice.value = s.enzyme * (0.15 + 0.85 * s.food);
+      juice.value = s.supply;
       for (const mesh of shells) {
         const normal = mesh === bowel ? 0.4 : mesh.name === "hepatic" ? 0.18 : 0.33;
         mesh.material.opacity = target
