@@ -5984,6 +5984,72 @@ try {
     await click("Back to muscles");
     await heading("Lateral head of right gastrocnemius");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=lungs&scope=body");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    await cv.waitFor();
+    const bar = p.getByLabel("Scrub one breath");
+    await bar.fill("17");
+    await p.waitForTimeout(220);
+    const initial = await cv.getAttribute("data-camera");
+    async function lungHit(dx: number, dy: number, id: string) {
+      const b = (await cv.boundingBox())!,
+        x = b.x + 0.5 * b.width + dx * b.height,
+        y = b.y + dy * b.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator('canvas[data-part="' + id + '"]').waitFor();
+    }
+    await lungHit(-0.033, 0.231, "surface~BP3D3-FMA7333");
+    await heading("Right upper lobe");
+    await lungHit(0.038, 0.237, "surface~BP3D3-FMA7370");
+    await heading("Left upper lobe");
+    assert.equal(await cv.getAttribute("data-camera"), initial);
+    await click("Frame chest");
+    await p.locator("canvas[data-extent=chest]").waitFor();
+    await p.waitForTimeout(220);
+    const chest = await cv.getAttribute("data-camera");
+    assert.notEqual(chest, initial);
+    await lungHit(-0.105, 0.286, "surface~BP3D3-FMA7333");
+    await click("Branches");
+    await heading("Right upper airways");
+    await lungHit(-0.13, 0.306, "FJ2454");
+    await heading("Right apical");
+    await lungHit(0.134, 0.32, "FJ2447");
+    await heading("Left posterior");
+    assert.equal(await cv.getAttribute("data-camera"), chest);
+    assert.equal(await bar.inputValue(), "17");
+    const name = p.getByLabel("Choose an airway");
+    await bar.fill("71");
+    await p.waitForTimeout(170);
+    assert.match((await bar.getAttribute("aria-valuetext"))!, /Exhale/);
+    await click("Enter lungs");
+    await p.locator("canvas[data-extent=breath][data-part=FJ2447]").waitFor();
+    assert.equal(await bar.inputValue(), "71");
+    await click("Back to body");
+    await name.waitFor();
+    await p.locator("canvas[data-extent=chest]").waitFor();
+    assert.equal(await name.inputValue(), "FJ2447");
+    assert.equal(await cv.getAttribute("data-camera"), chest);
+    await click("Show lobe");
+    await heading("Left upper lobe");
+    await click("Step back");
+    await p.locator("canvas[data-extent=surface]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), initial);
+    await click("Frame chest");
+    await p.locator("canvas[data-extent=chest]").waitFor();
+    await click("Link to this view");
+    const linked = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(linked);
+    await ready();
+    await p.locator('canvas[data-part="surface~BP3D3-FMA7370"][data-extent=chest]').waitFor();
+    assert.equal(await bar.inputValue(), "71");
+    await heading("Left upper lobe");
+    await p.locator(".lungWindow").getByRole("button", { name: "Full body", exact: true }).click();
+    await p.locator("canvas[data-extent=surface]").waitFor();
+    await heading("Where does the blood go");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

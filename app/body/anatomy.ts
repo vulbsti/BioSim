@@ -260,7 +260,7 @@ void main(){
  #endif
  if(context<0.){
   float l=clamp(dot(n, normalize(vec3(.25,.55,.85))),0.,1.);
-  float fade=.043+.068*l+.205*edge;
+  float fade=(.043+.068*l+.205*edge)*(context< -1.5?.40:1.);
   // The heart is double sided with multiple nested vessel surfaces.
   #ifdef SURFACE
   if(detail.x<5.5)fade*=.39;
@@ -276,6 +276,14 @@ void main(){
     fade*=.58;
   }
   #endif
+  #endif
+  #ifdef LUNG
+  if(context>-.9){
+  gl_FragColor=vec4(mix(vec3(.41,.19,.23),vec3(.98,.65,.59),.56*l+.33*edge),.086+.23*edge+.051*l);
+  return;}
+  #endif
+  #ifdef BRONCHUS
+  if(context>-.9){gl_FragColor=vec4(vec3(.82,.713,.574)*(.45+.66*l),.16+.19*edge);return;}
   #endif
   gl_FragColor=vec4(mix(vec3(.28,.4,.5),vec3(.65,.78,.85),.15*l+.7*edge),fade);
   return;
@@ -864,7 +872,10 @@ export function paint(
   nutrient?: import("./balance").Portion,
   territory?: import("./mealRoute").Territory,
 ) {
-  const breathing = oxygenResponse || stage === 0 || (focus === "lungs" && lens === "Activity" && stage < 0);
+  const lungWindow = preview === "lungs" && !oxygenResponse;
+  const airways = lungWindow && (isolate === "bronchi" || isolate === "diaphragm");
+  const breathing =
+    airways || oxygenResponse || stage === 0 || (focus === "lungs" && lens === "Activity" && stage < 0);
   const abdomen = stage < 0 && (id === "meal" || id === "drink") && lens === "Activity";
   const overview = abdomen && !focus && !preview;
   const exercising =
@@ -1126,7 +1137,15 @@ export function paint(
       dim = emptying === "bend" || !["stomach", "esophagus"].includes(k);
       if (k === "esophagus") u.base.value.set("#ce806b").convertLinearToSRGB();
     }
-    if (preview && !(k in interior) && k !== "airway" && (k !== "ureters" || waterResponse)) {
+    if (lungWindow && k === "airway") obj.visible = !airways;
+    if (preview && preview !== "kidneys" && preview !== "bladder" && k === "ureters") dim = true;
+    if (
+      preview &&
+      !(k in interior) &&
+      k !== "airway" &&
+      !(airways && k === "lungs") &&
+      (k !== "ureters" || waterResponse)
+    ) {
       if (r === preview || (waterResponse && k === "ureters" && preview === "kidneys")) {
         obj.visible = true;
         ghost = 0;
@@ -1139,6 +1158,12 @@ export function paint(
     if (waterResponse && preview && k === "renalA" && preview !== "kidneys") dim = true;
     if (inside && isolate && focus !== "skin" && k in interior && isolate !== k) dim = true;
     if (breathing && isolate === "diaphragm" && k !== "diaphragm") dim = true;
+    if (airways && k === "lungs") shell = 0.238;
+    if (airways && k === "diaphragm" && isolate !== "diaphragm") {
+      ghost = 1;
+      shell = 0.54;
+      obj.renderOrder = 1;
+    }
     if (selection) {
       if (close) obj.visible = false;
       else if (obj.visible) dim = true;
@@ -1284,7 +1309,17 @@ export function paint(
     }
     u.air.value.set(breathing ? 1 : 0, breath, ventilation?.flow ?? 0);
     u.shell.value = shell;
-    u.context.value = dim ? -1 : preview === r || isolate === k ? 0.16 : 0;
+    u.context.value = dim
+      ? lungWindow
+        ? r !== "lungs"
+          ? -2
+          : -0.8
+        : -1
+      : lungWindow
+        ? 0
+        : preview === r || isolate === k
+          ? 0.16
+          : 0;
     m.transparent = !!ghost;
     m.depthWrite =
       !ghost || (k === "skin" && u.skinHeat.value.x >= 0) || (exercising && !selection && k === "muscle");

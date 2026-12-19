@@ -344,7 +344,7 @@ export default function Body() {
     select(r);
     pick(wholeMetric);
     study(
-      locating && entered === r && (r === "skin" || r === "vessels" || r === "muscle")
+      locating && entered === r && (r === "skin" || r === "vessels" || r === "muscle" || r === "lungs")
         ? enteredPatch.current
         : "",
     );
@@ -378,8 +378,7 @@ export default function Body() {
         pick(transfer.trace);
         return;
       }
-      enteredPatch.current =
-        (focus === "skin" && aboutSkin(view)) || (focus === "muscle" && currentPart) ? view : "";
+      enteredPatch.current = bodySelection;
       if (enteredPatch.current) return;
       study(
         focus === "vessels" || (focus === "gut" && (id === "drink" || id === "meal"))
@@ -1345,7 +1344,8 @@ export default function Body() {
     pick(metric ?? record);
   }
   const pulse = "/pulse/?" + query + (view ? "&view=" + encodeURIComponent(view) : "");
-  const breathing = stage === 0 || (focus === "lungs" && view.split("~")[0] === "activity" && !preview);
+  const breathing =
+    stage === 0 || (focus === "lungs" && view.split("~")[0] === "activity" && (!preview || !watch));
 
   const displayView = breathing
     ? (view.split("~")[1] ?? "")
@@ -1355,11 +1355,17 @@ export default function Body() {
   const currentPart =
     (!step || breathing) &&
     focus &&
-    (!preview || (focus === "muscle" && id === "run")) &&
+    (!preview || (focus === "muscle" && id === "run") || (focus === "lungs" && !watch)) &&
     part &&
     (part.id === displayView || part.pieces?.some((p) => p.id === displayView))
       ? part
       : null;
+  const bodySelection =
+    (focus === "skin" && aboutSkin(view)) ||
+    (focus === "muscle" && currentPart) ||
+    (focus === "lungs" && !watch && (currentPart || view.split("~")[0] === "activity"))
+      ? view
+      : "";
   const pumping =
     stage === 2 || (focus === "heart" && !step && !preview && view.split("~")[0] === "activity");
   const draining =
@@ -1445,14 +1451,18 @@ export default function Body() {
                 : (localInfo?.text ??
                   (carrying ? deliveryIntro : pumping ? pumpIntro : step?.note) ??
                   (breathing
-                    ? "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
-                    : circulation
-                      ? flowNote(traceRegion(view))
-                      : focus === "skin" &&
-                          !preview &&
-                          (!view || view.startsWith("surface") || view.startsWith("activity"))
-                        ? "Tap the skin to inspect this spot. Droplets show sweat leaving the surface. Warm color follows blood flow to the skin. Open Gland to see how sweat forms."
-                        : studyText(focus, view)) ??
+                    ? preview
+                      ? "Blue travels in and amber travels out. Drag through a breath and pick a branch. The volume covers both lungs."
+                      : "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
+                    : focus === "lungs" && preview && !watch
+                      ? "Tap a lobe. Choose Branches to see air move through it, or drag through one breath to see the lungs expand."
+                      : circulation
+                        ? flowNote(traceRegion(view))
+                        : focus === "skin" &&
+                            !preview &&
+                            (!view || view.startsWith("surface") || view.startsWith("activity"))
+                          ? "Tap the skin to inspect this spot. Droplets show sweat leaving the surface. Warm color follows blood flow to the skin. Open Gland to see how sweat forms."
+                          : studyText(focus, view)) ??
                   (id === "meal" && focus === "muscle"
                     ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
                     : undefined) ??
@@ -1781,9 +1791,7 @@ export default function Body() {
               choose(d.region);
               if (here) {
                 rememberEntry(entered ?? focus);
-                if (preview)
-                  enteredPatch.current =
-                    (focus === "skin" && aboutSkin(view)) || (focus === "muscle" && currentPart) ? view : "";
+                if (preview) enteredPatch.current = bodySelection;
               }
               study(d.view);
             }}
