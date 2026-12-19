@@ -3427,3 +3427,47 @@ test("Every organ has a relevant view on each clock. Shared activities stay acce
   assert.ok(near("thyroid", "run").includes("thyroid-axis"));
   assert.ok(near("parathyroids", "drink").includes("distal"));
 });
+import { chains, unitsPerGram } from "../../app/body/glycogen";
+test("Meal-derived branches grow in place at one scale and delivery stops without adding to the store", () => {
+  const ordinary = timeline("meal", 75, false, null, "mixed"),
+    weak = timeline("meal", 75, false, "sensitivity", "mixed");
+  const scene = storageScene(true);
+  const render = (f: (typeof ordinary)[number], dt = 0) => {
+    scene.update(f, dt, 0, "", 1);
+    const units: number[][] = [],
+      gates: number[][] = [];
+    scene.group.traverseVisible((m) => {
+      if (!(m instanceof T.InstancedMesh)) return;
+      assert.ok(m.count <= m.instanceMatrix.count);
+      const list = m.name === "glycogen" ? units : m.name === "action" ? gates : null;
+      if (!list) return;
+      for (let i = 0; i < m.count; i++) {
+        const matrix = new T.Matrix4();
+        m.getMatrixAt(i, matrix);
+        list.push(matrix.toArray().slice(12, 15));
+      }
+    });
+    return { units, gates };
+  };
+  const weaker = render(weak[120]);
+  const full = render(ordinary[120]);
+  assert.equal(weaker.gates.length, 5);
+  assert.equal(full.gates.length, 8);
+  assert.equal(weaker.units.length, Math.ceil(weak[120].mealMuscle * unitsPerGram));
+  assert.equal(full.units.length, Math.ceil(ordinary[120].mealMuscle * unitsPerGram));
+  assert.ok(full.units.length > weaker.units.length);
+  const matched = new Set(full.units.map((u) => u.join()));
+  for (const u of weaker.units) assert.ok(matched.has(u.join()));
+  assert.deepEqual(render(ordinary[120], 13).units, full.units);
+  assert.deepEqual(render(weak[120]).units, weaker.units);
+  assert.deepEqual(render(ordinary[0]), { units: [], gates: [] });
+  const quiet = { ...ordinary[120], muscleChange: -0.01 };
+  assert.equal(recruitment(quiet, 1).sugar, false);
+  assert.deepEqual(render(quiet).units, full.units);
+  for (const recipe of ["mixed", "carbs"] as const) {
+    const last = timeline("meal", 120, false, null, recipe).at(-1)!;
+    assert.ok(last.mealMuscle * unitsPerGram < chains.length);
+    assert.equal(render(last).units.length, Math.ceil(last.mealMuscle * unitsPerGram));
+  }
+  scene.dispose();
+});

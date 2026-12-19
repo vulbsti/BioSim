@@ -7,13 +7,13 @@ import { type Section, spot } from "./cells";
 
 // Resolved C-alpha traces in 0.1 Å. Convert to nm after building the
 // ribbon in Å. Breaks in the experimental model remain separate.
-export function protein(which: keyof typeof traces) {
+export function protein(which: keyof typeof traces, distant = false) {
   const pieces = traces[which].map((c) =>
     ribbon(
       c.trace.map(([x, y, z]) => v3(x, y, z).multiplyScalar(0.1)),
       c.helices,
-      3,
-      7,
+      distant ? 1 : 3,
+      distant ? 4 : 7,
       which === "glut" ? 1.38 : 1.54,
     ),
   );
