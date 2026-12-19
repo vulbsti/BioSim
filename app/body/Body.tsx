@@ -824,6 +824,10 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function backTo(next: string) {
+    if (depth?.kind === "villus" && next.startsWith("bend~") && next.includes("~leaf-")) {
+      run(false);
+      animate(false);
+    }
     if (depth?.kind === "chambers" && next.startsWith("caval-return"))
       select(next.startsWith("caval-return~surface!renalIVC") ? "kidneys" : "liver");
     if (
@@ -1152,7 +1156,8 @@ export default function Body() {
       return;
     }
     if (depth?.kind === "bend") {
-      if (depth.target === "papilla" || depth.target === "pancreas" || depth.target === "bile") {
+      if (depth.targetGroup === "villi" || depth.target === "villi") study(address("villus", view));
+      else if (depth.target === "papilla" || depth.target === "pancreas" || depth.target === "bile") {
         study(address("biliary", view, depth.target === "papilla" ? "outlet" : depth.target));
       } else study(depth.parent.startsWith("passage") ? depth.parent : address("passage", view));
       expand(false);
@@ -1750,9 +1755,11 @@ export default function Body() {
                               : landmarkView && !preview && focus === "adrenals"
                                 ? "Open gland"
                                 : depth?.kind === "bend"
-                                  ? ["bile", "pancreas", "papilla"].includes(depth.target)
-                                    ? "Trace the ducts"
-                                    : "Continue to folds"
+                                  ? depth.targetGroup === "villi" || depth.target === "villi"
+                                    ? "Inside a villus"
+                                    : ["bile", "pancreas", "papilla"].includes(depth.target)
+                                      ? "Trace the ducts"
+                                      : "Continue to folds"
                                   : depth?.kind === "principal"
                                     ? depth.blocked
                                       ? "Restore ATP"

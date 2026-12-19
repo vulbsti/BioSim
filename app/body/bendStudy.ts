@@ -1,3 +1,4 @@
+import { bendIndex } from "./villusSite";
 import type { Site, Study } from "./depth";
 import { display, type Case } from "./model";
 
@@ -24,6 +25,13 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
       name: "Folds",
       color: "#ffad89",
       note: "Beyond the smoother first stretch, folds in the lining add surface for digestion and absorption. Each fold carries much smaller villi.",
+    },
+    {
+      id: "villi",
+      name: "Villi",
+      trace: water ? "waterUptake" : "absorption",
+      color: "#ffc087",
+      note: "Choose Folds on the replay to reach the lining. Tap one of the short projections to see how it absorbs material.",
     },
     {
       id: "portion",
@@ -54,14 +62,17 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
       note: "The pancreatic duct brings enzymes and bicarbonate to the intestine. Mint shows their direction. Bicarbonate helps neutralize incoming acid. Here the colors are illustrative.",
     },
   ];
-  const site = sites.find((s) => s.id === target);
+  const single = bendIndex(target) !== undefined;
+  const site = sites.find((s) => s.id === (single ? "villi" : target));
+  const uptake = site?.id === "villi";
   const from = parent.split("~")[0];
   return {
     kind: "bend",
     sites,
     parent,
-    target: site?.id ?? "",
-    scope: mixed ? "Outlet and bile release" : "Stomach and gut",
+    target: single ? target : (site?.id ?? ""),
+    targetGroup: single ? "villi" : undefined,
+    scope: uptake ? "Whole intestine" : mixed ? "Outlet and bile release" : "Stomach and gut",
     opening: "Open the duodenum",
     back: parent.startsWith("surface~pancreaticBend")
       ? "Back to pancreas"
@@ -76,25 +87,42 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
               : from === "passage"
                 ? "Back to passage"
                 : "Back to intestine",
-    title: site?.name ?? "The first bend",
-    note:
-      site?.note ??
-      (water
-        ? "Follow water through the ring. Choose Step inside to look around the passage on the way to the folds."
-        : meal
-          ? "Follow food through the ring. Choose Step inside to ride just above the meal. Look for the small opening where two digestive fluids arrive."
-          : "The duodenum is the first bend of the small intestine. Select a duct or open the wall. Try a mixed meal for the meeting of the fluids."),
-    metrics: water
-      ? ["drinkOutflow", "water", "intestinalWater"]
-      : mixed
-        ? ["emptying", "proteinOutflow", "fatOutflow", "bileRelease"]
-        : ["emptying", "stomach", "gut"],
+    title: single ? "Selected villus" : (site?.name ?? "The first bend"),
+    note: single
+      ? (water
+          ? "Water crosses the lining here and enters small blood vessels."
+          : mixed
+            ? "Sugar and amino acids reach small blood vessels here. Much of the fat takes a different route, through lymph."
+            : "Sugar crosses the lining here into small blood vessels on its way to the liver.") +
+        " Choose Follow uptake to see a crossing in a representative villus."
+      : (site?.note ??
+        (water
+          ? "Follow water through the ring. Choose Step inside to look around the passage on the way to the folds."
+          : meal
+            ? "Follow food through the ring. Choose Step inside to ride just above the meal. Look for the small opening where two digestive fluids arrive."
+            : "The duodenum is the first bend of the small intestine. Select a duct or open the wall. Try a mixed meal for the meeting of the fluids.")),
+    metrics: uptake
+      ? water
+        ? ["waterUptake", "intestinalWater"]
+        : mixed
+          ? ["absorption", "proteinUptake", "fatUptake"]
+          : ["absorption", "gut"]
+      : water
+        ? ["drinkOutflow", "water", "intestinalWater"]
+        : mixed
+          ? ["emptying", "proteinOutflow", "fatOutflow", "bileRelease"]
+          : ["emptying", "stomach", "gut"],
     reading: (f) =>
-      !meal && !water
-        ? "No added meal or drink in this experiment."
-        : !f.time
-          ? "No material has crossed yet. Advance time to see the first transfer."
-          : (water ? display(f, rate) + " mL of water" : display(f, rate) + " g of carbohydrate") +
-            " per minute arrived from the stomach over the last interval. The local waves and fluid colors illustrate the route.",
+      uptake
+        ? (water
+            ? display(f, "waterUptake") + " mL of water"
+            : display(f, "absorption") + " g of carbohydrate") +
+          " per minute crosses the intestinal lining in this run. The simulation gives no rate for one villus."
+        : !meal && !water
+          ? "No added meal or drink in this experiment."
+          : !f.time
+            ? "No material has crossed yet. Advance time to see the first transfer."
+            : (water ? display(f, rate) + " mL of water" : display(f, rate) + " g of carbohydrate") +
+              " per minute arrived from the stomach over the last interval. The local waves and fluid colors illustrate the route.",
   };
 }

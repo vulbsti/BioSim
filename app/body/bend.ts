@@ -19,9 +19,10 @@ import {
   type Ring,
   type Inlet,
 } from "./inlet";
+import { bendGrid, bendIndex } from "./villusSite";
 
-const innerRows = 332,
-  pad = 66,
+const innerRows = bendGrid.along,
+  pad = bendGrid.extension,
   count = innerRows + pad * 2,
   tau = 2 * pi;
 type Grid = ReturnType<typeof sheet>;
@@ -83,7 +84,7 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
   const last = innerRows + pad;
   const end = rows[last].s;
   const wall = sheet(count, 40),
-    lining = sheet(count, 72),
+    lining = sheet(count, bendGrid.across),
     cuts = [sheet(count, 13), sheet(count, 13)],
     caps = [sheet(7, 72), sheet(7, 72)],
     liquid = sheet(count, 64);
@@ -370,7 +371,10 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
       waterPaint.dispose();
       currentPaint.dispose();
     },
-    pick: scene.pick,
+    pick(ray) {
+      const hit = scene.firstHit(ray);
+      return hit ? (leaves.site(hit) ?? hit.object.name) : undefined;
+    },
     update(f, dt, _breath, target, opening, elapsed, _late, info) {
       time = elapsed ?? time + dt;
       const extended = !!info?.followPortion;
@@ -386,8 +390,9 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
       const max = aboard ? 0 : opening * 1.32;
       const recut = lastCut !== max;
       lastCut = max;
+      const site = aboard ? bendIndex(target) : undefined;
       scene.focus(
-        target,
+        site !== undefined ? "selected-villus" : target === "villi" ? "folds" : target,
         aboard && target === "papilla" ? new Set(ducts.map((d) => d.tube.material)) : undefined,
       );
       shell.opacity = target ? (target === "pancreas" ? 0.81 : 0.053) : 0.72 - 0.49 * opening;
@@ -444,7 +449,7 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
       for (const g of [wall, lining, ...cuts, ...caps]) g.finish();
       if (stream.visible) liquid.finish();
       particles(a);
-      leaves(portionRing(time / squeezeSeconds).s, aboard);
+      leaves.move(portionRing(time / squeezeSeconds).s, aboard, site);
       secretion(a);
     },
   };

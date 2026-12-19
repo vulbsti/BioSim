@@ -7665,6 +7665,74 @@ try {
     assert.equal(await cut.inputValue(), "78");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100",
+    );
+    await ready();
+    const bend = p.locator('canvas[data-tissue="bend"][data-extent="in-bend"]');
+    const angle = () => bend.getAttribute("data-camera");
+    const bar = p.getByLabel("Follow one portion"),
+      phase = p.getByLabel("Scrub absorption");
+    await bend.waitFor();
+    await p.waitForTimeout(380);
+    const pose = await angle(),
+      box = (await bend.boundingBox())!;
+    await bend.click({ position: { x: box.width * 0.25, y: box.height * 0.28 } });
+    await heading("Selected villus");
+    await p.waitForTimeout(250);
+    const key = await bend.getAttribute("data-target");
+    assert.match(key!, /^leaf-\d+$/);
+    assert.equal(await angle(), pose);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await click("Follow uptake");
+    await heading("Glucose into blood");
+    await phase.fill("44");
+    await click("Travel with it");
+    await p.getByLabel("Material to follow").selectOption("fat");
+    await heading("Food fat into lymph");
+    await phase.fill("93");
+    await click("Back to bend");
+    await bend.waitFor();
+    await p.waitForTimeout(390);
+    assert.equal(await bend.getAttribute("data-target"), key);
+    assert.equal(await angle(), pose);
+    assert.equal(await bar.inputValue(), "1000");
+    await click("Villi");
+    await heading("The first bend");
+    await p.goto(link);
+    await ready();
+    await heading("Selected villus");
+    await bend.waitFor();
+    assert.equal(await bend.getAttribute("data-target"), key);
+    assert.equal(await angle(), pose);
+    await click("Inside a villus");
+    await p.getByLabel("Open villus").waitFor();
+    await click("Back to bend");
+    await bend.waitFor();
+    await click("Reach the duct opening");
+    await heading("The first bend");
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=24&organ=gut&view=bend~cutaway&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100",
+    );
+    await ready();
+    await bend.waitFor();
+    await p.waitForTimeout(390);
+    await click("Villi");
+    await heading("Selected villus");
+    await click("Follow uptake");
+    await heading("Water into blood");
+    await phase.fill("56");
+    await click("Back to bend");
+    await click("Show section");
+    await p.getByLabel("Open the duodenum").waitFor();
+    await heading("The first bend");
+    assert.equal(await p.getByRole("button", { name: "Villi", exact: true }).count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

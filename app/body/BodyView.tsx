@@ -347,10 +347,13 @@ export function BodyView(props: Props) {
   const organ = props.stage < 0 ? props.focus : null;
   const layer = isLayer(organ);
   const { depth, study, sensitivity } = props;
-  const nutrients = depth?.kind === "villus" || depth?.kind === "tunnel" ? opportunities(props.frame) : [];
+  const nutrients =
+    depth?.kind === "villus" || depth?.kind === "tunnel" || depth?.kind === "bend"
+      ? opportunities(props.frame)
+      : [];
   const followNutrient = (key: Crossing) => {
     if (!depth) return;
-    if (depth.kind === "tunnel") study(address("villus", props.view) + "~~" + key);
+    if (depth.kind === "tunnel" || depth.kind === "bend") study(address("villus", props.view) + "~~" + key);
     else study(variant(depth, key, ""));
   };
   const tissueRoom =
@@ -645,6 +648,15 @@ export function BodyView(props: Props) {
       : "duodenum",
   );
   const bendSeat = onPortion(bendView) && !canFollowPortion ? "duodenum" : bendView;
+  const inspectingBend =
+    depth?.kind === "bend" && (depth.targetGroup === "villi" || depth.target === "villi");
+  const leaveVillus = () => {
+    if (inspectingBend && depth) study(targetAddress(depth, depth.target));
+  };
+  useEffect(() => {
+    // A local address stays put while the portion moves away.
+    if (inspectingBend && (props.moving || bendSeat !== "in-bend")) leaveVillus();
+  }, [inspectingBend, props.moving, bendSeat]);
   function moveInBend(next: string) {
     if (onPortion(next) && gastricTime.current > portionSeconds)
       gastricTime.current = onWave(gastricTime.current);
@@ -2504,11 +2516,20 @@ export function BodyView(props: Props) {
     const down = new T.Vector2(),
       ray = new T.Raycaster();
     nearestVillus.current = () => {
-      const scene = details.get("tunnel");
+      const bend = live.current.depth?.kind === "bend";
+      const scene = details.get(bend ? "bend" : "tunnel");
       if (!scene) return;
       // Keyboard entry should reach tissue in the current field of view,
       // even when the centre of the passage looks straight into the meal.
       for (const [x, y] of [
+        // In a forward view the nearest leaves lie at the sides.
+        ...(bend
+          ? [
+              [-0.5, 0.44],
+              [0.68, 0.48],
+              [-0.74, 0.65],
+            ]
+          : []),
         [0, 0],
         [0, 0.38],
         [-0.45, 0.22],
@@ -2520,7 +2541,7 @@ export function BodyView(props: Props) {
       ]) {
         ray.setFromCamera(new T.Vector2(x, y), camera);
         const key = scene.pick(ray);
-        if (key?.startsWith("villus-")) return key;
+        if (key?.startsWith(bend ? "leaf-" : "villus-")) return key;
       }
     };
     let pointer = -1,
@@ -2610,6 +2631,10 @@ export function BodyView(props: Props) {
             setOpenings((prev) => ({ ...prev, barrier: Number(target.slice(4)) }));
             if (d.target !== "gel") study(targetAddress(d, "gel"));
             return;
+          }
+          if (d.kind === "bend" && target?.startsWith("leaf-")) {
+            live.current.moving = false;
+            live.current.freeze();
           }
           if (target) study(targetAddress(d, target));
           else if (d.target) study(targetAddress(d, d.target));
@@ -3484,7 +3509,7 @@ export function BodyView(props: Props) {
             live.current.moving = false;
             live.current.freeze();
           }
-        } else if (mode !== "gastric-fluid") gastricTime.current += dt;
+        } else if (mode !== "gastric-fluid" && !depth?.parent.includes("leaf-")) gastricTime.current += dt;
         if (rider) {
           const transit = nextCellPhase(rider, airPhase.current, dt / 7);
           airPhase.current = transit.phase;
@@ -5362,13 +5387,19 @@ export function BodyView(props: Props) {
                     Follow {props.id === "drink" ? "water" : "food"}
                   </button>
                 )}
-                {!depth.parent.startsWith("biliary") && (
-                  <button
-                    className="depthBack"
-                    onClick={() => study(address("biliary", props.view, "outlet"))}
-                  >
-                    Ducts
+                {inspectingBend && nutrients.length > 0 ? (
+                  <button className="depthBack membraneEntry" onClick={() => followNutrient(nutrients[0])}>
+                    Follow uptake
                   </button>
+                ) : (
+                  !depth.parent.startsWith("biliary") && (
+                    <button
+                      className="depthBack"
+                      onClick={() => study(address("biliary", props.view, "outlet"))}
+                    >
+                      Ducts
+                    </button>
+                  )
                 )}
               </>
             )}
@@ -7202,6 +7233,7 @@ export function BodyView(props: Props) {
               </>
             ) : (
               depth.sites
+                .filter((s) => depth.kind !== "bend" || s.id !== "villi" || zone === "in-bend")
                 .filter((s) => depth.kind !== "ovarian" || shownInCycle(cycleAngle, s.id))
                 .filter(
                   (s) =>
@@ -7284,16 +7316,18 @@ export function BodyView(props: Props) {
                         s.id === depth.targetGroup ||
                         (depth.kind === "liver-cut" && namedBranch(depth.target)?.[1] === s.id)
                       }
-                      onClick={() =>
-                        study(
-                          targetAddress(
-                            depth,
-                            depth.kind === "tunnel" && s.id === "villi" && !depth.targetGroup
-                              ? (nearestVillus.current() ?? s.id)
-                              : s.id,
-                          ),
-                        )
-                      }
+                      onClick={() => {
+                        if (depth.kind === "bend" && s.id === "villi") {
+                          live.current.moving = false;
+                          props.freeze();
+                        }
+                        const find =
+                          (depth.kind === "tunnel" || depth.kind === "bend") &&
+                          s.id === "villi" &&
+                          !depth.targetGroup &&
+                          s.id !== depth.target;
+                        study(targetAddress(depth, find ? (nearestVillus.current() ?? s.id) : s.id));
+                      }}
                     >
                       {depth.outflow && passed && ["wall", "prostate", "sphincter"].includes(s.id) ? (
                         <OutletKey clock={passed} {...depth.outflow} site={s.id} />
@@ -7318,6 +7352,7 @@ export function BodyView(props: Props) {
           seek={(part) => {
             live.current.moving = false;
             props.freeze();
+            if (depth?.targetGroup === "villi") leaveVillus();
             gastricTime.current = part * portionSeconds;
           }}
         />

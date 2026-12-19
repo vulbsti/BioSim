@@ -6,3 +6,14 @@ export function wallIndex(key: string) {
   const i = Number(key.slice(7));
   if (i < passageGrid.across * passageGrid.along) return i;
 }
+
+// On the duodenum each address belongs to a cell of the lining mesh.
+// Only a moving window of this grid exists on the GPU at any one time.
+export const bendGrid = { across: 72, along: 332, extension: 66 };
+export function bendIndex(key: string) {
+  if (!/^leaf-[1-9]\d{0,4}$/.test(key)) return;
+  const i = Number(key.slice(5)),
+    width = bendGrid.across + 1,
+    row = Math.floor(i / width);
+  if (row > 0 && row < bendGrid.along + 2 * bendGrid.extension - 1 && i % width < bendGrid.across) return i;
+}
