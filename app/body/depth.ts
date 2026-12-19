@@ -83,6 +83,7 @@ import { hemoglobinStudy, type BloodSample } from "./bloodStudy";
 import { display, type Metric, type Frame, type Case } from "./model";
 import { bladderStudy, kidneyStudy, nephronStudy, collectingStudy } from "./water";
 import { swallowStudy } from "./swallow";
+import { pepsinStudy } from "./pepsinStudy";
 import { glandStudy } from "./glandStudy";
 import { heatStudy } from "./heatControl";
 import { sweatDuctStudy } from "./sweatDuctStudy";
@@ -180,6 +181,7 @@ export type StudyKind =
   | "barrier"
   | "parietal"
   | "gland"
+  | "pepsin"
   | "passage"
   | "tunnel"
   | "villus"
@@ -291,6 +293,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   sinusoids: "Liver · representative lobule",
   barrier: "Gastric mucus · local challenge",
   parietal: "Parietal cell · enlarged section",
+  pepsin: "Stomach · one molecule",
   gland: "Stomach body · representative gland",
   "filter-wall": "Glomerulus · enlarged vessel wall",
   "brain-barrier": "Brain · representative capillary",
@@ -729,6 +732,7 @@ export function studyFor(
       target,
       sample === "locked",
     );
+  if (focus === "stomach" && name === "pepsin" && id === "meal" && mixed) return pepsinStudy(parent, target);
   if (focus === "stomach" && name === "gland") return glandStudy(id, mixed, parent, target);
   if (focus === "stomach" && name === "gastric-fluid") return juiceStudy(id, parent, target);
   if (focus === "stomach" && name === "antrum") {

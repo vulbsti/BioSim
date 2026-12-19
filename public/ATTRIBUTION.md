@@ -174,6 +174,12 @@ The display uses the [7DW9 complex](https://www.rcsb.org/structure/7DW9) and [it
 
 The [renal signaling overview](https://pmc.ncbi.nlm.nih.gov/articles/PMC5243240/) informs the link to AQP2. Four example channel complexes use the 4NEF reduction above. This scene compresses the two surfaces of a collecting duct cell and enlarges the receptor for clarity. A single local delivery can be viewed independently of the modeled amount of hormone.
 
+### One cut in the stomach
+
+The [native structure of human pepsin 3A, PDB 1PSN](https://www.rcsb.org/structure/1PSN) by Fujinaga and colleagues supplies the 326-position backbone trace and two aspartate side chains. [pepsin.py](../scripts/molecules/pepsin.py) centers and rotates chain A for viewing. The structure data are from the [public PDB archive](https://www.rcsb.org/pages/usage-policy) under CC0.
+
+[pepsin.ts](../app/body/pepsin.ts) draws a smoothed envelope, a schematic section of food protein, a water molecule and the two new ends. Their sizes, path, timing and intermediate positions are illustrative. The food and water do not come from the structure. The example omits other solvent and intermediate chemical steps.
+
 ### A peptide at human trypsin
 
 [Human trypsin 1TRN](https://www.rcsb.org/structure/1TRN) supplies the enzyme backbone and selected site atoms. To orient a short synthetic chain in the groove, [protease.py](../scripts/molecules/protease.py) aligns the trypsin in [2RA3](https://www.rcsb.org/structure/2RA3) with 1TRN and samples five positions on the bound inhibitor loop, retaining the lysine side chain. Both structures are distributed by wwPDB under CC0. Run the command in the script header with Python and NumPy. Cached downloads are verified in [iron.py](../scripts/molecules/iron.py).
