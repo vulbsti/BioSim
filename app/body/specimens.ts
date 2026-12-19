@@ -189,7 +189,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   "liver-cut": liverSection,
   sinusoids: liverLobule,
   lobule: () => storageScene(false),
-  kidney: kidneyScene,
+  kidney: () => kidneyScene(true),
   touch: touchScene,
   fingertip: fingertipScene,
   ureter: ureterScene,

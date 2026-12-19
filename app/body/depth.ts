@@ -252,7 +252,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   thyrocyte: "One thyroid cell · enlarged",
   adrenal: "Left adrenal · illustrated layers",
   splenic: "Spleen · illustrated section",
-  kidney: "Left kidney · illustrated section",
+  kidney: "Kidney · section",
   fingertip: "Finger pad · enlarged section",
   touch: "Fine touch · illustrative route",
   ureter: "Ureter · enlarged segment",

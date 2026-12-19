@@ -851,7 +851,8 @@ export const destinations: Destination[] = [
     region: "kidneys",
     view: "kidney",
     preset: "drink",
-    words: "renal urine cutaway section cortex water ureter",
+    words:
+      "renal urine cutaway section cortex water ureter kidney pyramid papilla medulla collecting calyx cups renal pelvis",
   },
   {
     subject: "Water & heat",

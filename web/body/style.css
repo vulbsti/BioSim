@@ -8996,3 +8996,16 @@
   min-height: 32px;
   padding: 0 10px;
 }
+@media (max-width: 710px) {
+  .whole .depthTop:has(.renalPaths) {
+    gap: 4px;
+  }
+  .whole .depthTop .renalPaths {
+    font-size: 11px;
+    padding: 6px 3px;
+    max-width: 90px;
+  }
+  .whole .bodyScene .depthTop:has(.renalPaths) button.depthBack {
+    padding-inline: 5px;
+  }
+}

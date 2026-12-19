@@ -21,6 +21,7 @@ import { shownInCycle } from "./ovarianStudy";
 import { cameraSite, touchZones, touchSignal } from "./touchSignal";
 import { TouchControls, TouchLabels, alignTouch } from "./TouchControls";
 import { prepareTouch, touchReady } from "./touchPath";
+import { prepareKidneys, renalReady, renalIllustration } from "./kidneyAtlas";
 import { preparePelvis, pelvicReady } from "./pelvis";
 import { pancreaticBlock, samples as isletSamples } from "./pancreasSites";
 import { brainBlock } from "./brainSurface";
@@ -1072,6 +1073,10 @@ export function BodyView(props: Props) {
       active = false;
     };
   }, [depth?.kind]);
+  const [kidneyLoaded, setKidneyLoaded] = useState(renalReady);
+  useEffect(() => {
+    if (depth?.kind === "kidney" && !kidneyLoaded) prepareKidneys().then(() => setKidneyLoaded(true));
+  }, [depth?.kind, kidneyLoaded]);
   const [pelvicState, setPelvicState] = useState(pelvicReady() ? "ready" : "loading");
   useEffect(() => {
     if (depth?.kind !== "pelvis") return;
@@ -1091,11 +1096,13 @@ export function BodyView(props: Props) {
   const state =
     context === "ready" && depth?.kind === "touch" && armState !== "ready"
       ? armState
-      : context === "ready" && depth?.kind === "pelvis"
-        ? pelvicState
-        : context === "ready" && requiresBody(depth?.kind, stomachSurface)
-          ? atlasState
-          : context;
+      : context === "ready" && depth?.kind === "kidney" && !kidneyLoaded
+        ? "loading"
+        : context === "ready" && depth?.kind === "pelvis"
+          ? pelvicState
+          : context === "ready" && requiresBody(depth?.kind, stomachSurface)
+            ? atlasState
+            : context;
   useEffect(() => {
     replayReady?.(state === "ready");
     if (!swallowing) lookAt("route");
@@ -1954,7 +1961,11 @@ export function BodyView(props: Props) {
         center.set(-1, -4, -3);
         camera.near = 0.2;
       } else if (mode === "kidney") {
-        size = Math.max(127, 110 / camera.aspect);
+        size = renalIllustration()
+          ? Math.max(127, 110 / camera.aspect)
+          : live.current.depth?.kidneySide === "right"
+            ? Math.max(128, 147 / camera.aspect)
+            : Math.max(152, 128 / camera.aspect);
         center.set(0, -1, 0);
         camera.near = 0.2;
       } else if (sideWall) {
@@ -2911,6 +2922,7 @@ export function BodyView(props: Props) {
       const dt = last ? Math.min(0.1, (now - last) * 0.001) : 0;
       last = now;
       if (live.current.depth?.kind === "pelvis" && !pelvicReady()) return;
+      if (live.current.depth?.kind === "kidney" && !renalReady()) return;
       if (live.current.depth?.kind === "touch" && !touchReady()) return;
       if (!meshes.size && requiresBody(live.current.depth?.kind, live.current.stomachSurface)) {
         if (!requested) requestAtlas();
@@ -3744,6 +3756,7 @@ export function BodyView(props: Props) {
         );
       }
       renderer.localClippingEnabled =
+        mode === "kidney" ||
         mode === "voiding" ||
         zone === "adh" ||
         mode === "v2" ||
@@ -6380,6 +6393,22 @@ export function BodyView(props: Props) {
               </button>
             ) : depth.kind === "kidney" ? (
               <>
+                {!renalIllustration() &&
+                  (depth.target === "medulla" || depth.target.startsWith("pyramid-")) && (
+                    <select
+                      className="kneeParts renalPaths"
+                      aria-label="Trace a pyramid"
+                      value={depth.target}
+                      onChange={(e) => study(address("kidney", depth.parent, e.target.value))}
+                    >
+                      <option value="medulla">Medulla</option>
+                      {Array.from({ length: depth.kidneySide === "right" ? 10 : 11 }, (_, i) => (
+                        <option key={i} value={"pyramid-" + (i + 1)}>
+                          Pyramid {i + 1}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 <button className="depthBack" onClick={() => study(address("nephron", props.view))}>
                   One nephron
                 </button>

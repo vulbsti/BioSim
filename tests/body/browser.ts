@@ -824,15 +824,22 @@ try {
     assert.equal(await p.locator('.xray button[aria-pressed="true"]').count(), 0);
     await click("Activity");
     await p.locator('canvas[data-lens="Activity"]').waitFor();
-    if (organ === "brain") {
-      const fade = p.getByRole("slider", { name: "Fade brain", exact: true });
-      await fade.fill("0");
-      const opaque = await canvas.screenshot();
-      await fade.fill("100");
-      const arteries = await canvas.screenshot();
-      assert.ok(!opaque.equals(arteries));
-      assert.match(await p.locator(".measures").innerText(), /O₂ to brain/);
-    } else assert.match(await p.locator(".tintKey").innerText(), /\d+\.\d+× rest/);
+    const fade = p.getByRole("slider", { name: "Fade " + organ, exact: true });
+    await fade.fill("0");
+    await p.waitForTimeout(160);
+    const opaque = await canvas.screenshot();
+    await fade.fill("100");
+    await p.waitForTimeout(160);
+    const inside = await canvas.screenshot();
+    assert.ok(!opaque.equals(inside));
+    const rates = await p.locator(".measures").innerText();
+    if (organ === "brain") assert.match(rates, /O₂ to brain/);
+    else {
+      assert.match(rates, /Gut flow[\s\S]*Liver artery[\s\S]*Leaving liver/);
+      const flows = [...rates.matchAll(/(\d+\.\d+) L\/min/g)].map((m) => Number(m[1]));
+      assert.equal(flows.length, 3);
+      assert.ok(Math.abs(flows[0] + flows[1] - flows[2]) < 0.016);
+    }
     await click("Surface");
     await p.locator('canvas[data-lens="Surface"]').waitFor();
     await click("Whole body");
@@ -4884,10 +4891,7 @@ try {
     }
     await click("Section");
     await p.locator("canvas[data-tissue=kidney]").waitFor();
-    await p
-      .getByText("Right kidney · illustrated section", { exact: true })
-      .first()
-      .waitFor({ state: "attached" });
+    await p.getByText("Right kidney · HRA section", { exact: true }).first().waitFor({ state: "attached" });
     await p.getByLabel("Open kidney section").fill("69");
     await click("Medulla");
     await click("One nephron");
@@ -4905,10 +4909,7 @@ try {
     assert.equal(await pose(), before);
     await click("In section");
     await p.locator("canvas[data-tissue=kidney][data-target=blood]").waitFor();
-    await p
-      .getByText("Left kidney · illustrated section", { exact: true })
-      .first()
-      .waitFor({ state: "attached" });
+    await p.getByText("Left kidney · HRA section", { exact: true }).first().waitFor({ state: "attached" });
     await click("Back to kidneys");
     await heading("Left renal vein");
     await select.selectOption({ label: "Left kidney" });
@@ -6988,6 +6989,59 @@ try {
     await p.locator('input[data-position="100"]').waitFor();
     await p.getByRole("button", { name: "Play wave", exact: true }).waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=120&organ=kidneys&view=kidney");
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-tissue=kidney][data-camera]");
+    await cv.waitFor();
+    const pose = () => cv.getAttribute("data-camera");
+    const before = await pose(),
+      cut = p.getByLabel("Open kidney section"),
+      parts = p.getByLabel("Trace a pyramid");
+    await p.getByText("Left kidney · HRA section", { exact: true }).first().waitFor({ state: "attached" });
+    await p.waitForTimeout(280);
+    const b = (await cv.boundingBox())!,
+      x = b.x + b.width / 2 + 0.184 * b.height,
+      y = b.y + 0.557 * b.height;
+    const touch = async () => {
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    await touch();
+    await heading("Pyramid 6");
+    await parts.waitFor();
+    assert.equal(await parts.locator("option").count(), 12);
+    assert.equal(await pose(), before);
+    const follow = (await p.getByRole("button", { name: "Follow urine", exact: true }).boundingBox())!;
+    assert.ok(follow.y + follow.height <= b.y + 2);
+    await parts.selectOption("pyramid-4");
+    await heading("Pyramid 4");
+    await cut.fill("87");
+    await click("One nephron");
+    await p.locator("canvas[data-tissue=nephron]").waitFor();
+    await click("Back to section");
+    await p.locator('canvas[data-tissue=kidney][data-target="pyramid-4"]').waitFor();
+    assert.equal(await pose(), before);
+    assert.equal(await cut.inputValue(), "87");
+    await cut.fill("0");
+    await p.waitForTimeout(320);
+    await touch();
+    await heading("Cortex");
+    await p.goto(url + "?case=drink&dose=600&t=120&organ=kidneys&view=kidney~surface!kidney-right~pyramid-9");
+    await ready();
+    await cv.waitFor();
+    await heading("Pyramid 9");
+    assert.equal(await parts.locator("option").count(), 11);
+    await click("Follow urine");
+    await p.locator('canvas[data-tissue="ureter"]').waitFor();
+    await p
+      .getByText("Right ureter · enlarged segment", { exact: true })
+      .first()
+      .waitFor({ state: "attached" });
+    await click("Back to kidney");
+    await heading("Pyramid 9");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

@@ -222,11 +222,13 @@ Two porcine gastric pump structures from the wwPDB, distributed under CC0. [5YLU
 
 The two structures have different experimental stabilizers. The clear entrance is illustrated by omitting the blocker from the 5YLU trace. The path of a proton from near Glu820, the potassium approach, membrane, marker sizes and transition between traces are illustrations. The comparison illustrates occupancy without modeling a drug concentration or effect in a person. See [Abe et al. on luminal access](https://doi.org/10.1038/s41586-018-0003-8) and [Yamamoto et al. on the bound site](https://doi.org/10.7554/eLife.47701).
 
-## Female pelvic reference
+## Female pelvic and kidney references
 
 [3D Reference Organ Set for Female, v1.10](https://doi.org/10.48539/HBM637.DWBM.744), Kristen Browne and Heidi Schlehlein, HuBMAP Human Reference Atlas, 2026. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The underlying reference uses the Visible Human Dataset from the US National Library of Medicine. See the [HRA record and source attribution](https://cdn.humanatlas.io/digital-objects/ref-organ/united-female/v1.10/metadata.json) and [reference library](https://humanatlas.io/3d-reference-library).
 
 [The preparation script](../scripts/pelvis.py) extracts 47 internal surfaces from the united female GLB. It converts metres to millimetres, recentres every part together, quantizes to a 0.01 mm grid and delta encodes the meshes. This grid expresses storage precision. The viewer smooths selected surfaces and adds its own colors, materials, transparency, names and pulse cue. Local endings of the vessels and ligaments mark limits of the selected meshes. The scene keeps this reference separate from BodyParts3D.
+
+[The kidney extractor](../scripts/kidneys.py) uses the same source, coordinate grid and encoding for 83 surfaces across both kidneys, their collecting systems and renal arteries. Each view rotates the whole kidney and its connections together. Cut faces, striations, lighting, moving fluid and arterial pulse cues are illustrations. The proximal ureter is cropped for display. These sections use a separate reference from the exterior body. They do not identify the geometry of a particular visitor.
 
 Anatomical context follows the NCBI Bookshelf overviews of the [female pelvis](https://www.ncbi.nlm.nih.gov/books/NBK538435/), [uterine tubes](https://www.ncbi.nlm.nih.gov/books/NBK547660/) and [broad ligament](https://www.ncbi.nlm.nih.gov/books/NBK499943/).
 
