@@ -74,6 +74,18 @@ export function surfaceParts(key: Piece, entries: Detail[]): Detail[] {
         : airwayNames[p.id];
       return site ? { ...p, id: "surface~" + p.id, name: site.name, site } : p;
     });
+  if (key === "ureters")
+    return entries.map((p) => {
+      const left = p.id === "FJ3144";
+      const name = (left ? "Left" : "Right") + " ureter",
+        code = left ? "ureter-left" : "ureter-right",
+        id = "surface~" + code;
+      const text =
+        "A pocket of urine opens this tube. A squeeze behind it moves the pocket toward the " +
+        (left ? "left" : "right") +
+        " inlet of the bladder. The two sides share one modeled production rate.";
+      return { ...p, name, id, site: renalSite(code, name, text) };
+    });
   if (key === "renalA" || key === "renalV")
     return entries.map((p) => {
       if (p.id === "FJ1932" || p.id === "FJ3659") {
@@ -107,8 +119,9 @@ function renalSite(id: string, name: string, text: string, parent = "surface~" +
     text,
     scope: "Both kidneys",
     organ: "kidneys",
-    action:
-      id === "renalIVC"
+    action: id.startsWith("ureter-")
+      ? ["Open tube", address("ureter", parent)]
+      : id === "renalIVC"
         ? ["To heart", address("caval-return", parent)]
         : id === "renalAorta"
           ? ["One filter", address("nephron", address("kidney", parent, "blood"), "filter")]
@@ -222,7 +235,9 @@ export function exteriorMember(p: Detail, organ: Region | null) {
   );
 }
 export function exteriorList(parts: Detail[], organ: Region | null, active = false, meal = true) {
-  const entries = mergeSites(parts.filter((p) => exteriorMember(p, organ)));
+  const entries = mergeSites(
+    parts.filter((p) => exteriorMember(p, organ) && (p.key !== "ureters" || active)),
+  );
   if (!activeExterior(organ)) return entries;
   if (organ === "liver") entries.sort((a, b) => liverOrder(a) - liverOrder(b));
   if (organ === "pancreas") entries.sort((a, b) => pancreaticOrder(a) - pancreaticOrder(b));

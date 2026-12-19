@@ -1,3 +1,4 @@
+import { bladderJoin, setTransit, tubeVertex, ureterSurface, urinaryTube } from "./urinaryTransit";
 import { hasOrganPath, organPaths } from "./organVessels";
 import { renalWall, renalVeins } from "./renalConnections";
 import { type LiverMode, onTree, hepaticTree, underLiver, liverPiece, liverLinks } from "./liverConnections";
@@ -101,6 +102,7 @@ function innerPart(p: Part, k: Piece): Interior | undefined {
 }
 const vert = `
 ${motion}
+${tubeVertex}
 #ifdef ORGAN_PATH
  attribute vec2 organPath;
  varying vec2 bloodway;
@@ -136,6 +138,9 @@ varying vec3 N,E,P;
 ${gutVertex}
 void main(){
  vec3 p=position;P=p;vec3 n=normal;
+ #ifdef URINARY_TUBE
+ pulseWall(p);
+ #endif
  #ifdef CEREBRAL
  // Enlarge the change in radius while keeping the atlas branches in place.
  p+=normal*(.088*beat+.021);
@@ -681,6 +686,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     "FJ2754",
     "FJ2759",
   ]);
+  const channels = new Map<string, T.BufferGeometry>();
   const chunks = a.chunks.map((ch) => ({ ch, parts: [] as [Part, Piece | null][] }));
   for (const part of a.parts) {
     if (
@@ -732,6 +738,20 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         g.setIndex(new T.BufferAttribute(new Uint32Array(data, p.indices, p.indexCount), 1));
         if (k === null) {
           structures.set(p.id, g);
+          continue;
+        }
+        if (urinaryTube(k)) {
+          let m = channels.get(p.id);
+          if (!m) {
+            m = ureterSurface(g, p.id === "FJ3144" ? "left" : "right");
+            channels.set(p.id, m);
+          }
+          if (k === "ureters") {
+            if (!sources.has(k)) sources.set(k, []);
+            sources.get(k)!.push({ ...p, indexCount: m.index!.count });
+          }
+          if (!bins.has(k)) bins.set(k, []);
+          bins.get(k)!.push(m);
           continue;
         }
         if (k === "lungs") {
@@ -840,6 +860,8 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
             ? glandEntries(k, groups)
             : surfaceParts(k, groups);
     }
+    if (k === "ureters")
+      g.userData.tubes = Object.fromEntries(gs.map((m) => [m.userData.side, m.userData.axis]));
     if (k === "kidneys") g.userData.details = kidneyRanges(g);
     if (k === "gut") g.userData.details = bowelRanges(g);
     if (k === "heart") g.userData.details = heartRanges(g);
@@ -865,6 +887,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     const m = new T.ShaderMaterial({
       defines: {
         ...transportDefines(k),
+        ...(urinaryTube(k) ? { URINARY_TUBE: 1 } : {}),
         ...(k === "stomach" ? { STOMACH: 1 } : {}),
         ...(k === "skin" ? { EPIDERMIS: 1 } : {}),
         ...(k === "cerebral" ? { CEREBRAL: 1 } : {}),
@@ -889,6 +912,9 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
       fragmentShader: frag,
       uniforms: {
         tissueCells: { value: tissueCells },
+        ...(urinaryTube(k)
+          ? { leftJoin: { value: new T.Vector3() }, rightJoin: { value: new T.Vector3() } }
+          : {}),
         ...(k === "gut"
           ? { bowelMap: { value: null }, bowelCut: { value: -1 }, pocket: { value: new T.Vector4() } }
           : {}),
@@ -1558,6 +1584,12 @@ export function paint(
     u.beat.value = beat;
     u.breath.value = breath * Math.min(2, f.tidal / 500);
     u.fill.value = 0.7 + Math.min(1.1, Math.cbrt(f.bladder / 600));
+    if (urinaryTube(k)) {
+      u.leftJoin.value.copy(bladderJoin("left", u.fill.value));
+      u.rightJoin.value.copy(bladderJoin("right", u.fill.value));
+      if (u.transfer.value.x === 7 || focus === "kidneys" || focus === "bladder")
+        setTransit(u.transfer.value, f.urine, travel);
+    }
     if (k === "stomach") u.mealCut.value = preview === "stomach" ? reveal / 100 : 1;
     if (k === "stomach")
       u.mealView.value.set(

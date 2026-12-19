@@ -57,6 +57,7 @@ export function SurfacePicker({
   zoom,
   reading,
   sample,
+  ride,
   pulse,
 }: {
   organ: Region;
@@ -65,6 +66,7 @@ export function SurfacePicker({
   choose: (id: string) => void;
   near: boolean;
   zoom: () => void;
+  ride?: boolean;
   sample?: readonly [string, string];
   reading?: import("react").ReactNode;
   pulse: string;
@@ -87,7 +89,15 @@ export function SurfacePicker({
       )}
       {part && (
         <>
-          <button onClick={zoom}>{near ? "Back to position" : "Close-up"}</button>
+          <button onClick={zoom}>
+            {part.key === "ureters"
+              ? ride
+                ? "Full tract"
+                : "Ride wave"
+              : near
+                ? "Back to position"
+                : "Close-up"}
+          </button>
           <button onClick={() => choose("")}>Clear</button>
         </>
       )}

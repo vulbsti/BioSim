@@ -1,3 +1,4 @@
+import { transitSeconds, setTransit, timeForWave } from "./urinaryTransit";
 import { traceOrganVessels } from "./organVessels";
 import { renalWall } from "./renalConnections";
 import {
@@ -496,6 +497,13 @@ export function BodyView(props: Props) {
       : selection?.key === "bronchi" || airwayWindow
         ? "bronchi"
         : (keys.find((k) => k === view) ?? null);
+  const [rideTube, followTube] = useState(mark?.zone === "urine-ride" ? props.view : "");
+  const ridePhase = useRef(mark?.zone === "urine-ride" ? (mark.moment ?? 0.18) : 0.18);
+  const rideBar = useRef<HTMLInputElement>(null);
+  const onTube = selection?.key === "ureters" && onActivity && selection.id === rideTube;
+  useEffect(() => {
+    if (!depth && rideTube && props.view !== rideTube) followTube("");
+  }, [props.view, depth, rideTube]);
   const close = !!selection && (savedClose.current || closeId === selection.id);
   const partPicker = layer || isolated === "bronchi";
   useEffect(() => props.onPart(selection), [props.onPart, selection]);
@@ -802,8 +810,9 @@ export function BodyView(props: Props) {
     mark?.zone === "calf-view" || props.depth?.kind === "calf-section",
   );
   const lastChannel = useRef("calf");
-  const zone =
-    renalPair && onActivity && organ === "kidneys" && !close
+  const zone = onTube
+    ? "urine-ride"
+    : renalPair && onActivity && organ === "kidneys" && !close
       ? "renal-pair"
       : depth?.kind === "brain-barrier" && capillary
         ? capillary
@@ -906,6 +915,7 @@ export function BodyView(props: Props) {
     seeInlets(false);
     seeCava(false);
     frameKidneys(false);
+    followTube("");
     gastricTime.current = 0;
     setFades({});
     setMealCut(100);
@@ -1035,7 +1045,7 @@ export function BodyView(props: Props) {
     enterWall,
   };
   const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
-  const showBar = props.shares.length > 0 && !inside && !monitoring;
+  const showBar = onTube || (props.shares.length > 0 && !inside && !monitoring);
   const heading = props.focus
     ? "Both kidneys filter"
     : props.id === "meal"
@@ -1246,6 +1256,11 @@ export function BodyView(props: Props) {
           size *= 1.33;
           center.y += 8;
         }
+      }
+      if (live.current.zone === "urine-ride") {
+        center.set(0, 989, 0);
+        size = Math.max(65, 84 / camera.aspect);
+        camera.near = 0.12;
       }
       if (live.current.zone === "emptying") {
         center.set(17, 1151, 29);
@@ -2037,6 +2052,11 @@ export function BodyView(props: Props) {
         const orientation = effects.outer.nearest(pos).normal;
         camera.position.copy(orientation).setLength(distance).add(center);
       } else if (sideWall) camera.position.set(-1, 0.32, 0.27).setLength(distance).add(center);
+      else if (live.current.zone === "urine-ride")
+        camera.position
+          .set(live.current.selection?.id.includes("right") ? -0.46 : 0.46, -0.06, 1)
+          .setLength(distance)
+          .add(center);
       else if (live.current.zone === "with-nutrient")
         camera.position.set(0.4, 0.18, 1).setLength(distance).add(center);
       else if (atWall) camera.position.set(0.89, 0.71, 0.49).setLength(distance).add(center);
@@ -2843,6 +2863,8 @@ export function BodyView(props: Props) {
       oldLens: Lens | undefined,
       oldReveal = -1,
       oldOpening = -1,
+      tubeOffset = 0,
+      oldRide = -1,
       oldDrop = -1,
       lastWave = -1,
       oldMouthful = -1,
@@ -2991,6 +3013,7 @@ export function BodyView(props: Props) {
               for (const name of [
                 "transfer",
                 "vesselNow",
+                ...(selection.key === "ureters" ? ["leftJoin", "rightJoin"] : []),
                 "beat",
                 "travel",
                 "meal",
@@ -3110,7 +3133,8 @@ export function BodyView(props: Props) {
           const v = initialView.pose;
           restore({ position: new T.Vector3().fromArray(v), target: new T.Vector3().fromArray(v, 3) });
           initialView = undefined;
-        } else if (initialView && initialView.zone !== "close") initialView = undefined;
+        } else if (initialView && !["close", "urine-ride"].includes(initialView.zone))
+          initialView = undefined;
         was = focus;
       }
       // Preserve the viewer's pan, zoom and angle as the focus travels.
@@ -3133,6 +3157,7 @@ export function BodyView(props: Props) {
         (!showPair || canvas.dataset.highlight === live.current.metric) &&
         oldResp === airPhase.current &&
         oldNerve === nervePhase.current &&
+        (zone !== "urine-ride" || (oldRide === ridePhase.current && !!rideBar.current?.dataset.position)) &&
         (mode !== "swallow" ||
           zone !== "route" ||
           !!board.querySelector("[data-loupe=travelling][data-rect]")) &&
@@ -3568,6 +3593,42 @@ export function BodyView(props: Props) {
           phase,
           focus === "liver" ? liverMode(live.current.view) : "activity",
         );
+      if (restart) tubeOffset = 0;
+      if (zone === "urine-ride" && selection?.key === "ureters") {
+        if (moving) {
+          if (ridePhase.current >= 1) ridePhase.current = 0;
+          ridePhase.current = Math.min(1, ridePhase.current + dt / transitSeconds);
+          if (ridePhase.current >= 1) {
+            live.current.moving = false;
+            live.current.freeze();
+          }
+        }
+        oldRide = ridePhase.current;
+        const tube = meshes.get("ureters")!,
+          side = selection.id.includes("right") ? "right" : "left";
+        const path = tube.geometry.userData.tubes[side] as T.CatmullRomCurve3;
+        const u = tube.material.uniforms;
+        tubeOffset = timeForWave(oldRide, side) - travel;
+        path.getPointAt(oldRide, anchor);
+        anchor.addScaledVector(u[side + "Join"].value, T.MathUtils.smoothstep(oldRide, 0.84, 1));
+        anchor.sub(center);
+        center.add(anchor);
+        camera.position.add(anchor);
+        orbit.target.add(anchor);
+        camera.updateMatrixWorld();
+        canvas.dataset.camera = [...camera.position, ...orbit.target].map((v) => v.toFixed(3)).join(",");
+        const bar = rideBar.current;
+        if (bar) {
+          const pct = Math.round(100 * oldRide);
+          bar.dataset.position = String(pct);
+          bar.value = String(pct);
+          bar.setAttribute("aria-valuetext", pct + "% of the way to the " + side + " inlet");
+        }
+      }
+      if (!mode && focus === "kidneys" && lens === "Activity" && tubeOffset) {
+        const vessel = meshes.get("ureters");
+        if (vessel) setTransit(vessel.material.uniforms.transfer.value, f.urine, travel + tubeOffset);
+      }
       const onRoute = live.current.routeActive;
       const tracking =
         !mode &&
@@ -6998,7 +7059,7 @@ export function BodyView(props: Props) {
                 {deeper[1]}
               </button>
             )}
-            {organ === "kidneys" && onActivity && (
+            {organ === "kidneys" && onActivity && !onTube && (
               <button
                 className="depthEntry"
                 onClick={() => {
@@ -7076,7 +7137,21 @@ export function BodyView(props: Props) {
                         : exteriorId("", onActivity)),
                 )
               }
-              zoom={() => setClose(close ? "" : (selection?.id ?? ""))}
+              ride={onTube}
+              zoom={() => {
+                if (selection?.key === "ureters") {
+                  if (onTube) {
+                    followTube("");
+                    frameKidneys(false);
+                  } else {
+                    ridePhase.current = 0.025;
+                    followTube(selection.id);
+                    if (!props.moving) props.toggleMotion();
+                  }
+                  return;
+                }
+                setClose(close ? "" : (selection?.id ?? ""));
+              }}
             />
           )}
           {inside && partPicker && (
@@ -7508,7 +7583,33 @@ export function BodyView(props: Props) {
           </button>
         );
       })}
-      {state !== "loading" && showBar && (
+      {state !== "loading" && onTube && (
+        <div className="balance riding">
+          <button className="depthBack" onClick={props.moving ? props.freeze : props.toggleMotion}>
+            {props.moving ? "Pause wave" : "Play wave"}
+          </button>
+          <label>
+            <span>
+              <b>Kidney</b>
+              <b>Bladder</b>
+            </span>
+            <input
+              aria-label="Travel down ureter"
+              ref={rideBar}
+              type="range"
+              min={0}
+              max={100}
+              defaultValue={Math.round(100 * ridePhase.current)}
+              onInput={(e) => {
+                ridePhase.current = +e.currentTarget.value / 100;
+                live.current.moving = false;
+                props.freeze();
+              }}
+            />
+          </label>
+        </div>
+      )}
+      {state !== "loading" && showBar && !onTube && (
         <div className="balance">
           <div className="sum">
             {props.id === "meal" && props.frame.fatIn > 0 ? (
@@ -7654,27 +7755,30 @@ export function BodyView(props: Props) {
                 const url = new URL("/body/?" + props.share.query, location.origin);
                 if (heartWindow || pumping || conduction || heartSurface || cardiac)
                   url.searchParams.set("beat", String(beatPhase.current));
-                const phase = heatRoute
-                  ? nervePhase.current
-                  : depth?.kind === "fibres"
-                    ? passage.current
-                    : depth?.pace
-                      ? stepAt.current
-                      : gastricPanel || openInPlace || bowelOpen
-                        ? (gastricTime.current / squeezeSeconds) % 1
-                        : delivery
-                          ? deliveryAt.current
-                          : pulling
-                            ? contraction.current
-                            : protein
-                              ? peptideAt.current
-                              : depth?.kind === "mixing"
-                                ? dropAt.current
-                                : lungWindow || breathing || airway || airDuct || atSac || zone === "oxygen"
-                                  ? airPhase.current
-                                  : undefined;
+                const phase = onTube
+                  ? ridePhase.current
+                  : heatRoute
+                    ? nervePhase.current
+                    : depth?.kind === "fibres"
+                      ? passage.current
+                      : depth?.pace
+                        ? stepAt.current
+                        : gastricPanel || openInPlace || bowelOpen
+                          ? (gastricTime.current / squeezeSeconds) % 1
+                          : delivery
+                            ? deliveryAt.current
+                            : pulling
+                              ? contraction.current
+                              : protein
+                                ? peptideAt.current
+                                : depth?.kind === "mixing"
+                                  ? dropAt.current
+                                  : lungWindow || breathing || airway || airDuct || atSac || zone === "oxygen"
+                                    ? airPhase.current
+                                    : undefined;
                 const moment = props.clip?.current ?? phase;
                 if (
+                  onTube ||
                   heartWindow ||
                   lungWindow ||
                   gastricPanel ||
