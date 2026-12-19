@@ -230,10 +230,12 @@ ${pickGLSL}
       normal: T.Vector3,
       shortening: T.Vector2,
       lens: Valve | null = null,
+      outlet?: Valve,
     ) {
       pose.closeView.value = +!!lens;
       for (const r of rings) {
-        r.visible = shared.roomKey.value > 0;
+        r.visible =
+          shared.roomKey.value > 0 && (!outlet || r.material.uniforms.ring.value === partId(outlet));
         const fade = shared.focus.value > 0 && r.material.uniforms.ring.value !== shared.focus.value;
         r.material.transparent = fade;
         r.material.depthWrite = !fade;

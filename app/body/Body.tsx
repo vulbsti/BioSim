@@ -137,7 +137,9 @@ const resumeBeat =
     params.get("view")?.split("~")[0] === "caval-return") ||
   (initialFocus === "heart" &&
     (initialStage === 2 ||
-      ["activity", "surface", "", "rhythm", "chambers"].includes(params.get("view")?.split("~")[0] ?? "")))
+      ["activity", "surface", "", "rhythm", "chambers", "aorta"].includes(
+        params.get("view")?.split("~")[0] ?? "",
+      )))
     ? beatAt(params)
     : undefined;
 function Plot({
@@ -1932,7 +1934,11 @@ export default function Body() {
       onClickCapture={(e) => {
         const heartSurface = focus === "heart" && !depth && (preview ? !watch : !pumping);
         if (
-          (!pumping && !heartSurface && depth?.kind !== "rhythm" && depth?.kind !== "chambers") ||
+          (!pumping &&
+            !heartSurface &&
+            depth?.kind !== "rhythm" &&
+            depth?.kind !== "chambers" &&
+            depth?.kind !== "aorta") ||
           !bookmark.current ||
           !(e.target instanceof Element)
         )
@@ -1942,7 +1948,13 @@ export default function Body() {
         const url = new URL(anchor.href);
         const values = new URLSearchParams(bookmark.current());
         values.forEach((value, k) => url.searchParams.set(k, value));
-        if ((heartSurface || depth?.kind === "rhythm" || depth?.kind === "chambers") && values.has("orbit")) {
+        if (
+          (heartSurface ||
+            depth?.kind === "rhythm" ||
+            depth?.kind === "chambers" ||
+            depth?.kind === "aorta") &&
+          values.has("orbit")
+        ) {
           url.searchParams.set("pose", values.get("orbit")!);
           url.searchParams.set("still", "1");
         }

@@ -44,6 +44,7 @@ const examples = {
   steady: ["Steady release · 8 min", run + "&compare=adrenaline"],
   blood: ["Lower Hb · 8 min", run + "&compare=hemoglobin"],
   artery: ["Scan · 8 min", run + "&compare=scan"],
+  arch: ["Exercise · ejection", run + "&beat=.24&still=1"],
   valve: [
     "From the left ventricle",
     run + "&beat=.775&still=1&angle=in-lv-mitral&cut=93&pose=.498348,-.496996,.710383,0,0,0",
@@ -103,6 +104,15 @@ export const destinations: Destination[] = [
     preset: "valve",
     words:
       "step inside chambers aortic pulmonary tricuspid bicuspid cardiac heart valves ventricle atrium atria heartbeat filling pumping",
+  },
+  {
+    subject: "Blood",
+    title: "Why does flow continue between beats?",
+    region: "heart",
+    view: "aorta~chambers",
+    preset: "arch",
+    words:
+      "aorta arch arterial pressure pulse branch ejection recoil valve carotid subclavian brachiocephalic",
   },
   {
     subject: "Digestion",
