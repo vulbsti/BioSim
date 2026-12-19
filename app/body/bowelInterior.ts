@@ -8,6 +8,7 @@ export const bowelInterior = `
 #ifdef BOWEL
 uniform highp sampler3D bowelMap;
 uniform float bowelCut;
+uniform bool showKidneys;
 uniform vec4 pocket;
 vec4 loopAt(vec3 q){
  const vec3 origin=vec3(${gutGrid.origin.map((n) => n.toFixed(1)).join(",")});
@@ -90,7 +91,10 @@ vec3 intestinalPool(vec3 q,vec3 eye,vec4 m,float t,float depth){
  c+=vec3(1.,.949,.793)*(.061*rim+.11*seam+.065*pow(shine,18.));
  return c*(.684+.305*smoothstep(.84,1.,m.r))*(1.-.4*smoothstep(6.,31.,depth));
 }
-vec3 alongCoil(vec3 p,vec3 eye,vec3 outer,float edge){
+vec3 alongCoil(vec3 p,vec3 eye,vec3 outer,float edge,inout float alpha){
+ // See through the upper coils toward the kidneys. Keep enough wall
+ // below them for the blue pockets to read as liquid inside a tube.
+ if(showKidneys)alpha=.425-.188*smoothstep(988.,1078.,p.y)+.112*edge;
  float opening=smoothstep(-3.,3.,bowelCut*213.-96.-p.x);
  float cut=opening*(1.-smoothstep(.104,.586,edge));
  if(cut<.001)return outer;
@@ -124,6 +128,7 @@ vec3 alongCoil(vec3 p,vec3 eye,vec3 outer,float edge){
  q=p-eye*hi;
  vec3 color=fluid?intestinalPool(q,eye,loopAt(q),t,hi):mucosaIn(q,eye,hi);
  float rim=smoothstep(.774,.965,best);
+ if(showKidneys&&fluid)alpha=mix(alpha,.89,rim*cut);
  float lip=opening*(1.-rim)*.198;
  return mix(outer+lip*vec3(.95,.467,.323),color*(1.-.47*motility.y),rim*cut);
 }

@@ -2360,6 +2360,13 @@ test("the assembled body retains every selectable range, group and connection", 
   assert.equal(gastric.mealView.value.x, 1);
   assert.equal(gastric.mealView.value.z, 1);
   const high = gastric.stomachWave.value.w;
+  const sharedGut = body.get("gut")!.material.uniforms;
+  assert.equal(gastric.mealCut.value, 1);
+  assert.equal(sharedGut.bowelCut.value, 1);
+  assert.equal(sharedGut.showKidneys.value, false);
+  paint(body, null, plate, rest, 0, 0, -1, "meal", true, "Activity", 46);
+  assert.equal(gastric.mealCut.value, 0.46);
+  assert.equal(sharedGut.bowelCut.value, 0.46);
   paint(
     body,
     null,
@@ -2383,6 +2390,9 @@ test("the assembled body retains every selectable range, group and connection", 
   assert.equal(gastric.mealView.value.y, 1);
   paint(body, null, { ...rest, water: 600 }, rest, 0, 0, -1, "drink", true);
   assert.equal(gastric.mealCut.value, 1);
+  assert.equal(sharedGut.bowelCut.value, 1);
+  assert.equal(sharedGut.showKidneys.value, true);
+  assert.equal(body.get("gut")!.material.depthWrite, false);
   assert.equal(gastric.transfer.value.w, 1);
   assert.equal(gastric.mealView.value.z, 0);
   paint(
