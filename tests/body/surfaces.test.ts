@@ -1,3 +1,4 @@
+import { brainBlock } from "../../app/body/brainSurface";
 import { branchFamily, exteriorList, lobeView } from "../../app/body/surfaceParts";
 import { transfers } from "../../app/body/transfers";
 import { landmarksOnSkin, chosenSkin, skinName, showSkin, pickSkin } from "../../app/body/skinSite";
@@ -808,6 +809,35 @@ test("the assembled body retains every selectable range, group and connection", 
     sections.reduce((n, k) => n + body.get(k)!.geometry.index!.count, 0),
     body.get("gut")!.geometry.index!.count,
   );
+  {
+    const g = body.get("brain")!.geometry,
+      parts = exteriorList(detailsFor(g), "brain");
+    assert.equal(parts.length, 42);
+    assert.equal(new Set(parts.map((d) => d.name)).size, 42);
+    assert.equal(
+      parts.reduce((n, d) => n + d.count, 0),
+      g.index!.count,
+    );
+    for (const p of parts) {
+      assert.equal(picked(g, p.start / 3)?.id, p.id);
+      assert.equal(picked(g, (p.start + p.count) / 3 - 1)?.id, p.id);
+      assert.equal(p.site?.scope, "Whole brain and circulation");
+      const block = brainBlock(body.structures, p.id.split("~")[1])!;
+      block.computeBoundingBox();
+      const bounds = block.boundingBox!;
+      assert.ok(p.bounds.intersectsBox(bounds), p.name);
+      assert.ok(Math.min(...bounds.getSize(new T.Vector3()).toArray()) > 2, p.name);
+      const x = bounds.getCenter(new T.Vector3()).x;
+      if (p.name.startsWith("Left")) assert.ok(x > 0, p.name);
+      if (p.name.startsWith("Right")) assert.ok(x < 0, p.name);
+      block.dispose();
+    }
+    for (const active of [true, false])
+      for (const p of exteriorList(detailsFor(g), "brain", active)) {
+        const enter = p.site?.action?.[1];
+        if (enter) assert.equal(studyFor("brain", enter, "run")?.parent, p.id, p.name);
+      }
+  }
   {
     const h = body.get("heart")!,
       g = h.geometry;

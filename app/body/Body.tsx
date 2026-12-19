@@ -2312,7 +2312,7 @@ export default function Body() {
                       ? "Back to ear"
                       : "Back to brain"
                   : focusing
-                    ? "Back to pupils"
+                    ? (depth?.back ?? "Back to pupils")
                     : sight
                       ? "Back to brain"
                       : involuntary

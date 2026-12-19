@@ -1,3 +1,4 @@
+import { brainSite } from "./brainSurface";
 import { pancreaticSite } from "./pancreasSites";
 import { liverSite } from "./liverSurface";
 import { address } from "./depth";
@@ -140,7 +141,9 @@ export function bowelRanges(g: BufferGeometry) {
   return surfaceRanges(g, "gut", (i) => sections[kind.getX(i) - 14] ?? "", bowel);
 }
 export function activeExterior(organ: Region | null) {
-  return organ === "gut" || organ === "kidneys" || organ === "liver" || organ === "pancreas";
+  return (
+    organ === "brain" || organ === "gut" || organ === "kidneys" || organ === "liver" || organ === "pancreas"
+  );
 }
 export function exteriorId(id: string, active: boolean) {
   return active ? (id ? id + "~activity" : "activity") : id;
@@ -207,6 +210,7 @@ export function exteriorList(parts: Detail[], organ: Region | null, active = fal
     const id = exteriorId(p.id, active),
       code = p.id.split("~")[1];
     if (organ === "gut") return { ...p, id, site: bowelSite(id, code, meal) };
+    if (organ === "brain") return { ...p, id, site: brainSite(p.site!, code, id) };
     if (!active) return p;
     if (organ === "liver") return { ...p, id, site: liverSite(code, id) };
     if (organ === "pancreas") return { ...p, id, site: pancreaticSite(code, id) };

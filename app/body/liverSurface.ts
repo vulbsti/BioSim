@@ -2,8 +2,7 @@ import * as T from "three";
 import tags from "./liverRegions.json";
 import { labelledSurface, mergeSites } from "./surfaceRanges";
 import { closeUp, detailsFor } from "./explore";
-import { refine } from "../pulse/refine";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { atlasVolume } from "./atlasVolume";
 import type { Site } from "./surfaceParts";
 import { address } from "./depth";
 
@@ -70,17 +69,7 @@ const tissue: Record<string, string[]> = {
 };
 export const liverParts = Object.values(tissue).flat();
 export function tissueBlock(structures: Map<string, T.BufferGeometry>, key: string) {
-  const source = tissue[key]?.map((id) => structures.get(id));
-  if (!source?.length || source.some((g) => !g)) return;
-  const pieces = source.map((g) => refine(g!, 1));
-  const block = mergeGeometries(pieces);
-  for (const piece of pieces) piece.dispose();
-  const n = block.getAttribute("position").count;
-  block.setAttribute("kind", new T.BufferAttribute(new Uint8Array(n).fill(9), 1));
-  for (const name of ["contact", "fat", "lobe"])
-    block.setAttribute(name, new T.BufferAttribute(new Float32Array(n), 1));
-  block.computeBoundingSphere();
-  return block;
+  return atlasVolume(structures, tissue[key], 9);
 }
 // Keep a warm outline of the corresponding surface while inspecting one
 // intrahepatic branch. Its original vertices line up with the cutaway.

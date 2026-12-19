@@ -42,7 +42,7 @@ export const organs = {
   ],
   brain: [
     "Brain",
-    "The brain receives a share of the blood the heart pumps. Compare its flow with muscle flow during exercise.",
+    "Tap a fold or choose a region to explore its role. The chart shows blood reaching the entire brain. Details of the folds are approximate.",
     ["brainFlow", "output", "map"],
   ],
   lungs: [

@@ -12,6 +12,7 @@ from functools import lru_cache
 import gzip
 import json
 from pathlib import Path
+from string import ascii_letters
 import struct
 
 from mathutils.bvhtree import BVHTree
@@ -127,5 +128,38 @@ def liver():
     export("liver", [closest(p) for p in pos[faces].mean(1).tolist()])
 
 
+def brain():
+    pos, tag, faces = decode("brain")
+    # Match build.py. Label each side separately, including the exposed
+    # white matter. One label for each level of the stem across the midline.
+    cortex = {}
+    for side, white, orbital in (("left", 1758, 1793), ("right", 1806, 1794)):
+        keys = [i for i, p in parts.items() if 1732 <= i <= 1842 and
+                (side in p["name"].lower() or i == orbital) and
+                any(s in p["name"] for s in ("gyrus", "lobule", "occipital lobe", "insula"))]
+        assert len(keys) == 18
+        cortex[side] = source_tree({i: [i] for i in keys+[white]})
+    stem = source_tree({1769: [1769, 1831], 1770: [1770, 1817], 1775: [1775, 1822]})
+    labels = []
+    for i, (kind, p) in enumerate(zip(tag[faces[:, 0]], pos[faces].mean(1).tolist())):
+        if kind == 6:
+            left = i < 48800
+            assert (p[0] > -3) if left else (p[0] < 3)
+            labels.append(cortex["left" if left else "right"](p))
+        elif kind == 7:
+            labels.append(1781)
+        else:
+            assert kind == 8
+            labels.append(stem(p))
+    # Many short runs. One letter per triangle is smaller and allows
+    # regrouping the draw index without splitting the shared vertices.
+    keys = sorted(set(labels))
+    text = "".join(ascii_letters[keys.index(i)] for i in labels)
+    path = Path("app/body/brainRegions.json")
+    path.write_text(json.dumps({"keys": keys, "faces": text}) + "\n")
+    print("brain", len(keys), len(text), flush=True)
+
+
 heart()
 liver()
+brain()
