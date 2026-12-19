@@ -3413,6 +3413,8 @@ test("An anatomical search matches the visible location even if the entry belong
   assert.ok(!find("ear").includes("heart-activity") && !findLocations("ear").includes("heart"));
   assert.ok(find("stomach").includes("acid-gate") && !find("stomach").includes("chew"));
   assert.ok(find("throat").includes("chew"));
+  assert.ok(find("kidney").includes("filter-wall"));
+  assert.ok(find("podocyte").includes("filter-wall"));
   assert.deepEqual(findLocations("stomach"), ["stomach"]);
   assert.deepEqual(findLocations("thyroid"), ["thyroid"]);
   assert.ok(find("heat").includes("sweat") && !find("heat").includes("ovarian"));
@@ -4880,5 +4882,57 @@ test("HRA kidney sections preserve each papilla, collecting branch and real cut 
     } finally {
       section.dispose();
     }
+  }
+});
+import { filterScene, atPore, filtrationWidth } from "../../app/body/filterWall";
+import { lumen as renalLumen, origin as capillaryCenter } from "../../app/body/glomerularLining";
+test("water passes through the filter while moving red cells clear each other and the capillary wall", () => {
+  const s = filterScene();
+  const normal = timeline("drink", 600)[120],
+    less = timeline("drink", 600, false, "filtration")[120];
+  const blood = s.group.children.find((o) => o.name === "blood") as T.InstancedMesh;
+  const thread = s.group.children.filter((o) => o.name === "water")[5] as T.Mesh;
+  const sample = (t: number) => atPore(t);
+  const offset = (v: T.Vector3) => Math.hypot(v.y - capillaryCenter(v.x), v.z) - renalLumen(v.x);
+  try {
+    assert.ok(less.gfr < normal.gfr && less.urine > normal.urine && less.reclaimed < normal.reclaimed);
+    assert.ok(filtrationWidth(normal.gfr) > filtrationWidth(less.gfr));
+    assert.equal(filtrationWidth(0), 0);
+    assert.ok(offset(sample(0.12)) < 0 && offset(sample(0.315)) > 0 && offset(sample(0.315)) < 1);
+    assert.ok(offset(sample(0.475)) > 1 && offset(sample(0.475)) < 2.43);
+    assert.ok(offset(sample(0.655)) > 2.43 && offset(sample(0.655)) < 5.55);
+    assert.ok(offset(sample(0.87)) > 5.55);
+    const v = new T.Vector3(),
+      p = blood.geometry.getAttribute("position");
+    for (let j = 0; j <= 20; j++) {
+      s.update(normal, 0, 0, "", 1, j / 20);
+      const spheres: T.Sphere[] = [];
+      for (let i = 0; i < blood.count; i++) {
+        const m = new T.Matrix4();
+        blood.getMatrixAt(i, m);
+        const cell = new T.Sphere(new T.Vector3().setFromMatrixPosition(m), m.getMaxScaleOnAxis());
+        assert.ok(spheres.every((other) => !other.intersectsSphere(cell)));
+        spheres.push(cell);
+        for (let k = 0; k < p.count; k += 3) {
+          v.fromBufferAttribute(p, k).applyMatrix4(m);
+          assert.ok(Math.abs(v.x) <= 42 && offset(v) < 0);
+        }
+      }
+    }
+    s.update(normal, 0, 0, "", 1, 0.44);
+    s.group.updateMatrixWorld();
+    const hit = () => s.pick(new T.Raycaster(new T.Vector3(0, -11, 100), new T.Vector3(0, 0, -1)));
+    assert.equal(hit(), "water");
+    const a = thread.geometry.getAttribute("position").array.slice(),
+      cells = blood.instanceMatrix.array.slice();
+    s.update(less, 0, 0, "", 1, 0.44);
+    assert.deepEqual(blood.instanceMatrix.array, cells);
+    assert.notDeepEqual(thread.geometry.getAttribute("position").array, a);
+    s.update(normal, 0, 0, "", 0, 0.44);
+    assert.equal(hit(), "feet");
+    s.update(normal, 0, 0, "", 1, 0.44);
+    assert.deepEqual(thread.geometry.getAttribute("position").array, a);
+  } finally {
+    s.dispose();
   }
 });

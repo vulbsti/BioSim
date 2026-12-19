@@ -847,6 +847,15 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Water & heat",
+    title: "Inside the kidney filter",
+    region: "kidneys",
+    view: "filter-wall~nephron!kidney!filter",
+    preset: "drink",
+    words:
+      "renal filtration capillary glomerulus basement membrane pore fenestra slit diaphragm podocyte foot processes water filtrate",
+  },
+  {
+    subject: "Water & heat",
     title: "Open a kidney",
     region: "kidneys",
     view: "kidney",

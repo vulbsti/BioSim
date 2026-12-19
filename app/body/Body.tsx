@@ -2167,6 +2167,41 @@ export default function Body() {
             </div>
           )}
           {clip && restore}
+          {clip && depth?.kind === "filter-wall" && (
+            <div className="renalRate" aria-label="Combined filtration" role="group" aria-busy={pending}>
+              <span>Both kidneys · mL/min</span>
+              <div>
+                <b>{display(frame, "gfr")} filtered</b>
+                {data.trial === "filtration" && <small>from {display(ref, "gfr")}</small>}
+              </div>
+              <div className="rateTrack" aria-hidden>
+                <i style={{ width: Math.min(100, (100 * frame.gfr) / 160) + "%" }} />
+                {data.trial === "filtration" && (
+                  <em style={{ left: Math.min(100, (100 * ref.gfr) / 160) + "%" }} />
+                )}
+              </div>
+              {id === "drink" && (
+                <button
+                  disabled={pending}
+                  onClick={() => {
+                    clip.pause();
+                    compare(trial === "filtration" ? null : "filtration");
+                    if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+                  }}
+                >
+                  {data.trial === "filtration" ? "Restore filtration" : "Less filtration"}
+                </button>
+              )}
+              {data.trial === "filtration" && (
+                <div className="renalHint">
+                  70% capacity · example.{" "}
+                  {frame.urine > ref.urine && frame.adh < ref.adh
+                    ? " Lower ADH means less water returns to blood. At this minute urine output rises despite less filtration."
+                    : " This changes the amount filtered. The tissue stays the same."}
+                </div>
+              )}
+            </div>
+          )}
           {clip && depth?.patch && <SweatPatchReading mode={depth.patch} />}
           {clip && depth?.duplex && <DuplexTrace mode={depth.duplex} clock={clip} />}
           {clip && depth?.motion && <MotionTrace clock={clip} mode={depth.motion} />}
@@ -3312,9 +3347,15 @@ export default function Body() {
             In Kidneys choose Section. The Human Reference Atlas (HRA) shows the selected side using a
             different reference body. The left side opens by default. Choose a striped pyramid to see its tip,
             cup and outlet. The gold wave indicates relative flow. If the atlas cannot load, a diagram shows
-            the groups instead. One nephron opens an enlarged illustration. Bright blue marks water moving
-            across the lining. Rings on the gold duct show the effect of ADH on water channels. The gold
-            stream widens as more urine leaves. The rates cover both kidneys together. See{" "}
+            the groups instead. One nephron opens an enlarged illustration. In Filter wall, choose At the slit
+            to see the lining, basement membrane and podocyte feet. Pores and slits are enlarged differently
+            from red cells. The 70% example changes the filtration rate without assigning a cause. See{" "}
+            <a href="https://www.ncbi.nlm.nih.gov/books/NBK554544/" target="_blank" rel="noreferrer">
+              glomerular structure
+            </a>
+            . Back in the nephron, bright blue marks water moving across the lining. Rings on the gold duct
+            show the effect of ADH on water channels. The gold stream widens as more urine leaves. The rates
+            cover both kidneys together. See{" "}
             <a href="https://pubmed.ncbi.nlm.nih.gov/34238461/" target="_blank" rel="noreferrer">
               ADH and kidney water channels
             </a>
