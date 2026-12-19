@@ -3695,6 +3695,44 @@ try {
     assert.equal(await section.getAttribute("data-camera"), pose);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&organ=pancreas&view=pancreas-cut");
+    await ready();
+    const section = p.locator("canvas[data-tissue=pancreas-cut]");
+    await section.waitFor();
+    const depth = p.getByLabel("Dissect the pancreas");
+    await depth.fill("88");
+    await click("Gland");
+    await click("Acinus");
+    const organ = p.locator('canvas[data-tissue="acinus"]');
+    await organ.waitFor();
+    const time = p.getByLabel("Acinar release");
+    await time.fill("47");
+    await click("One granule");
+    await p.waitForTimeout(560);
+    const pose = await organ.getAttribute("data-camera"),
+      open = await organ.screenshot();
+    await click("Hold fusion");
+    await p.getByRole("button", { name: "Allow fusion", exact: true }).first().waitFor();
+    assert.equal(await time.inputValue(), "47");
+    assert.equal(await organ.getAttribute("data-camera"), pose);
+    assert.ok(!open.equals(await organ.screenshot()));
+    await click("Fusion pore");
+    await p.locator("canvas[data-target=pore]").waitFor();
+    assert.equal(await time.inputValue(), "47");
+    await click("Allow fusion");
+    await click("Full acinus");
+    await time.fill("70");
+    await click("Follow juice");
+    await p.locator("canvas[data-tissue=biliary][data-target=juice]").waitFor();
+    await click("Back to acinus");
+    await p.locator("canvas[data-tissue=acinus][data-target=pore]").waitFor();
+    assert.equal(await time.inputValue(), "70");
+    await click("Back to section");
+    await p.locator("canvas[data-tissue=pancreas-cut][data-target=tissue]").waitFor();
+    assert.equal(await depth.inputValue(), "88");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

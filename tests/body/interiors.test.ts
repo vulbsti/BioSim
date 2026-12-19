@@ -3140,3 +3140,43 @@ test("A lobule conducts blood centrally and bile into peripheral ducts. The open
   assert.equal(pick(openings(0).artery), "artery");
   s.dispose();
 });
+import { acinusScene } from "../../app/body/acinus";
+import { acinarEvent } from "../../app/body/secretoryGranule";
+
+test("A single granule can empty through an open pore. The held comparison leaves surrounding secretion intact.", () => {
+  for (let i = 0; i <= 100; i++) {
+    const a = acinarEvent(i / 100, false),
+      b = acinarEvent(i / 100, true);
+    assert.ok(a.stored >= 0 && a.lumen >= 0 && a.downstream >= 0);
+    assert.ok(Math.abs(a.stored + a.lumen + a.downstream - 1) < 1e-8);
+    assert.equal(b.radius, 0);
+    assert.equal(b.stored, 1);
+    if (i <= 31) assert.equal(a.stored, 1);
+    if (i > 56) assert.equal(a.stored, 0);
+    if (a.stored > 0 && a.stored < 1) assert.ok(a.radius > 0);
+    if (i > 98) assert.equal(a.downstream, 1);
+  }
+  const s = acinusScene(),
+    f = timeline("meal", 75, false, null, "mixed")[120];
+  const sample = studyFor("pancreas", "acinus~pancreas-cut!!tissue", "meal", true)!;
+  const fluid = s.group.children.find(
+    (o) => o.name === "fluid" && o instanceof T.InstancedMesh,
+  ) as T.InstancedMesh;
+  s.update(f, 0.022, 0, "", 1, 0.474, false, sample);
+  s.group.updateMatrixWorld(true);
+  const mark = s.group.children.find((o) => o.userData.release)!;
+  assert.ok(mark.visible && mark.userData.release.lumen > 0.3);
+  const before = fluid.instanceMatrix.array.slice();
+  assert.ok(fluid.count > 0);
+  s.update(f, 0.022, 0, "", 1, 0.474, false, { ...sample, blocked: true });
+  assert.ok(!mark.visible);
+  assert.deepEqual(fluid.instanceMatrix.array, before);
+  s.update(f, 0.022, 0, "", 1, 0.714, false, sample);
+  assert.equal(mark.userData.release.stored, 0);
+  for (const o of s.group.children)
+    if (o instanceof T.Mesh) {
+      assert.ok(o.geometry.getAttribute("position").array.every(Number.isFinite));
+      if (o instanceof T.InstancedMesh) assert.ok(o.count <= o.instanceMatrix.count);
+    }
+  s.dispose();
+});

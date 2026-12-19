@@ -667,7 +667,34 @@ export default function Body() {
     study(original.view);
     saveOriginal(undefined);
   }
+  // Follow the highlighted route even when the experiment's next organ
+  // lies along a different nutrient path.
+  function digestiveStep() {
+    if (depth?.kind === "acinus")
+      return { label: "Follow to ducts", view: address("biliary", view, "juice") };
+    if (depth?.kind === "pancreas-cut") {
+      if (["hormone", "vein", "artery"].includes(depth.target))
+        return { label: "See insulin release", view: address("islet", view) };
+      if (["bile", "outlet", "juice", "accessory"].includes(depth.target))
+        return {
+          label: "See the ducts meet",
+          view: address("biliary", view, depth.target === "accessory" ? "juice" : depth.target),
+        };
+      return { label: "See enzyme release", view: address("acinus", view) };
+    }
+    if (depth?.kind === "liver-cut") return { label: "Explore a lobule", view: address("sinusoids", view) };
+    if (depth?.kind === "sinusoids")
+      return depth.target === "bile"
+        ? { label: "Follow the bile", view: address("biliary", view, "hepatic") }
+        : { label: "See sugar storage", view: address("lobule", view) };
+  }
+  const inGland = digestiveStep();
   function follow() {
+    if (inGland) {
+      clip?.pause();
+      study(inGland.view);
+      return;
+    }
     if (depth?.kind === "thyrocyte") {
       clip?.pause();
       study(
@@ -1231,6 +1258,7 @@ export default function Body() {
         ? "Test the lining"
         : undefined;
   const locateAction =
+    inGland?.label ??
     surfaceAction ??
     thyroidAction ??
     (depth?.kind === "ampulla"

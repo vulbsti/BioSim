@@ -1,3 +1,4 @@
+import { acinusStudy } from "./acinusStudy";
 import { pancreasStudy } from "./pancreasStudy";
 import { lobularStudy } from "./lobuleStudy";
 import { hepaticStudy } from "./hepaticStudy";
@@ -137,6 +138,7 @@ export type StudyKind =
   | "villus"
   | "islet"
   | "sinusoids"
+  | "acinus"
   | "pancreas-cut"
   | "liver-cut"
   | "lobule"
@@ -203,6 +205,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   kidney: "Left kidney · illustrated section",
   "acid-gate": "Gastric pump · 5YLU + 6JXH",
   "pancreas-cut": "Pancreas · curved section",
+  acinus: "Pancreas · one acinus",
   "liver-cut": "Liver · atlas section",
   sinusoids: "Liver · representative lobule",
   barrier: "Gastric mucus · local challenge",
@@ -342,6 +345,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.calcium) return variant(d, d.calcium === "fixed" ? "fixed" : "", d.target === target ? "" : target);
   if (d.thyroid) return variant(d, d.thyroid === "steady" ? "steady" : "", d.target === target ? "" : target);
   if (d.turn) return turnAddress(d, d.turn, d.earLeft, d.target === target ? "" : target);
+  if (d.kind === "acinus") return variant(d, d.blocked ? "held" : "", d.target === target ? "" : target);
   if (d.kind === "barrier") return variant(d, d.blocked ? "low" : "", d.target === target ? "" : target);
   if (d.kind === "parietal" || d.kind === "principal" || d.kind === "pept1" || d.kind === "chromaffin")
     return variant(d, d.blocked ? "locked" : "", d.target === target ? "" : target);
@@ -369,6 +373,7 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
   if (focus === "liver" && name === "sinusoids") return lobularStudy(parent, target, id);
+  if (focus === "pancreas" && name === "acinus") return acinusStudy(parent, target, sample === "held");
   if (focus === "pancreas" && name === "pancreas-cut") return pancreasStudy(parent, target, id);
   if (focus === "liver" && name === "liver-cut") return hepaticStudy(parent, target, id);
   if (focus === "bones" && name === "remodel") {
