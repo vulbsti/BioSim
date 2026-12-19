@@ -53,3 +53,27 @@ test('simulated organ flows set vessel flow and speed; exercise speeds the leg, 
  for(const p of after)assert.ok(p.every(Number.isFinite));
  for(const bed of Object.keys(beds) as Bed[])assert.ok(beds[bed]>0,bed);
 });
+
+test('both lungs drain to the atrium and receive blood from the pulmonary trunk, including the lingula',()=>{
+ const veins=new Set(['FJ2925','FJ2933','FJ2944','FJ2955','FJ3020','FJ3040']);
+ const covered=new Set<string>();
+ for(const s of graph.segments){
+  const n=Number(s.part.slice(2));
+  if(!Number.isInteger(n)||n<2881||n>3070)continue;
+  covered.add(s.part);
+  const supply=n<=2924||(n>=2966&&n<=3019);
+  let root=s;
+  for(;;){
+   assert.equal(root.circuit,supply?'pulmonary-arterial':'pulmonary-venous',s.part);
+   assert.equal(root.away,supply,s.part);
+   assert.ok(root.junction==='contact'||root.junction==='source',s.part);
+   if(root.parent===null)break;
+   root=graph.segments[root.parent];
+  }
+  assert.ok(supply?root.part==='FJ2966':veins.has(root.part),s.part+' via '+root.part);
+  if(!supply)assert.ok(Math.abs(root.points[0])<480&&root.points[1]>=12800&&root.points[1]<13400,root.part);
+  if(n>=2896&&n<=2901)assert.ok(s.share.lungs!==undefined);
+  if(n===2934||n===2935||n===2937||n===2938)assert.ok(root.part==='FJ2925'||root.part==='FJ2933');
+ }
+ assert.equal(covered.size,190);
+});

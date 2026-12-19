@@ -189,7 +189,7 @@ def prune(positions, radii, links):
 def classify(name, system):
     """Circuit of a source mesh: systemic/pulmonary arteries and veins, or the portal system."""
     n = name.lower()
-    lung = re.search(r"pulmonary|lobar (artery|vein)|segmental (artery|vein)", n) and not re.search(r"hepatic|renal|portal", n)
+    lung = re.search(r"pulmonary|lingular (artery|vein)|lobar (artery|vein)|segmental (artery|vein)", n) and not re.search(r"hepatic|renal|portal", n)
     if system == "arterial":
         return "pulmonary-arterial" if lung else "arterial"
     if lung:

@@ -16,14 +16,11 @@ export function stations(graph: VesselGraph) {
     const points = p.points;
     const sign = p.away ? 1 : -1;
     let at = p.parent === null ? 0 : ends[p.parent];
-    // One centerline was traced from a distal tip *toward* the left
-    // atrium. Assign zero at the atrial end, then count back out along
-    // its tributaries. This only adjusts the direction on the display.
-    const reverse = p.part === "FJ2933" && p.parent === null;
-    const start = reverse ? points.length - 3 : 0;
-    let from = new T.Vector3().fromArray(points, start).multiplyScalar(0.1);
+    // Stations start on the heart side of each pulmonary root. The sign
+    // reverses travel for return paths and keeps tributaries continuous.
+    let from = new T.Vector3().fromArray(points, 0).multiplyScalar(0.1);
     for (let j = 3; j < points.length; j += 3) {
-      const to = new T.Vector3().fromArray(points, reverse ? start - j : j).multiplyScalar(0.1);
+      const to = new T.Vector3().fromArray(points, j).multiplyScalar(0.1);
       const dir = to.clone().sub(from);
       const span = dir.length();
       if (span > 0) {
@@ -34,7 +31,7 @@ export function stations(graph: VesselGraph) {
       from = to;
     }
     paths.set(p.part, route);
-    ends[i] = reverse ? 0 : at;
+    ends[i] = at;
   }
   return paths;
 }
