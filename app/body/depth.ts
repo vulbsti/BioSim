@@ -666,7 +666,11 @@ export function studyFor(
         s.id === "muscle"
           ? { ...s, id: "wall", name: "Wave" }
           : s.id === "juice"
-            ? { ...s, name: "Juice" }
+            ? {
+                ...s,
+                name: "Juice",
+                note: "Pale streaks trace clear gastric juice from enlarged pits in the stomach lining. Choose One gland for the cells that release acid and enzymes. The color marks the route.",
+              }
             : s,
       );
     const site = sites.find((s) => s.id === target);
@@ -684,7 +688,7 @@ export function studyFor(
         (id === "drink"
           ? "Look down the folds as a ripple of water passes the outlet. Move closer to see the muscular ring."
           : id === "meal"
-            ? "Stop on Open. Compare 1, 12 and 45 minutes under the chart. Move closer to see which fragments pass."
+            ? "Stop on Open to see what gets through. Choose At the pits to follow juice from the lining into the meal."
             : "Look down the folds toward the narrow outlet. Choose Meal or Water to see material arriving at the ring."),
     };
   }

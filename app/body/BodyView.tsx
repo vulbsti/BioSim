@@ -549,6 +549,8 @@ export function BodyView(props: Props) {
   const [vasZoom, seeVas] = useState(
     mark?.zone === "v2-pocket" || mark?.zone === "fusion" ? mark.zone : "two-sides",
   );
+  const [pitView, facePits] = useState(mark?.zone === "gastric-pits");
+  const atPits = depth?.kind === "antrum" && pitView;
   const [atLining, seeLining] = useState(mark?.zone === "gut-lining");
   const [insideJunction, setInsideJunction] = useState(mark?.zone === "down-inlet");
   const [cellSpot, seeCellSpot] = useState(
@@ -763,68 +765,70 @@ export function BodyView(props: Props) {
     mark?.zone === "calf-view" || props.depth?.kind === "calf-section",
   );
   const lastChannel = useRef("calf");
-  const zone = cardiac
-    ? "four-chambers"
-    : survey
-      ? "body-" + survey
-      : chest && (lungWindow || heartWindow)
-        ? "chest"
-        : fibreWall
-          ? "fibre-wall"
-          : depth?.kind === "reservoir" && atInlets && !depth.bladderView
-            ? "inlet-view"
-            : depth?.kind === "touch"
-              ? touchZone +
-                (["touch-hand", "touch-wrist", "touch-neck"].includes(touchZone) ? "~" + depth.hand : "")
-              : depth?.kind === "fingertip"
-                ? fingerView
-                : depth?.kind === "ureter"
-                  ? atInlet
-                    ? "ureter-end"
-                    : "ureter-wall"
-                  : depth?.patch
-                    ? nearPatch
-                      ? "patch-wall"
-                      : "patch-duct"
-                    : coilStudy
-                      ? nearCoil
-                        ? "one-clear-cell"
-                        : "coiled-gland"
-                      : heatRoute
-                        ? heatAngle
-                        : airDuct
-                          ? lookDuct
-                            ? "down-duct"
-                            : "air-pockets"
-                          : atSac && wallClose
-                            ? "gas-wall"
-                            : depth?.duplex
-                              ? depth.duplex === "a" || depth.duplex === "b"
-                                ? "one-valve"
-                                : "two-valves"
-                              : depth?.pace
-                                ? depth.kind === "calf-section"
-                                  ? "calf-section"
-                                  : depth.veins
-                                    ? calfLens
-                                      ? "calf-view"
-                                      : "walking"
-                                    : walkingLegs
-                                      ? "walking-legs"
-                                      : "walking"
-                                : emptying
-                                  ? "emptying"
-                                  : depth?.refill
-                                    ? closerBone
-                                      ? "bone-cell"
-                                      : "bone-plate"
-                                    : depth?.kind === "parathyroid"
-                                      ? parathyroid
-                                      : depth?.kind === "distal"
-                                        ? crossDistal
-                                          ? "mineral-cell"
-                                          : "mineral-duct"
-                                        : locationView;
+  const zone = atPits
+    ? "gastric-pits"
+    : cardiac
+      ? "four-chambers"
+      : survey
+        ? "body-" + survey
+        : chest && (lungWindow || heartWindow)
+          ? "chest"
+          : fibreWall
+            ? "fibre-wall"
+            : depth?.kind === "reservoir" && atInlets && !depth.bladderView
+              ? "inlet-view"
+              : depth?.kind === "touch"
+                ? touchZone +
+                  (["touch-hand", "touch-wrist", "touch-neck"].includes(touchZone) ? "~" + depth.hand : "")
+                : depth?.kind === "fingertip"
+                  ? fingerView
+                  : depth?.kind === "ureter"
+                    ? atInlet
+                      ? "ureter-end"
+                      : "ureter-wall"
+                    : depth?.patch
+                      ? nearPatch
+                        ? "patch-wall"
+                        : "patch-duct"
+                      : coilStudy
+                        ? nearCoil
+                          ? "one-clear-cell"
+                          : "coiled-gland"
+                        : heatRoute
+                          ? heatAngle
+                          : airDuct
+                            ? lookDuct
+                              ? "down-duct"
+                              : "air-pockets"
+                            : atSac && wallClose
+                              ? "gas-wall"
+                              : depth?.duplex
+                                ? depth.duplex === "a" || depth.duplex === "b"
+                                  ? "one-valve"
+                                  : "two-valves"
+                                : depth?.pace
+                                  ? depth.kind === "calf-section"
+                                    ? "calf-section"
+                                    : depth.veins
+                                      ? calfLens
+                                        ? "calf-view"
+                                        : "walking"
+                                      : walkingLegs
+                                        ? "walking-legs"
+                                        : "walking"
+                                  : emptying
+                                    ? "emptying"
+                                    : depth?.refill
+                                      ? closerBone
+                                        ? "bone-cell"
+                                        : "bone-plate"
+                                      : depth?.kind === "parathyroid"
+                                        ? parathyroid
+                                        : depth?.kind === "distal"
+                                          ? crossDistal
+                                            ? "mineral-cell"
+                                            : "mineral-duct"
+                                          : locationView;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -1205,7 +1209,8 @@ export function BodyView(props: Props) {
         atWall = inBowel && live.current.zone === "gut-lining";
       const downDuct = mode === "alveoli" && live.current.zone === "down-duct";
       const inPassage = mode === "antrum" || downDuct || downAirway || insideInlet || inBowel;
-      camera.fov = atWall ? 52 : inPassage ? 72 : 27;
+      const sideWall = mode === "antrum" && live.current.zone === "gastric-pits";
+      camera.fov = sideWall ? 54 : atWall ? 52 : inPassage ? 72 : 27;
       orbit.enablePan = !inPassage;
       orbit.zoomToCursor = !inPassage;
       orbit.minAzimuthAngle = atWall ? 0.83 : inBowel ? -0.155 : inPassage ? -0.29 : -Infinity;
@@ -1224,6 +1229,12 @@ export function BodyView(props: Props) {
           : inPassage
             ? Math.PI / 2 + 0.115
             : Math.PI;
+      if (sideWall) {
+        orbit.minAzimuthAngle = -1.7;
+        orbit.maxAzimuthAngle = -0.97;
+        orbit.minPolarAngle = 1;
+        orbit.maxPolarAngle = 1.56;
+      }
       if (mode === "reflux") {
         camera.near = 0.08;
         if (insideInlet) {
@@ -1826,6 +1837,10 @@ export function BodyView(props: Props) {
         size = Math.max(127, 110 / camera.aspect);
         center.set(0, -1, 0);
         camera.near = 0.2;
+      } else if (sideWall) {
+        center.set(33, -9, 68);
+        size = Math.max(49, 47 / camera.aspect);
+        camera.near = 0.085;
       } else if (inPassage) {
         size = 130;
         center.set(0, 2.8, 0);
@@ -1908,7 +1923,7 @@ export function BodyView(props: Props) {
       }
       camera.updateProjectionMatrix();
       distance = size / (2 * Math.tan((camera.fov * Math.PI) / 360));
-      orbit.minDistance = distance * (insideInlet ? 0.945 : atWall ? 0.78 : 0.25);
+      orbit.minDistance = distance * (sideWall ? 0.805 : insideInlet ? 0.945 : atWall ? 0.78 : 0.25);
       orbit.maxDistance = distance * (inPassage ? 1 : 1.7);
       orbit.target.copy(center);
       if (relative) restore(relative);
@@ -1916,7 +1931,8 @@ export function BodyView(props: Props) {
         const pos = chosenSkin(live.current.view)!.anchor!;
         const orientation = effects.outer.nearest(pos).normal;
         camera.position.copy(orientation).setLength(distance).add(center);
-      } else if (atWall) camera.position.set(0.89, 0.71, 0.49).setLength(distance).add(center);
+      } else if (sideWall) camera.position.set(-1, 0.32, 0.27).setLength(distance).add(center);
+      else if (atWall) camera.position.set(0.89, 0.71, 0.49).setLength(distance).add(center);
       else if (inBowel) camera.position.set(0, 0.05, 1).setLength(distance).add(center);
       else if (mode === "reflux")
         camera.position
@@ -3813,7 +3829,7 @@ export function BodyView(props: Props) {
             depth.kind === "rhythm" ||
             depth.turn ||
             depth.opening ||
-            depth.kind === "antrum" ||
+            (depth.kind === "antrum" && !atPits) ||
             (depth.kind === "tunnel" && !atLining) ||
             protein ||
             depth.kind === "mixing"
@@ -5575,6 +5591,11 @@ export function BodyView(props: Props) {
                     Past the outlet
                   </button>
                 )}
+                {depth.kind === "antrum" && (
+                  <button className="depthBack" onClick={() => facePits((v) => !v)}>
+                    {atPits ? "Face outlet" : "At the pits"}
+                  </button>
+                )}
                 {depth.kind === "cutaway" && depth.target !== "entry" && (
                   <button className="depthBack" onClick={() => study(address("antrum", props.view))}>
                     Step inside
@@ -6142,7 +6163,7 @@ export function BodyView(props: Props) {
               </span>
             </div>
           )}
-          {(depth.kind === "antrum" || (depth.kind === "tunnel" && !atLining)) && (
+          {((depth.kind === "antrum" && !atPits) || (depth.kind === "tunnel" && !atLining)) && (
             <label className="opening">
               <span>{depth.kind === "tunnel" ? "Near" : "Folds"}</span>
               <input

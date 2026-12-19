@@ -3569,7 +3569,7 @@ export default function Body() {
             Folds to Outlet. The passage is straightened so you can see the pylorus. Past the outlet shows the
             same pulse reaching the first bend. The chart tracks minutes, independent of the repeated motion.
             The amount crossing comes from the previous interval. More solid pieces roll back as smaller
-            fragments pass. The folds, pieces, fill level and beads of gastric juice illustrate mixing.
+            fragments pass. The folds, pieces, fill level and streaks of gastric juice illustrate mixing.
             Compare the same squeeze at 1, 12 and 45 minutes. The chewed bread-like pieces and oil streaks are
             examples. Their texture changes with mixing and time. Counts and fragment sizes are illustrative.
             The model tracks nutrient mass separately from the animation. No meal volume, gastric disease or
