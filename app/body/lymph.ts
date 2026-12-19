@@ -76,10 +76,11 @@ export function drainageContext(group: T.Group, meshes?: BodyMeshes, leg = false
   }
   return background;
 }
-export function lymphScene(meshes?: BodyMeshes): InteriorScene {
+export function lymphScene(meshes?: BodyMeshes, onBody = false): InteriorScene {
   const { add, group, focus, pick, dispose } = diorama();
-  const background = drainageContext(group, meshes);
+  const background = onBody ? [] : drainageContext(group, meshes);
   for (const id of ["2217", "2269", "3585", "3482", "3485", "3486", "3583", "3587", "3645", "3416", "3427"]) {
+    if (onBody && !["3485", "3486", "3482"].includes(id)) continue;
     const geo = meshes?.structures.get("FJ" + id);
     if (!geo) continue;
     const neighbor = id === "3416" || id === "3427";
@@ -132,7 +133,7 @@ export function lymphScene(meshes?: BodyMeshes): InteriorScene {
       }`,
     });
 
-    const tube = new T.TubeGeometry(curve, steps, width, 18);
+    const tube = new T.TubeGeometry(curve, steps, width * (onBody ? 1.74 : 1), 18);
     // A fuller sac and slight valve sinuses along the duct.
     const points = tube.getAttribute("position");
     for (let i = 0; i <= steps; i++) {
@@ -201,6 +202,14 @@ export function lymphScene(meshes?: BodyMeshes): InteriorScene {
   angle.position.copy(thoracic.getPointAt(0.985));
   angle.quaternion.setFromUnitVectors(v3(0, 0, 1), thoracic.getTangentAt(0.985));
   const plume = channel("angle", joined, 2.15, outFlow);
+  if (onBody)
+    group.traverse((o) => {
+      if (!(o instanceof T.Mesh)) return;
+      o.renderOrder = o.name === "vein" ? 6 : 8;
+      o.material.transparent = true;
+      o.material.depthWrite = false;
+      o.material.depthTest = false;
+    });
   return {
     group,
     pick,
@@ -210,7 +219,7 @@ export function lymphScene(meshes?: BodyMeshes): InteriorScene {
     },
     update(f, dt, _breath, target) {
       const state = fatState(f);
-      focus(target);
+      if (!onBody) focus(target);
       time.value += dt;
       inFlow.value = state.intoLymph;
       load.value = state.chyle;

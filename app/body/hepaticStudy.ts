@@ -4,6 +4,8 @@ import type { Study, Site } from "./depth";
 import { display, type Case } from "./model";
 export function hepaticStudy(parent: string, target: string, id: Case): Study {
   const meal = id === "meal";
+  const protein = meal && parent === "protein-body",
+    fromBody = protein || parent === "sugar-body";
   const sites: Site[] = [
     {
       id: "capsule",
@@ -15,15 +17,19 @@ export function hepaticStudy(parent: string, target: string, id: Case): Study {
       id: "tissue",
       name: "Tissue",
       color: "#e47961",
-      trace: meal ? "mealLiver" : "stored",
-      note: "Cells between small blood channels receive nutrients and make bile. Warm highlights suggest the liver’s growing store of sugar from this meal. Open Storage for a sample.",
+      trace: protein ? "proteinLiver" : meal ? "mealLiver" : "stored",
+      note: protein
+        ? "The liver receives amino acids from the intestine. The fluid reading covers the spaces between its cells. Choose One lobule to inspect exchange."
+        : "Cells between small blood channels receive nutrients and make bile. Warm highlights suggest the liver’s growing store of sugar from this meal. Open Storage for a sample.",
     },
     {
       id: "portal",
       name: "Portal vein",
       color: "#59d8ce",
-      trace: "portal",
-      note: "Blood rich in nutrients arrives from the gut. A gold tint after a meal marks incoming sugar. Smaller portal branches deliver it toward the liver cells.",
+      trace: protein ? "proteinPortal" : fromBody ? "taggedPortal" : "portal",
+      note: protein
+        ? "The peach color follows amino acids absorbed from this meal. The portal vein branches inside the liver. The reading covers the blood before the branches divide."
+        : "Blood rich in nutrients arrives from the gut. A gold tint after a meal marks incoming sugar. Smaller portal branches deliver it toward the liver cells.",
     },
     {
       id: "supply",
@@ -50,7 +56,7 @@ export function hepaticStudy(parent: string, target: string, id: Case): Study {
   return {
     kind: "liver-cut",
     parent,
-    back: parent === "inside" ? "Back to connections" : "Back to liver",
+    back: fromBody ? "Back to route" : parent === "inside" ? "Back to connections" : "Back to liver",
     sites,
     target: site ? target : "",
     title: site?.name ?? (meal ? "Where does the meal go?" : "Inside the liver"),
@@ -67,11 +73,20 @@ export function hepaticStudy(parent: string, target: string, id: Case): Study {
             "Slide the cut through the liver. Blood arrives through two branching trees. It leaves through blue veins. Green ducts carry bile separately. Tap an individual branch to trace it."),
     scope: "Whole liver and portal blood",
     opening: "Dissect the liver",
-    metrics: meal ? ["portal", "mealLiver", "stored"] : ["portal", "glucose", "stored"],
+    metrics: protein
+      ? ["proteinPortal", "proteinUptake", "proteinLiver", "proteinCirculating"]
+      : fromBody
+        ? ["taggedPortal", "mealLiver", "portal"]
+        : meal
+          ? ["portal", "mealLiver", "stored"]
+          : ["portal", "glucose", "stored"],
     reading: (f) =>
-      meal
-        ? display(f, "mealLiver") +
-          " g of sugar from this meal is stored across the liver. The colors show routes. We do not estimate the flow in an individual branch."
-        : "No meal is entering. Stored fuel is available across the liver. Choose a meal to follow tagged sugar.",
+      protein
+        ? display(f, "proteinLiver") +
+          " mg of amino acids from this meal are in the fluid between liver cells. The model has no branch-specific concentrations."
+        : meal
+          ? display(f, "mealLiver") +
+            " g of sugar from this meal is stored across the liver. The colors show routes. We do not estimate the flow in an individual branch."
+          : "No meal is entering. Stored fuel is available across the liver. Choose a meal to follow tagged sugar.",
   };
 }

@@ -13,6 +13,7 @@ import { depthAt, levelAt } from "../../app/body/pancreaticSlice";
 import { regionForBranch, tissueBlock } from "../../app/body/liverSurface";
 import { liverSection } from "../../app/body/liverSection";
 import { hepaticBranches } from "../../app/body/hepaticBranches";
+import { absorptionField } from "../../app/body/absorbed";
 import { grid as stomachGrid } from "../../app/body/stomachVolume";
 import { abdominalSignal } from "../../app/body/abdominal";
 import { lymphReturnScene } from "../../app/body/lymphReturn";
@@ -1188,6 +1189,35 @@ test("the assembled body retains every selectable range, group and connection", 
   {
     for (const id of thoraxIds) assert.ok(body.structures.has(id), id);
     const graph: VesselGraph = JSON.parse(readFileSync("public/models/vessel-graph.json", "utf8"));
+    {
+      const connections = absorptionField(body),
+        rest = snapshot(createBody());
+      connections.connect(graph);
+      connections.update(rest, "Carbs", false, false, 0, 0);
+      const branches = connections.group.children[0] as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+      const path = branches.geometry.getAttribute("station");
+      assert.ok(path.count > 1000);
+      const n = path.count;
+      let low = Infinity,
+        high = -Infinity;
+      for (let i = 0; i < n; i++) {
+        low = Math.min(low, path.getX(i));
+        high = Math.max(high, path.getX(i));
+      }
+      assert.ok(high - low > 120);
+      assert.equal(branches.material.uniforms.amount.value, 0);
+      connections.update({ ...rest, proteinPortal: 36 }, "Protein", true, false, 7, 0);
+      assert.equal(branches.material.uniforms.amino.value, 1);
+      assert.ok(branches.material.uniforms.amount.value > 0.5);
+      connections.update({ ...rest, lymphFat: 2 }, "Fat", true, false, 7, 0);
+      const milk = connections.group.children[1];
+      assert.ok(milk?.visible && !branches.visible);
+      const duct = milk.getObjectByName("duct") as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+      assert.ok(duct.material.uniforms.load.value > 0.5);
+      connections.update(rest, undefined, false, true, 7, 0);
+      assert.ok(!connections.group.visible);
+      connections.dispose();
+    }
     const paths = stations(graph);
     {
       const pancreas = pancreasSection(body),

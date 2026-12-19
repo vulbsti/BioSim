@@ -152,7 +152,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   principal: principalScene,
   pept1: pept1Scene,
   proteolysis: proteaseScene,
-  lymph: lymphScene,
+  lymph: (m) => lymphScene(m),
   adipose: adiposeScene,
   capacity: capacityScene,
   hemoglobin: hemoglobinScene,

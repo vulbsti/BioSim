@@ -109,7 +109,14 @@ export function fatStudy(
     parent: parent || (route ? upstream : "lymph"),
     target: site?.id ?? "",
     title: site?.name ?? (route ? "Lymph to blood" : "Inside fat tissue"),
-    back: route ? (gut ? "Back to villus" : "Back to vessels") : "Back to lymph",
+    back:
+      route && parent === "fat-body"
+        ? "Back to route"
+        : route
+          ? gut
+            ? "Back to villus"
+            : "Back to vessels"
+          : "Back to lymph",
     note:
       site?.note ??
       (route
