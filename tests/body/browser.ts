@@ -3781,6 +3781,34 @@ try {
     assert.equal(await scene.getAttribute("data-camera"), returned);
     assert.equal(new URL(p.url()).searchParams.has("path"), false);
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=120&organ=bladder&view=reservoir~~wall");
+    await ready();
+    const bladderCut = p.getByLabel("Open bladder wall");
+    await bladderCut.fill("58");
+    await click("Female pelvis");
+    const site = p.getByLabel("Inspect pelvic structure");
+    const canvas = p.locator("canvas[data-tissue=pelvis]");
+    await canvas.waitFor();
+    await p.getByLabel("Fade pelvic surroundings").fill("86");
+    const frontPose = await canvas.getAttribute("data-camera");
+    await p.getByLabel("Pelvic viewpoint").selectOption("pelvic-tube");
+    await p.waitForFunction((front) => {
+      const pose = document.querySelector<HTMLCanvasElement>("canvas[data-tissue=pelvis]")?.dataset.camera;
+      return pose && pose !== front;
+    }, frontPose);
+    const before = await canvas.getAttribute("data-camera");
+    await click("Left ovary");
+    await p.locator("canvas[data-tissue=pelvis][data-target=ovary-l]").waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), before);
+    await site.selectOption("fringe");
+    await heading("Fimbriae");
+    assert.equal(await canvas.getAttribute("data-camera"), before);
+    await click("Clear");
+    await click("Back to filling");
+    await p.locator("canvas[data-tissue=reservoir][data-target=wall]").waitFor();
+    assert.equal(await bladderCut.inputValue(), "58");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -3205,3 +3205,39 @@ test("A path can be resumed or left. Unsupported food and out-of-range stops can
   assert.match(lining.reading(f, "proteinUptake"), /protein/);
   assert.match(lining.reading(f, "lymphFat"), /lymph/);
 });
+import { pelvisScene, preparePelvis } from "../../app/body/pelvis";
+test("The female reference retains 47 aligned surfaces, open tubes and distinct bladder, uterus and rectum", async () => {
+  await preparePelvis();
+  const scene = pelvisScene();
+  const d = studyFor("bladder", "pelvis~reservoir!!wall", "drink")!;
+  const f = timeline("drink", 600)[120];
+  assert.equal(d.parent, "reservoir~~wall");
+  const parts = scene.group.children.filter(
+    (c): c is T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> => c instanceof T.Mesh,
+  );
+  assert.equal(parts.length, 47);
+  assert.equal(new Set(parts.map((m) => m.userData.reference)).size, 47);
+  assert.deepEqual(new Set(parts.map((m) => m.name)), new Set(d.sites.map((s) => s.id)));
+  const part = (i: number) => parts.find((m) => m.userData.reference === i)!;
+  const center = (i: number) => new T.Box3().setFromObject(part(i)).getCenter(new T.Vector3());
+  assert.ok(center(475).x > center(479).x && center(476).x < center(479).x);
+  assert.ok(center(707).z > center(479).z && center(479).z > center(598).z);
+  for (const [ovary, opening] of [
+    [475, 447],
+    [476, 443],
+  ]) {
+    assert.ok(center(opening).y > center(ovary).y);
+    assert.ok(center(opening).distanceTo(center(ovary)) < 19);
+  }
+  scene.update(f, 0, 0, "", 0);
+  assert.equal(part(707).material.opacity, 1);
+  scene.update(f, 0, 0, "", 1);
+  assert.ok(part(707).material.opacity < 0.18);
+  const before = center(475);
+  scene.update(f, 0.1, 0, "ovary-l", 1);
+  assert.ok(part(476).material.opacity < 0.16 && part(475).material.opacity === 1);
+  assert.deepEqual(before, center(475));
+  const dir = new T.Vector3(0, 0, -1);
+  assert.equal(scene.pick(new T.Raycaster(before.clone().add(new T.Vector3(0, 0, 40)), dir)), "ovary-l");
+  scene.dispose();
+});

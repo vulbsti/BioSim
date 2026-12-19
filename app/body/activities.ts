@@ -18,6 +18,7 @@ const run = "case=run&dose=60&t=48";
 const meal = "case=meal&dose=75&food=mixed";
 const water = "case=drink&dose=600&t=120";
 const examples = {
+  pelvis: ["Female pelvic reference", water],
   balance: ["One head turn", run],
   thyroid: ["56-day illustration", run],
   collector: ["One squeeze", run],
@@ -776,6 +777,15 @@ export const destinations: Destination[] = [
     view: "nephron~kidney",
     preset: "drink",
     words: "nephron ADH water filtration reabsorption renal glomerulus urine",
+  },
+  {
+    subject: "Water & heat",
+    title: "Find the uterus, tubes and ovaries",
+    region: "bladder",
+    view: "pelvis",
+    preset: "pelvis",
+    words:
+      "HRA female pelvis pelvic anatomy ovarian reproductive organs menstrual vagina cervix fallopian tube fimbriae uterine arteries bladder rectum ligaments",
   },
   {
     subject: "Water & heat",
