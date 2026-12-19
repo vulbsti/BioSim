@@ -51,6 +51,7 @@ export const areas = [
   area("Kidneys", ["kidneys"], "kidney ureter nephron collecting v2 pore distal", "renal water"),
   area("Bladder", ["bladder"], "reservoir voiding", "urinary"),
   area("Female pelvis", ["bladder"], "pelvis ovarian", "uterus ovary reproductive"),
+  area("Brain", ["brain"], "brain-barrier", "cortex cerebral blood"),
   area("Touch", ["brain"], "touch fingertip", "hand finger nerves"),
   area("Eyes", ["brain"], "eyes optic focus", "eye sight vision"),
   area("Hearing", ["brain"], "ear cochlea hair", "ears sound ear"),

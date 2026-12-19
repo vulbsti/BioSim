@@ -286,6 +286,13 @@ Brain delivery in mL of oxygen per minute equals the flow through the simulated 
 
 In the brain view, **Activity** reveals 146 BodyParts3D arterial meshes in 18 groups. FJ1672 represents the basilar trunk. FJ1844 overlaps this trunk and is omitted from the local view. Use [the supply anatomy](https://www.ncbi.nlm.nih.gov/books/NBK11042/) to interpret the paired carotid and vertebral systems. The rendering uses heartbeat phase, a small exaggerated radial change and an illustrative delay away from the base. Pulse brightness is scaled by whole-brain delivery relative to a display value of 160 mL/min and capped at 1.5. The display value has no diagnostic meaning. The arterial circle does not resolve individual pressure differences or flow direction through a connecting vessel.
 
+### Exchange with brain tissue
+
+**Brain → Activity → Capillary** shows a sample downstream of an artery in the reference brain. It illustrates the [endothelial barrier, pericytes, basement membrane and glial endfeet](https://pmc.ncbi.nlm.nih.gov/articles/PMC6335099/) and [GLUT1 transport across opposing cell membranes](https://pmc.ncbi.nlm.nih.gov/articles/PMC7462931/). The lining seals at a junction. The two purple carriers are a magnified explanation of facilitated diffusion. The simulation uses its existing two-compartment exchange law. It does not calculate the kinetics of a particular transporter or resolve a person's barrier integrity.
+
+- Net glucose entry is inward minus outward exchange from brain blood to brain tissue over the preceding frame, converted from grams to mg/min. The gold ring follows the sign of that transfer. An absent interval displays no crossing. Meal sugar here is the marked glucose still present in the whole brain tissue pool, in mg. It is neither an entry rate nor a measure of glucose already used.
+- The replay speed of a single-file red cell passage varies with whole-brain flow. Blue pairs indicate arterial and brain blood oxygen concentrations, with emphasis on the change as blood passes tissue. Red cells stay inside the vessel. The local path, scale of the markers and deformation are illustrations. The quantities apply to the entire brain bed. Whole-brain oxygen use is supplied by the metabolic model. An instantaneous delivery value minus use need not equal outflow during a change of blood oxygen stores.
+
 ## Known gaps
 
 - A simulated 24-hour day takes tens of seconds to compute; day replay needs it to be a few seconds.

@@ -56,6 +56,7 @@ export function SurfacePicker({
   near,
   zoom,
   reading,
+  sample,
   pulse,
 }: {
   organ: Region;
@@ -64,10 +65,11 @@ export function SurfacePicker({
   choose: (id: string) => void;
   near: boolean;
   zoom: () => void;
+  sample?: readonly [string, string];
   reading?: import("react").ReactNode;
   pulse: string;
 }) {
-  const action = part?.site?.action;
+  const action = part?.site?.action ?? sample;
   return (
     <div className="partPick outerPick" role="group" aria-label="Inspect the surface">
       <SurfaceMenu organ={organ} value={part?.id ?? ""} parts={parts} choose={choose} />

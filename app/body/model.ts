@@ -174,6 +174,10 @@ export function snapshot(
     muscleUse: flow("muscle").oxygenUse,
     brainFlow: a.brainFlow,
     brainDelivery: a.brainFlow * content,
+    brainUse: flow("brain").oxygenUse,
+    brainOutlet: concentration(s.transport.compartments["brain-blood"], "oxygen") * 1000,
+    brainLabel: s.transport.mark.pools["brain-tissue"].glucose * 1000,
+    brainUptake: 0,
     skinFlow: flow("skin").flow,
     kidneyFlow: flow("kidneys").flow,
     gutFlow: flow("gut").flow,
@@ -319,6 +323,17 @@ export function parseTrial(id: Case, query: URLSearchParams): Trial {
     p = experiments[id];
   return (id === "drink" || id === "run") && n >= p.lo && n <= p.hi && (n - p.lo) % p.step === 0 ? n : null;
 }
+// Signed grams that crossed from blood into the brain tissue pool.
+// A net return goes the other way. No position within the bed is known.
+function brainExchange(s: BodyState) {
+  let grams = 0;
+  for (const v of s.transport.cumulativeFluxes) {
+    if (v.substance !== "glucose" || v.mechanism !== "exchange") continue;
+    if (v.from === "brain-blood" && v.to === "brain-tissue") grams += v.amount;
+    if (v.from === "brain-tissue" && v.to === "brain-blood") grams -= v.amount;
+  }
+  return grams;
+}
 export function timeline(
   id: Case,
   dose: number,
@@ -364,6 +379,7 @@ export function timeline(
         applyAction(s, { kind: "environment", values: { exercise: minute === 20 ? 0.25 : 0 } });
     }
     const previousGas = boundary(s);
+    const beforeBrain = brainExchange(s);
     const before = s.transport.oxygenAbsorbed,
       carbonBefore = s.transport.co2Exhaled;
     advance(s, interval);
@@ -376,6 +392,7 @@ export function timeline(
       localLoss,
       between(s, previousGas),
     );
+    f.brainUptake = (60000 * (brainExchange(s) - beforeBrain)) / interval;
     const last = frames[i - 1];
     // Each experiment has one input at t=0. Loss from the stomach is
     // precisely what entered the gut. Net gut change also includes uptake.
@@ -429,6 +446,10 @@ export const readings = {
   muscleStore: ["Muscle glycogen", "g", 1],
   brainFlow: ["Brain flow", "L/min", 2],
   brainDelivery: ["O₂ to brain", "mL/min", 0],
+  brainUse: ["Brain O₂ use", "mL/min", 0],
+  brainOutlet: ["O₂ in bed", "mL/L", 0],
+  brainLabel: ["Meal sugar here", "mg", 1],
+  brainUptake: ["Net glucose in", "mg/min", 0],
   skinFlow: ["Skin flow", "L/min", 2],
   kidneyFlow: ["Kidney flow", "L/min", 2],
   gutFlow: ["Gut flow", "L/min", 2],
