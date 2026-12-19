@@ -1,3 +1,6 @@
+import { bowelVolume } from "./bowelVolume";
+import { bowelInterior } from "./bowelInterior";
+import { intestinalState } from "./intestine";
 import { gastricVolume } from "./stomachVolume";
 import { mealInterior } from "./mealInterior";
 import { glandEntries } from "./glandSurface";
@@ -186,6 +189,7 @@ ${atlasField}
 ${lightResponse}
 ${transportLight}
 ${mealInterior}
+${bowelInterior}
 #ifdef CIRCULATION
 uniform vec4 transit;
 varying float onPath;
@@ -397,6 +401,13 @@ void main(){
  #endif
  #ifdef STOMACH
  if(transfer.x>.5)c=contents(P,normalize(v*mat3(viewMatrix)),c,edge);
+ #elif defined(BOWEL)
+ if(bowelCut>=0.){
+   if(kind>16.5){
+     float over=1.-smoothstep(62.,106.,abs(P.x-12.));
+     alpha=1.-.79*bowelCut*over;
+   }else c=alongCoil(P,normalize(v*mat3(viewMatrix)),c,edge);
+ }else c=paintTransfer(c,P,edge,kind,alpha,n);
  #else
  c=paintTransfer(c,P,edge,kind,alpha,n);
  #endif
@@ -725,6 +736,9 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
       fragmentShader: frag,
       uniforms: {
         tissueCells: { value: tissueCells },
+        ...(k === "gut"
+          ? { bowelMap: { value: null }, bowelCut: { value: -1 }, pocket: { value: new T.Vector4() } }
+          : {}),
         ...(k === "stomach"
           ? {
               gastricMap: { value: gastricVolume(g) },
@@ -786,6 +800,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     releaseField: () => {
       tissueCells.dispose();
       pieces.get("stomach")?.material.uniforms.gastricMap.value.dispose();
+      pieces.get("gut")?.material.uniforms.bowelMap.value?.dispose();
     },
   });
 }
@@ -1061,6 +1076,7 @@ export function paint(
         ghost = 0;
       } else dim = true;
     }
+    if (preview === "gut" && k in interior && r !== "gut") dim = true;
     if (preview === "vessels" && nutrient && (r === "vessels" || k === "mesenteric" || k === "portal"))
       obj.visible = false;
     if (oxygenResponse && preview && k in interior && region(k) !== preview) dim = true;
@@ -1229,7 +1245,29 @@ export function paint(
         +(emptying !== undefined),
       );
     if (r === "stomach") u.stomachWave.value.set(pump.wave, pump.strength, pump.gate, reservoir.fill);
-    if (k === "gut") u.stomachWave.value.set(0, 0, reservoir.out, 0);
+    if (k === "gut") {
+      u.stomachWave.value.set(0, 0, reservoir.out, 0);
+      const open = abdomen && (preview === "gut" || focus === "gut") && !waterResponse && !!m.defines.BOWEL;
+      u.bowelCut.value = open ? reveal / 100 : -1;
+      if (open) {
+        u.bowelMap.value ??= bowelVolume(obj.geometry);
+        const state = intestinalState(f);
+        u.pocket.value.set(
+          state.load,
+          Math.min(1, f.gutProtein / 2),
+          Math.min(1, f.gutFat),
+          Number(state.visible),
+        );
+        if (!dim) {
+          // The last triangles are the colon. Let its arch recede
+          // without losing depth between successive small-bowel loops.
+          m.transparent = true;
+          m.depthWrite = true;
+          m.blending = T.NormalBlending;
+          u.context.value = 0;
+        }
+      }
+    }
     u.travel.value = r === "stomach" || r === "gut" ? gastricTime : travel;
     u.meal.value = Math.min(
       1,

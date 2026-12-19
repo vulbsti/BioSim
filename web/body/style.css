@@ -8298,3 +8298,12 @@
 .mealPeek.tributaries button:hover {
   color: white;
 }
+.whole .mealPeek.deeperPeek {
+  top: 49px;
+  bottom: auto;
+}
+@media (max-width: 710px) {
+  .whole .mealPeek.deeperPeek {
+    top: 46px;
+  }
+}

@@ -4361,3 +4361,28 @@ test("Portal concentrations, interstitial amount and lymph return use different 
   assert.ok(plain.taggedPortal > 0);
   assert.equal(plain.proteinPortal + plain.proteinLiver + plain.lymphFat, 0);
 });
+import { intestinalBalance } from "../../app/body/balance";
+test("The cut shows an inventory. Its change equals incoming food or drink minus uptake.", () => {
+  const meal = timeline("meal", 75, false, null, "mixed"),
+    drink = timeline("drink", 600);
+  for (const [series, portion] of [
+    [meal, "Carbs"],
+    [meal, "Fat"],
+    [meal, "Protein"],
+    [drink, "Carbs"],
+  ] as const) {
+    const flow = intestinalBalance(series === drink, portion);
+    for (let i = 1; i < series.length; i++) {
+      const f = series[i],
+        prev = series[i - 1];
+      const amount = f[flow.held] - prev[flow.held];
+      assert.ok(
+        Math.abs(amount - ((f[flow.incoming] - f[flow.crossing]) * (f.time - prev.time)) / 60) < 1e-7,
+        portion + " " + i,
+      );
+    }
+    assert.equal(flow.describe(series[0]).includes("grew"), false);
+    assert.match(flow.describe(series[4], series[3]), /grew/);
+    assert.match(flow.describe(series[120], series[119]), /fell/);
+  }
+});
