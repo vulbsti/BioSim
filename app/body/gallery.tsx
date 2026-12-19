@@ -23,7 +23,7 @@ export function pictureOf(d: Destination) {
   return featured.find((k) => k === d.view.split("~")[0]);
 }
 
-export function usePreviews(active: boolean) {
+export function usePreviews(active: boolean, renderMissing = true) {
   const urls = useRef<Pics>({});
   const [pics, show] = useState<Pics>({});
   useEffect(
@@ -45,7 +45,7 @@ export function usePreviews(active: boolean) {
         Object.assign(urls.current, previews);
         show({ ...urls.current });
         const pending = featured.filter((k) => !urls.current[k]);
-        if (!pending.length || typeof OffscreenCanvas === "undefined") return;
+        if (!renderMissing || !pending.length || typeof OffscreenCanvas === "undefined") return;
         start = window.setTimeout(() => {
           if (!document.querySelector(".bodyScene canvas") || !window.Worker) return;
           try {
@@ -75,7 +75,7 @@ export function usePreviews(active: boolean) {
       clearTimeout(start);
       worker?.terminate();
     };
-  }, [active]);
+  }, [active, renderMissing]);
   return pics;
 }
 export function PictureLink({

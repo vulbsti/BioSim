@@ -4199,3 +4199,54 @@ test("each ureter opens at the moving wall, remains pickable through urine and s
     scene.dispose();
   }
 });
+import { questions, investigation, sceneFor, condition } from "../../app/body/inputScenes";
+import type { Series } from "../../app/body/model";
+import { choices as examplesFor } from "../../app/simulation/prepared";
+test("each prepared example preserves the active experiment or opens a compatible illustration", () => {
+  const series = (id: Series["id"]): Series => ({
+    id,
+    dose: 30,
+    recipe: id === "meal" ? "mixed" : "carbs",
+    frames: [],
+    reference: [],
+    resting: [],
+    trial: null,
+  });
+  const keys = questions.flatMap((q) => q.options);
+  assert.equal(keys.length, new Set(keys).size);
+  for (const id of ids) {
+    for (const entry of examplesFor(id)) assert.ok(keys.includes(entry));
+    for (const key of keys) {
+      const scene = sceneFor(series(id), 39, key),
+        q = investigation(key);
+      assert.equal(condition(key), key);
+      assert.equal(scene.same, q.id === id);
+      if (scene.same) {
+        assert.equal(scene.dose, 30);
+        assert.equal(scene.seconds, (39 * scene.exp.minutes) / 4);
+      }
+      if (!scene.href) {
+        assert.ok(scene.same);
+        continue;
+      }
+      const path = new URL(scene.href, "http://localhost"),
+        params = path.searchParams;
+      const parsed = settings(params);
+      assert.equal(parsed.id, q.id);
+      assert.equal(parsed.dose, scene.dose);
+      assert.equal(parsed.index, scene.same ? 39 : q.at);
+      assert.equal(parseTrial(parsed.id, params), key);
+      if (key === "scan" || key === "ldl") assert.equal(path.hash, "#artery");
+      else if (key === "sensitivity") {
+        assert.equal(params.get("watch"), "insulin");
+        assert.equal(params.get("pair"), "1");
+        assert.equal(params.get("food"), "mixed");
+      } else if (key === "runoff" || key === "filtration") {
+        const site = key === "runoff" ? "skin" : "kidneys";
+        assert.equal(params.get("organ"), site);
+        assert.ok(studyFor(site, params.get("view")!, parsed.id));
+      } else assert.equal(params.get("watch"), "oxygen");
+    }
+  }
+  assert.equal(condition("walk"), undefined);
+});

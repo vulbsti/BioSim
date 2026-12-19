@@ -33,6 +33,7 @@ import { KneePlayer, KneeCompare, KneeStatus, useKnee } from "./KneePlayer";
 import { atSample } from "./colonStudy";
 import { ColonPlayer, ColonCompare, ColonStatus, useColon } from "./ColonPlayer";
 import { Inputs, BloodScale } from "./Inputs";
+import { condition, investigation, type Condition } from "./inputScenes";
 import { arteryInput, bloodInput } from "../simulation/prepared";
 import { links, phase, comparison, explain, question, insight } from "./explanation";
 import { AcidTrace } from "./AcidTrace";
@@ -1602,6 +1603,26 @@ export default function Body() {
     !step &&
     !fatAction &&
     (!next || depth?.kind === "adipose");
+  function inspectEffect(key: Condition) {
+    const target = investigation(key);
+    pauseClocks();
+    compare(key);
+    choose(key === "filtration" ? "kidneys" : key === "runoff" ? "skin" : null);
+    if (key === "filtration") study("nephron");
+    if (key === "runoff") study("sweat");
+    setWatch(bloodInput(key) || key === "sensitivity");
+    setPaired(key === "sensitivity");
+    pick(target.result);
+    saveMetric(target.result);
+    if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+  }
+  const selectedExample = condition(data.trial);
+  const effectAction =
+    selectedExample && !focus && !step && !watch && !coronary ? (
+      <button className="launch" disabled={pending} onClick={() => inspectEffect(selectedExample)}>
+        {investigation(selectedExample).action} <ChevronRight size={15} />
+      </button>
+    ) : null;
   const nextInPath =
     position && !position.detour && !locateAction && !fatAction && !clip
       ? position.path.stops[position.index + 1]
@@ -1629,7 +1650,7 @@ export default function Body() {
         )
           return;
         const anchor = e.target.closest("a");
-        if (!anchor || anchor.pathname !== "/pulse/") return;
+        if (!anchor || anchor.pathname !== "/pulse/" || anchor.closest(".inputsPanel")) return;
         const url = new URL(anchor.href);
         const values = new URLSearchParams(bookmark.current());
         values.forEach((value, k) => url.searchParams.set(k, value));
@@ -1724,6 +1745,9 @@ export default function Body() {
           </a>
           <Inputs
             duplex={depth?.duplex}
+            index={i}
+            inspect={inspectEffect}
+            pending={pending}
             series={data}
             pause={pauseClocks}
             change={(next) => {
@@ -2338,6 +2362,8 @@ export default function Body() {
             </button>
           ) : pathAction ? (
             pathAction
+          ) : effectAction ? (
+            effectAction
           ) : coronary ? (
             <a className="launch" href={pulse + "#artery"}>
               Open artery <ChevronRight size={14} />
@@ -2671,6 +2697,8 @@ export default function Body() {
                     </div>
                   ) : pathAction ? (
                     pathAction
+                  ) : effectAction ? (
+                    effectAction
                   ) : coronary ? (
                     <a className="launch" href={pulse + "#artery"}>
                       Open artery <ChevronRight size={14} />
