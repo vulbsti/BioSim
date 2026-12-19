@@ -68,7 +68,7 @@ export function sweatStudy(parent: string, target: string): Study {
     target: site?.id ?? "",
     title: site?.name ?? "Sweat gland",
     scope: "Whole skin and body",
-    back: "Back to skin",
+    back: parent.startsWith("heat-path") ? "Back to signal" : "Back to skin",
     opening: "Open the skin",
     note:
       site?.note ??

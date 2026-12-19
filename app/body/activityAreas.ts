@@ -42,7 +42,7 @@ export const areas = [
   ),
   area("Knee & reflexes", ["bones", "muscle"], "knee joint tap spinal", "leg"),
   area("Bone & marrow", ["bones"], "marrow remodel", "bones"),
-  area("Skin", ["skin"], "sweat", "sweating"),
+  area("Skin", ["skin"], "heat-path sweat", "sweating"),
   area("Kidneys", ["kidneys"], "kidney nephron collecting v2 pore distal", "renal water"),
   area("Bladder", ["bladder"], "reservoir voiding", "urinary"),
   area("Female pelvis", ["bladder"], "pelvis ovarian", "uterus ovary reproductive"),
@@ -66,6 +66,7 @@ export function areaOf(d: Destination) {
 // Some scenes are useful from more than one organ. Keep a single entry
 // in the catalog even when it appears in more than one local shortlist.
 const related: Partial<Record<Region, string[]>> = {
+  brain: ["heat-path"],
   thyroid: ["thyroid-axis"],
   parathyroids: ["distal"],
   pancreas: ["pan-amylase"],

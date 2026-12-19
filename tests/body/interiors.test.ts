@@ -3817,3 +3817,51 @@ test("The 48 mouths tile the duct across the seam. A section exposes a far pocke
     d.dispose();
   }
 });
+import { heatControl, signalLeg } from "../../app/body/heatControl";
+import { thermalPath } from "../../app/body/thermalPath";
+import { sweatDrive, temperatureTarget as sweatTarget } from "../../app/simulation/thermal";
+import { timeline as sweatTimeline } from "../../app/body/model";
+test("The thermal path shows the current secretion budget separately from evaporation and runoff", () => {
+  const rates = sweatDrive(36, 0.6, 37.2);
+  assert.ok(Math.abs(rates.total - (0.3 + 0.6 * 12 + (36 - 25) * 0.4 + 0.2 * 3)) < 1e-8);
+  const usual = sweatTimeline("heat", 36),
+    limited = sweatTimeline("heat", 36, false, "runoff");
+  for (const run of [usual, limited, sweatTimeline("run", 60), sweatTimeline("meal", 75, false, "walk")]) {
+    for (const f of run) {
+      const h = heatControl(f);
+      assert.ok(Math.abs(h.base + h.effort + h.ambient + h.feedback - f.sweat) < 1e-8);
+      assert.ok(Math.abs(h.runoff + h.vapor - f.sweat) < 1e-8);
+      assert.ok(Math.abs(h.watts - f.cooling) < 1e-8);
+      // Undo the last temperature update. The same step sets sweat
+      // immediately before it relaxes core temperature toward the target.
+      const goal = sweatTarget(f.air, f.exercise, f.cooling);
+      const step = f.time === 0 ? 0 : f.exercise ? 1 : 5;
+      const core = goal + (f.temp - goal) * Math.exp(step / (60 * 20));
+      assert.ok(Math.abs(h.feedback - Math.max(0, core - 37) * 3) < 1e-8);
+    }
+  }
+  const u = usual[192],
+    r = limited[192];
+  assert.equal(u.sweat.toFixed(2), "5.19");
+  assert.equal(r.sweat.toFixed(2), "5.64");
+  assert.ok(u.cooling > r.cooling && u.temp < r.temp);
+  assert.equal(signalLeg(0.412).key, "control");
+  assert.equal(signalLeg(0.91).key, "gland");
+  const view = thermalPath();
+  try {
+    const beads = view.group.children.filter(
+      (o): o is T.Mesh => o instanceof T.Mesh && o.material instanceof T.MeshPhysicalMaterial,
+    );
+    const size = (t: number) => {
+      view.update(u, 0, 0, "", 1, t);
+      return beads.map((b) => b.scale.x);
+    };
+    const before = size(0.1),
+      after = size(0.96);
+    assert.equal(beads.length, 5);
+    assert.ok(after.every((v, i) => v > before[i]));
+    assert.deepEqual(size(0.1), before);
+  } finally {
+    view.dispose();
+  }
+});

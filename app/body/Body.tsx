@@ -16,6 +16,7 @@ import { traceRegion, flowNote, routeReadings as vesselReadings, routeMetric, sp
 import { deliveryIntro, passageText } from "./trails";
 import { OxygenBalance } from "./Delivery";
 import { pumpName, pumpIntro, beatAt, beatOrbit } from "./beat";
+import { HeatOutput } from "./SweatSignal";
 import { useSmallAirway, UnitCompare } from "./Airway";
 import { useEar, EarCompare, EarStatus, EarPlayer, HairPanel } from "./Sound";
 import { FocusCompare, FocusStatus, LensPlayer, useLens } from "./FocusPanel";
@@ -1998,6 +1999,13 @@ export default function Body() {
           follow={follow}
           view={guided ?? view}
           study={(next) => {
+            if (next === "heat-path~body" && (!focus || preview)) {
+              choose("skin");
+              study(next);
+              run(false);
+              pick("sweat");
+              return;
+            }
             if (next === "stride~body" && (!focus || preview)) {
               choose("muscle");
               study(next);
@@ -2005,7 +2013,13 @@ export default function Body() {
               pick("muscleUse");
               return;
             }
-            if ((swallowing || depth?.kind === "chew" || depth?.kind === "stride") && next === "body") {
+            if (
+              (swallowing ||
+                depth?.kind === "chew" ||
+                depth?.kind === "stride" ||
+                depth?.kind === "heat-path") &&
+              next === "body"
+            ) {
               choose(null);
               return;
             }
@@ -2445,6 +2459,8 @@ export default function Body() {
                       : undefined
                   }
                 />
+              ) : depth?.kind === "heat-path" ? (
+                <HeatOutput f={frame} other={ref} />
               ) : inTube && branch.unit ? (
                 <UnitCompare unit={branch.unit} marker={breathDot} />
               ) : sound.micro ? (

@@ -66,6 +66,7 @@ import { display, type Metric, type Frame, type Case } from "./model";
 import { bladderStudy, kidneyStudy, nephronStudy, collectingStudy } from "./water";
 import { swallowStudy } from "./swallow";
 import { glandStudy } from "./glandStudy";
+import { heatStudy } from "./heatControl";
 import { sweatStudy } from "./sweat";
 import { bandStudy, fromKnee } from "./contraction";
 import { foldStudy, energyStudy } from "./energy";
@@ -165,10 +166,12 @@ export type StudyKind =
   | "ovarian"
   | "pelvis"
   | "reservoir"
+  | "heat-path"
   | "sweat";
 // The caption above a study names the location and scale, independently
 // of which structure has been picked in the view.
 export const locationCaptions: Partial<Record<StudyKind, string>> = {
+  "heat-path": "Heat loss · illustrated nerve paths",
   uptake: "Muscle membrane · illustrated cycle",
   principal: "Collecting duct · one pump",
   pept1: "Peptide · one crossing",
@@ -542,6 +545,7 @@ export function studyFor(
   if (focus === "muscle" && name === "crista") return foldStudy(parent, target);
   if (focus === "muscle" && (name === "mitochondrion" || name === "synthase"))
     return energyStudy(name === "synthase", parent, target, name === "synthase" && sample === "flat");
+  if (focus === "skin" && name === "heat-path") return heatStudy(parent, target);
   if (focus === "lungs" && name === "alveoli") return ductStudy(parent, target);
   if (focus === "lungs" && name === "bronchiole") return airwayStudy(parent, target);
   if (focus === "muscle" && id === "meal" && name === "uptake") return uptakeStudy(parent, target);

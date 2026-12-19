@@ -201,6 +201,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Water, heat and salt
 
+[What starts sweating?](http://localhost:3016/body/?case=heat&dose=36&t=192&organ=skin&view=heat-path~body) Choose **Sweat signal** in Heat. Drag **Signal** from the upper back to the brain and back to the skin. Select **To brain**, **Core** or **To skin** to isolate a part. The viewpoint menu offers **Brain**, **At spine** and **At skin**. Choose **Gland** for a cut through the coil and duct. On a phone, open the temperature control below the model to see the [components of sweat production](PHYSIOLOGY_MODEL.md#sweat-production-and-cooling). Try **25% evaporation**. Can sweat production rise even as cooling falls?
+
 - [A smaller drink](http://localhost:3016/body/?case=drink&dose=300&compare=600&t=90&trace=adh) holds the original volume fixed while you adjust the new one. Compare the signal to conserve water (ADH) with urine production. Bladder volume counts water from all sources. In [Filling](http://localhost:3016/body/?case=drink&dose=600&t=120&organ=bladder&view=reservoir), choose **Empty now**. Scrub across the vertical mark and forward to see refilling. Undo removes the event from both runs.
 
 Open [the water signal](http://localhost:3016/body/?case=drink&dose=600&t=24&organ=pituitary&view=pituitary) from Explore or Pituitary → ADH release. Choose **Magnify lobe**. At twelve minutes after drinking, compare how much hormone the nerve endings release with how much remains in blood. Follow **At the kidneys**. Return and try [the same view in heat](http://localhost:3016/body/?case=heat&dose=36&t=120&organ=pituitary&view=pituitary).
