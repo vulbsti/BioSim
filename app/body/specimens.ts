@@ -1,3 +1,4 @@
+import { ureterScene } from "./ureter";
 import { otolithScene } from "./otolith";
 import { voidingScene } from "./voiding";
 import { ovarianScene } from "./ovarian";
@@ -177,6 +178,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   sinusoids: liverLobule,
   lobule: () => storageScene(false),
   kidney: kidneyScene,
+  ureter: ureterScene,
   v2: vasopressinScene,
   pore: aquaporinScene,
   collecting: collectingScene,

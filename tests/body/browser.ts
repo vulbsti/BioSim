@@ -3032,6 +3032,13 @@ try {
       p.screenshot({
         clip: { x: bounds.x + bounds.width * 0.5 - 165, y: bounds.y + 78, width: 330, height: 250 },
       });
+    // Wait for the frozen frame to reach the compositor on cold shader loads.
+    const painted = () =>
+      p.evaluate(
+        () =>
+          new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+      );
+    await painted();
     const closed = await section();
     const handle = (await c.boundingBox())!;
     await p.mouse.move(handle.x + 9, handle.y + 3);
@@ -3045,6 +3052,7 @@ try {
     assert.ok(!closed.equals(await section()), "A real opening appeared in the same place");
     await click("Back to stomach");
     await p.locator('canvas[data-tissue=""]').waitFor();
+    await painted();
     assert.ok(closed.equals(await section()), "Closed surface and cut share the same tissue");
     await frame.click({ position: { x: bounds.width / 2 + 64, y: bounds.height * 0.39 } });
     await heading("Wall");
@@ -4889,6 +4897,52 @@ try {
     await select.selectOption({ label: "Left kidney" });
     await click("Urine outlet");
     await p.locator("canvas[data-tissue=kidney][data-target=ureter]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=48&organ=kidneys&view=surface~kidney-right");
+    await ready();
+    await heading("Right kidney");
+    await click("Urine outlet");
+    await p.locator("canvas[data-tissue=kidney][data-target=ureter]").waitFor();
+    await p.getByLabel("Open kidney section").fill("72");
+    await click("Follow urine");
+    const cv = p.locator("canvas[data-tissue=ureter]");
+    await cv.waitFor();
+    await p
+      .getByText("Right ureter · enlarged segment", { exact: true })
+      .first()
+      .waitFor({ state: "attached" });
+    const phase = p.getByLabel("Ureter wave", { exact: true }),
+      wall = p.getByLabel("Open ureter wall");
+    await phase.fill("57");
+    await wall.fill("42");
+    await click("Hold muscle");
+    await p.getByRole("button", { name: "Restore wave" }).waitFor();
+    await click("Lining");
+    await heading("Lining");
+    await click("Restore wave");
+    assert.equal(await phase.inputValue(), "57");
+    await p.waitForTimeout(300);
+    const pose = () => cv.getAttribute("data-camera"),
+      along = await pose();
+    await click("End view");
+    await p.waitForTimeout(350);
+    assert.notEqual(await pose(), along);
+    await click("Along tube");
+    await p.waitForTimeout(350);
+    assert.equal(await pose(), along);
+    await click("Follow into bladder");
+    await p.locator("canvas[data-tissue=reservoir][data-target=ureters]").waitFor();
+    await click("Back to ureter");
+    await p.locator("canvas[data-tissue=ureter][data-target=lining]").waitFor();
+    assert.equal(await wall.inputValue(), "42");
+    assert.equal(await phase.inputValue(), "57");
+    await click("Back to kidney");
+    await p.locator("canvas[data-tissue=kidney][data-target=ureter]").waitFor();
+    assert.equal(await p.getByLabel("Open kidney section").inputValue(), "72");
+    await click("Back to kidneys");
+    await heading("Right kidney");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.

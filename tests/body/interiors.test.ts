@@ -4034,3 +4034,51 @@ test("kidney section retains the selected side through the nephron and uses both
     scene.dispose();
   }
 });
+import { urineWave, ureterRing } from "../../app/body/urineWave";
+import { ureterScene } from "../../app/body/ureter";
+
+test("a squeezing ring follows the pocket and a held wave loses that push", () => {
+  const f = timeline("drink", 600)[48],
+    u = urineWave(f.urine, 0.54),
+    held = urineWave(f.urine, 0.54, true);
+  assert.ok(u.center > held.center + 0.4);
+  const pinch = ureterRing(u, u.pinch),
+    filled = ureterRing(u, u.center),
+    rest = ureterRing(u, 0.99);
+  assert.ok(pinch.pressed > 0.97 && pinch.radius < rest.radius * 0.5 && filled.radius > 2 * rest.radius);
+  assert.ok(filled.fold < rest.fold && pinch.outer < rest.outer);
+  assert.equal(ureterRing(held, held.pinch).pressed, 0);
+  assert.equal(urineWave(0, 0.5).water, 0);
+  assert.ok(urineWave(1, 0.5).extent < urineWave(9, 0.5).extent);
+  const scene = ureterScene();
+  try {
+    const side = address("kidney", "surface~kidney-right", "ureter"),
+      path = address("ureter", side);
+    const d = studyFor("kidneys", path, "drink")!;
+    assert.equal(d.parent, side);
+    assert.equal(d.kidneySide, "right");
+    assert.equal(studyFor("bladder", address("reservoir", path, "ureters"), "drink")!.parent, path);
+    scene.update(f, 0, 0, "", 1, 0.54, false, d);
+    const pocket = scene.group.getObjectByName("urine") as T.Mesh;
+    function center() {
+      pocket.geometry.computeBoundingBox();
+      return pocket.geometry.boundingBox!.getCenter(new T.Vector3()).x;
+    }
+    assert.ok(pocket.visible && center() > 0);
+    scene.group.updateMatrixWorld();
+    assert.equal(
+      scene.pick(new T.Raycaster(new T.Vector3(center(), 0, 20), new T.Vector3(0, 0, -1))),
+      "urine",
+    );
+    scene.update(f, 0, 0, "urine", 0.25, 0.54, false, { ...d, blocked: true });
+    assert.ok(center() < -6);
+    assert.equal(
+      (scene.group.getObjectByName("lining") as T.Mesh<T.BufferGeometry, T.Material>).material.transparent,
+      true,
+    );
+    scene.update(f, 0, 0, "", 0, 1, false, d);
+    assert.equal(pocket.visible, false);
+  } finally {
+    scene.dispose();
+  }
+});

@@ -136,6 +136,12 @@ Each hormone's level is relative: 1 is resting arterial blood. Every blood compa
 
 `createBody(params)` takes a `PersonalBaseline`, parameters relative to a typical adult: insulin sensitivity, beta-cell response, metabolic rate, kidney clearance, oxygen carrying, resting heart rate (bpm) and autonomic tone (-1 vagal to +1 sympathetic). All default to typical. These are model parameters. The current experiments use synthetic values. See the [experience principles](VISION.md) for how future observations may inform a simulation.
 
+### Between kidney and bladder
+
+The [ureter replay](../app/body/urineWave.ts) illustrates a traveling contraction behind a bolus, based on the [review of urinary drainage](https://pmc.ncbi.nlm.nih.gov/articles/pmid/24742475/) and [sections of the folded lining](https://histologylab.ctl.columbia.edu/lab12/ureter/). The current urine production of both kidneys sets an illustrative pocket size. The relative size grows with the square root of the rate up to a display ceiling of 12 mL/min. The gap narrows behind the pocket, opens around it and relaxes again. The same radii drive the inner wall, fluid boundary, cut faces and outer muscle.
+
+The 9.2 second replay straightens and enlarges one segment. Holding contraction leaves a pocket near the entrance, with gravity, other pressure gradients, reflux and merging waves omitted. Timing, local volumes, sided flow and wall pressures are unknown. Both sides show the same example. Replaying it never changes modeled urine output or bladder contents.
+
 ### Flow at the bladder outlet
 
 The [outlet replay](../app/simulation/voiding.ts) starts with the available volume in the current experiment. The [NIDDK overview](https://www.niddk.nih.gov/health-information/urologic-diseases/urinary-tract-how-it-works) describes how the outlet relaxes and the wall contracts. The [pressure and flow review](https://pmc.ncbi.nlm.nih.gov/articles/PMC1477621/) explains why low flow alone cannot separate outlet resistance from a weak detrusor.

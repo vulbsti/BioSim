@@ -786,6 +786,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Water & heat",
+    title: "Follow a wave of urine",
+    region: "kidneys",
+    view: "ureter~kidney!!ureter",
+    preset: "drink",
+    words: "kidneys ureter peristalsis wall squeeze pocket urine bladder water lining",
+  },
+  {
+    subject: "Water & heat",
     title: "Open a kidney",
     region: "kidneys",
     view: "kidney",
