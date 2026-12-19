@@ -1,3 +1,4 @@
+import { liverSection } from "./liverSection";
 import { collectorScene } from "./collector";
 import { lymphReturnScene } from "./lymphReturn";
 import { lymphNodeScene } from "./lymphNode";
@@ -151,6 +152,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   villus: villusScene,
   islet: isletScene,
   reserve: () => storageScene(true),
+  "liver-cut": liverSection,
   lobule: () => storageScene(false),
   kidney: kidneyScene,
   v2: vasopressinScene,
@@ -181,6 +183,7 @@ const anatomical = new Set<StudyKind>([
   "splenic",
   "marrow",
   "bend",
+  "liver-cut",
   "biliary",
   "pituitary",
   "tap",

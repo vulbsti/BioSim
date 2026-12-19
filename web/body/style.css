@@ -5667,6 +5667,12 @@
     height: 100%;
     min-height: 0;
   }
+  .whole .bodyScene.study.fittedRows > :is(.xray, .tintKey) {
+    grid-area: 3/1/5/2;
+    position: relative;
+    inset: auto;
+    padding-block: 5px;
+  }
   .whole .bodyScene.study.fittedRows > .sites {
     grid-row: 3;
     min-width: 0;
@@ -5960,12 +5966,12 @@
 }
 /* Keep the wall slider under the finger as Surface becomes Cutaway. */
 @media (max-width: 710px), (max-width: 960px) and (max-height: 520px) {
-  .whole .study.gastricPanel > .lenses {
+  .whole .study:is(.gastricPanel, .organPanel) > .lenses {
     flex-wrap: wrap;
     justify-content: center;
     border-radius: 20px;
   }
-  .whole .bodyScene.study.gastricPanel > .lenses button {
+  .whole .bodyScene.study:is(.gastricPanel, .organPanel) > .lenses button {
     padding: 5px 8px;
     font-size: 11px;
     justify-content: center;
@@ -5978,7 +5984,7 @@
   }
 }
 @media (max-width: 520px) {
-  .whole .bodyScene.study.gastricPanel > .lenses {
+  .whole .bodyScene.study:is(.gastricPanel, .organPanel) > .lenses {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     width: min(318px, 100%);

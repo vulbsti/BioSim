@@ -1,3 +1,4 @@
+import { hepaticStudy } from "./hepaticStudy";
 import { barrierStudy } from "./barrierStudy";
 import { gastricPumpStudy } from "./gastricPumpStudy";
 import { parietalStudy } from "./parietalStudy";
@@ -133,6 +134,7 @@ export type StudyKind =
   | "tunnel"
   | "villus"
   | "islet"
+  | "liver-cut"
   | "lobule"
   | "reserve"
   | "kidney"
@@ -196,6 +198,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   splenic: "Spleen · illustrated section",
   kidney: "Left kidney · illustrated section",
   "acid-gate": "Gastric pump · 5YLU + 6JXH",
+  "liver-cut": "Liver · atlas section",
   barrier: "Gastric mucus · local challenge",
   parietal: "Parietal cell · enlarged section",
   gland: "Stomach body · representative gland",
@@ -359,6 +362,7 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "liver" && name === "liver-cut") return hepaticStudy(parent, target, id);
   if (focus === "bones" && name === "remodel") {
     const prev = ["marrow", "parathyroid"].includes(parent.split("~")[0]) ? parent : "marrow~~struts";
     return remodelStudy(prev, target, sample === "limited" ? "limited" : "full");

@@ -43,6 +43,7 @@ const examples = {
   meal: ["Mixed meal · 1 h", meal + "&t=120"],
   protease: ["Half activity · 24 min", meal + "&t=48&compare=protease"],
   barrier: ["Mucus · acid pulse", meal + "&t=48"],
+  section: ["Meal · 60 min", meal + "&t=120"],
   parietal: ["Secretion · one cell", meal + "&t=48"],
   acid: ["Less acid · 24 min", meal + "&t=48&compare=acidity"],
   insulin: ["Weaker response · 1 h", meal + "&t=120&compare=sensitivity"],
@@ -500,6 +501,15 @@ export const destinations: Destination[] = [
     view: "barrier~gland!cutaway!mucus",
     preset: "barrier",
     words: "lining epithelial gel mucus bicarbonate buffer neutralization acid stomach protection surface",
+  },
+  {
+    subject: "Digestion",
+    title: "Through the liver",
+    region: "liver",
+    view: "liver-cut",
+    preset: "section",
+    words:
+      "liver branches hepatic portal vein hepatic artery bile ducts parenchyma fuel storage glycogen dissection",
   },
   {
     subject: "Digestion",

@@ -44,6 +44,7 @@ export type Lens = "Surface" | "Activity" | "Inside";
 export type Piece = Region | Interior | "veins" | "airway" | "ureters";
 
 export const studyLabels: Partial<Record<Region, string>> = {
+  liver: "Connections",
   bladder: "Connections",
   stomach: "Connections",
   gut: "Sections",
