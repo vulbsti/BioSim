@@ -1,3 +1,5 @@
+import { LocalRecord } from "./DuplexTrace";
+import type { ValveView } from "../simulation/duplex";
 import { bloodSaturation, type BloodSample } from "./bloodStudy";
 import { useRef } from "react";
 import { ArrowRight, SlidersHorizontal, X } from "lucide-react";
@@ -7,10 +9,12 @@ import { experiments, type Series, type Trial, type Frame } from "./model";
 // Keep the example value, role and limitation together, including when
 // an input supplies context only and has no effect on the simulation.
 export function Inputs({
+  duplex,
   series,
   change,
   pause,
 }: {
+  duplex?: ValveView;
   series: Series;
   change: (next: Trial) => void;
   pause: () => void;
@@ -72,6 +76,7 @@ export function Inputs({
             </button>
           </div>
           <h2>What shapes this run?</h2>
+          {duplex && <LocalRecord mode={duplex} />}
           <p>
             <b>
               {exp.control} · {dose} {exp.unit}

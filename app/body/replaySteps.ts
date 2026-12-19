@@ -5,6 +5,7 @@ import { acinusSteps } from "./acinusStudy";
 import { barrierSteps } from "./barrierStudy";
 import { acidGateSteps } from "./gastricPumpStudy";
 import { parietalSteps } from "./parietalStudy";
+import { duplexSteps } from "./duplexStudy";
 import { collectorSteps } from "./collectorStudy";
 import { returnSteps } from "./returnStudy";
 import { patrolSteps } from "./nodeStudy";
@@ -38,6 +39,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.kind === "acinus") return acinusSteps(!!d.blocked);
   if (d.kind === "barrier") return barrierSteps(!!d.blocked);
   if (d.kind === "parietal") return parietalSteps(!!d.blocked);
+  if (d.duplex) return duplexSteps(d.duplex);
   if (d.kind === "collector") return collectorSteps(!!d.leak);
   if (d.kind === "drainage") return returnSteps(d.patrol!);
   if (d.patrol) return patrolSteps(d.patrol);

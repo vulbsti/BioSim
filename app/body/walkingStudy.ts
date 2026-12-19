@@ -33,7 +33,7 @@ const route: Site[] = [
   {
     id: "popliteal",
     name: "Knee",
-    note: "The popliteal vein behind the knee receives blood from the calf. Watch the bend in the vein as the leg swings.",
+    note: "The popliteal vein behind the knee receives blood from the calf. Watch the bend as the leg swings. Choose Valve to compare two local velocity traces.",
   },
   {
     id: "femoral",

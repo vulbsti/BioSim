@@ -176,6 +176,12 @@ In Walk, **Veins** follows the return path from the right calf. The small branch
 
 The **Calf view** follows the shin. Enter the transverse slice for an enlarged view of the lumen, wall and nearby muscle. [A treadmill study of 12 legs in nine volunteers](https://pmc.ncbi.nlm.nih.gov/articles/PMC12433825/) found a much larger sinus when standing, a nearly collapsed passage in early stance, brief opening as the heel rose, then collapse with little filling in swing. The view illustrates that sequence in one passage. This is separate from the walking data. We align the two by gait phase. There is no pressure or area measurement for this atlas. The display widens the brief opening and scales red cells separately. The local illustration has no effect on exercise demand or total flow.
 
+## Venous velocity recordings
+
+In **Walk → Veins → Valve**, two fictional pulsed Doppler examples describe the right popliteal vein in a standing test. Up the vein is positive. Both include the same calf compression ending at 0.80 s, then a brief reversal in A and a longer one in B. [Venous reflux imaging](https://pmc.ncbi.nlm.nih.gov/articles/PMC5220199/) describes a small reversal that can follow release. [Valve observations in volunteers](https://pubmed.ncbi.nlm.nih.gov/14603200/) inform the shape and movement of the pockets and leaflets. The curves and leaflet positions are authored examples. There is no clinical classification.
+
+Each series supplies local velocity in cm/s. Linear interpolation locates zero crossings. The display accumulates only the time below zero after release, reaching 0.20 s and 1.30 s in these examples. The signed integral drives the displacement of enlarged cells on a repeating path. Point velocity alone cannot give us volume flow, the dimensions of a valve opening or the trajectories of individual cells. We illustrate those tips meeting after reversal. The two recordings are separate from the walking stride and the body clock. The interrupted example has no data after release. Its local animation and duration are withheld over that interval.
+
 ## Known gaps
 
 - A simulated 24-hour day takes tens of seconds to compute; day replay needs it to be a few seconds.

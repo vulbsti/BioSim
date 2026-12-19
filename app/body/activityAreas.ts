@@ -37,7 +37,7 @@ export const areas = [
   area(
     "Muscle",
     ["muscle"],
-    "stride calf-section fibres sarcomere mitochondrion crista synthase reserve uptake",
+    "stride calf-section duplex fibres sarcomere mitochondrion crista synthase reserve uptake",
     "muscles",
   ),
   area("Knee & reflexes", ["bones", "muscle"], "knee joint tap spinal", "leg"),
@@ -74,6 +74,7 @@ const related: Partial<Record<Region, string[]>> = {
   bones: ["island", "heme"],
   lungs: ["hemoglobin"],
   heart: ["#artery/60/cross"],
+  vessels: ["duplex", "calf-section"],
 };
 export function nearOrgan(d: Destination, organ: Region) {
   return related[organ]?.includes(sceneKey(d)) || (areaOf(d)?.organs.includes(organ) ?? d.region === organ);

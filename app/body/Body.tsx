@@ -10,6 +10,7 @@ import { SodiumBalance } from "./SodiumBalance";
 import { RateComparison } from "./RateComparison";
 import { adrenalComparison } from "./explanation";
 import { readView, viewLink } from "./viewLink";
+import { DuplexTrace } from "./DuplexTrace";
 import { clockFor, ReplaySteps, ReplayPlayer, type SceneClock } from "./SceneReplay";
 import { traceRegion, flowNote } from "./flow";
 import { deliveryIntro, passageText } from "./trails";
@@ -1639,6 +1640,7 @@ export default function Body() {
             Heart
           </a>
           <Inputs
+            duplex={depth?.duplex}
             series={data}
             pause={pauseClocks}
             change={(next) => {
@@ -1743,6 +1745,7 @@ export default function Body() {
             </div>
           )}
           {clip && restore}
+          {clip && depth?.duplex && <DuplexTrace mode={depth.duplex} clock={clip} />}
           {clip && depth?.motion && <MotionTrace clock={clip} mode={depth.motion} />}
           {clip && depth?.outflow && <OutTrace clock={clip} {...depth.outflow} />}
           {clip && depth?.kind === "ovarian" && <CycleTrace clock={clip} held={!!depth.blocked} />}
@@ -2030,6 +2033,7 @@ export default function Body() {
                 "barrier",
                 "parietal",
                 "collector",
+                "duplex",
                 "drainage",
                 "node",
                 "thymus",
