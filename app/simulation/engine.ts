@@ -33,7 +33,7 @@ import {
 
 import { processFat, startDigestion } from "./fatDigestion";
 import { cleave, passProtein, processProtein } from "./gastricProtein";
-import { sweatFate, temperatureTarget, usualEvaporation } from "./thermal";
+import { sweatDrive, sweatFate, temperatureTarget, usualEvaporation } from "./thermal";
 
 export const MODEL_VERSION = "atlas-physiology-0.5.11";
 export const INPUT_BOUNDS: Record<keyof Inputs, [number, number]> = {
@@ -624,11 +624,7 @@ function fluidsAndHeat(s: BodyState, dt: number) {
   // A stretched heart (ANP) and full vessels add a little urine beyond what ADH allows.
   const stretch = Math.max(0, (s.plasma / 3000 - 1) * 15);
   s.urineRate = clamp((s.gfr / 120) * (1 / h.adh + 0.35 * stretch), 0.12, 15);
-  s.sweatRate =
-    0.3 +
-    exercise * 12 +
-    Math.max(0, s.inputs.temperature - 25) * 0.4 +
-    Math.max(0, s.coreTemperature - 37) * 3;
+  s.sweatRate = sweatDrive(s.inputs.temperature, exercise, s.coreTemperature).total;
   const metabolic =
     Object.values(s.transport.metabolism).reduce((v, m) => v + m.glucose * 0.6 + m.lipids * 1.07, 0) * dt;
   s.metabolicWater += metabolic;

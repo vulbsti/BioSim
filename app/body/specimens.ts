@@ -86,6 +86,7 @@ import { aquaporinScene } from "./aquaporin";
 import { collectingScene } from "./collecting";
 import { nephronScene } from "./nephron";
 import { bladderScene } from "./bladder";
+import { thermalPath } from "./thermalPath";
 import { sweatScene } from "./skin";
 import { kidneyScene } from "./renal";
 
@@ -185,6 +186,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   pelvis: pelvisScene,
   reservoir: () => bladderScene(),
   sweat: sweatScene,
+  "heat-path": thermalPath,
 };
 
 // These studies use named meshes from the anatomical atlas. The other
@@ -201,6 +203,7 @@ const anatomical = new Set<StudyKind>([
   "thyroid-axis",
   "thymus",
   "night",
+  "heat-path",
   "pineal",
   "parathyroid",
   "splenic",

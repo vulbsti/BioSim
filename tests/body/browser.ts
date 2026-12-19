@@ -4488,6 +4488,61 @@ try {
     assert.equal(await narrow.inputValue(), "40");
     assert.equal(await p.getByLabel("Airway breath phase").inputValue(), "45");
   }
+  {
+    await p.goto(url + "?case=heat&dose=36&t=192");
+    await ready();
+    const canvas = p.locator(".bodyScene canvas"),
+      bar = p.getByLabel("Sweat signal sequence");
+    await click("Sweat signal");
+    await p.locator('canvas[data-tissue="heat-path"]').waitFor();
+    await bar.fill("24");
+    await p.locator(".heatProgress[data-leg=inward]").waitFor();
+    const pose = await canvas.getAttribute("data-camera");
+    assert.equal(await p.locator(".heatPin:visible").count(), 4);
+    await click("Inspect sensory path");
+    await p.locator("canvas[data-target=inward]").waitFor();
+    await click("Inspect temperature control");
+    await p.locator("canvas[data-target=control]").waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), pose);
+    await bar.fill("41");
+    const angle = p.getByLabel("Sweat signal viewpoint");
+    await angle.selectOption("thermostat");
+    await p.locator("canvas[data-extent=thermostat]").waitFor();
+    assert.notEqual(await canvas.getAttribute("data-camera"), pose);
+    const compact = p.viewportSize()!.width < 961;
+    if (compact) await p.locator(".quick [aria-controls=experiment]").click();
+    const budget = p.locator(".heatOutput");
+    assert.match(await budget.innerText(), /5\.19/);
+    await click("Try 25% evaporation");
+    await ready();
+    assert.match(await budget.innerText(), /5\.64/);
+    assert.match(await budget.innerText(), /57 W/);
+    if (compact) await p.locator(".quick [aria-controls=experiment]").click();
+    await bar.fill("96");
+    await angle.selectOption("back-skin");
+    await p.locator('canvas[data-extent="back-skin"]').waitFor();
+    await click("Gland");
+    await p.locator("canvas[data-target=gland]").waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator('canvas[data-extent="back-skin"][data-target=gland]').waitFor();
+    await p.locator(".heatProgress[data-leg=gland]").waitFor();
+    assert.equal(await bar.inputValue(), "96");
+    await click("Gland ›");
+    await p.locator("canvas[data-tissue=sweat]").waitFor();
+    assert.equal(
+      await p.getByRole("button", { name: "25%", exact: true }).getAttribute("aria-pressed"),
+      "true",
+    );
+    await click("Back to signal");
+    await p.locator('canvas[data-extent="back-skin"][data-target=gland]').waitFor();
+    assert.equal(await bar.inputValue(), "96");
+    await click("Back to body");
+    await p.locator('canvas[data-tissue=""]').waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "192");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

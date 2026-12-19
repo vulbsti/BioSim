@@ -8,6 +8,7 @@ import { hepaticBranches, namedBranch } from "./hepaticBranches";
 import { BarrierProbe } from "./BarrierProbe";
 import { TractLabels, trackTract } from "./TractLabels";
 import { PumpLabels, trackIons } from "./PumpLabels";
+import { HeatProgress, heatRead, SignalSites, signalSites } from "./SweatSignal";
 import { NightSites } from "./EveningTrace";
 import { GastricCycle, locateSqueeze, emptyingTarget, OutletWindows } from "./GastricCycle";
 import { squeezeSeconds } from "./gastric";
@@ -439,6 +440,12 @@ export function BodyView(props: Props) {
   const airway = depth?.kind === "bronchiole";
   const atSac = depth?.kind === "air-sac";
   const airDuct = depth?.kind === "alveoli";
+  const heatRoute = depth?.kind === "heat-path";
+  const [heatAngle, focusHeat] = useState(
+    ["thermostat", "nerve-root", "back-skin"].includes(mark?.zone || "") ? mark!.zone : "thermal",
+  );
+  const heatBar = useRef<HTMLDivElement>(null),
+    nervePhase = useRef(heatRoute ? (mark?.moment ?? 0.019) : 0.019);
   const [lookDuct, seeDuct] = useState(mark?.zone === "down-duct");
   const [wallClose, seeWall] = useState(mark?.zone === "gas-wall");
   const [cycleAngle, setCycleAngle] = useState(
@@ -595,39 +602,41 @@ export function BodyView(props: Props) {
     mark?.zone === "calf-view" || props.depth?.kind === "calf-section",
   );
   const lastChannel = useRef("calf");
-  const zone = airDuct
-    ? lookDuct
-      ? "down-duct"
-      : "air-pockets"
-    : atSac && wallClose
-      ? "gas-wall"
-      : depth?.duplex
-        ? depth.duplex === "a" || depth.duplex === "b"
-          ? "one-valve"
-          : "two-valves"
-        : depth?.pace
-          ? depth.kind === "calf-section"
-            ? "calf-section"
-            : depth.veins
-              ? calfLens
-                ? "calf-view"
-                : "walking"
-              : walkingLegs
-                ? "walking-legs"
-                : "walking"
-          : emptying
-            ? "emptying"
-            : depth?.refill
-              ? closerBone
-                ? "bone-cell"
-                : "bone-plate"
-              : depth?.kind === "parathyroid"
-                ? parathyroid
-                : depth?.kind === "distal"
-                  ? crossDistal
-                    ? "mineral-cell"
-                    : "mineral-duct"
-                  : locationView;
+  const zone = heatRoute
+    ? heatAngle
+    : airDuct
+      ? lookDuct
+        ? "down-duct"
+        : "air-pockets"
+      : atSac && wallClose
+        ? "gas-wall"
+        : depth?.duplex
+          ? depth.duplex === "a" || depth.duplex === "b"
+            ? "one-valve"
+            : "two-valves"
+          : depth?.pace
+            ? depth.kind === "calf-section"
+              ? "calf-section"
+              : depth.veins
+                ? calfLens
+                  ? "calf-view"
+                  : "walking"
+                : walkingLegs
+                  ? "walking-legs"
+                  : "walking"
+            : emptying
+              ? "emptying"
+              : depth?.refill
+                ? closerBone
+                  ? "bone-cell"
+                  : "bone-plate"
+                : depth?.kind === "parathyroid"
+                  ? parathyroid
+                  : depth?.kind === "distal"
+                    ? crossDistal
+                      ? "mineral-cell"
+                      : "mineral-duct"
+                    : locationView;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -843,6 +852,7 @@ export function BodyView(props: Props) {
       last = 0,
       phase = 0,
       oldResp = -1,
+      oldNerve = -1,
       travel = 0,
       distance = 0,
       dirty = true;
@@ -1135,6 +1145,22 @@ export function BodyView(props: Props) {
         size = Math.max(164, 220 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.2;
+      } else if (mode === "heat-path") {
+        const lens = live.current.zone;
+        camera.near = 0.22;
+        if (lens === "thermostat") {
+          center.set(-1, 92, -8);
+          size = Math.max(92, 130 / camera.aspect);
+        } else if (lens === "nerve-root") {
+          center.set(-18, -108, -44);
+          size = Math.max(125, 170 / camera.aspect);
+        } else if (lens === "back-skin") {
+          center.set(-51, -135, -128);
+          size = Math.max(57, 82 / camera.aspect);
+        } else {
+          center.set(-23, -1, -24);
+          size = Math.max(447, 296 / camera.aspect);
+        }
       } else if (mode === "sweat") {
         if (live.current.zone === "sweat-pore") {
           size = Math.max(46, 67 / camera.aspect);
@@ -1628,6 +1654,13 @@ export function BodyView(props: Props) {
         if (zone === "sa-node") camera.position.set(-1, 0.32, -0.71);
         else if (zone === "his-bundle") camera.position.set(-0.62, 0.38, 1);
         else camera.position.set(-0.258, 0.21, 1);
+        camera.position.setLength(distance).add(center);
+      } else if (mode === "heat-path") {
+        const lens = live.current.zone;
+        if (lens === "thermostat") camera.position.set(-0.68, 0.057, 0.96);
+        else if (lens === "nerve-root") camera.position.set(-0.89, 0.37, 0.55);
+        else if (lens === "back-skin") camera.position.set(-0.86, -0.25, -0.83);
+        else camera.position.set(-1, 0.069, 0.88);
         camera.position.setLength(distance).add(center);
       } else if (mode === "sweat" && live.current.zone === "sweat-pore")
         camera.position.set(0.12, 1.03, 1).setLength(distance).add(center);
@@ -2293,6 +2326,7 @@ export function BodyView(props: Props) {
         (canvas.dataset.paired === "true") === showPair &&
         (!showPair || canvas.dataset.highlight === live.current.metric) &&
         oldResp === airPhase.current &&
+        oldNerve === nervePhase.current &&
         (mode !== "swallow" ||
           zone !== "route" ||
           !!board.querySelector("[data-loupe=travelling][data-rect]")) &&
@@ -2417,6 +2451,9 @@ export function BodyView(props: Props) {
         gastricTime.current += dt;
         airPhase.current = (airPhase.current + (dt * f.breaths) / 60) % 1;
       }
+      if (moving && mode === "heat-path") nervePhase.current = (nervePhase.current + dt / 9.2) % 1;
+      oldNerve = nervePhase.current;
+      if (mode === "heat-path") heatRead(heatBar.current, oldNerve);
       lastWave = gastricTime.current;
       if (gastricBar.current) locateSqueeze(gastricBar.current, lastWave);
       if (
@@ -2562,19 +2599,21 @@ export function BodyView(props: Props) {
             live.current.opening / 100,
             depth?.pace
               ? stepAt.current
-              : mode === "rhythm"
-                ? beatPhase.current
-                : replay || mode === "sarcomere"
-                  ? oldDrop
-                  : mode === "cutaway" || mode === "bend" || mode === "antrum"
-                    ? lastWave
-                    : mode === "uptake"
-                      ? oldDrop * deliverySeconds
-                      : mode === "proteolysis" || mode === "mixing"
-                        ? oldDrop * mixingSeconds
-                        : swallow
-                          ? swallow.frame / 30
-                          : travel,
+              : mode === "heat-path"
+                ? oldNerve
+                : mode === "rhythm"
+                  ? beatPhase.current
+                  : replay || mode === "sarcomere"
+                    ? oldDrop
+                    : mode === "cutaway" || mode === "bend" || mode === "antrum"
+                      ? lastWave
+                      : mode === "uptake"
+                        ? oldDrop * deliverySeconds
+                        : mode === "proteolysis" || mode === "mixing"
+                          ? oldDrop * mixingSeconds
+                          : swallow
+                            ? swallow.frame / 30
+                            : travel,
             swallow?.late,
             mode === "stride" && depth
               ? { ...depth, calfLens: zone === "calf-view" }
@@ -2686,6 +2725,7 @@ export function BodyView(props: Props) {
       canvas.dataset.paired = String(showPair);
       canvas.dataset.highlight = showPair ? live.current.metric : "";
       if (!showPair) renderer.render(scene, camera);
+      if (mode === "heat-path" && zone === "thermal") signalSites(board, canvas, camera, oldNerve);
       if (
         (mode === "collector" && zone === "lymph-pump") ||
         (mode === "drainage" && (zone === "leg-map" || zone === "return-map")) ||
@@ -3087,6 +3127,7 @@ export function BodyView(props: Props) {
         (showBar && state !== "error" ? " accounting" : "") +
         (props.watch && !organ ? " mealStage" : "") +
         (oxygenResponse && !organ && !monitoring ? " exerciseWide" : "") +
+        (heatRoute ? " heatSteps cellular cavity" : "") +
         (airway || atSac || airDuct ? " airwayPatch cellular" : "") +
         (atSac || airDuct ? " airSpace" : "") +
         (airway || airDuct ? " ductBranch" : "") +
@@ -4653,8 +4694,35 @@ export function BodyView(props: Props) {
                   One villus
                 </button>
               </>
+            ) : heatRoute ? (
+              <>
+                <select
+                  className="microscope"
+                  aria-label="Sweat signal viewpoint"
+                  value={heatAngle}
+                  onChange={(e) => focusHeat(e.target.value)}
+                >
+                  <option value="thermal">Full path</option>
+                  <option value="thermostat">Brain</option>
+                  <option value="nerve-root">At spine</option>
+                  <option value="back-skin">At skin</option>
+                </select>
+                <button
+                  className="depthBack"
+                  onClick={() =>
+                    study(depth.parent.startsWith("sweat") ? depth.parent : address("sweat", props.view))
+                  }
+                >
+                  Gland ›
+                </button>
+              </>
             ) : depth.kind === "sweat" ? (
               <>
+                {!depth.parent.startsWith("heat-path") && (
+                  <button className="depthBack" onClick={() => study(address("heat-path", props.view))}>
+                    Signal
+                  </button>
+                )}
                 <button className="depthBack" onClick={() => magnifySkin((v) => !v)}>
                   {atPore ? "Full gland" : "At the pore"}
                 </button>
@@ -5020,6 +5088,23 @@ export function BodyView(props: Props) {
             </>
           )}
           {props.sound && <Pitch s={props.sound} />}
+          {heatRoute && zone === "thermal" && (
+            <SignalSites
+              f={props.frame}
+              target={depth.target}
+              choose={(k) => study(targetAddress(depth, k))}
+            />
+          )}
+          {heatRoute && (
+            <HeatProgress
+              control={heatBar}
+              seek={(t) => {
+                live.current.moving = false;
+                props.freeze();
+                nervePhase.current = t;
+              }}
+            />
+          )}
           {((airway && depth.branch) || atSac || airDuct) && (
             <>
               {(airway || (airDuct && lookDuct)) && depth.branch && (
@@ -5690,6 +5775,7 @@ export function BodyView(props: Props) {
             <button onClick={() => props.watch?.switch(true)} aria-pressed={monitoring}>
               {oxygenResponse ? "Oxygen transfer" : waterResponse ? "ADH response" : "Insulin response"}
             </button>
+            {props.id === "heat" && <button onClick={() => study("heat-path~body")}>Sweat signal</button>}
             {oxygenResponse && <button onClick={() => props.select("vessels")}>Blood split</button>}
             {oxygenResponse && <button onClick={() => study("stride~body")}>Walk</button>}
             <button
@@ -5917,21 +6003,23 @@ export function BodyView(props: Props) {
                 const pose = local.get("orbit")!.split(",").map(Number);
                 const url = new URL("/body/?" + props.share.query, location.origin);
                 if (pumping || conduction) url.searchParams.set("beat", String(beatPhase.current));
-                const phase = depth?.pace
-                  ? stepAt.current
-                  : gastricPanel
-                    ? (gastricTime.current / squeezeSeconds) % 1
-                    : delivery
-                      ? deliveryAt.current
-                      : pulling
-                        ? contraction.current
-                        : protein
-                          ? peptideAt.current
-                          : depth?.kind === "mixing"
-                            ? dropAt.current
-                            : breathing || airway || airDuct || atSac || zone === "oxygen"
-                              ? airPhase.current
-                              : undefined;
+                const phase = heatRoute
+                  ? nervePhase.current
+                  : depth?.pace
+                    ? stepAt.current
+                    : gastricPanel
+                      ? (gastricTime.current / squeezeSeconds) % 1
+                      : delivery
+                        ? deliveryAt.current
+                        : pulling
+                          ? contraction.current
+                          : protein
+                            ? peptideAt.current
+                            : depth?.kind === "mixing"
+                              ? dropAt.current
+                              : breathing || airway || airDuct || atSac || zone === "oxygen"
+                                ? airPhase.current
+                                : undefined;
                 const moment = props.clip?.current ?? phase;
                 if (gastricPanel) props.freeze();
                 props.share.pause();

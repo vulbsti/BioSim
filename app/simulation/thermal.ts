@@ -18,3 +18,13 @@ const degreePerWatt = 0.05 / ((usualEvaporation * latentHeat) / 60);
 export function temperatureTarget(air: number, exercise: number, coolingWatts: number) {
   return 37 + 0.75 * exercise + 0.03 * (air - 22) - degreePerWatt * (coolingWatts - resting);
 }
+
+// Each component is an illustrative contribution to whole-body sweat
+// output in mL/min. Air temperature is an input, not a skin reading.
+export function sweatDrive(air: number, exercise: number, core: number) {
+  const base = 0.3,
+    effort = exercise * 12,
+    ambient = Math.max(0, air - 25) * 0.4,
+    feedback = Math.max(0, core - 37) * 3;
+  return { base, effort, ambient, feedback, total: base + effort + ambient + feedback };
+}

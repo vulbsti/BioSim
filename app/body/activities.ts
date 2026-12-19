@@ -189,6 +189,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Water & heat",
+    title: "What starts sweating?",
+    region: "skin",
+    view: "heat-path~body",
+    preset: "heat",
+    words: "sweat gland nervous system heat skin brain hypothalamus cord thermoregulation cooling warmth",
+  },
+  {
+    subject: "Water & heat",
     title: "Follow a drop of sweat",
     region: "skin",
     view: "sweat",

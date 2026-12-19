@@ -7316,3 +7316,147 @@
     font-size: 10px;
   }
 }
+.whole .heatOutput .heading strong {
+  font-size: 16px;
+  color: #a6eadf;
+  white-space: nowrap;
+}
+.whole .heatOutput .heading strong small {
+  font-size: 10px;
+}
+.whole .sweatContributions {
+  display: flex;
+  gap: 2px;
+  border-radius: 10px;
+  height: 9px;
+  overflow: hidden;
+  margin: 16px 0 11px;
+}
+.whole .sweatAmounts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px 19px;
+  font-size: 12px;
+}
+.whole .sweatAmounts span,
+.whole .heatRates span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.whole .sweatAmounts i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.whole .sweatAmounts b,
+.whole .heatRates b {
+  margin-left: auto;
+  color: #f8fcff;
+  font-variant-numeric: tabular-nums;
+}
+.whole .heatRates {
+  border-top: 1px solid #edf8ff26;
+  margin-top: 14px;
+  padding-top: 12px;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.whole .heatOutput p {
+  color: #b2c4cf;
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 13px 0 0;
+}
+.whole .study.heatSteps canvas {
+  height: calc(100% - 178px);
+}
+.whole .study.heatSteps .sites {
+  bottom: 92px;
+  max-width: 535px;
+}
+.whole .study.heatSteps .sites button {
+  font-size: 12px;
+  padding: 7px 8px;
+}
+.whole .heatProgress {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  transform: translate(-50%);
+  bottom: 50px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: min(94%, 410px);
+  font-size: 12px;
+  color: #c2d9e6;
+}
+.whole .heatProgress input {
+  min-width: 70px;
+  flex: 1;
+  width: 100%;
+  accent-color: #65decc;
+}
+.whole .heatProgress output {
+  color: #ffcb91;
+  font-weight: 600;
+  min-width: 102px;
+  text-align: right;
+}
+.whole .heatProgress:is([data-leg="skin"], [data-leg="inward"]) output {
+  color: #83e6fe;
+}
+@media (max-width: 1110px) {
+  .whole .study.heatSteps .sites {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: min(99%, 390px);
+    gap: 4px;
+    bottom: 80px;
+  }
+  .whole .study.heatSteps .sites button {
+    font-size: 11px;
+    padding: 6px 3px;
+  }
+  .whole .study.heatSteps canvas {
+    height: calc(100% - 198px);
+  }
+  .whole .heatProgress {
+    bottom: 42px;
+    gap: 6px;
+  }
+}
+.whole .heatSteps .axisSource.heatPin {
+  color: #ffc777;
+  opacity: 0.85;
+}
+.whole .heatSteps .axisSource.heatPin[data-signal="gland"],
+.whole .heatSteps .axisSource.heatPin[data-signal="inward"] {
+  color: #79e5ff;
+}
+.whole .heatSteps .heatPin:is([data-on="true"], [aria-pressed="true"], :hover) {
+  opacity: 1;
+  border-color: currentColor;
+  background: #213043;
+}
+.whole .heatSteps .heatPin[data-on="true"] i {
+  height: 2px;
+  opacity: 1;
+}
+.whole .heatProgress input {
+  height: 6px;
+}
+@media (max-width: 710px) {
+  .whole .heatSteps .heatPin span {
+    font-size: 10px;
+  }
+  .whole .heatSteps .depthTop button {
+    font-size: 11px;
+    padding-inline: 6px;
+  }
+  .whole .heatSteps .depthTop {
+    gap: 4px;
+  }
+}
