@@ -10,7 +10,12 @@ function area(name: string, organs: Region[], views: string, terms = ""): Area {
 }
 export const areas = [
   area("Mouth & throat", [], "chew amylase swallow", "saliva oesophagus esophagus"),
-  area("Stomach", ["stomach"], "cutaway antrum reflux gland parietal acid-gate barrier", "gastric"),
+  area(
+    "Stomach",
+    ["stomach"],
+    "cutaway antrum gastric-fluid reflux gland parietal acid-gate barrier",
+    "gastric",
+  ),
   area(
     "Small intestine",
     ["gut"],

@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [From a villus to the liver or the lymph duct](https://github.com/vulbsti/BioSim/pull/197). [Start at the lining](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~tunnel!!villus-5673~~glucose&phase=.35&angle=with-nutrient&pose=.3665,.1649,.9164,0,0,0&still=1). Try **See portal route → Open liver branches → Back to route → Back to uptake**. Switch to **Food fat** and follow the duct. All steps share a single meal time.
+**Current work.** [Inside gastric juice](https://github.com/vulbsti/BioSim/pull/198). [Watch the current](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gastric-fluid~antrum!cutaway!juice&phase=.39&angle=surface&pose=0,.166,.986,0,0,0&still=1). Select a microbe, the meal fragment or the gel. **Follow drifter** moves with one illustrated cell. **Whole sample** returns. From the stomach choose **Step inside → In the juice**.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Bring the fluid at the gastric surface to life. Offer a closer look at a food fragment, mucus and transient microbes, keep that distinct from fermentation in the colon, and avoid inferring organisms or infection from a meal or pH. Review the broader experience after that addition.
+**Next visible work.** Review the starting experience across the four experiments and the main organ views. Make the visible work of the body easier to discover and enter. Keep the current time, comparisons, accessibility and selection in place.
 
 **Verification so far.** PR 192 passed the full Body, Pulse and oxygen walkthroughs, including phone widths and fallbacks. PR 195 passed 186 Body tests and the absorption replay on desktop and phone layouts. Physical phones and independent comprehension still need review.
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · In the gastric current · [PR 198](https://github.com/vulbsti/BioSim/pull/198)
+
+- Look at a moving sample from inside the stomach or from the mucus probe. The current moves a drifting example and a pair beside the gel over different distances. A fragment loosens as the stomach mixes. Its presence, size and breakup read from the meal. The water and no-meal views omit it.
+- The microbes illustrate transient passengers. No identity, population, survival, colonisation or disease is inferred. See [the oral and gastric microbiota review](https://pmc.ncbi.nlm.nih.gov/articles/PMC11696714/). Fermentation in the colon is a separate scene with a separate time course.
+- Test mouse and touch picks, tracking, play, rewind, reopening a link, returning to the same contraction and the same mucus probe. Check separation from the fluid and the visible food at seven phases. Refresh the gallery.
 
 ### 19 December · Reverse the journey · [PR 197](https://github.com/vulbsti/BioSim/pull/197)
 

@@ -563,6 +563,7 @@ export function BodyView(props: Props) {
   const [vasZoom, seeVas] = useState(
     mark?.zone === "v2-pocket" || mark?.zone === "fusion" ? mark.zone : "two-sides",
   );
+  const [inCurrent, withCurrent] = useState(mark?.zone === "with-current");
   const [ride, trackNutrient] = useState(mark?.zone === "with-nutrient");
   const [pitView, facePits] = useState(mark?.zone === "gastric-pits");
   const atPits = depth?.kind === "antrum" && pitView;
@@ -782,74 +783,76 @@ export function BodyView(props: Props) {
   );
   const lastChannel = useRef("calf");
   const zone =
-    depth?.transfer && ride
-      ? "with-nutrient"
-      : atPits
-        ? "gastric-pits"
-        : cardiac
-          ? "four-chambers"
-          : survey
-            ? "body-" + survey
-            : chest && (lungWindow || heartWindow)
-              ? "chest"
-              : fibreWall
-                ? "fibre-wall"
-                : depth?.kind === "reservoir" && atInlets && !depth.bladderView
-                  ? "inlet-view"
-                  : depth?.kind === "touch"
-                    ? touchZone +
-                      (["touch-hand", "touch-wrist", "touch-neck"].includes(touchZone)
-                        ? "~" + depth.hand
-                        : "")
-                    : depth?.kind === "fingertip"
-                      ? fingerView
-                      : depth?.kind === "ureter"
-                        ? atInlet
-                          ? "ureter-end"
-                          : "ureter-wall"
-                        : depth?.patch
-                          ? nearPatch
-                            ? "patch-wall"
-                            : "patch-duct"
-                          : coilStudy
-                            ? nearCoil
-                              ? "one-clear-cell"
-                              : "coiled-gland"
-                            : heatRoute
-                              ? heatAngle
-                              : airDuct
-                                ? lookDuct
-                                  ? "down-duct"
-                                  : "air-pockets"
-                                : atSac && wallClose
-                                  ? "gas-wall"
-                                  : depth?.duplex
-                                    ? depth.duplex === "a" || depth.duplex === "b"
-                                      ? "one-valve"
-                                      : "two-valves"
-                                    : depth?.pace
-                                      ? depth.kind === "calf-section"
-                                        ? "calf-section"
-                                        : depth.veins
-                                          ? calfLens
-                                            ? "calf-view"
-                                            : "walking"
-                                          : walkingLegs
-                                            ? "walking-legs"
-                                            : "walking"
-                                      : emptying
-                                        ? "emptying"
-                                        : depth?.refill
-                                          ? closerBone
-                                            ? "bone-cell"
-                                            : "bone-plate"
-                                          : depth?.kind === "parathyroid"
-                                            ? parathyroid
-                                            : depth?.kind === "distal"
-                                              ? crossDistal
-                                                ? "mineral-cell"
-                                                : "mineral-duct"
-                                              : locationView;
+    depth?.kind === "gastric-fluid" && inCurrent
+      ? "with-current"
+      : depth?.transfer && ride
+        ? "with-nutrient"
+        : atPits
+          ? "gastric-pits"
+          : cardiac
+            ? "four-chambers"
+            : survey
+              ? "body-" + survey
+              : chest && (lungWindow || heartWindow)
+                ? "chest"
+                : fibreWall
+                  ? "fibre-wall"
+                  : depth?.kind === "reservoir" && atInlets && !depth.bladderView
+                    ? "inlet-view"
+                    : depth?.kind === "touch"
+                      ? touchZone +
+                        (["touch-hand", "touch-wrist", "touch-neck"].includes(touchZone)
+                          ? "~" + depth.hand
+                          : "")
+                      : depth?.kind === "fingertip"
+                        ? fingerView
+                        : depth?.kind === "ureter"
+                          ? atInlet
+                            ? "ureter-end"
+                            : "ureter-wall"
+                          : depth?.patch
+                            ? nearPatch
+                              ? "patch-wall"
+                              : "patch-duct"
+                            : coilStudy
+                              ? nearCoil
+                                ? "one-clear-cell"
+                                : "coiled-gland"
+                              : heatRoute
+                                ? heatAngle
+                                : airDuct
+                                  ? lookDuct
+                                    ? "down-duct"
+                                    : "air-pockets"
+                                  : atSac && wallClose
+                                    ? "gas-wall"
+                                    : depth?.duplex
+                                      ? depth.duplex === "a" || depth.duplex === "b"
+                                        ? "one-valve"
+                                        : "two-valves"
+                                      : depth?.pace
+                                        ? depth.kind === "calf-section"
+                                          ? "calf-section"
+                                          : depth.veins
+                                            ? calfLens
+                                              ? "calf-view"
+                                              : "walking"
+                                            : walkingLegs
+                                              ? "walking-legs"
+                                              : "walking"
+                                        : emptying
+                                          ? "emptying"
+                                          : depth?.refill
+                                            ? closerBone
+                                              ? "bone-cell"
+                                              : "bone-plate"
+                                            : depth?.kind === "parathyroid"
+                                              ? parathyroid
+                                              : depth?.kind === "distal"
+                                                ? crossDistal
+                                                  ? "mineral-cell"
+                                                  : "mineral-duct"
+                                                : locationView;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -908,6 +911,7 @@ export function BodyView(props: Props) {
     seeWall(false);
     seeFibre(false);
     trackNutrient(false);
+    withCurrent(false);
     frameChest(false);
     passage.current = 0.512;
   }, [props.experiment]);
@@ -1408,6 +1412,19 @@ export function BodyView(props: Props) {
         size = close ? Math.max(2.89, 3.58 / camera.aspect) : Math.max(20.65, 21.1 / camera.aspect);
         center.set(close ? 0 : -0.96, close ? 0.43 : -1.26, 0.16);
         camera.near = 0.017;
+      } else if (mode === "gastric-fluid") {
+        size =
+          live.current.zone === "with-current"
+            ? Math.max(21, 31 / camera.aspect)
+            : Math.max(85, 116 / camera.aspect);
+        orbit.enablePan = false;
+        orbit.zoomToCursor = false;
+        orbit.minAzimuthAngle = -0.42;
+        orbit.maxAzimuthAngle = 0.42;
+        orbit.minPolarAngle = 1.06;
+        orbit.maxPolarAngle = 1.68;
+        center.set(0, 0, 0);
+        camera.near = 0.1;
       } else if (mode === "barrier") {
         size = Math.max(98, 125 / camera.aspect);
         center.set(0, -2, -1);
@@ -1949,7 +1966,7 @@ export function BodyView(props: Props) {
       camera.updateProjectionMatrix();
       distance = size / (2 * Math.tan((camera.fov * Math.PI) / 360));
       orbit.minDistance = distance * (sideWall ? 0.805 : insideInlet ? 0.945 : atWall ? 0.78 : 0.25);
-      orbit.maxDistance = distance * (inPassage ? 1 : 1.7);
+      orbit.maxDistance = distance * (inPassage ? 1 : mode === "gastric-fluid" ? 1.25 : 1.7);
       orbit.target.copy(center);
       if (relative) restore(relative);
       else if (focus === "skin" && live.current.zone === "skin-near" && effects) {
@@ -2018,6 +2035,7 @@ export function BodyView(props: Props) {
       } else if (mode === "sweat" && live.current.zone === "sweat-pore")
         camera.position.set(0.12, 1.03, 1).setLength(distance).add(center);
       else if (mode === "acid-gate") camera.position.set(0.02, 0.011, 1).setLength(distance).add(center);
+      else if (mode === "gastric-fluid") camera.position.set(0, 0.17, 1).setLength(distance).add(center);
       else if (mode === "barrier") camera.position.set(0.131, 0.104, 1).setLength(distance).add(center);
       else if (mode === "sinusoids") camera.position.set(0.074, -0.16, 1).setLength(distance).add(center);
       else if (mode === "alveoli")
@@ -3092,7 +3110,7 @@ export function BodyView(props: Props) {
       if (moving) {
         phase = (phase + (dt * f.heartRate) / 60) % 1;
         travel += dt;
-        gastricTime.current += dt;
+        if (mode !== "gastric-fluid") gastricTime.current += dt;
         airPhase.current = (airPhase.current + (dt * f.breaths) / 60) % 1;
       }
       if (moving && mode === "heat-path") nervePhase.current = (nervePhase.current + dt / 9.2) % 1;
@@ -3314,7 +3332,8 @@ export function BodyView(props: Props) {
                           : (depth ?? undefined),
             cycle,
           );
-        const follow = zone === "with-nutrient" ? details.get(mode)?.follow : undefined;
+        const follow =
+          zone === "with-nutrient" || zone === "with-current" ? details.get(mode)?.follow : undefined;
         if (follow) {
           anchor.copy(follow).sub(center);
           center.copy(follow);
@@ -4952,6 +4971,23 @@ export function BodyView(props: Props) {
                   </>
                 )}
               </>
+            )}
+            {(depth.kind === "antrum" || depth.kind === "barrier") && (
+              <button
+                className="depthBack inJuice"
+                onClick={() => {
+                  passed?.pause();
+                  props.freeze();
+                  study(address("gastric-fluid", props.view));
+                }}
+              >
+                In the juice
+              </button>
+            )}
+            {depth.kind === "gastric-fluid" && (
+              <button className="depthBack" onClick={() => withCurrent(!inCurrent)}>
+                {inCurrent ? "Whole sample" : "Follow drifter"}
+              </button>
             )}
             {depth.kind === "barrier" && passed && (
               <BarrierProbe clock={passed} depth={opening} low={!!depth.blocked} />
