@@ -60,6 +60,7 @@ export function hemoglobinStudy(
   const sample: BloodSample = returning ? (muscle ? "muscle" : "venous") : "arterial";
   return {
     kind: "hemoglobin",
+    opening: "Fade protein surface",
     parent: parent || (focus === "lungs" ? "air-sac~~cells" : muscle ? "fibres~~cells" : ""),
     sample,
     target: site?.id ?? "",

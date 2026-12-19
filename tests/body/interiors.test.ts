@@ -4250,3 +4250,86 @@ test("each prepared example preserves the active experiment or opens a compatibl
   }
   assert.equal(condition("walk"), undefined);
 });
+import { capacityScene } from "../../app/body/bloodCapacity";
+import { globinField, setBloodExample } from "../../app/body/capacityStudy";
+import { globinGeometry } from "../../app/body/globinSurface";
+test("equal volumes change protein count with hemoglobin and occupancy with the blood sample", () => {
+  const base = timeline("run", 60),
+    lower = timeline("run", 60, false, "hemoglobin"),
+    only = timeline("run", 60, false, "ferritin");
+  const moment = 48,
+    a = base[moment],
+    b = lower[moment];
+  const data: Series = {
+    frames: lower,
+    reference: base,
+    resting: base,
+    trial: "hemoglobin",
+    dose: 60,
+    id: "run",
+  };
+  assert.deepEqual(globinField(a), globinField(only[moment]));
+  for (const [f, count] of [
+    [a, 10],
+    [b, 7],
+  ] as const) {
+    for (const sample of ["arterial", "venous"] as const) {
+      const packet = globinField(f, sample);
+      assert.equal(packet.count, count);
+      assert.equal(
+        packet.occupied,
+        packet.amounts.reduce((x, y) => x + y, 0),
+      );
+      assert.ok(packet.amounts.every((n) => n >= 0 && n <= 4));
+      assert.ok(Math.abs((packet.total * packet.saturation) / 100 - packet.occupied) <= 0.50001);
+    }
+    assert.ok(globinField(f).occupied > globinField(f, "venous").occupied);
+  }
+  assert.ok(Math.abs(a.saturation - b.saturation) < 1 && a.content > b.content * 1.39);
+  for (const [i, chain] of assembly().entries()) {
+    const g = globinGeometry(i, chain.center);
+    g.computeBoundingBox();
+    assert.ok(chain.trace.every((v) => g.boundingBox!.clone().expandByScalar(1.5).containsPoint(v)));
+    assert.ok(g.getIndex()!.count >= 3 * 2900 && g.getAttribute("position").count < 1800);
+    g.dispose();
+  }
+  const view = capacityScene();
+  const d = studyFor("vessels", "capacity~body", "run")!;
+  const sites = (key: string) =>
+    view.group.getObjectsByProperty("name", key) as T.Mesh<T.BufferGeometry, T.Material>[];
+  try {
+    setBloodExample(d, data, moment);
+    view.update(b, 0, 0, "", 1, 0, false, d);
+    view.group.updateMatrixWorld();
+    const protein = sites("reference-4")[0].parent!,
+      pos = protein.position.clone();
+    const aim = new T.Raycaster(pos.clone().add(new T.Vector3(0, 0, 140)), new T.Vector3(0, 0, -1));
+    const picked = view.pick(aim)!;
+    assert.equal(picked, "reference-4");
+    assert.ok(sites("reference-9")[0].visible && !sites("current-9")[0].visible);
+    const selected = studyFor("vessels", targetAddress(d, picked), "run")!;
+    const returning = sampleAddress(selected, true);
+    const r = studyFor("vessels", returning, "run")!;
+    setBloodExample(r, data, moment);
+    assert.ok(r.referenceReadings);
+    view.update(b, 0, 0, r.target, 1, 0, false, r);
+    assert.equal(sites(picked)[0].material.opacity, 1);
+    assert.ok(sites("current-4")[0].material.opacity < 0.2);
+    assert.ok(protein.position.equals(pos));
+    const m = studyFor(
+      "vessels",
+      sampleAddress({ ...r, kind: "hemoglobin", parent: returning, target: "" }, true),
+      "run",
+    )!;
+    setBloodExample(m, data, moment);
+    assert.equal(m.loadedSites, globinField(a, "venous").amounts[4]);
+    assert.equal(m.parent, returning);
+    const o = studyFor("vessels", targetAddress(d, "current-9"), "run")!;
+    setBloodExample(o, data, moment);
+    assert.equal(o.target, "");
+    view.update(b, 0.17, 0, r.target, 1, 0, false, r);
+    assert.ok(!protein.position.equals(pos));
+  } finally {
+    view.dispose();
+  }
+});

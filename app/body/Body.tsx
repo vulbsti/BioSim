@@ -1,3 +1,4 @@
+import { setBloodExample } from "./capacityStudy";
 import { MotionTrace } from "./MotionCue";
 import { outletMode, type OutletMode } from "../simulation/voiding";
 import { OutTrace } from "./VoidingTrace";
@@ -566,6 +567,7 @@ export default function Body() {
     mixed,
     data.frames[i].bladder,
   );
+  if (depth?.kind === "capacity" || depth?.kind === "hemoglobin") setBloodExample(depth, data, i);
   const clip = clockFor(replays, depth, moving);
   // A bookmarked release can be the first view in this tab. Preserve
   // the source day for the return to the eight-week experiment.
@@ -1616,9 +1618,21 @@ export default function Body() {
     saveMetric(target.result);
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
   }
+  function compareBlood() {
+    pauseClocks();
+    choose("vessels");
+    study("capacity~body");
+    pick("content");
+    saveMetric("content");
+    if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+  }
   const selectedExample = condition(data.trial);
   const effectAction =
-    selectedExample && !focus && !step && !watch && !coronary ? (
+    blood && !focus && !step ? (
+      <button className="launch" disabled={pending} onClick={compareBlood}>
+        Compare blood <ChevronRight size={15} />
+      </button>
+    ) : selectedExample && !focus && !step && !watch && !coronary ? (
       <button className="launch" disabled={pending} onClick={() => inspectEffect(selectedExample)}>
         {investigation(selectedExample).action} <ChevronRight size={15} />
       </button>
@@ -1853,7 +1867,9 @@ export default function Body() {
             !hearing &&
             !landmarkView &&
             (depth || currentPart || skinSite) && (
-              <div className="readingScope">{readingScope} · current readings</div>
+              <div className="readingScope">
+                {readingScope} · {depth?.referenceReadings ? "reference readings" : "current readings"}
+              </div>
             )}
           {landmarkView && <div className="readingScope">Anatomy · {locations[focus][1]}</div>}
           {preview && focus && (
@@ -1937,7 +1953,9 @@ export default function Body() {
                   </span>
                   {linked && <Trend data={data} k={m} i={i} />}
                   <b>
-                    {intervalMetric(m) && frame.time === 0 ? "—" : display(frame, m)}{" "}
+                    {intervalMetric(m) && frame.time === 0
+                      ? "—"
+                      : display(depth?.referenceReadings ? ref : frame, m)}{" "}
                     <small>{linked && readings[m][1].startsWith("×") ? "×" : readings[m][1]}</small>
                   </b>
                 </button>
@@ -2007,6 +2025,7 @@ export default function Body() {
               : undefined
           }
           otherRun={labels[1]}
+          changeBlood={(known) => compare(known ? "hemoglobin" : "ferritin")}
           experiment={experiment}
           visits={{
             here: {
@@ -2142,6 +2161,7 @@ export default function Body() {
               (swallowing ||
                 depth?.kind === "chew" ||
                 depth?.kind === "stride" ||
+                depth?.kind === "capacity" ||
                 depth?.kind === "heat-path") &&
               next === "body"
             ) {

@@ -239,6 +239,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Blood",
+    title: "Compare oxygen in equal blood volumes",
+    region: "vessels",
+    view: "capacity~body",
+    preset: "blood",
+    words: "hemoglobin haemoglobin ferritin oxygen saturation carrying capacity bound protein amount",
+  },
+  {
+    subject: "Blood",
     title: "Follow oxygen to muscle",
     region: "vessels",
     view: "delivery",
@@ -944,6 +952,7 @@ export function sampleFor(d: Destination) {
   return { label, href };
 }
 export function available(d: Destination, id: Case) {
+  if (d.view.startsWith("capacity~")) return id === "run";
   if (d.view.startsWith("duplex~") || d.view.startsWith("stride~") || d.view.startsWith("calf-section"))
     return id === "run";
   if (

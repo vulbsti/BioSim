@@ -76,6 +76,7 @@ import { glandScene } from "./gland";
 import { gastricVista } from "./antrum";
 import { stomachScene } from "./gastric";
 import type { InteriorScene } from "./tissue";
+import { capacityScene } from "./bloodCapacity";
 import { hemoglobinScene } from "./hemoglobin";
 import { exchangeScene as airSac } from "./gasExchange";
 import { mitochondrion } from "./mitochondrion";
@@ -153,6 +154,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   proteolysis: proteaseScene,
   lymph: lymphScene,
   adipose: adiposeScene,
+  capacity: capacityScene,
   hemoglobin: hemoglobinScene,
   "air-sac": airSac,
   fibres: fibreScene,

@@ -8173,3 +8173,59 @@
     display: none;
   }
 }
+.whole .capacityRoom .sampleBar {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  visibility: hidden;
+  display: flex;
+  gap: 16px;
+  min-height: 27px;
+  width: min(435px, 96%);
+  padding: 5px 10px;
+  align-items: center;
+  justify-content: space-between;
+  color: #ccddec;
+  font-size: 13px;
+  background: linear-gradient(90deg, #17253298, #13202ee6, #17253298);
+  border: 1px solid #769fc43d;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+  z-index: 2;
+}
+.sampleBar strong {
+  color: white;
+}
+.sampleBar strong span {
+  margin-left: 9px;
+  color: #a8c1d3;
+}
+.sampleBar b {
+  color: #88ecf2;
+  font-weight: 750;
+}
+.whole .capacityRoom .sampleBar[data-blood="current"] strong {
+  color: #ffac8c;
+}
+.whole .capacityRoom .sampleBar:is(:hover, [aria-pressed="true"]) {
+  border-color: #7ae2ca;
+  color: white;
+  background: #192d39;
+}
+@media (max-width: 710px) {
+  .whole .capacityRoom .sampleBar {
+    font-size: clamp(10px, 3vw, 12px);
+    gap: 5px;
+    padding: 4px 6px;
+  }
+  .sampleBar strong span {
+    margin-left: 4px;
+  }
+  .whole .capacityRoom .depthTop {
+    width: 100%;
+    column-gap: 4px;
+    row-gap: 4px;
+  }
+  .whole .capacityRoom .depthTop button.depthBack {
+    padding-inline: 8px;
+  }
+}

@@ -64,6 +64,7 @@ import { colonStudy, floraStudy } from "./colonStudy";
 import { mixingStudy } from "./mixingStudy";
 import { biliaryStudy } from "./biliaryStudy";
 import { fatStudy } from "./lipids";
+import { capacityStudy } from "./capacityStudy";
 import { hemoglobinStudy, type BloodSample } from "./bloodStudy";
 import { display, type Metric, type Frame, type Case } from "./model";
 import { bladderStudy, kidneyStudy, nephronStudy, collectingStudy } from "./water";
@@ -130,6 +131,7 @@ export type StudyKind =
   | "biliary"
   | "adipose"
   | "lymph"
+  | "capacity"
   | "hemoglobin"
   | "alveoli"
   | "bronchiole"
@@ -196,6 +198,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   crista: "Inner membrane · two proteins",
   synthase: "Human ATP synthase · 8H9S",
   mitochondrion: "Muscle cell · slow illustration",
+  capacity: "Hemoglobin · relative amounts",
   hemoglobin: "Red cell · molecular scale",
   amylase: "Saliva · one starch chain",
   v2: "Kidney cell · compressed scale",
@@ -296,6 +299,9 @@ export type Study = {
   blocked?: boolean;
   replay?: { name: string; start: number; span: number; label: (t: number) => string; moment?: number };
   sample?: BloodSample;
+  equalBlood?: Frame;
+  loadedSites?: number;
+  referenceReadings?: boolean;
   pulse?: import("../simulation/heart").HeartCycle;
   branch?: import("../simulation/smallAirway").Airway;
   lumen?: boolean;
@@ -388,6 +394,7 @@ export function acidGateAddress(d: Study, occupied: boolean, target = d.target) 
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.kind === "capacity" && target === d.targetGroup) target = d.target;
   if (d.bladderView) return d.bladderView + (target && target !== d.target ? "~" + target : "");
   if (d.hand) return variant(d, d.hand + (d.blocked ? "-held" : ""), d.target === target ? "" : target);
   if (d.pace)
@@ -448,6 +455,8 @@ export function studyFor(
 ): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "vessels" && id === "run" && name === "capacity")
+    return capacityStudy(parent, target, sample === "return");
   if (focus === "muscle" && name === "calf-section" && id === "run") return calfStudy(parent, target, sample);
   if (focus === "muscle" && name === "duplex" && id === "run") return duplexStudy(parent, target, sample);
   if (focus === "muscle" && name === "stride" && id === "run") return walkingStudy(parent, target, sample);

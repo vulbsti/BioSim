@@ -29,7 +29,7 @@ export const areas = [
     "inside vessels-activity #artery/60/cross delivery",
     "artery vein circulation",
   ),
-  area("Red cells", [], "hemoglobin island heme", "red blood cell iron haemoglobin hemoglobin"),
+  area("Red cells", [], "hemoglobin capacity island heme", "red blood cell iron haemoglobin hemoglobin"),
   area("Spleen", ["spleen"], "splenic slit clearance iron-export", "splenic"),
   area("Lymph & fat", ["vessels", "gut"], "lymph adipose", "lacteal"),
   area("Lymph nodes & ducts", ["vessels"], "drainage collector node", "lymphatic"),
@@ -75,7 +75,7 @@ const related: Partial<Record<Region, string[]>> = {
   stomach: ["swallow"],
   spleen: ["heme"],
   bones: ["island", "heme"],
-  lungs: ["hemoglobin"],
+  lungs: ["hemoglobin", "capacity"],
   heart: ["#artery/60/cross"],
   vessels: ["duplex", "calf-section"],
 };

@@ -1,0 +1,98 @@
+import type * as T from "three";
+import { v3 } from "./tissue";
+import { markerY } from "./bloodCapacity";
+import { globinField, cluster, type Lane } from "./capacityStudy";
+import { display, type Frame } from "./model";
+import { sampleAddress, targetAddress, type Study } from "./depth";
+
+export function CapacityLabels({
+  study,
+  frame,
+  change,
+}: {
+  study: Study;
+  frame: Frame;
+  change: (next: string) => void;
+}) {
+  const arterial = study.sample === "arterial";
+  const row = (lane: Lane, line: Frame) => {
+    const info = globinField(line, study.sample);
+    const picked = cluster(study.target);
+    const on = picked?.lane === lane;
+    return (
+      <button
+        key={lane}
+        className="sampleBar"
+        data-blood={lane}
+        aria-pressed={on}
+        aria-label={lane === "current" ? "Select this run" : "Select reference"}
+        onClick={() => change(targetAddress(study, on ? study.target : lane))}
+      >
+        <strong>
+          {lane === "current" ? "This run" : "Reference"} <span>{line.hemoglobin.toFixed(1)} g/dL</span>
+        </strong>
+        <span>{info.saturation.toFixed(1)}% full</span>
+        <b>{display(line, arterial ? "content" : "venousContent")} mL/L</b>
+      </button>
+    );
+  };
+  return (
+    <>
+      {row("reference", study.equalBlood ?? frame)}
+      {row("current", frame)}
+    </>
+  );
+}
+export function alignSamples(board: HTMLElement, canvas: HTMLCanvasElement, camera: T.Camera) {
+  const box = board.getBoundingClientRect(),
+    area = canvas.getBoundingClientRect();
+  const span = Math.abs(v3(0, 0.5, 0).project(camera).y - v3(0, -0.5, 0).project(camera).y) * area.height;
+  const front = camera.position.clone().normalize().z > 0.67;
+  for (const label of board.querySelectorAll<HTMLElement>("[data-blood]")) {
+    const y = markerY(label.dataset.blood as Lane);
+    const loc = v3(0, y, 0).project(camera);
+    const top = area.top - box.top + (1 - loc.y) * 0.5 * area.height;
+    label.style.top = Math.round(top) + "px";
+    label.style.left = Math.round(area.left - box.left + area.width * 0.5) + "px";
+    label.style.visibility =
+      !front || span < 0.74 || top < area.top - box.top + 10 || top > area.bottom - box.top - 8 || loc.z > 1
+        ? "hidden"
+        : "visible";
+  }
+}
+export function sampleLink(d: Study, view: string) {
+  return sampleAddress({ ...d, kind: "hemoglobin", parent: view, target: "" }, d.sample === "venous");
+}
+export function CapacityControl({
+  d,
+  view,
+  change,
+  trial,
+  compare,
+}: {
+  d: Study;
+  view: string;
+  change: (next: string) => void;
+  trial: string;
+  compare: (known: boolean) => void;
+}) {
+  const back = d.sample === "venous";
+  return (
+    <>
+      <div className="responseChoice heatChoice" role="group" aria-label="Blood sample">
+        <button aria-pressed={!back} onClick={() => change(sampleAddress(d, false))}>
+          From lungs
+        </button>
+        <button aria-pressed={back} onClick={() => change(sampleAddress(d, true))}>
+          After tissues
+        </button>
+      </div>
+      <button className="depthBack" onClick={() => compare(trial !== "hemoglobin")}>
+        {trial === "hemoglobin" ? "Ferritin alone" : "With hemoglobin"}
+      </button>
+      <button className="depthBack" onClick={() => change(sampleLink(d, view))}>
+        Open protein
+      </button>
+    </>
+  );
+}
