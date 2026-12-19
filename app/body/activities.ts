@@ -388,6 +388,15 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Senses",
+    title: "Press a fingertip and hold",
+    region: "brain",
+    view: "fingertip~touch",
+    preset: "touch",
+    words:
+      "finger skin pressure ridge touch dermis epidermis nerve sensory Meissner corpuscle Merkel cell hand",
+  },
+  {
+    subject: "Senses",
     title: "Trace a touch to the opposite side",
     region: "brain",
     view: "touch",

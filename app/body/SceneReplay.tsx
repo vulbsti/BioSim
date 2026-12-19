@@ -1,3 +1,4 @@
+import { PressNow } from "./PressNow";
 import { DuplexNow } from "./DuplexTrace";
 import { MotionNow } from "./MotionCue";
 import { OutNow } from "./VoidingTrace";
@@ -169,6 +170,7 @@ export function ReplayPlayer({ d, clock }: Clip) {
           />
         </div>
       </div>
+      {d.kind === "fingertip" && <PressNow time={clock.current} />}
       {d.duplex && <DuplexNow time={clock.current} mode={d.duplex} />}
       {d.motion && <MotionNow clock={clock} mode={d.motion} />}
       {d.outflow && <OutNow clock={clock} {...d.outflow} />}

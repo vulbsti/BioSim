@@ -46,7 +46,7 @@ export const areas = [
   area("Kidneys", ["kidneys"], "kidney ureter nephron collecting v2 pore distal", "renal water"),
   area("Bladder", ["bladder"], "reservoir voiding", "urinary"),
   area("Female pelvis", ["bladder"], "pelvis ovarian", "uterus ovary reproductive"),
-  area("Touch", ["brain"], "touch", "hand finger nerves"),
+  area("Touch", ["brain"], "touch fingertip", "hand finger nerves"),
   area("Eyes", ["brain"], "eyes optic focus", "eye sight vision"),
   area("Hearing", ["brain"], "ear cochlea hair", "ears sound ear"),
   area("Balance", ["brain"], "balance canals otolith", "ear ears vestibular"),
@@ -68,7 +68,7 @@ export function areaOf(d: Destination) {
 // in the catalog even when it appears in more than one local shortlist.
 const related: Partial<Record<Region, string[]>> = {
   brain: ["heat-path"],
-  skin: ["touch"],
+  skin: ["touch", "fingertip"],
   thyroid: ["thyroid-axis"],
   parathyroids: ["distal"],
   pancreas: ["pan-amylase"],

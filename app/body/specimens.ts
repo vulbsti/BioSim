@@ -1,3 +1,4 @@
+import { fingertipScene } from "./fingertip";
 import { touchScene } from "./touch";
 import { ureterScene } from "./ureter";
 import { otolithScene } from "./otolith";
@@ -180,6 +181,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   lobule: () => storageScene(false),
   kidney: kidneyScene,
   touch: touchScene,
+  fingertip: fingertipScene,
   ureter: ureterScene,
   v2: vasopressinScene,
   pore: aquaporinScene,

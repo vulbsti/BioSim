@@ -47,6 +47,7 @@ import { slitStudy } from "./slitStudy";
 import { vasopressinStudy } from "./adhStudy";
 import { poreStudy } from "./poreStudy";
 import { pituitaryStudy } from "./vasopressin";
+import { fingerStudy } from "./fingerStudy";
 import { touchStudy } from "./touchStudy";
 import { ureterStudy } from "./ureterStudy";
 import { adrenalStudy } from "./adrenalStudy";
@@ -161,6 +162,7 @@ export type StudyKind =
   | "liver-cut"
   | "lobule"
   | "reserve"
+  | "fingertip"
   | "touch"
   | "ureter"
   | "kidney"
@@ -239,6 +241,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   adrenal: "Left adrenal · illustrated layers",
   splenic: "Spleen · illustrated section",
   kidney: "Left kidney · illustrated section",
+  fingertip: "Finger pad · enlarged section",
   touch: "Fine touch · illustrative route",
   ureter: "Ureter · enlarged segment",
   "acid-gate": "Gastric pump · 5YLU + 6JXH",
@@ -529,6 +532,7 @@ export function studyFor(
   if (focus === "spleen" && name === "iron-export") return exportStudy(parent, target, sample === "blocked");
   if (focus === "spleen" && name === "clearance") return clearanceStudy(parent, target);
   if (focus === "spleen" && name === "slit") return slitStudy(parent, target, sample === "held");
+  if (focus === "brain" && name === "fingertip") return fingerStudy(parent, target);
   if (focus === "brain" && name === "touch") return touchStudy(parent, target, sample);
   if (focus === "brain" && name === "ampulla") {
     const loop = studyFor("brain", parent.split("~")[0] === "canals" ? parent : "canals~balance", id)!;
