@@ -1,3 +1,4 @@
+import { BladderControls } from "./BladderControls";
 import { releaseAt, traceSeconds } from "../simulation/duplex";
 import { drawPairedMeal } from "./pairedMeal";
 import { CompareParts, TissueComparison } from "./TissueComparison";
@@ -273,9 +274,12 @@ export function BodyView(props: Props) {
     ["fibres", "sarcomere", "mitochondrion", "synthase", "crista", "hemoglobin", "air-sac"].includes(
       depth.kind,
     );
-  const opening = depth ? (openings[depth.kind] ?? 100) : 100;
+  const [atInlets, seeInlets] = useState(mark?.zone === "inlet-view");
+  const opening = depth?.bladderView ? 0 : depth ? (openings[depth.kind] ?? 100) : 100;
   const cut = (n: number) => {
-    if (depth) setOpenings((prev) => ({ ...prev, [depth.kind]: n }));
+    if (depth) {
+      setOpenings((prev) => ({ ...prev, [depth.kind]: n }));
+    }
   };
   const cellular = depth && ["islet", "lobule", "reserve", "uptake"].includes(depth.kind);
   const view = depth?.parent ?? props.view,
@@ -388,6 +392,7 @@ export function BodyView(props: Props) {
     (props.id === "meal" || props.id === "drink");
   const skinDetail = organ === "skin" && !depth ? chosenSkin(view) : undefined;
   const lens: Lens =
+    depth?.bladderView === "activity" ||
     emptying ||
     carrying ||
     pumping ||
@@ -665,57 +670,60 @@ export function BodyView(props: Props) {
   );
   const lastChannel = useRef("calf");
   const zone =
-    depth?.kind === "touch"
-      ? touchZone + (["touch-hand", "touch-wrist", "touch-neck"].includes(touchZone) ? "~" + depth.hand : "")
-      : depth?.kind === "fingertip"
-        ? fingerView
-        : depth?.kind === "ureter"
-          ? atInlet
-            ? "ureter-end"
-            : "ureter-wall"
-          : depth?.patch
-            ? nearPatch
-              ? "patch-wall"
-              : "patch-duct"
-            : coilStudy
-              ? nearCoil
-                ? "one-clear-cell"
-                : "coiled-gland"
-              : heatRoute
-                ? heatAngle
-                : airDuct
-                  ? lookDuct
-                    ? "down-duct"
-                    : "air-pockets"
-                  : atSac && wallClose
-                    ? "gas-wall"
-                    : depth?.duplex
-                      ? depth.duplex === "a" || depth.duplex === "b"
-                        ? "one-valve"
-                        : "two-valves"
-                      : depth?.pace
-                        ? depth.kind === "calf-section"
-                          ? "calf-section"
-                          : depth.veins
-                            ? calfLens
-                              ? "calf-view"
-                              : "walking"
-                            : walkingLegs
-                              ? "walking-legs"
-                              : "walking"
-                        : emptying
-                          ? "emptying"
-                          : depth?.refill
-                            ? closerBone
-                              ? "bone-cell"
-                              : "bone-plate"
-                            : depth?.kind === "parathyroid"
-                              ? parathyroid
-                              : depth?.kind === "distal"
-                                ? crossDistal
-                                  ? "mineral-cell"
-                                  : "mineral-duct"
-                                : locationView;
+    depth?.kind === "reservoir" && atInlets && !depth.bladderView
+      ? "inlet-view"
+      : depth?.kind === "touch"
+        ? touchZone +
+          (["touch-hand", "touch-wrist", "touch-neck"].includes(touchZone) ? "~" + depth.hand : "")
+        : depth?.kind === "fingertip"
+          ? fingerView
+          : depth?.kind === "ureter"
+            ? atInlet
+              ? "ureter-end"
+              : "ureter-wall"
+            : depth?.patch
+              ? nearPatch
+                ? "patch-wall"
+                : "patch-duct"
+              : coilStudy
+                ? nearCoil
+                  ? "one-clear-cell"
+                  : "coiled-gland"
+                : heatRoute
+                  ? heatAngle
+                  : airDuct
+                    ? lookDuct
+                      ? "down-duct"
+                      : "air-pockets"
+                    : atSac && wallClose
+                      ? "gas-wall"
+                      : depth?.duplex
+                        ? depth.duplex === "a" || depth.duplex === "b"
+                          ? "one-valve"
+                          : "two-valves"
+                        : depth?.pace
+                          ? depth.kind === "calf-section"
+                            ? "calf-section"
+                            : depth.veins
+                              ? calfLens
+                                ? "calf-view"
+                                : "walking"
+                              : walkingLegs
+                                ? "walking-legs"
+                                : "walking"
+                          : emptying
+                            ? "emptying"
+                            : depth?.refill
+                              ? closerBone
+                                ? "bone-cell"
+                                : "bone-plate"
+                              : depth?.kind === "parathyroid"
+                                ? parathyroid
+                                : depth?.kind === "distal"
+                                  ? crossDistal
+                                    ? "mineral-cell"
+                                    : "mineral-duct"
+                                  : locationView;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -736,6 +744,7 @@ export function BodyView(props: Props) {
     if (formerExperiment.current === props.experiment) return;
     formerExperiment.current = props.experiment;
     setOpenings({});
+    seeInlets(false);
     gastricTime.current = 0;
     setFades({});
     setNeck(false);
@@ -1501,8 +1510,9 @@ export function BodyView(props: Props) {
         }
         camera.near = 0.12;
       } else if (mode === "reservoir") {
-        center.set(0, 0, 0);
-        size = Math.max(129, 132 / camera.aspect);
+        const inlet = live.current.zone === "inlet-view";
+        center.set(0, inlet ? -17 : 0, inlet ? -10 : 0);
+        size = inlet ? Math.max(49, 69 / camera.aspect) : Math.max(129, 132 / camera.aspect);
         camera.near = 0.22;
       } else if (mode === "brush") {
         const spot = live.current.zone;
@@ -1880,7 +1890,12 @@ export function BodyView(props: Props) {
           .set(side ? 1 : 0.047, side ? 0.074 : ring ? 0.21 : -0.23, side ? 0.19 : 1)
           .setLength(distance)
           .add(center);
-      } else if (mode === "thymus") camera.position.set(-0.082, 0.059, 1).setLength(distance).add(center);
+      } else if (mode === "reservoir")
+        camera.position
+          .set(0.084, live.current.zone === "inlet-view" ? 0.128 : 0.01, 1)
+          .setLength(distance)
+          .add(center);
+      else if (mode === "thymus") camera.position.set(-0.082, 0.059, 1).setLength(distance).add(center);
       else if (mode === "pineal") camera.position.set(-0.081, 0.08, 1).setLength(distance).add(center);
       else if (mode === "night") camera.position.set(-1, 0.097, 0.345).setLength(distance).add(center);
       else if (mode === "parathyroid") camera.position.set(0.093, 0.057, 1).setLength(distance).add(center);
@@ -3373,6 +3388,7 @@ export function BodyView(props: Props) {
       className={
         "bodyScene" +
         (showSurface ? " outerInspection" : "") +
+        (depth?.kind === "reservoir" ? " bladderRoom" : "") +
         (organ === "skin" && !depth && lens !== "Inside" ? " skinField" : "") +
         (maximized && state === "ready" ? " maximized" : "") +
         (depth?.patrol || depth?.kind === "collector" ? " nodeControls" : "") +
@@ -3544,86 +3560,88 @@ export function BodyView(props: Props) {
                   : "")
             }
           >
-            {(props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) && (
-              <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
-                ‹{" "}
-                {depth.kind === "fingertip" ||
-                depth.kind === "touch" ||
-                depth.kind === "ureter" ||
-                depth.parent.startsWith("ureter~") ||
-                depth.kind === "kidney" ||
-                depth.patch
-                  ? depth.back.replace("Back to ", "")
-                  : poreArrival
-                    ? "Duct"
-                    : coilStudy
-                      ? "Gland"
-                      : depth.kind === "sweat"
-                        ? depth.parent.startsWith("heat-path")
-                          ? "Signal"
-                          : "Skin"
-                        : depth.pace ||
-                            depth.duplex ||
-                            depth.motion ||
-                            depth.kind === "voiding" ||
-                            depth.kind === "ovarian" ||
-                            depth.kind === "pelvis" ||
-                            depth.kind === "liver-cut" ||
-                            depth.parent.startsWith("liver-cut") ||
-                            depth.kind === "pancreas-cut" ||
-                            depth.parent.startsWith("pancreas-cut") ||
-                            depth.kind === "acinus" ||
-                            depth.parent.startsWith("acinus") ||
-                            depth.kind === "sinusoids" ||
-                            depth.parent.startsWith("sinusoids") ||
-                            depth.kind === "bend" ||
-                            depth.kind === "reflux" ||
-                            depth.kind === "rhythm" ||
-                            depth.turn ||
-                            depth.thyroid ||
-                            depth.refill ||
-                            depth.kind === "collector" ||
-                            depth.patrol ||
-                            depth.selection ||
-                            depth.evening ||
-                            depth.calcium ||
-                            depth.kind === "thyrocyte" ||
-                            depth.kind === "chromaffin" ||
-                            depth.kind === "principal" ||
-                            depth.kind === "pept1" ||
-                            depth.kind === "brush" ||
-                            depth.kind === "v2" ||
-                            depth.kind === "collecting"
-                          ? depth.back.replace("Back to ", "")
-                          : depth.kind === "iron-export"
-                            ? "Cell"
-                            : crossing
-                              ? "Section"
-                              : airDuct
-                                ? "Airway"
-                                : airway
-                                  ? "Lungs"
-                                  : props.sound
-                                    ? depth.kind === "hair"
-                                      ? "Cochlea"
-                                      : depth.kind === "cochlea"
-                                        ? "Ear"
-                                        : "Brain"
-                                    : props.lensControl
-                                      ? depth.back.replace("Back to ", "")
-                                      : props.light
-                                        ? "Brain"
-                                        : props.reflex
-                                          ? "Knee"
-                                          : props.knee
-                                            ? depth.back.replace("Back to ", "")
-                                            : delivery
-                                              ? "Storage"
-                                              : depth.kind === "reserve"
-                                                ? "Muscles"
-                                                : depth.back}
-              </button>
-            )}
+            {!depth.bladderView &&
+              (props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) && (
+                <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
+                  ‹{" "}
+                  {depth.kind === "reservoir" ||
+                  depth.kind === "fingertip" ||
+                  depth.kind === "touch" ||
+                  depth.kind === "ureter" ||
+                  depth.parent.startsWith("ureter~") ||
+                  depth.kind === "kidney" ||
+                  depth.patch
+                    ? depth.back.replace("Back to ", "")
+                    : poreArrival
+                      ? "Duct"
+                      : coilStudy
+                        ? "Gland"
+                        : depth.kind === "sweat"
+                          ? depth.parent.startsWith("heat-path")
+                            ? "Signal"
+                            : "Skin"
+                          : depth.pace ||
+                              depth.duplex ||
+                              depth.motion ||
+                              depth.kind === "voiding" ||
+                              depth.kind === "ovarian" ||
+                              depth.kind === "pelvis" ||
+                              depth.kind === "liver-cut" ||
+                              depth.parent.startsWith("liver-cut") ||
+                              depth.kind === "pancreas-cut" ||
+                              depth.parent.startsWith("pancreas-cut") ||
+                              depth.kind === "acinus" ||
+                              depth.parent.startsWith("acinus") ||
+                              depth.kind === "sinusoids" ||
+                              depth.parent.startsWith("sinusoids") ||
+                              depth.kind === "bend" ||
+                              depth.kind === "reflux" ||
+                              depth.kind === "rhythm" ||
+                              depth.turn ||
+                              depth.thyroid ||
+                              depth.refill ||
+                              depth.kind === "collector" ||
+                              depth.patrol ||
+                              depth.selection ||
+                              depth.evening ||
+                              depth.calcium ||
+                              depth.kind === "thyrocyte" ||
+                              depth.kind === "chromaffin" ||
+                              depth.kind === "principal" ||
+                              depth.kind === "pept1" ||
+                              depth.kind === "brush" ||
+                              depth.kind === "v2" ||
+                              depth.kind === "collecting"
+                            ? depth.back.replace("Back to ", "")
+                            : depth.kind === "iron-export"
+                              ? "Cell"
+                              : crossing
+                                ? "Section"
+                                : airDuct
+                                  ? "Airway"
+                                  : airway
+                                    ? "Lungs"
+                                    : props.sound
+                                      ? depth.kind === "hair"
+                                        ? "Cochlea"
+                                        : depth.kind === "cochlea"
+                                          ? "Ear"
+                                          : "Brain"
+                                      : props.lensControl
+                                        ? depth.back.replace("Back to ", "")
+                                        : props.light
+                                          ? "Brain"
+                                          : props.reflex
+                                            ? "Knee"
+                                            : props.knee
+                                              ? depth.back.replace("Back to ", "")
+                                              : delivery
+                                                ? "Storage"
+                                                : depth.kind === "reserve"
+                                                  ? "Muscles"
+                                                  : depth.back}
+                </button>
+              )}
             {depth.kind === "touch" && (
               <TouchControls
                 d={depth}
@@ -5210,21 +5228,16 @@ export function BodyView(props: Props) {
                 )}
               </>
             ) : depth.kind === "reservoir" ? (
-              <>
-                <button className="depthBack" onClick={() => study(address("voiding", props.view))}>
-                  Outlet replay
-                </button>
-                <button className="depthBack" onClick={() => study(address("pelvis", props.view))}>
-                  Female pelvis
-                </button>
-                <button
-                  className="depthBack voidAction"
-                  disabled={props.bladderAction.disabled}
-                  onClick={props.bladderAction.trigger}
-                >
-                  {props.bladderAction.title}
-                </button>
-              </>
+              <BladderControls
+                depth={depth}
+                view={props.view}
+                study={study}
+                opening={openings.reservoir ?? 100}
+                cut={cut}
+                zoom={() => seeInlets(!atInlets)}
+                near={atInlets}
+                empty={props.bladderAction}
+              />
             ) : (depth.kind === "adrenal" ||
                 depth.kind === "thymus" ||
                 depth.kind === "collector" ||
@@ -5713,7 +5726,11 @@ export function BodyView(props: Props) {
                   value={swallowing ? swallowCut : opening}
                   min={0}
                   max={100}
-                  onChange={(e) => (swallowing ? setSwallowCut : cut)(Number(e.target.value))}
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    (swallowing ? setSwallowCut : cut)(n);
+                    if (n && depth.bladderView) study(address("reservoir", props.view, depth.target));
+                  }}
                 />
                 <span>
                   {depth.kind === "pelvis" ? "Organs" : depth.kind === "barrier" ? "Cells" : "Open"}

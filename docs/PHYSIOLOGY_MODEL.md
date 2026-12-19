@@ -142,6 +142,12 @@ The [ureter replay](../app/body/urineWave.ts) illustrates a traveling contractio
 
 The 9.2 second replay straightens and enlarges one segment. Holding contraction leaves a pocket near the entrance, with gravity, other pressure gradients, reflux and merging waves omitted. Timing, local volumes, sided flow and wall pressures are unknown. Both sides show the same example. Replaying it never changes modeled urine output or bladder contents.
 
+### At the two ureter openings
+
+The [bladder model](../app/body/bladder.ts) uses the same stored volume in its exterior, activity view, opened wall and outlet replay. Its [two inlets](../app/body/bladderInlets.ts) open into the base of the bladder. The lining folds diminish as storage increases. See the [anatomy of the bladder](https://www.ncbi.nlm.nih.gov/books/NBK531465/) and [wall and mucosa](https://www.ncbi.nlm.nih.gov/books/NBK540963/).
+
+Stored millilitres set a display scale by the cube root of the fraction of 780 mL, clipped to one. This ceiling limits the drawing. The experiment keeps accumulating urine until an emptying event. The pulse and wake use an illustrative phase proportional to the square root of the combined urine rate up to 15 mL/min. Alternating the two sides separates the openings visually. The model has no side-specific rates or measurements of jet speed, and each displayed pulse adds zero extra volume. The illustrated vessels move with the wall. Their paths do not represent a scan.
+
 ### Flow at the bladder outlet
 
 The [outlet replay](../app/simulation/voiding.ts) starts with the available volume in the current experiment. The [NIDDK overview](https://www.niddk.nih.gov/health-information/urologic-diseases/urinary-tract-how-it-works) describes how the outlet relaxes and the wall contracts. The [pressure and flow review](https://pmc.ncbi.nlm.nih.gov/articles/PMC1477621/) explains why low flow alone cannot separate outlet resistance from a weak detrusor.

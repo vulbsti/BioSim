@@ -588,6 +588,10 @@ try {
       await phase.fill("45");
       await p.locator('.airControl[data-phase="0.45"]').waitFor();
       assert.ok(parseInt(await air.innerText()) > start);
+    } else if (organ === "bladder") {
+      await p.locator("canvas[data-tissue=reservoir][data-lens=Activity]").waitFor();
+      assert.doesNotMatch(await p.locator(".measures").innerText(), /NaN|Infinity/);
+      await p.getByRole("button", { name: "Activity", pressed: true }).waitFor();
     } else if (organ === "skin") {
       assert.match(
         await p.locator(".dermalSites .siteReadout").innerText(),
@@ -5426,6 +5430,62 @@ try {
       assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     }
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=120&organ=bladder");
+    await ready();
+    const cv = p.locator("canvas[data-tissue=reservoir]"),
+      cut = p.getByLabel("Open bladder wall");
+    await cv.waitFor();
+    await cut.waitFor();
+    await p.waitForTimeout(440);
+    const pose = () => cv.getAttribute("data-camera"),
+      here = await pose(),
+      box = (await cv.boundingBox())!;
+    assert.equal(await cut.inputValue(), "0");
+    await click("Right inlet");
+    await heading("Right inlet");
+    await click("Activity");
+    await p.locator("canvas[data-lens=Activity][data-target=right-inlet]").waitFor();
+    await cut.fill("68");
+    await p.getByRole("button", { name: "At inlets" }).waitFor();
+    await p.waitForTimeout(390);
+    const opened = (await cv.boundingBox())!;
+    assert.ok(
+      Math.abs(opened.height - box.height) < 2 && Math.abs(opened.y - box.y) < 2,
+      JSON.stringify([box, opened]),
+    );
+    assert.equal(await pose(), here);
+    await click("At inlets");
+    await p.locator("canvas[data-extent=inlet-view]").waitFor();
+    await p.waitForTimeout(430);
+    assert.notEqual(await pose(), here);
+    await click("See right ureter");
+    await p
+      .getByText("Right ureter · enlarged segment", { exact: true })
+      .first()
+      .waitFor({ state: "attached" });
+    await click("Back to bladder");
+    await p.locator("canvas[data-extent=inlet-view][data-target=right-inlet]").waitFor();
+    assert.equal(await cut.inputValue(), "68");
+    await click("Full organ");
+    await click("Left inlet");
+    await heading("Left inlet");
+    await click("See left ureter");
+    await p
+      .getByText("Left ureter · enlarged segment", { exact: true })
+      .first()
+      .waitFor({ state: "attached" });
+    await click("Follow into bladder");
+    await heading("Left inlet");
+    await click("Back to bladder");
+    await p.locator("canvas[data-lens=Activity][data-target=right-inlet]").waitFor();
+    assert.equal(await cut.inputValue(), "0");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await click("Connections");
+    await p.locator('canvas[data-lens="Inside"]').waitFor();
+    await click("Surface");
+    await cv.waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
@@ -5436,12 +5496,17 @@ try {
   assert.deepEqual(await p.locator(".lenses button").allTextContents(), [
     "Surface",
     "Activity",
+    "Touch",
     "Balance",
     "Hearing",
     "Pupils",
   ]);
   await click("Activity");
   await p.locator('canvas[data-lens="Activity"]').waitFor();
+  await click("Touch");
+  await p.locator("canvas[data-tissue=touch]").waitFor();
+  await p.getByLabel("Touch signal", { exact: true }).fill("96");
+  await p.locator("canvas[data-touch=right]").waitFor();
   assert.deepEqual(errors, []);
   console.log(
     "Body scenarios, surface modes, interiors, asset fallback, all regions, flow, heart handoff, valves, time, and responsive layout passed.",

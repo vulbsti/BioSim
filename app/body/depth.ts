@@ -262,6 +262,7 @@ export type Site = { id: string; name: string; note: string; color?: string; tra
 export type Study = {
   hand?: import("./touchSignal").Hand;
   kidneySide?: "left" | "right";
+  bladderView?: "surface" | "activity";
   glandSide?: "left" | "right";
   kind: StudyKind;
   parent: string;
@@ -387,6 +388,7 @@ export function acidGateAddress(d: Study, occupied: boolean, target = d.target) 
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.bladderView) return d.bladderView + (target && target !== d.target ? "~" + target : "");
   if (d.hand) return variant(d, d.hand + (d.blocked ? "-held" : ""), d.target === target ? "" : target);
   if (d.pace)
     return variant(
@@ -449,6 +451,8 @@ export function studyFor(
   if (focus === "muscle" && name === "calf-section" && id === "run") return calfStudy(parent, target, sample);
   if (focus === "muscle" && name === "duplex" && id === "run") return duplexStudy(parent, target, sample);
   if (focus === "muscle" && name === "stride" && id === "run") return walkingStudy(parent, target, sample);
+  if (focus === "bladder" && (!name || name === "surface" || name === "activity"))
+    return bladderStudy("", encoded, name === "activity" ? "activity" : "surface");
   if (focus === "bladder" && name === "voiding")
     return voidStudy(
       parent.split("~")[0] === "reservoir" ? parent : "reservoir",
@@ -681,6 +685,8 @@ export function studyFor(
     (focus === "pancreas" && name === "islet")
   )
     return metabolicStudy(name, id, parent, target);
+  if (focus === "bladder" && name === "ureter" && parent.endsWith("-inlet"))
+    return ureterStudy(parent, target, sample === "held");
   if (focus === "kidneys" && name === "ureter") return ureterStudy(parent, target, sample === "held");
   if (focus === "kidneys" && name === "v2") return vasopressinStudy(parent, target, sample === "unbound");
   if (focus === "kidneys" && name === "principal") return principalStudy(parent, target, sample === "locked");

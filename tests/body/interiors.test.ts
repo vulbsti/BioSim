@@ -4147,3 +4147,55 @@ test("A press deforms the same material under both endings, with different respo
     scene.dispose();
   }
 });
+import { pocketAt } from "../../app/body/bladderInlets";
+test("each ureter opens at the moving wall, remains pickable through urine and stops when frozen", () => {
+  const samples = timeline("drink", 600),
+    f = samples[120];
+  const scene = bladderScene(),
+    study = studyFor("bladder", "", "drink")!;
+  const ray = (p: T.Vector3) =>
+    new T.Raycaster(p.clone().add(new T.Vector3(0, 0, 132)), new T.Vector3(0, 0, -1));
+  try {
+    for (const side of ["right", "left"]) {
+      const tag = side + "-inlet";
+      const source = targetAddress(study, tag);
+      assert.equal(source, "surface~" + tag);
+      const cut = address("reservoir", source, tag);
+      const u = studyFor("bladder", address("ureter", cut), "drink")!;
+      assert.equal(u.kidneySide, side);
+      assert.equal(u.parent, cut);
+      const mouth = scene.group.children.find(
+        (m) => m.name === tag && m instanceof T.Mesh && m.geometry.type === "SphereGeometry",
+      )!;
+      scene.update(samples[0], 0, 0, "", 0);
+      const dry = mouth.position.clone();
+      scene.update(f, 0, 0, "", 0);
+      const here = mouth.position.clone();
+      assert.ok(here.y > dry.y && Math.abs(here.x) > Math.abs(dry.x));
+      scene.update(f, 0, 0, "", 1);
+      assert.ok(here.distanceTo(mouth.position) < 0.36);
+      scene.group.updateMatrixWorld();
+      assert.equal(scene.pick(ray(mouth.position)), tag);
+      scene.update(f, 0, 0, tag, 1);
+      assert.ok(
+        (scene.group.getObjectByName("dome") as T.Mesh<T.BufferGeometry, T.Material>).material.transparent,
+      );
+    }
+    assert.ok(pocketAt(1, 0.25, -1).pocket > 0.99 && pocketAt(1, 0.25, 1).pocket < 0.01);
+    assert.ok(pocketAt(0.835, 0.25, -1).ring > 0.99);
+    const jet = (side: string) =>
+      scene.group.children.find((m) => m.name === side + "-inlet" && m.renderOrder === 3)!;
+    const step = 0.25 / (0.82 * Math.sqrt(f.urine / 15));
+    scene.update(f, step, 0, "", 1);
+    assert.ok(jet("right").visible && !jet("left").visible);
+    const hold = jet("right").scale.clone();
+    scene.update(f, 0, 0, "", 1);
+    assert.deepEqual(hold, jet("right").scale);
+    scene.update(f, 2 * step, 0, "", 1);
+    assert.ok(!jet("right").visible && jet("left").visible);
+    scene.update(samples[0], 0, 0, "", 1);
+    assert.ok(!jet("right").visible && !jet("left").visible);
+  } finally {
+    scene.dispose();
+  }
+});

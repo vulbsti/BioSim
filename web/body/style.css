@@ -7901,3 +7901,18 @@
     padding: 9px 9px;
   }
 }
+/* The same wall opens in place. Keep the action strip on one row so
+   a finger can drag the cut through both views without losing a landmark. */
+@media (max-width: 540px) {
+  .whole .bodyScene.study.bladderRoom > .depthTop {
+    width: 100%;
+    gap: 3px;
+  }
+  .whole .bodyScene.study.bladderRoom > .depthTop button.depthBack {
+    padding-inline: clamp(4px, 1.6vw, 8px);
+    min-width: 0;
+  }
+  .whole .bladderRoom > .depthTop button.depthBack > span {
+    display: none;
+  }
+}

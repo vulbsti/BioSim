@@ -670,7 +670,7 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function backTo(next: string) {
-    if (depth?.kind === "reservoir" && next.startsWith("ureter~")) select("kidneys");
+    if (depth?.kind === "reservoir" && next.startsWith("ureter~kidney")) select("kidneys");
     if (depth?.kind === "thymus" && next.split("~")[0] === "node") select("vessels");
     if (depth?.kind === "node" && next.split("~")[0] === "thymus") select("thymus");
     if (depth?.kind === "parathyroid" && next.split("~")[0] === "remodel") select("bones");
@@ -771,16 +771,23 @@ export default function Body() {
         : { label: "See sugar storage", view: address("lobule", view) };
   }
   const inGland =
-    depth?.kind === "ureter"
-      ? { label: "Follow into bladder", view: address("reservoir", view, "ureters") }
-      : depth?.patch
-        ? { label: "Follow to pore", view: address("sweat", view) }
-        : depth?.kind === "sweat-coil" ||
-            (depth?.kind === "sweat" && depth.target === "passage" && !depth.parent.startsWith("sweat-duct"))
-          ? { label: "Follow sweat into duct", view: address("sweat-duct", view) }
-          : depth?.kind === "sweat" && depth.target === "coil" && !depth.parent.startsWith("sweat-duct")
-            ? { label: "Enter secretory coil", view: address("sweat-coil", view) }
-            : digestiveStep();
+    depth?.kind === "reservoir" && depth.target.endsWith("-inlet")
+      ? { label: "See " + depth.target.split("-")[0] + " ureter", view: address("ureter", view) }
+      : depth?.kind === "ureter"
+        ? {
+            label: "Follow into bladder",
+            view: focus === "bladder" ? depth.parent : address("reservoir", view, "ureters"),
+          }
+        : depth?.patch
+          ? { label: "Follow to pore", view: address("sweat", view) }
+          : depth?.kind === "sweat-coil" ||
+              (depth?.kind === "sweat" &&
+                depth.target === "passage" &&
+                !depth.parent.startsWith("sweat-duct"))
+            ? { label: "Follow sweat into duct", view: address("sweat-duct", view) }
+            : depth?.kind === "sweat" && depth.target === "coil" && !depth.parent.startsWith("sweat-duct")
+              ? { label: "Enter secretory coil", view: address("sweat-coil", view) }
+              : digestiveStep();
   const applyOutflow = !!(depth?.outflow?.volume && !emptyAt && i > 0 && !pending);
   function follow() {
     if (depth?.kind === "fingertip") {
