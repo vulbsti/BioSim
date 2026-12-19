@@ -406,6 +406,14 @@ The motion illustrates net uptake and clearance for both lungs. Pair and triplet
 
 Following slows the passage and holds at the outlet. One displayed passage covers the stretched central portion of the vessel, excluding the ends where cells fade in and out. Leaving the camera on a cell and selecting a different structure keeps the current cell as the camera reference. There is no measured transit time, local gradient calculation or individual molecule tracking. When entered through a small airway, expansion and direction of air movement follow the local filling example. The blood readouts still cover the original experiment. A local restriction alone cannot establish total gas exchange.
 
+## Two routes to flavor
+
+With the [same bite](../app/body/flavor.ts) at the end of chewing, dissolved sugar can reach taste cells in the mouth. Aroma compounds travel in air behind the palate. The amber cloud represents one [retronasal exhalation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4664350/) between swallows. The [soft palate](https://www.ncbi.nlm.nih.gov/books/NBK557817/) rises during swallowing, a different event. [Taste and smell](https://www.nidcd.nih.gov/health/taste-disorders) make different contributions to flavor.
+
+[The replay](../app/body/flavorReplay.ts) stages wetting, local taste, exhalation, arrival at the roof of the nose and an olfactory response on a normalized timeline. **Pinch nose** is an idealized interruption of that airflow. It leaves the food, wetting and sweet cue unchanged. The two tracks have separate qualitative scales. Neither predicts what a person perceives. The illustrated sample includes sugar and aroma by assumption in both meal examples. It does not change the experiment.
+
+The [air space](https://pubmed.ncbi.nlm.nih.gov/19131483/) is a standardized reference. The [attribution and model notes](../public/ATTRIBUTION.md#flavor-and-the-upper-airway) distinguish it from the dental and olfactory references and the hand-shaped margins. Two sampled curves lie inside the air space, with a wider visible mist for legibility. The zone of smell receptors is illustrative. No respiratory flow or concentration field is calculated. The tongue tint is an example site, without a map of different tastes.
+
 ## Chewing and collecting a bite
 
 In the oral replay the lower jaw rotates and translates around a pivot between the reference condyles. Nineteen neighbouring regions of one irregular bite compress between sampled crown surfaces. A shallow tongue groove and the working edge support the pieces during collection. A slope limit bridges the steep transition at the edge of the tongue. The upper row fades to make this visible, including when viewing from above.

@@ -6416,3 +6416,27 @@ test("The left coronary illustration advances faster during relaxation, even whi
     }
   }
 });
+import { flavorAt } from "../../app/body/flavorReplay";
+test("The same bite gives a tongue cue before retronasal delivery. Pinching the nose removes only the nasal response", () => {
+  const route = "flavor~chew!body~~pinched";
+  const d = studyFor("stomach", route, "meal")!;
+  assert.equal(studyFor("stomach", route, "drink"), null);
+  assert.equal(d.parent, "chew~body");
+  assert.equal(d.blocked, true);
+  for (const site of d.sites) {
+    const selected = studyFor("stomach", targetAddress(d, site.id), "meal")!;
+    assert.equal(selected.target, site.id);
+    assert.equal(selected.blocked, true);
+    assert.equal(targetAddress(selected, site.id), route);
+  }
+  for (let i = 0; i <= 100; i++) {
+    const a = flavorAt(i / 100),
+      b = flavorAt(i / 100, true);
+    assert.equal(a.taste, b.taste);
+    assert.equal(a.release, b.release);
+    assert.equal(b.airflow + b.roof + b.smell, 0);
+  }
+  assert.ok(flavorAt(0.34).taste > 0 && flavorAt(0.34).smell === 0);
+  assert.ok(flavorAt(0.56).roof > 0 && flavorAt(0.56).smell === 0);
+  assert.ok(flavorAt(0.77).smell > 0.9);
+});

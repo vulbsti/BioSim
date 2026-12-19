@@ -24,6 +24,8 @@ import { OutletKey } from "./VoidingTrace";
 import { shownInCycle } from "./ovarianStudy";
 import { cameraSite, touchZones, touchSignal } from "./touchSignal";
 import { TouchControls, TouchLabels, alignTouch } from "./TouchControls";
+import { FlavorDial } from "./FlavorDial";
+import { prepareNose, noseReady } from "./nasalPassage";
 import { prepareTouch, touchReady } from "./touchPath";
 import { nephronSegments } from "./water";
 import { prepareKidneys, renalReady, renalIllustration } from "./kidneyAtlas";
@@ -1410,6 +1412,22 @@ export function BodyView(props: Props) {
   const [atlasState, setAtlasState] = useState("loading"),
     [context, setContext] = useState("loading"),
     [percent, progress] = useState(0);
+  const [nasalState, setNasalState] = useState(noseReady() ? "ready" : "loading");
+  useEffect(() => {
+    if (depth?.kind !== "flavor") return;
+    let here = true;
+    prepareNose().then(
+      () => {
+        if (here) setNasalState("ready");
+      },
+      () => {
+        if (here) setNasalState("error");
+      },
+    );
+    return () => {
+      here = false;
+    };
+  }, [depth?.kind]);
   const [armState, setArmState] = useState(touchReady() ? "ready" : "loading");
   useEffect(() => {
     if (depth?.kind !== "touch") return;
@@ -1447,15 +1465,17 @@ export function BodyView(props: Props) {
     };
   }, [depth?.kind]);
   const state =
-    context === "ready" && depth?.kind === "touch" && armState !== "ready"
-      ? armState
-      : context === "ready" && depth?.kind === "kidney" && !kidneyLoaded
-        ? "loading"
-        : context === "ready" && depth?.kind === "pelvis"
-          ? pelvicState
-          : context === "ready" && requiresAtlas
-            ? atlasState
-            : context;
+    context === "ready" && depth?.kind === "flavor" && nasalState !== "ready"
+      ? nasalState
+      : context === "ready" && depth?.kind === "touch" && armState !== "ready"
+        ? armState
+        : context === "ready" && depth?.kind === "kidney" && !kidneyLoaded
+          ? "loading"
+          : context === "ready" && depth?.kind === "pelvis"
+            ? pelvicState
+            : context === "ready" && requiresAtlas
+              ? atlasState
+              : context;
   useEffect(() => {
     replayReady?.(state === "ready");
   }, [state, swallowing, replayReady]);
@@ -2265,6 +2285,10 @@ export function BodyView(props: Props) {
         size = Math.max(3.38, 5.45 / camera.aspect);
         center.set(0.014, 0.13, 0.36);
         camera.near = 0.015;
+      } else if (mode === "flavor") {
+        size = Math.max(146, 156 / camera.aspect);
+        center.set(0, -4, -6);
+        camera.near = 0.18;
       } else if (mode === "chew") {
         if (live.current.zone === "above-jaw") {
           size = Math.max(66, 83 / camera.aspect);
@@ -2584,6 +2608,7 @@ export function BodyView(props: Props) {
       else if (mode === "brush") camera.position.set(0.051, 0.068, 1).setLength(distance).add(center);
       else if (mode === "amylase" || mode === "pan-amylase")
         camera.position.set(0.22, 0.55, 1).setLength(distance).add(center);
+      else if (mode === "flavor") camera.position.set(1, 0.078, 0.098).setLength(distance).add(center);
       else if (mode === "chew") {
         if (live.current.zone === "above-jaw")
           camera.position.set(0.045, 1, 0.15).setLength(distance).add(center);
@@ -3496,6 +3521,7 @@ export function BodyView(props: Props) {
       last = now;
       if (live.current.depth?.kind === "pelvis" && !pelvicReady()) return;
       if (live.current.depth?.kind === "kidney" && !renalReady()) return;
+      if (live.current.depth?.kind === "flavor" && !noseReady()) return;
       if (live.current.depth?.kind === "touch" && !touchReady()) return;
       if (!meshes.size && live.current.requiresAtlas) {
         if (!requested) requestAtlas();
@@ -5339,9 +5365,12 @@ export function BodyView(props: Props) {
                                             depth.kind === "principal" ||
                                             depth.kind === "pept1" ||
                                             depth.kind === "brush" ||
+                                            depth.kind === "flavor" ||
                                             depth.kind === "v2" ||
                                             depth.kind === "collecting"
-                                          ? depth.back.replace("Back to ", "")
+                                          ? depth.kind === "flavor"
+                                            ? "Chewing"
+                                            : depth.back.replace("Back to ", "")
                                           : depth.kind === "iron-export"
                                             ? "Cell"
                                             : crossing
@@ -6611,6 +6640,24 @@ export function BodyView(props: Props) {
                   Trypsin
                 </button>
               )}
+            {depth.kind === "flavor" && passed && (
+              <FlavorDial
+                clock={passed}
+                blocked={!!depth.blocked}
+                toggle={() => study(variant(depth, depth.blocked ? "" : "pinched", depth.target))}
+              />
+            )}
+            {depth.kind === "chew" && (
+              <button
+                className="depthBack"
+                onClick={() => {
+                  passed?.pause();
+                  study(address("flavor", props.view));
+                }}
+              >
+                Flavor
+              </button>
+            )}
             {depth.kind === "chew" && (
               <button className="depthBack" onClick={() => viewJaw((x) => !x)}>
                 {aboveJaw ? "Side view" : "From above"}
@@ -8253,15 +8300,17 @@ export function BodyView(props: Props) {
             !(depth.esophagus && insideJunction) && (
               <label className={atSac || airDuct ? "opening pinching" : "opening"}>
                 <span>
-                  {depth.kind === "hemoglobin"
-                    ? "Surface"
-                    : depth.kind === "pelvis"
-                      ? "Surroundings"
-                      : depth.kind === "barrier"
-                        ? "Juice"
-                        : returning || branchMap || lungLoop
-                          ? "Tissue"
-                          : "Closed"}
+                  {depth.kind === "flavor"
+                    ? "Wall"
+                    : depth.kind === "hemoglobin"
+                      ? "Surface"
+                      : depth.kind === "pelvis"
+                        ? "Surroundings"
+                        : depth.kind === "barrier"
+                          ? "Juice"
+                          : returning || branchMap || lungLoop
+                            ? "Tissue"
+                            : "Closed"}
                 </span>
                 <input
                   type="range"
@@ -8276,19 +8325,21 @@ export function BodyView(props: Props) {
                   }}
                 />
                 <span>
-                  {depth.kind === "hemoglobin"
-                    ? "Ribbons"
-                    : depth.kind === "pelvis"
-                      ? "Organs"
-                      : depth.kind === "barrier"
-                        ? "Cells"
-                        : lungLoop
-                          ? "Vessels"
-                          : branchMap
-                            ? "Arteries"
-                            : returning
-                              ? "Veins"
-                              : "Open"}
+                  {depth.kind === "flavor"
+                    ? "Section"
+                    : depth.kind === "hemoglobin"
+                      ? "Ribbons"
+                      : depth.kind === "pelvis"
+                        ? "Organs"
+                        : depth.kind === "barrier"
+                          ? "Cells"
+                          : lungLoop
+                            ? "Vessels"
+                            : branchMap
+                              ? "Arteries"
+                              : returning
+                                ? "Veins"
+                                : "Open"}
                 </span>
               </label>
             )}

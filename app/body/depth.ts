@@ -48,6 +48,7 @@ import { proteinCuts } from "./peptides";
 import { refluxStudy } from "./refluxStudy";
 import { brushStudy } from "./brushStudy";
 import { starchStudy } from "./starchStudy";
+import { flavorStudy } from "./flavorStudy";
 import { chewStudy } from "./chewStudy";
 import { hemeStudy } from "./hemeStudy";
 import { islandStudy } from "./islandStudy";
@@ -170,6 +171,7 @@ export type StudyKind =
   | "amylase"
   | "brush"
   | "pan-amylase"
+  | "flavor"
   | "chew"
   | "cutaway"
   | "bend"
@@ -235,6 +237,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   pore: "AQP2 · one crossing",
   brush: "Intestinal lining · one transport cycle",
   "pan-amylase": "Duodenum · one starch chain",
+  flavor: "One bite · two senses",
   chew: "Mouth · before swallowing",
   reflux: "Lower esophagus · fictional",
   swallow: "Before minute zero · illustrative",
@@ -487,6 +490,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.outflow)
     return variant(d, d.outflow.mode === "open" ? "" : d.outflow.mode, d.target === target ? "" : target);
   if (d.kind === "ovarian") return variant(d, d.blocked ? "absent" : "", d.target === target ? "" : target);
+  if (d.kind === "flavor") return variant(d, d.blocked ? "pinched" : "", d.target === target ? "" : target);
   if (d.kind === "acinus" || d.kind === "sweat-coil" || d.kind === "ureter")
     return variant(d, d.blocked ? "held" : "", d.target === target ? "" : target);
   if (d.kind === "barrier") return variant(d, d.blocked ? "low" : "", d.target === target ? "" : target);
@@ -711,6 +715,8 @@ export function studyFor(
     return starchStudy(false, parent, target, sample === "inactive");
   if ((focus === "gut" || focus === "pancreas") && name === "pan-amylase" && id === "meal")
     return starchStudy(true, parent, target, sample === "inactive");
+  if (focus === "stomach" && name === "flavor" && id === "meal")
+    return flavorStudy(parent, target, sample === "pinched");
   if (focus === "stomach" && name === "chew" && id === "meal") return chewStudy(parent, target);
   if (focus === "stomach" && name === "reflux" && (id === "meal" || id === "drink"))
     return refluxStudy(parent, target, id === "drink", sample);

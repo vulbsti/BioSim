@@ -9494,6 +9494,62 @@ try {
     await field.waitFor({ state: "detached" });
     assert.equal(await camera(), outside);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=chew~body&phase=.82&angle=above-jaw&pose=0.0444581,0.9879585,0.1481938,0,0,0&still=1",
+    );
+    await ready();
+    await p.getByLabel("Scrub chewing").waitFor();
+    const canvas = p.locator(".bodyScene canvas"),
+      angle = () => canvas.getAttribute("data-camera"),
+      clock = p.getByLabel("Scrub flavor");
+    await p.locator("canvas[data-extent=above-jaw]").waitFor();
+    const start = await angle();
+    await click("Flavor");
+    await clock.waitFor();
+    await clock.fill("71");
+    await p.locator("canvas[data-tissue=flavor]").waitFor();
+    const active = p.locator(".flavorDial [data-sensing=true]");
+    await p.locator('.flavorDial [aria-label="Smell responding"]').waitFor();
+    assert.equal(await active.count(), 2);
+    const pose = await angle();
+    await click("Pinch nose");
+    await heading("Still sweet");
+    assert.equal(await active.count(), 1);
+    assert.equal(await active.innerText(), "Sweet");
+    assert.equal(await clock.inputValue(), "71");
+    assert.equal(await angle(), pose);
+    const wall = p.getByLabel("Open nasal passage");
+    await wall.fill("54");
+    await click("Tongue");
+    await p.locator("canvas[data-target=tongue]").waitFor();
+    assert.equal(await angle(), pose);
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    const q = new URL(saved).searchParams;
+    assert.equal(q.get("view"), "flavor~chew!body~tongue~pinched");
+    assert.equal(q.get("phase"), "0.71");
+    assert.equal(q.get("cut"), "54");
+    await p.keyboard.press("Escape");
+    await click("Back to chewing");
+    await p.locator("canvas[data-extent=above-jaw]").waitFor();
+    assert.equal(await angle(), start);
+    assert.equal(await p.getByLabel("Scrub chewing").inputValue(), "82");
+    await p.goto(saved);
+    await ready();
+    await p.locator("canvas[data-target=tongue]").waitFor();
+    assert.equal(await active.count(), 1);
+    assert.equal(await wall.inputValue(), "54");
+    assert.equal(await clock.inputValue(), "71");
+    await click("Open nose");
+    await click("Smell lining");
+    await p.locator("canvas[data-target=smell]").waitFor();
+    assert.equal(await active.count(), 2);
+    await clock.fill("32");
+    await p.locator('.flavorDial [aria-label="Smell quiet"]').waitFor();
+    assert.equal(await active.innerText(), "Sweet");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

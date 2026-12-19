@@ -10370,3 +10370,54 @@
     min-width: 77px;
   }
 }
+.whole .flavorDial {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.whole .flavorDial > div {
+  color: #70eed8;
+  font-size: 11px;
+  text-align: center;
+}
+.whole .flavorDial > div + div {
+  color: #ffca7a;
+}
+.flavorDial i {
+  display: block;
+  width: 49px;
+  border-radius: 8px;
+  margin-top: 3px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.14);
+}
+.flavorDial b {
+  display: block;
+  transform-origin: left;
+  height: 4px;
+  background: currentColor;
+}
+.whole .depthTop .pinchNose {
+  border-radius: 18px;
+  padding: 7px 11px;
+  border: 1px solid #855743;
+  color: #ffd597;
+}
+.whole .depthTop .pinchNose[aria-pressed="true"] {
+  background: #ffd597;
+  color: #2e1b0e;
+}
+@media (max-width: 430px) {
+  .whole .bodyScene .depthTop:has(.flavorDial),
+  .whole .bodyScene .depthTop.jawTools {
+    gap: 4px;
+  }
+  .whole .bodyScene .depthTop:has(.flavorDial) .depthBack,
+  .whole .bodyScene .depthTop.jawTools .depthBack {
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+  .whole .flavorDial i {
+    width: 38px;
+  }
+}

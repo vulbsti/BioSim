@@ -253,3 +253,9 @@ To reproduce, download the ASCII archive outside the checkout and run with Pytho
 ```sh
 python3 scripts/movement/walking.py "/path/to/ASCII files.zip" > app/body/gaitProfiles.json
 ```
+
+## Flavor and the upper airway
+
+[The right nasal passage](../app/body/nasalShell.json) uses the [Carleton University Standardized Human Nasal Cavity Geometry](https://doi.org/10.5683/SP3/T4FYPY) by Matthew R. Johnson, Yuan Liu and Edgar A. Matida, version 1, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See Liu Y, Johnson MR, Matida EA, Kherani S and Marsan J, [Creation of a standardized geometry of the human nasal cavity](https://doi.org/10.1152/japplphysiol.90376.2008), Journal of Applied Physiology 106, 784–795 (2009).
+
+The right olfactory tract and nerve bundles use FJ4012–FJ4018, BodyParts3D 4.3, © The Database Center for Life Science, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [preparation script](../scripts/surfaces/nasal.py) turns the air cast inward, removes its end caps, reduces the wall to 26,000 triangles and packs the wall and nerve geometry at 0.01 mm coordinate resolution. This precision is for storage. The nasal model, teeth, tongue and nerve paths are different references. The soft palate, throat extension, tissue margins and highlighted areas are illustrations fitted to them. The profile follows samples of FJ2810. The scene adds color, a movable section, illustrative air paths and responses. The original data and the export archives stay outside the repository.
