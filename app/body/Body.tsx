@@ -131,9 +131,10 @@ const initialFocus = journey[initialStage]?.region ?? regions.find((k) => k === 
 const returnOrbit = beatOrbit(params);
 const markedView = readView(params);
 const resumeBeat =
-  initialFocus === "heart" &&
-  (initialStage === 2 ||
-    ["activity", "surface", "", "rhythm", "chambers"].includes(params.get("view")?.split("~")[0] ?? ""))
+  (initialFocus === "liver" && params.get("view")?.split("~")[0] === "caval-return") ||
+  (initialFocus === "heart" &&
+    (initialStage === 2 ||
+      ["activity", "surface", "", "rhythm", "chambers"].includes(params.get("view")?.split("~")[0] ?? "")))
     ? beatAt(params)
     : undefined;
 function Plot({
@@ -797,6 +798,7 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function backTo(next: string) {
+    if (depth?.kind === "chambers" && next.startsWith("caval-return")) select("liver");
     if (depth?.kind === "reservoir" && next.startsWith("ureter~kidney")) select("kidneys");
     if (depth?.kind === "thymus" && next.split("~")[0] === "node") select("vessels");
     if (depth?.kind === "node" && next.split("~")[0] === "thymus") select("thymus");
@@ -2388,6 +2390,7 @@ export default function Body() {
           follow={follow}
           view={guided ?? view}
           study={(next) => {
+            if (depth?.kind === "caval-return" && next.startsWith("chambers")) select("heart");
             if (
               (focus === "pancreas" || focus === "liver" || focus === "gallbladder") &&
               next.startsWith("bend~")

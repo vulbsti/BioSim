@@ -92,7 +92,10 @@ export function connectionSite(code: string, id: string): Site {
     text,
     organ: "liver",
     scope: bile ? "Storage and intestinal uptake" : "Whole liver and circulation",
-    action: [label, address(bile ? "biliary" : "liver-cut", id, target)],
+    action:
+      code === "caval"
+        ? ["To heart", address("caval-return", id, "cava")]
+        : [label, address(bile ? "biliary" : "liver-cut", id, target)],
   };
 }
 export function liverLinks(groups: Detail[]) {

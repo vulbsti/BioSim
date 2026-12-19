@@ -627,6 +627,15 @@ export const destinations: Destination[] = [
       "liver branches hepatic portal vein hepatic artery bile ducts parenchyma fuel storage glycogen dissection",
   },
   {
+    subject: "Blood",
+    title: "From liver to heart",
+    region: "liver",
+    view: "caval-return~draining!activity",
+    preset: "section",
+    words:
+      "inferior superior vena cava hepatic vein return right atrium ventricle tricuspid heart blood flow",
+  },
+  {
     subject: "Digestion",
     title: "Inside an acid-making cell",
     region: "stomach",

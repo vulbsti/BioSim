@@ -61,7 +61,11 @@ export function chamberStudy(parent: string, target: string): Study {
       "Drag through one beat. As each lower chamber fills, follow the valve that lets blood in. Switch to ejection to see blood leave through a different valve.",
     scope: "Whole heart",
     metrics: ["heartRate", "output", "strokeVolume"],
-    back: parent.startsWith("activity") ? "Back to flow" : "Back to heart",
+    back: parent.startsWith("caval-return")
+      ? "Back to veins"
+      : parent.startsWith("activity")
+        ? "Back to flow"
+        : "Back to heart",
     opening: "Open the heart wall",
     reading: () =>
       "The smaller clock shows one slowed heartbeat. Filling and Ejection change the cut to expose the valves. The body clock below stays at the same instant.",
