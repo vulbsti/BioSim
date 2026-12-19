@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Can you still feel it?](https://github.com/vulbsti/BioSim/pull/177) [Press a fingertip](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=fingertip~touch). Try **Both endings**. Compare **Press**, **Hold** and **Release**. Follow a signal up the arm. Choose the finger to go back inside.
+**Current work.** [More room to inspect a surface on a phone](https://github.com/vulbsti/BioSim/pull/178). At 360 × 800, open the brain, kidneys or heart. Pick a part and try its neighbor. The canvas should stay fixed between the two rows of controls.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check how much of the phone canvas is actually drawing the selected anatomy. Compare the brain, liver and pancreas with the heart, lungs and kidneys. Then review the gland and urinary connections in context.
+**Next visible work.** Select individual thyroid and thymus lobes, parathyroid and adrenal glands from their surroundings. Retain context or isolation when a part is chosen, when following to a section and when returning. Then check the urinary tract.
 
-**Verification so far.** The isolated walkthrough on the PR 170 build passed the Body scenarios and fallback, Pulse and the complete oxygen journey at 1366 and 390 px. The PR 170 build used for that run preceded a local ureter squeeze adjustment, verified separately. Subsequent targeted checks include the moving bowel and heart, liver and pancreas volumes, individual islets, brain folds and their links. No independent comprehension study has been run.
+**Verification so far.** The isolated walkthrough on the PR 170 build passed the Body scenarios and fallback, Pulse and the complete oxygen journey at 1366 and 390 px. The PR 170 build used for that run preceded a local ureter squeeze adjustment, verified separately. Subsequent targeted checks include the moving bowel and heart, liver and pancreas volumes, individual islets, brain folds and their links, the touch route and two endings under a press. On the PR 177 build 173 Body tests passed and Chrome decoded 104 activity previews. No independent comprehension study has been run.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Space for the organ · [PR 178](https://github.com/vulbsti/BioSim/pull/178)
+
+- On phones the brain, liver and pancreas reserved the toolbar height twice. The heart, bowel, kidneys and lungs had a fixed allowance. Give the shape the available space between actual control rows and reserve a separate row for filtration.
+- At 360 × 800 the first three now get 305 px of canvas height, up from 209. The kidney view increases from 165 to 263 px. Checked the seven views before and after a selection, including page width, overlap and change in canvas height. This addresses room for the organ. Some landmarks will still need deliberate magnification.
 
 ### 19 December · A steady touch · [PR 177](https://github.com/vulbsti/BioSim/pull/177)
 
