@@ -10,6 +10,7 @@ import { SodiumBalance } from "./SodiumBalance";
 import { RateComparison } from "./RateComparison";
 import { adrenalComparison } from "./explanation";
 import { readView, viewLink } from "./viewLink";
+import { airwayNote } from "./surfaceParts";
 import { aboutSkin } from "./skinSite";
 import { SweatPatchReading } from "./SweatPatchReading";
 import { DuplexTrace } from "./DuplexTrace";
@@ -1318,7 +1319,7 @@ export default function Body() {
               ". Scrub across the mark to see filling resume. Undo removes this event."
             : depth.note
           : currentPart
-            ? functionOf(currentPart)
+            ? (airwayNote(currentPart, breathing) ?? functionOf(currentPart))
             : (localInfo?.text ??
               (carrying ? deliveryIntro : pumping ? pumpIntro : step?.note) ??
               (breathing

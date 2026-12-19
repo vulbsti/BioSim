@@ -152,6 +152,7 @@ const functions: [RegExp, string][] = [
   [/vena cava/i, "This large vein collects returning blood and delivers it to the right atrium."],
 ];
 export function functionOf(p: Detail) {
+  if (p.site) return p.site.text;
   if (p.key === "bronchi") {
     if (p.name === "Trachea")
       return "The windpipe carries air from the throat to the two main bronchi. Follow a smaller branch toward the air sacs.";

@@ -1,3 +1,4 @@
+import { branchFamily, exteriorList, lobeView } from "../../app/body/surfaceParts";
 import { transfers } from "../../app/body/transfers";
 import { landmarksOnSkin, chosenSkin, skinName, showSkin, pickSkin } from "../../app/body/skinSite";
 import { walkingScene } from "../../app/body/walkingAnatomy";
@@ -809,6 +810,38 @@ test("the assembled body retains every selectable range, group and connection", 
   const options = groupBranches(parts);
   assert.equal(parts.length, 101);
   assert.equal(options.length, 23);
+  {
+    const lung = body.get("lungs")!.geometry;
+    const surfaces = exteriorList(
+      [...detailsFor(lung), ...detailsFor(body.get("airway")!.geometry)],
+      "lungs",
+    );
+    assert.equal(surfaces.length, 8);
+    const seen = new Set<(typeof parts)[number]>();
+    for (const p of surfaces) {
+      const source = body.get(p.key)!.geometry;
+      assert.equal(picked(source, p.start / 3), p);
+      assert.equal(picked(source, (p.start + p.count) / 3 - 1), p);
+      const id = p.site!.action![1];
+      if (p.key === "airway") {
+        assert.ok(selectedPart(options, id));
+        continue;
+      }
+      const family = branchFamily(options, id)!;
+      assert.equal(lobeView(family), p.id);
+      for (const piece of family.pieces!) {
+        assert.equal(lobeView(selectedPart(options, piece.id)), p.id);
+        assert.ok(!seen.has(piece));
+        seen.add(piece);
+      }
+      const copy = closeUp(lung, p, false);
+      assert.equal(copy.index!.count, p.count);
+      assert.ok(copy.getAttribute("lobe").count);
+      copy.dispose();
+    }
+    assert.equal(seen.size, parts.length - 3);
+    assert.equal(options.filter((o) => lobeView(o)).length, 20);
+  }
   for (const part of parts) {
     const branch = selectedPart(options, part.id)!;
     assert.equal(branch.name, part.name);

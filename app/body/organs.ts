@@ -47,7 +47,7 @@ export const organs = {
   ],
   lungs: [
     "Lungs",
-    "Breathing moves air. Compare how often the lungs expand with the air drawn in each time.",
+    "Tap a lobe, then choose Branches to see where air goes. In Activity, drag through one breath.",
     ["breaths", "tidal", "saturation"],
   ],
   heart: [

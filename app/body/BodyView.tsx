@@ -28,6 +28,8 @@ import type { VesselGraph } from "../physical/vessel-flow";
 import { Narrow, BreathStrip } from "./Airway";
 import { regionAt } from "../simulation/smallAirway";
 import { BreathControls, breathingView, updateBreath } from "./Breath";
+import { SurfacePicker } from "./SurfacePicker";
+import { branchFamily, exteriorList, lobeView } from "./surfaceParts";
 import { breathAt, respiratoryHits, respiratoryPose } from "./breathing";
 import { deliverySeconds, deliveryStage, recruitment } from "./recruitment";
 import { turnMode } from "../simulation/headTurn";
@@ -331,7 +333,21 @@ export function BodyView(props: Props) {
   const tracingBlood = organ === "vessels" && !depth && view.split("~")[0] === "activity";
   const bed = traceRegion(view);
   const nearRoute = tracingBlood && bed !== "all" && view.split("~")[3] === "near";
-  const selection = selectedPart(options, breathing ? airTarget : tracingBlood ? view.split("~")[2] : view);
+  const surfaces = useMemo(() => exteriorList(parts, organ), [parts, organ]);
+  const outside = !depth ? surfaces.find((entry) => entry.id === view) : undefined;
+  const tree = useMemo(
+    () => (organ === "lungs" ? branchFamily(options, airTarget || view) : undefined),
+    [options, organ, airTarget, view],
+  );
+  const selection =
+    outside ??
+    tree ??
+    selectedPart(options, breathing ? airTarget : tracingBlood ? view.split("~")[2] : view);
+  const lobe = lobeView(selection);
+  const branchId =
+    organ === "lungs"
+      ? (outside?.site?.action?.[1] ?? (selection?.key === "bronchi" ? selection.id : ""))
+      : "";
   const isolated: Interior | null =
     airTarget === "diaphragm"
       ? "diaphragm"
@@ -341,7 +357,8 @@ export function BodyView(props: Props) {
   const close = !!selection && (savedClose.current || closeId === selection.id);
   const partPicker = layer || isolated === "bronchi";
   useEffect(() => props.onPart(selection), [props.onPart, selection]);
-  const inside = !breathing && !!(selection || isolated || (view === "inside" && (layer || keys.length > 0)));
+  const inside =
+    !breathing && !outside && !!(selection || isolated || (view === "inside" && (layer || keys.length > 0)));
   const emptying =
     organ === "stomach" &&
     !depth &&
@@ -362,6 +379,7 @@ export function BodyView(props: Props) {
         : "Surface";
   // Surface and Cutaway use opposite sides of the same moving sheet.
   // Activity and Connections retain the registered, in-body atlas.
+  const showSurface = !!organ && !depth && lens === "Surface" && surfaces.length > 0;
   const stomachSurface = organ === "stomach" && !depth && lens === "Surface";
   const gastricPanel =
     emptying ||
@@ -386,6 +404,7 @@ export function BodyView(props: Props) {
         <option value="">
           {query ? matches.length + " matches" : "Choose a part (" + options.length + ")"}
         </option>
+        {tree && <option value={tree.id}>{tree.name}</option>}
         {matches.map((entry) => (
           <option key={entry.id} value={entry.id}>
             {entry.name} · {entry.id}
@@ -393,7 +412,7 @@ export function BodyView(props: Props) {
         ))}
       </>
     );
-  }, [options, inside, filter, selection]);
+  }, [options, inside, filter, selection, tree]);
   const [zoomAt, lookAt] = useState(
     mark?.zone === "oral" || mark?.zone === "entrance" || mark?.zone === "follow" ? mark.zone : "route",
   );
@@ -953,7 +972,15 @@ export function BodyView(props: Props) {
         const v = box.getSize(new T.Vector3());
         size =
           Math.max(v.y, v.x / camera.aspect, v.z, 12) *
-          (zone === "close" ? 1.27 : isLayer(focus) ? 1.09 : focus === "lungs" ? 1.14 : 1.34);
+          (zone === "close"
+            ? 1.27
+            : isLayer(focus)
+              ? 1.09
+              : focus === "lungs"
+                ? zone === "chest"
+                  ? 1.14
+                  : 1.36
+                : 1.34);
         if (isLandmark(focus))
           size = Math.max(size, landmarks[focus].span, (landmarks[focus].span * 0.86) / camera.aspect);
         if (focus === "bladder" && zone === "surface") {
@@ -2006,6 +2033,22 @@ export function BodyView(props: Props) {
           if (skin) study(pickSkin(live.current.view, ray.intersectObject(skin)[0]?.point));
           return;
         }
+        if (focus && lens === "Surface" && !isLayer(focus)) {
+          const items = [...meshes.values()].filter(
+            (m) =>
+              (zone === "close" ? m.name === selection?.key : m.visible) &&
+              detailsFor(m.geometry).some((a) => a.site),
+          );
+          const hits = focus === "lungs" ? respiratoryHits(ray, items) : ray.intersectObjects(items);
+          for (const h of hits) {
+            const item = picked((h.object as T.Mesh).geometry, h.faceIndex ?? -1);
+            if (!item?.site || (zone === "close" && item !== selection)) continue;
+            study(selection === item ? "" : item.id);
+            return;
+          }
+          if (selection?.site) study("");
+          return;
+        }
         if (focus && lens !== "Inside" && !isLayer(focus) && zone !== "breath") return;
         const candidates = [...meshes.values()].filter((m) => {
           if (!m.visible) return false;
@@ -2090,7 +2133,7 @@ export function BodyView(props: Props) {
         if (zone === "breath") {
           const item = picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1);
           const next = item
-            ? selection?.pieces?.includes(item)
+            ? !selection?.site && selection?.pieces?.includes(item)
               ? ""
               : item.id
             : isolated === key
@@ -2111,7 +2154,7 @@ export function BodyView(props: Props) {
             );
           } else if (item)
             study(
-              item.id === selection?.id || selection?.pieces?.includes(item)
+              item.id === selection?.id || (!selection?.site && selection?.pieces?.includes(item))
                 ? key === "bronchi"
                   ? "bronchi"
                   : "inside"
@@ -2309,9 +2352,13 @@ export function BodyView(props: Props) {
             material.depthWrite = true;
             material.uniforms.ghost.value = 0;
             material.uniforms.shell.value = -1;
-            material.uniforms.context.value = zone === "close" ? 0 : 0.48;
+            material.uniforms.context.value =
+              zone === "close" ? 0 : selection.site?.action || zone === "breath" ? 0.06 : 0.48;
             material.uniforms.signal.value = 0;
-            enlarged = new T.Mesh(closeUp(source.geometry, selection, zone === "close"), material);
+            enlarged = new T.Mesh(
+              closeUp(source.geometry, selection, zone === "close" && !selection.site),
+              material,
+            );
             scene.add(enlarged);
             // The center of a curved branch's bounding box can be empty space.
             // Place the small-target cue on the nearest actual vertex.
@@ -3148,6 +3195,7 @@ export function BodyView(props: Props) {
     <div
       className={
         "bodyScene" +
+        (showSurface ? " outerInspection" : "") +
         (organ === "skin" && !depth && lens !== "Inside" ? " skinField" : "") +
         (maximized && state === "ready" ? " maximized" : "") +
         (depth?.patrol || depth?.kind === "collector" ? " nodeControls" : "") +
@@ -5590,8 +5638,12 @@ export function BodyView(props: Props) {
                     aria-pressed={!carrying && lens === name}
                     onClick={() =>
                       study(
-                        (name === "Surface" ? (skinDetail ? "surface" : "") : "activity") +
-                          (skinDetail ? "~" + view.split("~").slice(1).join("~") : ""),
+                        organ === "lungs" && branchId
+                          ? name === "Activity"
+                            ? breathingView(branchId)
+                            : (lobe ?? outside?.id ?? "surface~" + branchId)
+                          : (name === "Surface" ? (skinDetail ? "surface" : "") : "activity") +
+                              (skinDetail ? "~" + view.split("~").slice(1).join("~") : ""),
                       )
                     }
                   >
@@ -5603,7 +5655,7 @@ export function BodyView(props: Props) {
               <a href={props.pulse + "#chambers"}>Inside ↗</a>
             ) : (
               (layer || keys.length > 0) && (
-                <button aria-pressed={inside === true} onClick={() => study("inside")}>
+                <button aria-pressed={inside === true} onClick={() => study(branchId || "inside")}>
                   {studyLabels[organ] ?? "Inside"}
                 </button>
               )
@@ -5694,6 +5746,16 @@ export function BodyView(props: Props) {
               </button>
             )}
           </div>
+          {showSurface && (
+            <SurfacePicker
+              organ={organ}
+              parts={surfaces}
+              part={selection}
+              near={close}
+              choose={study}
+              zoom={() => setClose(close ? "" : (selection?.id ?? ""))}
+            />
+          )}
           {inside && partPicker && (
             <div className="partPick">
               {!selection && (
@@ -5720,6 +5782,11 @@ export function BodyView(props: Props) {
               </select>
               {selection && (
                 <>
+                  {lobe && (
+                    <button className="near" onClick={() => study(lobe)}>
+                      Show lobe
+                    </button>
+                  )}
                   <button className="near" onClick={() => setClose(close ? "" : selection.id)}>
                     {close ? "Back to position" : "Close-up"}
                   </button>
@@ -5835,7 +5902,7 @@ export function BodyView(props: Props) {
         <BreathControls
           panel={respiratoryBar}
           target={selection?.id ?? (airTarget === "diaphragm" ? "diaphragm" : "")}
-          parts={options}
+          parts={tree ? [tree, ...options] : options}
           onChoose={(id) => study(breathingView(id))}
           onInput={(phase) => {
             live.current.moving = false;
@@ -5844,7 +5911,7 @@ export function BodyView(props: Props) {
           }}
         />
       )}
-      {(selection || isLandmark(props.preview)) && !depth && !close && (
+      {((selection && !selection.site) || isLandmark(props.preview)) && !depth && !close && (
         <div ref={marker} className={props.preview ? "locator glandPin" : "locator"} aria-hidden="true" />
       )}
 

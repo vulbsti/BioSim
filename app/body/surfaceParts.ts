@@ -1,0 +1,129 @@
+import { Box3 } from "three";
+import type { Region } from "./organs";
+import type { Detail, Piece } from "./explore";
+
+// The surface atlas has five lobes. The airway atlas splits some segmental
+// trees into many meshes. These ids are the first mesh of each named tree,
+// after groupBranches. The two atlas versions don't define
+// a measured distribution of air.
+const lobes = [
+  [
+    "7333",
+    "Right upper",
+    [2454, 2453, 2458],
+    "The three groups of branches supply the apex, front and back of this lobe, above the horizontal fissure.",
+  ],
+  [
+    "7383",
+    "Right middle",
+    [2449, 2451],
+    "Two branching airways supply this small wedge between the upper and lower lobes.",
+  ],
+  [
+    "7337",
+    "Right lower",
+    [2459, 2456, 2452, 2455, 2457],
+    "A superior branch and four basal trees fan out toward the base of the lung. Rotate to see how far this lobe reaches up the back.",
+  ],
+  [
+    "7370",
+    "Left upper",
+    [2444, 2447, 2443, 2476, 2441],
+    "The edge curves around the heart. Below that notch, the tongue-shaped lingula belongs to this upper lobe.",
+  ],
+  [
+    "7371",
+    "Left lower",
+    [2448, 2442, 2535, 2445, 2446],
+    "The lower lobe sits above the diaphragm. Its branches reach the back and base of the lung.",
+  ],
+] as const;
+
+export type Site = { name: string; text: string; action?: [string, string] };
+const airwayNames: Record<string, Site> = {
+  FJ2541: {
+    name: "Trachea",
+    text: "Air passes through this windpipe to both lungs. At the fork one bronchus heads into each lung.",
+    action: ["Branches", "FJ2541"],
+  },
+  FJ2450: {
+    name: "Left main bronchus",
+    text: "This main airway carries air toward the two lobes of the left lung.",
+    action: ["Branches", "FJ2450"],
+  },
+  FJ2539: {
+    name: "Right main bronchus",
+    text: "Air enters this main branch before it divides to supply the three right lobes.",
+    action: ["Branches", "FJ2539"],
+  },
+};
+export function surfaceParts(key: Piece, entries: Detail[]): Detail[] {
+  if (key === "lungs" || key === "airway")
+    return entries.map((p) => {
+      const lobe = lobes.find(([code]) => p.id === "BP3D3-FMA" + code);
+      const site: Site | undefined = lobe
+        ? { name: lobe[1] + " lobe", text: lobe[3], action: ["Branches", "tree-" + lobe[0]] }
+        : airwayNames[p.id];
+      return site ? { ...p, id: "surface~" + p.id, name: site.name, site } : p;
+    });
+  return entries;
+}
+export function lobeView(branch: Detail | null) {
+  if (!branch || branch.key !== "bronchi") return;
+  const lobe = lobes.find(
+    ([code, , numbers]) => branch.id === "tree-" + code || numbers.some((n) => branch.id === "FJ" + n),
+  );
+  if (lobe) return "surface~BP3D3-FMA" + lobe[0];
+}
+export function branchFamily(groups: Detail[], id: string): Detail | undefined {
+  const lobe = lobes.find(([code]) => id === "tree-" + code);
+  if (!lobe) return;
+  const [, name, numbers] = lobe;
+  const branches = numbers.map((n) => groups.find((g) => g.id === "FJ" + n));
+  const pieces = branches.flatMap((p) => p?.pieces ?? []);
+  if (!pieces.length || branches.some((b) => !b)) return;
+  const bounds = new Box3();
+  for (const piece of pieces) bounds.union(piece.bounds);
+  const site = {
+    name: name + " airways",
+    text:
+      "The highlighted trees carry air to the " +
+      name.toLowerCase() +
+      " lobe. Choose a branch to trace its smaller passages. The finest tips are illustrative.",
+  };
+  return {
+    id,
+    name: site.name,
+    key: "bronchi",
+    start: 0,
+    count: pieces.reduce((n, x) => n + x.count, 0),
+    bounds,
+    pieces,
+    site,
+  };
+}
+export function exteriorList(parts: Detail[], organ: Region | null) {
+  return parts.filter((p) => p.site && (p.key === organ || (organ === "lungs" && p.key === "airway")));
+}
+
+function lobeName(branch: Detail) {
+  const key = lobeView(branch);
+  const label = lobes.find(([code]) => key === "surface~BP3D3-FMA" + code)?.[1];
+  return label ? label.toLowerCase() + " lobe" : undefined;
+}
+export function airwayNote(p: Detail, breathing: boolean) {
+  const name = lobeName(p);
+  if (!name) return;
+  if (breathing)
+    return (
+      "Blue moves in and gold moves out. The bands show direction in branches of the " +
+      name +
+      ". The volume is for both lungs."
+    );
+  return (
+    p.site?.text ??
+    "This tree supplies the " +
+      name +
+      ". Choose Activity to watch a breath move through it, or Show lobe to see the surrounding tissue."
+  );
+}

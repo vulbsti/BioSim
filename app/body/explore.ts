@@ -125,6 +125,7 @@ export type Detail = {
   count: number;
   bounds: T.Box3;
   pieces?: Detail[];
+  site?: import("./surfaceParts").Site;
 };
 // Several atlas meshes describe a single named bronchial tree. Keep the original
 // face ranges available for ray casts. Only the inspection list groups them.
