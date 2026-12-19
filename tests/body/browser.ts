@@ -4024,7 +4024,8 @@ try {
       q = p.getByLabel("Search activities");
     const entries = p.locator("dialog.explorer .destination");
     await area.selectOption("Stomach");
-    assert.equal(await entries.count(), 8);
+    assert.equal(await entries.count(), 9);
+    assert.equal(await entries.filter({ hasText: "Watch pepsin cut protein" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "Microbes in gastric juice" }).count(), 1);
     assert.match(await entries.first().innerText(), /Open the stomach wall/);
     await q.fill("ear");
@@ -4065,7 +4066,7 @@ try {
         await p.getByRole("button", { name: "This experiment" }).getAttribute("aria-pressed"),
         "true",
       );
-      assert.equal(await list.locator(".destination").count(), organ === "Stomach" ? 9 : 2);
+      assert.equal(await list.locator(".destination").count(), organ === "Stomach" ? 12 : 2);
       if (organ === "Stomach")
         assert.equal(await list.getByRole("button", { name: /Microbes in gastric juice/ }).count(), 1);
       await click("Close explorer");
@@ -9657,6 +9658,62 @@ try {
     await back.fill("71");
     await p.locator('.flavorDial [aria-label="Smell quiet"]').waitFor();
     assert.equal(await p.locator(".flavorDial [data-sensing=true]").innerText(), "Sweet");
+  }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=75&still=1");
+    await ready();
+    const find = p.getByLabel("Search activities"),
+      picker = p.getByLabel("Inspect an organ");
+    const search = async (q: string) => {
+      await click("Explore");
+      await click("This experiment");
+      await find.fill(q);
+    };
+    await search("taste bud");
+    const bud = p.locator(".explorer .destination").filter({ hasText: "Inside a taste bud" });
+    await bud.click();
+    await p.getByLabel("Scrub sweetness").waitFor();
+    assert.equal(
+      await picker.evaluate((el: HTMLSelectElement) => el.selectedOptions[0].textContent),
+      "Tongue",
+    );
+    await click("Explore Tongue activities");
+    const list = p.locator(".explorer.fromSelection");
+    await list
+      .locator(".destination[aria-current=location]")
+      .filter({ hasText: "Inside a taste bud" })
+      .waitFor();
+    await list.getByRole("button", { name: /How does smell work/ }).click();
+    await p.getByLabel("Scrub smell").waitFor();
+    assert.equal(await picker.evaluate((el: HTMLSelectElement) => el.selectedOptions[0].textContent), "Nose");
+    await click("Pinch nose");
+    await click("Explore Nose activities");
+    await list.getByRole("button", { name: /Taste with your nose pinched/ }).click();
+    await p.getByLabel("Scrub flavor").waitFor();
+    await p.getByRole("button", { name: "Open nose", exact: true }).waitFor();
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(saved).searchParams.get("t"), "75");
+    await p.keyboard.press("Escape");
+    await click("Paths");
+    const board = p.getByRole("group", { name: "Follow a process" });
+    await board.getByRole("button", { name: "Protein" }).click();
+    await click("Open watch pepsin cut");
+    await p.getByLabel("One pepsin cut").waitFor();
+    await click("Link to this view");
+    const share = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
+    assert.equal(share.searchParams.get("path"), "Protein.pepsin");
+    assert.equal(share.searchParams.get("t"), "75");
+    await p.keyboard.press("Escape");
+    await click("Next stop");
+    await p.locator("canvas[data-tissue=antrum]").waitFor();
+    await p.goto(url + "?case=meal&dose=75&t=75&still=1");
+    await ready();
+    await search("peptide bond");
+    assert.equal(await p.locator(".explorer [data-scene=stomach-pepsin]").count(), 0);
+    await click("Examples");
+    await p.locator(".explorer [data-scene=stomach-pepsin]").waitFor();
+    await click("Close explorer");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

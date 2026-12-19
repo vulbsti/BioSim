@@ -19,6 +19,8 @@ export type Stop = {
   measure: string;
   metric?: Metric;
   area?: Location;
+  // Named additions preserve the numbers in older bookmarks.
+  key?: string;
 };
 export type Path = {
   label: string;
@@ -132,6 +134,14 @@ const protein: Path = {
       name: "Release acid and enzyme",
       measure: "Pepsin activity",
       metric: "activePepsin",
+    },
+    {
+      key: "pepsin",
+      region: "stomach",
+      view: "pepsin~gland!cutaway!protein",
+      name: "Watch pepsin cut",
+      measure: "In shorter chains",
+      metric: "stomachPeptides",
     },
     {
       region: "stomach",
@@ -677,14 +687,18 @@ export function pathSelection(
 }
 export type PathPosition = { path: Path; index: number };
 export function readPath(id: Case, mixed: boolean, name: string | null): PathPosition | undefined {
-  const m = name?.match(/^([a-zA-Z -]+)\.([1-9][0-9]?)$/);
+  const m = name?.match(/^([a-zA-Z -]+)\.([1-9][0-9]?|[a-z-]+)$/);
   if (!m) return;
   const path = pathsFor(id, mixed).find((p) => p.label === m[1]);
-  const index = Number(m[2]) - 1;
-  if (path?.stops[index]) return { path, index };
+  if (!path) return;
+  const index = path.stops.findIndex((_, i) => stopCode(path, i) === m[2]);
+  if (index >= 0) return { path, index };
+}
+function stopCode(path: Path, index: number) {
+  return path.stops[index].key ?? String(path.stops.slice(0, index + 1).filter((s) => !s.key).length);
 }
 export function pathAt({ path, index }: PathPosition) {
-  return path.label + "." + (index + 1);
+  return path.label + "." + stopCode(path, index);
 }
 
 // Opening the next scale from inside a scene counts as reaching it.

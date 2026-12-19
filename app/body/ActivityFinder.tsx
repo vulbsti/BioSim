@@ -6,7 +6,7 @@ import { subjects, sampleFor, findScenes, type Destination, type Subject } from 
 import type { Case } from "./model";
 import { experiments } from "./model";
 import { organs, type Region } from "./organs";
-import { areaOf, areas, anatomicalOrder, nearOrgan } from "./activityAreas";
+import { areaOf, areas, anatomicalOrder, nearOrgan, viewedAt } from "./activityAreas";
 import { AnatomyMap, LocationRow, findLocations } from "./Locations";
 import { type MapKey } from "./landmarks";
 import { SystemMark } from "./Systems";
@@ -16,6 +16,7 @@ export function Explore({
   ref,
   selected,
   activeView,
+  mixed,
   id,
   clock,
   pause,
@@ -26,6 +27,7 @@ export function Explore({
   ref: Ref<BrowseHere>;
   selected: Region | null;
   activeView?: string;
+  mixed: boolean;
   id: Case;
   clock: string;
   pause: () => void;
@@ -84,9 +86,9 @@ export function Explore({
     if (results.current) results.current.scrollTop = 0;
   }, [q, category, local, mapping, place]);
   const scoped = place === "near" && !!selected;
-  const found = !shown || mapping ? [] : findScenes(q, category, local ? id : undefined);
+  const found = !shown || mapping ? [] : findScenes(q, category, local ? id : undefined, mixed);
   const visible = scoped
-    ? found.filter((d) => nearOrgan(d, selected))
+    ? found.filter((d) => nearOrgan(d, selected, activeView))
     : place
       ? found.filter((d) => areaOf(d)?.name === place)
       : found;
@@ -157,7 +159,11 @@ export function Explore({
                     }}
                   >
                     <option value="">All areas</option>
-                    {selected && <option value="near">{organs[selected][0]} &amp; connections</option>}
+                    {selected && (
+                      <option value="near">
+                        {viewedAt(activeView) ?? organs[selected][0]} &amp; connections
+                      </option>
+                    )}
                     {ordered.map((a) => (
                       <option key={a.name}>{a.name}</option>
                     ))}

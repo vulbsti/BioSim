@@ -427,6 +427,22 @@ export function variant(d: Study, switchTo: string, target: string) {
   if (!switchTo) return path;
   return path + (target ? "~" : d.parent ? "~~" : "~~~") + switchTo;
 }
+// Within the same experiment a jump between the tongue, nose and
+// flavor section keeps the breath comparison. A fresh example has
+// its own address and never calls this function.
+export function sameBite(current: Study | null, next: string) {
+  if (!current) return next;
+  const kind = next.split("~")[0];
+  if (kind !== "flavor" && kind !== "taste-bud" && kind !== "smell-cells") return next;
+  const fromBud = current.kind === "taste-bud" || current.kind === "smell-cells";
+  const root = fromBud ? studyFor("stomach", current.parent, "meal") : current;
+  if (root?.kind !== "flavor") return next;
+  if (kind === "flavor")
+    return fromBud ? current.parent : variant(root, root.blocked ? "pinched" : "", root.target);
+  const parent = variant(root, root.blocked ? "pinched" : "", kind === "taste-bud" ? "tongue" : "smell");
+  const child = studyFor("stomach", next, "meal")!;
+  return variant({ ...child, parent }, kind === "taste-bud" && child.blocked ? "held" : "", child.target);
+}
 export function cellAddress(d: Study, held: boolean, target = d.target) {
   return variant(d, held ? "held" : "", target);
 }

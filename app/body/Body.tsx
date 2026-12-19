@@ -43,7 +43,7 @@ import { setLight } from "./visualStudy";
 import { Explore, type BrowseHere } from "./ActivityFinder";
 import { destinations, available } from "./activities";
 import { EntryViews } from "./EntryViews";
-import { nearOrgan } from "./activityAreas";
+import { nearOrgan, viewedAt } from "./activityAreas";
 import { useReflex, ReflexPlayer, ReflexStatus, ReflexCompare } from "./ReflexPlayer";
 import { KneePlayer, KneeCompare, KneeStatus, useKnee } from "./KneePlayer";
 import { atSample } from "./colonStudy";
@@ -117,6 +117,7 @@ import {
   exportAddress,
   siteTrace,
   studyFor,
+  sameBite,
   targetAddress,
   turnAddress,
   releaseAddress,
@@ -1695,8 +1696,12 @@ export default function Body() {
         : pumping
           ? pumpName(view.split("~")[1])
           : whatIsSelected(focus, displayView));
+  const activeView = !preview && stage < 0 ? (depth?.kind ?? view.split("~")[0]) : "";
+  const siteName = viewedAt(activeView);
   const activityCount =
-    focus && stage < 0 ? destinations.filter((d) => nearOrgan(d, focus) && available(d, id)).length : 0;
+    focus && stage < 0
+      ? destinations.filter((d) => nearOrgan(d, focus, activeView) && available(d, id, mixed)).length
+      : 0;
   const inspecting = !!(depth?.target || currentPart || localInfo || preview || landmarkView);
   const title =
     transfer?.title ??
@@ -2142,7 +2147,8 @@ export default function Body() {
           </button>
           <Explore
             selected={focus}
-            activeView={!preview && stage < 0 ? (depth?.kind ?? view.split("~")[0]) : ""}
+            activeView={activeView}
+            mixed={mixed}
             ref={localBrowser}
             id={id}
             clock={timeLabel(frame.time)}
@@ -2160,8 +2166,9 @@ export default function Body() {
                 rememberEntry(entered ?? focus);
                 if (preview) enteredPatch.current = bodySelection;
               }
-              study(d.view);
-              enterInside.current?.(d.view);
+              const next = sameBite(depth, d.view);
+              study(next);
+              enterInside.current?.(next);
               if (d.view === "swallow") {
                 replay.lookAt("throat");
                 if (!swallowing) replay.seek(42);
@@ -2569,11 +2576,16 @@ export default function Body() {
             </a>
           ) : step ? null : (
             <select
-              value={focus ?? ""}
+              value={siteName ? "location" : (focus ?? "")}
               aria-label="Inspect an organ"
               onChange={(e) => choose((e.target.value || null) as Region | null)}
             >
               <option value="">Inspect an organ</option>
+              {siteName && (
+                <option value="location" disabled hidden>
+                  {siteName}
+                </option>
+              )}
               {regions.map((r) => (
                 <option key={r} value={r}>
                   {organs[r][0]}
@@ -2585,7 +2597,11 @@ export default function Body() {
         <BodyView
           related={
             focus && !preview && activityCount
-              ? { count: activityCount, label: organs[focus][0], open: () => localBrowser.current?.open() }
+              ? {
+                  count: activityCount,
+                  label: siteName ?? organs[focus][0],
+                  open: () => localBrowser.current?.open(),
+                }
               : undefined
           }
           otherRun={labels[1]}
@@ -2608,7 +2624,7 @@ export default function Body() {
                   : preview
                     ? "In body · " + title
                     : focus && title !== organs[focus][0]
-                      ? organs[focus][0] + " · " + title
+                      ? (siteName ?? organs[focus][0]) + " · " + title
                       : title,
               kind: depth?.kind,
             },
