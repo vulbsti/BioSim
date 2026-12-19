@@ -10319,3 +10319,54 @@
     gap: 4px;
   }
 }
+/* A slow heartbeat and four branch labels stay within the canvas. */
+.whole .supplyMarks .supplyDial {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(98%, 310px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffdfb7;
+  font-size: 12px;
+  background: #111c27e6;
+  border: 1px solid #324353;
+  border-radius: 18px;
+  padding-right: 8px;
+}
+.whole .supplyMarks .supplyDial button {
+  position: static;
+  min-width: 90px;
+  border: 0;
+  background: transparent;
+  color: #9aeddb;
+}
+.whole .supplyDial input {
+  flex: 1;
+  min-width: 0;
+  height: 27px;
+  pointer-events: auto;
+  accent-color: #f89c72;
+}
+.whole .supplyDial output {
+  width: 52px;
+  text-align: center;
+}
+.whole .supplyMarks path {
+  opacity: 0.68;
+  stroke-width: 1px;
+}
+.whole .supplyMarks button {
+  white-space: nowrap;
+}
+@media (max-width: 540px) {
+  .whole .supplyMarks button {
+    font-size: 11px;
+    padding: 7px 6px;
+  }
+  .whole .supplyMarks .supplyDial button {
+    min-width: 77px;
+  }
+}

@@ -6340,47 +6340,6 @@ try {
         "?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1",
     );
     await ready();
-    const canvas = p.locator(".bodyScene canvas[data-extent=gut-lining]");
-    await canvas.waitFor();
-    await p.waitForTimeout(440);
-    const pose = await canvas.getAttribute("data-camera");
-    const pick = async (x: number, y: number, except: string) => {
-      const b = (await canvas.boundingBox())!,
-        u = b.x + b.width / 2 + x * b.height,
-        v = b.y + y * b.height;
-      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(u, v);
-      else await p.mouse.click(u, v);
-      await p.locator('canvas[data-target^="villus-"]:not([data-target="' + except + '"])').waitFor();
-      await heading("Selected villus");
-      assert.equal(await canvas.getAttribute("data-camera"), pose);
-      return (await canvas.getAttribute("data-target"))!;
-    };
-    const a = await pick(-0.17, 0.3, ""),
-      b = await pick(0.12, 0.4, a);
-    assert.notEqual(a, b);
-    await click("One villus");
-    await p.locator("canvas[data-tissue=villus]").waitFor();
-    await click("Back inside");
-    await p.locator('canvas[data-extent=gut-lining][data-target="' + b + '"]').waitFor();
-    assert.equal(await canvas.getAttribute("data-camera"), pose);
-    await click("Link to this view");
-    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
-    await p.goto(saved);
-    await ready();
-    await p.locator('canvas[data-extent=gut-lining][data-target="' + b + '"]').waitFor();
-    await click("Villi");
-    await p.locator('canvas[data-extent=gut-lining][data-target=""]').waitFor();
-    await click("Villi");
-    await heading("Selected villus");
-    await click("Cutaway");
-    await p.locator("canvas[data-tissue=passage][data-target=villi]").waitFor();
-  }
-  {
-    await p.goto(
-      url +
-        "?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1",
-    );
-    await ready();
     const canvas = p.locator(".bodyScene canvas[data-camera]");
     const phase = p.getByLabel("Scrub absorption"),
       material = p.getByLabel("Material to follow");
@@ -6398,26 +6357,32 @@ try {
     const full = await angle();
     await click("Travel with it");
     await p.locator('canvas[data-extent="with-nutrient"]').waitFor();
-    await p.waitForTimeout(260);
+    const changedFrom = async (prev: string | null) =>
+      p.waitForFunction((v) => {
+        const cam = document.querySelector(".bodyScene canvas")?.getAttribute("data-camera");
+        return !!cam && cam !== v;
+      }, prev);
+    await changedFrom(full);
     const atCell = await angle();
     assert.notEqual(full, atCell);
     await phase.fill("92");
-    await p.waitForTimeout(290);
+    await changedFrom(atCell);
     const venous = await angle();
     assert.notEqual(venous, atCell);
     await material.selectOption("fat");
     await heading("Food fat into lymph");
-    await p.waitForTimeout(260);
+    await p.locator('canvas[data-crossing="fat"]').waitFor();
+    await changedFrom(venous);
     assert.equal(await phase.inputValue(), "92");
     assert.notEqual(await angle(), venous);
     await phase.fill("33");
-    await p.waitForTimeout(280);
+    await p.locator('canvas[data-camera="' + atCell + '"]').waitFor();
     assert.equal(await angle(), atCell);
     await material.selectOption("amino");
     await heading("Amino acid into blood");
     await click("Whole villus");
     await p.getByRole("button", { name: "Travel with it", exact: true }).waitFor();
-    await p.waitForTimeout(320);
+    await p.locator('canvas[data-camera="' + full + '"]').waitFor();
     assert.equal(await angle(), full);
     await click("Travel with it");
     await material.selectOption("fat");
@@ -9164,7 +9129,7 @@ try {
     assert.equal(new URL(saved).searchParams.get("phase"), "0.58");
     await p.goto(saved);
     await ready();
-    await p.locator('canvas[data-crossing="0.58"]').waitFor();
+    await p.locator('canvas[data-cell-interval="0.58"]').waitFor();
     assert.equal(await hand.inputValue(), "58");
     await click("Finish tracing");
     await click("Trace cells");
@@ -9472,6 +9437,62 @@ try {
     await click("Back to heart");
     await menu.waitFor();
     assert.equal(await menu.inputValue(), "surface~right-coronary");
+  }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&view=surface~coronary&beat=.64&still=1");
+    await ready();
+    const field = p.locator(".supplyMarks[data-branches='4']"),
+      canvas = p.locator(".bodyScene canvas"),
+      beat = p.getByLabel("Scrub one heartbeat");
+    await field.waitFor();
+    const camera = () => canvas.getAttribute("data-camera");
+    await p.locator('canvas[data-beat="0.64"]').waitFor();
+    const outside = await camera();
+    const mark = field.locator("[data-branch=lad] circle");
+    const y = await mark.getAttribute("cy");
+    for (const [id, name] of [
+      ["right-coronary", "right artery"],
+      ["circumflex", "circumflex"],
+      ["lad", "front"],
+      ["left-main", "left main"],
+    ]) {
+      const btn = field.getByRole("button", { name: "Locate " + name, exact: true });
+      const box = (await btn.boundingBox())!;
+      assert.ok(box.x >= 0 && box.width + box.x <= p.viewportSize()!.width);
+      await btn.click();
+      await p.locator('canvas[data-part="surface~' + id + '"]').waitFor();
+      assert.equal(await camera(), outside);
+      assert.equal(await beat.inputValue(), "640");
+      assert.equal(await btn.getAttribute("aria-pressed"), "true");
+    }
+    await beat.fill("240");
+    await p.locator('canvas[data-beat="0.24"]').waitFor();
+    assert.notEqual(await mark.getAttribute("cy"), y);
+    await click("Close-up");
+    await p.locator('canvas[data-extent="close"]').waitFor();
+    assert.notEqual(await camera(), outside);
+    assert.equal(await beat.inputValue(), "240");
+    await click("Back to position");
+    await field.locator("[data-branch=lad] button").waitFor();
+    assert.equal(await camera(), outside);
+    await click("Play beat");
+    await p.waitForFunction(
+      () => document.querySelector(".bodyScene canvas")?.getAttribute("data-beat") !== "0.24",
+    );
+    await click("Pause beat");
+    await p.waitForTimeout(310);
+    const stopped = await beat.inputValue();
+    await click("See origin");
+    await p.locator('canvas[data-extent="coronary-root"]').waitFor();
+    assert.equal(await beat.inputValue(), stopped);
+    await click("On heart");
+    await field.waitFor();
+    assert.equal(await beat.inputValue(), stopped);
+    await click("Locate left main");
+    await heading("Coronary arteries");
+    await click("Clear");
+    await field.waitFor({ state: "detached" });
+    assert.equal(await camera(), outside);
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

@@ -68,13 +68,13 @@ const sites: Record<string, Site> = {
   coronary: part(
     "coronary",
     "Coronary arteries",
-    "Two arteries start just above the aortic valve and branch over the heart. They bring oxygen to the muscle that pumps blood around the body. Select a trunk to trace it back to the valve.",
+    "Two arteries supply the heart muscle. The glow shows the timing of blood flow along the main branches. During ejection, watch the left side slow as the muscle squeezes.",
     ["Front branch", "surface~lad"],
   ),
   "left-main": part(
     "left-main",
     "Left main coronary artery",
-    "This short trunk carries blood from the aorta to a fork. One branch runs down the front of the heart. The circumflex wraps around the left side.",
+    "The glow splits at this short trunk. One branch runs down the front and the circumflex wraps around the left side. Both carry blood from the aorta.",
     ["See origin", "aorta~surface!left-main~left-main"],
   ),
   "right-coronary": part(
