@@ -111,6 +111,12 @@ export const regions = Object.keys(organs) as Region[];
 export const layers = ["Organs", "Vessels", "Muscles", "Bones"] as const;
 export type Layer = (typeof layers)[number];
 export function studyText(focus: Region | null, view: string) {
+  if (focus === "liver" && view === "activity")
+    return "Two supplies meet in the liver. The portal vein brings blood from the gut. Gold shows sugar from a meal. The red artery delivers oxygenated blood. Choose Blood out to see where the two streams go.";
+  if (focus === "liver" && view === "draining~activity")
+    return "After mixing in small channels, blood gathers in blue hepatic veins. These drain into the large vein behind the liver on the way to the heart. Follow a branch back into the tissue.";
+  if (focus === "liver" && view === "secreting~activity")
+    return "Green ducts collect bile from liver cells and carry it toward the intestine. Watch the gallbladder empty after a mixed meal. Select it to follow the stored bile.";
   if (focus === "pancreas" && view === "activity")
     return "Watch the first bend squeeze food past the duct opening. Teal follows enzyme supply. Yellow-green follows bile released from storage. Pick the bend to look inside. The final join is illustrated.";
   if (!focus || !view || view === "activity") return;

@@ -4743,3 +4743,29 @@ test("A local activity change leaves fixed supply visible and allows feedback fr
   assert.equal(pancreasReadings("surface~pancreaticPouch")?.[0], "bileStore");
   assert.equal(pancreasReadings("surface~pancreaticV")?.[0], "release");
 });
+import { liverReadings, liverAddress, liverMode } from "../../app/body/liverConnections";
+test("The liver receives two inflows and sends their sum on in every experiment", () => {
+  for (const name of ["meal", "run", "heat", "drink"] as const) {
+    const frames = timeline(
+      name,
+      name === "meal" ? 75 : name === "run" ? 60 : name === "drink" ? 600 : 36,
+      false,
+      null,
+      "mixed",
+    );
+    for (const f of frames) {
+      assert.ok(Math.abs(f.gutFlow + f.hepaticArtery - f.hepaticOut) < 1e-8);
+      assert.ok(f.hepaticOut < f.output);
+    }
+  }
+  for (const mode of ["activity", "draining", "secreting"] as const) {
+    const view = liverAddress(mode);
+    assert.equal(liverMode(view), mode);
+    assert.equal(
+      liverReadings(view)?.[0],
+      mode === "activity" ? "gutFlow" : mode === "draining" ? "hepaticOut" : "bileStore",
+    );
+  }
+  assert.equal(liverMode("surface~caval~activity"), "draining");
+  assert.equal(liverMode("surface~pancreaticPouch~activity"), "secreting");
+});

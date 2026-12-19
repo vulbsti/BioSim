@@ -1,3 +1,4 @@
+import { connectionSite, hepaticTree, liverOrder, underLiver } from "./liverConnections";
 import { pancreasConnection, pancreaticLink, pancreaticOrder, pancreaticParts } from "./pancreasConnections";
 import { brainSite } from "./brainSurface";
 import { pancreaticSite } from "./pancreasSites";
@@ -199,11 +200,17 @@ export function branchFamily(groups: Detail[], id: string): Detail | undefined {
   };
 }
 export function exteriorMember(p: Detail, organ: Region | null) {
-  return !!p.site && ((p.site.organ ?? p.key) === organ || (organ === "lungs" && p.key === "airway"));
+  return (
+    !!p.site &&
+    ((p.site.organ ?? p.key) === organ ||
+      (organ === "liver" && underLiver(p.key)) ||
+      (organ === "lungs" && p.key === "airway"))
+  );
 }
 export function exteriorList(parts: Detail[], organ: Region | null, active = false, meal = true) {
   const entries = mergeSites(parts.filter((p) => exteriorMember(p, organ)));
   if (!activeExterior(organ)) return entries;
+  if (organ === "liver") entries.sort((a, b) => liverOrder(a) - liverOrder(b));
   if (organ === "pancreas") entries.sort((a, b) => pancreaticOrder(a) - pancreaticOrder(b));
   if (organ === "gut") {
     const byOrder = (p: Detail) => sections.findIndex((k) => "surface~" + k === p.id);
@@ -213,6 +220,8 @@ export function exteriorList(parts: Detail[], organ: Region | null, active = fal
     const id = exteriorId(p.id, active),
       code = p.id.split("~")[1];
     if (organ === "gut") return { ...p, id, site: bowelSite(id, code, meal) };
+    if (organ === "liver" && (hepaticTree(p.key) || underLiver(p.key)))
+      return { ...p, id, site: connectionSite(code, id) };
     if (p.key === "cerebral") return { ...p, id };
     if (organ === "brain") return { ...p, id, site: brainSite(p.site!, code, id) };
     if (pancreasConnection(p.key)) return { ...p, id, site: pancreaticLink(p.key, id) };

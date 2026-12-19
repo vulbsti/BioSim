@@ -1,3 +1,4 @@
+import { traceLiver } from "../../app/body/liverConnections";
 import { sectionFromBody } from "../../app/pulse/anatomy";
 import { prepareTouch } from "../../app/body/touchPath";
 import { touchScene } from "../../app/body/touch";
@@ -1257,6 +1258,54 @@ test("the assembled body retains every selectable range, group and connection", 
     for (const id of thoraxIds) assert.ok(body.structures.has(id), id);
     const graph: VesselGraph = JSON.parse(readFileSync("public/models/vessel-graph.json", "utf8"));
     {
+      const links = exteriorList(
+        [...body.values()].flatMap((m) => detailsFor(m.geometry)),
+        "liver",
+        true,
+      );
+      assert.equal(links.length, 14);
+      const traced = traceLiver(body, graph);
+      assert.ok(traced >= 38);
+      for (const key of ["portal", "mesenteric", "hepatic", "supply", "ducts"] as const) {
+        const g = body.get(key)!.geometry;
+        const options = links.filter((entry) => entry.key === key);
+        assert.equal(
+          options.reduce((n, entry) => n + entry.count, 0),
+          g.index!.count,
+        );
+        for (const p of options) {
+          const selected = studyFor("liver", p.site!.action![1], "meal", true)!;
+          assert.equal(selected.parent, p.id);
+          assert.ok(selected.target);
+          const piece = closeUp(g, p, false);
+          assert.ok(piece.getAttribute("liverPath").count > 0);
+          piece.dispose();
+        }
+        for (const [id, role] of hepaticBranches) {
+          if (role === key)
+            assert.equal(g.userData.liver.filter((e: { id: string }) => e.id === id).length, 1);
+        }
+      }
+      const portal = body.get("portal")!.geometry;
+      const take = (key: "portal" | "hepatic" | "mesenteric", id: string) => {
+        const g = body.get(key)!.geometry;
+        const link = g.userData.liver.find((d: { id: string }) => d.id === id);
+        const path = g.getAttribute("liverPath"),
+          a = g.getAttribute("position");
+        let from = link.start,
+          to = link.start;
+        for (let i = link.start; i <= link.end; i++) {
+          if (path.getX(i) < path.getX(from)) from = i;
+          if (path.getX(i) > path.getX(to)) to = i;
+        }
+        return a.getY(to) - a.getY(from);
+      };
+      assert.ok(portal.getAttribute("liverPath").count > 0);
+      assert.ok(take("portal", "FJ1853") > 24);
+      assert.ok(take("hepatic", "FJ3441") > 55);
+      assert.ok(take("mesenteric", "FJ3647") > 45);
+    }
+    {
       const connections = absorptionField(body),
         rest = snapshot(createBody());
       connections.connect(graph);
@@ -1829,7 +1878,7 @@ test("the assembled body retains every selectable range, group and connection", 
   assert.ok(body.get("ureters")!.material.uniforms.transfer.value.y > 0);
   paint(body, "liver", loaded, rest, 0, 0, -1, "meal", false, "Surface");
   assert.equal(body.get("liver")!.material.uniforms.transfer.value.y, 0);
-  assert.equal(portal.visible, false);
+  assert.equal(portal.visible, true, "the portal trunk stays visible below the liver");
   const gastric = body.get("stomach")!.material.uniforms;
   const map = gastric.gastricMap.value;
   assert.ok(map instanceof T.Data3DTexture);

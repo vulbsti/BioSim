@@ -1,3 +1,13 @@
+import {
+  traceLiver,
+  hepaticTree,
+  underLiver,
+  liverMode,
+  liverModes,
+  liverAddress,
+  onTree,
+  type LiverMode,
+} from "./liverConnections";
 import { opportunities, uptakeKinds, type Crossing } from "./absorptionStudy";
 import { BladderControls } from "./BladderControls";
 import { releaseAt, traceSeconds } from "../simulation/duplex";
@@ -1093,6 +1103,7 @@ export function BodyView(props: Props) {
     orbit.rotateSpeed = 0.68;
     let flow: ReturnType<typeof flowLayer> | undefined;
     let vessels: VesselGraph | undefined;
+    let tracedLiver = false;
     let pump: ReturnType<typeof heartReturn> | undefined;
     turn.current = () => {
       const delta = camera.position.clone().sub(orbit.target);
@@ -1178,6 +1189,7 @@ export function BodyView(props: Props) {
         else {
           const include: Piece[] = [focus];
           if (focus === "lungs") include.push("airway");
+          if (focus === "liver") include.push("pancreaticPouch", "hepatic", "pancreaticBend");
           if (focus === "pancreas") include.push("pancreaticBend", "pancreaticBile", "pancreaticPouch");
           if (focus === "muscle" && live.current.stage < 0) include.push("bones");
           if (focus === "vessels") include.push("veins");
@@ -1210,7 +1222,9 @@ export function BodyView(props: Props) {
                 ? zone === "chest"
                   ? 1.14
                   : 1.36
-                : 1.34);
+                : focus === "liver"
+                  ? 1.16
+                  : 1.34);
         if (isLandmark(focus) && zone !== "close")
           size = Math.max(size, landmarks[focus].span, (landmarks[focus].span * 0.86) / camera.aspect);
         if (focus === "bladder" && zone === "surface") {
@@ -2259,9 +2273,13 @@ export function BodyView(props: Props) {
                                 ? 0
                                 : focus === "brain"
                                   ? 0.89
-                                  : focus === "heart"
-                                    ? 0.16
-                                    : 0.015,
+                                  : focus === "liver"
+                                    ? live.current.zone === "portal"
+                                      ? -0.12
+                                      : -0.56
+                                    : focus === "heart"
+                                      ? 0.16
+                                      : 0.015,
             1,
           )
           .setLength(distance)
@@ -2507,7 +2525,12 @@ export function BodyView(props: Props) {
               : focus === "lungs"
                 ? respiratoryHits(ray, items)
                 : ray.intersectObjects(items);
-          if (focus === "pancreas") {
+          if (focus === "liver" && lens === "Activity" && live.current.reveal > 26) {
+            const weight = (k: Piece) =>
+              onTree(k, liverMode(live.current.view)) ? 2 : k === "liver" ? 1 : 0;
+            hits.sort((a, b) => weight(b.object.name as Piece) - weight(a.object.name as Piece));
+          }
+          if (focus === "pancreas" || focus === "liver") {
             // This wall contracts and includes the pylorus just above the
             // static duodenum. Test the fitted wall itself where visible.
             if (pancreaticOutlet?.group.visible) {
@@ -2517,7 +2540,13 @@ export function BodyView(props: Props) {
               )[0];
               const found = hits[0];
               if (wall && (!found || wall.distance < found.distance)) {
-                study(selection?.key === "pancreaticBend" ? "activity" : "surface~pancreaticBend~activity");
+                study(
+                  selection?.key === "pancreaticBend"
+                    ? focus === "liver"
+                      ? "secreting~activity"
+                      : "activity"
+                    : "surface~pancreaticBend~activity",
+                );
                 return;
               }
             }
@@ -2526,7 +2555,7 @@ export function BodyView(props: Props) {
               if (lens !== "Activity" || live.current.reveal < 24) return 1;
               return key === "pancreaticDuct" || key === "pancreaticBile" ? 2 : 1;
             };
-            hits.sort((a, b) => priority(b.object.name) - priority(a.object.name));
+            if (focus === "pancreas") hits.sort((a, b) => priority(b.object.name) - priority(a.object.name));
           }
           if (focus === "brain" && lens === "Activity" && live.current.reveal > 26) {
             hits.sort((a, b) => Number(b.object.name === "cerebral") - Number(a.object.name === "cerebral"));
@@ -2570,7 +2599,13 @@ export function BodyView(props: Props) {
               return;
             }
             const id = exteriorId(item.id, lens === "Activity");
-            study(selection?.id === id ? exteriorId("", lens === "Activity") : id);
+            study(
+              selection?.id === id
+                ? focus === "liver" && lens === "Activity"
+                  ? liverAddress(liverMode(id))
+                  : exteriorId("", lens === "Activity")
+                : id,
+            );
             return;
           }
           if (selection?.site)
@@ -2832,13 +2867,18 @@ export function BodyView(props: Props) {
       const replay = live.current.clip;
       const moving = replay?.playing ?? animation;
       const atSurface = focus === "skin" && !mode && lens !== "Inside";
+      if (!tracedLiver && vessels && meshes.has("portal") && focus === "liver") {
+        traceLiver(meshes, vessels);
+        tracedLiver = true;
+        dirty = true;
+      }
       const inChest = live.current.pumpWindow;
       const pumping = zone === "pump" || inChest;
       const onHeart =
         (focus === "heart" && !mode && lens === "Surface") || (live.current.heartWindow && !pumping);
       const skin = atSurface || live.current.preview === "skin" ? chosenSkin(live.current.view) : undefined;
       const target =
-        atSurface || skin
+        atSurface || skin || (lens === "Activity" && focus === "liver" && !mode)
           ? live.current.view
           : zone === "emptying"
             ? emptyingTarget(live.current.view)
@@ -2910,6 +2950,7 @@ export function BodyView(props: Props) {
             if (selection.site) {
               for (const name of [
                 "transfer",
+                "liverNow",
                 "beat",
                 "travel",
                 "meal",
@@ -3187,6 +3228,9 @@ export function BodyView(props: Props) {
       oldRouteActive = live.current.routeActive;
       if (oldPreview !== live.current.preview) dirty = true;
       oldPreview = live.current.preview;
+      if (focus === "liver" && !mode && lens === "Activity")
+        canvas.dataset.liver = liverMode(live.current.view);
+      else if (canvas.dataset.liver) delete canvas.dataset.liver;
       canvas.dataset.lens = lens;
       if (mode === "ovarian") canvas.dataset.surge = depth?.blocked ? "absent" : "surge";
       else delete canvas.dataset.surge;
@@ -3472,6 +3516,7 @@ export function BodyView(props: Props) {
           live.current.territory,
           inChest,
           phase,
+          focus === "liver" ? liverMode(live.current.view) : "activity",
         );
       const onRoute = live.current.routeActive;
       const tracking =
@@ -3509,7 +3554,7 @@ export function BodyView(props: Props) {
       }
       if (pancreaticOutlet) pancreaticOutlet.group.visible = false;
       const connecting =
-        focus === "pancreas" &&
+        (focus === "pancreas" || (focus === "liver" && liverMode(live.current.view) === "secreting")) &&
         !mode &&
         lens === "Activity" &&
         (!selection || selection.key === "pancreaticBend") &&
@@ -5394,13 +5439,13 @@ export function BodyView(props: Props) {
               </>
             )}
             {depth.kind === "biliary" &&
-              (organ === "pancreas" || organ === "gut") &&
+              (organ === "pancreas" || organ === "gut" || organ === "liver" || organ === "gallbladder") &&
               !depth.parent.startsWith("bend") && (
                 <button
                   className="depthBack"
                   onClick={() => {
                     seeBend("papilla");
-                    study(address("bend", props.view + (organ === "pancreas" ? "~pancreas" : "")));
+                    study(address("bend", props.view + (organ !== "gut" ? "~" + organ : "")));
                   }}
                 >
                   At outlet
@@ -6727,6 +6772,7 @@ export function BodyView(props: Props) {
             className={
               "lenses" +
               (organ === "vessels" ? " vesselTabs" : "") +
+              (organ === "liver" && onActivity ? " liverTabs" : "") +
               (organ === "brain" ? " brainTabs" : "") +
               (organ === "lungs" ? " lungTabs" : "") +
               (organ === "gut" && props.id === "meal" ? " gutTabs" : "")
@@ -6886,6 +6932,15 @@ export function BodyView(props: Props) {
                 {deeper[1]}
               </button>
             )}
+            {organ === "liver" && onActivity && (
+              <div className="liverSwitch" role="group" aria-label="Follow through liver">
+                {(Object.keys(liverModes) as LiverMode[]).map((m) => (
+                  <button key={m} aria-pressed={liverMode(view) === m} onClick={() => study(liverAddress(m))}>
+                    {liverModes[m]}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           {showSurface && (
             <SurfacePicker
@@ -6898,11 +6953,13 @@ export function BodyView(props: Props) {
               part={selection}
               near={close}
               reading={
-                onActivity && (organ === "brain" || organ === "pancreas") ? (
+                onActivity && (organ === "brain" || organ === "pancreas" || organ === "liver") ? (
                   <label className="arteryReveal">
-                    {organ === "brain" ? "Fade brain" : "Fade gland"}
+                    {organ === "brain" ? "Fade brain" : organ === "liver" ? "Fade liver" : "Fade gland"}
                     <input
-                      aria-label={organ === "brain" ? "Fade brain" : "Fade gland"}
+                      aria-label={
+                        organ === "brain" ? "Fade brain" : organ === "liver" ? "Fade liver" : "Fade gland"
+                      }
                       type="range"
                       min="0"
                       max="100"
@@ -6914,7 +6971,16 @@ export function BodyView(props: Props) {
                   readings[active][0] + " · " + tint
                 ) : undefined
               }
-              choose={(next) => study(next || (alone ? "solo" : exteriorId("", onActivity)))}
+              choose={(next) =>
+                study(
+                  next ||
+                    (organ === "liver" && onActivity
+                      ? liverAddress(liverMode(view))
+                      : alone
+                        ? "solo"
+                        : exteriorId("", onActivity)),
+                )
+              }
               zoom={() => setClose(close ? "" : (selection?.id ?? ""))}
             />
           )}

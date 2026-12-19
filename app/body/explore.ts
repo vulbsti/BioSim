@@ -8,9 +8,9 @@ import type { Frame, Metric, Case } from "./model";
 // Source IDs here refer to the bundled BodyParts3D 4.0 atlas.
 export const interior = {
   portal: ["liver", "#59d8ce", "Portal vein"],
-  mesenteric: ["liver", "#d89854", "Gut veins"],
+  mesenteric: ["liver", "#4cb8b4", "Gut veins"],
   hepatic: ["liver", "#7599f7", "Hepatic veins"],
-  ducts: ["liver", "#ffc75f", "Bile ducts"],
+  ducts: ["liver", "#b7c94b", "Bile ducts"],
   supply: ["liver", "#f6755a", "Hepatic artery"],
   ventricles: ["brain", "#70c6ff", "Ventricles"],
   hippocampi: ["brain", "#ffac65", "Hippocampi"],

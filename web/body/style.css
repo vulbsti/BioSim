@@ -8917,3 +8917,43 @@
     gap: 4px;
   }
 }
+.whole .bodyScene.study.organPanel > .lenses.liverTabs {
+  flex-wrap: wrap;
+  justify-content: center;
+  border-radius: 18px;
+}
+.whole .liverSwitch {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  flex: 0 0 100%;
+  grid-column: 1/-1;
+}
+.whole .bodyScene.study.organPanel > .liverTabs .liverSwitch button {
+  font-size: 12px;
+  min-width: 76px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  justify-content: center;
+}
+.whole .liverSwitch button::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f8b25d;
+}
+.whole .liverSwitch button:nth-child(2)::before {
+  background: #89b2ff;
+}
+.whole .liverSwitch button:nth-child(3)::before {
+  background: #d4e162;
+}
+@media (min-width: 521px) {
+  .whole .bodyScene.study.organPanel > .lenses.liverTabs {
+    width: min(99%, 520px);
+    max-width: 99%;
+  }
+}
