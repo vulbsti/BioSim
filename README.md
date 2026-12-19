@@ -19,7 +19,7 @@ Open [Body](http://localhost:3016/body/) or the root address. The links here poi
 
 | Start | What to do | What to look for |
 |---|---|---|
-| [A meal at minute 24](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&scope=body) | Select **8 views → Look down the stomach**. Try **One wave**, then return to the body. | Food moves back as the outlet closes. A portion passes onward when it opens. Advance to minute 60 to see how much is left. |
+| [A meal at minute 24](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&scope=body) | Select **9 views → Look down the stomach**. Try **One wave**, then return to the body. | Food moves back as the outlet closes. A portion passes onward when it opens. Advance to minute 60 to see how much is left. |
 | [Sugar and insulin](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&compare=sensitivity&pair=1) | Select **Carriers** and **New stores**. Compare the rows and enter either sample. | Can the pancreas send a stronger signal while muscle stores less of the meal? |
 | [Breathing during exercise](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen) | Open **Paths → Oxygen**. Follow the same instant from a breath to an air sac, through blood and into a muscle. [Blood split](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=activity~all) compares flow to different organs. | Compare oxygen delivered with oxygen used. Try lower hemoglobin. |
 | [What powers a step?](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=stride~body) | Select **Calf → Legs**. Scrub to heel rise, then try **Veins → Calf view → Inside**. Compare with standing after minute 20. Try [two valves after release](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=duplex~stride!body!popliteal!veins-4). | When does the passage inside the calf open, and where does blood go next? |
@@ -52,7 +52,7 @@ npm run build:activities -- /tmp/biosim-activities.json
 BIOSIM_GALLERY=/tmp/biosim-activities.json npm run build
 ```
 
-Rerunning the first command with the same path resumes from its adjacent `.frames` directory. Choose a fresh filename to replace older views after changing the models. Use `BIOSIM_URL` for a different local server. The smaller `npm run build:previews -- /tmp/biosim-previews.json` still covers the first nine. Only the example canvases enter the gallery.
+Rerunning the first command with the same path resumes from its adjacent `.frames` directory. Choose a fresh filename to replace older views after changing the models. Use `BIOSIM_URL` for a different local server. The smaller `npm run build:previews -- /tmp/biosim-previews.json` still covers the first nine. Only the example canvases enter the gallery. Production builds split the generated WebP stills into individual files. The body can show two at a time without downloading the full gallery. Without generated stills, the same shortcuts work with illustrated symbols.
 
 ## Check
 

@@ -103,7 +103,7 @@ export function PictureLink({
     </a>
   );
 }
-function Placeholder({ entry }: { entry: Destination }) {
+export function Placeholder({ entry }: { entry: Destination }) {
   const key = pictureOf(entry);
   const Mark =
     key &&
