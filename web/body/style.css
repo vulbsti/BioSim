@@ -6105,3 +6105,23 @@
     font-size: 12px;
   }
 }
+/* Budget the wave row as well as the opening on a tall phone. Keep the
+   canvas and both sliders in place while the cut opens and closes. */
+@media (max-width: 710px) and (min-height: 660px) {
+  .whole .bodyScene.study.gastricPanel:not(.maximized) {
+    height: clamp(472px, 100svh - 298px, 608px);
+  }
+}
+@media (max-width: 520px) {
+  .whole .bodyScene.study.gastricPanel > .depthTop {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(318px, 100%);
+  }
+  .whole .bodyScene.study.gastricPanel > .depthTop button {
+    justify-content: center;
+  }
+  .whole .bodyScene.study.gastricPanel > .sites {
+    width: min(298px, 100%);
+  }
+}
