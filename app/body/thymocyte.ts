@@ -4,27 +4,49 @@ import { v3, tissue, noise, sheet, sin, cos, pi, sat, smooth } from "./tissue";
 import type { selectionAt } from "../simulation/thymocyte";
 import { spans } from "./thymicLobules";
 
-export function thymocyte(d: Section, loop: T.Vector2[]) {
-  const vessel = (y: number) => spans(loop, y).left;
-  const marks = [
-    [0, vessel(-16), -16],
-    [0.045, vessel(-11.6), -11.6],
-    [0.108, -16.02, -11.1],
-    [0.157, -18.03, -9.61],
-    [0.207, -21.75, -9.08],
-    [0.242, -21.5, -7.12],
-    [0.321, -19.58, -6.95],
-    [0.423, -19.58, -6.95],
-    [0.465, -18.62, -8.42],
-    [0.534, -14.9, -8.75],
-    [0.588, -12, -7.66],
-    [0.66, -11.22, -5.63],
-    [0.756, -11.22, -5.63],
-    [0.807, -13.54, -4.27],
-    [0.847, -15.19, -3.23],
-    [0.914, vessel(-2.93), -2.93],
-    [1, vessel(1.023), 1.023],
-  ];
+export function thymocyte(d: Section, loop: T.Vector2[], offset = 0) {
+  const vessel = (y: number) => spans(loop, y + offset).left;
+  // In each lobe the route follows the edge between its own inner
+  // and outer tissue. Only the illustrative timing is shared.
+  const marks = offset
+    ? [
+        [0, vessel(-16), -16],
+        [0.045, vessel(-11.6), -11.6],
+        [0.108, 7.53, -11.1],
+        [0.157, 5.44, -9.61],
+        [0.207, 4.52, -9.08],
+        [0.242, 4.79, -7.12],
+        [0.321, 5.26, -6.95],
+        [0.423, 5.26, -6.95],
+        [0.465, 6.19, -8.42],
+        [0.534, 9.31, -8.75],
+        [0.588, 11.84, -7.66],
+        [0.66, 11.23, -5.63],
+        [0.756, 11.23, -5.63],
+        [0.807, 9.54, -4.27],
+        [0.847, 8.56, -3.23],
+        [0.914, vessel(-2.93), -2.93],
+        [1, vessel(1.023), 1.023],
+      ]
+    : [
+        [0, vessel(-16), -16],
+        [0.045, vessel(-11.6), -11.6],
+        [0.108, -16.02, -11.1],
+        [0.157, -18.03, -9.61],
+        [0.207, -21.75, -9.08],
+        [0.242, -21.5, -7.12],
+        [0.321, -19.58, -6.95],
+        [0.423, -19.58, -6.95],
+        [0.465, -18.62, -8.42],
+        [0.534, -14.9, -8.75],
+        [0.588, -12, -7.66],
+        [0.66, -11.22, -5.63],
+        [0.756, -11.22, -5.63],
+        [0.807, -13.54, -4.27],
+        [0.847, -15.19, -3.23],
+        [0.914, vessel(-2.93), -2.93],
+        [1, vessel(1.023), 1.023],
+      ];
   function position(t: number) {
     let i = 1;
     while (i < marks.length - 1 && t > marks[i][0]) i++;
@@ -32,7 +54,7 @@ export function thymocyte(d: Section, loop: T.Vector2[]) {
       [e, a, b] = marks[i];
     const f = smooth(s, e, t);
     const h = y + f * (b - y);
-    return v3(t < 0.045 || t > 0.914 ? vessel(h) : x + f * (a - x), h, 1.18);
+    return v3(t < 0.045 || t > 0.914 ? vessel(h) : x + f * (a - x), h + offset, 1.18);
   }
   const lumen = sheet(130, 21),
     edges: T.Vector3[][] = [[], []];
@@ -42,7 +64,7 @@ export function thymocyte(d: Section, loop: T.Vector2[]) {
     const w = 0.89 + 0.052 * sin(4 * y);
     for (let j = 0; j <= lumen.columns; j++) {
       const u = (j / lumen.columns) * 2 - 1;
-      const v = v3(x + u * w, y, 0.381 + 0.443 * u * u);
+      const v = v3(x + u * w, y + offset, 0.381 + 0.443 * u * u);
       if (j === 0 || j === lumen.columns) edges[j === 0 ? 0 : 1].push(v);
       lumen.points.setXYZ(i * (lumen.columns + 1) + j, v.x, v.y, v.z);
     }
@@ -101,8 +123,8 @@ export function thymocyte(d: Section, loop: T.Vector2[]) {
     ).position.set(x + 0.13, y + 0.1, 1.525);
     return paint;
   }
-  const first = partner(-19.45, -5.36, "cortex", pi / 2),
-    second = partner(-9.647, -5.61, "medulla", 0);
+  const first = partner(offset ? 5.39 : -19.45, -5.36 + offset, "cortex", pi / 2),
+    second = partner(offset ? 12.8 : -9.647, -5.61 + offset, "medulla", 0);
   const debris = scatter(d, "cell", smallBall(), tissue(0x3c9b77, "fluid", 0.32, 2.4, 0.002), 9);
   const scavenger = d.add("cell", new T.Mesh(surface.clone(), tissue(0xb7814e, "vessel", 0.42, 5.8, 0.013)));
   const cleanCore = d.add(
@@ -157,7 +179,7 @@ export function thymocyte(d: Section, loop: T.Vector2[]) {
       const r = (0.382 + 0.084 * noise(j + 4)) * sat(36 * Math.min(u, 1 - u));
       red.put(
         x + 0.254 * sin(j + y * 3.41),
-        y,
+        y + offset,
         0.65,
         r,
         r,

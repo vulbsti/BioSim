@@ -57,12 +57,29 @@ const sites: Site[] = [
   },
 ];
 export function adrenalStudy(id: Case, parent: string, target: string): Study {
-  const site = sites.find((x) => x.id === target);
+  const right = parent.split("~")[1] === "FJ3130";
+  const members = right
+    ? sites.map((p) =>
+        p.id === "capsule"
+          ? {
+              ...p,
+              note: "The right adrenal gland sits above the right kidney. Lift the capsule to see the cortex around the medulla.",
+            }
+          : p.id === "vein"
+            ? {
+                ...p,
+                note: "The right adrenal vein empties into the inferior vena cava, which returns blood toward the heart. The chart shows circulating hormone after mixing.",
+              }
+            : p,
+      )
+    : sites;
+  const site = members.find((x) => x.id === target);
   const salt = target === "salt" || (!target && (id === "heat" || id === "drink"));
   const fast = id === "run";
   return {
     kind: "adrenal",
-    sites,
+    sites: members,
+    glandSide: right ? "right" : "left",
     target: site?.id ?? "",
     parent,
     title: site?.name ?? (salt ? "Conserving salt" : "Above the kidney"),

@@ -169,6 +169,73 @@ test("the assembled body retains every selectable range, group and connection", 
   });
   const body = await loadBody(new AbortController().signal);
   {
+    const frame = snapshot(createBody());
+    for (const key of ["thyroid", "parathyroids", "thymus", "adrenals"] as const) {
+      const g = body.get(key)!.geometry;
+      const pieces = exteriorList(detailsFor(g), key);
+      assert.deepEqual(pieces.map((e) => e.id.split("~")[1]).sort(), [...landmarks[key].ids].sort());
+      assert.equal(
+        pieces.reduce((n, p) => n + p.count, 0),
+        g.index!.count,
+      );
+      for (const p of pieces) {
+        assert.equal(picked(g, p.start / 3)?.id, p.id);
+        assert.equal(picked(g, (p.start + p.count) / 3 - 1)?.id, p.id);
+        const m = closeUp(g, p, false);
+        m.computeBoundingBox();
+        const center = m.boundingBox!.getCenter(new T.Vector3());
+        if (p.name.startsWith("Left")) assert.ok(center.x > 0);
+        if (p.name.startsWith("Right")) assert.ok(center.x < 0);
+        m.dispose();
+      }
+    }
+    const section = adrenalScene(body, true);
+    const probes = [
+      [-7.91, -2.64],
+      [-16.24, 1.62],
+      [2.8, 4.46],
+      [1.61, 4.46],
+      [-6.72, 4.46],
+      [-7.91, 10.14],
+    ];
+    const sample = (u: number) => {
+      section.update(frame, 0.016, 0, "", u);
+      section.group.updateMatrixWorld(true);
+      return probes.map(([x, y]) =>
+        section.pick(new T.Raycaster(new T.Vector3(x, y, 35), new T.Vector3(0, 0, -1))),
+      );
+    };
+    assert.deepEqual(
+      sample(0),
+      probes.map(() => "capsule"),
+    );
+    assert.deepEqual(sample(1), ["supply", "cords", "net", "core", "nerve", "vein"]);
+    assert.deepEqual(
+      sample(0),
+      probes.map(() => "capsule"),
+    );
+    section.dispose();
+    const lobe = thymusScene(body, true);
+    for (const [t, site] of [
+      [0.38, "cortex"],
+      [0.67, "medulla"],
+      [0.99, "blood"],
+    ] as const) {
+      lobe.update(frame, 0, 0, "", 1, t);
+      lobe.group.updateMatrixWorld(true);
+      const cell = lobe.group.getObjectByName("cell")!;
+      assert.equal(cell.userData.site, site);
+      assert.ok(cell.position.x > 0);
+      assert.equal(
+        lobe.pick(
+          new T.Raycaster(new T.Vector3(cell.position.x, cell.position.y, 35), new T.Vector3(0, 0, -1)),
+        ),
+        "cell",
+      );
+    }
+    lobe.dispose();
+  }
+  {
     await prepareTouch();
     const s = touchScene(body),
       f = snapshot(createBody());
@@ -732,6 +799,10 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.equal(faces.length, 2);
     for (const face of faces) assert.ok(face.visible && face.geometry.getIndex()!.count > 500);
     assert.equal(g.group.children.filter((c) => c.name === "calcium").length, 4);
+    for (const side of ["right", "left"]) {
+      g.update(frame, 0.016, 0, side, 1);
+      assert.equal(faces.filter((f) => (f.material as T.Material).opacity > 0.8).length, 1);
+    }
     assert.deepEqual(sample(0), ["right", "bridge", "left"]);
     for (const face of faces) assert.equal(face.visible, false);
     g.dispose();

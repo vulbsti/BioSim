@@ -24,7 +24,7 @@ export function spans(loop: T.Vector2[], y: number) {
 }
 // Fine septa do not divide the medulla completely. A light central band
 // continues between the darker, densely populated cortical lobules.
-export function lobules(d: Section, loop: T.Vector2[], active: boolean) {
+export function lobules(d: Section, loop: T.Vector2[], active: boolean, offset = 0) {
   const b = new T.Box2().setFromPoints(loop);
   const low = b.min.y + 0.65,
     high = b.max.y - 0.69;
@@ -78,12 +78,12 @@ export function lobules(d: Section, loop: T.Vector2[], active: boolean) {
     for (let i = 1; i < 177; i++) {
       const y = p(i / 177),
         { left, right } = spans(loop, y);
-      if (active && side === -1 && y < 3 && y > -21 && route.length > 0) {
+      if (active && side === -1 && y < 3 + offset && y > -21 + offset && route.length > 0) {
         if (route.length >= 3)
           small.push(new T.TubeGeometry(new T.CatmullRomCurve3(route.splice(0)), 96, 0.094, 9));
         continue;
       }
-      if (active && side === -1 && y < 3 && y > -21) continue;
+      if (active && side === -1 && y < 3 + offset && y > -21 + offset) continue;
       route.push(v3((side < 0 ? left : right) + 0.115 * sin(4 * y), y, 0.178));
     }
     if (route.length >= 3) small.push(new T.TubeGeometry(new T.CatmullRomCurve3(route), 148, 0.094, 9));
@@ -91,7 +91,7 @@ export function lobules(d: Section, loop: T.Vector2[], active: boolean) {
   // Concentric pink epithelial whorls are landmarks in the medulla.
   for (let i = 0; i < 10; i++) {
     let y = low + 4.25 + (i * (high - low - 8)) / 9 + 0.93 * sin(7.7 * i);
-    if (active && y > -9 && y < -4) continue;
+    if (active && y > -9 + offset && y < -4 + offset) continue;
     const { left, right, c } = spans(loop, y);
     const x = c + 0.204 * (right - left) * sin(2.23 * i + low);
     const r = Math.min(0.29 + 0.56 * noise(i * 7 + 14), (right - left) * 0.21);

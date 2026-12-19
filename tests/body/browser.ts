@@ -5329,6 +5329,103 @@ try {
     }
     await p.setViewportSize(previous);
   }
+  {
+    const cases = [
+      [
+        "case=run&dose=60&t=48&organ=thyroid",
+        "Lobes & isthmus",
+        "surface~FJ3672",
+        "Open thyroid",
+        "thyroid",
+        "right",
+        "Back to thyroid",
+      ],
+      [
+        "case=run&dose=60&t=48&organ=parathyroids",
+        "Four parathyroids",
+        "surface~FJ3673",
+        "Calcium response",
+        "parathyroid",
+        "lower-left",
+        "Back to glands",
+      ],
+      [
+        "case=run&dose=60&t=48&organ=thymus",
+        "Thymus lobes",
+        "surface~FJ3150",
+        "Track a T cell",
+        "thymus",
+        "",
+        "Back to Thymus",
+      ],
+      [
+        "case=run&dose=60&t=48&organ=adrenals",
+        "Adrenal glands",
+        "surface~FJ3130",
+        "Open gland",
+        "adrenal",
+        "",
+        "Back to adrenals",
+      ],
+    ];
+    for (const [q, sel, id, open, kind, target, back] of cases) {
+      await p.goto(url + "?" + q);
+      await ready();
+      const menu = p.locator(".outerPick select");
+      await menu.waitFor();
+      assert.equal(await menu.getAttribute("aria-label"), sel);
+      const cv = p.locator("canvas[data-camera]");
+      await cv.waitFor();
+      await p.waitForTimeout(200);
+      const pose = () => cv.getAttribute("data-camera");
+      const start = await pose();
+      await menu.selectOption(id);
+      await p.locator('canvas[data-part="' + id + '"]').waitFor();
+      assert.equal(await pose(), start);
+      await click("Isolate");
+      await p.locator('canvas[data-part="' + id + '~solo"]').waitFor();
+      assert.equal(await pose(), start);
+      await click("Close-up");
+      await p.waitForFunction(
+        (before) => document.querySelector("canvas[data-camera]")?.getAttribute("data-camera") !== before,
+        start,
+      );
+      await click("Back to position");
+      await p.waitForFunction(
+        (before) => document.querySelector("canvas[data-camera]")?.getAttribute("data-camera") === before,
+        start,
+      );
+      await click(open);
+      await p.locator('canvas[data-tissue="' + kind + '"]').waitFor();
+      if (target) await p.locator('canvas[data-target="' + target + '"]').waitFor();
+      if (kind === "adrenal") {
+        await p
+          .getByText("Right adrenal · illustrated layers", { exact: true })
+          .first()
+          .waitFor({ state: "attached" });
+        await p.getByLabel("Magnify adrenal gland").selectOption("medulla");
+        await click("Vein");
+        await heading("Vein");
+      }
+      if (kind === "thymus") {
+        await p
+          .getByText("Left thymic lobe · one lineage", { exact: true })
+          .first()
+          .waitFor({ state: "attached" });
+        await click("One lobule");
+        await click("Both lobes");
+      }
+      await click(back);
+      await p.locator('canvas[data-part="' + id + '~solo"]').waitFor();
+      assert.equal(await menu.inputValue(), id + "~solo");
+      assert.equal(await pose(), start);
+      await click("In context");
+      await p.locator('canvas[data-part="' + id + '"]').waitFor();
+      await click("Clear");
+      assert.equal(await menu.inputValue(), "");
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
