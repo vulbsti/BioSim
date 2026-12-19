@@ -1648,7 +1648,7 @@ export default function Body() {
     if (region) {
       if (destination === "swallow~body") replay.start();
       const prior = resume && lastStop.current.get(pathAt(place));
-      study(prior || destination);
+      study(label === "Flavor" ? sameBite(depth, prior || destination) : prior || destination);
     }
     pick(metric ?? record);
   }

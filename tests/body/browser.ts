@@ -9715,6 +9715,52 @@ try {
     await p.locator(".explorer [data-scene=stomach-pepsin]").waitFor();
     await click("Close explorer");
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=75&still=1");
+    await ready();
+    await click("Paths");
+    const options = p.getByRole("group", { name: "Follow a process" });
+    await options.getByRole("button", { name: "Flavor", exact: true }).click();
+    const trail = p.getByRole("navigation", { name: "Following a path" });
+    const bind = p.getByLabel("Scrub flavor"),
+      clock = p.getByLabel("Scrub sweetness");
+    await click("Open compare both senses");
+    await bind.waitFor();
+    await bind.fill("71");
+    await click("Pinch nose");
+    await heading("Still sweet");
+    assert.match(await trail.innerText(), /Flavor.*2 of 4/);
+    await click("Next stop");
+    await clock.waitFor();
+    await clock.fill("61");
+    await click("At nerve");
+    await p.locator("canvas[data-extent=taste-fiber]").waitFor();
+    await click("Hold ATP");
+    await click("Sensory nerve");
+    await p.locator("canvas[data-target=fiber]").waitFor();
+    await click("Next stop");
+    await p.getByLabel("Scrub smell").waitFor();
+    await heading("An interrupted breath");
+    assert.match(await trail.innerText(), /Flavor.*4 of 4/);
+    await click("Open nose");
+    await click("Previous stop");
+    await p.locator("canvas[data-target=fiber][data-extent=taste-fiber]").waitFor();
+    await p.getByRole("button", { name: "Restore ATP", exact: true }).waitFor();
+    assert.equal(await clock.inputValue(), "61");
+    await click("Previous stop");
+    await bind.waitFor();
+    await p.getByRole("button", { name: "Pinch nose", exact: true }).waitFor();
+    assert.equal(await bind.inputValue(), "71");
+    await click("Link to this view");
+    const share = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
+    assert.equal(share.searchParams.get("t"), "75");
+    assert.equal(share.searchParams.get("path"), "Flavor.2");
+    await p.goto(share.href);
+    await ready();
+    await bind.waitFor();
+    assert.match(await trail.innerText(), /Flavor.*2 of 4/);
+    await click("Leave path");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

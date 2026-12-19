@@ -6570,3 +6570,24 @@ test("Taste and smell belong to a bite, pepsin needs meal protein, and existing 
     assert.equal(studyFor(d.region, d.view, "meal", false), null);
   }
 });
+test("A flavor route carries one breath comparison across the two working tissues", () => {
+  for (const mixed of [true, false]) {
+    const first = readPath("meal", mixed, "Flavor.2")!;
+    assert.equal(first.path.stops.length, 4);
+    assert.deepEqual(
+      first.path.stops.map((s) => s.view.split("~")[0]),
+      ["chew", "flavor", "taste-bud", "smell-cells"],
+    );
+    const tongue = studyFor(
+      "stomach",
+      sameBite(studyFor("stomach", "flavor~chew!body~~pinched", "meal"), "taste-bud"),
+      "meal",
+    )!;
+    assert.equal(tongue.blocked, false);
+    const next = sameBite(tongue, "smell-cells");
+    assert.equal(studyFor("stomach", next, "meal")?.blocked, true);
+    assert.equal(onPath(first, "stomach", next, false)?.index, 3);
+    assert.equal(pathSelection("meal", mixed, "stomach", next, "Carbs", false).path, first.path);
+  }
+  assert.equal(readPath("drink", false, "Flavor.2"), undefined);
+});

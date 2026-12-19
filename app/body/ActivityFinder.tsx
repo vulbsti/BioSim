@@ -103,7 +103,9 @@ export function Explore({
       ? others.find((d) => d.region === selected && d.view.split("~")[0] === activeView)
       : undefined;
   if (scoped) {
-    const home = (d: Destination) => Number(!areaOf(d)?.organs.includes(selected));
+    const primary = current && areaOf(current);
+    const home = (d: Destination) =>
+      primary && areaOf(d) === primary ? -1 : Number(!areaOf(d)?.organs.includes(selected));
     others.sort((a, b) => (a === current ? -1 : b === current ? 1 : home(a) - home(b)));
   }
   const sites = mapping || (!place && !category && q.trim()) ? findLocations(q) : [];

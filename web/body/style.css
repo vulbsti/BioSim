@@ -10421,3 +10421,128 @@
     width: 38px;
   }
 }
+.mouthMap {
+  --smell: #ffbb71;
+  --sweet: #65e3cb;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  align-self: center;
+  min-height: 0;
+  height: min(100%, 335px);
+  background: radial-gradient(ellipse at center, #324556, transparent 69%);
+}
+.mouthMap button {
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  border-radius: 14px;
+  padding: 6px 14px;
+  border: 1px solid transparent;
+}
+.mouthMap button:first-child,
+.odorMark {
+  color: var(--smell);
+}
+.mouthMap button:last-child,
+.tasteMark {
+  color: var(--sweet);
+}
+.mouthMap button b {
+  font-size: 15px;
+}
+.mouthMap button span {
+  color: #c0d1db;
+  font-size: 12px;
+}
+.mouthMap button:hover,
+.mouthMap button:focus-visible {
+  background: #ffffff0d;
+  border-color: currentColor;
+}
+.mouthMap [data-show="false"] {
+  opacity: 0.52;
+}
+.mouthMap button:hover {
+  opacity: 1;
+}
+.mouthMap svg {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.mouthMap g {
+  stroke: currentColor;
+  stroke-width: 2.6;
+  fill: none;
+}
+.mouthMap g[data-show="true"] ellipse {
+  fill: currentColor;
+  fill-opacity: 0.18;
+  filter: drop-shadow(0 0 3px currentColor);
+}
+@media (max-width: 747px) {
+  .mouthMap {
+    display: none;
+  }
+}
+@media (max-width: 414px) {
+  .pathChoice:has(button:nth-child(5)) {
+    gap: 3px;
+    justify-content: space-between;
+  }
+  .pathChoice:has(button:nth-child(5)) button {
+    font-size: clamp(10px, 3.21vw, 12px);
+    padding-inline: clamp(4px, 1.75vw, 8px);
+    min-height: 32px;
+  }
+}
+
+.mouthMap .reachAcross {
+  display: none;
+}
+@media (max-width: 747px) and (min-height: 735px) {
+  .pathRows:has(.mouthMap) {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: clamp(106px, 17vh, 162px) minmax(0, 1fr);
+    gap: 8px;
+    min-width: 0;
+  }
+  .mouthMap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(106px, 43%) minmax(0, 1fr);
+    grid-template-rows: 100%;
+    align-items: center;
+    width: min(100%, 425px);
+    height: 100%;
+    justify-self: center;
+    background: radial-gradient(ellipse at center, #32455688, transparent 68%);
+  }
+  .mouthMap button {
+    padding: 6px 3px;
+    min-height: 45px;
+    border-color: #ffffff18;
+    background: #112230;
+    width: 100%;
+  }
+  .mouthMap button b {
+    font-size: 13px;
+  }
+  .mouthMap button span {
+    font-size: 10px;
+  }
+  .mouthMap button:first-child {
+    align-self: start;
+  }
+  .mouthMap button:last-child {
+    align-self: end;
+    margin-bottom: 8px;
+  }
+  .mouthMap g path:first-child {
+    display: none;
+  }
+  .mouthMap .reachAcross {
+    display: block;
+  }
+}
