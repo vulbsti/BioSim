@@ -90,7 +90,7 @@ export function wallsOn(paths: Registry, structures: Map<string, T.BufferGeometr
   for (const p of pieces) p.dispose();
   return g;
 }
-export function perfusion(g: T.BufferGeometry, warm: boolean, length = 52) {
+export function perfusion(g: T.BufferGeometry, warm: boolean, length = 52, trace = false) {
   const uniforms = {
     sweep: { value: 0 },
     speed: { value: 0 },
@@ -100,10 +100,12 @@ export function perfusion(g: T.BufferGeometry, warm: boolean, length = 52) {
     wave: { value: length },
     alpha: { value: 1 },
     retreat: { value: 0 },
+    course: { value: 0 },
     upper: { value: 2000 },
     lower: { value: 0 },
   };
   const m = new T.ShaderMaterial({
+    defines: trace ? { TRACE_COURSE: 1 } : {},
     uniforms,
     vertexShader: `
  attribute float station;
@@ -118,7 +120,7 @@ export function perfusion(g: T.BufferGeometry, warm: boolean, length = 52) {
     fragmentShader: `
  varying float s;
  varying vec3 pos,eye,n;
- uniform float warm,sweep,speed,oxygen,wave,accent,alpha,upper,lower,retreat;
+ uniform float warm,sweep,speed,oxygen,wave,accent,alpha,upper,lower,retreat,course;
  void main(){
   if(pos.y<lower||pos.y>upper)discard;
   vec3 v=normalize(eye),N=normalize(n);
@@ -135,6 +137,12 @@ export function perfusion(g: T.BufferGeometry, warm: boolean, length = 52) {
   vec3 c=pigment*(.52+.66*d+.019*gr)+lit*(.18*edge+.048*d*d+.038);
   c+=lit*(.052+.39*pow(ribbon,4.)+.18*fine)*speed*(.52+.48*oxygen);
   c+=lit*accent*(.074+.32*edge)+vec3(.85,.96,1.)*glint*.2;
+  #ifdef TRACE_COURSE
+  // One pass along the mapped tree per beat, independent of local velocity.
+  float lead=fract((s/675.-course)+.5)-.5;
+  float band=1.-smoothstep(.0,.097,abs(lead));
+  c+=vec3(1.,.67,.287)*band*speed*(.65+.55*d);
+  #endif
   float fade=smoothstep(lower,lower+24.,pos.y)*smoothstep(0.,20.,upper-pos.y);
   float back=retreat*smoothstep(130.,176.,s);
  gl_FragColor=vec4(c,alpha*fade*(1.-back));

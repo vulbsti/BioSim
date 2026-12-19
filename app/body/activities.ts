@@ -115,6 +115,14 @@ export const destinations: Destination[] = [
       "aorta arch arterial pressure pulse branch ejection recoil valve carotid subclavian brachiocephalic",
   },
   {
+    subject: "Blood",
+    title: "Where do the three arch branches go?",
+    region: "heart",
+    view: "head-supply~aorta!chambers",
+    preset: "arch",
+    words: "head neck arm brain carotid subclavian vertebral trunk supply cerebral arch right left",
+  },
+  {
     subject: "Digestion",
     title: "Look down the stomach",
     region: "stomach",

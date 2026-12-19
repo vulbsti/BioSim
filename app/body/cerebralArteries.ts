@@ -75,6 +75,13 @@ const families = [
 const entries = new Map<number, (typeof families)[number]>();
 for (const family of families) for (const n of family[2]) entries.set(n, family);
 const group = (id: string) => entries.get(Number(id.slice(2).replace(/M$/, "")));
+export function headRoute(id: string) {
+  const family = group(id)?.[0];
+  if (!family || family === "bridge" || family === "link") return undefined;
+  if (family === "vertebral") return id.endsWith("M") ? "leftBack" : "rightBack";
+  if (["basilar", "posterior", "cerebellar"].includes(family)) return "rear";
+  return id.endsWith("M") ? "leftHead" : "rightHead";
+}
 export function inBrain(p: Part) {
   return p.system === "arterial" && !!group(p.id);
 }

@@ -1,3 +1,4 @@
+import { headSupply } from "./headSupply";
 import { aorticArch } from "./aorta";
 import { cavalReturn } from "./cavalReturn";
 import { cardiacSection } from "./chamberSection";
@@ -119,6 +120,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   chromaffin: chromaffinCell,
   rhythm: pacemakerScene,
   aorta: aorticArch,
+  "head-supply": headSupply,
   "caval-return": cavalReturn,
   chambers: cardiacSection,
   adrenal: (m, side) => adrenalScene(m, side === "right"),
@@ -226,6 +228,7 @@ const anatomical = new Set<StudyKind>([
   "optic",
   "rhythm",
   "aorta",
+  "head-supply",
   "caval-return",
   "chambers",
   "adrenal",
