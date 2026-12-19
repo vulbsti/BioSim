@@ -431,7 +431,7 @@ test("Pancreas, liver and bowel open the same secretion route and each remembers
   // A local modifier cannot dim the upstream duct for a fixed supply.
   assert.equal(ductState(normal[120]).supply, ductState({ ...normal[120], lipase: 0 }).supply);
 });
-import { diorama } from "../../app/body/tissue";
+import { diorama, tissue, releasePigment } from "../../app/body/tissue";
 import { oilCluster } from "../../app/body/oil";
 test("A moving oil surface separates without losing volume until cleavage. The display leaves the meal alone", () => {
   const d = diorama(),
@@ -3974,4 +3974,36 @@ test("The same forearm area can recover more salt and a smaller fraction, with c
   } finally {
     d.dispose();
   }
+});
+test("a viewer shares tissue pigment without sharing a material’s scale or relief", () => {
+  const viewer = {} as T.WebGLRenderer;
+  const make = (finish: "edge" | "mucosa", scale: number, relief: number) => {
+    const m = tissue(0xffffff, finish, 0.3, scale, relief);
+    const shader = {
+      uniforms: {} as Record<string, T.IUniform>,
+      vertexShader: T.ShaderLib.standard.vertexShader,
+      fragmentShader: T.ShaderLib.standard.fragmentShader,
+    };
+    m.onBeforeCompile(shader as Parameters<typeof m.onBeforeCompile>[0], viewer);
+    return { shader, key: m.customProgramCacheKey() };
+  };
+  const a = make("mucosa", 1.7, 0.2),
+    b = make("edge", 0.25, 0.1);
+  const cells = a.shader.uniforms.tissueCells.value as T.Data3DTexture;
+  assert.ok(cells.isData3DTexture);
+  assert.equal(b.shader.uniforms.tissueCells.value, cells);
+  assert.equal(a.key, b.key);
+  assert.equal(a.shader.fragmentShader, b.shader.fragmentShader);
+  assert.equal(a.shader.uniforms.surfaceScale.value, 1.7);
+  assert.equal(b.shader.uniforms.surfaceScale.value, 0.25);
+  assert.equal(a.shader.uniforms.reliefScale.value, 0.2);
+  assert.equal(b.shader.uniforms.reliefScale.value, 0.1);
+  assert.notEqual(b.shader.uniforms.finishStyle.value, a.shader.uniforms.finishStyle.value);
+  let disposed = 0;
+  cells.addEventListener("dispose", () => disposed++);
+  releasePigment(viewer);
+  releasePigment(viewer);
+  assert.equal(disposed, 1);
+  assert.notEqual(make("edge", 1, 0.1).shader.uniforms.tissueCells.value, cells);
+  releasePigment(viewer);
 });

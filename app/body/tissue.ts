@@ -1,4 +1,5 @@
 import * as T from "three";
+import { pigmentVolume, atlasField } from "./atlasField";
 import type { Frame } from "./model";
 
 export type InteriorScene = {
@@ -101,7 +102,19 @@ export function sheet(rows: number, columns: number) {
   };
 }
 
+// Reuse one filtered volume for all the tissue finishes in this viewer.
+// Sampling the eight neighbours in hardware keeps the fine surface relief
+// without inlining eight hash calls at each scale in every material.
+const pigments = new WeakMap<T.WebGLRenderer, T.Data3DTexture>();
+export function releasePigment(renderer: T.WebGLRenderer) {
+  pigments.get(renderer)?.dispose();
+  pigments.delete(renderer);
+}
 const tissueNoise = `
+${atlasField}
+uniform int finishStyle;
+uniform float surfaceScale;
+uniform float reliefScale;
 varying vec3 posLocal;
 varying vec2 surfaceUV;
 float hashPatch(vec3 p){
@@ -109,15 +122,22 @@ float hashPatch(vec3 p){
   a+=dot(a,a.yxz+33.33);
   return fract((a.x+a.y)*a.z);
 }
-float tissueField(vec3 x){
-  vec3 p=floor(x),f=fract(x);f=f*f*(3.-2.*f);
-  return mix(mix(mix(hashPatch(p),hashPatch(p+vec3(1,0,0)),f.x),mix(hashPatch(p+vec3(0,1,0)),hashPatch(p+vec3(1,1,0)),f.x),f.y),
-             mix(mix(hashPatch(p+vec3(0,0,1)),hashPatch(p+vec3(1,0,1)),f.x),mix(hashPatch(p+vec3(0,1,1)),hashPatch(p+1.),f.x),f.y),f.z);
-}
+float tissueField(vec3 x){return field(x);}
 `;
 // A few nested scales of mottling, wet surface roughness and small vessels
 // on the exterior. All geometry and textures here are generated in code.
 export type Finish = "muscle" | "mucosa" | "edge" | "chyme" | "fluid" | "morsel" | "vessel";
+// The finish is constant across a draw. Changing the hue, scales or
+// pattern can reuse the same program for a given layout and lighting.
+const finishCode: Record<Finish, number> = {
+  fluid: 0,
+  vessel: 0,
+  muscle: 1,
+  mucosa: 2,
+  chyme: 3,
+  morsel: 3,
+  edge: 4,
+};
 export function tissue(
   color: number,
   kind: Finish,
@@ -131,8 +151,13 @@ export function tissue(
     side: T.DoubleSide,
     vertexColors: kind === "muscle" || kind === "mucosa" || kind === "edge" || kind === "chyme",
   });
-  m.customProgramCacheKey = () => "organ-" + kind + "-" + scale + "-" + microrelief;
-  m.onBeforeCompile = (shader) => {
+  m.customProgramCacheKey = () => "tissue";
+  m.onBeforeCompile = (shader, renderer) => {
+    if (!pigments.has(renderer)) pigments.set(renderer, pigmentVolume());
+    shader.uniforms.tissueCells = { value: pigments.get(renderer)! };
+    shader.uniforms.finishStyle = { value: finishCode[kind] };
+    shader.uniforms.surfaceScale = { value: scale };
+    shader.uniforms.reliefScale = { value: microrelief };
     shader.vertexShader =
       "varying vec3 posLocal;varying vec2 surfaceUV;\n" +
       shader.vertexShader.replace(
@@ -146,7 +171,7 @@ export function tissue(
           "#include <color_fragment>",
           `
       #include <color_fragment>
-      vec3 q=posLocal*${scale.toFixed(4)};
+      vec3 q=posLocal*surfaceScale;
       float marbling=tissueField(q*.115);
       float medium=tissueField(.42*q+2.*marbling);
       float pores=tissueField(q*1.37+medium);
@@ -154,29 +179,19 @@ export function tissue(
       float bumpHeight=.4*medium+.7*pores+.35*speck;
       float vein=1.-smoothstep(.006,.032,abs(tissueField(q*.08+medium*.11)-.55));
       diffuseColor.rgb*=.70+.20*marbling+.31*medium+.12*pores+.08*speck;
-      ${
-        kind === "muscle"
-          ? `
+      if(finishStyle==1){
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.14,.019,.038),.45*vein);
         diffuseColor.rgb*=.96+.054*sin(3.*q.y+cos(q.x*.32)+sin(q.z*.22)+medium*4.);
-      `
-          : kind === "mucosa"
-            ? `
+      }else if(finishStyle==2){
         float pit=1.-smoothstep(.04,.22,pores);
         diffuseColor.rgb*=1.-.36*pit;
         diffuseColor.rgb+=vec3(.12,.039,.021)*smoothstep(.54,.8,medium);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.034,.025),.12*vein);
-      `
-            : kind === "chyme" || kind === "morsel"
-              ? `
+      }else if(finishStyle==3){
         diffuseColor.rgb*=.67+smoothstep(.14,.7,medium)*.5+.24*speck;
         diffuseColor.rgb+=vec3(.32,.20,.07)*smoothstep(.64,.8,pores);
-      `
-              : kind === "edge"
-                ? `
+      }else if(finishStyle==4){
         diffuseColor.rgb*=.87+.14*pores+.08*sin(.7*q.x+.7*q.y+36.*surfaceUV.y);
-      `
-                : ""
       }
     `,
         )
@@ -194,7 +209,7 @@ export function tissue(
       vec3 qx=cross(sy,normal),qy=cross(normal,sx);
       float d=dot(sx,qx);
       vec3 change=sign(d)*(dFdx(bumpHeight)*qx+dFdy(bumpHeight)*qy);
-      normal=normalize(max(0.00001,abs(d))*normal-${microrelief.toFixed(4)}*change);
+      normal=normalize(max(0.00001,abs(d))*normal-reliefScale*change);
       }
     `,
         );

@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [A gallery inside each organ](https://github.com/vulbsti/BioSim/pull/166) keeps related views within reach after Enter and in expanded anatomy. At the [stomach](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&scope=body) open the wall, tap **Outlet**, zoom, then use the grid near the camera controls to look down the passage. **Previous view** restores your cut and pose.
+**Current work.** [Faster organ entry](https://github.com/vulbsti/BioSim/pull/167) shares the tissue texture and shader across scenes. The five lobes and their airway trees are next. Try [the lung surface](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs).
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Removing the pause on entry. Profile the first view of the stomach and the first look down the cavity. Most of the wait on a fresh browser was shader compilation. Compare the same tissues and poses before and after. Then address organs where tapping the outer surface currently does nothing.
+**Next visible work.** Make visible structures selectable in place from Surface. Start with lung lobes, then keep a selected lobe’s airway branches during a breath. Use the same controls to inspect the paired kidneys and the bowel sections. Keep the scope of quantities explicit.
 
 **Verification so far.** The last complete isolated walkthrough, on PR 163, passed Body, Pulse and the oxygen journey at desktop and phone sizes, including the Body fallback without WebGL. Targeted checks now include the gallery, skin selection and moving muscle and bone layers. Targeted walkthroughs cover exercise and insulin at 1366 and 390 pixels. There has been no independent comprehension study.
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Reduce the delay on first entry · [PR 167](https://github.com/vulbsti/BioSim/pull/167)
+
+- Cold Chromium traces on a graphics workstation showed long synchronous shader waits when opening the stomach. Its tissues now sample a shared 64³ volume with the existing smooth interpolation. Surface finish, scale and relief are material parameters. Atlas conversion to millimetres also leaves packed normals alone.
+- In one profiled development run the browser spent about 3.4 seconds waiting for shader and program information on first stomach entry. With the change this was about 1.1 seconds. The corresponding wait entering the antrum changed from about 3.5 to 1.6 seconds. Driver caches, device and concurrent work affect these observations. A cold whole-body entry still requests roughly 46 MB here.
+- Compared the open stomach, antrum and liver section visually. The fine mottling differs. All 101 gallery views rendered from scratch with the enhanced preview check for page and shader errors. The test only proves that the renderer produced content. The shared-volume test verifies independent finishes and cleanup. TypeScript, 169 Body tests and the 390px stomach and skin route passed.
 
 ### 19 December · Explore from an open organ · [PR 166](https://github.com/vulbsti/BioSim/pull/166)
 

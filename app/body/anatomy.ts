@@ -541,16 +541,16 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
       if (!signal.aborted) progress?.(Math.round((done * 100) / bytes));
       for (const [p, k] of parts) {
         const g = new T.BufferGeometry();
-        g.setAttribute(
-          "position",
-          new T.BufferAttribute(new Float32Array(data, p.positions, p.vertexCount * 3).slice(), 3),
-        );
+        // Source metres to atlas mm. A positive uniform scale leaves
+        // normals unchanged. Keep their packed source precision.
+        const xyz = new Float32Array(data, p.positions, p.vertexCount * 3).slice();
+        for (let i = 0; i < xyz.length; i++) xyz[i] *= 1000;
+        g.setAttribute("position", new T.BufferAttribute(xyz, 3));
         g.setAttribute(
           "normal",
           new T.Int16BufferAttribute(new Int16Array(data, p.normals, p.vertexCount * 3), 3, true),
         );
         g.setIndex(new T.BufferAttribute(new Uint32Array(data, p.indices, p.indexCount), 1));
-        g.scale(1000, 1000, 1000);
         if (k === null) {
           structures.set(p.id, g);
           continue;

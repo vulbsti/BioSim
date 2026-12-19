@@ -29,6 +29,13 @@ try {
   });
   const shots: Record<string, string> = {};
   const missed: string[] = [];
+  // A partially rendered specimen can still have a nonempty bounding box.
+  // Reject a failed material or a runtime exception before caching its card.
+  const failures: string[] = [];
+  page.on("pageerror", (error) => failures.push(error.message));
+  page.on("console", (entry) => {
+    if (entry.type() === "error") failures.push(entry.text());
+  });
   for (const [index, d] of destinations.entries()) {
     const key = previewId(d),
       path = dir + "/" + key + ".webp";
@@ -38,6 +45,7 @@ try {
       shots[key] = "data:image/webp;base64," + existing.toString("base64");
       continue;
     }
+    failures.length = 0;
     const url = new URL(sampleFor(d).href, base);
     try {
       await page.goto(url.href, { waitUntil: "domcontentloaded" });
@@ -84,6 +92,7 @@ try {
         );
         return card.toDataURL("image/webp", 0.83);
       });
+      if (failures.length) throw Error(failures[0]);
       if (!picture.startsWith("data:image/webp;base64,") || picture.length < 950) throw Error("No WebP");
       await writeFile(path, Buffer.from(picture.split(",")[1], "base64"));
       shots[key] = picture;
