@@ -1,3 +1,4 @@
+import { circadianScene } from "./circadian";
 import { remodelScene } from "./remodel";
 import { distalScene } from "./distal";
 import { parathyroidScene } from "./parathyroid";
@@ -83,6 +84,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   rhythm: pacemakerScene,
   adrenal: adrenalScene,
   thyroid: thyroidScene,
+  night: circadianScene,
   parathyroid: parathyroidScene,
   "thyroid-axis": thyroidAxis,
   follicle: follicleScene,
@@ -156,6 +158,7 @@ const anatomical = new Set<StudyKind>([
   "adrenal",
   "thyroid",
   "thyroid-axis",
+  "night",
   "parathyroid",
   "splenic",
   "marrow",

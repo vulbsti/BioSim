@@ -2744,3 +2744,35 @@ test("A gastric window carries the selected nutrient, water and return address a
     assert.equal(emptyingTarget(study.parent), key);
   }
 });
+import { eveningAt, readTime } from "../../app/simulation/evening";
+test("A light interval changes the pineal signal without moving the body clock. Output recovers before the level in blood.", () => {
+  for (let i = 0; i <= 1440; i++) {
+    const t = i / 1440,
+      dim = eveningAt(t),
+      lit = eveningAt(t, "room");
+    assert.equal(dim.clock, lit.clock);
+    for (const v of [dim, lit])
+      for (const n of [v.light, v.clock, v.relay, v.release, v.blood]) assert.ok(n >= 0 && n <= 1);
+    if (i < 540) assert.deepEqual(dim, lit);
+    if (i < 540 || i >= 660) assert.equal(lit.relay, dim.relay);
+    else assert.ok(lit.relay < dim.relay);
+    assert.deepEqual(eveningAt(Number(t.toFixed(6)), "room"), lit);
+  }
+  assert.equal(readTime(0), "12:00");
+  assert.equal(readTime(0.5), "00:00");
+  assert.equal(readTime(1), "12:00");
+  const a = eveningAt(10.5 / 24),
+    b = eveningAt(10.5 / 24, "room"),
+    out = eveningAt(11.25 / 24, "room");
+  assert.ok(a.blood > b.blood * 3);
+  assert.ok(out.relay > out.release && out.release > 2 * out.blood && out.blood > b.blood);
+  const d = studyFor("pineal", "night~~~room", "run")!;
+  const picked = studyFor("pineal", targetAddress(d, "clock"), "run")!;
+  assert.equal(picked.evening, "room");
+  assert.equal(picked.target, "clock");
+  const cache = new Map();
+  const player = clockFor(cache, d, true)!;
+  assert.equal(readTime(player.current), "22:30");
+  assert.equal(stepsOf(d)[stepAt(stepsOf(d), player.current)].name, "Late evening");
+  assert.equal(clockFor(cache, picked, true), player);
+});

@@ -1,3 +1,4 @@
+import { EveningTrace } from "./EveningTrace";
 import { RemodelTrace } from "./RemodelTrace";
 import { CalciumTrace } from "./CalciumTrace";
 import { ThyroidTrace } from "./ThyroidTrace";
@@ -623,6 +624,12 @@ export default function Body() {
       );
       return;
     }
+    if (depth?.evening) {
+      clip?.pause();
+      study(variant(depth, depth.evening === "room" ? "" : "room", depth.target));
+      expand(false);
+      return;
+    }
     if (depth?.refill) {
       clip?.pause();
       study(variant(depth, depth.refill === "full" ? "limited" : "", depth.target));
@@ -828,6 +835,7 @@ export default function Body() {
     }
     if (landmarkView) {
       if (preview) choose(null);
+      else if (focus === "pineal") study(address("night", view));
       else if (focus === "parathyroids") study(address("parathyroid", view));
       else if (focus === "thyroid") study(address("thyroid", view));
       else if (focus === "pituitary") study(address("pituitary", view));
@@ -1047,27 +1055,33 @@ export default function Body() {
         : currentPart
           ? "Whole body"
           : undefined);
-  const thyroidAction = depth?.refill
-    ? depth.refill === "full"
-      ? "Partial refill"
-      : "Full refill"
-    : depth?.calcium
-      ? depth.calcium === "responsive"
-        ? "Hold PTH"
-        : "Allow PTH"
-      : landmarkView && !preview && focus === "parathyroids"
-        ? "Calcium response"
-        : depth?.kind === "thyrocyte"
-          ? depth.blocked
-            ? "Allow cleavage"
-            : "Hold cleavage"
-          : depth?.thyroid
-            ? depth.thyroid === "reduced"
-              ? "Usual capacity"
-              : "Half capacity"
-            : landmarkView && !preview && focus === "thyroid"
-              ? "Open thyroid"
-              : undefined;
+  const thyroidAction = depth?.evening
+    ? depth.evening === "dim"
+      ? "Light at 21:00"
+      : "Keep room dim"
+    : landmarkView && !preview && focus === "pineal"
+      ? "Day & night"
+      : depth?.refill
+        ? depth.refill === "full"
+          ? "Partial refill"
+          : "Full refill"
+        : depth?.calcium
+          ? depth.calcium === "responsive"
+            ? "Hold PTH"
+            : "Allow PTH"
+          : landmarkView && !preview && focus === "parathyroids"
+            ? "Calcium response"
+            : depth?.kind === "thyrocyte"
+              ? depth.blocked
+                ? "Allow cleavage"
+                : "Hold cleavage"
+              : depth?.thyroid
+                ? depth.thyroid === "reduced"
+                  ? "Usual capacity"
+                  : "Half capacity"
+                : landmarkView && !preview && focus === "thyroid"
+                  ? "Open thyroid"
+                  : undefined;
   const locateAction =
     thyroidAction ??
     (depth?.kind === "ampulla"
@@ -1360,6 +1374,7 @@ export default function Body() {
             </button>
           )}
           {clip && depth?.refill && <RemodelTrace clock={clip} mode={depth.refill} />}
+          {clip && depth?.evening && <EveningTrace clock={clip} mode={depth.evening} />}
           {clip && depth?.calcium && (
             <CalciumTrace clock={clip} mode={depth.calcium} distal={depth.kind === "distal"} />
           )}
@@ -1629,6 +1644,7 @@ export default function Body() {
                 "follicle",
                 "thyrocyte",
                 "thyroid-axis",
+                "night",
                 "parathyroid",
                 "distal",
                 "remodel",

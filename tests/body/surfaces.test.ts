@@ -1,3 +1,4 @@
+import { circadianScene } from "../../app/body/circadian";
 import { parathyroidScene } from "../../app/body/parathyroid";
 import { parathyroids } from "../../app/body/calciumStudy";
 import { thyroidAxis } from "../../app/body/thyroidAxis";
@@ -164,6 +165,29 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.ok(active.has("axon") && active.has("terminal") && active.has("blood"));
     pit.dispose();
     g.dispose();
+  }
+  {
+    const view = circadianScene(body),
+      frame = snapshot(createBody());
+    view.update(frame, 0, 0, "", 0, 10.5 / 24);
+    view.group.updateMatrixWorld(true);
+    const side = (y: number, z: number) =>
+      view.pick(new T.Raycaster(new T.Vector3(-120, y - 1540, z), new T.Vector3(1, 0, 0)));
+    assert.equal(side(1596, 51), "retina");
+    assert.equal(side(1622, 4), "clock");
+    assert.equal(side(1497, -32), "relay");
+    assert.equal(side(1522, -8), "neck");
+    assert.equal(side(1622, -35), "gland");
+    for (const n of [4654, 4705, 4690, 3158]) assert.ok(body.structures.has("FJ" + n));
+    const surface = (site: string) =>
+      (view.group.getObjectByName(site) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>).material;
+    const a = surface("gland").emissiveIntensity,
+      b = surface("relay").emissiveIntensity,
+      c = surface("clock").emissiveIntensity;
+    view.update(frame, 0, 0, "", 0, 10.5 / 24, false, studyFor("pineal", "night~~~room", "run")!);
+    assert.ok(a > surface("gland").emissiveIntensity * 3 && b > surface("relay").emissiveIntensity * 3);
+    assert.equal(c, surface("clock").emissiveIntensity);
+    view.dispose();
   }
   {
     const view = parathyroidScene(body),
