@@ -25,7 +25,12 @@ export const areas = [
   area("Colon", ["gut"], "colon colon-path flora", "gut large intestine bowel"),
   area("Pancreas", ["pancreas"], "pancreas-cut islet acinus", "pancreatic"),
   area("Gallbladder & ducts", ["gallbladder", "pancreas", "liver"], "biliary mixing", "gall bladder bile"),
-  area("Liver", ["liver"], "liver-cut insulin-capture sinusoids lobule caval-return", "hepatic"),
+  area(
+    "Liver",
+    ["liver"],
+    "liver-cut sinusoid-wall insulin-capture sinusoids lobule caval-return",
+    "hepatic",
+  ),
   area("Lungs", ["lungs"], "bronchi bronchiole alveoli air-sac", "lung pulmonary breathing"),
   area(
     "Heart",

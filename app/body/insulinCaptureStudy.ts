@@ -82,7 +82,7 @@ export function captureStudy(parent: string, target: string): Study {
   return {
     kind: "insulin-capture",
     parent: parent || "sinusoids~body~tissue",
-    back: "Back to lobule",
+    back: parent.startsWith("sinusoid-wall") ? "Back to channel" : "Back to lobule",
     sites,
     target: site?.id ?? "",
     title: site?.name ?? "How the liver takes in insulin",
