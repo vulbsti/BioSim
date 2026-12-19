@@ -1,3 +1,4 @@
+import { acinusScene } from "./acinus";
 import { pancreasSection } from "./pancreasSection";
 import { liverLobule } from "./liverLobule";
 import { liverSection } from "./liverSection";
@@ -154,6 +155,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   villus: villusScene,
   islet: isletScene,
   reserve: () => storageScene(true),
+  acinus: acinusScene,
   "pancreas-cut": pancreasSection,
   "liver-cut": liverSection,
   sinusoids: liverLobule,

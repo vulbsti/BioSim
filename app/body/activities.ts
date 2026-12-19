@@ -512,6 +512,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
+    title: "An enzyme packet opens",
+    region: "pancreas",
+    view: "acinus~pancreas-cut!!tissue",
+    preset: "section",
+    words: "exocrine pancreatic acinar cells acinus zymogen granule fusion pore exocytosis enzymes secretion",
+  },
+  {
+    subject: "Digestion",
     title: "Two ways out of the pancreas",
     region: "pancreas",
     view: "pancreas-cut",

@@ -12,7 +12,7 @@ export function pancreasStudy(parent: string, target: string, id: Case): Study {
       name: "Gland",
       color: "#f69f71",
       trace: "lipaseSupply",
-      note: "Most of the pancreas is made of small clusters of digestive cells. They supply enzymes to the ducts. The reading follows the model’s lipase supply before it acts on fat in the intestine.",
+      note: "Most of the pancreas is made of small clusters of digestive cells. Open Acinus to watch them release proteins into a duct. The reading follows the model’s lipase supply before it acts on fat in the intestine.",
     },
     {
       id: "juice",
@@ -70,7 +70,7 @@ export function pancreasStudy(parent: string, target: string, id: Case): Study {
     title: site?.name ?? "One gland, two routes",
     note:
       site?.note ??
-      "Open the gland. Digestive enzymes leave in teal ducts. Gold clusters release hormones into the blood. Follow Secretions or look inside an Islet.",
+      "Open the gland. Digestive enzymes leave in teal ducts. Gold clusters release hormones into the blood. Enter an Acinus to see enzymes leave or an Islet for hormones.",
     scope: "Pancreas and blood",
     opening: "Dissect the pancreas",
     metrics: ["lipaseSupply", "release", "insulin"],
