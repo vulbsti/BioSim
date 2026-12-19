@@ -92,6 +92,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
+    title: "Microbes in gastric juice",
+    region: "stomach",
+    view: "gastric-fluid~antrum!cutaway!juice",
+    preset: "early",
+    words: "stomach gastric fluid bacteria microbes current mucus food fragment",
+  },
+  {
+    subject: "Digestion",
     title: "Round the first bend",
     region: "gut",
     view: "bend~antrum!cutaway",

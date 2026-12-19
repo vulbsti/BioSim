@@ -10,6 +10,7 @@ import { acinusStudy } from "./acinusStudy";
 import { pancreasStudy } from "./pancreasStudy";
 import { lobularStudy } from "./lobuleStudy";
 import { hepaticStudy } from "./hepaticStudy";
+import { juiceStudy } from "./juiceStudy";
 import { barrierStudy } from "./barrierStudy";
 import { gastricPumpStudy } from "./gastricPumpStudy";
 import { parietalStudy } from "./parietalStudy";
@@ -152,6 +153,7 @@ export type StudyKind =
   | "chew"
   | "cutaway"
   | "bend"
+  | "gastric-fluid"
   | "antrum"
   | "acid-gate"
   | "barrier"
@@ -258,6 +260,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   barrier: "Gastric mucus · local challenge",
   parietal: "Parietal cell · enlarged section",
   gland: "Stomach body · representative gland",
+  "gastric-fluid": "Stomach · enlarged illustration",
   antrum: "Stomach · looking toward the outlet",
   cutaway: "Stomach · Cutaway",
   tunnel: "Small intestine · representative segment",
@@ -661,6 +664,7 @@ export function studyFor(
       sample === "locked",
     );
   if (focus === "stomach" && name === "gland") return glandStudy(id, mixed, parent, target);
+  if (focus === "stomach" && name === "gastric-fluid") return juiceStudy(id, parent, target);
   if (focus === "stomach" && name === "antrum") {
     const cut = gastricStudy(id, parent, target, mixed);
     const sites = cut.sites
@@ -672,7 +676,7 @@ export function studyFor(
             ? {
                 ...s,
                 name: "Juice",
-                note: "Pale streaks trace clear gastric juice from enlarged pits in the stomach lining. Choose One gland for the cells that release acid and enzymes. The color marks the route.",
+                note: "Pale streaks trace clear gastric juice from enlarged pits in the stomach lining. Choose One gland for the cells that release acid and enzymes. Choose In the juice to go closer.",
               }
             : s,
       );

@@ -647,7 +647,10 @@ test("Every Explore example opens a real scene and each in-place destination wor
   assert.equal(findScenes("red cell", null)[0].preset, "blood");
   assert.equal(findScenes("kick", null).length, 2);
   assert.ok(findScenes("fibRE", null, "meal").some((d) => d.view === "flora~colon"));
-  assert.equal(findScenes("microbes", null, "drink").length, 0);
+  assert.deepEqual(
+    findScenes("microbes", null, "drink").map((d) => d.region),
+    ["stomach"],
+  );
   assert.equal(findScenes("scan", null, "run").length, 0);
 });
 
@@ -4603,6 +4606,45 @@ test("The chosen lining cell, tissue space and both destinations remain connecte
       const position = scene.group.localToWorld(go(k, t).p.clone());
       assert.ok(position.distanceTo(scene.follow!) < 1e-4);
     }
+  }
+  scene.dispose();
+});
+import { juiceScene, nearAt, passingAt } from "../../app/body/juiceLife";
+import { gelLevel } from "../../app/body/juiceFlow";
+test("A moving gastric sample separates suspended material, surface motion and actual meal input", () => {
+  const scene = juiceScene();
+  const passenger = scene.group.getObjectByName("passing")!;
+  const pair = scene.group.children.filter((o) => o.name === "near");
+  const fragment = scene.group.getObjectByName("crumb") as T.InstancedMesh;
+  const centre = (i: number) => {
+    const m = new T.Matrix4();
+    fragment.getMatrixAt(i, m);
+    return new T.Vector3().setFromMatrixPosition(m);
+  };
+  const f = timeline("meal", 75, false, null, "mixed")[48];
+  for (const t of [0, 0.24, 0.35, 0.48, 0.74, 0.86, 1]) {
+    scene.update(f, 1, 0, "", 1, t);
+    assert.deepEqual(scene.follow, passingAt(t));
+    assert.deepEqual(passenger.position, scene.follow);
+    assert.ok(fragment.visible);
+    for (const { position: p } of pair) assert.ok(p.y - gelLevel(p.x, p.z, t) > 3.1);
+    for (let i = 0; i < fragment.count; i++) {
+      const p = centre(i);
+      assert.ok(p.y > gelLevel(p.x, p.z, t) + 1);
+    }
+  }
+  assert.ok(passingAt(1).distanceTo(passingAt(0)) > 3 * nearAt(1).distanceTo(nearAt(0)));
+  const near = nearAt(0.39);
+  scene.update(f, 0, 0, "", 1, 0.39);
+  const crumb = centre(42);
+  scene.update(f, 0, 0, "passing", 1, 0.87);
+  assert.ok(crumb.distanceTo(centre(42)) > 8);
+  scene.update(f, 0, 0, "near", 1, 0.39);
+  assert.deepEqual(crumb, centre(42));
+  assert.ok(pair[0].position.distanceTo(near) < 2.7);
+  for (const other of [timeline("drink", 600)[48], timeline("run", 60)[24]]) {
+    scene.update(other, 0, 0, "", 1, 0.39);
+    assert.equal(fragment.visible, false);
   }
   scene.dispose();
 });
