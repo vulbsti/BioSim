@@ -8291,6 +8291,15 @@
   padding: 8px 13px;
   font-size: inherit;
 }
+.mealPeek.tributaries button.toUptake {
+  color: #ffb39b;
+}
+@media (max-width: 710px) {
+  .mealPeek.tributaries:has(.toUptake) button {
+    padding-inline: clamp(3px, 1.55vw, 11px);
+    font-size: clamp(10px, 3.4vw, 13px);
+  }
+}
 .mealPeek.tributaries button[aria-pressed="true"] {
   color: #b0fff1;
   background: #1d383b;

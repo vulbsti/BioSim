@@ -334,6 +334,7 @@ export default function Body() {
     view: string;
   }>();
   const enteredPatch = useRef("");
+  const [lastCrossing, rememberCrossing] = useState("");
   function inspect(r: Region, locating = false) {
     setPathTag(null);
     if (preview && focus === r && !locating) {
@@ -452,6 +453,7 @@ export default function Body() {
     empty(0);
     setWatch(false);
     replays.clear();
+    rememberCrossing("");
     restart((n) => n + 1);
     set({ id, dose: experiments[id].start, index: 48, trial: null, recipe: "carbs" });
     seek(48);
@@ -605,6 +607,26 @@ export default function Body() {
   const transfer =
     preview && focus === "vessels" && !watch && (view === "absorption-route" || territory) && id === "meal"
       ? mealRoute(nutrient, territory)
+      : undefined;
+  const fromCrossing = transfer && lastCrossing ? studyFor("gut", lastCrossing, id, mixed) : undefined;
+  const material = transfer?.fat ? "fat" : transfer?.protein ? "amino" : "glucose";
+  const pickup =
+    transfer && inTransit(data.frames[i], material)
+      ? {
+          returning: fromCrossing?.transfer === material,
+          open: () => {
+            run(false);
+            previewAt(false);
+            expand(false);
+            select("gut");
+            rememberEntry(null);
+            const dest = fromCrossing?.transfer
+              ? variant(fromCrossing, material, fromCrossing.transfer === material ? fromCrossing.target : "")
+              : address("villus", view) + "~~" + material;
+            study(dest);
+            pick(transfer.fat ? "fatUptake" : transfer.protein ? "proteinUptake" : "absorption");
+          },
+        }
       : undefined;
   const guided = guidedStudy(stage, view);
   const depth = studyFor(
@@ -869,6 +891,20 @@ export default function Body() {
               : digestiveStep();
   const applyOutflow = !!(depth?.outflow?.volume && !emptyAt && i > 0 && !pending);
   function follow() {
+    if (id === "meal" && depth?.transfer) {
+      // A local replay is explanatory. Join the full route at the current
+      // experiment minute, independent of the phase of this one crossing.
+      clip?.pause();
+      const route = mealRoute(following);
+      run(false);
+      rememberCrossing(view);
+      setWatch(false);
+      inspect("vessels", true);
+      saveMetric(route.trace);
+      pick(route.trace);
+      study(branchView());
+      return;
+    }
     if (depth?.kind === "fingertip") {
       clip?.pause();
       const parent = studyFor("brain", depth.parent, id);
@@ -1294,21 +1330,25 @@ export default function Body() {
     ref = data.reference[i],
     desc = readings[k];
   const readingName = (m: Metric) =>
-    m === bowel?.incoming
-      ? "From stomach"
-      : m === bowel?.crossing
-        ? m === "fatUptake"
-          ? "Into lymph"
-          : "Across lining"
-        : hormoneOverview && m === "mealMuscle"
-          ? "Meal sugar in muscle"
-          : mixed && m === "emptying"
-            ? "Carbs leaving"
-            : mixed && m === "absorption"
-              ? "Carb uptake"
-              : depth && focus === "gut" && (m === "drinkOutflow" || m === "emptying")
-                ? "From stomach"
-                : readings[m][0];
+    transfer && m === "mealLiver"
+      ? "Stored in liver"
+      : transfer && m === "mealMuscle"
+        ? "Stored in muscle"
+        : m === bowel?.incoming
+          ? "From stomach"
+          : m === bowel?.crossing
+            ? m === "fatUptake"
+              ? "Into lymph"
+              : "Across lining"
+            : hormoneOverview && m === "mealMuscle"
+              ? "Meal sugar in muscle"
+              : mixed && m === "emptying"
+                ? "Carbs leaving"
+                : mixed && m === "absorption"
+                  ? "Carb uptake"
+                  : depth && focus === "gut" && (m === "drinkOutflow" || m === "emptying")
+                    ? "From stomach"
+                    : readings[m][0];
   const noInterval = intervalMetric(k) && i === 0;
   const delta = Number(display(frame, k)) - Number(display(ref, k)),
     n = Number(delta.toFixed(desc[2]));
@@ -1578,7 +1618,11 @@ export default function Body() {
         ? "Test the lining"
         : undefined;
   const locateAction = depth?.transfer
-    ? (fatAction ?? next?.[2])
+    ? id === "meal"
+      ? depth.transfer === "fat"
+        ? "See lymph route"
+        : "See portal route"
+      : next?.[2]
     : depth?.kind === "fingertip"
       ? "Follow touch"
       : depth?.kind === "touch" && depth.target === "finger"
@@ -2279,7 +2323,11 @@ export default function Body() {
           follow={follow}
           view={guided ?? view}
           study={(next) => {
-            if (id === "meal" && depth?.kind === "villus" && territoryIn(next)) {
+            if (
+              id === "meal" &&
+              depth?.kind === "villus" &&
+              (next === "absorption-route" || territoryIn(next))
+            ) {
               inspectRoute(territoryIn(next));
               return;
             }
@@ -2494,6 +2542,7 @@ export default function Body() {
           routeActive={!!transfer}
           territory={transfer ? territory : undefined}
           inspectRoute={inspectRoute}
+          uptakeJump={pickup}
           musclePreview={(muscle) => {
             if (preview && focus === "muscle") study(muscle);
             else {

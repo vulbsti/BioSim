@@ -6468,6 +6468,60 @@ try {
     assert.equal(await bar.inputValue(), "64");
     assert.equal(await cv.getAttribute("data-camera"), angle);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~tunnel!!villus-5673~~glucose&phase=.35&angle=with-nutrient&pose=.3665,.1649,.9164,0,0,0&still=1",
+    );
+    await ready();
+    const phase = p.getByLabel("Scrub absorption"),
+      which = p.getByLabel("Material to follow");
+    const canvas = p.locator(".bodyScene canvas");
+    const step = p.getByLabel("Experiment time");
+    for (const [k, trace, into] of [
+      ["glucose", "taggedPortal", "liver-cut~sugar-body~portal"],
+      ["amino", "proteinPortal", "liver-cut~protein-body~portal"],
+      ["fat", "lymphFat", "lymph~fat-body"],
+    ]) {
+      await which.selectOption(k);
+      await phase.fill("92");
+      await p.locator('canvas[data-crossing="' + k + '"][data-extent="with-nutrient"]').waitFor();
+      await p.waitForTimeout(310);
+      const camera = await canvas.getAttribute("data-camera");
+      await click(k === "fat" ? "See lymph route" : "See portal route");
+      await heading(k === "fat" ? "Lymph duct" : "Portal vein");
+      await p.getByRole("button", { name: "Back to uptake", exact: true }).waitFor();
+      assert.equal(new URL(p.url()).searchParams.get("trace"), trace);
+      assert.equal(await step.inputValue(), "48");
+      if (k === "glucose") {
+        const labels = await p.locator(".measures").innerText();
+        assert.match(labels, /Stored in liver/);
+        assert.match(labels, /Stored in muscle/);
+      }
+      await click(k === "fat" ? "Follow the duct" : "Open liver branches");
+      await p.locator(k === "fat" ? "canvas[data-tissue=lymph]" : "canvas[data-tissue=liver-cut]").waitFor();
+      assert.equal(new URL(p.url()).searchParams.get("view"), into);
+      await click("Back to route");
+      await click("Back to uptake");
+      await phase.waitFor();
+      await p.waitForTimeout(350);
+      assert.equal(await phase.inputValue(), "92");
+      assert.equal(await which.inputValue(), k);
+      assert.equal(await canvas.getAttribute("data-camera"), camera);
+    }
+    await click("Back inside");
+    await p.locator("canvas[data-tissue=tunnel][data-target=villus-5673]").waitFor();
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=vessels&view=absorption-route&scope=body&trace=proteinPortal",
+    );
+    await ready();
+    await click("See uptake");
+    await heading("Amino acid into blood");
+    await click("Back to branches");
+    await heading("Portal vein");
+    assert.equal(await step.inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

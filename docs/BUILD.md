@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Keep tissue behind liver branches](https://github.com/vulbsti/BioSim/pull/196). [Open the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&organ=liver&view=liver-cut). Drag from closed to fully dissected. Look along the thinner end, tap the tissue and select a branch. **One lobule → Back to section** restores the original cut.
+**Current work.** [From a villus to the liver or the lymph duct](https://github.com/vulbsti/BioSim/pull/197). [Start at the lining](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~tunnel!!villus-5673~~glucose&phase=.35&angle=with-nutrient&pose=.3665,.1649,.9164,0,0,0&still=1). Try **See portal route → Open liver branches → Back to route → Back to uptake**. Switch to **Food fat** and follow the duct. All steps share a single meal time.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Connect the end of a crossing to the whole route. A visitor who follows glucose or amino acids should be able to see the portal vessels on the way to the liver. The fat example should lead to lymph. Preserve the chosen time, site and replay position for the way back.
+**Next visible work.** Bring the fluid at the gastric surface to life. Offer a closer look at a food fragment, mucus and transient microbes, keep that distinct from fermentation in the colon, and avoid inferring organisms or infection from a meal or pH. Review the broader experience after that addition.
 
 **Verification so far.** PR 192 passed the full Body, Pulse and oxygen walkthroughs, including phone widths and fallbacks. PR 195 passed 186 Body tests and the absorption replay on desktop and phone layouts. Physical phones and independent comprehension still need review.
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Reverse the journey · [PR 197](https://github.com/vulbsti/BioSim/pull/197)
+
+- Both a glucose crossing and an amino acid crossing now open the body's portal vessels with their own readings. Food fat opens the intestinal lymph route. The whole-body step uses the selected experiment minute. There is no attempt to identify a particular molecule in the circulation.
+- **Back to uptake** restores the paused local replay. **See uptake** opens a representative crossing if the visitor began in the body. The glucose route now identifies the two glycogen stores explicitly.
+- Verify each material at 92% of a crossing, through its next organ and back to the same camera, material, replay phase, tissue selection and meal time. Also enter from the route itself.
 
 ### 19 December · Tissue behind the branches · [PR 196](https://github.com/vulbsti/BioSim/pull/196)
 

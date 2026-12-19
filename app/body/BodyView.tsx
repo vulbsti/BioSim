@@ -162,6 +162,7 @@ type Props = {
   inspect: (id: Region) => void;
   nutrient: Portion;
   routeActive: boolean;
+  uptakeJump?: { returning: boolean; open: () => void };
   territory?: Territory;
   inspectRoute: (site?: Territory) => void;
   skinPreview: (value: string) => void;
@@ -3993,6 +3994,11 @@ export function BodyView(props: Props) {
       )}
       {state === "ready" && props.routeActive && (
         <div className="mealPeek tributaries" role="group" aria-label="Drainage from small intestine">
+          {props.uptakeJump && (
+            <button className="toUptake" onClick={props.uptakeJump.open}>
+              {props.uptakeJump.returning ? "Back to uptake" : "See uptake"}
+            </button>
+          )}
           <button
             aria-pressed={!props.territory}
             onClick={() => {
