@@ -64,7 +64,7 @@ export function SurfacePicker({
   choose: (id: string) => void;
   near: boolean;
   zoom: () => void;
-  reading?: string;
+  reading?: import("react").ReactNode;
   pulse: string;
 }) {
   const action = part?.site?.action;

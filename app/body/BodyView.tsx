@@ -2473,6 +2473,34 @@ export function BodyView(props: Props) {
               : focus === "lungs"
                 ? respiratoryHits(ray, items)
                 : ray.intersectObjects(items);
+          if (focus === "brain" && lens === "Activity" && live.current.reveal > 26) {
+            hits.sort((a, b) => Number(b.object.name === "cerebral") - Number(a.object.name === "cerebral"));
+            // Branches taper below a CSS pixel at phone width. In the
+            // faded view, test a small ring around the pointer as well.
+            const tree = meshes.get("cerebral");
+            if (tree?.visible && hits[0]?.object !== tree) {
+              const center = new T.Vector2(
+                (2 * (e.clientX - b.left)) / b.width - 1,
+                1 - (2 * (e.clientY - b.top)) / b.height,
+              );
+              scan: for (const radius of e.pointerType === "touch" ? [2, 5, 9] : [2, 4])
+                for (let j = 0; j < 8; j++) {
+                  const t = (j * Math.PI) / 4;
+                  ray.setFromCamera(
+                    new T.Vector2(
+                      center.x + (2 * Math.cos(t) * radius) / b.width,
+                      center.y + (2 * Math.sin(t) * radius) / b.height,
+                    ),
+                    camera,
+                  );
+                  const found = ray.intersectObject(tree)[0];
+                  if (found) {
+                    hits.unshift(found);
+                    break scan;
+                  }
+                }
+            }
+          }
           for (const h of hits) {
             const item = picked((h.object as T.Mesh).geometry, h.faceIndex ?? -1);
             if (!item?.site || (zone === "close" && item.id !== selection?.id)) continue;
@@ -3378,6 +3406,7 @@ export function BodyView(props: Props) {
             : undefined,
           live.current.territory,
           inChest,
+          phase,
         );
       const onRoute = live.current.routeActive;
       const tracking =
@@ -6746,7 +6775,23 @@ export function BodyView(props: Props) {
               parts={surfaces}
               part={selection}
               near={close}
-              reading={onActivity && active ? readings[active][0] + " · " + tint : undefined}
+              reading={
+                onActivity && organ === "brain" ? (
+                  <label className="arteryReveal">
+                    Fade brain
+                    <input
+                      aria-label="Fade brain"
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={reveal}
+                      onChange={(e) => setReveal(+e.target.value)}
+                    />
+                  </label>
+                ) : onActivity && active ? (
+                  readings[active][0] + " · " + tint
+                ) : undefined
+              }
               choose={(next) => study(next || (alone ? "solo" : exteriorId("", onActivity)))}
               zoom={() => setClose(close ? "" : (selection?.id ?? ""))}
             />

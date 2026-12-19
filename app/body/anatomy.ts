@@ -13,6 +13,7 @@ import { isLandmark, landmarks, landmark } from "./landmarks";
 import { deliveryIds } from "./trails";
 import { thoraxIds } from "./pump";
 import { papillary } from "../pulse/section";
+import { inBrain, arteryParts } from "./cerebralArteries";
 import { brainRanges, brainParts } from "./brainSurface";
 import { pancreaticRanges } from "./pancreasSites";
 import { liverParts, liverRanges } from "./liverSurface";
@@ -132,6 +133,10 @@ varying vec3 N,E,P;
 ${gutVertex}
 void main(){
  vec3 p=position;P=p;vec3 n=normal;
+ #ifdef CEREBRAL
+ // Enlarge the change in radius while keeping the atlas branches in place.
+ p+=normal*(.088*beat+.021);
+ #endif
  squeeze=0.;
  #ifdef CIRCULATION
  circulation=vec4(channel,traffic.x);
@@ -232,6 +237,28 @@ varying vec3 N,E,P;
 void main(){
  vec3 n=normalize(N),v=normalize(E);
  float edge=pow(1.-clamp(dot(n,v),0.,1.),2.);
+ #ifdef CEREBRAL
+ if(context>=0.){
+    float l=max(dot(n,normalize(vec3(-.4,.76,.64))),0.);
+    float rim=pow(clamp(dot(n,v),0.,1.),.6);
+    float spec=pow(max(dot(n,normalize(v+vec3(-.4,.76,.64))),0.),18.);
+    vec3 red=vec3(.37,.046,.046)+vec3(.46,.138,.112)*l;
+    red*=.78+.42*rim;
+    red+=vec3(.32,.265,.23)*spec+vec3(.083,.044,.022)*beat;
+    if(transfer.x>.5){
+      // A visual pulse, timed to one heartbeat. Offset by position
+      // relative to the base. This isn't a wave speed or a flow field.
+      float advance= .54*smoothstep(1490.,1610.,P.y)+.46*clamp(distance(P,vec3(0.,1610.,-5.))/112.,0.,1.)*smoothstep(1550.,1610.,P.y);
+      float crest=fract(transfer.z-.52*advance+.12);
+      float flash=exp(-82.*(crest-.34)*(crest-.34));
+      float gain=transfer.y;
+      red*=.64+.31*gain;
+      red+=vec3(.4,.38,.16)*gain*flash;
+    }
+    gl_FragColor=vec4(red,1.);
+    return;
+ }
+ #endif
  #ifdef EPIDERMIS
  if(skinHeat.x>=0.){
    float spot=distance(P,skinSpot.xyz)/max(.1,skinSpot.w);
@@ -614,6 +641,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     )
       chunks[part.chunk].parts.push([part, null]);
     for (const extra of connections(part)) chunks[part.chunk].parts.push([part, extra]);
+    if (inBrain(part)) chunks[part.chunk].parts.push([part, "cerebral"]);
     let key = classify(part, index);
     // The liver inventory also owns artery and vein meshes. Keep a copy
     // in the general vessel layer so a trace from the aorta or gut
@@ -703,7 +731,14 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
           bins.get(k)!.push(m);
           continue;
         }
-        if (isLayer(region(k)) || k === "lungs" || k === "airway" || k === "renalA" || k === "renalV") {
+        if (
+          isLayer(region(k)) ||
+          k === "cerebral" ||
+          k === "lungs" ||
+          k === "airway" ||
+          k === "renalA" ||
+          k === "renalV"
+        ) {
           if (!sources.has(k)) sources.set(k, []);
           sources.get(k)!.push(p);
         }
@@ -739,7 +774,12 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     const g = gs.length === 1 ? gs[0] : mergeGeometries(gs);
     if (sources.has(k)) {
       const groups = catalog(sources.get(k)!, k);
-      g.userData.details = isLandmark(k) ? glandEntries(k, groups) : surfaceParts(k, groups);
+      g.userData.details =
+        k === "cerebral"
+          ? arteryParts(groups)
+          : isLandmark(k)
+            ? glandEntries(k, groups)
+            : surfaceParts(k, groups);
     }
     if (k === "kidneys") g.userData.details = kidneyRanges(g);
     if (k === "gut") g.userData.details = bowelRanges(g);
@@ -765,6 +805,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         ...transportDefines(k),
         ...(k === "stomach" ? { STOMACH: 1 } : {}),
         ...(k === "skin" ? { EPIDERMIS: 1 } : {}),
+        ...(k === "cerebral" ? { CEREBRAL: 1 } : {}),
         ...(special
           ? { SURFACE: 1, ...(k === "pancreas" ? { PANCREAS: 1 } : {}), ...(k === "gut" ? { BOWEL: 1 } : {}) }
           : {
@@ -881,6 +922,7 @@ export function paint(
   nutrient?: import("./balance").Portion,
   territory?: import("./mealRoute").Territory,
   showPump = false,
+  pulsePhase = 0,
 ) {
   const lungWindow = preview === "lungs" && !oxygenResponse;
   const airways = lungWindow && (isolate === "bronchi" || isolate === "diaphragm");
@@ -1177,6 +1219,17 @@ export function paint(
       shell = 0.54;
       obj.renderOrder = 1;
     }
+    if (k === "cerebral") {
+      obj.visible =
+        (focus === "brain" && !inside && stage < 0) ||
+        (preview === "brain" && !waterResponse && !oxygenResponse);
+    }
+    if (k === "brain" && focus === "brain" && lens === "Activity" && !selection) {
+      shell = 1 - (0.96 * reveal) / 100;
+      ghost = reveal === 0 ? 0 : 1;
+      if (reveal === 0) shell = -1;
+      obj.renderOrder = 1;
+    }
     if (selection) {
       if (close) obj.visible = false;
       else if (obj.visible) dim = true;
@@ -1300,6 +1353,8 @@ export function paint(
     } else if (!supply && abdomen && (!preview || r === preview) && (!dim || selectedSurface))
       abdominalSignal(u.transfer.value, k, id, f, insulinView && !preview);
     else u.transfer.value.set(0, 0, 0, 0);
+    if (k === "cerebral")
+      u.transfer.value.set(lens === "Activity" ? 1 : 0, Math.min(1.5, f.brainDelivery / 160), pulsePhase, 0);
     u.portion.value = nutrient === "Fat" ? 2 : nutrient === "Protein" ? 1 : 0;
     if (nutrient && nutrient !== "Carbs") {
       if (k === "liver")

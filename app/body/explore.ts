@@ -41,7 +41,7 @@ export const interior = {
 } as const;
 export type Interior = keyof typeof interior;
 export type Lens = "Surface" | "Activity" | "Inside";
-export type Piece = Region | Interior | "veins" | "airway" | "ureters";
+export type Piece = Region | Interior | "cerebral" | "veins" | "airway" | "ureters";
 
 export const studyLabels: Partial<Record<Region, string>> = {
   liver: "Connections",
@@ -60,6 +60,7 @@ function isInner(k: Piece): k is Interior {
   return k in interior;
 }
 export function region(k: Piece): Region {
+  if (k === "cerebral") return "brain";
   if (isInner(k)) return interior[k][0];
   return k === "veins" ? "vessels" : k === "airway" ? "lungs" : k === "ureters" ? "kidneys" : k;
 }
