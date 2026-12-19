@@ -1,3 +1,4 @@
+import { receiving, atArrival, incomingWater } from "./receiving";
 import { boluses, mixingPool } from "./bolus";
 import { serosa, serosaMap } from "./serosa";
 import { foodLoad } from "./recipe";
@@ -274,6 +275,9 @@ export function stomachScene(): InteriorScene {
   const front = add("meal", new T.Mesh(liquid.g, syrup));
   const top = add("meal", new T.Mesh(meniscus.g, syrup));
   const waterFront = add("meal", new T.Mesh(liquid.g, lightWater));
+  const intake = incomingWater();
+  const sip = add("meal", new T.Mesh(intake.g, lightWater));
+  sip.userData.intake = true;
   const waterTop = add("meal", new T.Mesh(meniscus.g, lightWater));
   const crumbGeometry = new T.DodecahedronGeometry(1, 1);
   const crumbPos = crumbGeometry.getAttribute("position");
@@ -432,8 +436,11 @@ export function stomachScene(): InteriorScene {
     out.z = surface + 0.13 * bite.scale * amount;
     return amount;
   });
-  function pool(load: ReturnType<typeof gastricState>) {
+  function pool(load: ReturnType<typeof gastricState>, arrival?: number) {
     const { water, particles, amountVisible, fill, mix } = load;
+    const batch = arrival === undefined ? null : receiving(arrival);
+    sip.visible = !!(batch && water && batch.through > 0 && batch.through < 0.98);
+    if (sip.visible && batch) intake.move(batch.through, -63 + 52 * fill);
     front.visible = top.visible = amountVisible && !water;
     waterFront.visible = waterTop.visible = amountVisible && water;
     if (!amountVisible) {
@@ -458,7 +465,12 @@ export function stomachScene(): InteriorScene {
     const coordinate = (u: number) => minimum + (0.992 - minimum) * u;
     for (let j = 0; j <= cross; j++) {
       const c = coordinate(j / cross);
-      const y = surfaceLevel + 0.72 * sin(9 * c + phase * 2 * pi) + 0.38 * cos(18 * c + phase * pi * 4);
+      // The first ripples start where the mouthful reaches the pool.
+      const hit = batch ? smooth(0.55, 0.71, batch.through) * smooth(1, 0.76, batch.through) : 0;
+      const arc = batch ? Math.abs(c - 0.17) - 1.9 * (batch.through - 0.69) : 0;
+      const swell = hit * 2.44 * cos(18 * arc) * Math.exp(-5 * arc * arc);
+      const y =
+        surfaceLevel + swell + 0.72 * sin(9 * c + phase * 2 * pi) + 0.38 * cos(18 * c + phase * pi * 4);
       let start = starts;
       while (start < 132 && position(start, c, 0, scratch).y > y) start++;
       const before = position(start - 1, c, 0, scratch).y;
@@ -500,7 +512,7 @@ export function stomachScene(): InteriorScene {
       }
     }
     liquid.finish();
-    bites(load, phase);
+    bites(load, phase, arrival);
     meniscus.finish();
     const bubbles = min(96, Math.round(fill * (water ? 36 : 104)));
     const flecks = water ? ripples : foam;
@@ -595,30 +607,50 @@ export function stomachScene(): InteriorScene {
     reset(drips, n);
     reset(pits, streams);
   }
+  let previousArrival: number | undefined;
   let previous: Frame | undefined,
     previousCut = -1;
-  function update(f: Frame, dt: number, _breath: number, target: string, opening: number, elapsed?: number) {
+  function update(
+    f: Frame,
+    dt: number,
+    _breath: number,
+    target: string,
+    opening: number,
+    elapsed?: number,
+    _late?: boolean,
+    study?: import("./depth").Study,
+  ) {
     base.focus(target);
+    const arrival = study?.arrival;
     const clock = elapsed ?? seconds + dt;
-    if (clock === seconds && f === previous && opening === previousCut) return;
+    if (clock === seconds && f === previous && opening === previousCut && arrival === previousArrival) return;
+    previousArrival = arrival;
     previous = f;
     previousCut = opening;
     seconds = clock;
-    const load = gastricState(f),
+    const load = gastricState(arrival === undefined ? f : atArrival(f, arrival)),
       motion = gastricMotion(load, seconds);
     phase = motion.phase;
     const { strength, wave, gate } = motion;
+    const entering = arrival === undefined ? null : receiving(arrival);
     for (const s of rows) {
       s.pulse = bump((s.t - wave) / 0.79) * smooth(5.3, 8.8, s.t) * (1 - smooth(13.55, 14.41, s.t));
       // The reservoir distends with the remaining load. Keep both
       // attachments fixed, even when it empties.
       s.stretch = 1 + (0.19 * load.fill - 0.109) * s.stomach - strength * s.pulse - 0.04 * s.gate;
+      if (entering) {
+        const t = entering.through,
+          inlet = smooth(0, 0.09, t) * smooth(0.61, 0.34, t);
+        const ring = bump((s.t - 7.6 * t + 0.56) / 0.94);
+        s.stretch +=
+          inlet * (0.091 * ring - 0.122 * bump((s.t - 7.6 * t + 1.6) / 0.66)) * smooth(0, 0.52, s.t);
+      }
       s.fold = (0.07 + 0.11 * s.stomach) * (1 - 0.22 * load.fill);
       s.throat = 1 - (0.78 - 0.66 * gate) * s.gate;
     }
     carve(((1 - opening) * pi) / 2);
     move(load, phase);
-    pool(load);
+    pool(load, arrival);
     stream(load);
     secretion(load);
   }

@@ -1,23 +1,41 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { batches } from "./receiving";
 import { RotateCcw, Play, Pause } from "lucide-react";
 import { lastSwallowFrame as end, swallowAt, swallowingBreath } from "./swallow";
 
 export function useSwallow(active: boolean, params: URLSearchParams, motion: boolean) {
   const number = Number(params.get("swallow"));
-  const [frame, setFrame] = useState(() =>
-    Number.isInteger(number) && number >= 0 && number <= end ? number : 0,
-  );
-  const [late, delay] = useState(params.get("inlet") === "late");
-  const [playing, play] = useState(active && motion && !params.has("swallow"));
-  const [ready, setReady] = useState(false);
-  const [zone, lookAt] = useState(() => {
-    const v = params.get("angle");
-    return active &&
-      v &&
-      ["throat", "oral", "entrance", "follow", "under-folds", "chest", "with-bite"].includes(v)
-      ? v
-      : "route";
+  const views = ["throat", "oral", "entrance", "follow", "under-folds", "chest", "with-bite"];
+  const previous = params.get("fillFrom") ?? "route";
+  const at = Number(params.get("filling"));
+  const beginFilling = active && params.has("filling") && Number.isInteger(at) && at >= 0 && at <= end;
+  const prior = useRef({
+    frame: Number.isInteger(number) && number >= 0 && number <= end ? number : 0,
+    zone: views.includes(previous) ? previous : "route",
   });
+  const [frame, setFrame] = useState(beginFilling ? at : prior.current.frame);
+  const [late, delay] = useState(params.get("inlet") === "late");
+  const [playing, play] = useState(active && motion && !params.has("swallow") && !beginFilling);
+  const [ready, setReady] = useState(false);
+  const [zone, setZone] = useState(() => {
+    if (beginFilling) return "filling";
+    const v = params.get("angle");
+    return active && v && views.includes(v) ? v : "route";
+  });
+  const filling = zone === "filling";
+  function lookAt(name: string) {
+    if (name === zone) return;
+    if (name === "filling") {
+      prior.current = { frame, zone };
+      slow(false);
+      setFrame(0);
+      play(motion);
+    } else if (filling) {
+      setFrame(prior.current.frame);
+      play(false);
+    }
+    setZone(name);
+  }
   const throat = zone === "throat" || zone === "under-folds";
   const [brief, slow] = useState(false);
   function seek(value: number) {
@@ -26,7 +44,7 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
     setFrame(value);
   }
   function start(collected = false) {
-    lookAt(collected ? "follow" : "route");
+    setZone(collected ? "follow" : "route");
     setFrame(0);
     slow(false);
     play(motion && !collected);
@@ -50,7 +68,7 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
   }, [active]);
   useEffect(() => {
     if (!playing || !active || !ready) return;
-    const fps = brief ? 15 : 30,
+    const fps = brief ? 15 : filling ? 22 : 30,
       last = brief ? 84 : end;
     const start = performance.now() - (frame * 1000) / fps;
     let req = requestAnimationFrame(tick);
@@ -63,14 +81,16 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
       } else req = requestAnimationFrame(tick);
     }
     return () => cancelAnimationFrame(req);
-  }, [active, playing, ready, brief]);
+  }, [active, playing, ready, brief, filling]);
   function toggle() {
     if (frame === end) setFrame(0);
     play(!playing);
   }
-  const phase = swallowAt(frame / 30, late);
+  const phase = swallowAt((filling ? end : frame) / 30, late);
   return {
     frame,
+    filling,
+    previous: prior.current.zone,
     zone,
     lookAt,
     throat,
@@ -88,14 +108,61 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
     toggle,
     phase,
     setReady,
-    query: active ? "&swallow=" + frame + (late ? "&inlet=late" : "") : "",
+    query: active
+      ? "&swallow=" +
+        (filling ? prior.current.frame + "&filling=" + frame + "&fillFrom=" + prior.current.zone : frame) +
+        (late ? "&inlet=late" : "")
+      : "",
   };
 }
 type Replay = ReturnType<typeof useSwallow>;
-export function SwallowPlayer({ s, water }: { s: Replay; water: boolean }) {
+export function SwallowPlayer({ s, water, collect }: { s: Replay; water: boolean; collect: () => void }) {
   const ride = water && s.zone === "with-bite";
   const byGate = ride && s.frame >= 36 && s.frame <= 84;
   const PlayIcon = s.playing ? Pause : s.frame === end ? RotateCcw : Play;
+  if (s.filling) {
+    const item = water ? "sip" : "bite",
+      full = water ? "drink" : "meal";
+    const step = end / (batches - 1),
+      next = Math.floor(s.frame / step + 0.5) + 0.5;
+    return (
+      <footer className="swallowPlayer">
+        <div className="transport">
+          <button className="pause" title={s.playing ? "Pause filling" : "Play filling"} onClick={s.toggle}>
+            <PlayIcon fill={s.frame === end ? "none" : "currentColor"} />
+          </button>
+          <div>
+            <b>{Math.round((100 * s.frame) / end)}%</b>
+            <small>Filling replay</small>
+          </div>
+        </div>
+        <div className="swallowRail">
+          <input
+            type="range"
+            min="0"
+            max={end}
+            aria-label="Stomach filling"
+            value={s.frame}
+            aria-valuetext={Math.round((100 * s.frame) / end) + "% through the illustration"}
+            onChange={(e) => s.seek(+e.target.value)}
+          />
+          <div>
+            <button onClick={() => s.seek(0)}>One {item}</button>
+            <button onClick={() => s.seek(end)}>Full {full}</button>
+          </div>
+        </div>
+        <div className="readout">
+          <b>{s.frame === end ? "Full " + full : "Before minute zero"}</b>
+          <button
+            className="lagToggle"
+            onClick={() => s.seek(next * step < end ? Math.round(next * step) : Math.round(step / 2))}
+          >
+            {next * step < end ? "Next" : "First"} arrival
+          </button>
+        </div>
+      </footer>
+    );
+  }
   return (
     <footer
       className="swallowPlayer"
@@ -171,9 +238,15 @@ export function SwallowPlayer({ s, water }: { s: Replay; water: boolean }) {
                   ? "Late opening"
                   : "Usual opening"}
             </strong>
-            <button className="lagToggle" onClick={() => s.compare(!s.late)}>
-              {s.late ? "Try usual" : "Try late opening"}
-            </button>
+            {s.frame === end ? (
+              <button className="lagToggle" onClick={collect}>
+                See filling →
+              </button>
+            ) : (
+              <button className="lagToggle" onClick={() => s.compare(!s.late)}>
+                {s.late ? "Try usual" : "Try late opening"}
+              </button>
+            )}
           </>
         )}
       </div>
@@ -182,6 +255,17 @@ export function SwallowPlayer({ s, water }: { s: Replay; water: boolean }) {
 }
 export function SwallowStatus({ s }: { s: Replay }) {
   const k = s.phase;
+  if (s.filling)
+    return (
+      <div className="swallowStatus">
+        <div>
+          Stomach<b>{s.frame === end ? "Received" : s.frame ? "Filling" : "First mouthful"}</b>
+        </div>
+        <div>
+          Outlet flow<b>Starts later</b>
+        </div>
+      </div>
+    );
   return (
     <div className="swallowStatus">
       {(
@@ -231,7 +315,26 @@ function BreathTrace({ frame }: { frame: number }) {
     </div>
   );
 }
-export function SwallowCompare({ s, open }: { s: Replay; open: () => void }) {
+export function SwallowCompare({ s, open, collect }: { s: Replay; open: () => void; collect: () => void }) {
+  if (s.filling)
+    return (
+      <div className="part comparison">
+        <div className="heading">
+          <h3>Making room</h3>
+        </div>
+        <p>
+          Watch the upper wall expand as each portion enters. Tap the folds or contents to pause and inspect
+          them.
+        </p>
+        <p>
+          The gaps between swallows are compressed. The size and number of portions are illustrative. The full
+          amount enters the experiment once at 0:00.
+        </p>
+        <button className="follow" onClick={open}>
+          Open stomach at 0:00 →
+        </button>
+      </div>
+    );
   const k = s.phase;
   if (s.zone === "chest")
     return (
@@ -330,7 +433,10 @@ export function SwallowCompare({ s, open }: { s: Replay; open: () => void }) {
       <button className="entryMoment" onClick={() => s.seek(249)}>
         Compare at 8.3 s
       </button>
-      <p>Illustrative replay before minute zero. The dose counts once.</p>
+      <p>One mouthful before minute zero. The dose counts once.</p>
+      <button className="entryMoment" onClick={collect}>
+        Watch the stomach fill →
+      </button>
       <button className="follow" onClick={open}>
         Open stomach at 0:00 →
       </button>

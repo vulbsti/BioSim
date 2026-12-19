@@ -206,3 +206,39 @@ export function swallowStudy(water: boolean, parent: string, target: string): St
     reading: () => "Replay one mouthful. The full amount reaches the stomach by minute zero.",
   };
 }
+export function passageNote(phase: ReturnType<typeof swallowAt>, water: boolean) {
+  const item = water ? "sip" : "bite";
+  if (phase.waiting)
+    return (
+      "The " + item + " is held above the closed inlet. Switch to usual opening and compare at this instant."
+    );
+  if (phase.place >= 318)
+    return (
+      (water
+        ? "The sip has spread across the stomach lining."
+        : "The bite rests on the folds in the stomach.") +
+      " Watch the stomach fill as the rest arrives. At 0:00 you can follow the full " +
+      (water ? "drink." : "meal.")
+    );
+  if (phase.arrived)
+    return water
+      ? "Water spreads along the folds as it reaches the stomach."
+      : "The pieces reach the stomach together. Watch them settle against the folds.";
+  if (phase.place > 244)
+    return "The lower ring of muscle is relaxed. The " + item + " can pass into the stomach.";
+  if (phase.place > 14)
+    return (
+      "A ring of muscle contracts behind the " +
+      item +
+      ". Watch the wall stretch ahead of it and close behind it."
+    );
+  if (phase.place > -63)
+    return "The " + item + " passes behind the airway. The upper gate lets it into the esophagus.";
+  if (phase.tongue > 0.035)
+    return (
+      "The tongue presses against the roof of the mouth. Follow the " +
+      item +
+      " as it moves back toward the throat."
+    );
+  return "";
+}

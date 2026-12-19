@@ -326,7 +326,9 @@ export function BodyView(props: Props) {
     [maximized, maximize] = useState(!!mark?.expanded),
     [filter, setFilter] = useState(""),
     [openings, setOpenings] = useState<Partial<Record<StudyKind, number>>>(() =>
-      props.depth && mark?.cut !== undefined ? { [props.depth.kind]: mark.cut } : {},
+      props.depth && mark?.cut !== undefined
+        ? { [props.swallow?.filling ? "cutaway" : props.depth.kind]: mark.cut }
+        : {},
     ),
     [fades, setFades] = useState<Partial<Record<Region, number>>>(() =>
       props.focus && mark?.fade !== undefined ? { [props.focus]: mark.fade } : {},
@@ -492,11 +494,11 @@ export function BodyView(props: Props) {
     : depth?.bladderView
       ? 0
       : depth
-        ? (openings[depth.kind] ?? startingDepth)
+        ? (openings[props.swallow?.filling ? "cutaway" : depth.kind] ?? startingDepth)
         : 100;
   const cut = (n: number) => {
     if (depth) {
-      setOpenings((prev) => ({ ...prev, [depth.kind]: n }));
+      setOpenings((prev) => ({ ...prev, [props.swallow?.filling ? "cutaway" : depth.kind]: n }));
     }
   };
   const cellular =
@@ -719,11 +721,17 @@ export function BodyView(props: Props) {
   const biteReturn = useRef("follow");
   const lookAt = (zone: string) => {
     if (zone === "with-bite" && zoomAt !== "with-bite") biteReturn.current = zoomAt;
-    if (depth?.kind === "swallow" && depth.target && !swallowPart(zone, depth.target))
+    if (
+      depth?.kind === "swallow" &&
+      depth.target &&
+      (zoomAt === "filling" || !swallowPart(zone, depth.target))
+    )
       study(address("swallow", depth.parent));
     props.swallow?.lookAt(zone);
   };
-  const [swallowCut, setSwallowCut] = useState(depth?.kind === "swallow" ? (mark?.cut ?? 86) : 86);
+  const [swallowCut, setSwallowCut] = useState(
+    depth?.kind === "swallow" && !props.swallow?.filling ? (mark?.cut ?? 86) : 86,
+  );
   const swallowing = depth?.kind === "swallow";
   const replayReady = props.swallow?.setReady;
   const [neck, setNeck] = useState(mark?.zone === "junction");
@@ -1335,7 +1343,7 @@ export function BodyView(props: Props) {
     archAt,
     veinAt,
     trunkAt,
-    opening: stomachSurface ? 0 : swallowing ? swallowCut : opening,
+    opening: stomachSurface ? 0 : swallowing && !props.swallow?.filling ? swallowCut : opening,
     stomachSurface,
     requiresAtlas,
     enterWall,
@@ -1588,7 +1596,8 @@ export function BodyView(props: Props) {
         size = Math.max(555, 490 / camera.aspect);
       }
       const stage = live.current.stage;
-      const mode = live.current.stomachSurface ? "cutaway" : live.current.depth?.kind;
+      const mode =
+        live.current.stomachSurface || live.current.zone === "filling" ? "cutaway" : live.current.depth?.kind;
       const downAirway = mode === "bronchiole" && live.current.zone === "bore";
       const insideInlet = mode === "reflux" && live.current.zone === "down-inlet";
       const inBowel = mode === "tunnel",
@@ -2942,7 +2951,9 @@ export function BodyView(props: Props) {
         const d = live.current.depth;
         if (d) {
           const atValve = live.current.zone === "aortic-root";
-          const section = details.get(atValve ? "chambers" : d.kind);
+          const section = details.get(
+            atValve ? "chambers" : live.current.zone === "filling" ? "cutaway" : d.kind,
+          );
           const target = section?.pickPixel
             ? section.pickPixel(
                 renderer,
@@ -3430,7 +3441,11 @@ export function BodyView(props: Props) {
       // Looking back through the outlet uses the very same moving
       // cusps, lining and ventricular chamber as the view from below.
       const mode =
-        zone === "aortic-root" ? "chambers" : live.current.stomachSurface ? "cutaway" : depth?.kind;
+        zone === "aortic-root"
+          ? "chambers"
+          : live.current.stomachSurface || zone === "filling"
+            ? "cutaway"
+            : depth?.kind;
       const replay = live.current.clip;
       const moving = replay?.playing ?? animation;
       const atSurface = focus === "skin" && !mode && lens !== "Inside";
@@ -3493,7 +3508,9 @@ export function BodyView(props: Props) {
         }
         const reframe = fit !== activeFit;
         if (reframe && activeFit && distance > 0) poses.set(activeFit, pose());
-        const back = reframe ? poses.get(fit) : undefined;
+        const mealReady = oldZone === "filling" && depth?.kind === "cutaway";
+        const back = mealReady ? pose() : reframe ? poses.get(fit) : undefined;
+        if (mealReady) gastricTime.current = 0;
         activeFit = fit;
         const wasRoute = oldZone.startsWith("route:"),
           nowRoute = zone.startsWith("route:");
@@ -4124,23 +4141,25 @@ export function BodyView(props: Props) {
             zone === "brain-entry"
             ? 1
             : live.current.opening / 100,
-          depth?.pace
-            ? stepAt.current
-            : mode === "heat-path"
-              ? oldNerve
-              : mode === "rhythm" || usesHeartbeat(mode)
-                ? beatPhase.current
-                : replay || mode === "fibres" || mode === "sarcomere"
-                  ? oldDrop
-                  : mode === "cutaway" || mode === "bend" || mode === "antrum"
-                    ? lastWave
-                    : mode === "uptake"
-                      ? oldDrop * deliverySeconds
-                      : mode === "proteolysis" || mode === "mixing"
-                        ? oldDrop * mixingSeconds
-                        : swallow
-                          ? swallow.frame / 30
-                          : travel,
+          zone === "filling"
+            ? 0
+            : depth?.pace
+              ? stepAt.current
+              : mode === "heat-path"
+                ? oldNerve
+                : mode === "rhythm" || usesHeartbeat(mode)
+                  ? beatPhase.current
+                  : replay || mode === "fibres" || mode === "sarcomere"
+                    ? oldDrop
+                    : mode === "cutaway" || mode === "bend" || mode === "antrum"
+                      ? lastWave
+                      : mode === "uptake"
+                        ? oldDrop * deliverySeconds
+                        : mode === "proteolysis" || mode === "mixing"
+                          ? oldDrop * mixingSeconds
+                          : swallow
+                            ? swallow.frame / 30
+                            : travel,
           swallow?.late,
           rider && depth
             ? { ...depth, carrier: rider }
@@ -6761,43 +6780,54 @@ export function BodyView(props: Props) {
               )
             ) : swallowing ? (
               <div className="responseChoice swallowZoom" role="group" aria-label="Swallow viewpoint">
-                {(
-                  [
-                    ["route", "Route"],
-                    ["follow", "Follow"],
-                    ["oral", "Mouth"],
-                    ["throat", "Throat"],
-                    ["chest", "Chest"],
-                    ["entrance", "Inlet view"],
-                  ] as const
-                ).map(([name, label]) => (
-                  <button
-                    key={name}
-                    aria-pressed={
-                      name === zoomAt ||
-                      (name === "throat" && zoomAt === "under-folds") ||
-                      (name === "follow" && zoomAt === "with-bite")
-                    }
-                    onClick={() => lookAt(name)}
-                  >
-                    {label}
-                  </button>
-                ))}
-                {(zoomAt === "throat" || zoomAt === "under-folds") && props.swallow ? (
-                  <button className="replayThroat" onClick={props.swallow.replayThroat}>
-                    {props.swallow.brief && props.swallow.playing ? "Pause" : "Slow replay"}
-                  </button>
-                ) : ["route", "follow", "with-bite"].includes(zoomAt) ? (
-                  <button
-                    className="replayThroat"
-                    onClick={() => lookAt(zoomAt === "with-bite" ? biteReturn.current : "with-bite")}
-                  >
-                    {zoomAt === "with-bite" ? "Outside" : "Ride inside"}
-                  </button>
+                {zoomAt === "filling" ? (
+                  <>
+                    <button onClick={() => lookAt(props.swallow?.previous ?? "route")}>‹ One swallow</button>
+                    <button className="replayThroat" onClick={props.follow}>
+                      Digestion at 0:00 →
+                    </button>
+                  </>
                 ) : (
-                  <button className="toReflux" onClick={() => study(address("reflux", props.view))}>
-                    Reflux
-                  </button>
+                  <>
+                    {(
+                      [
+                        ["route", "Route"],
+                        ["follow", "Follow"],
+                        ["oral", "Mouth"],
+                        ["throat", "Throat"],
+                        ["chest", "Chest"],
+                        ["entrance", "Inlet view"],
+                      ] as const
+                    ).map(([name, label]) => (
+                      <button
+                        key={name}
+                        aria-pressed={
+                          name === zoomAt ||
+                          (name === "throat" && zoomAt === "under-folds") ||
+                          (name === "follow" && zoomAt === "with-bite")
+                        }
+                        onClick={() => lookAt(name)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                    {(zoomAt === "throat" || zoomAt === "under-folds") && props.swallow ? (
+                      <button className="replayThroat" onClick={props.swallow.replayThroat}>
+                        {props.swallow.brief && props.swallow.playing ? "Pause" : "Slow replay"}
+                      </button>
+                    ) : ["route", "follow", "with-bite"].includes(zoomAt) ? (
+                      <button
+                        className="replayThroat"
+                        onClick={() => lookAt(zoomAt === "with-bite" ? biteReturn.current : "with-bite")}
+                      >
+                        {zoomAt === "with-bite" ? "Outside" : "Ride inside"}
+                      </button>
+                    ) : (
+                      <button className="toReflux" onClick={() => study(address("reflux", props.view))}>
+                        Reflux
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
             ) : protein || depth.kind === "biliary" || depth.kind === "mixing" ? (
@@ -8036,12 +8066,12 @@ export function BodyView(props: Props) {
                 <input
                   type="range"
                   aria-label={depth.opening}
-                  value={swallowing ? swallowCut : opening}
+                  value={swallowing && !props.swallow?.filling ? swallowCut : opening}
                   min={0}
                   max={100}
                   onChange={(e) => {
                     const n = Number(e.target.value);
-                    (swallowing ? setSwallowCut : cut)(n);
+                    (swallowing && !props.swallow?.filling ? setSwallowCut : cut)(n);
                     if (n && depth.bladderView) study(address("reservoir", props.view, depth.target));
                   }}
                 />

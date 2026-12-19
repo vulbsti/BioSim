@@ -6202,3 +6202,59 @@ test("Path pictures keep sips, mouthfuls, organ sites and the whole-body compari
     3,
   );
 });
+import { atArrival, receiving } from "../../app/body/receiving";
+import { passageNote } from "../../app/body/swallow";
+test("One mouthful, filling and digestion agree at zero without a second dose", () => {
+  const meal = timeline("meal", 75, false, null, "mixed")[0],
+    water = timeline("drink", 600)[0];
+  const specimen = stomachScene(),
+    depth = studyFor("stomach", "cutaway", "meal", true)!;
+  const crumb = specimen.group.children.find((o) => o.userData.crumb === 3) as T.InstancedMesh;
+  const sip = specimen.group.children.find((o) => o.userData.intake) as T.Mesh;
+  const wall = (specimen.group.getObjectByName("muscle") as T.Mesh).geometry.attributes.position;
+  const snapshot = (initial: typeof meal, arrival?: number) => {
+    specimen.update(initial, 0, 0, "", 0.92, 0, false, { ...depth, arrival });
+    const visible = Array.from(
+      specimen.group.children.filter((c) => c.visible && c.name === "meal") as T.Mesh[],
+    );
+    const index = 109 * 72;
+    return {
+      lumen: new T.Vector3().fromBufferAttribute(wall, index).toArray(),
+      count: crumb.count,
+      stream: sip.visible,
+      samples: visible.map((node) =>
+        node instanceof T.InstancedMesh
+          ? Array.from(node.instanceMatrix.array.slice(0, node.count * 16))
+          : Array.from(node.geometry.attributes.position.array.slice(0, 117)),
+      ),
+    };
+  };
+  for (const f of [meal, water]) {
+    let old = 0;
+    for (let i = 0; i <= 330; i++) {
+      const progress = i / 330,
+        portion = atArrival(f, progress);
+      const amount = gastricState(portion).amount;
+      assert.ok(amount >= old && amount <= gastricState(f).amount);
+      assert.ok(Math.abs(amount / receiving(progress).share - gastricState(f).amount) < 1e-7);
+      old = amount;
+    }
+    assert.equal(atArrival(f, 1), f);
+    const one = snapshot(f, 0),
+      middle = snapshot(f, 0.5);
+    assert.equal(middle.stream, f === water);
+    if (f === meal) {
+      assert.equal(one.count, 1);
+      assert.ok(middle.count > one.count);
+    }
+    const full = snapshot(f, 1);
+    assert.notDeepEqual(one.lumen, full.lumen);
+    assert.equal(full.stream, false);
+    assert.deepEqual(snapshot(f), full);
+    assert.deepEqual(snapshot(f, 0.5), middle);
+  }
+  assert.match(passageNote(swallowAt(8.3, true), false), /held/);
+  assert.match(passageNote(swallowAt(11), false), /rests on the folds/);
+  assert.match(passageNote(swallowAt(11), true), /spread/);
+  specimen.dispose();
+});
