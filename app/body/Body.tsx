@@ -584,6 +584,8 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function backTo(next: string) {
+    if (depth?.kind === "thymus" && next.split("~")[0] === "node") select("vessels");
+    if (depth?.kind === "node" && next.split("~")[0] === "thymus") select("thymus");
     if (depth?.kind === "parathyroid" && next.split("~")[0] === "remodel") select("bones");
     if (depth?.kind === "remodel" && next.split("~")[0] === "parathyroid") select("parathyroids");
     if (depth?.kind === "parathyroid" && next.split("~")[0] === "distal") select("kidneys");
@@ -622,6 +624,12 @@ export default function Body() {
           depth.target === "t4" ? "" : depth.target,
         ),
       );
+      return;
+    }
+    if (depth?.patrol) {
+      clip?.pause();
+      study(variant(depth, depth.patrol === "enter" ? "pass" : "", depth.target));
+      expand(false);
       return;
     }
     if (depth?.selection) {
@@ -1068,41 +1076,45 @@ export default function Body() {
         : currentPart
           ? "Whole body"
           : undefined);
-  const thyroidAction = depth?.selection
-    ? depth.selection === "survives"
-      ? "Try strong response"
-      : depth.selection === "strong"
-        ? "Try no match"
-        : "Try survival"
-    : landmarkView && !preview && focus === "thymus"
-      ? "Track a T cell"
-      : depth?.evening
-        ? depth.evening === "dim"
-          ? "Light at 21:00"
-          : "Keep room dim"
-        : landmarkView && !preview && focus === "pineal"
-          ? "Day & night"
-          : depth?.refill
-            ? depth.refill === "full"
-              ? "Partial refill"
-              : "Full refill"
-            : depth?.calcium
-              ? depth.calcium === "responsive"
-                ? "Hold PTH"
-                : "Allow PTH"
-              : landmarkView && !preview && focus === "parathyroids"
-                ? "Calcium response"
-                : depth?.kind === "thyrocyte"
-                  ? depth.blocked
-                    ? "Allow cleavage"
-                    : "Hold cleavage"
-                  : depth?.thyroid
-                    ? depth.thyroid === "reduced"
-                      ? "Usual capacity"
-                      : "Half capacity"
-                    : landmarkView && !preview && focus === "thyroid"
-                      ? "Open thyroid"
-                      : undefined;
+  const thyroidAction = depth?.patrol
+    ? depth.patrol === "enter"
+      ? "Let it pass"
+      : "Allow entry"
+    : depth?.selection
+      ? depth.selection === "survives"
+        ? "Try strong response"
+        : depth.selection === "strong"
+          ? "Try no match"
+          : "Try survival"
+      : landmarkView && !preview && focus === "thymus"
+        ? "Track a T cell"
+        : depth?.evening
+          ? depth.evening === "dim"
+            ? "Light at 21:00"
+            : "Keep room dim"
+          : landmarkView && !preview && focus === "pineal"
+            ? "Day & night"
+            : depth?.refill
+              ? depth.refill === "full"
+                ? "Partial refill"
+                : "Full refill"
+              : depth?.calcium
+                ? depth.calcium === "responsive"
+                  ? "Hold PTH"
+                  : "Allow PTH"
+                : landmarkView && !preview && focus === "parathyroids"
+                  ? "Calcium response"
+                  : depth?.kind === "thyrocyte"
+                    ? depth.blocked
+                      ? "Allow cleavage"
+                      : "Hold cleavage"
+                    : depth?.thyroid
+                      ? depth.thyroid === "reduced"
+                        ? "Usual capacity"
+                        : "Half capacity"
+                      : landmarkView && !preview && focus === "thyroid"
+                        ? "Open thyroid"
+                        : undefined;
   const locateAction =
     thyroidAction ??
     (depth?.kind === "ampulla"
@@ -1665,6 +1677,7 @@ export default function Body() {
                 "follicle",
                 "thyrocyte",
                 "thyroid-axis",
+                "node",
                 "thymus",
                 "night",
                 "pineal",

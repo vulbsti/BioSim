@@ -6125,3 +6125,18 @@
     width: min(298px, 100%);
   }
 }
+/* Keep the seven node structures and replay rail together on short phones. */
+@media (max-width: 375px) {
+  .whole .bodyScene.study.fittedRows.nodeControls > .sites {
+    width: 100%;
+    gap: 3px;
+  }
+  .whole .bodyScene.study.fittedRows.nodeControls > .sites button {
+    padding-inline: 4px;
+    gap: 3px;
+  }
+  .nodeControls .sites button i {
+    height: 6px;
+    width: 6px;
+  }
+}

@@ -2821,3 +2821,45 @@ test("A thymocyte can miss a cortical survival signal, be cleared later, or reac
   assert.equal(site.selection, "miss");
   assert.equal(stepsOf(site).at(-1)?.name, "No exit");
 });
+import { lymphNodeScene } from "../../app/body/lymphNode";
+import { patrolSpot } from "../../app/body/venule";
+import { patrolAt } from "../../app/simulation/patrol";
+test("The same T cell enters at a venule, leaves via lymph or stays in blood. The exposed wall is pickable and the capsule hides it.", () => {
+  const s = lymphNodeScene(),
+    frame = timeline("run", 60)[48];
+  const ray = (x: number, y: number) =>
+    s.pick(new T.Raycaster(new T.Vector3(x, y, 48), new T.Vector3(0, 0, -1)));
+  const cross = patrolSpot(patrolAt(0.272));
+  for (const cut of [0, 0.27, 0.4, 1]) {
+    s.update(frame, 0, 0, "", cut, 0.272);
+    s.group.updateMatrixWorld(true);
+    assert.equal(ray(cross.x, cross.y), cut < 0.4 ? "shell" : "patrol");
+  }
+  for (const mode of ["enter", "pass"] as const) {
+    const d = studyFor("vessels", "node~thymus~~" + mode, "run")!;
+    assert.equal(d.parent, "thymus");
+    assert.equal(d.patrol, mode);
+    assert.equal(studyFor("vessels", targetAddress(d, "hev"), "run")?.patrol, mode);
+    let prev = patrolSpot(patrolAt(0, mode));
+    for (let j = 0; j <= 1000; j++) {
+      const f = patrolAt(j / 1000, mode);
+      assert.ok(Math.abs(f.blood + f.tissue + f.lymph - 1) < 1e-9);
+      if (mode === "pass") assert.equal(f.blood, 1);
+      const pos = patrolSpot(f);
+      assert.ok(pos.distanceTo(prev) < 0.153, "A continuous path at " + f.t + " in " + mode);
+      prev = pos;
+    }
+    for (const t of [0.06, 0.175, 0.272, 0.354, 0.419, 0.544, 0.706, 0.823, 0.946]) {
+      s.update(frame, 0, 0, "", 1, t, false, d);
+      s.group.updateMatrixWorld(true);
+      const p = patrolSpot(patrolAt(t, mode));
+      assert.equal(ray(p.x, p.y), "patrol");
+    }
+  }
+  assert.equal(studyFor("vessels", "node~thymus!!!miss", "run")?.parent, "activity");
+  assert.ok(patrolAt(0.272).compression > 0.99);
+  assert.equal(patrolAt(1).lymph, 1);
+  assert.equal(patrolAt(1, "pass").lymph, 0);
+  assert.ok(patrolSpot(patrolAt(0.946)).distanceTo(patrolSpot(patrolAt(0.946, "pass"))) > 4);
+  s.dispose();
+});
