@@ -3028,3 +3028,44 @@ test("A parietal cell can deliver membrane without delivering new acid. Both vie
   assert.deepEqual(on, shot(false));
   view.dispose();
 });
+import { gastricGateAt } from "../../app/body/potassiumSite";
+import { gastricPumpScene } from "../../app/body/gastricPump";
+import { acidGateAddress } from "../../app/body/depth";
+import gastricCoords from "../../app/body/gastricPump.json" with { type: "json" };
+test("An occupied gastric gate leaves gland potassium outside. Clearing it restores the captured site and parent cell.", () => {
+  const g = gastricCoords;
+  assert.equal(g.ligand.length, 24);
+  assert.equal(g.bonds.length, 26);
+  assert.equal(g.oxygens.length, 6);
+  for (const [, o] of g.oxygens) assert.ok(Math.hypot(...o) > 21 && Math.hypot(...o) < 36);
+  const scene = gastricPumpScene(),
+    frame = timeline("meal", 75)[0];
+  const cell = address(
+    "parietal",
+    address("gland", address("antrum", "cutaway", "juice"), "parietal"),
+    "pump",
+  );
+  const off = studyFor("stomach", address("acid-gate", cell + "~locked", "site"), "meal")!;
+  assert.equal(off.parent, cell + "~locked");
+  assert.ok(off.blocked);
+  const enabled = studyFor("stomach", acidGateAddress(off, false, "potassium"), "meal")!;
+  assert.ok(!enabled.blocked);
+  assert.equal(enabled.parent, cell);
+  for (let i = 0; i <= 90; i++) {
+    const active = gastricGateAt(i / 90);
+    const blocked = gastricGateAt(i / 90, true);
+    assert.equal(blocked.k.y, 5.5);
+    assert.equal(blocked.held, 0);
+    if (active.held) assert.ok(active.released);
+    if (active.seated) assert.ok(active.k.length() < 0.00001);
+  }
+  const at = (t: number, x: number, study = enabled) => {
+    scene.update(frame, 0, 0, "", 1, t, false, study);
+    scene.group.updateMatrixWorld(true);
+    return scene.pick(new T.Raycaster(new T.Vector3(x, 0, 20), new T.Vector3(0, 0, -1)));
+  };
+  assert.equal(at(0.04, 0), "hydrogen");
+  assert.equal(at(0.94, 0), "potassium");
+  assert.equal(at(0.94, 0, off), "site");
+  scene.dispose();
+});

@@ -486,6 +486,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
+    title: "Inside an acid pump",
+    region: "stomach",
+    view: "acid-gate~parietal!gland%21cutaway%21parietal!pump",
+    preset: "parietal",
+    words: "gastric hydrogen potassium ATPase H+ K+ membrane stomach gland molecule protein exchange",
+  },
+  {
+    subject: "Digestion",
     title: "Inside an acid-making cell",
     region: "stomach",
     view: "parietal~gland!cutaway!parietal",

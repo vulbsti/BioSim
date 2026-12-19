@@ -75,6 +75,7 @@ import { BodyView } from "./BodyView";
 import { isLayer, type Detail } from "./explore";
 import {
   address,
+  acidGateAddress,
   enzymeAddress,
   sodiumAddress,
   exportAddress,
@@ -679,6 +680,12 @@ export default function Body() {
       );
       return;
     }
+    if (depth?.kind === "acid-gate") {
+      clip?.pause();
+      study(acidGateAddress(depth, !depth.blocked));
+      expand(false);
+      return;
+    }
     if (depth?.kind === "parietal") {
       clip?.pause();
       study(variant(depth, depth.blocked ? "" : "locked", depth.target));
@@ -1147,59 +1154,63 @@ export default function Body() {
           ? "Whole body"
           : undefined);
   const thyroidAction =
-    depth?.kind === "parietal"
+    depth?.kind === "acid-gate"
       ? depth.blocked
-        ? "Turn pumps on"
-        : "Turn pumps off"
-      : depth?.kind === "gland" && depth.target === "parietal"
-        ? "Inside this cell"
-        : depth?.kind === "collector"
-          ? depth.leak
-            ? "Seal inlet"
-            : "Leaky inlet"
-          : depth?.kind === "drainage"
-            ? depth.patrol === "enter"
-              ? "Compare veins"
-              : "Compare lymph"
-            : depth?.patrol
+        ? "Clear gate"
+        : "Block gate"
+      : depth?.kind === "parietal"
+        ? depth.blocked
+          ? "Turn pumps on"
+          : "Turn pumps off"
+        : depth?.kind === "gland" && depth.target === "parietal"
+          ? "Inside this cell"
+          : depth?.kind === "collector"
+            ? depth.leak
+              ? "Seal inlet"
+              : "Leaky inlet"
+            : depth?.kind === "drainage"
               ? depth.patrol === "enter"
-                ? "Let it pass"
-                : "Allow entry"
-              : depth?.selection
-                ? depth.selection === "survives"
-                  ? "Try strong response"
-                  : depth.selection === "strong"
-                    ? "Try no match"
-                    : "Try survival"
-                : landmarkView && !preview && focus === "thymus"
-                  ? "Track a T cell"
-                  : depth?.evening
-                    ? depth.evening === "dim"
-                      ? "Light at 21:00"
-                      : "Keep room dim"
-                    : landmarkView && !preview && focus === "pineal"
-                      ? "Day & night"
-                      : depth?.refill
-                        ? depth.refill === "full"
-                          ? "Partial refill"
-                          : "Full refill"
-                        : depth?.calcium
-                          ? depth.calcium === "responsive"
-                            ? "Hold PTH"
-                            : "Allow PTH"
-                          : landmarkView && !preview && focus === "parathyroids"
-                            ? "Calcium response"
-                            : depth?.kind === "thyrocyte"
-                              ? depth.blocked
-                                ? "Allow cleavage"
-                                : "Hold cleavage"
-                              : depth?.thyroid
-                                ? depth.thyroid === "reduced"
-                                  ? "Usual capacity"
-                                  : "Half capacity"
-                                : landmarkView && !preview && focus === "thyroid"
-                                  ? "Open thyroid"
-                                  : undefined;
+                ? "Compare veins"
+                : "Compare lymph"
+              : depth?.patrol
+                ? depth.patrol === "enter"
+                  ? "Let it pass"
+                  : "Allow entry"
+                : depth?.selection
+                  ? depth.selection === "survives"
+                    ? "Try strong response"
+                    : depth.selection === "strong"
+                      ? "Try no match"
+                      : "Try survival"
+                  : landmarkView && !preview && focus === "thymus"
+                    ? "Track a T cell"
+                    : depth?.evening
+                      ? depth.evening === "dim"
+                        ? "Light at 21:00"
+                        : "Keep room dim"
+                      : landmarkView && !preview && focus === "pineal"
+                        ? "Day & night"
+                        : depth?.refill
+                          ? depth.refill === "full"
+                            ? "Partial refill"
+                            : "Full refill"
+                          : depth?.calcium
+                            ? depth.calcium === "responsive"
+                              ? "Hold PTH"
+                              : "Allow PTH"
+                            : landmarkView && !preview && focus === "parathyroids"
+                              ? "Calcium response"
+                              : depth?.kind === "thyrocyte"
+                                ? depth.blocked
+                                  ? "Allow cleavage"
+                                  : "Hold cleavage"
+                                : depth?.thyroid
+                                  ? depth.thyroid === "reduced"
+                                    ? "Usual capacity"
+                                    : "Half capacity"
+                                  : landmarkView && !preview && focus === "thyroid"
+                                    ? "Open thyroid"
+                                    : undefined;
   const locateAction =
     thyroidAction ??
     (depth?.kind === "ampulla"
@@ -1791,6 +1802,7 @@ export default function Body() {
                 "follicle",
                 "thyrocyte",
                 "thyroid-axis",
+                "acid-gate",
                 "parietal",
                 "collector",
                 "drainage",

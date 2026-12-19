@@ -1,3 +1,4 @@
+import { gastricPumpStudy } from "./gastricPumpStudy";
 import { parietalStudy } from "./parietalStudy";
 import { collectorStudy } from "./collectorStudy";
 import { drainageStudy } from "./returnStudy";
@@ -123,6 +124,7 @@ export type StudyKind =
   | "cutaway"
   | "bend"
   | "antrum"
+  | "acid-gate"
   | "parietal"
   | "gland"
   | "passage"
@@ -191,6 +193,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   adrenal: "Left adrenal · illustrated layers",
   splenic: "Spleen · illustrated section",
   kidney: "Left kidney · illustrated section",
+  "acid-gate": "Gastric pump · 5YLU + 6JXH",
   parietal: "Parietal cell · enlarged section",
   gland: "Stomach body · representative gland",
   antrum: "Stomach · looking toward the outlet",
@@ -306,7 +309,16 @@ export function releaseAddress(parent: string, day: number, blocked = false, tar
   const path = address("thyrocyte", parent || "follicle", target);
   return path + (target ? "~" : "~~") + (blocked ? "held-" : "at-") + Math.round(day * 1000000);
 }
+// A pump chosen inside the cell keeps its local switch on the return trip.
+export function acidGateAddress(d: Study, occupied: boolean, target = d.target) {
+  return variant(
+    { ...d, parent: d.parent.split("~").slice(0, 3).join("~") },
+    occupied ? "locked" : "",
+    target,
+  );
+}
 export function targetAddress(d: Study, target: string) {
+  if (d.kind === "acid-gate") return acidGateAddress(d, !!d.blocked, d.target === target ? "" : target);
   if (d.kind === "thyrocyte")
     return releaseAddress(d.parent, d.releaseDay!, !!d.blocked, d.target === target ? "" : target);
   if (d.refill) return variant(d, d.refill === "limited" ? "limited" : "", d.target === target ? "" : target);
@@ -491,6 +503,11 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
     return refluxStudy(parent, target, id === "drink", sample);
   if (focus === "stomach" && name === "swallow" && (id === "meal" || id === "drink"))
     return swallowStudy(id === "drink", parent, target);
+  if (focus === "stomach" && name === "acid-gate") {
+    const child = studyFor("stomach", parent.split("~")[0] === "parietal" ? parent : "parietal", id, mixed)!;
+    const off = sample === "locked" || !!child.blocked;
+    return gastricPumpStudy(variant(child, off ? "locked" : "", child.target), target, off);
+  }
   if (focus === "stomach" && name === "parietal")
     return parietalStudy(
       parent.split("~")[0] === "gland" ? parent : "gland~cutaway~parietal",
