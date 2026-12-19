@@ -372,6 +372,10 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     "FJ1742",
     "FJ1830",
     "FJ1831",
+    "FJ4654",
+    "FJ4690",
+    "FJ4705", // deep venous route at the pineal gland
+    "FJ3158", // first thoracic vertebra in the sympathetic pathway
     "FJ3176",
     "FJ3177",
     "FJ3161",

@@ -20,6 +20,7 @@ const water = "case=drink&dose=600&t=120";
 const examples = {
   balance: ["One head turn", run],
   thyroid: ["56-day illustration", run],
+  night: ["One fictional day", run],
   calcium: ["60-minute illustration", run],
   remodel: ["150 days · example", run],
   hair: ["500 Hz · open channels", run + "&hz=500&deg=147&siteHz=500"],
@@ -237,6 +238,15 @@ export const destinations: Destination[] = [
     view: "distal~parathyroid",
     preset: "calcium",
     words: "kidney calcium channel TRPV5 PTH parathyroid tubule distal filtrate reabsorption calbindin urine",
+  },
+  {
+    subject: "Senses",
+    title: "Evening light and melatonin",
+    region: "pineal",
+    view: "night",
+    preset: "night",
+    words:
+      "melatonin light dark bright evening night retina eye sleep pineal SCN body clock circadian hormone sympathetic",
   },
   {
     subject: "Fuel",

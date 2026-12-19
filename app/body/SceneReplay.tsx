@@ -1,3 +1,4 @@
+import { EveningNow } from "./EveningTrace";
 import { RemodelNow } from "./RemodelTrace";
 import { CalciumNow } from "./CalciumTrace";
 import { ThyroidNow } from "./ThyroidTrace";
@@ -141,15 +142,16 @@ export function ReplayPlayer({ d, clock }: Clip) {
           <input
             type="range"
             min={0}
-            max={100}
+            max={d.evening ? 1440 : 100}
             aria-label={d.replay!.name}
             aria-valuetext={label}
-            value={Math.round(position)}
-            onChange={(e) => clock.seek(Number(e.currentTarget.value) / 100)}
+            value={d.evening ? Math.round(1440 * clock.current) : Math.round(position)}
+            onChange={(e) => clock.seek(Number(e.currentTarget.value) / Number(e.currentTarget.max))}
           />
         </div>
       </div>
       {d.refill && <RemodelNow clock={clock} mode={d.refill} />}
+      {d.evening && <EveningNow time={clock.current} mode={d.evening} />}
       {d.calcium && <CalciumNow time={clock.current} mode={d.calcium} distal={d.kind === "distal"} />}
       {d.thyroid && <ThyroidNow time={clock.current} mode={d.thyroid} />}
       <div className="currentStep">

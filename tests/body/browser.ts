@@ -3193,6 +3193,42 @@ try {
     await p.getByRole("button", { name: /Protein · 24 g/, pressed: true }).waitFor();
     assert.equal(await clock.inputValue(), "90");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=pineal&view=night");
+    await ready();
+    const scene = p.locator("canvas[data-tissue=night][data-evening=dim]");
+    await scene.waitFor();
+    const time = p.getByRole("slider", { name: "Time of day" });
+    assert.equal(await time.inputValue(), "630");
+    const readings = p.locator(".eveningTrace b");
+    assert.deepEqual(await readings.allTextContents(), ["0.02", "0.98", "0.96", "0.75"]);
+    const pose = await scene.getAttribute("data-camera");
+    await click("Inspect neck relay");
+    await p.locator("canvas[data-target=neck]").waitFor();
+    assert.equal(await scene.getAttribute("data-camera"), pose);
+    await click("Inspect neck relay");
+    await click("Brain close-up");
+    await p.locator("canvas[data-extent=clock-head]").waitFor();
+    const eye = await scene.getAttribute("data-camera");
+    const a = await scene.screenshot();
+    await click("Light at 21:00");
+    const room = p.locator("canvas[data-tissue=night][data-evening=room]");
+    await room.waitFor();
+    assert.equal(await room.getAttribute("data-camera"), eye);
+    assert.equal(await time.inputValue(), "630");
+    assert.deepEqual(await readings.allTextContents(), ["0.77", "0.23", "0.23", "0.23"]);
+    assert.ok(!a.equals(await room.screenshot()), "The same head shows different signals at 22:30");
+    await time.fill("675");
+    assert.match((await time.getAttribute("aria-valuetext")) ?? "", /23:15/);
+    assert.deepEqual(await readings.allTextContents(), ["0.02", "0.98", "0.78", "0.33"]);
+    await click("Whole path");
+    await p.locator("canvas[data-extent=clock-path]").waitFor();
+    assert.equal(await room.getAttribute("data-camera"), pose);
+    await click("Back to Pineal");
+    await click("Day & night");
+    await scene.waitFor();
+    assert.equal(await time.inputValue(), "675");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
