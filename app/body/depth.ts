@@ -1036,7 +1036,7 @@ function gutStudy(
               ? "Tap one projection on the wall. Choose At the lining for a closer view or Uptake to see what crosses into the tissue."
               : "The contents travel along the passage. Watch the lining take some up into blood, then enter the passage or inspect one villus.")),
     back:
-      villus && parent.startsWith("absorption-route~")
+      villus && (parent === "absorption-route" || parent.startsWith("absorption-route~"))
         ? "Back to branches"
         : villus && parent.startsWith("brush")
           ? "Back to cell"
