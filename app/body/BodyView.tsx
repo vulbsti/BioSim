@@ -21,6 +21,7 @@ import { shownInCycle } from "./ovarianStudy";
 import { cameraSite, touchZones, touchSignal } from "./touchSignal";
 import { TouchControls, TouchLabels, alignTouch } from "./TouchControls";
 import { prepareTouch, touchReady } from "./touchPath";
+import { nephronSegments } from "./water";
 import { prepareKidneys, renalReady, renalIllustration } from "./kidneyAtlas";
 import { preparePelvis, pelvicReady } from "./pelvis";
 import { pancreaticBlock, samples as isletSamples } from "./pancreasSites";
@@ -5506,7 +5507,23 @@ export function BodyView(props: Props) {
               </>
             )}
 
-            {depth.kind === "nephron" && depth.target === "tubule" && (
+            {depth.kind === "nephron" &&
+              (depth.target === "tubule" || nephronSegments.some((s) => s.id === depth.target)) && (
+                <select
+                  className="kneeParts"
+                  value={depth.target}
+                  aria-label="Tubule segment"
+                  onChange={(e) => study(address("nephron", depth.parent, e.target.value))}
+                >
+                  <option value="tubule">Whole tubule</option>
+                  {nephronSegments.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            {depth.kind === "nephron" && (depth.target === "tubule" || depth.target === "distal") && (
               <button className="depthBack" onClick={() => study(address("distal", props.view))}>
                 Calcium
               </button>
@@ -6412,12 +6429,16 @@ export function BodyView(props: Props) {
               </>
             ) : depth.kind === "nephron" ? (
               <>
-                <button className="depthBack" onClick={() => study(address("filter-wall", props.view))}>
-                  Filter wall
-                </button>
-                <button className="depthBack" onClick={() => study(address("collecting", props.view))}>
-                  Open collecting duct
-                </button>
+                {["", "filter", "blood", "recovery"].includes(depth.target) && (
+                  <button className="depthBack" onClick={() => study(address("filter-wall", props.view))}>
+                    Filter wall
+                  </button>
+                )}
+                {["", "filter", "blood", "recovery", "gate", "duct"].includes(depth.target) && (
+                  <button className="depthBack" onClick={() => study(address("collecting", props.view))}>
+                    Open collecting duct
+                  </button>
+                )}
               </>
             ) : depth.kind === "kidney" ? (
               <>
@@ -6803,7 +6824,11 @@ export function BodyView(props: Props) {
               }}
             />
           )}
-          <div className="sites" role="group" aria-label="Inspect the tissue">
+          <div
+            className={depth.kind === "nephron" ? "sites nephronSites" : "sites"}
+            role="group"
+            aria-label="Inspect the tissue"
+          >
             {depth.kind === "ovarian" && depth.target === "egg" && (
               <button onClick={() => passed?.seek(0.5)}>Find egg</button>
             )}

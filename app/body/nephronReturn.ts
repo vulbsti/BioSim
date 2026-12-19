@@ -1,0 +1,210 @@
+import * as T from "three";
+import { type Point, conduit, current, channelWall } from "./ducts";
+import { type Section, scatter, disc } from "./cells";
+import { v3, pi, sin, cos, tissue, noise, sheet } from "./tissue";
+import type { waterState } from "./water";
+
+// In an unfolded nephron the efferent arteriole leads to both the
+// peritubular sample and a hairpin beside the thin limb. All marked
+// recovery routes terminate on these illustrated vascular paths.
+const tail: Point[] = [
+  [-71, 19, 3],
+  [-82, 17, 2],
+  [-90, 4, 1],
+  [-76, -8, 0],
+  [-52, -8, 0.6],
+  [-34, -13, 0],
+  [-26, -31, 0],
+  [-24, -48, 1],
+  [-14, -57, 1],
+  [5, -60, -1],
+  [21, -55, -1],
+  [25, -36, 0],
+  [27, -19, 0],
+  [35, -9, 1],
+  [45, -9, 0],
+  [51, -22, 1],
+  [50, -45, 1],
+  [60, -58, 2],
+  [82, -56, -1],
+  [86, -37, -0.5],
+  [83, -17, 1],
+  [84, 2, -0.3],
+  [82, 32, 0],
+  [92, 52, 1],
+];
+const arch: Point[] = [
+  tail[4],
+  [-39, 0, -2],
+  [-34, 13, -1],
+  [-36, 36, -1],
+  [-26, 55, -3],
+  [-8, 58, -4],
+  [4, 50, -5],
+  [1, 20, -6],
+  [14, 3, -5],
+  [30, 7, -3],
+  [46, 9, -3],
+  [55, 19, -2],
+  [72, 18, -4],
+  tail[22],
+];
+const hairpin: Point[] = [
+  tail[5],
+  [-24, -19, -4],
+  [-21, -38, -3],
+  [-19, -48, -2],
+  [-10, -56, -3],
+  [4, -55, -4],
+  [15, -47, -3],
+  [17, -30, -1],
+  [18, -20, -1],
+  tail[12],
+];
+const ductBed: Point[] = [
+  tail[15],
+  [56, -28, -2],
+  [58, -42, -1],
+  [66, -49, -3],
+  [77, -43, -0.6],
+  [77, -26, -0.3],
+  tail[20],
+];
+
+export function nephronRecovery(scene: Section, loop: T.CatmullRomCurve3, duct: T.CatmullRomCurve3) {
+  const blood = current(0x831527, 0xb82037, 7.1);
+  const cells = scatter(scene, "blood", disc(16), tissue(0xc9292e, "vessel", 0.31, 0.7), 155);
+  const vessels = [tail, arch, hairpin, ductBed].map((points, i) => {
+    const r = [2.46, 1.44, 1.37, 1.08][i];
+    const path = new T.CatmullRomCurve3(points.map((p) => v3(...p)));
+    const n = Math.ceil(path.getLength() / 2);
+    const shell = channelWall(path, r, n, 0.65);
+    scene.add("blood", new T.Mesh(shell, tissue(0xad4542, "vessel", 0.41, 0.88)));
+    scene.add("blood", new T.Mesh(conduit(points, r * 0.64, n, 11), blood.paint));
+    return { path, r, n: Math.floor(path.getLength() / 6.05) };
+  });
+  const cellsAtPores = scatter(
+    scene,
+    "gate",
+    new T.TorusGeometry(0.84, 0.24, 6, 12),
+    tissue(0x67ede6, "vessel", 0.27, 1),
+    28,
+  );
+
+  const clock = { value: 0 },
+    signal = { value: 0 },
+    early = { value: 0 };
+  const channels: { begin: T.Vector3; openAt: number }[] = [];
+  const receiver = new Set<T.Material>([blood.paint]);
+  function exchange(
+    n: number,
+    sourceAt: (u: number) => T.Vector3,
+    bloodAt: (u: number) => T.Vector3,
+    sourceRadius: number,
+    fromDuct = 0,
+  ) {
+    // A strip of surrounding tissue joins the two surfaces. Color spreads
+    // through this space instead of travelling through an extra tube.
+    const field = sheet(28, 8 * n);
+    const mat = tissue(0x904838, "mucosa", 0.53, 0.77);
+    mat.transparent = true;
+    mat.opacity = 0.95;
+    mat.depthWrite = false;
+    const patch = mat.onBeforeCompile;
+    mat.customProgramCacheKey = () => "tubule-return-" + n;
+    mat.onBeforeCompile = (s, r) => {
+      patch(s, r);
+      Object.assign(s.uniforms, { progress: clock, supply: fromDuct ? signal : early });
+      s.fragmentShader =
+        "uniform float progress,supply;\n" +
+        s.fragmentShader.replace(
+          "#include <roughnessmap_fragment>",
+          `#include <roughnessmap_fragment>
+    float crossing=surfaceUV.x;
+    float band=surfaceUV.y;
+    float rim=smoothstep(.0,.09,band)*(1.-smoothstep(.91,1.,band));
+    float waveBand=1.-smoothstep(.09,.32,abs(fract(crossing*.87-progress+.48*medium+.22*sin(5.*band))-.5));
+    float veins=smoothstep(.32,.76,medium*.68+pores*.32);
+    float flux=supply*(.12+.74*waveBand+.24*veins);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.071,.48,.64),flux);
+    totalEmissiveRadiance+=vec3(.035,.36,.52)*flux*(.45+veins);
+    diffuseColor.a*=rim*(.68+.28*waveBand)*smoothstep(0.,.13,crossing)*(1.-smoothstep(.83,1.,crossing));
+    bumpHeight+=.22*veins;`,
+        );
+    };
+    const ends = (v: number) => {
+      const start = sourceAt(v),
+        b = bloodAt(v),
+        d = b.clone().sub(start);
+      const a = start.clone().addScaledVector(d.clone().normalize(), 0.48 * sourceRadius);
+      a.z += 0.67 * sourceRadius;
+      b.z += 1.52;
+      return { a, b };
+    };
+    for (let j = 0; j <= field.columns; j++) {
+      const { a, b } = ends(j / field.columns);
+      for (let i = 0; i <= field.rows; i++) {
+        const t = i / field.rows,
+          p = a.clone().lerp(b, t);
+        const k = i * (field.columns + 1) + j;
+        p.z += sin(pi * t) * (0.34 * cos(0.66 * j + t * 6) + 0.61 * sin(j * 0.31 + t * 4) + 0.95);
+        field.points.setXYZ(k, p.x, p.y, p.z);
+        field.color.setXYZ(k, 0.64, 0.8, 0.85);
+      }
+    }
+    field.finish();
+    scene.add("recovery", new T.Mesh(field.g, mat));
+    if (fromDuct)
+      for (let i = 0; i < n; i++) {
+        const v = (i + 0.5) / n;
+        const { a } = ends(v);
+        channels.push({ begin: a, openAt: noise(fromDuct + i) });
+      }
+  }
+  const to = (index: number, n: number) =>
+    vessels[index].path.getPoint(n / (vessels[index].path.points.length - 1));
+  exchange(
+    6,
+    (u) => loop.getPoint((0.6 + 2.59 * u) / 29),
+    (u) => to(1, 2.5 + 1.05 * u),
+    5.74,
+  );
+  exchange(
+    6,
+    (u) => loop.getPoint((7.22 + 2.47 * u) / 29),
+    (u) => to(1, 2.09 - 1.42 * u),
+    5.43,
+  );
+  exchange(
+    7,
+    (u) => loop.getPoint((10.28 + 1.85 * u) / 29),
+    (u) => to(2, 1.3 + 1.58 * u),
+    3.22,
+  );
+  const segment = (u: number) => duct.getPoint(0.378 + 0.486 * u);
+  exchange(11, segment, (u) => to(0, 20.83 - u * 2.38), 8.6, 31);
+  exchange(11, segment, (u) => to(0, 14.19 + u * 2.15), 8.6, 211);
+  let beat = 0;
+  const update = (dt: number, state: ReturnType<typeof waterState>, rate: number, opening: number) => {
+    beat = (beat + (dt * rate) / 60) % 48;
+    blood.update(dt, 0.45, (1.13 * rate) / 60);
+    clock.value = (clock.value + dt * 0.81) % 1;
+    signal.value = state.surface;
+    early.value = Math.min(1, state.recovered / 121);
+    for (const { path, r, n } of vessels) {
+      for (let i = 0; i < n; i++) {
+        const t = ((i + beat * 3.11 + 0.31 * noise(33 + i)) % n) / n;
+        const p = path.getPointAt(t),
+          sz = r * 0.527;
+        cells.put(p.x, p.y, p.z + 0.44 * r, sz, sz, sz, cos(i), 1.2 + 0.31 * sin(i + pi * 2 * t), i * 3);
+      }
+    }
+    cells.end();
+    for (const { begin, openAt } of channels) {
+      if (openAt < state.surface && opening > 0.81)
+        cellsAtPores.put(begin.x, begin.y, begin.z + 0.19, 1.2, 1.15, 1.2);
+    }
+    cellsAtPores.end();
+  };
+  return { update, receiver };
+}

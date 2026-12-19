@@ -172,6 +172,14 @@ In the [engine](../app/simulation/engine.ts), filtration in mL/min is 120 times 
 
 After 600 mL of water, at minute 24, the two runs filter about 123.7 and 86.7 mL/min. Urine production is 3.39 and 2.41 mL/min. At minute 60, filtration remains lower in the example (84.9 versus 120.5 mL/min), yet modeled urine production is briefly higher (7.78 versus 6.90 mL/min). The two water balances have progressed differently. The lower ADH signal in that run reduces the fraction recovered, enough to offset the filtration difference at this instant. The model sets recovery to filtration minus urine production. These are results of the fictional feedback rules, with no individual prediction or localized lesion.
 
+### Across the unfolded nephron
+
+The [nephron section](../app/body/nephron.ts) opens Bowman’s capsule, the tubule and one collecting duct. The two ends of each capillary loop return to the vascular pole. The capsule continues into the proximal tubule at the opposite pole. A blue current follows the lumen through the two limbs and distal coil. The gold lumen represents final output in a shared collecting duct. The section rearranges the coils for readability. Its relative lengths, vessel branches, cells and diameters are illustrations. The collecting duct also receives fluid from other nephrons outside the sample.
+
+Water can leave the early tubule and the water-permeable portion of the descending limb, while the ascending limb moves salt with little water. A patch of surrounding tissue changes color from the tubule toward a nearby capillary to represent recovery. The number of exposed rings at the collecting duct and the strength of its return cue use the same ADH signal as the enlarged duct. The gold core beyond the junction widens with modeled urine production. See [histology of the nephron](https://www.ncbi.nlm.nih.gov/books/NBK554411/) and [renal water transport](https://pmc.ncbi.nlm.nih.gov/articles/PMC9338902/).
+
+The moving wash and illustrated return vessels explain direction. The model reports only combined filtration, recovery, urine and hormone signal. It does not assign these amounts to individual limbs, calculate the medullary gradient or resolve the distribution of water recovery between segments.
+
 ### Between kidney and bladder
 
 The [renal arteries](https://www.ncbi.nlm.nih.gov/books/NBK459158/) carry blood to both kidneys. The [filter and tubules](https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work) exchange water and solutes with the blood. In the fictional 600 mL drink at minute 24 the renal blood supply is about 1.03 L/min. The two kidneys filter 123.73 mL/min of fluid, recover 120.34 mL/min and produce 3.39 mL/min of urine. Supply includes blood cells. Filtration is a fluid rate, so the two readings describe different quantities. There is no separate left or right reading.

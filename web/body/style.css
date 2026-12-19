@@ -9103,3 +9103,21 @@
     grid-row: 4;
   }
 }
+@media (max-width: 420px) {
+  .whole .bodyScene .nephronSites {
+    gap: 3px;
+    width: 100%;
+  }
+  .whole .bodyScene .nephronSites button {
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 345px) {
+  .whole .bodyScene .nephronSites button {
+    padding-inline: 4px;
+  }
+  .whole .bodyScene .nephronSites button i {
+    display: none;
+  }
+}

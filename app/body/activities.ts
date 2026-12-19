@@ -893,7 +893,8 @@ export const destinations: Destination[] = [
     region: "kidneys",
     view: "nephron~kidney",
     preset: "drink",
-    words: "nephron ADH water filtration reabsorption renal glomerulus urine",
+    words:
+      "nephron ADH water filtration reabsorption renal glomerulus urine loop Henle ascending descending limb proximal distal tubule",
   },
   {
     subject: "Water & heat",
