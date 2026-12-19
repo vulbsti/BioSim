@@ -27,6 +27,12 @@ export function branchPair(f: Frame, trial: ArteryExample) {
   return { open: at(0), finding: loss == null ? undefined : at(loss), loss };
 }
 
+// Equal representative capillary areas and lengths. Over the same
+// interval, distance scales with supplied volume flow, not throat speed.
+export function capillaryPosition(moment: number, flow: number, reference: number) {
+  return reference > 0 ? Math.min(1, Math.max(0, (moment * flow) / reference)) : 0;
+}
+export type PairClock = { value: number; playing: boolean };
 // A longitudinal cut and the narrowest transverse section of each model
 // use the same population of enlarged cells and the same volume clock.
 // One GL context, four views. A missing scan has no corresponding panel.
@@ -60,6 +66,7 @@ export function branchPanels() {
       selection: PairPart | null,
       dt: number,
       phase: number,
+      moment?: number,
     ) {
       const pair = branchPair(f, trial);
       const bounds = canvas.getBoundingClientRect();
@@ -68,7 +75,8 @@ export function branchPanels() {
       const auto = renderer.autoClear;
       // A common illustrative pulse. Compare flow in units of resting
       // supply, not the much higher local speed inside a narrow opening.
-      const step = dt * 1.65 * (1 + 0.48 * Math.cos(2 * Math.PI * (phase - 0.61)));
+      const step =
+        (moment === undefined ? dt : 0) * 1.65 * (1 + 0.48 * Math.cos(2 * Math.PI * (phase - 0.61)));
       travel.open += step * pair.open.supply;
       if (pair.finding) travel.finding += step * pair.finding.supply;
       renderer.autoClear = false;
@@ -102,7 +110,15 @@ export function branchPanels() {
           const { model, camera } = panel;
           camera.aspect = width / height;
           if ("focus" in model) {
-            model.pose(value, travel[row], phase, selection ?? "");
+            const progress =
+              moment === undefined ? undefined : capillaryPosition(moment, value.supply, pair.open.supply);
+            model.pose(
+              value,
+              progress === undefined ? travel[row] : progress * 6,
+              progress === undefined ? phase : 0.64,
+              selection ?? "",
+              progress,
+            );
             const span = cross ? Math.max(3.22, 3.22 / camera.aspect) : Math.max(7.8, 20.4 / camera.aspect);
             camera.position.set(0, 0, span / (2 * Math.tan((camera.fov * Math.PI) / 360)));
             camera.lookAt(0, 0, 0);

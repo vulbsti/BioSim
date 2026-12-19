@@ -10177,3 +10177,33 @@
     padding-inline: 3px;
   }
 }
+.whole .branchTools p button.traceCells {
+  color: #ffe198;
+  background: #402d20;
+  border-color: #9e7548;
+  white-space: nowrap;
+  margin-right: 4px;
+  padding-block: 4px;
+}
+.whole .measurePassage {
+  align-items: center;
+}
+.whole .measurePassage input[type="range"] {
+  flex: 1;
+  max-width: min(355px, 73%);
+  width: auto;
+  accent-color: #ffe198;
+  margin: 0 8px;
+}
+.whole .branchTools .measurePassage button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 7px;
+  color: #ffe198;
+}
+@media (max-width: 420px) {
+  .whole .branchTools p button.traceCells {
+    padding: 5px 7px;
+  }
+}

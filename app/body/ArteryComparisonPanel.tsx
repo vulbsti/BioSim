@@ -2,12 +2,16 @@ import { captions, throat } from "../pulse/coronary";
 import { bedParts } from "./arteriole";
 import { branchPair, type PairPart, isBedPart, type ArteryExample } from "./arteryComparison";
 import type { Frame } from "./model";
-import type { MouseEvent } from "react";
+import { useEffect, useReducer, type MouseEvent } from "react";
+import { Play, Pause, RotateCcw, X } from "lucide-react";
+import { capillaryPosition, type PairClock } from "./arteryComparison";
 export function ArteryComparisonPanel({
   frame,
   trial,
   part,
   muscle,
+  clock,
+  toggleCells,
   pick,
   choose,
 }: {
@@ -15,10 +19,30 @@ export function ArteryComparisonPanel({
   trial: ArteryExample;
   part: PairPart | null;
   muscle: boolean;
+  clock?: PairClock;
+  toggleCells: (active: boolean) => void;
   pick: (event: MouseEvent<HTMLButtonElement>) => void;
   choose: (key: PairPart) => void;
 }) {
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const running = clock?.playing;
+  useEffect(() => {
+    if (!clock || !running) return;
+    let frame = 0;
+    const start = performance.now() - 6800 * clock.value;
+    function tick(now: number) {
+      if (!clock) return;
+      if (clock.playing) clock.value = Math.min(1, Math.max(0, (now - start) / 6800));
+      if (clock.value >= 1) clock.playing = false;
+      if (clock.playing) frame = requestAnimationFrame(tick);
+      redraw();
+    }
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [clock, running]);
   const pair = branchPair(frame, trial);
+  const Icon = running ? Pause : clock?.value === 1 ? RotateCcw : Play;
+  const same = pair.finding && Math.abs(pair.finding.supply - pair.open.supply) < 0.00001;
   const hint = isBedPart(part)
     ? bedParts[part][1]
     : muscle
@@ -52,11 +76,14 @@ export function ArteryComparisonPanel({
             <div className="branchTitle">
               <b>{name}</b>
               <span>
-                {muscle
-                  ? model.capacity > model.supply
-                    ? "Room to widen"
-                    : "Fully widened"
-                  : Number((100 * area).toFixed(1)) + "% area left"}
+                {clock
+                  ? Math.round(100 * capillaryPosition(clock.value, model.supply, pair.open.supply)) +
+                    "% across"
+                  : muscle
+                    ? model.capacity > model.supply
+                      ? "Room to widen"
+                      : "Fully widened"
+                    : Number((100 * area).toFixed(1)) + "% area left"}
               </span>
               <strong>{supply}% of need</strong>
             </div>
@@ -76,22 +103,70 @@ export function ArteryComparisonPanel({
         );
       })}
       <div className="branchTools">
-        <div role="group" aria-label={muscle ? "Inspect the muscle bed" : "Identify a layer"}>
-          {(muscle
-            ? (Object.keys(bedParts) as PairPart[])
-            : (["blood", "lining", "cap", "plaque", "muscle", "outer"] as const)
-          ).map((key) => (
+        {clock ? (
+          <div className="measurePassage" role="group" aria-label="Compare cell passage">
             <button
-              key={key}
-              disabled={!pair.finding && (key === "cap" || key === "plaque")}
-              aria-pressed={part === key}
-              onClick={() => choose(key)}
+              aria-label={running ? "Pause paired cells" : "Play paired cells"}
+              onClick={() => {
+                if (clock.value >= 1) clock.value = 0;
+                clock.playing = !clock.playing;
+                redraw();
+              }}
             >
-              {isBedPart(key) ? bedParts[key][0] : captions[key][0]}
+              <Icon size={14} />
             </button>
-          ))}
-        </div>
-        <p aria-live="polite">{hint}</p>
+            <input
+              type="range"
+              aria-label="Same interval"
+              aria-valuetext={Math.round(100 * clock.value) + "% of reference crossing"}
+              min="0"
+              max="100"
+              value={Math.round(100 * clock.value)}
+              onChange={(e) => {
+                clock.playing = false;
+                clock.value = Number(e.target.value) / 100;
+                redraw();
+              }}
+            />
+            <button aria-label="Finish tracing" onClick={() => toggleCells(false)}>
+              <X size={14} />
+            </button>
+          </div>
+        ) : (
+          <div role="group" aria-label={muscle ? "Inspect the muscle bed" : "Identify a layer"}>
+            {(muscle
+              ? (Object.keys(bedParts) as PairPart[])
+              : (["blood", "lining", "cap", "plaque", "muscle", "outer"] as const)
+            ).map((key) => (
+              <button
+                key={key}
+                disabled={!pair.finding && (key === "cap" || key === "plaque")}
+                aria-pressed={part === key}
+                onClick={() => choose(key)}
+              >
+                {isBedPart(key) ? bedParts[key][0] : captions[key][0]}
+              </button>
+            ))}
+          </div>
+        )}
+        <p aria-live="polite">
+          {clock && !part ? (
+            same ? (
+              "Over the same interval, both marked cells keep pace. Increase effort to compare."
+            ) : (
+              "The rings follow one cell per sample over the same interval. Shift to rest to see them keep pace."
+            )
+          ) : muscle && pair.finding && !part ? (
+            <>
+              <button className="traceCells" onClick={() => toggleCells(true)}>
+                Trace cells
+              </button>{" "}
+              The ring shows small artery widening in the model.
+            </>
+          ) : (
+            hint
+          )}
+        </p>
       </div>
     </section>
   );

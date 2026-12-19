@@ -49,6 +49,8 @@ In Body, the reference and finding use the same pump output at the same instant.
 
 The **Heart muscle** samples show one possible equivalent of the same downstream resistance. For delivered relative flow F, total resistance is 4/F. Subtract the upstream contribution 0.04/r⁴. Represent what remains as 0.96/a⁴, where a is an illustrative fraction of full opening. At capacity a reaches 1. No separate microvascular scan is assumed. Both tissue samples shorten at the same phase. Capillaries, enlarged red cells and the ring are representative. No injury, local oxygen value or speed in physical units is inferred.
 
+**Trace cells** holds tissue shape at one beat phase. The two central passages have matched length and cross section. An interval of 1 carries the reference cell from junction to junction. At fraction t, the other cell has covered t × F₁/F₀ of that distance, with F₁ and F₀ the supplied flows in the illustrated and open branches. The markers follow the actual cells. The replay duration is for legibility. Changing the body time sets up a new comparison at the same fraction of the reference passage.
+
 References include [coronary flow regulation](https://pmc.ncbi.nlm.nih.gov/articles/PMC10057250/), [the myocardial capillary network](https://pmc.ncbi.nlm.nih.gov/articles/PMC7846151/) and [cardiac muscle histology](https://histologylab.ctl.columbia.edu/lab06/cardiac-muscle/).
 
 ### One mouthful before minute zero
