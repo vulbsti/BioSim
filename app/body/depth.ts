@@ -323,6 +323,7 @@ export type Study = {
   pulse?: import("../simulation/heart").HeartCycle;
   branch?: import("../simulation/smallAirway").Airway;
   lumen?: boolean;
+  pocket?: number;
   esophagus?: import("../simulation/reflux").EsophagealInput;
   ear?: import("../simulation/hearing").Hearing;
   optics?: import("../simulation/focus").Optics;
@@ -412,7 +413,8 @@ export function acidGateAddress(d: Study, occupied: boolean, target = d.target) 
   );
 }
 export function targetAddress(d: Study, target: string) {
-  if ((d.kind === "capacity" || d.kind === "tunnel") && target === d.targetGroup) target = d.target;
+  if ((d.kind === "capacity" || d.kind === "tunnel" || d.kind === "alveoli") && target === d.targetGroup)
+    target = d.target;
   if (d.transfer) return variant(d, d.transfer, d.target === target ? "" : target);
   if (d.bladderView) return d.bladderView + (target && target !== d.target ? "~" + target : "");
   if (d.hand) return variant(d, d.hand + (d.blocked ? "-held" : ""), d.target === target ? "" : target);

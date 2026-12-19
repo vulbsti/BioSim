@@ -112,6 +112,7 @@ import { transfers } from "./transfers";
 import { absorptionField } from "./absorbed";
 import { mealRoute, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
 import { type Portion, type Share } from "./balance";
+import { pocketId } from "./airwayStudy";
 import { needsAtlas, specimens } from "./specimens";
 import { releasePigment, type InteriorScene } from "./tissue";
 import { legBlood, stationKey } from "./trails";
@@ -654,7 +655,11 @@ export function BodyView(props: Props) {
   );
   const heatBar = useRef<HTMLDivElement>(null),
     nervePhase = useRef(heatRoute ? (mark?.moment ?? 0.019) : 0.019);
-  const [lookDuct, seeDuct] = useState(mark?.zone === "down-duct");
+  const [lookDuct, seeDuct] = useState(
+    mark?.zone === "down-duct" || mark?.zone.startsWith("at-rim-end-") === true,
+  );
+  const [mouth, seeMouth] = useState(pocketId(mark?.zone.replace(/^at-rim-(?:end|side)-/, "pocket-") ?? ""));
+  const airPocket = airDuct ? pocketId(depth.target) : 0;
   const [wallClose, seeWall] = useState(mark?.zone === "gas-wall");
   const [cycleAngle, setCycleAngle] = useState(
     mark?.zone === "ovary" || mark?.zone === "endometrium" ? mark.zone : "cycle-pair",
@@ -865,9 +870,11 @@ export function BodyView(props: Props) {
                                       : heatRoute
                                         ? heatAngle
                                         : airDuct
-                                          ? lookDuct
-                                            ? "down-duct"
-                                            : "air-pockets"
+                                          ? mouth
+                                            ? "at-rim-" + (lookDuct ? "end-" : "side-") + mouth
+                                            : lookDuct
+                                              ? "down-duct"
+                                              : "air-pockets"
                                           : atSac && wallClose
                                             ? "gas-wall"
                                             : depth?.duplex
@@ -1305,9 +1312,10 @@ export function BodyView(props: Props) {
       const inBowel = mode === "tunnel",
         atWall = inBowel && live.current.zone === "gut-lining";
       const downDuct = mode === "alveoli" && live.current.zone === "down-duct";
-      const inPassage = mode === "antrum" || downDuct || downAirway || insideInlet || inBowel;
+      const atMouth = mode === "alveoli" && live.current.zone.startsWith("at-rim-");
+      const inPassage = mode === "antrum" || atMouth || downDuct || downAirway || insideInlet || inBowel;
       const sideWall = mode === "antrum" && live.current.zone === "gastric-pits";
-      camera.fov = sideWall ? 54 : atWall ? 52 : inPassage ? 72 : 27;
+      camera.fov = sideWall || atMouth ? 54 : atWall ? 52 : inPassage ? 72 : 27;
       orbit.enablePan = !inPassage;
       orbit.zoomToCursor = !inPassage;
       orbit.minAzimuthAngle = atWall ? 0.83 : inBowel ? -0.155 : inPassage ? -0.29 : -Infinity;
@@ -1358,7 +1366,11 @@ export function BodyView(props: Props) {
         }
         camera.near = 0.25;
       } else if (mode === "alveoli") {
-        size = downDuct ? 3.14 : Math.max(5.1, 7.14 / camera.aspect);
+        size = atMouth
+          ? Math.max(1.29, 1.34 / camera.aspect)
+          : downDuct
+            ? 3.14
+            : Math.max(5.1, 7.14 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.045;
       } else if (mode === "bronchiole") {
@@ -2068,7 +2080,8 @@ export function BodyView(props: Props) {
       }
       camera.updateProjectionMatrix();
       distance = size / (2 * Math.tan((camera.fov * Math.PI) / 360));
-      orbit.minDistance = distance * (sideWall ? 0.805 : insideInlet ? 0.945 : atWall ? 0.78 : 0.25);
+      orbit.minDistance =
+        distance * (sideWall || atMouth ? 0.805 : insideInlet ? 0.945 : atWall ? 0.78 : 0.25);
       orbit.maxDistance = distance * (inPassage ? 1 : mode === "gastric-fluid" ? 1.25 : 1.7);
       orbit.target.copy(center);
       if (relative) restore(relative);
@@ -2167,7 +2180,7 @@ export function BodyView(props: Props) {
       else if (mode === "sinusoids") camera.position.set(0.074, -0.16, 1).setLength(distance).add(center);
       else if (mode === "alveoli")
         camera.position
-          .set(downDuct ? 0 : -0.205, downDuct ? 0 : 0.152, 1)
+          .set(downDuct || atMouth ? 0 : -0.205, downDuct || atMouth ? 0 : 0.152, 1)
           .setLength(distance)
           .add(center);
       else if (mode === "touch") {
@@ -3595,7 +3608,11 @@ export function BodyView(props: Props) {
                     : mode === "reflux" && depth
                       ? { ...depth, lumen: zone === "down-inlet" }
                       : mode === "alveoli" && depth
-                        ? { ...depth, lumen: zone === "down-duct" }
+                        ? {
+                            ...depth,
+                            lumen: zone === "down-duct",
+                            pocket: pocketId(zone.replace(/^at-rim-(?:end|side)-/, "pocket-")),
+                          }
                         : mode === "bronchiole" && depth
                           ? { ...depth, lumen: zone === "bore" }
                           : (depth ?? undefined),
@@ -5715,9 +5732,27 @@ export function BodyView(props: Props) {
             )}
             {airDuct ? (
               <>
-                <button className="depthBack" onClick={() => seeDuct(!lookDuct)}>
-                  {lookDuct ? "Section" : "Look down"}
-                </button>
+                {mouth ? (
+                  <button className="depthBack" onClick={() => seeMouth(0)}>
+                    Back out
+                  </button>
+                ) : (
+                  <>
+                    <button className="depthBack" onClick={() => seeDuct(!lookDuct)}>
+                      {lookDuct ? "Section" : "Look down"}
+                    </button>
+                    {airPocket > 0 && (
+                      <button className="depthBack membraneEntry" onClick={() => seeMouth(airPocket)}>
+                        At rim
+                      </button>
+                    )}
+                  </>
+                )}
+                {mouth > 0 && airPocket > 0 && airPocket !== mouth && (
+                  <button className="depthBack" onClick={() => seeMouth(airPocket)}>
+                    At rim
+                  </button>
+                )}
                 <button className="depthBack" onClick={() => study(address("air-sac", props.view))}>
                   Air sac ›
                 </button>
@@ -6683,7 +6718,7 @@ export function BodyView(props: Props) {
           )}
           {((airway && depth.branch) || atSac || airDuct) && (
             <>
-              {(airway || (airDuct && lookDuct)) && depth.branch && (
+              {(airway || (airDuct && (lookDuct || mouth > 0))) && depth.branch && (
                 <Narrow unit={depth.branch} change={props.constrict} />
               )}
               <BreathStrip
@@ -6824,7 +6859,7 @@ export function BodyView(props: Props) {
             !(depth.kind === "filter-wall" && atSlit) &&
             !(depth.kind === "brain-barrier" && capillary) &&
             !fibreWall &&
-            !(airDuct && lookDuct) &&
+            !(airDuct && (lookDuct || mouth > 0)) &&
             depth.kind !== "cutaway" &&
             !(depth.kind === "thyroid-axis" && axisAngle === "head-neck") &&
             !(depth.esophagus && insideJunction) && (
@@ -6957,33 +6992,53 @@ export function BodyView(props: Props) {
                       ? !["portal", "trh", "rear"].includes(s.id)
                       : !["thyroid", "artery"].includes(s.id)),
                 )
-                .map((s) => (
-                  <button
-                    key={s.id}
-                    aria-pressed={
-                      depth.target === s.id ||
-                      s.id === depth.targetGroup ||
-                      (depth.kind === "liver-cut" && namedBranch(depth.target)?.[1] === s.id)
-                    }
-                    onClick={() =>
-                      study(
-                        targetAddress(
-                          depth,
-                          depth.kind === "tunnel" && s.id === "villi" && !depth.targetGroup
-                            ? (nearestVillus.current() ?? s.id)
-                            : s.id,
-                        ),
-                      )
-                    }
-                  >
-                    {depth.outflow && passed && ["wall", "prostate", "sphincter"].includes(s.id) ? (
-                      <OutletKey clock={passed} {...depth.outflow} site={s.id} />
-                    ) : (
-                      s.color && <i style={{ background: s.color }} />
-                    )}
-                    {s.name}
-                  </button>
-                ))
+                .map((s) =>
+                  depth.kind === "alveoli" && s.id === "pockets" ? (
+                    <select
+                      key={s.id}
+                      aria-label="Inspect air pocket"
+                      className="airPocketPicker"
+                      value={depth.targetGroup === s.id || depth.target === s.id ? depth.target : ""}
+                      onChange={(e) => study(address("alveoli", depth.parent, e.target.value))}
+                    >
+                      <option value="">
+                        {depth.targetGroup === s.id || depth.target === s.id ? "Clear" : "Pockets"}
+                      </option>
+                      <option value="pockets">All pockets</option>
+                      {Array.from({ length: 48 }, (_, i) => (
+                        <option key={i} value={"pocket-" + (i + 1)}>
+                          Pocket {i + 1}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <button
+                      key={s.id}
+                      aria-pressed={
+                        depth.target === s.id ||
+                        s.id === depth.targetGroup ||
+                        (depth.kind === "liver-cut" && namedBranch(depth.target)?.[1] === s.id)
+                      }
+                      onClick={() =>
+                        study(
+                          targetAddress(
+                            depth,
+                            depth.kind === "tunnel" && s.id === "villi" && !depth.targetGroup
+                              ? (nearestVillus.current() ?? s.id)
+                              : s.id,
+                          ),
+                        )
+                      }
+                    >
+                      {depth.outflow && passed && ["wall", "prostate", "sphincter"].includes(s.id) ? (
+                        <OutletKey clock={passed} {...depth.outflow} site={s.id} />
+                      ) : (
+                        s.color && <i style={{ background: s.color }} />
+                      )}
+                      {s.name}
+                    </button>
+                  ),
+                )
             )}
           </div>
         </>

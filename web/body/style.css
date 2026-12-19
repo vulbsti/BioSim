@@ -9127,3 +9127,25 @@
     display: none;
   }
 }
+.whole .airSpace .airPocketPicker {
+  background: #14232d;
+  border: 1px solid #37575b;
+  color: #d9e8ee;
+  border-radius: 18px;
+  padding: 7px 8px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.whole .airSpace .airPocketPicker:has(option:checked:not([value=""])) {
+  border-color: #7ee4cd;
+  color: #83efde;
+  background: #16443e;
+}
+@media (max-width: 710px) {
+  .whole .airSpace .airPocketPicker {
+    font-size: 11px;
+    padding: 6px 3px;
+    min-width: 74px;
+  }
+}
