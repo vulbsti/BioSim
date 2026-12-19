@@ -2888,3 +2888,70 @@ test("Both exits share the groin. Only a cell that entered lymph needs the thora
   assert.ok(returnPosition(returnAt(0.82)).y > 1424);
   assert.ok(returnPosition(returnAt(0.82, "pass")).y < 1220);
 });
+import * as pumpCycle from "../../app/simulation/collector";
+import { leaflet as collectorValve } from "../../app/body/collectorWall";
+import { collectorScene } from "../../app/body/collector";
+test("A lymph pump moves fluid through two matching pairs of leaflets. A gap sends a third of the same squeeze back.", () => {
+  const {
+    collectorAt,
+    upstreamCell,
+    downstreamCell,
+    inletX,
+    outletX,
+    lymphPosition,
+    upstream,
+    displacement,
+    bore,
+  } = pumpCycle;
+  const view = collectorScene(),
+    frame = timeline("run", 60)[48];
+  const ray = (x: number, y: number) =>
+    view.pick(new T.Raycaster(new T.Vector3(x, y, 40), new T.Vector3(0, 0, -1)));
+  for (const leak of [false, true]) {
+    let previous = lymphPosition(upstreamCell, collectorAt(0, leak));
+    for (let i = 0; i <= 200; i++) {
+      const s = collectorAt(i / 200, leak);
+      assert.ok(Math.abs(s.filled - s.stored - s.forward - s.returning) < 1e-8);
+      assert.ok(Math.abs(upstream(20, s.contraction) - upstream(20, 1) - displacement * s.stored) < 1e-6);
+      const x = lymphPosition(upstreamCell, s),
+        y = lymphPosition(downstreamCell, s);
+      assert.ok(x < y && Math.abs(previous - x) < 0.17);
+      assert.ok(
+        Math.abs(upstream(x, s.contraction) - upstreamCell - displacement * (s.filled - s.returning)) < 1e-6,
+      );
+      if (s.inlet === 0) assert.ok(s.filled ? x > inletX + 0.5 : x < inletX - 0.5);
+      if (s.outlet === 0) assert.ok(Math.abs(y - outletX) > 0.5);
+      if (s.t > 0.463) assert.ok(leak ? x <= previous + 1e-6 : Math.abs(previous - x) < 1e-6);
+      previous = x;
+      for (const [tip, open] of [
+        [inletX, s.inlet],
+        [outletX, s.outlet],
+      ]) {
+        for (const z of [-1, -0.7, 0, 0.7, 1]) {
+          const a = collectorValve(tip, 1, 0, z, s, open);
+          assert.ok(Math.abs(Math.hypot(a.y, a.z) - bore(a.x, s)) < 1e-7);
+          if (!open)
+            assert.ok(
+              collectorValve(tip, -1, 1, z, s, open).distanceTo(collectorValve(tip, 1, 1, z, s, open)) < 1e-7,
+            );
+        }
+      }
+    }
+    const end = collectorAt(1, leak);
+    assert.equal(lymphPosition(upstreamCell, end) < inletX, leak);
+    assert.ok(lymphPosition(downstreamCell, end) > outletX);
+    assert.ok(Math.abs(end.forward - (leak ? 2 / 3 : 1)) < 1e-6);
+    const d = studyFor("vessels", "collector~drainage!node%21activity!leg~~" + (leak ? "leak" : ""), "run")!;
+    assert.equal(studyFor("vessels", targetAddress(d, "outlet"), "run")?.leak, leak);
+    const s = collectorAt(0.744, leak);
+    for (const cut of [0, 1]) {
+      view.update(frame, 0, 0, "", cut, 0.744, false, d);
+      view.group.updateMatrixWorld(true);
+      assert.equal(ray(-9.5, 1.8), cut ? "inlet" : "wall");
+      assert.equal(ray(7, 2.95), cut ? "outlet" : "wall");
+      assert.equal(ray(lymphPosition(upstreamCell, s), 0), cut ? "flow" : "wall");
+      assert.equal(ray(0, 1.74), cut ? "lining" : "wall");
+    }
+  }
+  view.dispose();
+});

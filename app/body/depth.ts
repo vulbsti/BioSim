@@ -1,3 +1,4 @@
+import { collectorStudy } from "./collectorStudy";
 import { drainageStudy } from "./returnStudy";
 import { nodeStudy } from "./nodeStudy";
 import { thymusStudy } from "./thymusStudy";
@@ -68,6 +69,7 @@ export type StudyKind =
   | "follicle"
   | "thyrocyte"
   | "thyroid-axis"
+  | "collector"
   | "drainage"
   | "node"
   | "thymus"
@@ -175,6 +177,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   follicle: "Follicle · 95 micrometres",
   "thyroid-axis": "Head and neck · 56 days",
   pineal: "Pineal · section",
+  collector: "Lymph pump · one cycle",
   drainage: "Left leg · return route",
   node: "Lymph node · one visit",
   thymus: "Thymus · one lineage",
@@ -209,6 +212,7 @@ export type Study = {
   turn?: Turn;
   earLeft?: boolean;
   refill?: import("../simulation/remodel").Refill;
+  leak?: boolean;
   patrol?: import("../simulation/patrol").Patrol;
   selection?: import("../simulation/thymocyte").SelectionCase;
   evening?: import("../simulation/evening").Evening;
@@ -303,6 +307,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.kind === "thyrocyte")
     return releaseAddress(d.parent, d.releaseDay!, !!d.blocked, d.target === target ? "" : target);
   if (d.refill) return variant(d, d.refill === "limited" ? "limited" : "", d.target === target ? "" : target);
+  if (d.kind === "collector") return variant(d, d.leak ? "leak" : "", d.target === target ? "" : target);
   if (d.patrol) return variant(d, d.patrol === "pass" ? "pass" : "", d.target === target ? "" : target);
   if (d.selection)
     return variant(d, d.selection === "survives" ? "" : d.selection, d.target === target ? "" : target);
@@ -348,6 +353,10 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
       id,
     )!;
     return distalStudy(variant(gland, mode === "fixed" ? "fixed" : "", gland.target), target, mode);
+  }
+  if (focus === "vessels" && name === "collector") {
+    const prev = parent.split("~")[0] === "drainage" ? parent : "drainage~node!activity~leg";
+    return collectorStudy(prev, target, sample === "leak");
   }
   if (focus === "vessels" && name === "drainage") {
     const mode = sample === "pass" ? "pass" : "enter";

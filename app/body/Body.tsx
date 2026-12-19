@@ -626,6 +626,12 @@ export default function Body() {
       );
       return;
     }
+    if (depth?.kind === "collector") {
+      clip?.pause();
+      study(variant(depth, depth.leak ? "" : "leak", depth.target));
+      expand(false);
+      return;
+    }
     if (depth?.patrol) {
       clip?.pause();
       study(variant(depth, depth.patrol === "enter" ? "pass" : "", depth.target));
@@ -1077,49 +1083,53 @@ export default function Body() {
           ? "Whole body"
           : undefined);
   const thyroidAction =
-    depth?.kind === "drainage"
-      ? depth.patrol === "enter"
-        ? "Compare veins"
-        : "Compare lymph"
-      : depth?.patrol
+    depth?.kind === "collector"
+      ? depth.leak
+        ? "Seal inlet"
+        : "Leaky inlet"
+      : depth?.kind === "drainage"
         ? depth.patrol === "enter"
-          ? "Let it pass"
-          : "Allow entry"
-        : depth?.selection
-          ? depth.selection === "survives"
-            ? "Try strong response"
-            : depth.selection === "strong"
-              ? "Try no match"
-              : "Try survival"
-          : landmarkView && !preview && focus === "thymus"
-            ? "Track a T cell"
-            : depth?.evening
-              ? depth.evening === "dim"
-                ? "Light at 21:00"
-                : "Keep room dim"
-              : landmarkView && !preview && focus === "pineal"
-                ? "Day & night"
-                : depth?.refill
-                  ? depth.refill === "full"
-                    ? "Partial refill"
-                    : "Full refill"
-                  : depth?.calcium
-                    ? depth.calcium === "responsive"
-                      ? "Hold PTH"
-                      : "Allow PTH"
-                    : landmarkView && !preview && focus === "parathyroids"
-                      ? "Calcium response"
-                      : depth?.kind === "thyrocyte"
-                        ? depth.blocked
-                          ? "Allow cleavage"
-                          : "Hold cleavage"
-                        : depth?.thyroid
-                          ? depth.thyroid === "reduced"
-                            ? "Usual capacity"
-                            : "Half capacity"
-                          : landmarkView && !preview && focus === "thyroid"
-                            ? "Open thyroid"
-                            : undefined;
+          ? "Compare veins"
+          : "Compare lymph"
+        : depth?.patrol
+          ? depth.patrol === "enter"
+            ? "Let it pass"
+            : "Allow entry"
+          : depth?.selection
+            ? depth.selection === "survives"
+              ? "Try strong response"
+              : depth.selection === "strong"
+                ? "Try no match"
+                : "Try survival"
+            : landmarkView && !preview && focus === "thymus"
+              ? "Track a T cell"
+              : depth?.evening
+                ? depth.evening === "dim"
+                  ? "Light at 21:00"
+                  : "Keep room dim"
+                : landmarkView && !preview && focus === "pineal"
+                  ? "Day & night"
+                  : depth?.refill
+                    ? depth.refill === "full"
+                      ? "Partial refill"
+                      : "Full refill"
+                    : depth?.calcium
+                      ? depth.calcium === "responsive"
+                        ? "Hold PTH"
+                        : "Allow PTH"
+                      : landmarkView && !preview && focus === "parathyroids"
+                        ? "Calcium response"
+                        : depth?.kind === "thyrocyte"
+                          ? depth.blocked
+                            ? "Allow cleavage"
+                            : "Hold cleavage"
+                          : depth?.thyroid
+                            ? depth.thyroid === "reduced"
+                              ? "Usual capacity"
+                              : "Half capacity"
+                            : landmarkView && !preview && focus === "thyroid"
+                              ? "Open thyroid"
+                              : undefined;
   const locateAction =
     thyroidAction ??
     (depth?.kind === "ampulla"
@@ -1682,6 +1692,7 @@ export default function Body() {
                 "follicle",
                 "thyrocyte",
                 "thyroid-axis",
+                "collector",
                 "drainage",
                 "node",
                 "thymus",

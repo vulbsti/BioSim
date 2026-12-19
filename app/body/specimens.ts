@@ -1,3 +1,4 @@
+import { collectorScene } from "./collector";
 import { lymphReturnScene } from "./lymphReturn";
 import { lymphNodeScene } from "./lymphNode";
 import { thymusScene } from "./thymus";
@@ -88,6 +89,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   rhythm: pacemakerScene,
   adrenal: adrenalScene,
   thyroid: thyroidScene,
+  collector: collectorScene,
   drainage: lymphReturnScene,
   node: lymphNodeScene,
   thymus: thymusScene,

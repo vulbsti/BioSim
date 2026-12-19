@@ -3386,6 +3386,42 @@ try {
     assert.equal(await p.getByLabel("T cell visit").inputValue(), "91");
     assert.equal(await p.getByLabel("T cell visit").getAttribute("aria-valuetext"), "In blood");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=vessels&view=drainage~node!activity");
+    await ready();
+    const map = p.locator("canvas[data-tissue=drainage]");
+    await map.waitFor();
+    await p.getByLabel("Drainage view").selectOption("leg-map");
+    await p.locator("canvas[data-extent=leg-map]").waitFor();
+    await p.getByLabel("Return route").fill("46");
+    const whole = await map.getAttribute("data-camera");
+    await click("Open lymph pump");
+    const pump = p.locator("canvas[data-tissue=collector]");
+    await pump.waitFor();
+    const phase = p.getByLabel("Lymph pump cycle"),
+      cut = p.getByLabel("Open collecting vessel");
+    await phase.fill("74");
+    await cut.fill("0");
+    await p.getByLabel("Lymph pump view").selectOption("pump-inlet");
+    await p.locator("canvas[data-extent=pump-inlet]").waitFor();
+    assert.equal(await cut.inputValue(), "100");
+    assert.equal(await phase.getAttribute("aria-valuetext"), "Forward flow");
+    const angle = await pump.getAttribute("data-camera"),
+      sealed = await pump.screenshot();
+    await click("Leaky inlet");
+    await p.locator("canvas[data-seal=gap]").waitFor();
+    assert.equal(await phase.inputValue(), "74");
+    assert.equal(await phase.getAttribute("aria-valuetext"), "Some returns");
+    assert.equal(await pump.getAttribute("data-camera"), angle);
+    assert.ok(!sealed.equals(await pump.screenshot()));
+    await click("Inlet");
+    await p.locator("canvas[data-target=inlet][data-seal=gap]").waitFor();
+    assert.equal(await pump.getAttribute("data-camera"), angle);
+    await click("Back to Route");
+    await map.waitFor();
+    assert.equal(await map.getAttribute("data-camera"), whole);
+    assert.equal(await p.getByLabel("Return route").inputValue(), "46");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
