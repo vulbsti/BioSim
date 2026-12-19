@@ -47,6 +47,7 @@ import { slitStudy } from "./slitStudy";
 import { vasopressinStudy } from "./adhStudy";
 import { poreStudy } from "./poreStudy";
 import { pituitaryStudy } from "./vasopressin";
+import { ureterStudy } from "./ureterStudy";
 import { adrenalStudy } from "./adrenalStudy";
 import { splenicStudy } from "./splenicStudy";
 import { airwayStudy, ductStudy } from "./airwayStudy";
@@ -159,6 +160,7 @@ export type StudyKind =
   | "liver-cut"
   | "lobule"
   | "reserve"
+  | "ureter"
   | "kidney"
   | "nephron"
   | "collecting"
@@ -235,6 +237,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   adrenal: "Left adrenal · illustrated layers",
   splenic: "Spleen · illustrated section",
   kidney: "Left kidney · illustrated section",
+  ureter: "Ureter · enlarged segment",
   "acid-gate": "Gastric pump · 5YLU + 6JXH",
   "pancreas-cut": "Pancreas · curved section",
   acinus: "Pancreas · one acinus",
@@ -398,7 +401,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.outflow)
     return variant(d, d.outflow.mode === "open" ? "" : d.outflow.mode, d.target === target ? "" : target);
   if (d.kind === "ovarian") return variant(d, d.blocked ? "absent" : "", d.target === target ? "" : target);
-  if (d.kind === "acinus" || d.kind === "sweat-coil")
+  if (d.kind === "acinus" || d.kind === "sweat-coil" || d.kind === "ureter")
     return variant(d, d.blocked ? "held" : "", d.target === target ? "" : target);
   if (d.kind === "barrier") return variant(d, d.blocked ? "low" : "", d.target === target ? "" : target);
   if (d.kind === "parietal" || d.kind === "principal" || d.kind === "pept1" || d.kind === "chromaffin")
@@ -665,6 +668,7 @@ export function studyFor(
     (focus === "pancreas" && name === "islet")
   )
     return metabolicStudy(name, id, parent, target);
+  if (focus === "kidneys" && name === "ureter") return ureterStudy(parent, target, sample === "held");
   if (focus === "kidneys" && name === "v2") return vasopressinStudy(parent, target, sample === "unbound");
   if (focus === "kidneys" && name === "principal") return principalStudy(parent, target, sample === "locked");
   if (focus === "kidneys" && name === "pore") return poreStudy(parent, target, sample === "flat");

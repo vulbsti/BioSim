@@ -668,6 +668,7 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function backTo(next: string) {
+    if (depth?.kind === "reservoir" && next.startsWith("ureter~")) select("kidneys");
     if (depth?.kind === "thymus" && next.split("~")[0] === "node") select("vessels");
     if (depth?.kind === "node" && next.split("~")[0] === "thymus") select("thymus");
     if (depth?.kind === "parathyroid" && next.split("~")[0] === "remodel") select("bones");
@@ -767,14 +768,17 @@ export default function Body() {
         ? { label: "Follow the bile", view: address("biliary", view, "hepatic") }
         : { label: "See sugar storage", view: address("lobule", view) };
   }
-  const inGland = depth?.patch
-    ? { label: "Follow to pore", view: address("sweat", view) }
-    : depth?.kind === "sweat-coil" ||
-        (depth?.kind === "sweat" && depth.target === "passage" && !depth.parent.startsWith("sweat-duct"))
-      ? { label: "Follow sweat into duct", view: address("sweat-duct", view) }
-      : depth?.kind === "sweat" && depth.target === "coil" && !depth.parent.startsWith("sweat-duct")
-        ? { label: "Enter secretory coil", view: address("sweat-coil", view) }
-        : digestiveStep();
+  const inGland =
+    depth?.kind === "ureter"
+      ? { label: "Follow into bladder", view: address("reservoir", view, "ureters") }
+      : depth?.patch
+        ? { label: "Follow to pore", view: address("sweat", view) }
+        : depth?.kind === "sweat-coil" ||
+            (depth?.kind === "sweat" && depth.target === "passage" && !depth.parent.startsWith("sweat-duct"))
+          ? { label: "Follow sweat into duct", view: address("sweat-duct", view) }
+          : depth?.kind === "sweat" && depth.target === "coil" && !depth.parent.startsWith("sweat-duct")
+            ? { label: "Enter secretory coil", view: address("sweat-coil", view) }
+            : digestiveStep();
   const applyOutflow = !!(depth?.outflow?.volume && !emptyAt && i > 0 && !pending);
   function follow() {
     if (depth?.motion) {
@@ -793,6 +797,11 @@ export default function Body() {
       return;
     }
     if (inGland) {
+      if (depth?.kind === "ureter") {
+        select("bladder");
+        pick("bladder");
+        expand(false);
+      }
       clip?.pause();
       study(inGland.view);
       return;
@@ -1752,10 +1761,13 @@ export default function Body() {
                                 : passage.f.passed > 0.9999
                                   ? "Rectum · sample at exit"
                                   : "Large intestine · later sample"
-                              : depth.kidneySide === "right"
-                                ? "Right kidney · illustrated section"
-                                : (locationCaptions[depth.kind] ??
-                                  (focus ? organs[focus][0] + " · " : "") + "Representative tissue")}
+                              : depth.kind === "ureter"
+                                ? (depth.kidneySide === "right" ? "Right" : "Left") +
+                                  " ureter · enlarged segment"
+                                : depth.kidneySide === "right"
+                                  ? "Right kidney · illustrated section"
+                                  : (locationCaptions[depth.kind] ??
+                                    (focus ? organs[focus][0] + " · " : "") + "Representative tissue")}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -2099,6 +2111,7 @@ export default function Body() {
                 "parietal",
                 "collector",
                 "duplex",
+                "ureter",
                 "drainage",
                 "node",
                 "thymus",

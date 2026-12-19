@@ -192,7 +192,7 @@ export function bladderStudy(parent: string, target: string): Study {
     target: site?.id ?? "",
     title: site?.name ?? "Bladder",
     scope: "Stored and released",
-    back: "Back to bladder",
+    back: parent.startsWith("ureter~") ? "Back to ureter" : "Back to bladder",
     opening: "Open bladder wall",
     note:
       site?.note ??
