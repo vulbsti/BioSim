@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [From a gastric pit to the meal](https://github.com/vulbsti/BioSim/pull/193). [Face the pits](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway&phase=.30&still=1&angle=gastric-pits&pose=-0.924,.296,.249,0,0,0). Tap the bright edge leaving a recess. Scrub one wave until it spreads over the pool. **One gland → Back inside** keeps the same phase. **Face outlet** returns down the passage.
+**Current work.** [Select one villus](https://github.com/vulbsti/BioSim/pull/194). [Stand beside the intestinal lining](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1). Tap a projection, then another. **Villi** gives the same access by keyboard. The surrounding tissue fades. **One villus → Back inside** keeps the selected site and angle.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Move to the intestinal lining. At close range the villi are repetitive and the existing transfer markers can obscure their destination. Refine that view, let people select an individual projection in place and show a crossing into tissue. Then restore the missing tissue around the branching vessels in the liver section.
+**Next visible work.** Make uptake visible across the boundary. Show food at the villus, crossing the lining and entering blood or lymph, with reversible time. Then restore tissue around the liver's internal branches.
 
 **Verification so far.** PR 189 passed full Body, Pulse, oxygen, responsive and asset fallback walkthroughs. PR 190 passed the Pulse walkthrough, 181 Body tests and heart section checks at desktop and phone widths. Physical phones and independent comprehension still need review.
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Stay with one villus · [PR 194](https://github.com/vulbsti/BioSim/pull/194)
+
+- The full passage gives each villus its own stable address. The isolated projection uses the same placement as the moving wall. Keyboard selection looks for tissue in the current view. The shorter cutaway has a different sample, so it returns to the group.
+- Varied the shape, rounded the tips and broke up the repeated surface detail. Compare [jejunum histology](https://www.histologyguide.com/slideview/MHS-248-jejunum/14-slide-1.html) and the [anatomy of villi](https://openstax.org/books/anatomy-and-physiology-2e/pages/23-5-the-small-and-large-intestines). The projection count is a rendering choice. The deeper section is representative.
+- Test an actual ray hit before and during contraction, two different selections, opening and returning, reloading and selecting by name on desktop and phone layouts.
 
 ### 19 December · Trace gastric juice to the meal · [PR 193](https://github.com/vulbsti/BioSim/pull/193)
 

@@ -396,7 +396,7 @@ export function acidGateAddress(d: Study, occupied: boolean, target = d.target) 
   );
 }
 export function targetAddress(d: Study, target: string) {
-  if (d.kind === "capacity" && target === d.targetGroup) target = d.target;
+  if ((d.kind === "capacity" || d.kind === "tunnel") && target === d.targetGroup) target = d.target;
   if (d.bladderView) return d.bladderView + (target && target !== d.target ? "~" + target : "");
   if (d.hand) return variant(d, d.hand + (d.blocked ? "-held" : ""), d.target === target ? "" : target);
   if (d.pace)
@@ -920,6 +920,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean):
               " per minute passed through the outlet over the last interval.",
   };
 }
+import { wallIndex } from "./villusSite";
 function gutStudy(
   id: Case,
   kind: "passage" | "tunnel" | "villus",
@@ -1009,23 +1010,28 @@ function gutStudy(
         : "Small vessels collect sugars and amino acids. Blood carries them through the portal vein to the liver.",
     },
   );
-  const site = sites.find((s) => s.id === target);
+  const single = inside && wallIndex(target) !== undefined;
+  const site = sites.find((s) => s.id === (single ? "villi" : target));
   return {
     kind,
     sites,
+    targetGroup: single ? "villi" : undefined,
     scope: "Whole intestine",
     parent: villus ? parent || "passage" : parent,
-    title: site?.name ?? (villus ? "One villus" : inside ? "Inside the intestine" : "Intestine"),
-    target: site?.id ?? "",
-    note:
-      site?.note ??
-      (empty
-        ? "No food or drink was added in this experiment. Choose Meal or Water to follow the contents."
-        : villus
-          ? "Slide the cut closed to see the lining. Open it to follow what enters the vessels. Select Brush border to look closer."
-          : inside
-            ? "Move along the folds or look closer at the lining. Select Uptake, then open One villus to follow the transfer."
-            : "The contents travel along the passage. Watch the lining take some up into blood, then enter the passage or inspect one villus."),
+    title: single
+      ? "Selected villus"
+      : (site?.name ?? (villus ? "One villus" : inside ? "Inside the intestine" : "Intestine")),
+    target: single ? target : (site?.id ?? ""),
+    note: single
+      ? "This finger of tissue moves with its fold. Its surface takes up nutrients. Choose One villus to open a representative section and see the two routes beneath it."
+      : (site?.note ??
+        (empty
+          ? "No food or drink was added in this experiment. Choose Meal or Water to follow the contents."
+          : villus
+            ? "Slide the cut closed to see the lining. Open it to follow what enters the vessels. Select Brush border to look closer."
+            : inside
+              ? "Tap one projection on the wall. Choose At the lining for a closer view or Uptake to see what crosses into the tissue."
+              : "The contents travel along the passage. Watch the lining take some up into blood, then enter the passage or inspect one villus.")),
     back:
       villus && parent.startsWith("absorption-route~")
         ? "Back to branches"

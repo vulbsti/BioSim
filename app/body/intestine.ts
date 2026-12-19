@@ -1,3 +1,4 @@
+import { wallIndex } from "./villusSite";
 import { intestinalWall } from "./intestinalWall";
 import { intestinalContents } from "./intestinalContents";
 import { foodLoad } from "./recipe";
@@ -77,7 +78,7 @@ const rows = 208,
 // sample the same inner surface and move with the muscular wall.
 export function intestineScene(tunnel = false): InteriorScene {
   const base = diorama(),
-    { group, add, focus, pick, dispose } = base;
+    { group, add, focus, firstHit, dispose } = base;
   const body = new T.Group();
   group.add(body);
   const inner = sheet(rows, cols),
@@ -247,9 +248,19 @@ export function intestineScene(tunnel = false): InteriorScene {
   let time = 0,
     prev: Frame | undefined,
     oldOpen = -1;
+  function pick(ray: T.Raycaster) {
+    const hit = firstHit(ray);
+    if (tunnel && hit?.object.name === "villi" && hit.instanceId !== undefined)
+      return "villus-" + hit.instanceId;
+    return hit?.object.name;
+  }
   function update(f: Frame, dt: number, _breath: number, target: string, opening: number) {
-    focus(target);
-    if (!dt && prev === f && opening === oldOpen) return;
+    const index = tunnel ? wallIndex(target) : undefined;
+    focus(index === undefined ? target : "selectedVillus");
+    if (!dt && prev === f && opening === oldOpen) {
+      lining.select(index);
+      return;
+    }
     time += dt;
     prev = f;
     oldOpen = opening;
@@ -268,7 +279,8 @@ export function intestineScene(tunnel = false): InteriorScene {
     bloodVessels(time);
     fluid(state, time, open);
     contents(f, state, time);
-    lining(f, state, time, open);
+    lining.update(f, state, time, open);
+    lining.select(index);
   }
   if (tunnel) {
     body.rotation.set(0, pi / 2, 0);

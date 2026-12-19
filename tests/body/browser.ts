@@ -6319,6 +6319,47 @@ try {
     await p.locator('canvas[data-extent="gastric-pits"][data-target=juice]').waitFor();
     assert.equal(await wave.inputValue(), "68");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1",
+    );
+    await ready();
+    const canvas = p.locator(".bodyScene canvas[data-extent=gut-lining]");
+    await canvas.waitFor();
+    await p.waitForTimeout(440);
+    const pose = await canvas.getAttribute("data-camera");
+    const pick = async (x: number, y: number, except: string) => {
+      const b = (await canvas.boundingBox())!,
+        u = b.x + b.width / 2 + x * b.height,
+        v = b.y + y * b.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(u, v);
+      else await p.mouse.click(u, v);
+      await p.locator('canvas[data-target^="villus-"]:not([data-target="' + except + '"])').waitFor();
+      await heading("Selected villus");
+      assert.equal(await canvas.getAttribute("data-camera"), pose);
+      return (await canvas.getAttribute("data-target"))!;
+    };
+    const a = await pick(-0.17, 0.3, ""),
+      b = await pick(0.12, 0.4, a);
+    assert.notEqual(a, b);
+    await click("One villus");
+    await p.locator("canvas[data-tissue=villus]").waitFor();
+    await click("Back inside");
+    await p.locator('canvas[data-extent=gut-lining][data-target="' + b + '"]').waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), pose);
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(saved);
+    await ready();
+    await p.locator('canvas[data-extent=gut-lining][data-target="' + b + '"]').waitFor();
+    await click("Villi");
+    await p.locator('canvas[data-extent=gut-lining][data-target=""]').waitFor();
+    await click("Villi");
+    await heading("Selected villus");
+    await click("Cutaway");
+    await p.locator("canvas[data-tissue=passage][data-target=villi]").waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
