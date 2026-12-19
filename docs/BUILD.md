@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Insulin comparison](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&compare=sensitivity&pair=1&trace=action) · [PR 232](https://github.com/vulbsti/BioSim/pull/232). Open the link directly. Enter usual muscle storage, return to both samples, then switch to Half sensitivity to see the body at the same moment.
+**Current work.** [The route of insulin](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&trace=portalInsulin) · [PR 233](https://github.com/vulbsti/BioSim/pull/233). Start at the portal vein. Choose In arteries, Effect and In muscle to trace the route and see response and storage in the same position. Try it with motion frozen.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Trace insulin in its actual vessels. The present animation uses height and radial distance for direction, so some vessels appear to carry the signal backwards. Make the portal, liver, arterial and muscle stages legible and inspectable.
+**Next visible work.** Account for the insulin arriving at the liver, the part removed, what leaves, and the change held in its blood. Show that process inside a working lobule and open the view from the signal path.
 
 **Verification so far.** PR 222 passed the complete Body, Pulse and oxygen browser walkthroughs and the Body, Pulse, anatomy and physiology suites. PR 223 passed 211 Body checks. At PR 228 the suites passed 217 Body, 40 anatomy, 11 Pulse and 18 physiology checks. At PR 230 all 116 previews decoded and 221 Body checks passed. PR 231 passed 222 Body checks including both insulin sensitivities and corrected the heart selection layout from the longer PR 229 walkthrough. A full browser rerun is in progress on a snapshot of PR 232. Tests exercise the route from the arch through the brain to a capillary and back. The arch round trip waits for the rendered camera when changing views. Physical phones and independent comprehension still need review.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Follow the insulin signal on the vessel walls · [PR 233](https://github.com/vulbsti/BioSim/pull/233)
+
+- The insulin view uses oriented positions on the same vessel walls as the flow map. It distinguishes the tributaries at the pancreas, portal trunk, branches inside the liver, hepatic veins and pulmonary and systemic routes. Other vessels remain faint for orientation. The selected trace also changes the live cell view. Purple follows muscle action along fibres and gold marks stores.
+- Tests inspect signs and assignments on the loaded meshes and the return to the ordinary flow map. The browser changes each trace with motion frozen and checks a fixed camera and a changed canvas. Branch brightness illustrates pooled readings, with no claim about insulin measured in an individual vessel.
 
 ### 20 December · Open the two local samples without the body download · [PR 232](https://github.com/vulbsti/BioSim/pull/232)
 

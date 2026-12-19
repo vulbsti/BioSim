@@ -3260,6 +3260,7 @@ export function BodyView(props: Props) {
         dirty = true;
       }
       const showPair = zone === "insulin" && !!live.current.sensitivity?.both;
+      const routeInsulin = zone === "insulin" && !showPair && !live.current.preview;
       const swallow = live.current.swallow;
       const depth = live.current.depth;
       // Looking back through the outlet uses the very same moving
@@ -3537,7 +3538,7 @@ export function BodyView(props: Props) {
         !dirty &&
         previous === f &&
         (canvas.dataset.paired === "true") === showPair &&
-        (!showPair || canvas.dataset.highlight === live.current.metric) &&
+        (zone !== "insulin" || canvas.dataset.highlight === live.current.metric) &&
         oldResp === airPhase.current &&
         oldNerve === nervePhase.current &&
         (zone !== "urine-ride" || (oldRide === ridePhase.current && !!rideBar.current?.dataset.position)) &&
@@ -4051,6 +4052,7 @@ export function BodyView(props: Props) {
           inChest,
           phase,
           focus === "liver" ? liverMode(live.current.view) : "activity",
+          live.current.metric,
         );
       if (restart) tubeOffset = 0;
       if (zone === "urine-ride" && selection?.key === "ureters") {
@@ -4180,15 +4182,16 @@ export function BodyView(props: Props) {
               : 0,
         );
       else if (canvas.dataset.droplets) delete canvas.dataset.droplets;
-      if ((trace || overview) && vessels && !flow) flow = flowLayer(vessels, meshes);
+      if ((trace || overview || routeInsulin) && vessels && !flow) flow = flowLayer(vessels, meshes);
       if (flow)
         board.dataset.flow = String(
           flow.draw(
             f,
             moving ? dt : 0,
             Math.sin(Math.PI * Math.min(1, phase / 0.5)) ** 2,
-            trace ? 2 : overview ? 1 : 0,
+            trace ? 2 : overview ? 1 : routeInsulin ? 3 : 0,
             route,
+            live.current.metric,
           ),
         );
       if (enlarged && selection?.key === "pancreaticPouch") {
@@ -4235,7 +4238,7 @@ export function BodyView(props: Props) {
         mode === "splenic" ||
         mode === "iron-export";
       canvas.dataset.paired = String(showPair);
-      canvas.dataset.highlight = showPair ? live.current.metric : "";
+      canvas.dataset.highlight = zone === "insulin" ? live.current.metric : "";
       if (!showPair) renderer.render(scene, camera);
       if (zone === "head-supply") alignHead(board, canvas, camera);
       if (mode === "lung-outlet")
@@ -4484,6 +4487,7 @@ export function BodyView(props: Props) {
             obtain,
             false,
             breath,
+            routeInsulin ? live.current.metric : undefined,
           );
         }
       }

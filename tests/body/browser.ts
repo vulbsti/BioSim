@@ -8404,6 +8404,35 @@ try {
     await p.locator("canvas[data-preview=pancreas]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&watch=insulin&trace=portalInsulin");
+    await ready();
+    await p.waitForFunction(
+      () => Number(document.querySelector(".bodyScene")?.getAttribute("data-flow")) > 0,
+    );
+    await click("Freeze motion");
+    const canvas = p.locator(".bodyScene canvas");
+    await p.locator("canvas[data-highlight=portalInsulin]").waitFor();
+    const fixed = await canvas.getAttribute("data-camera");
+    let before = await canvas.screenshot();
+    for (const [input, key] of [
+      ["Trace arterial insulin", "insulin"],
+      ["Trace insulin action", "action"],
+      ["Trace muscle storage", "mealMuscle"],
+    ]) {
+      await click(input);
+      await p.locator("canvas[data-highlight=" + key + "]").waitFor();
+      assert.equal(await canvas.getAttribute("data-camera"), fixed);
+      const after = await canvas.screenshot();
+      assert.ok(!after.equals(before), input);
+      before = after;
+    }
+    await click("Select muscle");
+    await p.locator("canvas[data-preview=muscle]").waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), fixed);
+    await click("Select muscle");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -83,7 +83,7 @@ varying float squeeze;
 uniform float travel;
 // The response view is shaded once. Its two translucent layers do not
 // need the stomach, bowel, bladder or liver programs.
-vec3 hormoneLayer(vec3 c,vec3 p,float edge,inout float alpha){
+vec3 hormoneLayer(vec3 c,vec3 p,float edge,vec3 axis,inout float alpha){
  float role=transfer.x,amount=transfer.y,rate=transfer.z;
  vec3 gold=vec3(1.,.66,.16),aqua=vec3(.27,.97,.89);
  #ifdef MUSCLE
@@ -91,16 +91,30 @@ vec3 hormoneLayer(vec3 c,vec3 p,float edge,inout float alpha){
    float arms=smoothstep(183.,264.,abs(p.x));
    float show=max(arms,limb);
    if(show<.002){alpha=.014;return c;}
-   float fieldOfStores=field(p*.092+.34*sin(p*.23));
-   float storage=smoothstep(.89-.61*sqrt(amount),.97-.37*sqrt(amount),fieldOfStores)*smoothstep(0.,.095,amount);
-   float activation=rate*smoothstep(.85-.56*rate,.96-.47*rate,field(.063*p+vec3(0.,.33*travel,0.)));
-   alpha=(.105+.51*edge)*show+.008;
-   return mix(mix(c*.83,aqua,.38*activation),gold,storage*.88);
+   vec3 transverse=p-axis*dot(p,axis);
+   float band=field(.071*transverse+.009*p);
+   float fibrils=field(.31*transverse+.021*p+.65*band);
+   float grain=field(.72*transverse+.027*p+.4*fibrils);
+   float stores=field(transverse*.144+.036*p+.55*fibrils);
+   float storage=smoothstep(.89-.58*sqrt(amount),.96-.42*sqrt(amount),.7*stores+.3*grain)*smoothstep(0.,.16,amount);
+   // Keep both signals on the fibres. Insulin action changes carrier
+   // recruitment across the tissue, not a wave moving down the leg.
+   float activation=sqrt(rate)*smoothstep(.69-.5*rate,.9-.39*rate,.55*band+.45*fibrils);
+   bool effect=transfer.w==4.;
+   bool saving=transfer.w==5.;
+   float cue=effect?activation:storage;
+   alpha=(.097+.42*edge)*show+.008;
+   if(transfer.w==1.||transfer.w==3.)alpha*=.37;
+   if(effect||saving)alpha+=show*(.11+.37*cue);
+   vec3 tissue=c*(.53+.3*band+.22*grain);
+   vec3 purple=vec3(.79,.53,1.)*(.62+.24*fibrils+.35*grain);
+   tissue=mix(tissue,purple,min(1.,(effect?1.38:saving?.12:.56)*activation));
+   return mix(tissue,gold*(.79+.37*grain),storage*(effect?.05:saving?1.:.78));
  #else
    float vessel=role<9.5?1.:0.;
    float venous=role>10.5?1.:0.;
-   float phase=role<9.5?distance(p,vec3(-16.,1186.,42.)):p.y*(venous>.5?-1.:1.);
-   float crest=pow(.5+.5*cos(.079*phase+travel*2.32),2.);
+   // While the vessel graph is unavailable only show the pool level.
+   float crest=.42;
    float glow=amount*(.75+.36*crest);
    alpha=min(.92,.02+glow*.55+vessel*.46+edge*.14)*mix(1.,.26,venous);
    return mix(c*.48,aqua,.26+.72*glow)+gold*(rate*.21*(1.-crest));
