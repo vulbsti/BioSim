@@ -1403,14 +1403,20 @@ export default function Body() {
       pick("absorption");
       return;
     }
-    if (depth?.kind === "taste-bud") {
+    if (depth?.kind === "taste-bud" || depth?.kind === "smell-cells") {
       clip?.pause();
       study(depth.parent);
       return;
     }
     if (depth?.kind === "flavor") {
       clip?.pause();
-      study(!depth.target || depth.target === "tongue" ? address("taste-bud", view) : depth.parent);
+      study(
+        !depth.target || depth.target === "tongue"
+          ? address("taste-bud", view)
+          : depth.target === "smell" || depth.target === "nerve"
+            ? address("smell-cells", view)
+            : depth.parent,
+      );
       return;
     }
     if (depth?.kind === "chew") {
@@ -1861,12 +1867,14 @@ export default function Body() {
         ? "Test the lining"
         : undefined;
   const locateAction =
-    depth?.kind === "taste-bud"
+    depth?.kind === "taste-bud" || depth?.kind === "smell-cells"
       ? "Return to the bite"
       : depth?.kind === "flavor"
         ? !depth.target || depth.target === "tongue"
           ? "Inside taste bud"
-          : "Back to bite"
+          : depth.target === "smell" || depth.target === "nerve"
+            ? "Smell receptors"
+            : "Back to bite"
         : depth?.transfer
           ? id === "meal"
             ? depth.transfer === "fat"

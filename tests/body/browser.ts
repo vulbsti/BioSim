@@ -9605,6 +9605,59 @@ try {
     await p.locator("canvas[data-extent=taste-bud]").waitFor();
     assert.equal(await canvas.getAttribute("data-target"), "fiber");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=flavor~chew!body~~pinched&phase=.71&cut=100&still=1&pose=.9922471,.0773953,.0972402,0,0,0&angle=surface",
+    );
+    await ready();
+    const canvas = p.locator(".bodyScene canvas"),
+      pose = () => canvas.getAttribute("data-camera");
+    const clock = p.getByLabel("Scrub smell"),
+      back = p.getByLabel("Scrub flavor");
+    await back.waitFor();
+    await click("Smell lining");
+    await p.locator("canvas[data-target=smell]").waitFor();
+    const rootPose = await pose();
+    await click("Smell cells");
+    await clock.waitFor();
+    await heading("An interrupted breath");
+    await clock.fill("46");
+    await click("At cilia");
+    await p.locator("canvas[data-extent=cilia]").waitFor();
+    const fromAir = await pose();
+    await click("Cilia");
+    await p.locator("canvas[data-target=cilia]").waitFor();
+    assert.equal(await pose(), fromAir);
+    await click("Open nose");
+    await p.getByRole("button", { name: "Pinch nose", exact: true }).waitFor();
+    assert.equal(await pose(), fromAir);
+    assert.equal(await clock.inputValue(), "46");
+    await click("At bone");
+    await p.locator("canvas[data-extent=cribriform]").waitFor();
+    assert.notEqual(await pose(), fromAir);
+    await clock.fill("81");
+    await click("Nerve fibers");
+    await p.locator("canvas[data-target=axon]").waitFor();
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await click("Back to flavor");
+    await p.locator("canvas[data-tissue=flavor][data-target=smell]").waitFor();
+    assert.equal(await pose(), rootPose);
+    assert.equal(await back.inputValue(), "71");
+    assert.equal(await p.locator(".flavorDial [data-sensing=true]").count(), 2);
+    await p.goto(saved);
+    await ready();
+    await p.locator("canvas[data-target=axon][data-extent=cribriform]").waitFor();
+    assert.equal(await clock.inputValue(), "81");
+    await click("Pinch nose");
+    await click("Back to flavor");
+    await p.locator("canvas[data-target=smell]").waitFor();
+    await back.fill("71");
+    await p.locator('.flavorDial [aria-label="Smell quiet"]').waitFor();
+    assert.equal(await p.locator(".flavorDial [data-sensing=true]").innerText(), "Sweet");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
