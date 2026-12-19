@@ -9094,6 +9094,42 @@ try {
     await canvas.waitFor();
     assert.equal(await time.inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&compare=scan&angle=muscle-pair&pose=0,.015,1,0,0,0&still=1");
+    await ready();
+    const board = p.locator('.branchPair[data-stage="muscle"]'),
+      clock = p.getByLabel("Experiment time");
+    const lower = board.locator(".branch-finding"),
+      upper = board.locator(".branch-open");
+    const field = p.locator("canvas[data-extent=muscle-pair]");
+    await field.waitFor();
+    await p.waitForTimeout(620);
+    const eye = await field.getAttribute("data-camera");
+    await lower.getByText("Fully widened").waitFor();
+    await upper.getByText("Room to widen").waitFor();
+    const inlet = lower.locator("[data-branch-slot=finding-bed-cross]");
+    const full = await inlet.screenshot();
+    await clock.fill("0");
+    await lower.getByText("Room to widen").waitFor();
+    assert.ok(!full.equals(await inlet.screenshot()));
+    assert.match(await lower.innerText(), /100% of need/);
+    await clock.fill("48");
+    await lower.getByText("Fully widened").waitFor();
+    await click("Capillaries");
+    await p.locator("canvas[data-highlight=capillary]").waitFor();
+    assert.equal(await field.getAttribute("data-camera"), eye);
+    await click("Venule");
+    await p.locator("canvas[data-highlight=venule]").waitFor();
+    await click("Back to artery");
+    await p.locator("canvas[data-extent=artery-pair]").waitFor();
+    assert.equal(await clock.inputValue(), "48");
+    await click("Heart muscle");
+    await field.waitFor();
+    await click("Use LDL only");
+    await board.getByText("Opening unknown").waitFor();
+    assert.equal(await lower.count(), 0);
+    assert.equal(await clock.inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -1,28 +1,39 @@
-import { captions, throat, type ArteryPart } from "../pulse/coronary";
-import { branchPair, type ArteryExample } from "./arteryComparison";
+import { captions, throat } from "../pulse/coronary";
+import { bedParts } from "./arteriole";
+import { branchPair, type PairPart, isBedPart, type ArteryExample } from "./arteryComparison";
 import type { Frame } from "./model";
 import type { MouseEvent } from "react";
 export function ArteryComparisonPanel({
   frame,
   trial,
   part,
+  muscle,
   pick,
   choose,
 }: {
   frame: Frame;
   trial: ArteryExample;
-  part: ArteryPart | null;
+  part: PairPart | null;
+  muscle: boolean;
   pick: (event: MouseEvent<HTMLButtonElement>) => void;
-  choose: (key: ArteryPart) => void;
+  choose: (key: PairPart) => void;
 }) {
   const pair = branchPair(frame, trial);
-  const hint = part
-    ? captions[part][2]
-    : pair.finding
-      ? "Watch cells cross the narrow opening. Compare supply at rest and during effort."
-      : "LDL gives context. Add the example scan to compare two openings.";
+  const hint = isBedPart(part)
+    ? bedParts[part][1]
+    : muscle
+      ? "Watch cells cross between beating fibres. The ring shows how far a small artery widens in this model."
+      : part
+        ? captions[part][2]
+        : pair.finding
+          ? "Watch cells cross the narrow opening. Compare supply at rest and during effort."
+          : "LDL gives context. Add the example scan to compare two openings.";
   return (
-    <section className="branchPair" aria-label="Same effort in two coronary models">
+    <section
+      className="branchPair"
+      aria-label="Same effort in two coronary models"
+      data-stage={muscle ? "muscle" : "artery"}
+    >
       {(["open", "finding"] as const).map((key) => {
         const model = pair[key];
         if (!model)
@@ -40,18 +51,24 @@ export function ArteryComparisonPanel({
           <div className={"branchRow branch-" + key} key={key}>
             <div className="branchTitle">
               <b>{name}</b>
-              <span>{Number((100 * area).toFixed(1))}% area left</span>
+              <span>
+                {muscle
+                  ? model.capacity > model.supply
+                    ? "Room to widen"
+                    : "Fully widened"
+                  : Number((100 * area).toFixed(1)) + "% area left"}
+              </span>
               <strong>{supply}% of need</strong>
             </div>
             <div className="branchWindows">
               <button
-                aria-label={name + " along the artery"}
-                data-branch-slot={key + "-length"}
+                aria-label={name + (muscle ? " heart muscle" : " along the artery")}
+                data-branch-slot={key + (muscle ? "-bed-length" : "-length")}
                 onClick={pick}
               />
               <button
-                aria-label={name + " across the artery"}
-                data-branch-slot={key + "-cross"}
+                aria-label={name + (muscle ? " small artery" : " across the artery")}
+                data-branch-slot={key + (muscle ? "-bed-cross" : "-cross")}
                 onClick={pick}
               />
             </div>
@@ -59,15 +76,18 @@ export function ArteryComparisonPanel({
         );
       })}
       <div className="branchTools">
-        <div role="group" aria-label="Identify a layer">
-          {(["blood", "lining", "cap", "plaque", "muscle", "outer"] as const).map((key) => (
+        <div role="group" aria-label={muscle ? "Inspect the muscle bed" : "Identify a layer"}>
+          {(muscle
+            ? (Object.keys(bedParts) as PairPart[])
+            : (["blood", "lining", "cap", "plaque", "muscle", "outer"] as const)
+          ).map((key) => (
             <button
               key={key}
               disabled={!pair.finding && (key === "cap" || key === "plaque")}
               aria-pressed={part === key}
               onClick={() => choose(key)}
             >
-              {captions[key][0]}
+              {isBedPart(key) ? bedParts[key][0] : captions[key][0]}
             </button>
           ))}
         </div>

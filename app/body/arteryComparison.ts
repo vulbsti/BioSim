@@ -1,4 +1,10 @@
 import * as T from "three";
+import { arteriole, bedParts, type BedPart } from "./arteriole";
+import { muscleBed } from "./heartMuscleFlow";
+export type PairPart = ArteryPart | BedPart;
+export function isBedPart(part: PairPart | null): part is BedPart {
+  return !!part && Object.hasOwn(bedParts, part);
+}
 import { artery } from "../pulse/artery";
 import type { ArteryPart } from "../pulse/coronary";
 import { circulation } from "../pulse/model";
@@ -25,7 +31,13 @@ export function branchPair(f: Frame, trial: ArteryExample) {
 // use the same population of enlarged cells and the same volume clock.
 // One GL context, four views. A missing scan has no corresponding panel.
 export function branchPanels() {
-  const views = new Map<string, { model: ReturnType<typeof artery>; camera: T.PerspectiveCamera }>();
+  const views = new Map<
+    string,
+    {
+      model: ReturnType<typeof artery> | ReturnType<typeof muscleBed> | ReturnType<typeof arteriole>;
+      camera: T.PerspectiveCamera;
+    }
+  >();
   const travel = { open: 0, finding: 0 };
   return {
     pick(slot: HTMLElement, clientX: number, clientY: number) {
@@ -37,7 +49,7 @@ export function branchPanels() {
         new T.Vector2((2 * (clientX - left)) / width - 1, 1 - (2 * (clientY - top)) / height),
         panel.camera,
       );
-      return panel.model.pick(ray);
+      return (panel.model.pick(ray) ?? null) as PairPart | null;
     },
     draw(
       renderer: T.WebGLRenderer,
@@ -45,7 +57,7 @@ export function branchPanels() {
       board: HTMLElement,
       f: Frame,
       trial: ArteryExample,
-      selection: ArteryPart | null,
+      selection: PairPart | null,
       dt: number,
       phase: number,
     ) {
@@ -60,6 +72,7 @@ export function branchPanels() {
       travel.open += step * pair.open.supply;
       if (pair.finding) travel.finding += step * pair.finding.supply;
       renderer.autoClear = false;
+      renderer.setClearAlpha(0);
       renderer.clear();
       renderer.setScissorTest(true);
       try {
@@ -77,16 +90,31 @@ export function branchPanels() {
             bottom = h - Math.round(rect.bottom - bounds.top);
           renderer.setScissor(left, bottom, width, height);
           renderer.setViewport(left, bottom, width, height);
+          const distal = key.includes("-bed-");
           let panel = views.get(key);
           if (!panel) {
-            panel = { model: artery(), camera: new T.PerspectiveCamera(24, 1, 0.1, 100) };
+            panel = {
+              model: distal ? (cross ? arteriole() : muscleBed()) : artery(),
+              camera: new T.PerspectiveCamera(24, 1, 0.1, 100),
+            };
             views.set(key, panel);
           }
           const { model, camera } = panel;
-          const selected =
-            row === "open" && (selection === "plaque" || selection === "cap") ? null : selection;
-          model.update(value, travel[row], cross ? "cross" : "length", 100, selected);
           camera.aspect = width / height;
+          if ("focus" in model) {
+            model.pose(value, travel[row], phase, selection ?? "");
+            const span = cross ? Math.max(3.22, 3.22 / camera.aspect) : Math.max(7.8, 20.4 / camera.aspect);
+            camera.position.set(0, 0, span / (2 * Math.tan((camera.fov * Math.PI) / 360)));
+            camera.lookAt(0, 0, 0);
+            camera.updateProjectionMatrix();
+            renderer.render(model.group, camera);
+            continue;
+          }
+          const selected =
+            isBedPart(selection) || (row === "open" && (selection === "plaque" || selection === "cap"))
+              ? null
+              : selection;
+          model.update(value, travel[row], cross ? "cross" : "length", 100, selected);
           const span = cross ? Math.max(3.1, 3.1 / camera.aspect) : Math.max(3.63, 9.83 / camera.aspect);
           const distance = span / (2 * Math.tan((camera.fov * Math.PI) / 360));
           if (cross) {
