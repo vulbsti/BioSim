@@ -5,6 +5,7 @@ import { OutletKey } from "./VoidingTrace";
 import { shownInCycle } from "./ovarianStudy";
 import { preparePelvis, pelvicReady } from "./pelvis";
 import { pancreaticBlock, samples as isletSamples } from "./pancreasSites";
+import { brainBlock } from "./brainSurface";
 import { tissueBlock } from "./liverSurface";
 import { hepaticBranches, namedBranch } from "./hepaticBranches";
 import { BarrierProbe } from "./BarrierProbe";
@@ -2409,14 +2410,16 @@ export function BodyView(props: Props) {
             material.uniforms.ghost.value = 0;
             material.uniforms.shell.value = -1;
             material.uniforms.context.value =
-              zone === "close" ? 0 : selection.site?.action || zone === "breath" ? 0.06 : 0.48;
+              zone === "close" ? 0 : selection.site || zone === "breath" ? 0.06 : 0.48;
             material.uniforms.signal.value = 0;
             const volume =
-              selection.key === "pancreas"
-                ? pancreaticBlock(source.geometry, selection.id)
-                : selection.key === "liver"
-                  ? tissueBlock(meshes.structures, selection.id.split("~")[1])
-                  : undefined;
+              selection.key === "brain"
+                ? brainBlock(meshes.structures, selection.id.split("~")[1])
+                : selection.key === "pancreas"
+                  ? pancreaticBlock(source.geometry, selection.id)
+                  : selection.key === "liver"
+                    ? tissueBlock(meshes.structures, selection.id.split("~")[1])
+                    : undefined;
             if (volume) material.side = T.DoubleSide;
             enlarged = new T.Mesh(
               volume ?? closeUp(source.geometry, selection, zone === "close" && !selection.site),
@@ -3512,7 +3515,7 @@ export function BodyView(props: Props) {
                                         ? "Ear"
                                         : "Brain"
                                     : props.lensControl
-                                      ? "Pupils"
+                                      ? depth.back.replace("Back to ", "")
                                       : props.light
                                         ? "Brain"
                                         : props.reflex

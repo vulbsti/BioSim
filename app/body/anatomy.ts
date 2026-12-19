@@ -5,6 +5,7 @@ import { gastricState, gastricMotion } from "./gastric";
 import { isLandmark, landmarks, landmark } from "./landmarks";
 import { deliveryIds } from "./trails";
 import { thoraxIds } from "./pump";
+import { brainRanges, brainParts } from "./brainSurface";
 import { pancreaticRanges } from "./pancreasSites";
 import { liverParts, liverRanges } from "./liverSurface";
 import { heartRanges } from "./heartSurface";
@@ -410,6 +411,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     "FJ3148",
     ...hepaticBranches.map(([id]) => id),
     ...liverParts,
+    ...brainParts,
     "FJ3401",
     "FJ3409",
     "FJ3419",
@@ -642,6 +644,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     if (k === "heart") g.userData.details = heartRanges(g);
     if (k === "liver") g.userData.details = liverRanges(g);
     if (k === "pancreas") g.userData.details = pancreaticRanges(g);
+    if (k === "brain") g.userData.details = brainRanges(g, a.parts);
     if (k !== "lungs")
       g.setAttribute("lobe", new T.BufferAttribute(new Float32Array(g.getAttribute("position").count), 1));
     g.computeBoundingSphere();

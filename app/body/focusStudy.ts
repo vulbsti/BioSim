@@ -44,14 +44,15 @@ const layers: Site[] = [
   },
 ];
 export function focusStudy(parent: string, target: string): Study {
+  const cortex = parent.startsWith("surface~");
   const s = layers.find((l) => l.id === target);
   return {
     kind: "focus",
-    parent: parent.startsWith("eyes") ? parent : "eyes",
+    parent: cortex || parent.startsWith("eyes") ? parent : "eyes",
     target: s?.id ?? "",
     sites: layers,
     metrics: ["brainFlow"],
-    back: "Back to pupils",
+    back: cortex ? "Back to brain" : "Back to pupils",
     opening: "Open the eye wall",
     scope: "Right eye · optical section",
     title: s?.name ?? "Where does light meet?",
