@@ -9828,3 +9828,155 @@
     font-size: 9.8px;
   }
 }
+
+/* A local heartbeat and a body experiment have independent clocks. */
+.whole .cardiacWindow .sites {
+  max-width: min(97%, 674px);
+}
+.whole .roomMenu .beatToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  min-width: 96px;
+  gap: 5px;
+  padding: 6px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid #ffb59a;
+  color: #361510;
+  background: #ff9174;
+  border-radius: 20px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.whole .roomMenu .beatToggle:hover {
+  background: #ffb197;
+}
+.whole .cardiacWindow .chamberDial label {
+  width: min(294px, 36vw);
+  height: 30px;
+}
+.whole .cardiacWindow .chamberDial small {
+  bottom: 100%;
+}
+.beatTrace {
+  display: block;
+  width: 100%;
+  height: 30px;
+  position: relative;
+  color: #ff9376;
+  border-radius: 4px;
+  background: #12202be8;
+}
+.beatTrace svg,
+.whole .cardiacWindow .beatTrace input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+}
+.whole .cardiacWindow .beatTrace input {
+  cursor: ew-resize;
+  opacity: 0;
+  margin: 0;
+}
+.beatTrace:focus-within {
+  outline: 2px solid #8dede3;
+  outline-offset: 2px;
+}
+.beatTrace::before,
+.beatTrace i {
+  position: absolute;
+  content: "";
+  pointer-events: none;
+  left: var(--beatX);
+}
+.beatTrace::before {
+  height: 100%;
+  width: 1px;
+  background: #ffb7a6aa;
+}
+.beatTrace i {
+  width: 8px;
+  height: 8px;
+  top: var(--beatY);
+  border-radius: 100%;
+  background: #fff3dc;
+  box-shadow: 0 0 7px #ff785d;
+  transform: translate(-50%, -50%);
+}
+.whole .bodyDuringBeat .pause {
+  background: #18313b;
+  border: 1px solid #446171;
+  color: #c6e1e9;
+}
+.whole .bodyDuringBeat .pause:hover {
+  background: #255261;
+}
+.whole .bodyDuringBeat .readout span:last-child {
+  color: #f8ae96;
+}
+@media (min-width: 711px) and (max-width: 1250px) {
+  .whole .cardiacWindow .chamberDial select {
+    max-width: 124px;
+  }
+  .whole .cardiacWindow .chamberDial label {
+    width: min(249px, 37vw);
+  }
+  .whole .cardiacWindow .chamberDial {
+    gap: 18px 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+@media (max-width: 710px) {
+  .whole .cardiacWindow .chamberDial label {
+    width: min(88vw, 322px);
+  }
+  .whole .cardiacWindow .chamberDial {
+    gap: 18px;
+  }
+  .whole .cardiacWindow .chamberDial select {
+    max-width: min(36vw, 151px);
+    height: 34px;
+  }
+  .whole .roomMenu .beatToggle {
+    min-width: 89px;
+    padding-inline: 6px;
+  }
+  .whole .roomMenu .depthBack {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 345px) {
+  .whole .roomMenu {
+    gap: 4px;
+  }
+  .whole .cardiacWindow .chamberDial select {
+    max-width: 33vw;
+    padding-inline: 4px;
+  }
+  .whole .roomMenu .beatToggle {
+    min-width: 80px;
+    font-size: 11px;
+  }
+  .whole .roomMenu .depthBack {
+    font-size: 11px;
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 710px) {
+  .whole .bodyDuringBeat .transport {
+    gap: 6px;
+  }
+  .whole .bodyDuringBeat .transport small {
+    font-size: 10px;
+  }
+  .whole .bodyDuringBeat .pause {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+  }
+}

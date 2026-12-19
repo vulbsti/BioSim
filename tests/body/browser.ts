@@ -7473,7 +7473,7 @@ try {
     await cv.waitFor();
     await p.waitForTimeout(350);
     const original = await pose();
-    await p.locator(".roomMenu button").click();
+    await p.locator(".roomMenu").getByRole("button", { name: "Enter", exact: true }).click();
     await view.waitFor();
     await p.locator('canvas[data-camera^="25.000,-47.000"]').waitFor();
     assert.equal(await view.inputValue(), "in-lv-mitral");
@@ -8927,6 +8927,66 @@ try {
     await heading("The ridged wall");
     assert.equal(await closer.inputValue(), "731");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=heart&view=caval-mouths~caval-return!draining%2521activity&beat=.24&still=1&angle=ra-inlets&pose=0,0,1,0,0,0&phase=.5",
+    );
+    await ready();
+    const frame = p.locator("canvas[data-beat]"),
+      chart = p.locator(".beatTrace"),
+      clock = p.getByLabel("Experiment time"),
+      beat = p.getByLabel("Scrub one heartbeat");
+    await p.locator('.beatTrace[data-reading="volume-ra"]').waitFor();
+    await p.locator('canvas[data-beat="0.24"]').waitFor();
+    const pose = await frame.getAttribute("data-camera"),
+      body = await clock.inputValue();
+    const a = await chart.locator(".beatLine").getAttribute("d");
+    assert.ok(a && a.length > 300);
+    await click("Play beat");
+    await p.waitForFunction(
+      () =>
+        Math.abs(+(document.querySelector("canvas[data-beat]") as HTMLCanvasElement).dataset.beat! - 0.24) >
+        0.04,
+    );
+    assert.equal(await clock.inputValue(), body);
+    await click("Pause beat");
+    await beat.fill("365");
+    await p.locator('canvas[data-beat="0.365"]').waitFor();
+    await click("Body time · 60 min");
+    assert.equal(await clock.inputValue(), "120");
+    assert.equal(await beat.inputValue(), "365");
+    await click("Play timeline");
+    await p.waitForFunction(
+      () => +(document.querySelector('input[aria-label="Experiment time"]') as HTMLInputElement).value >= 123,
+    );
+    assert.equal(await beat.inputValue(), "365");
+    await click("Play beat");
+    const held = await clock.inputValue();
+    await p.waitForTimeout(550);
+    assert.equal(await clock.inputValue(), held);
+    assert.notEqual(await beat.inputValue(), "365");
+    await beat.fill("240");
+    await p.getByRole("button", { name: "Play beat", exact: true }).waitFor();
+    assert.equal(await frame.getAttribute("data-camera"), pose);
+    const button = await p.locator(".beatToggle").boundingBox(),
+      curve = await chart.boundingBox();
+    assert.ok(button && curve && curve.width > 70 && button.height >= 30);
+    assert.ok(button.x + button.width < curve.x || button.y + button.height <= curve.y);
+    await click("Tricuspid");
+    await p.locator("canvas[data-extent=in-ra-tricuspid]").waitFor();
+    const menu = p.getByLabel("Inspect a heart structure");
+    await menu.selectOption("tricuspid");
+    await p.locator('.beatTrace[data-reading="difference-tricuspid"]').waitFor();
+    assert.notEqual(await chart.locator(".beatLine").getAttribute("d"), a);
+    assert.ok((await chart.locator(".beatZero").getAttribute("d"))?.includes("H240"));
+    await menu.selectOption("wall");
+    await p.locator('.beatTrace[data-reading="volume-ra"]').waitFor();
+    await click("Back to inlets");
+    await p.locator("canvas[data-extent=ra-inlets]").waitFor();
+    assert.equal(await beat.inputValue(), "240");
+    assert.equal(await clock.inputValue(), held);
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

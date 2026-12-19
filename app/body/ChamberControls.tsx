@@ -1,3 +1,5 @@
+import { Play, Pause } from "lucide-react";
+import { showBeatTrace } from "./beatTrace";
 import type { RefObject } from "react";
 import type { HeartCycle } from "../simulation/heart";
 import type { Study } from "./depth";
@@ -15,6 +17,7 @@ export function updateChamberControl(
 ) {
   if (!label) return;
   label.dataset.phase = String(phase);
+  showBeatTrace(label, cycle, phase, key);
   const slider = label.querySelector("input")!;
   const flow = label.querySelector(".flowRates");
   if (flow?.classList.contains("atriumRates")) {
@@ -95,6 +98,8 @@ export function updateChamberControl(
 }
 export function ChamberControls({
   panel,
+  playing,
+  toggle,
   depth,
   change,
   seek,
@@ -102,6 +107,8 @@ export function ChamberControls({
   entryName = "Enter",
 }: {
   panel: RefObject<HTMLDivElement | null>;
+  playing: boolean;
+  toggle: () => void;
   depth: Study;
   change: (view: string) => void;
   seek: (phase: number) => void;
@@ -109,7 +116,12 @@ export function ChamberControls({
   entryName?: string;
 }) {
   return (
-    <div className="chamberDial" data-supply={depth.kind === "head-supply" ? true : undefined} ref={panel}>
+    <div
+      className="chamberDial"
+      data-beat-mode={depth.kind}
+      data-supply={depth.kind === "head-supply" ? true : undefined}
+      ref={panel}
+    >
       {(depth.kind === "vein-mouths" || depth.kind === "caval-mouths") && (
         <div
           className="flowRates lungRates atriumRates"
@@ -150,6 +162,16 @@ export function ChamberControls({
         </div>
       )}
       <div className="roomMenu">
+        <button
+          className="beatToggle"
+          type="button"
+          onClick={toggle}
+          title={playing ? "Pause this beat" : "Replay one beat over four seconds at this experiment time"}
+          aria-label={playing ? "Pause beat" : "Play beat"}
+        >
+          {playing ? <Pause size={12} fill="currentColor" /> : <Play size={12} fill="currentColor" />}
+          {playing ? "Pause beat" : "Play beat"}
+        </button>
         <select
           value={depth.target}
           onChange={(e) => change(address(depth.kind, depth.parent, e.target.value))}
@@ -195,13 +217,34 @@ export function ChamberControls({
                   : "Left ventricle"}
         </small>
         <strong>One beat</strong>
-        <input
-          type="range"
-          aria-label="Scrub one heartbeat"
-          min={0}
-          max={1000}
-          onInput={(e) => seek(Math.min(0.999, +e.currentTarget.value / 1000))}
-        />
+        <span className="beatTrace">
+          <svg viewBox="0 0 240 30" preserveAspectRatio="none" aria-hidden="true">
+            <path className="beatWash" fill="currentColor" opacity=".11" />
+            <path
+              className="beatZero"
+              fill="none"
+              stroke="#cddecf"
+              strokeWidth="1"
+              strokeDasharray="5 4"
+              opacity=".52"
+            />
+            <path
+              className="beatLine"
+              fill="none"
+              vectorEffect="non-scaling-stroke"
+              strokeWidth="1.5"
+              stroke="currentColor"
+            />
+          </svg>
+          <i aria-hidden="true" />
+          <input
+            type="range"
+            aria-label="Scrub one heartbeat"
+            min={0}
+            max={1000}
+            onInput={(e) => seek(Math.min(0.999, +e.currentTarget.value / 1000))}
+          />
+        </span>
         <output>— mL</output>
       </label>
     </div>
