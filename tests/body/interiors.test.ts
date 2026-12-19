@@ -3799,11 +3799,13 @@ test("The 48 mouths tile the duct across the seam. A section exposes a far pocke
     seek(0.42, 0);
     const closed = mouths.geometry.drawRange.count,
       frame = mouths.matrixWorld.clone();
-    assert.equal(d.pick(ray), "sleeve");
+    const outside = d.pick(ray)!;
+    assert.match(outside, /^pocket-\d+$/);
     seek(0.42, 1);
     assert.ok(mouths.geometry.drawRange.count < closed);
     assert.deepEqual(mouths.matrixWorld, frame);
-    assert.ok(["pockets", "rims"].includes(d.pick(ray)!));
+    assert.match(d.pick(ray)!, /^pocket-\d+$/);
+    assert.notEqual(d.pick(ray), outside);
     const size = mouths.parent!.scale.x;
     seek(0.42, 1, 45);
     assert.ok(mouths.parent!.scale.x < size);
@@ -5034,4 +5036,45 @@ test("The whole colon and its enlarged sample share one later clock and keep all
   const long = sampleShape(colonAt(f, 26, false, true));
   assert.ok(quick.fluid > long.fluid && quick.scale > long.scale);
   assert.equal(quick.station, long.station);
+});
+import { pocketId } from "../../app/body/airwayStudy";
+test("Each rim opens on the actual picked geometry with a reversible route into the representative exchange wall", () => {
+  const d = alveolarScene(),
+    f = { tidal: 992, breaths: 23 } as import("../../app/body/model").Frame;
+  const c = ductBreath(f, 0.45),
+    branch = alveolarUnit(23, 40);
+  const ray = new T.Raycaster(new T.Vector3(0, 0, 1.269), new T.Vector3(0, 0, -1));
+  const seen = new Set<string>();
+  try {
+    for (let i = 1; i <= 48; i++) {
+      const target = "pocket-" + i;
+      const view = address("alveoli", "bronchiole~activity!FJ2458~sacs", target);
+      const m = studyFor("lungs", view, "run")!;
+      assert.equal(pocketId(m.target), i);
+      assert.equal(m.targetGroup, "pockets");
+      const sac = studyFor("lungs", address("air-sac", view), "run")!;
+      assert.equal(sac.parent, view);
+      d.update(f, 0, 0, "", 1, 0, false, { ...m, pocket: i, branch }, c);
+      d.group.updateMatrixWorld(true);
+      // Hit the original wall first, without any selection or air cues.
+      d.group.traverse((o) => {
+        if (o.name === "stream") o.visible = false;
+      });
+      assert.equal(d.pick(ray), target);
+      d.update(f, 0.03, 0, target, 1, 0, false, { ...m, pocket: i, branch }, c);
+      const here: T.Mesh[] = [];
+      d.group.traverse((o) => {
+        if (o.name === "selected-pocket" && o.visible) here.push(o as T.Mesh);
+      });
+      assert.equal(here.length, 3);
+      assert.ok(here.every((o) => o.userData.seed === i && o.geometry.drawRange.count > 0));
+      seen.add(here[0].geometry.drawRange.start + "");
+      assert.equal(d.pick(ray), target);
+    }
+    assert.equal(seen.size, 48);
+    assert.equal(pocketId("pocket-49"), 0);
+    assert.equal(pocketId("pocket-08"), 0);
+  } finally {
+    d.dispose();
+  }
 });

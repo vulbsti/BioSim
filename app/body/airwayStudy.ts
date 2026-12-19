@@ -81,19 +81,28 @@ const passages: Site[] = [
     note: "Blue marks air entering the pockets. Amber marks air leaving. Try 45% of the breath and change the upstream opening. Can air still be coming in here after exhalation begins elsewhere?",
   },
 ];
+// Display numbers identify the same opening across cuts and breaths.
+// They are local to this example, never patient or atlas identifiers.
+export function pocketId(target: string) {
+  const match = /^pocket-([1-9]|[1-3][0-9]|4[0-8])$/.exec(target);
+  return match ? Number(match[1]) : 0;
+}
 export function ductStudy(parent: string, target: string): Study {
+  const single = pocketId(target);
   const picked = passages.find((p) => p.id === target);
   return {
     kind: "alveoli",
     parent: parent.split("~")[0] === "bronchiole" ? parent : "bronchiole~activity!FJ2458~sacs",
-    target: picked?.id ?? "",
+    target: single ? target : (picked?.id ?? ""),
+    targetGroup: single ? "pockets" : undefined,
     sites: passages,
     back: "Back to airway",
     opening: "Open alveolar duct",
-    title: picked?.name ?? "Inside an alveolar duct",
-    note:
-      picked?.note ??
-      "Air reaches the pockets through a common passage. Peel away the nearest pockets to see their entrances, or look down the passage. The branch example skips several divisions.",
+    title: single ? "Air pocket " + single : (picked?.name ?? "Inside an alveolar duct"),
+    note: single
+      ? "Blue marks air entering this alveolus. Amber marks air leaving. Choose At rim. At 45% of a breath, change the airway diameter loss. The fine red network represents capillaries."
+      : (picked?.note ??
+        "Air reaches these pockets through one passage. Tap an opening to follow a breath there. Peel away the near side or look down the duct."),
     metrics: ["breaths", "tidal", "ventilation"],
     scope: "Both lungs",
     reading: () =>
