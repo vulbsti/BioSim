@@ -47,17 +47,69 @@ export function BreathControls({
         ))}
       </select>
       <small>Fine branches illustrated</small>
-      <label>
-        <strong>Inhale</strong>
-        <input
-          aria-label="Scrub one breath"
-          type="range"
-          min="0"
-          max="100"
-          onInput={(e) => onInput(Number(e.currentTarget.value) / 100)}
-        />
-        <output title="Volume above the end of a normal exhalation">0 mL</output>
-      </label>
+      <BreathRange onInput={onInput} />
+    </div>
+  );
+}
+function BreathRange({ onInput }: { onInput: (phase: number) => void }) {
+  return (
+    <label>
+      <strong>Inhale</strong>
+      <input
+        aria-label="Scrub one breath"
+        type="range"
+        min="0"
+        max="100"
+        onInput={(e) => onInput(Number(e.currentTarget.value) / 100)}
+      />
+      <output title="Volume above the end of a normal exhalation">0 mL</output>
+    </label>
+  );
+}
+/** Switch between a lobe and its conducting airways in body coordinates. */
+export function LungsInPlace({
+  panel,
+  branches,
+  target,
+  parts,
+  other,
+  choose,
+  onInput,
+  leave,
+}: {
+  panel: RefObject<HTMLDivElement | null>;
+  branches: boolean;
+  target: string;
+  parts: Detail[];
+  other: string;
+  choose: (id: string) => void;
+  onInput: (phase: number) => void;
+  leave: () => void;
+}) {
+  return (
+    <div className="lungWindow" role="group" aria-label="Lungs in the body">
+      <div className="mealSwitch muscleChoice">
+        <select
+          aria-label={branches ? "Choose an airway" : "Lobes & windpipe"}
+          value={target}
+          onChange={(e) => choose(branches ? breathingView(e.target.value) : e.target.value)}
+        >
+          <option value="">{branches ? "All airways" : "Lobes & windpipe"}</option>
+          {branches && <option value="diaphragm">Diaphragm</option>}
+          {parts.map((part) => (
+            <option key={part.id} value={part.id}>
+              {part.name}
+            </option>
+          ))}
+        </select>
+        <button onClick={() => choose(other)}>
+          {branches ? (other ? "Show lobe" : "Surface") : "Branches"}
+        </button>
+        <button onClick={leave}>Full body</button>
+      </div>
+      <div ref={panel} className="lungPhase">
+        <BreathRange onInput={onInput} />
+      </div>
     </div>
   );
 }

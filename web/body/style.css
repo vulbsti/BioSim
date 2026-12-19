@@ -8387,3 +8387,117 @@
     font-size: clamp(10px, 3vw, 12px);
   }
 }
+.whole .lungWindow .mealSwitch {
+  max-width: 98%;
+}
+.lungPhase {
+  position: absolute;
+  bottom: 52px;
+  right: 8%;
+  z-index: 3;
+  color: #91ddff;
+  background: #0e1821ee;
+  border: 1px solid #314150;
+  border-radius: 23px;
+  padding: 8px 13px;
+}
+.lungPhase[data-direction="out"] {
+  color: #ffc77c;
+}
+.lungPhase label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.lungPhase strong {
+  font-weight: 600;
+  width: 65px;
+}
+.lungPhase input {
+  width: clamp(99px, 17vw, 164px);
+  height: 6px;
+  accent-color: currentColor;
+}
+.lungPhase output {
+  min-width: 48px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 710px) {
+  .whole .lungPhase {
+    bottom: 39px;
+    padding: 6px 9px;
+  }
+  .whole .lungWindow .mealSwitch button {
+    padding: 7px;
+  }
+}
+
+.bodyScene:has(.lungWindow) .tag[aria-label="Lungs"] i,
+.bodyScene:has(.lungWindow) .tag[aria-label="Heart"] i {
+  visibility: hidden;
+}
+.whole .chestFrame {
+  position: absolute;
+  left: 8%;
+  bottom: 52px;
+  z-index: 3;
+  background: #0e2028ef;
+  border: 1px solid #426361;
+  color: #adf8eb;
+  border-radius: 22px;
+  font-size: 12px;
+  padding: 9px 15px;
+  letter-spacing: -0.01em;
+}
+.whole .chestFrame:hover {
+  background: #285052;
+}
+@media (max-width: 1240px) {
+  .whole .lungPhase {
+    right: 4%;
+    padding: 7px 12px;
+  }
+  .whole .lungPhase label {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .whole .lungPhase input {
+    grid-column: 1/-1;
+    grid-row: 2;
+    width: 100%;
+    margin-block: 6px;
+  }
+  .whole .chestFrame {
+    left: 4%;
+  }
+}
+@media (max-width: 710px) {
+  .whole .chestFrame {
+    bottom: 62px;
+    left: 3%;
+    font-size: 11px;
+    padding: 8px 10px;
+  }
+  .whole .lungPhase {
+    bottom: 50px;
+    right: 3%;
+    padding: 7px;
+    font-size: 11px;
+    border-radius: 15px;
+  }
+  .whole .lungPhase label {
+    font-size: 10px;
+    gap: 4px;
+  }
+  .whole .lungPhase strong {
+    width: 52px;
+  }
+  .whole .lungPhase output {
+    min-width: 42px;
+  }
+}

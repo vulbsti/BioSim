@@ -1140,6 +1140,53 @@ test("the assembled body retains every selectable range, group and connection", 
   const hit = respiratoryHits(ray, [br], 0.004);
   assert.ok(hit.length > 0);
   assert.equal(br.material.uniforms.air.value.x, 1);
+  const atChest = breathAt(f, 0.21);
+  paint(
+    body,
+    null,
+    f,
+    f,
+    0,
+    atChest.full,
+    -1,
+    "run",
+    false,
+    "Activity",
+    75,
+    "bronchi",
+    null,
+    0,
+    false,
+    "lungs",
+    false,
+    atChest,
+  );
+  assert.ok(br.visible && body.get("diaphragm")!.visible && body.get("lungs")!.visible);
+  assert.equal(br.material.uniforms.air.value.z, atChest.flow);
+  assert.equal(body.get("lungs")!.material.uniforms.breath.value, br.material.uniforms.breath.value);
+  assert.ok(body.get("ureters")!.material.uniforms.context.value < 0);
+  assert.ok(!body.get("airway")!.visible);
+  paint(
+    body,
+    null,
+    f,
+    f,
+    0,
+    atChest.full,
+    -1,
+    "run",
+    false,
+    "Activity",
+    75,
+    null,
+    null,
+    0,
+    false,
+    "lungs",
+    false,
+    atChest,
+  );
+  assert.ok(body.get("airway")!.visible && !br.visible);
   paint(body, "lungs", f, f, 0, 0, -1, "run", false, "Surface");
   assert.ok(!br.visible);
   const ids = new Set<string>();
