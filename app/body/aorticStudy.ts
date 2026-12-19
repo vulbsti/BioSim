@@ -11,6 +11,16 @@ const sites: Site[] = [
     note: "Three thin pockets part when pressure in the ventricle exceeds arterial pressure. They meet to stop blood flowing back as the ventricle relaxes.",
   },
   {
+    id: "left-main",
+    name: "Left coronary artery",
+    note: "This short trunk begins in a pocket above the aortic valve. Its branches supply much of the left ventricle. The squeezing wall compresses small vessels inside the muscle. Watch the cells advance faster during relaxation.",
+  },
+  {
+    id: "right-coronary",
+    name: "Right coronary artery",
+    note: "This artery starts in the forward-facing pocket. It supplies part of the right ventricle, which squeezes at lower pressure. More of the forward motion persists during the squeeze in this illustration.",
+  },
+  {
     id: "ascending",
     name: "Ascending aorta",
     note: "Fresh blood from the left ventricle stretches the wall. Choose Recoil. The valve has closed, but the arteries are still driving blood toward the tissues.",
@@ -56,7 +66,7 @@ export function aorticStudy(parent: string, target: string): Study {
     title: hit?.name ?? "Between beats",
     note:
       hit?.note ??
-      "Try Recoil. The valve closes, but the elastic wall keeps blood moving. Explore the three openings where the aorta bends.",
+      "Try Recoil. Blood can still reach the heart muscle with the valve closed. Select a coronary artery to see where blood enters. Higher up the arch, three branches supply the head and arms.",
     metrics: ["strokeVolume", "heartRate", "output"],
     scope: "Whole heart",
     back: parent.startsWith("activity")
@@ -66,6 +76,8 @@ export function aorticStudy(parent: string, target: string): Study {
         : "Back to chambers",
     opening: "Open the aorta",
     reading: () =>
-      "Valve shows blood leaving the heart. To tissues combines all body arteries. The wall motion and cells are magnified. Branch flows are illustrative.",
+      target === "left-main" || target === "right-coronary"
+        ? "The two openings follow one reference anatomy. Cell motion illustrates timing. To tissues is for all body arteries together."
+        : "Valve shows blood leaving the heart. To tissues combines all body arteries. The wall motion and cells are magnified. Branch flows are illustrative.",
   };
 }

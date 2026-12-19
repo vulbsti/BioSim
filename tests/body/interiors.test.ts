@@ -6360,3 +6360,59 @@ test("One successful pepsin encounter is separate from the amount of protein cut
   for (const f of [less, mixed])
     assert.ok(Math.abs(f.intactProtein + f.stomachPeptides - f.stomachProtein) < 1e-8);
 });
+import { coronaryEye, mouths as origins, sinusPoint } from "../../app/body/coronaryPaths";
+import { coronaryMotion } from "../../app/body/coronaryTiming";
+test("Both coronary openings join the sinus without a cap, through pressure changes and the surgical cut", () => {
+  const d = diorama(),
+    update = arteryWalls(d);
+  const key = (p: T.BufferAttribute, i: number) =>
+    [p.getX(i), p.getY(i), p.getZ(i)].map((x) => x.toFixed(4)).join(",");
+  for (const cut of [0, 0.53, 1])
+    for (const pulse of [0, 1]) {
+      update(cut, pulse);
+      const wall = new Set<string>();
+      for (const e of d.group.children) {
+        if (e instanceof T.Mesh && e.name === "ascending" && e.visible) {
+          const pos = e.geometry.attributes.position;
+          for (let i = 0; i < pos.count; i++) wall.add(key(pos, i));
+        }
+      }
+      for (const p of origins) {
+        const rim = new Set<string>();
+        for (const e of d.group.children) {
+          if (!(e instanceof T.Mesh) || e.name !== p.id) continue;
+          const pos = e.geometry.attributes.position;
+          if (pos.count === 25 * 49) for (let i = 0; i < 48; i++) rim.add(key(pos, i));
+        }
+        assert.equal(rim.size, 96);
+        for (const point of rim) assert.ok(wall.has(point), p.id + " " + point);
+        const mark = sinusPoint(p.angle, p.height, pulse);
+        const ray = new T.Raycaster(coronaryEye.eye, mark.clone().sub(coronaryEye.eye).normalize());
+        const first = d.firstHit(ray);
+        assert.equal(first?.object.name, p.id);
+        assert.ok(first!.distance > mark.distanceTo(coronaryEye.eye) + 0.1);
+        assert.equal(studyFor("heart", "aorta~chambers~" + p.id, "run")!.target, p.id);
+      }
+    }
+  d.dispose();
+});
+test("The left coronary illustration advances faster during relaxation, even while aortic inflow is zero", () => {
+  for (const [heartRate, strokeVolume, map, sympathetic] of [
+    [72, 70, 90, 0.15],
+    [138, 90, 105, 0.68],
+  ]) {
+    const c = heartCycle({ heartRate, strokeVolume, map, sympathetic });
+    const eject = (c.events.aortic.opens + c.events.aortic.closes) / 2,
+      relax = recoilPhase(c)!;
+    const progress = (t: number, side: 0 | 1) =>
+      coronaryMotion(c, side, t + 0.015) - coronaryMotion(c, side, t - 0.015);
+    assert.equal(outflowAt(c, relax).valve.flux, 0);
+    assert.ok(progress(relax, 0) > progress(eject, 0) * 2);
+    assert.ok(progress(eject, 1) > progress(eject, 0));
+    assert.ok(progress(eject, 0) > 0);
+    for (const side of [0, 1] as const) {
+      assert.equal(coronaryMotion(c, side, 0), 0);
+      assert.equal(coronaryMotion(c, side, 1), 1);
+    }
+  }
+});

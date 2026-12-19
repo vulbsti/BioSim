@@ -8,6 +8,8 @@ import { semilunar } from "./semilunar";
 import { arteryWalls } from "./arteryWalls";
 import { station, archLength, ports, daughter } from "./archPath";
 import { positionInArch } from "./insideArch";
+import { coronaryEye, rootLook } from "./coronaryPaths";
+import { rootFlow } from "./coronaryTiming";
 import { outflowAt } from "./arterialCycle";
 
 type Outflow = ReturnType<typeof outflowAt>;
@@ -59,7 +61,7 @@ function stream(d: Section) {
     return { p, ...section, panel, opened, feeder };
   });
   const fade = (a: number) => smooth(0, 0.035, a) * smooth(1, 0.965, a);
-  return ({ valve, beds, stretch, aperture }: Outflow, eye?: T.Vector3) => {
+  return ({ valve, beds, stretch, aperture }: Outflow, eye?: T.Vector3, root?: string) => {
     slice.visible = !eye;
     sweep.value.set(valve.progress, beds.progress);
     if (!eye)
@@ -122,7 +124,8 @@ function stream(d: Section) {
           (0.69 + 0.31 * smooth(0.09, 0.2, x)) *
           gate *
           (eye ? 0.68 * smooth(3, 9, eye.distanceTo(a)) : 1);
-        if (scale < 0.04) continue;
+        if (scale < 0.04 || (root && (root !== "coronary-root" || lane % 3 !== 0 || eye!.distanceTo(a) < 12)))
+          continue;
         const angle = x * 17 + lane * 3;
         discs.put(a.x, a.y, a.z, scale, scale, scale, angle, 0.64 + angle * 0.46, angle * 0.18);
       }
@@ -173,7 +176,11 @@ export function aorticArch(body?: BodyMeshes): InteriorScene {
   const d = diorama(),
     wall = arteryWalls(d),
     leaf = semilunar(d, "aortic"),
-    blood = stream(d);
+    blood = stream(d),
+    heartSupply = rootFlow(d);
+  const glow = new T.PointLight(0xffefdb, 135, 53, 1.57);
+  glow.position.copy(coronaryEye.eye);
+  d.group.add(glow);
   const base = new T.Group();
   base.position.set(-20, -1332, -22);
   d.group.add(base);
@@ -212,8 +219,16 @@ export function aorticArch(body?: BodyMeshes): InteriorScene {
     }
     positions.needsUpdate = true;
   }
+  const lighting = d.group.children
+    .filter((o): o is T.Light => o instanceof T.Light && o !== glow)
+    .map((l) => [l, l.intensity] as const);
+  const outer = lv.material.side;
   lv.material.transparent = true;
   lv.material.depthWrite = false;
+  const context = d.group.children.filter(
+    (o): o is T.Mesh<T.BufferGeometry, T.Material> =>
+      o instanceof T.Mesh && ["aortic", "ascending"].includes(o.name),
+  );
   const place = positionInArch(d.group);
   return {
     group: d.group,
@@ -225,14 +240,44 @@ export function aorticArch(body?: BodyMeshes): InteriorScene {
       d.group.visible = !!c;
       if (!c) return;
       const flow = outflowAt(c, phase);
-      const eye = place.set(study?.archPosition, target, flow.stretch);
+      for (const [light, normal] of lighting)
+        if (study?.archPosition === undefined) light.intensity = normal * (study?.aboveCusps ? 0.41 : 1);
+      const within = place.set(study?.archPosition, target, flow.stretch);
+      const eye = rootLook(study?.aboveCusps ?? "")?.eye ?? within;
+      if (eye && study?.aboveCusps) {
+        glow.position.copy(eye);
+        glow.intensity = study.aboveCusps === "coronary-root" ? 135 : 32;
+      }
+      glow.visible = !!study?.aboveCusps;
+      heartSupply(c, phase, flow.stretch);
       wall(eye ? 0 : opening, flow.stretch);
-      blood(flow, eye);
+      blood(flow, eye, study?.aboveCusps);
       leaf(flow.aperture);
       moveCast(lv, "lv", c, phase, target === "lv");
       seal();
       lv.material.uniforms.alpha.value = target === "lv" ? 1 : target ? 0.14 : 0.79;
+      const surface = study?.aboveCusps ? T.BackSide : outer;
+      if (lv.material.side !== surface) {
+        lv.material.side = surface;
+        lv.material.needsUpdate = true;
+      }
       d.focus(target);
+      if (target === "left-main" || target === "right-coronary") {
+        // Looking into a neck needs the inner lining. Otherwise the far
+        // side of the same vessel projects through the wall as a cap.
+        for (const o of context) {
+          const solid =
+            o.name === "ascending" &&
+            ((target === "left-main" && study?.aboveCusps === "left-mouth") ||
+              (target === "right-coronary" && study?.aboveCusps === "right-mouth"));
+          o.material.opacity = solid ? 1 : study?.aboveCusps ? 0.36 : 0.135;
+          o.material.depthWrite = solid;
+          if (o.material.transparent === solid) {
+            o.material.transparent = !solid;
+            o.material.needsUpdate = true;
+          }
+        }
+      }
     },
     dispose() {
       place.dispose();

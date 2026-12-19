@@ -10310,3 +10310,12 @@
     display: block;
   }
 }
+@media (max-width: 480px) {
+  .whole .bodyScene .depthTop:has(.supplyLink) button {
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+  .whole .bodyScene .depthTop:has(.supplyLink) {
+    gap: 4px;
+  }
+}

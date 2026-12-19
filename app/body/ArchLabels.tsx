@@ -1,5 +1,6 @@
 import type { Object3D, PerspectiveCamera } from "three";
 import { ports, station, atRadius } from "./archPath";
+import { mouths, sinusPoint } from "./coronaryPaths";
 import { outflowAt } from "./arterialCycle";
 import type { HeartCycle } from "../simulation/heart";
 
@@ -8,10 +9,24 @@ const openings = ports.map(({ id, s }, i) => ({
   a: station(s),
   short: ["Trunk", "Carotid", "Subclavian"][i],
 }));
-export function ArchLabels({ selected, choose }: { selected: string; choose: (id: string) => void }) {
+const branches = mouths.map(({ id }, i) => ({ id, short: i ? "Right coronary" : "Left coronary" }));
+export function ArchLabels({
+  selected,
+  choose,
+  roots,
+}: {
+  roots?: boolean;
+  selected: string;
+  choose: (id: string) => void;
+}) {
   return (
-    <div className="archMarks" aria-label="Branches of the aorta" role="group">
-      {openings.map(({ id, short }) => (
+    <div
+      className="archMarks"
+      aria-label={roots ? "Coronary openings" : "Branches of the aorta"}
+      data-root={roots || undefined}
+      role="group"
+    >
+      {(roots ? branches : openings).map(({ id, short }) => (
         <div key={id} data-port={id} hidden>
           <svg aria-hidden="true">
             <path />
@@ -45,6 +60,30 @@ export function alignArch(
   panel.style.width = w + "px";
   panel.style.height = h + "px";
   const pulse = outflowAt(c, phase).stretch;
+  if (panel.dataset.root) {
+    for (const [i, p] of mouths.entries()) {
+      const node = panel.querySelector<HTMLElement>('[data-port="' + p.id + '"]')!;
+      const at = sinusPoint(p.angle, p.height, pulse).applyMatrix4(transform).project(camera);
+      const x = (1 + at.x) * w * 0.5,
+        y = (1 - at.y) * h * 0.5;
+      node.hidden = at.z > 1 || at.z < 0 || x < 8 || x > w - 8 || y < 8 || y > h - 8;
+      if (node.hidden) continue;
+      const button = node.querySelector("button")!;
+      const width = button.offsetWidth;
+      const inset = Math.max(7, w * 0.5 - Math.min(231, w * 0.45));
+      const left = i ? w - inset - width : inset;
+      const anchor = i ? 0.47 * h - button.offsetHeight / 2 : 10;
+      button.style.left = left + "px";
+      button.style.top = anchor + "px";
+      const cy = anchor + button.offsetHeight / 2;
+      const right = left + width * (i ? 0.55 : 1);
+      node.querySelector("path")!.setAttribute("d", "M " + right + " " + cy + " L " + x + " " + y);
+      const dot = node.querySelector("circle")!;
+      dot.setAttribute("cx", "" + x);
+      dot.setAttribute("cy", "" + y);
+    }
+    return;
+  }
   let right = -5;
   for (const { id, a } of openings) {
     const node = panel.querySelector<HTMLElement>('[data-port="' + id + '"]')!;

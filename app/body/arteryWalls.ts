@@ -1,3 +1,4 @@
+import { coronarySleeve } from "./coronaryRoot";
 import * as T from "three";
 import { sheet, tissue, v3, pi, smooth } from "./tissue";
 import type { Section } from "./cells";
@@ -5,6 +6,15 @@ import { archLength, ports, station, atRadius, spiral, halfAngle, daughter, lip 
 
 type Paint = T.MeshStandardMaterial;
 type Point = (i: number, j: number, opening: number, stretch: number) => T.Vector3;
+export type WallPanel = (
+  name: string,
+  n: number,
+  m: number,
+  color: number,
+  layer: "vessel" | "edge" | "muscle",
+  point: Point,
+  edge?: boolean,
+) => T.BufferAttribute;
 type Panel = { mesh: T.Mesh<T.BufferGeometry, Paint>; refresh: (open: number, pulse: number) => void };
 const thickness = 1.68;
 const TAU = 2 * pi;
@@ -57,7 +67,7 @@ export function arteryWalls(d: Section) {
     const refresh = (opening: number, pulse: number) => {
       if (edge) mesh.visible = opening > 0.001;
       const next = opening;
-      if (next !== cut) {
+      if (next !== cut && (cut < 0 || !(name === "left-main" || name === "right-coronary"))) {
         cut = next;
         for (let i = 0, k = 0; i <= n; i++)
           for (let j = 0; j <= m; j++, k++) {
@@ -65,8 +75,14 @@ export function arteryWalls(d: Section) {
               b = point(i, j, next, 1);
             a.toArray(base, 3 * k);
             b.sub(a).toArray(widen, 3 * k);
-            if (layer === "vessel" && ["carotid", "trunk", "arm"].includes(name)) {
-              const light = 0.54 + 0.62 * Math.exp(-i * 0.27);
+            if (
+              layer === "vessel" &&
+              ["carotid", "trunk", "arm", "left-main", "right-coronary"].includes(name)
+            ) {
+              const light =
+                name === "left-main" || name === "right-coronary"
+                  ? 0.13 + 1.08 * Math.exp(-i * 0.7)
+                  : 0.54 + 0.62 * Math.exp(-i * 0.27);
               g.color.setXYZ(k, light, light * 0.89, light);
             }
             if (layer === "edge") {
@@ -92,7 +108,8 @@ export function arteryWalls(d: Section) {
     surfaces.push({ mesh, refresh });
     return g.color;
   }
-  const bounds = [0, 54, ...ports.flatMap((p) => [p.s - p.half, p.s + p.half]), 144, archLength];
+  coronarySleeve(panel);
+  const bounds = [40, 54, ...ports.flatMap((p) => [p.s - p.half, p.s + p.half]), 144, archLength];
   const steps = 24;
   for (let i = 1; i < bounds.length; i++) {
     const lo = bounds[i - 1],
@@ -136,7 +153,7 @@ export function arteryWalls(d: Section) {
         if (!w) color = tone;
       }
       panel(id, n, 12, 0xffbd93, "edge", (i, j, cut, pulse) => point(i, 0, cut, pulse, j / 12), true);
-      if (!lo || hi === archLength)
+      if (hi === archLength)
         panel(id, 68, 12, 0xffbd93, "edge", (i, j, cut, pulse) =>
           point(lo ? n : 0, i / 68, cut, pulse, j / 12),
         );

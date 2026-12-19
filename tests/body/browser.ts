@@ -9367,6 +9367,67 @@ try {
     await click("One protein cut");
     await cut.waitFor();
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&view=aorta~chambers&beat=.24&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      beat = p.getByLabel("Scrub one heartbeat"),
+      camera = () => cv.getAttribute("data-camera");
+    await p.locator("canvas[data-extent=aortic-arch]").waitFor();
+    await click("Coronaries");
+    await p.locator("canvas[data-extent=coronary-root]").waitFor();
+    await click("Recoil");
+    await p.waitForTimeout(630);
+    const before = await camera(),
+      at = await beat.inputValue();
+    assert.equal(await p.locator(".flowRates b").first().innerText(), "0");
+    const group = p.getByRole("group", { name: "Coronary openings" });
+    for (const name of ["Left coronary", "Right coronary"]) {
+      const button = group.getByRole("button", { name, exact: true });
+      const label = (await button.boundingBox())!;
+      for (const r of await p.locator(".flowRates span").all()) {
+        const rate = (await r.boundingBox())!;
+        assert.ok(
+          label.x + label.width <= rate.x ||
+            rate.x + rate.width <= label.x ||
+            label.y + label.height <= rate.y ||
+            rate.y + rate.height <= label.y,
+        );
+      }
+      await button.click();
+      await heading(name + " artery");
+      await p.waitForTimeout(230);
+      assert.equal(await camera(), before);
+      assert.equal(await beat.inputValue(), at);
+      await click("Look into opening");
+      const zone = name.startsWith("Left") ? "left-mouth" : "right-mouth";
+      await p.locator("canvas[data-extent=" + zone + "]").waitFor();
+      await p.waitForTimeout(430);
+      assert.notEqual(await camera(), before);
+      assert.equal(await beat.inputValue(), at);
+      if (zone === "left-mouth") {
+        await click("Link to this view");
+        const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+        assert.equal(new URL(saved).searchParams.get("angle"), zone);
+        await p.goto(saved);
+        await ready();
+        await p.locator("canvas[data-extent=left-mouth][data-target=left-main]").waitFor();
+        assert.equal(await beat.inputValue(), at);
+      }
+      await click("Both openings");
+      await p.locator("canvas[data-extent=coronary-root]").waitFor();
+    }
+    await click("Ejection");
+    await p.locator('.chamberDial[data-stage="Stretching"]').waitFor();
+    const release = await beat.inputValue();
+    assert.notEqual(release, at);
+    await click("Look ahead");
+    await p.locator('canvas[data-extent="in-aorta"]').waitFor();
+    assert.equal(await beat.inputValue(), release);
+    assert.equal(await cv.getAttribute("data-target"), "");
+    await click("Back to arch");
+    await p.locator("canvas[data-extent=aortic-arch]").waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
