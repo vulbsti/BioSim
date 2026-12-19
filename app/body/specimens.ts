@@ -1,3 +1,4 @@
+import { pulmonaryOutlet } from "./pulmonaryOutlet";
 import { fromAtrium } from "./leftAtrium";
 import { lungCircuit } from "./pulmonaryCircuit";
 import { headSupply } from "./headSupply";
@@ -125,6 +126,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   "head-supply": headSupply,
   "lung-loop": lungCircuit,
   "vein-mouths": fromAtrium,
+  "lung-outlet": pulmonaryOutlet,
   "caval-return": cavalReturn,
   chambers: cardiacSection,
   adrenal: (m, side) => adrenalScene(m, side === "right"),

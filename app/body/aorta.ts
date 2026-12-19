@@ -4,27 +4,12 @@ import { diorama, tissue, v3, noise, smooth, sheet, pi, type InteriorScene } fro
 import { disc, scatter, type Section } from "./cells";
 import { chamberCasts } from "./pump";
 import { moveCast } from "../pulse/chambers";
-import { valveLeaflet, leafletGroup, leafletIds } from "../pulse/valveSeat";
+import { semilunar } from "./semilunar";
 import { arteryWalls } from "./arteryWalls";
 import { station, archLength, ports, daughter } from "./archPath";
 import { positionInArch } from "./insideArch";
 import { outflowAt } from "./arterialCycle";
 
-function valve(d: Section) {
-  const cusps = leafletIds
-    .filter((k) => leafletGroup(k) === "aortic")
-    .map((k) => {
-      const g = valveLeaflet("aortic", k);
-      g.morphAttributes.position = [g.getAttribute("opened") as T.BufferAttribute];
-      g.morphAttributes.normal = [g.getAttribute("openNormal") as T.BufferAttribute];
-      const paint = tissue(0xf3b792, "vessel", 0.3, 1.75, 0.09);
-      paint.emissive.setHex(0x300a05);
-      return d.add("aortic", new T.Mesh(g, paint));
-    });
-  return (aperture: number) => {
-    for (const cusp of cusps) cusp.morphTargetInfluences![0] = aperture;
-  };
-}
 type Outflow = ReturnType<typeof outflowAt>;
 // A cut through the blood column. The visible streaks follow the
 // integrated outflow upstream and the arterial discharge downstream.
@@ -187,7 +172,7 @@ export function aorticArch(body?: BodyMeshes): InteriorScene {
   if (!body) throw Error("Missing ventricular atlas");
   const d = diorama(),
     wall = arteryWalls(d),
-    leaf = valve(d),
+    leaf = semilunar(d, "aortic"),
     blood = stream(d);
   const base = new T.Group();
   base.position.set(-20, -1332, -22);

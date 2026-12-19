@@ -49,9 +49,8 @@ export function updateChamberControl(
       numbers[0] +
       " mL/s · Lungs " +
       numbers[1] +
-      " mL/s · Return " +
-      numbers[2] +
-      " mL/s";
+      " mL/s" +
+      (flow.hasAttribute("data-outlet") ? "" : " · Return " + numbers[2] + " mL/s");
     if (slider.getAttribute("aria-valuetext") !== status) {
       label.dataset.stage = stage;
       label.querySelector("strong")!.textContent = stage;
@@ -124,9 +123,13 @@ export function ChamberControls({
           </span>
         </div>
       )}
-      {depth.kind === "lung-loop" && (
-        <div className="flowRates lungRates" aria-label="Blood flow through both lungs">
-          {["Valve", "Lungs", "Return"].map((x) => (
+      {(depth.kind === "lung-loop" || depth.kind === "lung-outlet") && (
+        <div
+          className="flowRates lungRates"
+          data-outlet={depth.kind === "lung-outlet" ? true : undefined}
+          aria-label="Blood flow through both lungs"
+        >
+          {(depth.kind === "lung-outlet" ? ["Valve", "Lungs"] : ["Valve", "Lungs", "Return"]).map((x) => (
             <span key={x}>
               <i>{x}</i> <b>—</b> mL/s
             </span>
@@ -152,13 +155,15 @@ export function ChamberControls({
               ? "Inspect the aorta"
               : depth.kind === "head-supply"
                 ? "Inspect head and arm supply"
-                : depth.kind === "lung-loop"
-                  ? "Inspect pulmonary circulation"
-                  : depth.kind === "vein-mouths"
-                    ? "Inspect the atrium"
-                    : depth.kind === "caval-return"
-                      ? "Inspect venous return"
-                      : "Inspect a heart structure"
+                : depth.kind === "lung-outlet"
+                  ? "Inspect the pulmonary trunk"
+                  : depth.kind === "lung-loop"
+                    ? "Inspect pulmonary circulation"
+                    : depth.kind === "vein-mouths"
+                      ? "Inspect the atrium"
+                      : depth.kind === "caval-return"
+                        ? "Inspect venous return"
+                        : "Inspect a heart structure"
           }
         >
           <option value="">All structures</option>
@@ -176,7 +181,7 @@ export function ChamberControls({
       </div>
       <label>
         <small>
-          {depth.kind === "lung-loop"
+          {depth.kind === "lung-loop" || depth.kind === "lung-outlet"
             ? "Pulmonary pressure"
             : depth.kind === "vein-mouths"
               ? "Atrial volume"
