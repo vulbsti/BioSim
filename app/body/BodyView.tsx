@@ -1,3 +1,4 @@
+import { hepaticBranches, namedBranch } from "./hepaticBranches";
 import { BarrierProbe } from "./BarrierProbe";
 import { PumpLabels, trackIons } from "./PumpLabels";
 import { NightSites } from "./EveningTrace";
@@ -1041,6 +1042,10 @@ export function BodyView(props: Props) {
         size = Math.max(139, 221 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.2;
+      } else if (mode === "liver-cut") {
+        size = Math.max(194, 259 / camera.aspect);
+        center.set(-12, 1187, 32);
+        camera.near = 0.31;
       } else if (mode === "lobule" || mode === "reserve" || mode === "islet") {
         size = Math.max(143, 238 / camera.aspect);
         center.set(0, 0, 0);
@@ -1419,6 +1424,7 @@ export function BodyView(props: Props) {
         camera.position.set(0.12, 1.03, 1).setLength(distance).add(center);
       else if (mode === "acid-gate") camera.position.set(0.02, 0.011, 1).setLength(distance).add(center);
       else if (mode === "barrier") camera.position.set(0.131, 0.104, 1).setLength(distance).add(center);
+      else if (mode === "liver-cut") camera.position.set(-0.17, 0.15, 1).setLength(distance).add(center);
       else if (mode === "parietal") camera.position.set(0.067, 0.09, 1).setLength(distance).add(center);
       else if (mode === "collector")
         camera.position
@@ -1787,6 +1793,7 @@ export function BodyView(props: Props) {
         .then((graph) => {
           if (!ctl.signal.aborted) {
             vessels = graph;
+            for (const detail of details.values()) detail.connect?.(graph);
 
             dirty = true;
           }
@@ -1989,6 +1996,7 @@ export function BodyView(props: Props) {
         }
         if (mode && !details.has(mode)) {
           const specimen = specimens[mode](meshes);
+          if (vessels) specimen.connect?.(vessels);
           scene.add(specimen.group);
           details.set(mode, specimen);
         }
@@ -2371,6 +2379,7 @@ export function BodyView(props: Props) {
         mode === "pore" ||
         mode === "collecting" ||
         mode === "distal" ||
+        mode === "liver-cut" ||
         mode === "acid-gate" ||
         mode === "principal" ||
         mode === "pept1" ||
@@ -2681,9 +2690,11 @@ export function BodyView(props: Props) {
         (emptying ? " emptying" : stomachSurface ? " cavity" : "") +
         (gastricPanel
           ? " gastricPanel fittedRows"
-          : (props.clip && depth) || depth?.kind === "gland"
-            ? " fittedRows"
-            : "") +
+          : !depth && organ === "liver"
+            ? " organPanel fittedRows"
+            : (props.clip && depth) || depth?.kind === "gland" || depth?.kind === "liver-cut"
+              ? " fittedRows"
+              : "") +
         (props.sound
           ? " spinalView soundView cavity" + (props.sound.micro ? " hairView" : "")
           : props.lensControl
@@ -2821,7 +2832,9 @@ export function BodyView(props: Props) {
             {(props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) && (
               <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
                 ‹{" "}
-                {depth.kind === "bend" ||
+                {depth.kind === "liver-cut" ||
+                depth.parent.startsWith("liver-cut") ||
+                depth.kind === "bend" ||
                 depth.kind === "reflux" ||
                 depth.kind === "rhythm" ||
                 depth.turn ||
@@ -3418,6 +3431,39 @@ export function BodyView(props: Props) {
               >
                 {atAcidGate ? "Full pump" : "Pocket view"}
               </button>
+            )}
+            {depth.kind === "liver-cut" && (
+              <>
+                <select
+                  className="microscope"
+                  style={{ maxWidth: "min(38vw,196px)" }}
+                  aria-label="Inspect liver branch"
+                  value={namedBranch(depth.target)?.[0] ?? ""}
+                  onChange={(e) => study(address("liver-cut", depth.parent, e.target.value))}
+                >
+                  <option value="">All branches</option>
+                  {depth.sites.slice(2).map((s) => (
+                    <optgroup key={s.id} label={s.name}>
+                      {hepaticBranches
+                        .filter((x) => x[1] === s.id)
+                        .map(([key, , name]) => (
+                          <option key={key} value={key}>
+                            {name} · {key.slice(2)}
+                          </option>
+                        ))}
+                    </optgroup>
+                  ))}
+                </select>
+                <button className="depthBack" onClick={() => study(address("lobule", props.view))}>
+                  Storage
+                </button>
+                <button
+                  className="depthBack"
+                  onClick={() => study(address("biliary", props.view, "hepatic"))}
+                >
+                  Secretions
+                </button>
+              </>
             )}
             {depth.kind === "chromaffin" && (
               <>
@@ -4210,7 +4256,8 @@ export function BodyView(props: Props) {
                   </button>
                 ))}
               </div>
-            ) : depth.kind === "barrier" ||
+            ) : depth.kind === "liver-cut" ||
+              depth.kind === "barrier" ||
               depth.kind === "acid-gate" ||
               depth.kind === "principal" ||
               depth.turn ||
@@ -4488,7 +4535,10 @@ export function BodyView(props: Props) {
                 .map((s) => (
                   <button
                     key={s.id}
-                    aria-pressed={depth.target === s.id}
+                    aria-pressed={
+                      depth.target === s.id ||
+                      (depth.kind === "liver-cut" && namedBranch(depth.target)?.[1] === s.id)
+                    }
                     onClick={() => study(targetAddress(depth, s.id))}
                   >
                     {s.color && <i style={{ background: s.color }} />}
@@ -4580,6 +4630,11 @@ export function BodyView(props: Props) {
                   {studyLabels[organ] ?? "Inside"}
                 </button>
               )
+            )}
+            {organ === "liver" && (
+              <button className="depthEntry" onClick={() => study(address("liver-cut", view))}>
+                Cutaway
+              </button>
             )}
             {organ === "stomach" && props.id === "meal" && (
               <button className="depthEntry" onClick={() => study(address("chew", view || "surface"))}>

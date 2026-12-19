@@ -3,6 +3,7 @@ import type { Frame } from "./model";
 
 export type InteriorScene = {
   group: T.Group;
+  connect?: (paths: import("../physical/vessel-flow").VesselGraph) => void;
   update: (
     frame: Frame,
     seconds: number,

@@ -107,7 +107,7 @@ export function metabolicStudy(
     sites,
     target: site?.id ?? "",
     title: site?.name ?? organ,
-    back: "Back to " + organ.toLowerCase(),
+    back: parent.startsWith("liver-cut") ? "Back to section" : "Back to " + organ.toLowerCase(),
     note:
       site?.note ??
       (islet

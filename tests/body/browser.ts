@@ -771,7 +771,7 @@ try {
   for (const organ of ["liver", "brain"]) {
     await p.getByLabel("Inspect an organ").selectOption(organ);
     await p.locator('canvas[data-lens="Surface"]').waitFor();
-    await click("Inside");
+    await click(organ === "liver" ? "Connections" : "Inside");
     await p.locator('canvas[data-lens="Inside"]').waitFor();
     await p.waitForTimeout(550);
     const show = p.getByLabel("Show interior");
@@ -3600,6 +3600,49 @@ try {
       await p.getByRole("button", { name: "pH 4", exact: true }).getAttribute("aria-pressed"),
       "true",
     );
+  }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&organ=liver");
+    await ready();
+    await click("Cutaway");
+    const liver = p.locator("canvas[data-tissue=liver-cut]");
+    await liver.waitFor();
+    const pose = await liver.getAttribute("data-camera");
+    const cut = p.getByLabel("Dissect the liver"),
+      branches = p.getByLabel("Inspect liver branch");
+    assert.equal(await branches.locator("option").count(), 68);
+    const closed = async (value: number) => {
+      await cut.fill(String(value));
+      await p.waitForTimeout(280);
+      return liver.screenshot();
+    };
+    assert.ok(!(await closed(0)).equals(await closed(100)));
+    const box = (await liver.boundingBox())!;
+    if (box.width > 600) {
+      await liver.click({ position: { x: box.width * 0.5 + 0.15 * box.height, y: 0.29 * box.height } });
+      await p.locator('canvas[data-target="FJ2415"]').waitFor();
+      assert.equal(await branches.inputValue(), "FJ2415");
+    }
+    await cut.fill("84");
+    await branches.selectOption("FJ2414");
+    await p.locator('canvas[data-target="FJ2414"]').waitFor();
+    assert.equal(await liver.getAttribute("data-camera"), pose);
+    await click("Storage");
+    await p.locator("canvas[data-tissue=lobule]").waitFor();
+    await click("Back to section");
+    await liver.waitFor();
+    assert.equal(await branches.inputValue(), "FJ2414");
+    assert.equal(await cut.inputValue(), "84");
+    await click("Bile ducts");
+    await click("Secretions");
+    await p.locator("canvas[data-tissue=biliary]").waitFor();
+    await click("Back to section");
+    await p.locator("canvas[data-tissue=liver-cut][data-target=ducts]").waitFor();
+    assert.equal(await liver.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await click("Back to liver");
+    await click("Connections");
+    await p.locator(".xray").waitFor();
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

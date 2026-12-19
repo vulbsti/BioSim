@@ -1,3 +1,4 @@
+import { hepaticBranches } from "./hepaticBranches";
 import { gastricState, gastricMotion } from "./gastric";
 import { isLandmark, landmarks, landmark } from "./landmarks";
 import { deliveryIds } from "./trails";
@@ -343,6 +344,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   // the chunk request with the body and never become a layer of their own.
   const structures = new Map<string, T.BufferGeometry>();
   const retained = new Set([
+    ...hepaticBranches.map(([id]) => id),
     ...rightLegIds,
     "FJ2541",
     "FJ3673",

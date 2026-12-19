@@ -1,3 +1,5 @@
+import { liverSection } from "../../app/body/liverSection";
+import { hepaticBranches } from "../../app/body/hepaticBranches";
 import { abdominalSignal } from "../../app/body/abdominal";
 import { lymphReturnScene } from "../../app/body/lymphReturn";
 import { thymusScene } from "../../app/body/thymus";
@@ -739,6 +741,51 @@ test("the assembled body retains every selectable range, group and connection", 
     for (const id of thoraxIds) assert.ok(body.structures.has(id), id);
     const graph: VesselGraph = JSON.parse(readFileSync("public/models/vessel-graph.json", "utf8"));
     const paths = stations(graph);
+    {
+      const liver = liverSection(body),
+        f = snapshot(createBody());
+      liver.connect!(graph);
+      const parts = liver.group.children.filter((b) => b.userData.tree);
+      assert.equal(parts.length, 67);
+      assert.equal(parts.filter((b) => b.userData.traced).length, 47);
+      const index = JSON.parse(readFileSync("public/models/atlas.json", "utf8"));
+      for (const [id, kind, name] of hepaticBranches) {
+        const mesh = liver.group.getObjectByName(id) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+        assert.equal(mesh.userData.tree, kind);
+        assert.ok(body.structures.has(id));
+        assert.equal(!!mesh.userData.traced, !!paths.get(id)?.length);
+        if (id !== "FJ3079") assert.equal(index.parts.find((p: { id: string }) => p.id === id).name, name);
+        if (mesh.userData.traced)
+          assert.ok(Array.from(mesh.geometry.getAttribute("pathMm").array).every(Number.isFinite));
+      }
+      const inspect = (cut: number, target = "") => {
+        liver.update(f, 0.035, 0.5, target, cut);
+        liver.group.updateMatrixWorld(true);
+      };
+      const hit = (x: number, y: number) =>
+        liver.pick(new T.Raycaster(new T.Vector3(x, y, 170), new T.Vector3(0, 0, -1)));
+      inspect(0);
+      assert.equal(hit(-21, 1233), "capsule");
+      inspect(0.33);
+      assert.equal(hit(-21, 1233), "tissue");
+      inspect(1);
+      assert.equal(hit(-21, 1233), "FJ2414");
+      assert.equal(hit(-65, 1175), "FJ3074");
+      assert.equal(hit(-18, 1186), "FJ3096");
+      assert.equal(hit(-13, 1158), "FJ3078");
+      const alpha = (id: string) =>
+        (liver.group.getObjectByName(id) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>).material
+          .opacity;
+      inspect(1, "FJ2414");
+      assert.equal(alpha("FJ2414"), 1);
+      assert.ok(alpha("FJ2415") < 0.2);
+      inspect(1, "hepatic");
+      assert.equal(alpha("FJ2415"), 1);
+      assert.ok(alpha("FJ1853") < 0.2);
+      inspect(0);
+      assert.equal(hit(-21, 1233), "capsule");
+      liver.dispose();
+    }
     const flow = (id: string, x: number, y: number, z: number) =>
       alongRoute(new T.Vector3(x, y, z), paths.get(id)!);
     assert.ok(flow("FJ2933", 36, 1332, -16) > flow("FJ2933", 80, 1297, 9));

@@ -119,7 +119,7 @@ export function exampleHere(
     case "liver":
       return meal(
         "lobule",
-        ["lobule"],
+        ["lobule", "liver-cut"],
         120,
         "See sugar from a mixed meal enter liver storage in a separate one-hour example.",
       );
