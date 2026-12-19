@@ -21,8 +21,10 @@ const sites: Site[] = [
   },
 ];
 export function ureterStudy(parent: string, target: string, hold: boolean): Study {
-  const from = parent.split("~")[0] === "kidney" ? parent : "kidney~~ureter";
-  const side = from.includes("-right") ? "right" : "left",
+  const inlet =
+    parent.endsWith("-inlet") && ["reservoir", "surface", "activity"].includes(parent.split("~")[0]);
+  const from = inlet || parent.split("~")[0] === "kidney" ? parent : "kidney~~ureter";
+  const side = (inlet ? from.endsWith("right-inlet") : from.includes("-right")) ? "right" : "left",
     site = sites.find((s) => s.id === target);
   return {
     kind: "ureter",
@@ -34,7 +36,7 @@ export function ureterStudy(parent: string, target: string, hold: boolean): Stud
     scope: "Both kidneys",
     metrics: ["urine", "bladder"],
     opening: "Open ureter wall",
-    back: "Back to kidney",
+    back: inlet ? "Back to bladder" : "Back to kidney",
     blocked: hold,
     note:
       site?.note ??

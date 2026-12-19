@@ -152,6 +152,22 @@ export function nephronStudy(parent: string, target: string): Study {
 }
 const bladder: Site[] = [
   {
+    id: "dome",
+    name: "Dome",
+    trace: "bladder",
+    note: "This upper wall rises as urine collects. Compare it with the position of the neck at the bottom. Drag the experiment time back to see the smaller, wrinkled wall.",
+  },
+  ...(["left", "right"] as const).map((side): Site => ({
+    id: side + "-inlet",
+    trace: "urine",
+    name: (side === "left" ? "Left" : "Right") + " inlet",
+    color: "#ffbd73",
+    note:
+      "This ureter delivers urine from the " +
+      side +
+      " kidney. The wall stretches around each pocket. A ring of muscle tightens behind it. The pulse is enlarged and slowed for clarity. The rate combines both kidneys.",
+  })),
+  {
     id: "wall",
     trace: "bladder",
     name: "Wall",
@@ -183,11 +199,14 @@ const bladder: Site[] = [
     note: "The urethra carries urine out. Try Empty now and rewind to see the change in stored volume.",
   },
 ];
-export function bladderStudy(parent: string, target: string): Study {
-  const site = bladder.find((s) => s.id === target);
+export function bladderStudy(parent: string, target: string, bladderView?: "surface" | "activity"): Study {
+  const sites = bladder.filter((s) => s.id !== "ureters");
+  const site =
+    target === "ureters" ? bladder.find((s) => s.id === "ureters") : sites.find((s) => s.id === target);
   return {
     kind: "reservoir",
-    sites: bladder,
+    sites,
+    bladderView,
     parent,
     target: site?.id ?? "",
     title: site?.name ?? "Bladder",
@@ -196,7 +215,11 @@ export function bladderStudy(parent: string, target: string): Study {
     opening: "Open bladder wall",
     note:
       site?.note ??
-      "Scrub forward to see the dome stretch. Choose Empty now to release the stored urine at this instant. Both runs keep making urine.",
+      (bladderView === "activity"
+        ? "The wall fades so you can see urine accumulating. Watch a pulse move down either ureter, then open the wall to see the two inlets."
+        : bladderView
+          ? "Watch the two ureters squeeze urine toward the bladder. Scrub forward to watch its dome rise. Open the wall to see the lining and the arriving fluid."
+          : "Scrub forward to see the dome stretch. Choose Empty now to release the stored urine at this instant. Both runs keep making urine."),
     metrics: ["bladder", "urine", "urineTotal", "voided"],
     reading: (f) =>
       f.bladder > 640
