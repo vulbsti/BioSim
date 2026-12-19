@@ -4105,3 +4105,45 @@ test("index input ascends on one side, crosses in the medulla and reaches the op
     assert.equal(ping.target, "crossing");
   }
 });
+import * as pad from "../../app/body/press";
+import { fingertipScene } from "../../app/body/fingertip";
+test("A press deforms the same material under both endings, with different responses to sustained indentation", () => {
+  const full = pad.probeHeight(0.5),
+    t0 = pad.probeHeight(0);
+  assert.equal(pad.probeHeight(0.33), full);
+  assert.equal(pad.probeHeight(0.62), full);
+  assert.equal(pad.probeHeight(1), t0);
+  for (const x of [-1.27, 0, 1.24]) {
+    const y = pad.surfaceAt(x, 0);
+    assert.ok(Math.abs(pad.displacement(x, y, 0, t0)) < 1e-8);
+    const dy = pad.displacement(x, y, 0, full);
+    assert.ok(dy < -0.4);
+    assert.ok(Math.abs(y + dy - (full + pad.radius - Math.sqrt(pad.radius ** 2 - x ** 2))) < 1e-6);
+    const shift = pad.displacement(x, 0, 0, full);
+    assert.ok(shift < 0 && shift > dy);
+  }
+  assert.ok(pad.response(pad.movingBursts, 0.223) > 0.9);
+  assert.ok(pad.response(pad.movingBursts, 0.81) > 0.9);
+  assert.equal(pad.response(pad.movingBursts, 0.51), 0);
+  assert.ok(pad.response(pad.sustainedBursts, 0.51) > 0.9);
+  assert.equal(pad.response(pad.sustainedBursts, 0.98), 0);
+  const d = studyFor("brain", "fingertip~touch!!finger!right-held~merkel", "meal")!;
+  assert.equal(d.parent, "touch~~finger~right-held");
+  assert.equal(d.target, "merkel");
+  const scene = fingertipScene();
+  try {
+    const pick = (x: number, y: number, t: number, depth: number) => {
+      scene.update({} as never, 0, 0, "", depth, t);
+      scene.group.updateMatrixWorld();
+      return scene.pick(new T.Raycaster(new T.Vector3(x, y, 6), new T.Vector3(0, 0, -1)));
+    };
+    const p = pad.displacement(-1.27, 0, 0.1, full);
+    assert.equal(pick(-1.27, 0, 0, 1), "meissner");
+    assert.equal(pick(-1.27, p, 0.5, 1), "meissner");
+    assert.equal(pick(-1.27, p, 0.5, 0), "dermis");
+    assert.equal(pick(1.23, 0.225, 0, 1), "merkel");
+    assert.equal(pick(-1.27, 0, 0, 1), "meissner");
+  } finally {
+    scene.dispose();
+  }
+});

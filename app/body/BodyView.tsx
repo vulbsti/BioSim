@@ -494,6 +494,7 @@ export function BodyView(props: Props) {
   const [touchZone, setTouchZone] = useState<string>(
     touchZones.find((s) => s === mark?.zone?.split("~")[0]) ?? "touch-body",
   );
+  const [fingerView, seeEnding] = useState(mark?.zone?.startsWith("pad-") ? mark.zone : "pad-whole");
   const [atInlet, lookIn] = useState(mark?.zone === "ureter-end");
   const [nearPatch, lookPatch] = useState(mark?.zone === "patch-wall");
   const [nearCoil, lookCoil] = useState(mark?.zone === "one-clear-cell");
@@ -664,53 +665,55 @@ export function BodyView(props: Props) {
   const zone =
     depth?.kind === "touch"
       ? touchZone + (["touch-hand", "touch-wrist", "touch-neck"].includes(touchZone) ? "~" + depth.hand : "")
-      : depth?.kind === "ureter"
-        ? atInlet
-          ? "ureter-end"
-          : "ureter-wall"
-        : depth?.patch
-          ? nearPatch
-            ? "patch-wall"
-            : "patch-duct"
-          : coilStudy
-            ? nearCoil
-              ? "one-clear-cell"
-              : "coiled-gland"
-            : heatRoute
-              ? heatAngle
-              : airDuct
-                ? lookDuct
-                  ? "down-duct"
-                  : "air-pockets"
-                : atSac && wallClose
-                  ? "gas-wall"
-                  : depth?.duplex
-                    ? depth.duplex === "a" || depth.duplex === "b"
-                      ? "one-valve"
-                      : "two-valves"
-                    : depth?.pace
-                      ? depth.kind === "calf-section"
-                        ? "calf-section"
-                        : depth.veins
-                          ? calfLens
-                            ? "calf-view"
-                            : "walking"
-                          : walkingLegs
-                            ? "walking-legs"
-                            : "walking"
-                      : emptying
-                        ? "emptying"
-                        : depth?.refill
-                          ? closerBone
-                            ? "bone-cell"
-                            : "bone-plate"
-                          : depth?.kind === "parathyroid"
-                            ? parathyroid
-                            : depth?.kind === "distal"
-                              ? crossDistal
-                                ? "mineral-cell"
-                                : "mineral-duct"
-                              : locationView;
+      : depth?.kind === "fingertip"
+        ? fingerView
+        : depth?.kind === "ureter"
+          ? atInlet
+            ? "ureter-end"
+            : "ureter-wall"
+          : depth?.patch
+            ? nearPatch
+              ? "patch-wall"
+              : "patch-duct"
+            : coilStudy
+              ? nearCoil
+                ? "one-clear-cell"
+                : "coiled-gland"
+              : heatRoute
+                ? heatAngle
+                : airDuct
+                  ? lookDuct
+                    ? "down-duct"
+                    : "air-pockets"
+                  : atSac && wallClose
+                    ? "gas-wall"
+                    : depth?.duplex
+                      ? depth.duplex === "a" || depth.duplex === "b"
+                        ? "one-valve"
+                        : "two-valves"
+                      : depth?.pace
+                        ? depth.kind === "calf-section"
+                          ? "calf-section"
+                          : depth.veins
+                            ? calfLens
+                              ? "calf-view"
+                              : "walking"
+                            : walkingLegs
+                              ? "walking-legs"
+                              : "walking"
+                        : emptying
+                          ? "emptying"
+                          : depth?.refill
+                            ? closerBone
+                              ? "bone-cell"
+                              : "bone-plate"
+                            : depth?.kind === "parathyroid"
+                              ? parathyroid
+                              : depth?.kind === "distal"
+                                ? crossDistal
+                                  ? "mineral-cell"
+                                  : "mineral-duct"
+                                : locationView;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -1272,6 +1275,17 @@ export function BodyView(props: Props) {
         center.set(c.x, c.y, c.z);
         size = Math.max(c.size, (c.size * 0.98) / camera.aspect);
         camera.near = 0.44;
+      } else if (mode === "fingertip") {
+        const where = live.current.zone;
+        const both = where === "pad-both",
+          far = where === "pad-whole";
+        center.set(both || far ? 0 : where === "pad-gold" ? -1.27 : 1.26, far ? 0.26 : -0.18, 0.03);
+        size = far
+          ? Math.max(9.42, 15.53 / camera.aspect)
+          : both
+            ? Math.max(5.68, 7.8 / camera.aspect)
+            : Math.max(3.92, 3.84 / camera.aspect);
+        camera.near = 0.053;
       } else if (mode === "ureter") {
         const near = live.current.zone === "ureter-end";
         center.set(near ? -8.66 : 0, near ? 0.62 : 0, 0);
@@ -1812,7 +1826,12 @@ export function BodyView(props: Props) {
       else if (mode === "touch") {
         const v = cameraSite(live.current.zone.split("~")[0], live.current.depth!.hand!).view;
         camera.position.fromArray(v).setLength(distance).add(center);
-      } else if (mode === "ureter")
+      } else if (mode === "fingertip")
+        camera.position
+          .set(0.117, live.current.zone === "pad-whole" ? 0.139 : 0.018, 1)
+          .setLength(distance)
+          .add(center);
+      else if (mode === "ureter")
         camera.position
           .copy(
             live.current.zone === "ureter-end"
@@ -3498,7 +3517,8 @@ export function BodyView(props: Props) {
             {(props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) && (
               <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
                 ‹{" "}
-                {depth.kind === "touch" ||
+                {depth.kind === "fingertip" ||
+                depth.kind === "touch" ||
                 depth.kind === "ureter" ||
                 depth.parent.startsWith("ureter~") ||
                 depth.kind === "kidney" ||
@@ -3584,6 +3604,30 @@ export function BodyView(props: Props) {
                   study(s);
                 }}
               />
+            )}
+            {depth.kind === "fingertip" && (
+              <>
+                <select
+                  className="microscope"
+                  aria-label="Finger viewpoint"
+                  value={fingerView}
+                  onChange={(e) => seeEnding(e.target.value)}
+                >
+                  <option value="pad-whole">Full patch</option>
+                  <option value="pad-both">Both endings</option>
+                  <option value="pad-gold">Meissner</option>
+                  <option value="pad-blue">Merkel cells</option>
+                </select>
+                <button className="depthBack" onClick={() => passed?.seek(0.225)}>
+                  Press
+                </button>
+                <button className="depthBack" onClick={() => passed?.seek(0.51)}>
+                  Hold
+                </button>
+                <button className="depthBack" onClick={() => passed?.seek(0.81)}>
+                  Release
+                </button>
+              </>
             )}
             {depth.kind === "ureter" && (
               <>
@@ -5368,6 +5412,7 @@ export function BodyView(props: Props) {
               coilStudy ||
               depth.kind === "ureter" ||
               depth.kind === "touch" ||
+              depth.kind === "fingertip" ||
               depth.patch ||
               depth.kind === "pancreas-cut" ||
               depth.kind === "sinusoids" ||
