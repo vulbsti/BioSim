@@ -1781,7 +1781,9 @@ export default function Body() {
               choose(d.region);
               if (here) {
                 rememberEntry(entered ?? focus);
-                if (preview) enteredPatch.current = focus === "skin" && aboutSkin(view) ? view : "";
+                if (preview)
+                  enteredPatch.current =
+                    (focus === "skin" && aboutSkin(view)) || (focus === "muscle" && currentPart) ? view : "";
               }
               study(d.view);
             }}
@@ -1969,6 +1971,19 @@ export default function Body() {
               <button className="enterOrgan" onClick={enter}>
                 {transfer?.action ?? "Enter " + organs[focus][0].toLowerCase()} <ChevronRight size={16} />
               </button>
+              {currentPart && focus === "muscle" && id === "run" && (
+                <button
+                  className="organScenes"
+                  onClick={() => {
+                    enter();
+                    study(address("fibres", view));
+                    pick("muscleUse");
+                  }}
+                >
+                  See oxygen
+                  <ChevronRight size={14} />
+                </button>
+              )}
               {activityCount > 0 && (
                 <button
                   aria-haspopup="dialog"

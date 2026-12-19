@@ -4386,3 +4386,56 @@ test("The cut shows an inventory. Its change equals incoming food or drink minus
     assert.match(flow.describe(series[120], series[119]), /fell/);
   }
 });
+import {
+  oxygenShares,
+  passageSeconds,
+  transitFraction,
+  perWindow,
+  samples as cellSamples,
+} from "../../app/body/fibreExchange";
+test("The fibre accounts for incoming oxygen even when two samples would round to the same number of symbols", () => {
+  const run = timeline("run", 60);
+  for (const f of run) {
+    const { bound, offload, step } = oxygenShares(f);
+    const total = (a: number[]) => step * a.reduce((v, l) => v + l, 0);
+    assert.ok(Math.abs(total(bound) - f.muscleOutlet) < 1e-6);
+    assert.ok(Math.abs(total(offload) + total(bound) - f.content) < 1e-6);
+    assert.ok(bound.length + offload.length <= 6 && offload.every((x) => x > 0 && x <= 1));
+  }
+  const recovery = oxygenShares(run[123]);
+  assert.ok(recovery.offload.length === 1 && recovery.offload[0] < 0.28);
+  assert.ok(passageSeconds(run[48].muscleFlow) < passageSeconds(run[0].muscleFlow));
+  for (let i = 0; i < cellSamples; i++)
+    assert.ok(Math.abs(transitFraction(0, (i + perWindow) % cellSamples) - transitFraction(1, i)) < 1e-10);
+  assert.equal(oxygenShares({ content: 200, muscleOutlet: 200 }).offload.length, 0);
+});
+test("The enlarged capillary plays reversibly. The initial frame stays relaxed, with a selectable calcium store and part of the load crossing", () => {
+  const s = fibreScene(),
+    frames = timeline("run", 60);
+  const play = (index: number, q: number) => {
+    s.update(frames[index], 0.125, 0, "", 1, q);
+    const pairs = s.group.getObjectByName("oxygen") as T.InstancedMesh;
+    return pairs.instanceMatrix.array.slice(0, pairs.count * 16);
+  };
+  play(0, 0.125);
+  assert.equal(s.group.scale.x, 1);
+  play(48, 0.125);
+  assert.ok(s.group.scale.x < 0.9);
+  const entry = play(48, 0),
+    pass = play(48, 0.58);
+  assert.notDeepEqual(pass, entry);
+  let transfer = false;
+  for (let i = 0; i < pass.length; i += 16)
+    if (pass[i + 12] > -1 && pass[i + 12] < 0 && pass[i + 13] > 0.46 && pass[i + 13] < 1.24) transfer = true;
+  assert.ok(transfer, "oxygen reaches the space above the exposed mitochondrion");
+  assert.deepEqual(play(48, 0), entry);
+  assert.deepEqual(play(48, 0.58), pass);
+  s.update(frames[48], 0, 0, "reticulum", 1, 0.58);
+  const lattice = s.group.getObjectByName("reticulum") as T.Mesh<T.BufferGeometry, T.Material>;
+  assert.equal(lattice.material.opacity, 1);
+  assert.ok(
+    (s.group.getObjectByName("contractile") as T.Mesh<T.BufferGeometry, T.Material>).material.opacity < 0.2,
+  );
+  assert.equal(studyFor("muscle", "fibres~FJ1394~reticulum", "run")?.target, "reticulum");
+  s.dispose();
+});

@@ -28,6 +28,7 @@ import { pumpPhase, atEvent } from "./rhythm";
 import { viewLink, type ViewMark } from "./viewLink";
 import { ViewLinkButton } from "./ViewLinkButton";
 import type { SceneClock } from "./SceneReplay";
+import { passageSeconds, passageLabel } from "./fibreExchange";
 import { pullLabel, repeatSeconds } from "./contraction";
 import { Heartbeat, readBeat, useCycle } from "./Heartbeat";
 import { heartHit, pumpLink } from "./heartSurface";
@@ -537,6 +538,9 @@ export function BodyView(props: Props) {
   const strip = useRef<HTMLDivElement>(null);
   const airway = depth?.kind === "bronchiole";
   const atSac = depth?.kind === "air-sac";
+  const [byFibre, seeFibre] = useState(mark?.zone === "fibre-wall");
+  const fibreWall = depth?.kind === "fibres" && byFibre;
+  const passage = useRef(resumePhase("fibres", 0.512));
   const airDuct = depth?.kind === "alveoli";
   const heatRoute = depth?.kind === "heat-path";
   const coilStudy = depth?.kind === "sweat-coil";
@@ -711,8 +715,9 @@ export function BodyView(props: Props) {
     mark?.zone === "calf-view" || props.depth?.kind === "calf-section",
   );
   const lastChannel = useRef("calf");
-  const zone =
-    depth?.kind === "reservoir" && atInlets && !depth.bladderView
+  const zone = fibreWall
+    ? "fibre-wall"
+    : depth?.kind === "reservoir" && atInlets && !depth.bladderView
       ? "inlet-view"
       : depth?.kind === "touch"
         ? touchZone +
@@ -822,6 +827,8 @@ export function BodyView(props: Props) {
     setBrushZoom("lining-cell");
     setTube("section");
     seeWall(false);
+    seeFibre(false);
+    passage.current = 0.512;
   }, [props.experiment]);
   useEffect(() => {
     if (!maximized) return;
@@ -1787,6 +1794,11 @@ export function BodyView(props: Props) {
         size = Math.max(sac ? 8.7 : 7.7, 11.5 / camera.aspect);
         center.set(sac ? 0 : 0.45, sac ? 0.47 : -0.16, 0);
         camera.near = 0.1;
+        if (mode === "fibres" && live.current.zone === "fibre-wall") {
+          size = Math.max(2.83, 3.57 / camera.aspect);
+          center.set(-0.45, 1.175, 0.95);
+          camera.near = 0.04;
+        }
         if (sac && live.current.zone === "gas-wall") {
           size = Math.max(2.22, 3.54 / camera.aspect);
           center.set(0.07, -0.013, 0);
@@ -2006,8 +2018,11 @@ export function BodyView(props: Props) {
         else camera.position.set(-1.54, 0.093, 1);
         camera.position.setLength(distance).add(center);
       } else if (mode === "capacity") camera.position.set(0, 0, 1).setLength(distance).add(center);
-      else if (mode === "fibres") camera.position.set(0.51, 0.092, 1).setLength(distance).add(center);
-      else if (live.current.zone === "pump")
+      else if (mode === "fibres") {
+        if (live.current.zone === "fibre-wall") camera.position.set(0.059, 0.14, 1);
+        else camera.position.set(0.51, 0.092, 1);
+        camera.position.setLength(distance).add(center);
+      } else if (live.current.zone === "pump")
         camera.position.set(0.48, 0.12, -1).setLength(distance).add(center);
       else
         camera.position
@@ -2725,6 +2740,7 @@ export function BodyView(props: Props) {
           (replay.current === oldDrop && oldHeld === !!depth?.held && oldBlocked === !!depth?.blocked)) &&
         lastWave === gastricTime.current &&
         (mode !== "sarcomere" || contraction.current === oldDrop) &&
+        (mode !== "fibres" || passage.current === oldDrop) &&
         (!depth?.pace ||
           (stepAt.current === oldDrop &&
             String(depth?.pace) === canvas.dataset.pace &&
@@ -2854,20 +2870,29 @@ export function BodyView(props: Props) {
         mode === "proteolysis" ||
         mode === "mixing" ||
         mode === "uptake" ||
+        mode === "fibres" ||
         mode === "sarcomere"
       ) {
         const at =
           replay ??
-          (mode === "sarcomere"
-            ? contraction
-            : mode === "proteolysis"
-              ? peptideAt
-              : mode === "uptake"
-                ? deliveryAt
-                : dropAt);
+          (mode === "fibres"
+            ? passage
+            : mode === "sarcomere"
+              ? contraction
+              : mode === "proteolysis"
+                ? peptideAt
+                : mode === "uptake"
+                  ? deliveryAt
+                  : dropAt);
         const span =
           depth?.replay?.span ??
-          (mode === "sarcomere" ? repeatSeconds : mode === "uptake" ? deliverySeconds : mixingSeconds);
+          (mode === "fibres"
+            ? passageSeconds(f.muscleFlow)
+            : mode === "sarcomere"
+              ? repeatSeconds
+              : mode === "uptake"
+                ? deliverySeconds
+                : mixingSeconds);
         if (moving && !depth?.knee) {
           const next = at.current + dt / span;
           at.current = replay ? Math.min(1, next) : next % 1;
@@ -2875,13 +2900,15 @@ export function BodyView(props: Props) {
         oldDrop = at.current;
         const label = depth?.replay
           ? depth.replay.label(oldDrop)
-          : mode === "sarcomere"
-            ? pullLabel(oldDrop)
-            : mode === "uptake"
-              ? deliveryStage(oldDrop, recruitment(f, oldDrop).active)
-              : mode === "proteolysis"
-                ? proteaseLabel(oldDrop, f)
-                : mixingLabel(oldDrop);
+          : mode === "fibres"
+            ? passageLabel(oldDrop)
+            : mode === "sarcomere"
+              ? pullLabel(oldDrop)
+              : mode === "uptake"
+                ? deliveryStage(oldDrop, recruitment(f, oldDrop).active)
+                : mode === "proteolysis"
+                  ? proteaseLabel(oldDrop, f)
+                  : mixingLabel(oldDrop);
         if (dropBar.current) {
           dropBar.current.value = String(Math.round(oldDrop * 100));
           if (dropBar.current.getAttribute("aria-valuetext") !== label)
@@ -3006,14 +3033,14 @@ export function BodyView(props: Props) {
             moving ? dt : 0,
             local?.fill ?? breath,
             target,
-            live.current.opening / 100,
+            zone === "fibre-wall" ? 1 : live.current.opening / 100,
             depth?.pace
               ? stepAt.current
               : mode === "heat-path"
                 ? oldNerve
                 : mode === "rhythm"
                   ? beatPhase.current
-                  : replay || mode === "sarcomere"
+                  : replay || mode === "fibres" || mode === "sarcomere"
                     ? oldDrop
                     : mode === "cutaway" || mode === "bend" || mode === "antrum"
                       ? lastWave
@@ -3545,6 +3572,7 @@ export function BodyView(props: Props) {
         (depth?.kind === "calf-section" ? " inSinus" : "") +
         (depth?.duplex ? " duplexStudy" : "") +
         (tissueRoom ? " tissueRoom" : "") +
+        (depth?.kind === "fibres" ? " fibreRoom" : "") +
         (band
           ? " bands"
           : depth?.kind === "fibres" || props.knee || depth?.kind === "synthase"
@@ -3763,7 +3791,8 @@ export function BodyView(props: Props) {
               (props.stage < 0 || (depth.kind !== "fibres" && depth.kind !== "air-sac")) && (
                 <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
                   ‹{" "}
-                  {depth.kind === "reservoir" ||
+                  {depth.kind === "fibres" ||
+                  depth.kind === "reservoir" ||
                   depth.kind === "fingertip" ||
                   depth.kind === "touch" ||
                   depth.kind === "ureter" ||
@@ -5260,8 +5289,24 @@ export function BodyView(props: Props) {
               </>
             ) : depth.kind === "air-sac" || depth.kind === "fibres" ? (
               <>
-                <button className="depthBack" onClick={() => study(address("hemoglobin", props.view))}>
-                  Hemoglobin
+                {depth.kind === "fibres" && (
+                  <button className="depthBack" onClick={() => seeFibre(!fibreWall)}>
+                    {fibreWall ? "Whole fibre" : "At capillary"}
+                  </button>
+                )}
+                <button
+                  className="depthBack"
+                  aria-label="Hemoglobin"
+                  onClick={() => study(address("hemoglobin", props.view))}
+                >
+                  {depth.kind === "fibres" ? (
+                    <>
+                      <span className="fullSiteName">Hemoglobin</span>
+                      <span className="smallSiteName">Hb</span>
+                    </>
+                  ) : (
+                    "Hemoglobin"
+                  )}
                 </button>
                 {atSac && (
                   <button className="depthBack" onClick={() => seeWall(!wallClose)}>
@@ -5275,9 +5320,14 @@ export function BodyView(props: Props) {
                       aria-label="Inside mitochondria"
                       onClick={() => study(address("mitochondrion", props.view))}
                     >
-                      Mitochondrion
+                      <span className="fullSiteName">Mitochondrion</span>
+                      <span className="smallSiteName">Energy</span>
                     </button>
-                    <button className="depthBack" onClick={() => study(address("sarcomere", props.view))}>
+                    <button
+                      className="depthBack"
+                      aria-label="Contraction"
+                      onClick={() => study(address("sarcomere", props.view))}
+                    >
                       Contraction
                     </button>
                   </>
@@ -5918,7 +5968,27 @@ export function BodyView(props: Props) {
             />
           )}
           {depth.kind === "balance" && depth.turn && passed && <Gaze clock={passed} turn={depth.turn} />}
+          {fibreWall && (
+            <label className="opening passageScrub">
+              <span>O₂ crossing</span>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                defaultValue={Math.round(passage.current * 100)}
+                aria-label="Follow oxygen from blood into the fibre"
+                ref={dropBar}
+                onInput={(e) => {
+                  live.current.moving = false;
+                  props.freeze();
+                  passage.current = Number(e.currentTarget.value) / 100;
+                }}
+              />
+              <span ref={dropLabel}>{passageLabel(passage.current)}</span>
+            </label>
+          )}
           {depth.opening &&
+            !fibreWall &&
             !(airDuct && lookDuct) &&
             depth.kind !== "cutaway" &&
             !(depth.kind === "thyroid-axis" && axisAngle === "head-neck") &&
@@ -6787,23 +6857,25 @@ export function BodyView(props: Props) {
                   url.searchParams.set("beat", String(beatPhase.current));
                 const phase = heatRoute
                   ? nervePhase.current
-                  : depth?.pace
-                    ? stepAt.current
-                    : gastricPanel || openInPlace || bowelOpen
-                      ? (gastricTime.current / squeezeSeconds) % 1
-                      : delivery
-                        ? deliveryAt.current
-                        : pulling
-                          ? contraction.current
-                          : protein
-                            ? peptideAt.current
-                            : depth?.kind === "mixing"
-                              ? dropAt.current
-                              : breathing || airway || airDuct || atSac || zone === "oxygen"
-                                ? airPhase.current
-                                : undefined;
+                  : depth?.kind === "fibres"
+                    ? passage.current
+                    : depth?.pace
+                      ? stepAt.current
+                      : gastricPanel || openInPlace || bowelOpen
+                        ? (gastricTime.current / squeezeSeconds) % 1
+                        : delivery
+                          ? deliveryAt.current
+                          : pulling
+                            ? contraction.current
+                            : protein
+                              ? peptideAt.current
+                              : depth?.kind === "mixing"
+                                ? dropAt.current
+                                : breathing || airway || airDuct || atSac || zone === "oxygen"
+                                  ? airPhase.current
+                                  : undefined;
                 const moment = props.clip?.current ?? phase;
-                if (gastricPanel || openInPlace || bowelOpen) props.freeze();
+                if (gastricPanel || openInPlace || bowelOpen || depth?.kind === "fibres") props.freeze();
                 props.share.pause();
                 return viewLink(url.href, {
                   pose,

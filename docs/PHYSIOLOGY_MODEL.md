@@ -198,6 +198,14 @@ Compare the same body at rest, eight minutes into the effort and 30 seconds afte
 
 The illustration draws on [exercise and red cell flux](https://pmc.ncbi.nlm.nih.gov/articles/PMC7867635/) and [oxygen transport between capillaries and muscle](https://pmc.ncbi.nlm.nih.gov/articles/PMC10165549/). Vessels show the route. The color within the surface follows fascicle shading and depth to make the muscle form visible. No local flow, temperature or motor unit activity is inferred for an individual muscle. The selected muscle keeps its atlas color. The example walking recordings below come from separate observations.
 
+### Oxygen crossing into a fibre
+
+From a selected muscle, **See oxygen** opens a representative tissue. The source selection is for the return trip. Flow and the two oxygen samples refer to the combined muscle circulation. The model uses the current inlet and outlet contents in mL/L. The blue pairs divide the inlet into the load remaining in blood and the amount released. Smaller pairs at the end of either portion keep fractions visible. For example, at 60% effort and minute 8, a litre arrives with about 193 mL and leaves with about 78 mL. At minute 20.5 the corresponding values are about 196 and 186. Rounding the pair counts first would hide that small transfer. The separate oxygen-use reading comes from the muscle model.
+
+**At capillary** opens the sheath temporarily. The slider follows a slowed passage at the central fold. The moving cell leaves released oxygen behind. The average direction follows the [pathway between capillary and mitochondria](https://pmc.ncbi.nlm.nih.gov/articles/PMC10165549/). The paths illustrate diffusion across the wall and into the fibre. Distance, speed, spacing, contraction count and icons per cell are illustrative. Local transit time, pressure gradients, myoglobin and differences between fibre types are unresolved.
+
+The pale wrapping follows [the relation between transverse tubes and calcium stores](https://pmc.ncbi.nlm.nih.gov/articles/PMC3156648/). The exposed folds indicate the oxygen-consuming destination. Real human muscle contains a [more extensive and varied mitochondrial network](https://pmc.ncbi.nlm.nih.gov/articles/PMC6513570/). The cutouts and enlargements make the individual sites selectable. **Contraction** and **Mitochondrion** open separate slow demonstrations.
+
 ## Walking and muscle activity
 
 **Walk** illustrates a stride during the exercise experiment. The short slider runs from right heel contact to the next right heel contact. The lower experiment timeline covers 40 minutes. Step timing comes from the selected reference speed. The effort control drives the existing workload and oxygen calculations. The replay stops at rest. Blood flow, muscle oxygen use and heart rate continue to follow the whole-body experiment.

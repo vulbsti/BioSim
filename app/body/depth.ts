@@ -753,6 +753,11 @@ export function studyFor(
   if (muscle)
     sites.push(
       {
+        id: "reticulum",
+        name: "Calcium store",
+        note: "The fine network around each bundle stores calcium. An electrical signal travels into the fibre along the narrow cross tubes. The network releases calcium, allowing the strands to pull. Choose Contraction to see how.",
+      },
+      {
         id: "contractile",
         name: "Myofibrils",
         trace: "muscleUse",
@@ -790,7 +795,7 @@ export function studyFor(
     note:
       site?.note ??
       (muscle
-        ? "Follow the blue oxygen pairs from red cells into a muscle fibre. Open the fibre to find the gold mitochondria. Shortening is shown in slow motion during exercise."
+        ? "Watch oxygen leave red cells in blue pairs and reach the gold mitochondria. At the capillary, scrub O₂ crossing to slow the transfer."
         : "The shared wall holds a capillary, enlarged here. Follow oxygen into a passing cell and carbon dioxide into the air. Scrub a breath to slow the exchange."),
     scope: muscle ? "All skeletal muscles" : target === "cells" ? "Systemic arterial blood" : "Both lungs",
     metrics: muscle
@@ -809,11 +814,11 @@ export function studyFor(
       !muscle && target === "cells"
         ? display(f, "bound") + " mL/L are bound to hemoglobin. A smaller amount travels dissolved in blood."
         : muscle
-          ? "Muscles use " +
-            display(f, "muscleUse") +
-            " mL of oxygen per minute. Delivery is " +
-            display(f, "delivery") +
-            " mL/min."
+          ? "Each litre of blood arrives with " +
+            display(f, "content") +
+            " mL of oxygen and leaves with " +
+            display(f, "muscleOutlet") +
+            " mL. Smaller pairs carry a fraction of a load."
           : f.time === 0
             ? "Oxygen uptake starts at the resting estimate. CO₂ transfer appears after the first interval."
             : "This interval, " +
