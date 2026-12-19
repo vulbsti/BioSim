@@ -420,6 +420,7 @@ export function targetAddress(d: Study, target: string) {
   if (
     (d.kind === "capacity" ||
       d.kind === "tunnel" ||
+      d.kind === "bend" ||
       d.kind === "bronchiole" ||
       d.kind === "alveoli" ||
       d.kind === "air-sac") &&
@@ -1093,9 +1094,11 @@ function gutStudy(
         : villus && parent.startsWith("brush")
           ? "Back to cell"
           : villus
-            ? parent.startsWith("tunnel")
-              ? "Back inside"
-              : "Back to passage"
+            ? parent.startsWith("bend")
+              ? "Back to bend"
+              : parent.startsWith("tunnel")
+                ? "Back inside"
+                : "Back to passage"
             : parent.startsWith("bend")
               ? "Back to bend"
               : "Back to intestine",

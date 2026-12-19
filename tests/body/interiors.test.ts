@@ -5354,3 +5354,50 @@ test("The eye travels above this portion and passes the outlet during an opening
   assert.ok(scene.group.children.some((x) => x.name === "bile" && x.visible));
   scene.dispose();
 });
+import { bendIndex } from "../../app/body/villusSite";
+test("A villus keeps its real attachment when the near window scrolls or the rest fades", () => {
+  const scene = bendScene(),
+    study = studyFor("gut", "bend~antrum!cutaway", "meal", true)!;
+  const eye = new T.Vector3(0, 0, passageEye.radius);
+  const ray = new T.Raycaster(eye, new T.Vector3(-0.86, 0.38, -1).normalize());
+  const food = timeline("meal", 75, false, null, "mixed")[48];
+  const update = (phase: number, target = "") => {
+    scene.update(food, 0, 0, target, 1, phase * squeezeSeconds, false, {
+      ...study,
+      followPortion: true,
+      lumen: true,
+    });
+    scene.group.updateMatrixWorld(true);
+  };
+  update(endPhase);
+  const key = scene.pick(ray)!;
+  assert.ok(bendIndex(key)! > 0);
+  const leaves = scene.group
+    .getObjectsByProperty("name", "folds")
+    .find((x) => x instanceof T.InstancedMesh) as T.InstancedMesh;
+  const hit = ray.intersectObject(leaves, false)[0];
+  const m = new T.Matrix4();
+  leaves.getMatrixAt(hit.instanceId!, m);
+  const original = m.premultiply(leaves.matrixWorld).clone();
+  const view = targetAddress(study, key);
+  const selected = studyFor("gut", view, "meal", true)!;
+  assert.equal(selected.targetGroup, "villi");
+  assert.equal(selected.scope, "Whole intestine");
+  assert.equal(targetAddress(selected, "villi"), "bend~antrum!cutaway");
+  const inside = studyFor("gut", address("villus", view) + "~~glucose", "meal", true)!;
+  assert.equal(inside.parent, view);
+  assert.equal(inside.back, "Back to bend");
+  const pinned = scene.group.getObjectByName("selected-villus")!;
+  update(releasePhase, key);
+  assert.equal(pinned.visible, false);
+  update(endPhase, key);
+  assert.equal(scene.pick(ray), key);
+  assert.equal(pinned.visible, true);
+  assert.ok(pinned.matrixWorld.elements.every((v, i) => Math.abs(v - original.elements[i]) < 1e-4));
+  update(endPhase);
+  assert.equal(scene.pick(ray), key);
+  assert.equal(pinned.visible, false);
+  for (const bad of ["leaf-71", "leaf-99999", "leaf-1234.5", "leaf-01", "leaf-10000x"])
+    assert.equal(bendIndex(bad), undefined);
+  scene.dispose();
+});

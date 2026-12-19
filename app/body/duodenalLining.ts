@@ -46,10 +46,11 @@ export function duodenalPapilla() {
 function projection() {
   const levels = [
     [1.35, -0.31],
-    [0.94, 0.25],
-    [0.68, 0.67],
-    [0.37, 0.9],
-    [0.073, 1],
+    [0.87, 0.22],
+    [0.79, 0.61],
+    [0.65, 0.84],
+    [0.44, 0.96],
+    [0.048, 1],
   ];
   const g = sheet(levels.length - 1, 6);
   for (let i = 0; i <= g.rows; i++) {
@@ -94,9 +95,20 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
     color = new T.Color();
   const red = new T.Color(0xc9654d),
     light = new T.Color(0xffb590);
-  // Screen-space projections pick the underlying fold.
-  leaves.raycast = () => {};
-  return function follow(s: number, active: boolean) {
+  const ids = new Uint32Array(leaves.instanceMatrix.count);
+  const pinned = scene.add("selected-villus", new T.Mesh(leaves.geometry, leaves.material.clone()));
+  pinned.material.color.set(0xffd7a0);
+  pinned.material.emissive.set(0x713611);
+  pinned.matrixAutoUpdate = false;
+  pinned.visible = false;
+  let chosen: number | undefined;
+  function site(hit: T.Intersection) {
+    if (hit.object === pinned) return "leaf-" + chosen;
+    if (hit.object === leaves && hit.instanceId !== undefined) return "leaf-" + ids[hit.instanceId];
+  }
+  function move(s: number, active: boolean, selected?: number) {
+    chosen = selected;
+    pinned.visible = false;
     leaves.visible = active;
     if (!active) return;
     let n = 0;
@@ -128,6 +140,7 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
           .sub(p)
           .normalize();
         const x = 0.25 + 0.15 * noise(712 + id);
+        local.crossVectors(r.along, inward).normalize();
         inward
           .addScaledVector(local, 0.4 * (w1 - 0.5))
           .addScaledVector(r.along, 0.33 * (w0 - 0.48))
@@ -142,12 +155,22 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
           tangent.multiplyScalar(x),
           inward.multiplyScalar(0.017 + near * (0.29 + 0.48 * noise(id + 16))),
         ).setPosition(p);
+        // The isolated mesh uses the very same transform and geometry.
+        if (id === selected) {
+          pinned.matrix.copy(m);
+          pinned.matrixWorldNeedsUpdate = true;
+          pinned.visible = true;
+          continue;
+        }
+        ids[n] = id;
         leaves.setMatrixAt(n, m);
         leaves.setColorAt(n++, color.copy(red).lerp(light, 0.15 + 0.65 * w0));
       }
     }
     leaves.count = n;
+    leaves.boundingSphere = null;
     leaves.instanceMatrix.needsUpdate = true;
     if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
-  };
+  }
+  return { site, move };
 }
