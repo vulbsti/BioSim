@@ -128,6 +128,14 @@ Each hormone's level is relative: 1 is resting arterial blood. Every blood compa
 
 `createBody(params)` takes a `PersonalBaseline`, parameters relative to a typical adult: insulin sensitivity, beta-cell response, metabolic rate, kidney clearance, oxygen carrying, resting heart rate (bpm) and autonomic tone (-1 vagal to +1 sympathetic). All default to typical. These are model parameters. The current experiments use synthetic values. See the [experience principles](VISION.md) for how future observations may inform a simulation.
 
+### Flow at the bladder outlet
+
+The [outlet replay](../app/simulation/voiding.ts) starts with the available volume in the current experiment. The [NIDDK overview](https://www.niddk.nih.gov/health-information/urologic-diseases/urinary-tract-how-it-works) describes how the outlet relaxes and the wall contracts. The [pressure and flow review](https://pmc.ncbi.nlm.nih.gov/articles/PMC1477621/) explains why low flow alone cannot separate outlet resistance from a weak detrusor.
+
+In BioSim, the flow pulse occupies 76% of an illustrative duration chosen from volume, at least nine seconds. For progress u from 0 to 1 through that pulse, the cumulative fraction is 3u² − 2u³. The flow curve is the time derivative. Both are multiplied by relative outlet area times the square root of relative drive. Deliberately pair area 0.62 and drive 1 with area 1 and drive 0.62². The two examples leave the same fraction, 0.38, for different reasons. These are invented ratios for a comparison. They are neither a patient pressure estimate nor a model of normal residuals. Muscle shading illustrates activation. The simple bell-shaped flow is prescribed.
+
+[The section](../app/body/voiding.ts) uses the BodyParts3D prostate FJ3139 and the sampled course of the proximal urethra FJ3148. Passage width, muscle, small glands and moving bladder are illustrations, enlarged independently. Timing is local and there is no simultaneous inflow in the short replay. **Apply emptying** places the final volume change at one experiment index in both runs. The actual amount depends on each run's own starting volume. Kidney production, filtration and earlier frames stay unchanged. **Empty now** remains the complete-emptying event.
+
 ### Ovarian and uterine changes
 
 [The cycle example](../app/simulation/ovarian.ts) is local to the paired tissue sections. It leaves the main timeline and the Human Reference Atlas specimen unchanged. Both tissues sample one clock. The diagram follows [Endotext on the normal menstrual cycle](https://www.ncbi.nlm.nih.gov/books/NBK279054/) and the [NCBI overview of ovarian and uterine changes](https://www.ncbi.nlm.nih.gov/books/NBK537132/).

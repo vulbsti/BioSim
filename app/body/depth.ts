@@ -1,3 +1,5 @@
+import { voidStudy } from "./voidingStudy";
+import { outletMode, type OutletMode } from "../simulation/voiding";
 import { ovarianStudy } from "./ovarianStudy";
 import { pelvisStudy } from "./pelvisStudy";
 import { acinusStudy } from "./acinusStudy";
@@ -150,6 +152,7 @@ export type StudyKind =
   | "collecting"
   | "v2"
   | "pore"
+  | "voiding"
   | "ovarian"
   | "pelvis"
   | "reservoir"
@@ -178,6 +181,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   chew: "Mouth · before swallowing",
   reflux: "Lower esophagus · fictional",
   swallow: "Before minute zero · illustrative",
+  voiding: "Bladder outlet · male reference",
   ovarian: "Ovary & uterus · illustrative cycle",
   pelvis: "Female pelvis · HRA reference",
   reservoir: "Bladder · illustrated section",
@@ -247,6 +251,7 @@ export type Study = {
   thyroid?: import("../simulation/thyroid").ThyroidCase;
   releaseDay?: number;
   cycleView?: string;
+  outflow?: { mode: OutletMode; volume: number };
   held?: boolean;
   blocked?: boolean;
   replay?: { name: string; start: number; span: number; label: (t: number) => string; moment?: number };
@@ -352,6 +357,8 @@ export function targetAddress(d: Study, target: string) {
   if (d.calcium) return variant(d, d.calcium === "fixed" ? "fixed" : "", d.target === target ? "" : target);
   if (d.thyroid) return variant(d, d.thyroid === "steady" ? "steady" : "", d.target === target ? "" : target);
   if (d.turn) return turnAddress(d, d.turn, d.earLeft, d.target === target ? "" : target);
+  if (d.outflow)
+    return variant(d, d.outflow.mode === "open" ? "" : d.outflow.mode, d.target === target ? "" : target);
   if (d.kind === "ovarian") return variant(d, d.blocked ? "absent" : "", d.target === target ? "" : target);
   if (d.kind === "acinus") return variant(d, d.blocked ? "held" : "", d.target === target ? "" : target);
   if (d.kind === "barrier") return variant(d, d.blocked ? "low" : "", d.target === target ? "" : target);
@@ -377,9 +384,22 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
   const path = address(d.kind, d.parent, target);
   return returning ? path + (!target ? (d.parent ? "~" : "~~") : "") + "~return" : path;
 }
-export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
+export function studyFor(
+  focus: Region | null,
+  view: string,
+  id: Case,
+  mixed = false,
+  volume = 0,
+): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "bladder" && name === "voiding")
+    return voidStudy(
+      parent.split("~")[0] === "reservoir" ? parent : "reservoir",
+      target,
+      outletMode(sample),
+      volume,
+    );
   if (focus === "bladder" && name === "ovarian")
     return ovarianStudy(parent.split("~")[0] === "pelvis" ? parent : "pelvis", target, sample === "absent");
   if (focus === "bladder" && name === "pelvis")

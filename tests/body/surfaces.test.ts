@@ -1,3 +1,4 @@
+import { voidingScene } from "../../app/body/voiding";
 import { pancreasSection, pancreaticVessels } from "../../app/body/pancreasSection";
 import { depthAt, levelAt } from "../../app/body/pancreaticSlice";
 import { liverSection } from "../../app/body/liverSection";
@@ -156,6 +157,31 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  {
+    const view = voidingScene(body),
+      f = snapshot(createBody());
+    const ray = (x: number, y: number) =>
+      view.pick(new T.Raycaster(new T.Vector3(x, y, 90), new T.Vector3(0, 0, -1)));
+    const sample = (cut: number, mode: string, t = 0.51) => {
+      const chosen = studyFor("bladder", "voiding~reservoir~~" + mode, "drink", false, 305)!;
+      view.update(f, 0, 0, "", cut, t, false, chosen);
+      view.group.updateMatrixWorld(true);
+      return view.group.children.find((m) => m.userData.section === 11)!.userData.bore;
+    };
+    sample(0, "open");
+    assert.equal(ray(-2, -11), "prostate");
+    const wide = sample(1, "open");
+    assert.equal(ray(-2, -11), "urine");
+    assert.equal(ray(6, -9), "prostate");
+    assert.equal(ray(-14, -25), "sphincter");
+    const narrow = sample(1, "narrow");
+    assert.ok(narrow < wide * 0.88);
+    assert.ok(Math.abs(sample(1, "weak") - wide) < 1e-6);
+    sample(1, "weak", 1);
+    assert.ok(Math.abs(view.group.userData.stored - 305 * 0.38) < 1e-5);
+    assert.notEqual(ray(-2, -11), "urine");
+    view.dispose();
+  }
   {
     const pit = pituitaryScene(body);
     const baseline = snapshot(createBody());

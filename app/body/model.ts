@@ -1,3 +1,4 @@
+import { voidAt, type OutletMode } from "../simulation/voiding";
 import { sodiumMg } from "../simulation/sodium";
 import { hormoneIn } from "../simulation/endocrine";
 import { coronarySupply } from "../simulation/coronary";
@@ -554,10 +555,10 @@ export function emptyingIndex(params: URLSearchParams) {
 // As in engine.applyAction({kind:"void"}), the only state affected is
 // bladder volume. Replay from the original series for an instant undo.
 // This equivalence is tested against advancing a body through the event.
-export function emptyBladder(source: Series, i: number): Series {
+export function emptyBladder(source: Series, i: number, mode: OutletMode = "open"): Series {
   if (!Number.isInteger(i) || i < 1 || i > steps) return source;
   function apply(frames: Frame[]) {
-    const out = frames[i].urineTotal;
+    const out = voidAt(frames[i].urineTotal, 1, mode).passed;
     return frames.map((f, j) => (j < i ? f : { ...f, bladder: f.urineTotal - out, voided: out }));
   }
   return {

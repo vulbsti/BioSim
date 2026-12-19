@@ -1,3 +1,5 @@
+import { outletMode, type OutletMode } from "../simulation/voiding";
+import { OutTrace } from "./VoidingTrace";
 import { CycleTrace } from "./OvarianTrace";
 import { EveningTrace } from "./EveningTrace";
 import { RemodelTrace } from "./RemodelTrace";
@@ -212,9 +214,17 @@ function Plot({
 export default function Body() {
   const [config, set] = useState({ ...start, trial: initialTrial, recipe: recipeFor(start.id, params) }),
     [source, load] = useState<Series>(),
-    [emptyAt, empty] = useState(() => emptyingIndex(params)),
+    [event, setEvent] = useState(() => ({
+      index: emptyingIndex(params),
+      mode: outletMode(params.get("void")),
+    })),
     [error, fail] = useState(false);
-  const data = useMemo(() => source && emptyBladder(source, emptyAt), [source, emptyAt]);
+  const { index: emptyAt, mode: emptyMode } = event;
+  const empty = (index: number, mode: OutletMode = "open") => setEvent({ index, mode });
+  const data = useMemo(
+    () => source && emptyBladder(source, emptyAt, emptyMode),
+    [source, emptyAt, emptyMode],
+  );
   const [i, move] = useState(start.index),
     [focus, select] = useState<Region | null>(initialFocus),
     [metric, pick] = useState<Metric | null>(
@@ -281,6 +291,7 @@ export default function Body() {
     source: Series;
     i: number;
     emptyAt: number;
+    emptyMode: OutletMode;
     watch: boolean;
     metric: Metric | null;
     wholeMetric: Metric | null;
@@ -457,7 +468,7 @@ export default function Body() {
     i +
     (watch ? (id === "run" ? "&watch=oxygen" : id === "meal" ? "&watch=insulin" : "&watch=adh") : "") +
     (position ? "&path=" + encodeURIComponent(pathAt(position)) : "") +
-    (emptyAt ? "&empty=" + emptyAt : "") +
+    (emptyAt ? "&empty=" + emptyAt + (emptyMode === "open" ? "" : "&void=" + emptyMode) : "") +
     (trial !== null ? "&compare=" + trial : "") +
     (wholeMetric && Object.hasOwn(readings, wholeMetric) ? "&trace=" + wholeMetric : "") +
     (focus ? "&organ=" + focus : "") +
@@ -517,7 +528,13 @@ export default function Body() {
   const mixed = id === "meal" && data.recipe === "mixed";
   const nutrient = tracing(data.frames[i], wholeMetric);
   const guided = guidedStudy(stage, view);
-  const depth = studyFor((step && !guided) || preview ? null : focus, guided ?? view, id, mixed);
+  const depth = studyFor(
+    (step && !guided) || preview ? null : focus,
+    guided ?? view,
+    id,
+    mixed,
+    data.frames[i].bladder,
+  );
   const clip = clockFor(replays, depth, moving);
   // A bookmarked release can be the first view in this tab. Preserve
   // the source day for the return to the eight-week experiment.
@@ -652,7 +669,20 @@ export default function Body() {
   function openExample() {
     if (!focus || !offer || pending || !source) return;
     if (!original)
-      saveOriginal({ config, source, i, emptyAt, watch, metric, wholeMetric, focus, preview, entered, view });
+      saveOriginal({
+        config,
+        source,
+        i,
+        emptyAt,
+        emptyMode,
+        watch,
+        metric,
+        wholeMetric,
+        focus,
+        preview,
+        entered,
+        view,
+      });
     pauseClocks();
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
     expand(false);
@@ -675,7 +705,7 @@ export default function Body() {
     set(original.config);
     load(original.source);
     seek(original.i);
-    empty(original.emptyAt);
+    empty(original.emptyAt, original.emptyMode);
     setWatch(original.watch);
     pick(original.metric);
     saveMetric(original.wholeMetric);
@@ -707,7 +737,17 @@ export default function Body() {
         : { label: "See sugar storage", view: address("lobule", view) };
   }
   const inGland = digestiveStep();
+  const applyOutflow = !!(depth?.outflow?.volume && !emptyAt && i > 0 && !pending);
   function follow() {
+    if (depth?.outflow) {
+      run(false);
+      clip?.pause();
+      expand(false);
+      if (applyOutflow) empty(i, depth.outflow.mode);
+      study(depth.parent);
+      pick("bladder");
+      return;
+    }
     if (inGland) {
       clip?.pause();
       study(inGland.view);
@@ -1216,7 +1256,12 @@ export default function Body() {
               : "Watch the pancreas release insulin into blood. Compare the signal with muscle’s response. Gold marks sugar. Tap either sample to locate it on the body."
         : depth
           ? depth.kind === "reservoir" && emptyAt && !depth.target
-            ? "Both runs empty at " +
+            ? (emptyMode === "open"
+                ? "Both runs empty at "
+                : (emptyMode === "weak" ? "Weak squeeze" : "Narrow passage") +
+                  " leaves " +
+                  data.frames[emptyAt].bladder.toFixed(1) +
+                  " mL at ") +
               timeLabel(data.frames[emptyAt].time) +
               ". Scrub across the mark to see filling resume. Undo removes this event."
             : depth.note
@@ -1321,99 +1366,102 @@ export default function Body() {
       : depth?.kind === "gland" && depth.target === "mucus"
         ? "Test the lining"
         : undefined;
-  const locateAction =
-    inGland?.label ??
-    surfaceAction ??
-    thyroidAction ??
-    (depth?.kind === "ampulla"
-      ? "Follow to head"
-      : depth?.kind === "canals"
-        ? "Compare ears"
-        : depth?.kind === "balance"
-          ? "See pupil reflex"
-          : saltPore
-            ? "See salt control"
-            : depth?.kind === "rhythm"
-              ? "See the pump"
-              : depth?.kind === "chromaffin"
-                ? depth.blocked
-                  ? "Restore calcium"
-                  : "At the heart"
-                : depth?.kind === "adrenal"
-                  ? depth.metrics.includes("aldo")
-                    ? "At the kidneys"
+  const locateAction = depth?.outflow
+    ? applyOutflow
+      ? "Apply emptying"
+      : "Back to filling"
+    : (inGland?.label ??
+      surfaceAction ??
+      thyroidAction ??
+      (depth?.kind === "ampulla"
+        ? "Follow to head"
+        : depth?.kind === "canals"
+          ? "Compare ears"
+          : depth?.kind === "balance"
+            ? "See pupil reflex"
+            : saltPore
+              ? "See salt control"
+              : depth?.kind === "rhythm"
+                ? "See the pump"
+                : depth?.kind === "chromaffin"
+                  ? depth.blocked
+                    ? "Restore calcium"
                     : "At the heart"
-                  : landmarkView && !preview && focus === "adrenals"
-                    ? "Open gland"
-                    : depth?.kind === "bend"
-                      ? ["bile", "pancreas", "papilla"].includes(depth.target)
-                        ? "Trace the ducts"
-                        : "Continue to folds"
-                      : depth?.kind === "principal"
-                        ? depth.blocked
-                          ? "Restore ATP"
-                          : "See the duct"
-                        : depth?.kind === "collecting" && depth.target === "cell"
-                          ? "Salt pump"
-                          : depth?.kind === "pept1"
-                            ? depth.blocked
-                              ? "Release the pair"
-                              : "See the villus"
-                            : depth?.kind === "proteolysis"
-                              ? "Reach the lining"
-                              : depth?.kind === "reflux"
-                                ? "Stomach entry"
-                                : depth?.kind === "v2"
-                                  ? "Inside AQP2"
-                                  : depth?.kind === "collecting" &&
-                                      (depth.target === "gate" ||
-                                        depth.target === "cell" ||
-                                        depth.target === "return")
+                  : depth?.kind === "adrenal"
+                    ? depth.metrics.includes("aldo")
+                      ? "At the kidneys"
+                      : "At the heart"
+                    : landmarkView && !preview && focus === "adrenals"
+                      ? "Open gland"
+                      : depth?.kind === "bend"
+                        ? ["bile", "pancreas", "papilla"].includes(depth.target)
+                          ? "Trace the ducts"
+                          : "Continue to folds"
+                        : depth?.kind === "principal"
+                          ? depth.blocked
+                            ? "Restore ATP"
+                            : "See the duct"
+                          : depth?.kind === "collecting" && depth.target === "cell"
+                            ? "Salt pump"
+                            : depth?.kind === "pept1"
+                              ? depth.blocked
+                                ? "Release the pair"
+                                : "See the villus"
+                              : depth?.kind === "proteolysis"
+                                ? "Reach the lining"
+                                : depth?.kind === "reflux"
+                                  ? "Stomach entry"
+                                  : depth?.kind === "v2"
                                     ? "Inside AQP2"
-                                    : depth?.kind === "nephron" &&
-                                        (depth.target === "gate" || depth.target === "duct")
-                                      ? "Open collecting duct"
-                                      : depth?.kind === "pituitary"
-                                        ? "At the kidneys"
-                                        : depth?.kind === "amylase"
-                                          ? "Later in the intestine"
-                                          : depth?.kind === "brush"
-                                            ? depth.blocked
-                                              ? "Restore sodium"
-                                              : "See the villus"
-                                            : depth?.kind === "pan-amylase"
+                                    : depth?.kind === "collecting" &&
+                                        (depth.target === "gate" ||
+                                          depth.target === "cell" ||
+                                          depth.target === "return")
+                                      ? "Inside AQP2"
+                                      : depth?.kind === "nephron" &&
+                                          (depth.target === "gate" || depth.target === "duct")
+                                        ? "Open collecting duct"
+                                        : depth?.kind === "pituitary"
+                                          ? "At the kidneys"
+                                          : depth?.kind === "amylase"
+                                            ? "Later in the intestine"
+                                            : depth?.kind === "brush"
                                               ? depth.blocked
-                                                ? "Restore the cut"
-                                                : "Follow maltose"
-                                              : depth?.kind === "chew"
-                                                ? "Swallow this bite"
-                                                : depth?.kind === "heme"
-                                                  ? "Carry oxygen"
-                                                  : depth?.kind === "island"
-                                                    ? "Make heme"
-                                                    : depth?.kind === "marrow"
-                                                      ? "Inside marrow"
-                                                      : depth?.kind === "iron-export"
-                                                        ? depth.blocked
-                                                          ? "Try free gate"
-                                                          : "To red marrow"
-                                                        : depth?.kind === "clearance"
-                                                          ? "Trace iron export"
-                                                          : depth?.kind === "slit"
-                                                            ? "Iron recycling"
-                                                            : depth?.kind === "splenic"
-                                                              ? "Follow a red cell"
-                                                              : landmarkView
-                                                                ? preview
-                                                                  ? "Whole body"
-                                                                  : focus === "pituitary"
-                                                                    ? "ADH release"
-                                                                    : focus === "spleen"
-                                                                      ? "Open section"
-                                                                      : focus === "gallbladder"
-                                                                        ? "See bile flow"
-                                                                        : "Locate in body"
-                                                                : undefined);
+                                                ? "Restore sodium"
+                                                : "See the villus"
+                                              : depth?.kind === "pan-amylase"
+                                                ? depth.blocked
+                                                  ? "Restore the cut"
+                                                  : "Follow maltose"
+                                                : depth?.kind === "chew"
+                                                  ? "Swallow this bite"
+                                                  : depth?.kind === "heme"
+                                                    ? "Carry oxygen"
+                                                    : depth?.kind === "island"
+                                                      ? "Make heme"
+                                                      : depth?.kind === "marrow"
+                                                        ? "Inside marrow"
+                                                        : depth?.kind === "iron-export"
+                                                          ? depth.blocked
+                                                            ? "Try free gate"
+                                                            : "To red marrow"
+                                                          : depth?.kind === "clearance"
+                                                            ? "Trace iron export"
+                                                            : depth?.kind === "slit"
+                                                              ? "Iron recycling"
+                                                              : depth?.kind === "splenic"
+                                                                ? "Follow a red cell"
+                                                                : landmarkView
+                                                                  ? preview
+                                                                    ? "Whole body"
+                                                                    : focus === "pituitary"
+                                                                      ? "ADH release"
+                                                                      : focus === "spleen"
+                                                                        ? "Open section"
+                                                                        : focus === "gallbladder"
+                                                                          ? "See bile flow"
+                                                                          : "Locate in body"
+                                                                  : undefined));
   const offer =
     step || clip || locateAction || fatAction || next || coronary
       ? undefined
@@ -1641,6 +1689,7 @@ export default function Body() {
             </button>
           )}
           {clip && restore}
+          {clip && depth?.outflow && <OutTrace clock={clip} {...depth.outflow} />}
           {clip && depth?.kind === "ovarian" && <CycleTrace clock={clip} held={!!depth.blocked} />}
           {clip && depth?.refill && <RemodelTrace clock={clip} mode={depth.refill} />}
           {clip && depth?.evening && <EveningTrace clock={clip} mode={depth.evening} />}
@@ -2650,8 +2699,10 @@ export default function Body() {
           <p>
             In Bladder → Filling, the dome grows as urine collects and the folds flatten. Empty now sets the
             stored amount to zero at that time in both runs. The event stays when you rewind, change the drink
-            or reopen a shared link. Undo removes it. The animation compresses the event. The illustration
-            limits the stretch for long runs. The experiment has no automatic urge or capacity limit.{" "}
+            or reopen a shared link. Undo removes it. Outlet replay starts from the current volume. Compare a
+            narrower passage with a weaker squeeze. The two examples leave the same fraction of urine behind.
+            Apply emptying records the final result at the current instant. The illustration limits the
+            stretch for long runs. The experiment has no automatic urge or capacity limit.{" "}
             <a
               href="https://www.niddk.nih.gov/health-information/urologic-diseases/urinary-tract-how-it-works"
               target="_blank"

@@ -18,7 +18,7 @@ export function fullness(amount: number) {
   };
 }
 
-export function bladderScene(): InteriorScene {
+export function bladderScene(neck?: { radius: number; squeeze: number }): InteriorScene {
   const scene = diorama();
   const dome = sheet(70, 130),
     lining = sheet(70, 130),
@@ -73,13 +73,14 @@ export function bladderScene(): InteriorScene {
     [0, -46, 5],
     [0, -58, 6],
   ];
-  scene.add(
+  const stem = scene.add(
     "outlet",
     new T.Mesh(
       conduit(urethra, (t) => 4.4 - 1.74 * t),
       output.paint,
     ),
   );
+  stem.visible = !neck;
   for (let j = 0; j < 4; j++) {
     const ring = scene.add(
       "outlet",
@@ -87,6 +88,7 @@ export function bladderScene(): InteriorScene {
     );
     ring.position.set(0, -35 - j * 1.07, 2);
     ring.rotation.x = pi / 2;
+    ring.visible = !neck;
   }
   const incoming = current(0xc47a4d, 0xffdb76, 2.6);
   const inlet = [-1, 1].map((side) => {
@@ -142,10 +144,11 @@ export function bladderScene(): InteriorScene {
       const theta = (pi * i) / dome.rows,
         t = 0.5 - 0.5 * cos(theta);
       const width = sin(theta) * (0.84 + 0.23 * t);
-      const body = radius * width,
-        inside = (radius - wall) * width;
+      const collar = neck ? 1 - smooth(0.0001, 0.031, t) : 0;
+      const body = Math.hypot(radius * width, 6.2 * collar),
+        inside = Math.hypot((radius - wall) * width, (neck?.radius ?? 0) * collar);
       const cap = base + t * height,
-        bed = base + wall * 0.78 + insideHeight * t;
+        bed = base + wall * 0.78 * (1 - collar) + insideHeight * t;
       for (let j = 0; j <= dome.columns; j++) {
         const v = j / dome.columns,
           angle = a + (pi * 2 - 2 * a) * v,
@@ -162,7 +165,9 @@ export function bladderScene(): InteriorScene {
           innerRadius = inside - creases;
         dome.points.setXYZ(k, r * sx, cap, 0.89 * r * sz);
         const band =
-          1 + 0.074 * cos(67 * t + 0.71 * rippling + 2 * angle) + 0.041 * sin(30 * angle + 14 * theta);
+          1 +
+          (0.074 + 0.24 * (neck?.squeeze ?? 0)) * cos(67 * t + 0.71 * rippling + 2 * angle) +
+          0.041 * sin(30 * angle + 14 * theta);
         dome.color.setXYZ(k, band, 0.94 * band, 0.88 * band);
         lining.points.setXYZ(k, innerRadius * sx, bed, 0.89 * innerRadius * sz);
         const c = 0.95 - 0.12 * rippling;
@@ -273,7 +278,11 @@ export function bladderScene(): InteriorScene {
       at = f.time;
       emptyTime = Math.max(0, emptyTime - dt * 0.92);
       const amount = emptyTime ? preEmpty * smooth(0, 1, emptyTime) : state.stored;
-      if (last !== amount || opening !== cut) {
+      if (neck) {
+        outer.emissive.setRGB(0.14, 0.028, 0.013).multiplyScalar(neck.squeeze);
+        edge.emissive.setRGB(0.28, 0.04, 0.012).multiplyScalar(neck.squeeze);
+      }
+      if (neck || last !== amount || opening !== cut) {
         shape(amount, opening);
         last = amount;
         cut = opening;

@@ -1,3 +1,4 @@
+import { voidSteps } from "./voidingStudy";
 import { ovarianSteps } from "./ovarianStudy";
 import { acinusSteps } from "./acinusStudy";
 import { barrierSteps } from "./barrierStudy";
@@ -27,6 +28,7 @@ import type { Study } from "./depth";
 export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
   if (d.kind === "thyrocyte") return releaseSteps(!!d.blocked);
+  if (d.outflow) return voidSteps(d.outflow.mode);
   if (d.kind === "ovarian") return ovarianSteps(!!d.blocked);
   if (d.refill) return boneSteps(d.refill);
   if (d.kind === "distal") return distalSteps(d.calcium!);

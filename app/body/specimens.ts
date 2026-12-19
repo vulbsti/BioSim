@@ -1,3 +1,4 @@
+import { voidingScene } from "./voiding";
 import { ovarianScene } from "./ovarian";
 import { pelvisScene } from "./pelvis";
 import { acinusScene } from "./acinus";
@@ -169,9 +170,10 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   distal: distalScene,
   remodel: remodelScene,
   nephron: nephronScene,
+  voiding: voidingScene,
   ovarian: ovarianScene,
   pelvis: pelvisScene,
-  reservoir: bladderScene,
+  reservoir: () => bladderScene(),
   sweat: sweatScene,
 };
 
@@ -179,6 +181,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
 // study factories build their own geometry in local coordinates, so a
 // direct link to one of them can run before downloading the rest of the body.
 const anatomical = new Set<StudyKind>([
+  "voiding",
   "eyes",
   "balance",
   "optic",
