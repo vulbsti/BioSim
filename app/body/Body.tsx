@@ -910,7 +910,7 @@ export default function Body() {
     run(false);
     expand(false);
     if (!focus || preview) choose("stomach");
-    replay.start();
+    replay.start(parent.startsWith("chew"));
     study(address("swallow", parent));
   }
   function backTo(next: string) {

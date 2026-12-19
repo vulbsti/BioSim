@@ -84,14 +84,15 @@ type Gap = (x: number, z: number, q: Chewing) => { upper: number; lower: number 
 export function bite(
   s: Section,
   group: T.Group,
-  gap: Gap,
+  gap: Gap | undefined,
   tongueAt: (x: number, z: number) => number | undefined,
+  label = "bite",
 ) {
   const crumb = tissue(0xfccc7a, "chyme", 0.68, 3.5, 0.084);
   const light = new T.Color(0xffcf84),
     wet = new T.Color(0xe9a952);
   const solids = portions().map(({ g, p }, i) => {
-    const surface = s.add("bite", new T.Mesh(g, crumb), group);
+    const surface = s.add(label, new T.Mesh(g, crumb), group);
     const pos = surface.geometry.getAttribute("position");
     const rest = pos.clone();
     return { surface, p, pos, rest, i };
@@ -127,10 +128,13 @@ export function bite(
         // it. Sample both surfaces at the actual position of each vertex.
         const mx = x + (0.12 + 7.32 * px - x) * take,
           mz = z + (49.9 + 10.65 * pz - z) * take;
-        const { lower, upper } = gap(mx, mz, q);
+        const { lower, upper } = gap?.(mx, mz, q) ?? { lower: 1531, upper: 1537 };
         const tongue = gather > 0 ? tongueAt(mx, mz) : undefined;
         const crown = smooth(11.4, 18.7, mx);
-        const floor = lower + gather * Math.max(0, (tongue ?? lower) - lower);
+        const floor =
+          take === 1 && tongue !== undefined
+            ? tongue
+            : lower + gather * Math.max(0, (tongue ?? lower) - lower);
         const roof = upper + (1 - crown) * gather * (1559.2 - upper);
         const v = smooth(-1.09, 1.09, py);
         const thickness = Math.min(11.6 - 3.7 * shear + 6.58 * take, Math.max(1.02, roof - floor - 0.23));
@@ -140,5 +144,6 @@ export function bite(
       surface.geometry.computeVertexNormals();
       surface.geometry.boundingSphere = null;
     }
+    return solids;
   };
 }

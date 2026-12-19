@@ -388,6 +388,8 @@ In the oral replay the lower jaw rotates and translates around a pivot between t
 
 This is a slowed teaching sequence. [Fluoroscopic studies](https://pmc.ncbi.nlm.nih.gov/articles/PMC4871608/) and [tongue motion during chewing and swallowing](https://pmc.ncbi.nlm.nih.gov/articles/PMC10781858/) describe tongue rotation, collection and transport. In life, some food can pass backward while chewing continues. The example separates these actions for inspection. Crumb count, motion, saliva, contact and duration are illustrative. The local clock precedes the meal and adds no food to its balance.
 
+The last tongue and fragment surfaces of the chewing sequence supply the first frame of the solid swallow. Each vertex keeps a fixed position relative to the cross sections of the moving bolus. This carries it through compression and bending to the stomach. A cohesive center fills gaps between pieces. This deformation illustrates transport. It does not model saliva viscosity or measure fragment volume. A sip uses a separate free surface.
+
 ## Crossing the intestinal lining
 
 The five-step replay opens when the corresponding uptake rate is positive. Glucose uses `absorption`, amino acids use `proteinUptake`, long-chain fat uses `fatUptake` and water uses `waterUptake`. Values are totals across the intestine. A single cell, ring or cluster cannot be read as a measured quantity. The experiment stays at the chosen minute. The replay makes no change to the balances.

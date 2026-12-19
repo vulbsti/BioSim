@@ -1628,7 +1628,7 @@ export function BodyView(props: Props) {
               live.current.swallow.phase.open,
             ),
           );
-          size = Math.max(124, 161 / camera.aspect);
+          size = Math.max(90, 112 / camera.aspect);
         } else if (view === "chest") {
           center.set(0, 1330, 0);
           size = Math.max(507, 396 / camera.aspect);
@@ -2680,7 +2680,7 @@ export function BodyView(props: Props) {
         camera.position.set(0.72, 0.162, 1).setLength(distance).add(center);
       } else if (mode === "swallow" && live.current.zone === "follow") {
         // This oblique view spans the open throat and the gastric section.
-        camera.position.set(-0.34, 0, 1).setLength(distance).add(center);
+        camera.position.set(-0.21, 0.127, 1).setLength(distance).add(center);
       } else if (live.current.zone === "pump")
         camera.position.set(0.48, 0.12, -1).setLength(distance).add(center);
       else
@@ -4350,6 +4350,7 @@ export function BodyView(props: Props) {
         );
       }
       renderer.localClippingEnabled =
+        mode === "swallow" ||
         mode === "sinusoid-wall" ||
         mode === "filter-wall" ||
         mode === "kidney" ||

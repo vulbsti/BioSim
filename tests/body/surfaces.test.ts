@@ -770,6 +770,36 @@ test("the assembled body retains every selectable range, group and connection", 
     }
     const bite = { ...water, water: 0 };
     const [food, sip] = view.group.getObjectsByProperty("name", "bolus") as T.Mesh[];
+    const carried = view.group
+      .getObjectsByProperty("name", "bolus")
+      .filter((o) => o.userData.fragment != null) as T.Mesh[];
+    assert.equal(carried.length, 19);
+    const jaw = chewingScene(body);
+    jaw.update(bite, 0, 0, "", 0, 1);
+    const partVertices = (m: T.Mesh) => m.geometry.attributes.position.array;
+    const pieces = jaw.group.getObjectsByProperty("name", "bite") as T.Mesh[];
+    const handoff = () => {
+      view.update(bite, 0, 0, "", 1, 0);
+      assert.deepEqual(
+        partVertices(view.group.getObjectByName("tongue") as T.Mesh),
+        partVertices(jaw.group.getObjectByName("tongue") as T.Mesh),
+      );
+      for (const [i, mesh] of carried.entries()) {
+        assert.ok(mesh.visible);
+        assert.deepEqual(partVertices(mesh), partVertices(pieces[i]));
+      }
+    };
+    handoff();
+    view.update(bite, 0, 0, "bolus", 1, 3.5);
+    for (const mesh of carried) {
+      assert.ok(mesh.visible);
+      const pos = mesh.geometry.attributes.position;
+      for (let j = 0; j < pos.count; j += 13) assert.ok(pos.getY(j) < 1430 && pos.getY(j) > 1290);
+    }
+    view.update(water, 0, 0, "", 1, 0);
+    assert.ok(carried.every((m) => !m.visible));
+    handoff();
+    jaw.dispose();
     const read = (tick: number, open: number, drink: boolean) => {
       view.update(drink ? water : bite, 0, 0, "", open, tick / 30);
       view.group.updateMatrixWorld(true);
@@ -795,25 +825,29 @@ test("the assembled body retains every selectable range, group and connection", 
       let checks = 0;
       for (let tick = 236; tick <= 249; tick++) {
         view.update(drink ? water : bite, 0, 0, "", 1, tick / 30);
-        const m = drink ? sip : food;
-        const a = m.geometry.attributes.position;
-        for (let j = 0; j < a.count; j += 2) {
-          const x = a.getX(j),
-            y = a.getY(j),
-            z = -a.getZ(j);
-          const cut = levels.find((l) => Math.abs(l.h - y) < 0.16);
-          if (!cut) continue;
-          let inBowl = false;
-          for (const path of cut.paths) {
-            let prev = path[path.length - 1];
-            for (const pt of path) {
-              if (prev.y > z !== pt.y > z && x < prev.x + ((pt.x - prev.x) * (z - prev.y)) / (pt.y - prev.y))
-                inBowl = !inBowl;
-              prev = pt;
+        for (const m of drink ? [sip] : [food, ...carried]) {
+          const a = m.geometry.attributes.position;
+          for (let j = 0; j < a.count; j += 2) {
+            const x = a.getX(j),
+              y = a.getY(j),
+              z = -a.getZ(j);
+            const cut = levels.find((l) => Math.abs(l.h - y) < 0.16);
+            if (!cut) continue;
+            let inBowl = false;
+            for (const path of cut.paths) {
+              let prev = path[path.length - 1];
+              for (const pt of path) {
+                if (
+                  prev.y > z !== pt.y > z &&
+                  x < prev.x + ((pt.x - prev.x) * (z - prev.y)) / (pt.y - prev.y)
+                )
+                  inBowl = !inBowl;
+                prev = pt;
+              }
             }
+            assert.ok(inBowl, (drink ? "sip" : "bite") + " at " + tick + " outside stomach at " + [x, y, z]);
+            checks++;
           }
-          assert.ok(inBowl, (drink ? "sip" : "bite") + " at " + tick + " outside stomach at " + [x, y, z]);
-          checks++;
         }
       }
       assert.ok(checks > 90);
@@ -846,20 +880,25 @@ test("the assembled body retains every selectable range, group and connection", 
     tongue.material.dispose();
     // The final closure must not draw the bite back up from the floor.
     read(261, 0, false);
-    const landed = Array.from(food.geometry.attributes.position.array);
+    const material = [food, ...carried];
+    const landed = material.map((m) => Array.from(partVertices(m)));
     read(330, 0, false);
-    const p = food.geometry.attributes.position;
-    assert.ok(landed.every((v, i) => Math.abs(v - p.array[i]) < 0.002));
+    material.forEach((m, j) =>
+      assert.ok(landed[j].every((v, i) => Math.abs(v - partVertices(m)[i]) < 0.002)),
+    );
     let space = Infinity;
     const down = new T.Vector3(0, -1, 0),
       point = new T.Vector3(),
       floor = new T.Mesh(lining, new T.MeshBasicMaterial({ side: T.DoubleSide }));
-    for (let i = 0; i < p.count; i += 7) {
-      point.fromBufferAttribute(p, i);
-      if (point.y > 1124) continue;
-      point.y += 10;
-      const contact = new T.Raycaster(point, down).intersectObject(floor, false)[0];
-      if (contact) space = Math.min(space, contact.distance - 10);
+    for (const m of material) {
+      const p = m.geometry.attributes.position;
+      for (let i = 0; i < p.count; i += 4) {
+        point.fromBufferAttribute(p, i);
+        if (point.y > 1124) continue;
+        point.y += 10;
+        const contact = new T.Raycaster(point, down).intersectObject(floor, false)[0];
+        if (contact) space = Math.min(space, contact.distance - 10);
+      }
     }
     assert.ok(Math.abs(space) < 0.35, "the bite touches the lining");
     floor.material.dispose();

@@ -154,7 +154,7 @@ export function swallowStudy(water: boolean, parent: string, target: string): St
       color: water ? "#7bd7fc" : "#ffc768",
       note: water
         ? "Blue marks one sip. At the upper gate, water can flow in a ring around swallowed air. Watch it gather again farther down and spread out on arrival."
-        : "The soft mass of food is called a bolus. Watch it stretch through the narrow entrance. This is one bite from the meal.",
+        : "Look for the pieces packed together on the tongue. This soft mouthful is called a bolus. Follow its changing shape through the throat and into the stomach.",
     },
     {
       id: "tube",
@@ -197,7 +197,9 @@ export function swallowStudy(water: boolean, parent: string, target: string): St
             : "Back to stomach",
     note:
       pick?.note ??
-      "Watch the tongue push back and the airway close. A squeeze travels down the esophagus behind the mouthful. Try delaying the opening at the lower end.",
+      (parent.startsWith("chew")
+        ? "The bite is gathered on the tongue. Press play to follow the pieces as the tongue pushes back. Return to chewing to pick up where you left off."
+        : "Watch the tongue push back and the airway close. A squeeze travels down the esophagus behind the mouthful. Try delaying the opening at the lower end."),
     opening: "Open the esophagus",
     scope: "One swallow",
     metrics: water ? ["water"] : ["stomach"],
