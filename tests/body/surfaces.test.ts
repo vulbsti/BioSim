@@ -6,6 +6,7 @@ import { functionOf } from "../../app/body/inspect";
 import { voidingScene } from "../../app/body/voiding";
 import { pancreasSection, pancreaticVessels } from "../../app/body/pancreasSection";
 import { depthAt, levelAt } from "../../app/body/pancreaticSlice";
+import { regionForBranch, tissueBlock } from "../../app/body/liverSurface";
 import { liverSection } from "../../app/body/liverSection";
 import { hepaticBranches } from "../../app/body/hepaticBranches";
 import { abdominalSignal } from "../../app/body/abdominal";
@@ -1107,7 +1108,37 @@ test("the assembled body retains every selectable range, group and connection", 
       const alpha = (id: string) =>
         (liver.group.getObjectByName(id) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>).material
           .opacity;
+      const lg = body.get("liver")!.geometry,
+        regions = exteriorList(detailsFor(lg), "liver", true);
+      assert.equal(regions.length, 5);
+      assert.equal(
+        regions.reduce((sum, p) => sum + p.count, 0),
+        lg.index!.count,
+      );
+      const mapped = liver.group.getObjectByName("portal territory") as T.Mesh;
+      for (const r of regions) {
+        const entry = studyFor("liver", r.site!.action![1], "meal")!;
+        assert.equal(entry.parent, r.id);
+        assert.equal(entry.kind, "liver-cut");
+        assert.equal(entry.scope, "Whole liver and portal blood");
+        const branch = liver.group.getObjectByName(entry.target)!;
+        assert.equal(branch.userData.tree, "portal");
+        assert.ok(branch.userData.traced);
+        const key = r.id.split("~")[1];
+        assert.equal(regionForBranch(entry.target), key);
+        const volume = tissueBlock(body.structures, key)!;
+        volume.computeBoundingBox();
+        const size = volume.boundingBox!.getSize(new T.Vector3());
+        assert.ok(Math.min(...size.toArray()) > 28);
+        inspect(0.62, entry.target);
+        assert.ok(mapped.visible && mapped.userData.region === key);
+        assert.equal(mapped.geometry.index!.count, volume.index!.count);
+        assert.equal(alpha(entry.target), 1);
+        assert.ok(alpha("FJ2414") < 0.1);
+        volume.dispose();
+      }
       inspect(1, "FJ2414");
+      assert.ok(!mapped.visible);
       assert.equal(alpha("FJ2414"), 1);
       assert.ok(alpha("FJ2415") < 0.2);
       inspect(1, "hepatic");

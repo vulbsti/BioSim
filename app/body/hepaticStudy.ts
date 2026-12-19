@@ -1,3 +1,4 @@
+import { regionalName } from "./liverSurface";
 import { namedBranch } from "./hepaticBranches";
 import type { Study, Site } from "./depth";
 import { display, type Case } from "./model";
@@ -43,7 +44,8 @@ export function hepaticStudy(parent: string, target: string, id: Case): Study {
       note: "Liver cells secrete bile into very fine passages. Green ducts collect it toward the underside of the liver. Follow Secretions to the gallbladder and intestine.",
     },
   ];
-  const part = namedBranch(target);
+  const part = namedBranch(target),
+    area = regionalName(target);
   const site = sites.find((s) => s.id === (part?.[1] ?? target));
   return {
     kind: "liver-cut",
@@ -52,10 +54,17 @@ export function hepaticStudy(parent: string, target: string, id: Case): Study {
     sites,
     target: site ? target : "",
     title: site?.name ?? (meal ? "Where does the meal go?" : "Inside the liver"),
-    note: part
-      ? part[2] + ". " + site!.note
-      : (site?.note ??
-        "Slide the cut through the liver. Blood arrives through two branching trees. It leaves through blue veins. Green ducts carry bile separately. Tap an individual branch to trace it."),
+    note:
+      area && part
+        ? part[2] +
+          ". The amber outline marks the " +
+          area.toLowerCase() +
+          (area === "Caudate lobe" ? "" : " region") +
+          ". Blood from the gut travels toward this area. Choose One lobule to see where it meets liver cells."
+        : part
+          ? part[2] + ". " + site!.note
+          : (site?.note ??
+            "Slide the cut through the liver. Blood arrives through two branching trees. It leaves through blue veins. Green ducts carry bile separately. Tap an individual branch to trace it."),
     scope: "Whole liver and portal blood",
     opening: "Dissect the liver",
     metrics: meal ? ["portal", "mealLiver", "stored"] : ["portal", "glucose", "stored"],

@@ -2,6 +2,7 @@ import * as T from "three";
 import { diorama, tissue, sat, v3, type InteriorScene } from "./tissue";
 import { type BodyMeshes } from "./anatomy";
 import { hepaticFlow } from "./hepaticFlow";
+import { regionOverlay } from "./liverSurface";
 import { namedBranch } from "./hepaticBranches";
 import { contour, section } from "./incision";
 
@@ -73,6 +74,8 @@ export function liverSection(body?: BodyMeshes): InteriorScene {
   const stored = { value: 0 };
   const cap = d.add("tissue", new T.Mesh(new T.BufferGeometry(), liverFace(stored)));
   const trees = hepaticFlow(d, body!);
+  const mapped = regionOverlay(copy, body!.structures);
+  d.group.add(mapped.shell);
   const materials = new Map<string, Set<T.Material>>();
   for (const { id, role, branch } of trees.routes) {
     if (!materials.has(role)) materials.set(role, new Set());
@@ -101,6 +104,7 @@ export function liverSection(body?: BodyMeshes): InteriorScene {
     ...d,
     connect: trees.connect,
     dispose() {
+      mapped.dispose();
       sectionFrame.dispose();
       d.dispose();
     },
@@ -114,11 +118,20 @@ export function liverSection(body?: BodyMeshes): InteriorScene {
       })?.object.name;
     },
     update(frame, dt, _breath, target, opening) {
+      const changed = picked !== target;
       picked = target;
       cut(opening);
       trees.update(frame, dt);
       stored.value = sat(frame.mealLiver / 15);
       d.focus(target, materials.get(target));
+      if (changed) {
+        mapped.show(target);
+        for (const { branch, id, role } of trees.routes) {
+          const mat = branch.material;
+          mat.emissive.set(mapped.shell.visible && id === target ? 0x025f56 : 0);
+          if (mapped.shell.visible && id !== target) mat.opacity = role === "portal" ? 0.18 : 0.046;
+        }
+      }
     },
   };
 }
