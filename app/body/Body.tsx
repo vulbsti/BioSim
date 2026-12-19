@@ -78,6 +78,7 @@ import {
   ids,
   defaults,
 } from "./model";
+import { glandTarget } from "./glandSurface";
 import { isLandmark, locations, nearby } from "./landmarks";
 import { studyText, regions, organs, type Region, layers } from "./organs";
 import { regulationNote, waterTrace, oxygenNote, oxygenTrace, oxygenExplanation } from "./Insulin";
@@ -1110,8 +1111,8 @@ export default function Body() {
       if (preview) choose(null);
       else if (focus === "thymus") study(address("thymus", view));
       else if (focus === "pineal") study(address("night", view));
-      else if (focus === "parathyroids") study(address("parathyroid", view));
-      else if (focus === "thyroid") study(address("thyroid", view));
+      else if (focus === "parathyroids") study(address("parathyroid", view, glandTarget(view)));
+      else if (focus === "thyroid") study(address("thyroid", view, glandTarget(view)));
       else if (focus === "pituitary") study(address("pituitary", view));
       else if (focus === "adrenals") study(address("adrenal", view));
       else if (focus === "spleen") study(address("splenic", view));
@@ -1799,10 +1800,15 @@ export default function Body() {
                               : depth.kind === "ureter"
                                 ? (depth.kidneySide === "right" ? "Right" : "Left") +
                                   " ureter · enlarged segment"
-                                : depth.kidneySide === "right"
-                                  ? "Right kidney · illustrated section"
-                                  : (locationCaptions[depth.kind] ??
-                                    (focus ? organs[focus][0] + " · " : "") + "Representative tissue")}
+                                : depth.kind === "thymus"
+                                  ? (depth.glandSide === "left" ? "Left" : "Right") +
+                                    " thymic lobe · one lineage"
+                                  : depth.kind === "adrenal" && depth.glandSide === "right"
+                                    ? "Right adrenal · illustrated layers"
+                                    : depth.kidneySide === "right"
+                                      ? "Right kidney · illustrated section"
+                                      : (locationCaptions[depth.kind] ??
+                                        (focus ? organs[focus][0] + " · " : "") + "Representative tissue")}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
@@ -1814,6 +1820,7 @@ export default function Body() {
             !leg &&
             !sight &&
             !hearing &&
+            !landmarkView &&
             (depth || currentPart || skinSite) && (
               <div className="readingScope">{readingScope} · current readings</div>
             )}

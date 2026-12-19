@@ -56,6 +56,10 @@ export function thyroidScene(body?: BodyMeshes): InteriorScene {
     face.quaternion.setFromRotationMatrix(basis);
     return { local, n, plane, face };
   });
+  // A lobe includes its working tissue even in a fully open section.
+  const onSide = new Map(
+    sections.map(({ face }, i) => [i ? "left" : "right", new Set<T.Material>([face.material])]),
+  );
   const keys = ["right", "bridge", "left"];
   skin(g).forEach((part, i) => {
     const paint = glandSurface();
@@ -119,7 +123,7 @@ export function thyroidScene(body?: BodyMeshes): InteriorScene {
       const v = thyroidAt(t, study?.thyroid);
       time.value = t * 12.5;
       output.value = v.output;
-      d.focus(target);
+      d.focus(target, onSide.get(target));
     },
   };
 }

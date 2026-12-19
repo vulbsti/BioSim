@@ -35,7 +35,15 @@ export function SurfacePicker({
                 ? "Lobes & windpipe"
                 : organ === "kidneys"
                   ? "Kidneys & vessels"
-                  : "Surface structures";
+                  : organ === "thyroid"
+                    ? "Lobes & isthmus"
+                    : organ === "adrenals"
+                      ? "Adrenal glands"
+                      : organ === "thymus"
+                        ? "Thymus lobes"
+                        : organ === "parathyroids"
+                          ? "Four parathyroids"
+                          : "Surface structures";
   return (
     <div className="partPick outerPick" role="group" aria-label="Inspect the surface">
       <select value={part?.id ?? ""} aria-label={label} onChange={(e) => choose(e.target.value)}>

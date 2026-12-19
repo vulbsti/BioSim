@@ -97,7 +97,7 @@ import { kidneyScene } from "./renal";
 
 // Share one scene constructor per mode. BodyView allocates them on first
 // visit, passes the same timeline frame and disposes them with the canvas.
-export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene> = {
+export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | "right") => InteriorScene> = {
   amylase: () => amylaseScene(),
   "pan-amylase": () => amylaseScene(true),
   brush: brushScene,
@@ -110,12 +110,12 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   ampulla: vestibularScene,
   chromaffin: chromaffinCell,
   rhythm: pacemakerScene,
-  adrenal: adrenalScene,
+  adrenal: (m, side) => adrenalScene(m, side === "right"),
   thyroid: thyroidScene,
   collector: collectorScene,
   drainage: lymphReturnScene,
   node: lymphNodeScene,
-  thymus: thymusScene,
+  thymus: (m, side) => thymusScene(m, side === "left"),
   night: circadianScene,
   pineal: pinealScene,
   parathyroid: parathyroidScene,

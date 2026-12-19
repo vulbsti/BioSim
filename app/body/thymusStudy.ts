@@ -45,6 +45,7 @@ export function thymusStudy(parent: string, target: string, selection: Selection
   const site = sites.find((s) => s.id === target);
   return {
     kind: "thymus",
+    glandSide: parent.split("~")[1] === "FJ3150" ? "left" : "right",
     parent,
     target: site?.id ?? "",
     selection,

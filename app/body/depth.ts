@@ -262,6 +262,7 @@ export type Site = { id: string; name: string; note: string; color?: string; tra
 export type Study = {
   hand?: import("./touchSignal").Hand;
   kidneySide?: "left" | "right";
+  glandSide?: "left" | "right";
   kind: StudyKind;
   parent: string;
   target: string;

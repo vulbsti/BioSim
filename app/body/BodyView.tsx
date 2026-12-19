@@ -115,6 +115,7 @@ import {
   studyLabels,
   type Detail,
 } from "./explore";
+import { glandTarget, glandView, isolatedGland } from "./glandSurface";
 import { isLandmark, landmarks } from "./landmarks";
 import { organs, regions, type Region } from "./organs";
 import { type Series, type Frame, type Case, type Metric, display, readings } from "./model";
@@ -350,10 +351,11 @@ export function BodyView(props: Props) {
   const nearRoute = tracingBlood && bed !== "all" && view.split("~")[3] === "near";
   const onActivity =
     !!active && !depth && activeExterior(organ) && (view === "activity" || view.endsWith("~activity"));
-  const surfaces = useMemo(
-    () => exteriorList(parts, organ, onActivity, props.id === "meal"),
-    [parts, organ, onActivity, props.id],
-  );
+  const alone = isLandmark(organ) && isolatedGland(view);
+  const surfaces = useMemo(() => {
+    const list = exteriorList(parts, organ, onActivity, props.id === "meal");
+    return alone ? list.map((p) => ({ ...p, id: glandView(p.id, true) })) : list;
+  }, [parts, organ, onActivity, props.id, alone]);
   const outside = !depth ? surfaces.find((entry) => entry.id === view) : undefined;
   const tree = useMemo(
     () => (organ === "lungs" ? branchFamily(options, airTarget || view) : undefined),
@@ -1037,7 +1039,7 @@ export function BodyView(props: Props) {
                   ? 1.14
                   : 1.36
                 : 1.34);
-        if (isLandmark(focus))
+        if (isLandmark(focus) && zone !== "close")
           size = Math.max(size, landmarks[focus].span, (landmarks[focus].span * 0.86) / camera.aspect);
         if (focus === "bladder" && zone === "surface") {
           size *= 1.33;
@@ -1597,7 +1599,12 @@ export function BodyView(props: Props) {
       } else if (mode === "thymus") {
         const near = live.current.zone === "t-lobule";
         size = near ? Math.max(22.01, 22.58 / camera.aspect) : Math.max(98, 73 / camera.aspect);
-        center.set(near ? -15.16 : -1.75, near ? -7.6 : -1.8, near ? 0.5 : 0);
+        const left = live.current.depth?.glandSide === "left";
+        center.set(
+          near ? (left ? 8.12 : -15.16) : -1.75,
+          near ? (left ? -20.6 : -7.6) : -1.8,
+          near ? 0.5 : 0,
+        );
         camera.near = 0.032;
       } else if (mode === "pineal") {
         const near = live.current.zone === "pineal-bed";
@@ -1662,15 +1669,16 @@ export function BodyView(props: Props) {
         camera.near = 0.032;
       } else if (mode === "adrenal") {
         const spot = live.current.zone;
+        const right = live.current.depth?.glandSide === "right";
         if (spot === "medulla") {
           size = Math.max(18, 24 / camera.aspect);
-          center.set(1.7, 4.3, 0.6);
+          center.set(right ? -7.74 : 1.7, right ? 5.7 : 4.3, 0.6);
         } else if (spot === "adrenal-edge") {
           size = Math.max(13.4, 18.2 / camera.aspect);
-          center.set(5.5, 12.5, 0.4);
+          center.set(right ? -5.6 : 5.5, 12.5, 0.4);
         } else {
           size = Math.max(47, 64 / camera.aspect);
-          center.set(-4.8, -1.4, 0.15);
+          center.set(right ? 0.47 : -4.8, right ? 0.64 : -1.4, 0.15);
         }
         camera.near = 0.11;
       } else if (mode === "pituitary") {
@@ -2146,11 +2154,22 @@ export function BodyView(props: Props) {
           for (const h of hits) {
             const item = picked((h.object as T.Mesh).geometry, h.faceIndex ?? -1);
             if (!item?.site || (zone === "close" && item.id !== selection?.id)) continue;
+            if (isLandmark(focus)) {
+              const alone = isolatedGland(live.current.view);
+              const id = glandView(item.id, alone);
+              study(id === selection?.id ? glandView("", alone) : id);
+              return;
+            }
             const id = exteriorId(item.id, lens === "Activity");
             study(selection?.id === id ? exteriorId("", lens === "Activity") : id);
             return;
           }
-          if (selection?.site) study(exteriorId("", lens === "Activity"));
+          if (selection?.site)
+            study(
+              isLandmark(focus)
+                ? glandView("", isolatedGland(live.current.view))
+                : exteriorId("", lens === "Activity"),
+            );
           return;
         }
         if (focus && lens !== "Inside" && !isLayer(focus) && zone !== "breath") return;
@@ -2417,6 +2436,7 @@ export function BodyView(props: Props) {
           focus ?? "body",
           +detail,
           mode ?? "outside",
+          depth?.glandSide ?? "",
           zone,
           zone === "close" ? selection?.id : zone === "skin-near" ? skin?.anchor?.toArray().join(",") : "",
         ].join("/");
@@ -2520,8 +2540,17 @@ export function BodyView(props: Props) {
             { duration: 370, easing: "ease-out" },
           );
         }
+        if (mode && depth?.glandSide && details.get(mode)?.group.userData.side !== depth.glandSide) {
+          const previous = details.get(mode);
+          if (previous) {
+            scene.remove(previous.group);
+            previous.dispose();
+            details.delete(mode);
+          }
+        }
         if (mode && !details.has(mode)) {
-          const specimen = specimens[mode](meshes);
+          const specimen = specimens[mode](meshes, depth?.glandSide);
+          specimen.group.userData.side = depth?.glandSide;
           if (vessels) specimen.connect?.(vessels);
           scene.add(specimen.group);
           details.set(mode, specimen);
@@ -2925,7 +2954,7 @@ export function BodyView(props: Props) {
           zone === "insulin",
           cycle,
           trace ? route : undefined,
-          live.current.view === "solo",
+          isolatedGland(live.current.view),
           zone === "adh",
           zone === "oxygen",
           lastWave,
@@ -5856,10 +5885,10 @@ export function BodyView(props: Props) {
           >
             {isLandmark(organ) ? (
               <>
-                <button aria-pressed={view !== "solo"} onClick={() => study("")}>
+                <button aria-pressed={!alone} onClick={() => study(glandView(view, false))}>
                   In context
                 </button>
-                <button aria-pressed={view === "solo"} onClick={() => study("solo")}>
+                <button aria-pressed={alone} onClick={() => study(glandView(view, true))}>
                   Isolate
                 </button>
               </>
@@ -5987,7 +6016,9 @@ export function BodyView(props: Props) {
               <button
                 className="depthEntry"
                 onClick={() =>
-                  stomachSurface ? enterWall("", openings.cutaway || 100) : study(address(deeper[0], view))
+                  stomachSurface
+                    ? enterWall("", openings.cutaway || 100)
+                    : study(address(deeper[0], view, isLandmark(organ) ? glandTarget(view) : ""))
                 }
               >
                 {deeper[1]}
@@ -6002,7 +6033,7 @@ export function BodyView(props: Props) {
               part={selection}
               near={close}
               reading={onActivity && active ? readings[active][0] + " · " + tint : undefined}
-              choose={(next) => study(next || exteriorId("", onActivity))}
+              choose={(next) => study(next || (alone ? "solo" : exteriorId("", onActivity)))}
               zoom={() => setClose(close ? "" : (selection?.id ?? ""))}
             />
           )}

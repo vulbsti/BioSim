@@ -1,3 +1,4 @@
+import { glandEntries } from "./glandSurface";
 import type { chosenSkin } from "./skinSite";
 import { isMusclePart } from "./inspect";
 import { hepaticBranches } from "./hepaticBranches";
@@ -432,6 +433,10 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     "FJ3480",
     "FJ3467",
     "FJ3472", // left adrenal gland and the adjoining vessels
+    "FJ3130",
+    "FJ3580",
+    "FJ3584",
+    "FJ3586", // right adrenal gland, vein and two arteries
     "FJ2562",
     "FJ3640",
     "FJ3641",
@@ -596,20 +601,33 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
           bins.get(k)!.push(branch);
           continue;
         }
+        if (isLandmark(k)) {
+          const m = refine(g, 2);
+          if (landmarks[k].ids.length > 1) {
+            if (!sources.has(k)) sources.set(k, []);
+            m.computeBoundingBox();
+            const bb = m.boundingBox!;
+            sources
+              .get(k)!
+              .push({
+                ...p,
+                indexCount: m.index!.count,
+                bounds: [
+                  bb.min.clone().multiplyScalar(0.001).toArray(),
+                  bb.max.clone().multiplyScalar(0.001).toArray(),
+                ],
+              });
+          }
+          if (!bins.has(k)) bins.set(k, []);
+          bins.get(k)!.push(m);
+          continue;
+        }
         if (isLayer(region(k)) || k === "lungs" || k === "airway" || k === "renalA" || k === "renalV") {
           if (!sources.has(k)) sources.set(k, []);
           sources.get(k)!.push(p);
         }
         if (!bins.has(k)) bins.set(k, []);
-        bins
-          .get(k)!
-          .push(
-            isLandmark(k)
-              ? refine(g, 2)
-              : ["pancreas", "kidneys", "stomach", "bladder"].includes(k)
-                ? refine(g, 1)
-                : g,
-          );
+        bins.get(k)!.push(["pancreas", "kidneys", "stomach", "bladder"].includes(k) ? refine(g, 1) : g);
       }
     }),
   );
@@ -638,7 +656,10 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   for (const [k, gs] of bins) {
     const special = !!replacements.get(k as Surface);
     const g = gs.length === 1 ? gs[0] : mergeGeometries(gs);
-    if (sources.has(k)) g.userData.details = surfaceParts(k, catalog(sources.get(k)!, k));
+    if (sources.has(k)) {
+      const groups = catalog(sources.get(k)!, k);
+      g.userData.details = isLandmark(k) ? glandEntries(k, groups) : surfaceParts(k, groups);
+    }
     if (k === "kidneys") g.userData.details = kidneyRanges(g);
     if (k === "gut") g.userData.details = bowelRanges(g);
     if (k === "heart") g.userData.details = heartRanges(g);
@@ -1006,7 +1027,7 @@ export function paint(
       if (close) obj.visible = false;
       else if (obj.visible) dim = true;
     }
-    if (isLandmark(focus) && !alone && landmarks[focus].neighbors.includes(k)) {
+    if (isLandmark(focus) && !alone && !close && landmarks[focus].neighbors.includes(k)) {
       obj.visible = true;
       dim = true;
     }

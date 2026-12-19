@@ -8,7 +8,7 @@ import { selectionAt } from "../simulation/thymocyte";
 
 // A single oblique coronal plane through the two atlas lobes. Keep
 // the measured shell on the far side and expose tissue behind the edge.
-export function thymusScene(meshes?: BodyMeshes): InteriorScene {
+export function thymusScene(meshes?: BodyMeshes, left = false): InteriorScene {
   const d = diorama();
   const g = meshes!.get("thymus")!.geometry.clone().translate(0, -1370, -33.5).rotateX(0.4).rotateY(0.4);
   const loops = contour(g, "z", 0);
@@ -23,9 +23,12 @@ export function thymusScene(meshes?: BodyMeshes): InteriorScene {
   const cut = incision(shell, edge, plane);
   const base = tissue(0x693456, "vessel", 0.48, 2.8, 0.019);
   d.add("cortex", new T.Mesh(section(loops), base));
-  const right = loops.find((path) => new T.Box2().setFromPoints(path).getCenter(new T.Vector2()).x < 0)!;
-  for (const loop of loops) lobules(d, loop, loop === right);
-  const life = thymocyte(d, right);
+  const active = loops.find(
+    (path) => new T.Box2().setFromPoints(path).getCenter(new T.Vector2()).x > 0 === left,
+  )!;
+  const offset = left ? -13 : 0;
+  for (const loop of loops) lobules(d, loop, loop === active, offset);
+  const life = thymocyte(d, active, offset);
   const tracked = d.group.getObjectByName("cell")!;
   const tissueParts = d.group.children.filter(
     (o): o is T.Mesh => o instanceof T.Mesh && o !== shell && o !== edge,
