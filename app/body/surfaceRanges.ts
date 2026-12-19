@@ -7,7 +7,7 @@ import type { Site } from "./surfaceParts";
 export function surfaceRanges(
   g: BufferGeometry,
   key: Piece,
-  identify: (vertex: number) => string,
+  identify: (vertex: number, triangle: number) => string,
   sites: Record<string, Site>,
 ) {
   const index = g.index!,
@@ -16,7 +16,7 @@ export function surfaceRanges(
     ranges: Detail[] = [];
   let last = "";
   for (let i = 0; i < index.count; i += 3) {
-    const code = identify(index.getX(i));
+    const code = identify(index.getX(i), i / 3);
     if (code !== last) {
       last = code;
       const site = sites[code];
@@ -38,6 +38,27 @@ export function surfaceRanges(
   }
   return ranges;
 }
+// The display assets are simplified from labelled atlas groups. Keep a
+// prepared map in triangle order, including the two sides of a shared edge.
+export function labelledSurface(
+  g: BufferGeometry,
+  key: Piece,
+  runs: (number | string)[][],
+  sites: Record<string, Site>,
+) {
+  if (!g.hasAttribute("kind") || runs.at(-1)?.[0] !== g.index!.count / 3) return [];
+  let current = 0;
+  return surfaceRanges(
+    g,
+    key,
+    (_, face) => {
+      while (face >= Number(runs[current][0])) current++;
+      return String(runs[current][1]);
+    },
+    sites,
+  );
+}
+
 export function mergeSites(entries: Detail[]) {
   const byId = new Map<string, Detail>();
   for (const p of entries) {

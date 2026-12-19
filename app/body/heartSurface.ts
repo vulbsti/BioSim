@@ -1,0 +1,135 @@
+import * as T from "three";
+import labels from "./heartRegions.json";
+import { labelledSurface } from "./surfaceRanges";
+import type { Site } from "./surfaceParts";
+import type { PumpPick } from "./beat";
+
+const flow: Record<string, PumpPick> = {
+  ra: "ra",
+  la: "la",
+  aortic: "aortic",
+  toLeft: "toLeft",
+  pulmonary: "pulmonary",
+  svc: "toRight",
+  ivc: "toRight",
+  venous: "ra",
+};
+function part(code: string, name: string, text: string, action?: [string, string]): Site {
+  return {
+    name,
+    text,
+    scope: "Whole heart",
+    action: action ?? ["See flow", "activity~" + flow[code] + "~" + code],
+  };
+}
+const sites: Record<string, Site> = {
+  wall: part(
+    "wall",
+    "Ventricular wall",
+    "This muscle surrounds the two lower chambers. Watch it shorten and twist. Open the chambers to see what happens to the blood inside.",
+    ["Chambers ↗", "#chambers"],
+  ),
+  la: part(
+    "la",
+    "Left atrial wall",
+    "Blood from the lungs fills this upper chamber. Follow it through the mitral valve into the left ventricle.",
+  ),
+  ra: part(
+    "ra",
+    "Right atrial wall",
+    "Veins from the body bring blood here. The tricuspid valve opens between this chamber and the right ventricle.",
+  ),
+  aortic: part(
+    "aortic",
+    "Aorta and branches",
+    "The left ventricle pushes blood into this arch. Branches carry blood toward the head and arms, and the descending aorta heads toward the abdomen.",
+  ),
+  toLeft: part(
+    "toLeft",
+    "Pulmonary veins",
+    "These vessels bring blood back from the lungs to the left atrium. Only short sections are visible on this surface.",
+  ),
+  pulmonary: part(
+    "pulmonary",
+    "Pulmonary arteries",
+    "The trunk divides on its way from the right ventricle to the two lungs. The blue flow view shows both routes.",
+  ),
+  svc: part(
+    "svc",
+    "Superior vena cava",
+    "Blood returns from the head and upper body through this vessel. See flow combines the two large veins entering the right atrium.",
+  ),
+  ivc: part(
+    "ivc",
+    "Inferior vena cava",
+    "This short lower segment brings blood from below the diaphragm to the right atrium. See flow combines both large returning veins.",
+  ),
+  coronary: part(
+    "coronary",
+    "Coronary arteries",
+    "These small vessels branch across the heart and supply its muscle. Choose Front branch to open a vessel along the groove between the two ventricles.",
+    ["Front branch", "surface~lad"],
+  ),
+  venous: part(
+    "venous",
+    "Cardiac veins",
+    "This network collects blood from the heart muscle itself. Much of it drains into the right atrium through the coronary sinus. See flow opens that chamber.",
+  ),
+  lad: part(
+    "lad",
+    "Front coronary artery",
+    "The left anterior descending artery runs in the groove between the ventricles. It supplies part of the muscular wall and the partition inside the heart.",
+    ["Open artery ↗", "#artery"],
+  ),
+};
+
+export function heartRanges(g: T.BufferGeometry) {
+  return labelledSurface(g, "heart", labels, sites);
+}
+export function pumpLink(view: string, activity: boolean) {
+  const [, code, source] = view.split("~");
+  if (activity) return code && flow[code] ? "activity~" + flow[code] + "~" + code : "activity";
+  if (!view.startsWith("activity")) return view;
+  // Return through the same vein when several feed one chamber.
+  return code && source && flow[source] === code ? "surface~" + source : "";
+}
+
+// The surface shader twists the small vessels with the adjacent wall.
+// Raycast that same pose on a tap. Use the original triangle ordering and
+// never rewrite a buffer currently on screen.
+function smooth(a: number, b: number, x: number) {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+export function onHeart(out: T.Vector3, squeeze: number) {
+  const h = out.y - 1332,
+    lower = 1 - smooth(-47, 22, h),
+    lift = squeeze * lower,
+    a = 0.115 * lift;
+  const shrink = 1 - 0.092 * lift - 0.035 * (1 - squeeze) * (1 - lower) * (1 - smooth(-8, 45, h));
+  const x = (out.x - 24) * shrink,
+    z = (out.z - 29) * shrink;
+  return out.set(
+    24 + Math.cos(a) * x - Math.sin(a) * z,
+    out.y + 9 * lift,
+    29 + Math.sin(a) * x + Math.cos(a) * z,
+  );
+}
+export function heartHit(ray: T.Raycaster, mesh: T.Mesh<T.BufferGeometry, T.ShaderMaterial>) {
+  const g = mesh.geometry,
+    p = g.getAttribute("position"),
+    q = new T.Vector3();
+  const out = new T.BufferAttribute(new Float32Array(p.count * 3), 3);
+  const beat = mesh.material.uniforms.beat.value;
+  for (let i = 0; i < p.count; i++) {
+    onHeart(q.fromBufferAttribute(p, i), beat);
+    out.setXYZ(i, q.x, q.y, q.z);
+  }
+  const posed = new T.BufferGeometry();
+  posed.setIndex(g.index);
+  posed.setAttribute("position", out);
+  const hits = ray.intersectObject(new T.Mesh(posed, mesh.material), false);
+  for (const hit of hits) hit.object = mesh;
+  posed.dispose();
+  return hits;
+}

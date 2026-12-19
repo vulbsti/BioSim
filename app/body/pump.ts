@@ -70,10 +70,23 @@ export function heartReturn(structures: Map<string, T.BufferGeometry>, graph: Ve
           if (id === "toRight" && !key) u.alpha.value = 0.58;
         }
       }
+      // Leave the receiving or ejecting chamber visible through the fade.
+      const connected =
+        key === "toLeft"
+          ? "la"
+          : key === "toRight"
+            ? "ra"
+            : key === "aortic"
+              ? "lv"
+              : key === "pulmonary"
+                ? "rv"
+                : undefined;
       for (const [id, m] of chambers) {
         moveCast(m, id, c, phase, id === key);
         const dim = !!key && id !== key;
-        m.material.uniforms.alpha.value = dim ? 0.075 : 1;
+        m.material.uniforms.alpha.value = dim ? (id === connected ? 0.66 : 0.075) : 1;
+        if (id === connected) m.material.uniforms.selected.value = 0.72;
+        m.renderOrder = id === connected ? 2 : 0;
         m.material.transparent = dim;
         m.material.depthWrite = !dim;
       }

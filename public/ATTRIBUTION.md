@@ -19,6 +19,8 @@ BodyParts3D represents an adult male reference anatomy based on TARO MRI and ana
 
 The eight display meshes in `models/surfaces` adapt the 4.0 atlas credited above. BioSim joins and smooths selected parts, trims the vessels around the heart, preserves separate coronary branches, reduces the triangle counts and bakes contact shading. The pigment mask near the coronaries is a visualization choice. The digestive and urinary surfaces use subdivision or voxel remeshing. The browser adds illustrative color, texture and motion. It smooths individual structures on demand. The muscle, skeletal, connective and skin records in `layers.bin.gz` are per-vertex shading derived from these 4.0 meshes. See `scripts/surfaces/build.py` for the source IDs and transformations.
 
+[Heart surface labels](../app/body/heartRegions.json) map triangle ranges back to the 4.0 wall components and vessel groups. The [region script](../scripts/surfaces/regions.py) samples the closest source triangles and keeps disconnected wall components intact. The combined ventricular wall remains one part. Boundaries where remeshed great vessels touch are approximate. The anterior descending branch corresponds to FJ2631. The local artery cutaway illustrates its structure and an optional synthetic finding.
+
 ## Additive 4.3 reference geometry
 
 BodyParts3D, Copyright © 2008 The Database Center for Life Science, licensed under Creative Commons Attribution-ShareAlike 2.1 Japan, as carried by the Anatomography source. The archive's current CC BY 4.0 license is linked above; this additive package retains the source's share-alike terms.

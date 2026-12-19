@@ -5,6 +5,7 @@ import { gastricState, gastricMotion } from "./gastric";
 import { isLandmark, landmarks, landmark } from "./landmarks";
 import { deliveryIds } from "./trails";
 import { thoraxIds } from "./pump";
+import { heartRanges } from "./heartSurface";
 import { bowelRanges, kidneyRanges, surfaceParts } from "./surfaceParts";
 import { airwaySurface, type Breath } from "./breathing";
 import { opticIds } from "./visualStudy";
@@ -236,7 +237,12 @@ void main(){
  #endif
  if(context<0.){
   float l=clamp(dot(n, normalize(vec3(.25,.55,.85))),0.,1.);
-  gl_FragColor=vec4(mix(vec3(.28,.4,.5),vec3(.65,.78,.85),.15*l+.7*edge),.043+.068*l+.205*edge);
+  float fade=.043+.068*l+.205*edge;
+  // The heart is double sided with multiple nested vessel surfaces.
+  #ifdef SURFACE
+  if(detail.x<5.5)fade*=.39;
+  #endif
+  gl_FragColor=vec4(mix(vec3(.28,.4,.5),vec3(.65,.78,.85),.15*l+.7*edge),fade);
   return;
  }
  #ifdef CIRCULATION
@@ -630,6 +636,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     if (sources.has(k)) g.userData.details = surfaceParts(k, catalog(sources.get(k)!, k));
     if (k === "kidneys") g.userData.details = kidneyRanges(g);
     if (k === "gut") g.userData.details = bowelRanges(g);
+    if (k === "heart") g.userData.details = heartRanges(g);
     if (k !== "lungs")
       g.setAttribute("lobe", new T.BufferAttribute(new Float32Array(g.getAttribute("position").count), 1));
     g.computeBoundingSphere();

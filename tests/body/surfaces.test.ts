@@ -34,6 +34,7 @@ import { studyFor } from "../../app/body/depth";
 import outline from "../../app/body/locations.json" with { type: "json" };
 import { flowVolume, flowLayer, traceRegion } from "../../app/body/flow";
 import { legBlood, deliveryIds } from "../../app/body/trails";
+import { heartHit, onHeart, pumpLink } from "../../app/body/heartSurface";
 import { heartReturn, thoraxIds } from "../../app/body/pump";
 import { stations, alongRoute } from "../../app/body/vascular";
 import { heartCycle } from "../../app/simulation/heart";
@@ -806,6 +807,44 @@ test("the assembled body retains every selectable range, group and connection", 
     body.get("gut")!.geometry.index!.count,
   );
   {
+    const h = body.get("heart")!,
+      g = h.geometry;
+    const labels = detailsFor(g),
+      sites = exteriorList(labels, "heart");
+    assert.equal(sites.length, 11);
+    assert.equal(
+      sites.reduce((n, d) => n + d.count, 0),
+      g.index!.count,
+    );
+    for (const entry of sites) {
+      assert.equal(entry.site?.scope, "Whole heart");
+      const next = entry.site!.action![1];
+      if (next.startsWith("activity")) assert.equal(pumpLink(next, false), entry.id);
+      for (const part of entry.pieces ?? [entry]) {
+        assert.equal(picked(g, part.start / 3)?.id, entry.id);
+        assert.equal(picked(g, (part.start + part.count) / 3 - 1)?.id, entry.id);
+      }
+    }
+    const point = g.getAttribute("position");
+    const original = new T.Vector3().fromBufferAttribute(point, 0);
+    const artery = sites.find((e) => e.id === "surface~lad")!;
+    const old = h.material.uniforms.beat.value;
+    for (const beat of [0, 0.5, 1]) {
+      h.material.uniforms.beat.value = beat;
+      const pointAt = (i: number) =>
+        onHeart(new T.Vector3().fromBufferAttribute(point, g.index!.getX(i)), beat);
+      const start = artery.start,
+        tri = new T.Triangle(pointAt(start), pointAt(start + 1), pointAt(start + 2));
+      const dir = tri.getNormal(new T.Vector3()),
+        ray = new T.Raycaster(tri.getMidpoint(new T.Vector3()).addScaledVector(dir, 0.08), dir.negate());
+      const hits = heartHit(ray, h);
+      assert.equal(hits[0].object, h);
+      assert.ok(hits.some((hit) => hit.faceIndex === start / 3 && Math.abs(hit.distance - 0.08) < 0.0008));
+    }
+    h.material.uniforms.beat.value = old;
+    assert.ok(original.equals(new T.Vector3().fromBufferAttribute(point, 0)));
+  }
+  {
     const g = body.get("gut")!.geometry;
     const pieces = detailsFor(g);
     for (const pulse of [true, false]) {
@@ -1183,6 +1222,18 @@ test("the assembled body retains every selectable range, group and connection", 
     circuit.update(a, 0.4, "toLeft");
     assert.ok(lv.scale.x < scale && lv.material.transparent && !vein.material.transparent);
     assert.equal(artery.material.uniforms.sweep.value, 1);
+    for (const [vessel, chamber] of [
+      ["aortic", "lv"],
+      ["toLeft", "la"],
+      ["pulmonary", "rv"],
+      ["toRight", "ra"],
+    ] as const) {
+      circuit.update(a, 0.32, vessel);
+      for (const side of ["lv", "rv", "la", "ra"]) {
+        const alpha = object(side).material.uniforms.alpha.value;
+        assert.ok(side === chamber ? alpha > 0.4 && alpha < 1 : alpha < 0.1);
+      }
+    }
     for (const key of ["toLeft", "pulmonary"]) {
       const pos = object(key).geometry.getAttribute("position"),
         d = object(key).geometry.getAttribute("station");

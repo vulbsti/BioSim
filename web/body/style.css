@@ -7767,3 +7767,27 @@
   max-width: 53%;
   white-space: normal;
 }
+.whole .partPick a.surfaceLink {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  font-weight: 600;
+  padding: 9px 10px;
+  font-size: 12px;
+  border-radius: 99px;
+}
+@media (max-width: 710px) {
+  .whole .partPick a.surfaceLink {
+    font-size: 11px;
+    padding: 9px 6px;
+  }
+  .whole .partPick:has(.surfaceLink) {
+    gap: 2px;
+  }
+  .whole .partPick:has(.surfaceLink) :is(button, select) {
+    font-size: 11px;
+    padding: 9px 6px;
+  }
+}
