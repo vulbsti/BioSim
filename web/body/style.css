@@ -6140,3 +6140,40 @@
     width: 6px;
   }
 }
+/* A local example can switch conditions without starting over. */
+.whole .restoreRun {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--mint, #84e4d3);
+  font-size: 13px;
+}
+.whole .restoreRun svg {
+  flex: none;
+}
+.whole .restoreRun:disabled {
+  opacity: 0.56;
+}
+@media (max-width: 710px) {
+  .whole .intro .restoreRun {
+    display: none;
+  }
+  .whole .quick.withReturn {
+    gap: 4px;
+  }
+  .whole .quick.withReturn button {
+    font-size: 11.5px;
+    padding-inline: 5px;
+  }
+  .whole .quick.withReturn .restoreRun {
+    flex: 0 0 auto;
+    gap: 3px;
+  }
+}
+
+@media (max-width: 710px) {
+  .whole:not(.localScene):not(:has(.maximized)) .intro.selectedNote:has(~ .quick.tryHere) > :is(h1, p) {
+    order: 1;
+  }
+}

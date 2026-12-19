@@ -56,7 +56,90 @@ export function nextStop(id: Case, focus: Region | null, nutrient: Portion = "Ca
   }
   const path = routes[id],
     i = path.findIndex(([region]) => region === focus);
+  if (focus && i < 0) return;
   return path[i + 1];
+}
+// Switching bodies is an explicit action. Merely selecting an unrelated
+// organ must neither change the run nor send the user back to stop one.
+export function exampleHere(
+  id: Case,
+  focus: Region | null,
+  view: string,
+  kind?: import("./depth").StudyKind,
+) {
+  if (!focus) return;
+  const meal = (initial: string, deep: string[], index: number, why: string) => {
+    if (id === "meal" || (kind && !deep.includes(kind))) return;
+    return {
+      id: "meal",
+      dose: 75,
+      recipe: "mixed",
+      index,
+      view: kind ? view : initial,
+      label: "Try a mixed meal",
+      why,
+    } as const;
+  };
+  const water = (initial: string, deep: string[]) => {
+    if (id === "drink" || (kind && !deep.includes(kind))) return;
+    return {
+      id: "drink",
+      dose: 600,
+      recipe: "carbs",
+      index: 120,
+      view: kind ? view : initial,
+      label: "Try a drink",
+      why: "See this organ one hour after a 600 mL drink in a separate water experiment.",
+    } as const;
+  };
+  switch (focus) {
+    case "stomach":
+      if (id === "drink") return;
+      return meal(
+        "cutaway",
+        ["cutaway", "antrum", "gland"],
+        24,
+        "There’s no meal in this run. See the stomach mixing food 12 minutes after a mixed meal.",
+      );
+    case "gut":
+      if (id === "drink") return;
+      return meal(
+        "passage",
+        ["passage", "villus", "tunnel", "bend"],
+        48,
+        "There’s no meal in this run. Watch food reach the lining 24 minutes after a mixed meal.",
+      );
+    case "pancreas":
+      return meal(
+        "islet",
+        ["islet"],
+        48,
+        "See insulin release 24 minutes after a mixed meal in a separate experiment.",
+      );
+    case "liver":
+      return meal(
+        "lobule",
+        ["lobule"],
+        120,
+        "See sugar from a mixed meal enter liver storage in a separate one-hour example.",
+      );
+    case "kidneys":
+      if (id === "heat") return;
+      return water("kidney", ["kidney", "nephron", "collecting"]);
+    case "bladder":
+      return water("reservoir", ["reservoir"]);
+    case "skin":
+      if (id === "heat" || (kind && kind !== "sweat")) return;
+      return {
+        id: "heat",
+        dose: 36,
+        recipe: "carbs",
+        index: 192,
+        view: kind ? view : "sweat",
+        label: "Try 36°C heat",
+        why: "Watch the skin lose water in a separate heat experiment after 48 minutes at 36°C.",
+      } as const;
+  }
 }
 export function observation(id: Case, focus: Region | null, f: Frame, rest: Frame, dose: number) {
   if (focus === "bones") return "The readings follow the whole body.";

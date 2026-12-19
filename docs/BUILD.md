@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [The lymph pump](https://github.com/vulbsti/BioSim/pull/133) opens a collector, with the same contraction under two different inlet conditions. Move between the two exits of a node, the whole route and the vessel wall.
+**Current work.** [Try a working example where you are](https://github.com/vulbsti/BioSim/pull/134). Start from Exercise, select the stomach and open the wall. At **Outlet**, use **Try a mixed meal**. The arrow beside **Exercise** restores the previous run.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Look at the deployed home view on a desktop and phone as a first-time visitor. Follow the stomach from an ordinary meal to the working interior. Check for dead ends and whether someone can discover the activity without knowing what to search for.
+**Next visible work.** Reduce the time to a usable body. On the integrated graphics path, a fresh production page took about 1.3 seconds for data and 13.8 seconds for the first ready atlas. Profile and address the cost of first-use shader compilation, compare real frames and recheck the common routes.
 
 **Open observations from the December 13 baseline.**
 
@@ -54,7 +54,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 
 | System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
 |---|---|---|
-| Whole body · 21 regions, 18 locations, nine visual starting points, adaptive phone replay controls, live Paths across four experiments, searchable activities, layers, labels, saved framing across jumps, previous and next visits, selection-linked readings, supply and return on a partial vessel network and simultaneous tissue samples for gastric emptying, insulin, water conservation and oxygen transport | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
+| Whole body · 21 regions, 18 locations, nine visual starting points, reversible examples from seven regions, adaptive phone replay controls, live Paths across four experiments, searchable activities, layers, labels, saved framing across jumps, previous and next visits, selection-linked readings, supply and return on a partial vessel network and simultaneous tissue samples for gastric emptying, insulin, water conservation and oxygen transport | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · muscle and bone selection, one trabecular remodeling cycle with a refill comparison, opening fibre with nuclei, myofibrils and mitochondria, cristae, complex IV, ATP synthase, capillary transfer, aggregate muscle use, slower recovery of muscle blood flow than demand, ATP and calcium in a sarcomere, filament overlap at the seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact, marrow detail and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · 28 teeth, jaw movement, grinding, saliva, starch cleavage, tongue collection, a tracked bite or sip, airway closure, moving esophagus, lower sphincter section, reflux and clearance, pH probe and local lining finding, delayed inlet and a fitted water surface, continuous outer wall, layered section, one seekable contraction, separating chewed mouthfuls, approach to pylorus, mixed food, gland, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Extend acid secretion and buffering. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · visible mixing along the coils, fitted first bend, opening pylorus, papilla, duct entry, cutaway, travel along moving folds and a view across the contact surface, fat dispersal and cleavage, folds, opening villus, goblet cells, surface maltase, sodium-coupled glucose entry, peptide transport and cleavage inside the lining, capillaries, aggregate absorption and fat transport through a lacteal | Review the illustrated duct join and transport at the bend. Check movement and absorption across different segments before assigning regional measurements. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · From an empty stomach to a working example · [PR 134](https://github.com/vulbsti/BioSim/pull/134)
+
+- Reproduced on the home screen. A person opening the stomach during Exercise saw zero food and **Follow a breath**. Looking up a region outside the [experiment route](../app/body/routes.ts) returned the first stop by accident. A route now starts at stop one only from the overview. Local actions and applicable next steps still take precedence.
+- From quiet views, the [experiment controls](../app/body/Body.tsx) offer a relevant active example for stomach, small intestine, liver, pancreas, skin, kidneys and bladder. Selection alone changes no inputs. Starting an example explicitly opens a working interior or preserves a compatible tissue, pick, cut and camera. The temporary run has its own clock and synthetic conditions. The arrow back to the initial experiment restores its settings and series immediately. Starting an ordinary new experiment or leaving the tab clears this temporary return. Shared links carry the visible experiment only.
+- Desktop and phone review used a 70% exercise run with the lower hemoglobin setting at 6:10. An outlet selected through a 76% cut kept its pose across a 12-minute mixed meal and the return to exercise. The meal has 65.7 g carbohydrate in the stomach at that instant. The original body had no meal.
 
 ### 19 December · Watch a lymph pump fill and empty · [PR 133](https://github.com/vulbsti/BioSim/pull/133)
 

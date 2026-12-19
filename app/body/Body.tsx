@@ -30,7 +30,7 @@ import { Trend } from "./Trend";
 import { additions, recipeFor } from "./recipe";
 import { balance, tracing, routeReadings } from "./balance";
 import { journey, parseStage, guidedStudy } from "./oxygen";
-import { metricsFor, nextStop, observation } from "./routes";
+import { metricsFor, nextStop, observation, exampleHere } from "./routes";
 import { useState, useEffect, useRef, useMemo } from "react";
 import {
   Activity,
@@ -259,6 +259,21 @@ export default function Body() {
   const [part, setPart] = useState<Detail | null>(null);
   const [preview, previewAt] = useState(initialStage < 0 && !!initialFocus && params.get("scope") === "body");
   const [entered, rememberEntry] = useState(false);
+  // One temporary example, local to this tab. Capture the active controls
+  // and inspection before switching. Angles and cuts remain in BodyView.
+  const [original, saveOriginal] = useState<{
+    config: typeof config;
+    source: Series;
+    i: number;
+    emptyAt: number;
+    watch: boolean;
+    metric: Metric | null;
+    wholeMetric: Metric | null;
+    focus: Region;
+    preview: boolean;
+    entered: boolean;
+    view: string;
+  }>();
   function inspect(r: Region, locating = false) {
     if (preview && focus === r && !locating) {
       choose(null);
@@ -303,12 +318,13 @@ export default function Body() {
     w.onerror = () => fail(true);
     return () => w.terminate();
   }, []);
-  useEffect(() => {
-    const timer = setTimeout(() => worker.current?.postMessage({ id, dose, trial, recipe }), source ? 90 : 0);
-    return () => clearTimeout(timer);
-  }, [id, dose, trial, recipe]);
   const pending =
     !data || data.id !== id || data.dose !== dose || data.trial !== trial || data.recipe !== recipe;
+  useEffect(() => {
+    if (!pending) return;
+    const timer = setTimeout(() => worker.current?.postMessage({ id, dose, trial, recipe }), source ? 90 : 0);
+    return () => clearTimeout(timer);
+  }, [id, dose, trial, recipe, pending]);
   useEffect(() => {
     if (!play || pending) return;
     if (i === steps || studyFor(focus, view, id)?.replay) {
@@ -332,6 +348,7 @@ export default function Body() {
     if (!focus) saveMetric(m);
   }
   function startCase(id: typeof config.id) {
+    saveOriginal(undefined);
     if (matchMedia("(max-width:710px)").matches) window.scrollTo(0, 0);
     empty(0);
     setWatch(false);
@@ -612,6 +629,42 @@ export default function Body() {
     if (depth?.kind === "pan-amylase" && next.split("~")[0] === "amylase") select("stomach");
     if (depth?.kind === "marrow" && next.split("~")[0] === "iron-export") select("spleen");
     study(next);
+  }
+  function openExample() {
+    if (!focus || !offer || pending || !source) return;
+    if (!original)
+      saveOriginal({ config, source, i, emptyAt, watch, metric, wholeMetric, focus, preview, entered, view });
+    pauseClocks();
+    if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+    expand(false);
+    empty(0);
+    setWatch(false);
+    pick(offer.view === view ? metric : null);
+    saveMetric(null);
+    previewAt(false);
+    if (preview) rememberEntry(true);
+    set({ id: offer.id, dose: offer.dose, index: offer.index, trial: null, recipe: offer.recipe });
+    seek(offer.index);
+    study(offer.view);
+  }
+  function restoreExample() {
+    if (!original || pending) return;
+    pauseClocks();
+    expand(false);
+    setStage(-1);
+    if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+    set(original.config);
+    load(original.source);
+    seek(original.i);
+    empty(original.emptyAt);
+    setWatch(original.watch);
+    pick(original.metric);
+    saveMetric(original.wholeMetric);
+    previewAt(original.preview);
+    rememberEntry(original.entered);
+    select(original.focus);
+    study(original.view);
+    saveOriginal(undefined);
   }
   function follow() {
     if (depth?.kind === "thyrocyte") {
@@ -1221,8 +1274,36 @@ export default function Body() {
                                                                         ? "See bile flow"
                                                                         : "Locate in body"
                                                                 : undefined);
+  const offer =
+    step || clip || locateAction || fatAction || next || coronary
+      ? undefined
+      : exampleHere(id, focus, view, depth?.kind);
+  const restore = original && (
+    <button
+      type="button"
+      className="restoreRun"
+      onClick={restoreExample}
+      disabled={pending}
+      title={
+        "Restore " +
+        experiments[original.config.id].name +
+        " at " +
+        timeLabel(original.source.frames[original.i].time)
+      }
+      aria-label={"Restore " + experiments[original.config.id].name}
+    >
+      <ArrowLeft size={14} />
+      {experiments[original.config.id].name}
+    </button>
+  );
   const backInQuick =
-    !!focus && !entered && !swallowing && !step && !fatAction && (!next || depth?.kind === "adipose");
+    !offer &&
+    !!focus &&
+    !entered &&
+    !swallowing &&
+    !step &&
+    !fatAction &&
+    (!next || depth?.kind === "adipose");
   return (
     <div
       className={"lab whole" + (step ? " journey" : "") + (clip ? " localScene" : "")}
@@ -1421,6 +1502,7 @@ export default function Body() {
               Enter {organs[focus][0].toLowerCase()} <ChevronRight size={16} />
             </button>
           )}
+          {clip && restore}
           {clip && depth?.refill && <RemodelTrace clock={clip} mode={depth.refill} />}
           {clip && depth?.evening && <EveningTrace clock={clip} mode={depth.evening} />}
           {clip && depth?.calcium && (
@@ -1816,7 +1898,12 @@ export default function Body() {
           onPart={setPart}
           select={choose}
         />
-        <div className="quick">
+        <div
+          className={
+            "quick" + (restore ? " withReturn" : "") + (!preview && (offer || restore) ? " tryHere" : "")
+          }
+        >
+          {restore}
           <button
             aria-expanded={expanded}
             aria-controls="experiment"
@@ -1849,8 +1936,9 @@ export default function Body() {
               Follow oxygen <ChevronRight size={14} />
             </button>
           ) : (
-            <button className="launch" onClick={follow}>
-              {locateAction ??
+            <button className="launch" disabled={pending} onClick={offer ? openExample : follow}>
+              {offer?.label ??
+                locateAction ??
                 (hearing
                   ? sound.micro
                     ? "Back to cochlea"
@@ -1899,10 +1987,12 @@ export default function Body() {
               <div className="part">
                 <div className="heading">
                   <h2>{step ? "Exercise" : "Experiment"}</h2>
-                  <button onClick={reset}>
-                    <RotateCcw size={14} />
-                    Reset
-                  </button>
+                  {restore ?? (
+                    <button onClick={reset}>
+                      <RotateCcw size={14} />
+                      Reset
+                    </button>
+                  )}
                 </div>
                 {!step && (
                   <div className="cases">
@@ -2135,22 +2225,24 @@ export default function Body() {
                   <p>
                     {pending
                       ? "Calculating both runs…"
-                      : data.trial === "aldosterone" && saltControl
-                        ? "Aldosterone can still rise or fall. Hold the kidney’s response to it at baseline and compare how much sodium reaches urine each minute."
-                        : data.trial === "adrenaline" && !step && (!focus || adrenalTrial)
-                          ? adrenalComparison(frame, ref)
-                          : depth && !atStop
-                            ? depth.reading(frame)
-                            : step
-                              ? step.explain(frame, ref, labels[1])
-                              : oxygenOverview
-                                ? oxygenExplanation(frame, data.trial === "hemoglobin" ? ref : undefined)
-                                : ((!focus ? insight(data, i, k) : undefined) ??
-                                  (watch && preview && focus === "pituitary"
-                                    ? regulationNote(frame, k)
-                                    : landmarkView
-                                      ? "The graph follows the current experiment. This surface shows anatomy."
-                                      : observation(id, focus, frame, data.resting[i], dose)))}
+                      : offer
+                        ? offer.why
+                        : data.trial === "aldosterone" && saltControl
+                          ? "Aldosterone can still rise or fall. Hold the kidney’s response to it at baseline and compare how much sodium reaches urine each minute."
+                          : data.trial === "adrenaline" && !step && (!focus || adrenalTrial)
+                            ? adrenalComparison(frame, ref)
+                            : depth && !atStop
+                              ? depth.reading(frame)
+                              : step
+                                ? step.explain(frame, ref, labels[1])
+                                : oxygenOverview
+                                  ? oxygenExplanation(frame, data.trial === "hemoglobin" ? ref : undefined)
+                                  : ((!focus ? insight(data, i, k) : undefined) ??
+                                    (watch && preview && focus === "pituitary"
+                                      ? regulationNote(frame, k)
+                                      : landmarkView
+                                        ? "The graph follows the current experiment. This surface shows anatomy."
+                                        : observation(id, focus, frame, data.resting[i], dose)))}
                   </p>
                   {step ? (
                     <div className="during">
@@ -2170,8 +2262,13 @@ export default function Body() {
                       Follow oxygen <ChevronRight size={16} />
                     </button>
                   ) : (
-                    <button className="follow" disabled={pending} onClick={follow}>
-                      {locateAction ??
+                    <button
+                      className={offer ? "launch" : "follow"}
+                      disabled={pending}
+                      onClick={offer ? openExample : follow}
+                    >
+                      {offer?.label ??
+                        locateAction ??
                         fatAction ??
                         (depth?.kind === "adipose" ? undefined : next?.[2]) ??
                         "Return to the body"}{" "}

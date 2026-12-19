@@ -2955,3 +2955,24 @@ test("A lymph pump moves fluid through two matching pairs of leaflets. A gap sen
   }
   view.dispose();
 });
+import { nextStop, exampleHere } from "../../app/body/routes";
+test("Following from a selected organ stays relevant. The body keeps its starting stop, and swap examples open working interiors.", () => {
+  assert.equal(nextStop("run", null)?.[0], "lungs");
+  assert.equal(nextStop("meal", null)?.[0], "stomach");
+  assert.equal(nextStop("drink", "stomach")?.[0], "gut");
+  assert.equal(nextStop("run", "stomach"), undefined);
+  assert.equal(nextStop("meal", "skin"), undefined);
+  assert.equal(nextStop("heat", "liver"), undefined);
+  for (const focus of ["stomach", "gut", "liver", "pancreas", "skin", "kidneys", "bladder"] as const) {
+    const ex = exampleHere("run", focus, "")!;
+    assert.notEqual(ex.id, "run");
+    assert.ok(studyFor(focus, ex.view, ex.id, ex.recipe === "mixed"));
+    assert.equal(exampleHere(ex.id, focus, ex.view), undefined);
+  }
+  for (const k of ["cutaway", "antrum", "gland"] as const) {
+    const prior = k + "~surface~gate";
+    assert.equal(exampleHere("run", "stomach", prior, k)?.view, prior);
+  }
+  assert.equal(exampleHere("drink", "stomach", "cutaway", "cutaway"), undefined);
+  assert.equal(exampleHere("run", "gut", "flora", "flora"), undefined);
+});
