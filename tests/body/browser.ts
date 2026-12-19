@@ -6360,6 +6360,78 @@ try {
     await click("Cutaway");
     await p.locator("canvas[data-tissue=passage][data-target=villi]").waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1",
+    );
+    await ready();
+    const canvas = p.locator(".bodyScene canvas[data-camera]");
+    const phase = p.getByLabel("Scrub absorption"),
+      material = p.getByLabel("Material to follow");
+    const angle = () => canvas.getAttribute("data-camera");
+    await click("Villi");
+    await heading("Selected villus");
+    await p.waitForTimeout(400);
+    const start = await angle(),
+      key = await canvas.getAttribute("data-target");
+    await click("Follow uptake");
+    await heading("Glucose into blood");
+    await phase.waitFor();
+    await phase.fill("33");
+    await p.waitForTimeout(290);
+    const full = await angle();
+    await click("Travel with it");
+    await p.locator('canvas[data-extent="with-nutrient"]').waitFor();
+    await p.waitForTimeout(260);
+    const atCell = await angle();
+    assert.notEqual(full, atCell);
+    await phase.fill("92");
+    await p.waitForTimeout(290);
+    const venous = await angle();
+    assert.notEqual(venous, atCell);
+    await material.selectOption("fat");
+    await heading("Food fat into lymph");
+    await p.waitForTimeout(260);
+    assert.equal(await phase.inputValue(), "92");
+    assert.notEqual(await angle(), venous);
+    await phase.fill("33");
+    await p.waitForTimeout(280);
+    assert.equal(await angle(), atCell);
+    await material.selectOption("amino");
+    await heading("Amino acid into blood");
+    await click("Whole villus");
+    await p.getByRole("button", { name: "Travel with it", exact: true }).waitFor();
+    await p.waitForTimeout(320);
+    assert.equal(await angle(), full);
+    await click("Travel with it");
+    await material.selectOption("fat");
+    await phase.fill("67");
+    await p.waitForTimeout(340);
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await click("Back inside");
+    await p.locator('canvas[data-target="' + key + '"][data-extent=gut-lining]').waitFor();
+    assert.equal(await angle(), start);
+    await p.goto(saved);
+    await ready();
+    await p.locator('canvas[data-extent="with-nutrient"]').waitFor();
+    assert.equal(await phase.inputValue(), "67");
+    assert.equal(await material.inputValue(), "fat");
+    await click("End replay");
+    await p.getByLabel("Open villus").waitFor();
+    await p.goto(url + "?case=drink&dose=600&t=48&organ=gut&view=villus~passage");
+    await ready();
+    await click("Follow uptake");
+    await heading("Water into blood");
+    await phase.fill("37");
+    assert.equal(await material.count(), 0);
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=0&organ=gut&view=villus~tunnel~~fat");
+    await ready();
+    await heading("No uptake yet");
+    assert.equal(await phase.count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -46,7 +46,7 @@ export function fluidExchange(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Ve
   const carrier = scatter(s, "contents", new T.IcosahedronGeometry(1, 1), food, 38);
   const bloodPath = (u: number) => (u < 1 ? a : v);
   const locus = (u: number) => bloodPath(u).getPointAt(u < 1 ? u : u - 1);
-  return (f: Frame, time: number, cut: number) => {
+  return (f: Frame, time: number, cut: number, tracing = false) => {
     const state = intestinalState(f);
     const pace = 0.064 + 0.047 * Math.sqrt(Math.max(0, f.gutFlow));
     const sample = Array.from({ length: 53 }, (_, i) => edgePoint(i, cut));
@@ -61,7 +61,7 @@ export function fluidExchange(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Ve
       red.put(p.x, p.y, p.z, r, r * 0.69, r, e.z, e.x, e.y);
     }
     red.end();
-    const count = Math.round(23 * state.flux);
+    const count = tracing ? 0 : Math.round(23 * state.flux);
     const share = state.uptake ? f.proteinUptake / state.uptake : 0;
     for (let i = 0; i < count; i++) {
       const t = (noise(i * 23) + time * 0.217) % 1;
@@ -78,7 +78,7 @@ export function fluidExchange(s: Section, a: T.Curve<T.Vector3>, v: T.Curve<T.Ve
       else sugar.put(p.x, p.y, p.z, w, w, w, t * 3 + i, 0.19 + 0.28 * sin(7 * t), 0.14 + (i % 3) * 0.16);
     }
     // Keep some dissolved material visible on the venous side.
-    const n = Math.round(7 * state.flux);
+    const n = tracing ? 0 : Math.round(7 * state.flux);
     for (let j = 0; j < n; j++) {
       const u = (j / n + time * pace) % 1;
       const p = v.getPointAt(u),

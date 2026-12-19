@@ -4552,3 +4552,57 @@ test("A ray selects one rooted villus and its detail stays with the contracting 
   assert.equal((pile.material as T.Material).opacity, 1);
   v.dispose();
 });
+import { opportunities } from "../../app/body/absorptionStudy";
+import { trajectory } from "../../app/body/absorptionSection";
+test("Available uptake follows the run and only a mixed meal offers the lymph example", () => {
+  const f = timeline("meal", 75, false, null, "mixed");
+  assert.deepEqual(opportunities(f[0]), []);
+  assert.deepEqual(opportunities(f[48]), ["glucose", "amino", "fat"]);
+  assert.deepEqual(opportunities(timeline("meal", 75)[48]), ["glucose"]);
+  assert.deepEqual(opportunities(timeline("drink", 600)[48]), ["water"]);
+  assert.deepEqual(opportunities(timeline("run", 60)[48]), []);
+  for (const bad of ["fat", "amino", "water", "constructor", "other"])
+    assert.equal(studyFor("gut", "villus~tunnel~~" + bad, "meal")!.transfer, undefined);
+  const d = studyFor("gut", "villus~tunnel!!villus-6218~~fat", "meal", true)!;
+  assert.equal(d.transfer, "fat");
+  assert.equal(d.parent, "tunnel~~villus-6218");
+  assert.equal(stepsOf(d).length, 5);
+  assert.equal(targetAddress(d, "lymph"), "villus~tunnel!!villus-6218~lymph~fat");
+});
+test("The chosen lining cell, tissue space and both destinations remain connected when scrubbing", () => {
+  const scene = villusScene(),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  const path = (id: string) =>
+    (
+      scene.group.children.find(
+        (o) =>
+          o.name === id &&
+          o instanceof T.Mesh &&
+          o.geometry instanceof T.TubeGeometry &&
+          o.geometry.parameters.radius > 2.6,
+      ) as T.Mesh<T.TubeGeometry>
+    ).geometry.parameters.path;
+  const blood = path("blood"),
+    lymph = path("lymph");
+  const go = trajectory(blood, lymph);
+  const anchor = go("glucose", 0);
+  assert.ok(!anchor.cell.goblet);
+  assert.ok(anchor.p.distanceTo(anchor.cell.p) > 15);
+  for (const k of ["glucose", "amino", "water", "fat"] as const) {
+    assert.ok(go(k, 0.33).p.distanceTo(anchor.cell.p) < 1);
+    const at = go(k, 0.685),
+      later = go(k, 0.94),
+      path = k === "fat" ? lymph : blood;
+    assert.ok(at.p.distanceTo(path.getPointAt(at.u)) < 0.001);
+    assert.ok(later.p.distanceTo(path.getPointAt(later.u)) < 0.001);
+    assert.ok(later.p.y < at.p.y - 22);
+    const study = studyFor("gut", "villus~tunnel~~" + k, k === "water" ? "drink" : "meal", true)!;
+    const frame = k === "water" ? timeline("drink", 600)[48] : f;
+    for (const t of [0.33, 0.45, 0.7, 0.96, 0.33]) {
+      scene.update(frame, 1, 0, "", 0, t, false, study);
+      const position = scene.group.localToWorld(go(k, t).p.clone());
+      assert.ok(position.distanceTo(scene.follow!) < 1e-4);
+    }
+  }
+  scene.dispose();
+});

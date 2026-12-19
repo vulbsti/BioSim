@@ -1,0 +1,109 @@
+import type { Study } from "./depth";
+import { display, type Case, type Frame, type Metric } from "./model";
+import type { Moment } from "./replaySteps";
+
+export const uptakeKinds = {
+  glucose: { name: "Glucose", metric: "absorption", cue: "gold ring" },
+  amino: { name: "Amino acid", metric: "proteinUptake", cue: "peach pair" },
+  fat: { name: "Food fat", metric: "fatUptake", cue: "cream fragments" },
+  water: { name: "Water", metric: "waterUptake", cue: "blue cluster" },
+} as const;
+export type Crossing = keyof typeof uptakeKinds;
+export function inTransit(f: Frame, k: Crossing) {
+  return f[uptakeKinds[k].metric] > 0;
+}
+export function opportunities(f: Frame) {
+  return (Object.keys(uptakeKinds) as Crossing[]).filter((k) => inTransit(f, k));
+}
+export function crossingSteps(k: Crossing): Moment[] {
+  const fat = k === "fat",
+    water = k === "water";
+  return [
+    {
+      start: 0,
+      at: 0.08,
+      name: "At the surface",
+      what: fat
+        ? "The cream fragments represent products of long-chain fat digestion arriving at the brush border."
+        : water
+          ? "The blue cluster represents some of the water bathing this cell. Water moves with the absorption of dissolved substances."
+          : "Find the " +
+            uptakeKinds[k].cue +
+            " in the fluid beside the right edge. The short bristles belong to a lining cell.",
+    },
+    {
+      start: 0.21,
+      at: 0.36,
+      name: fat ? "Pack inside a cell" : "Across the lining",
+      what: fat
+        ? "Inside the cell, fat is rebuilt and packed with other materials. One enlarged package, a chylomicron, takes shape."
+        : water
+          ? "This example follows water through a lining cell. Water also moves between cells."
+          : "The " +
+            uptakeKinds[k].cue +
+            " passes through the lining cell. Surface transport is condensed here.",
+    },
+    {
+      start: 0.45,
+      at: 0.585,
+      name: "Into tissue fluid",
+      what: fat
+        ? "The new package leaves the cell and crosses the tissue toward the central lymph vessel."
+        : "The cell releases material on the tissue side. It still has to enter a tiny blood vessel.",
+    },
+    {
+      start: 0.685,
+      at: 0.76,
+      name: fat ? "Into lymph" : "Into blood",
+      what: fat
+        ? "The package enters the lacteal, the pale vessel with a closed tip. The red vessels remain separate."
+        : "Look at the red vessel. The " +
+          uptakeKinds[k].cue +
+          " joins the flowing plasma between red blood cells.",
+    },
+    {
+      start: 0.84,
+      at: 0.98,
+      name: fat ? "Down the lacteal" : "Out of the villus",
+      what: fat
+        ? "Lymph carries these packages away from the intestine. They reach circulating blood later."
+        : water
+          ? "Water mixes with plasma and contributes to the body's fluid. The cluster illustrates a route only."
+          : "Blood takes absorbed nutrients from the small intestine toward the liver through the portal vein.",
+    },
+  ];
+}
+export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string): Study {
+  if (d.kind !== "villus" || !sample || !Object.hasOwn(uptakeKinds, sample)) return d;
+  const k = sample as Crossing;
+  if (id === "drink" ? k !== "water" : id !== "meal" || k === "water" || (!mixed && k !== "glucose"))
+    return d;
+  const { name, metric, cue } = uptakeKinds[k],
+    fat = k === "fat",
+    steps = crossingSteps(k);
+  const metrics: Metric[] = [metric, ...d.metrics.filter((key) => key !== metric)];
+  return {
+    ...d,
+    transfer: k,
+    metrics,
+    opening: undefined,
+    title: d.target && d.target !== "uptake" ? d.title : name + (fat ? " into lymph" : " into blood"),
+    note:
+      d.target && d.target !== "uptake"
+        ? d.note
+        : "Follow the " +
+          cue +
+          " at the right edge of the section. This replay enlarges one example and slows the crossing.",
+    reading: (f) =>
+      display(f, metric) +
+      (k === "water" ? " mL/min" : " g/min") +
+      " across the whole intestine. The replay illustrates one route at this minute.",
+    sites: d.sites.map((s) => (s.id === "uptake" ? { ...s, trace: metric } : s)),
+    replay: {
+      name: "Scrub absorption",
+      start: 0.25,
+      span: 9,
+      label: (t) => steps.reduce((name, step) => (t >= step.start ? step.name : name), steps[0].name),
+    },
+  };
+}

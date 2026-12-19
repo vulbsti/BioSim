@@ -1,3 +1,5 @@
+import { illustrateCrossing } from "./absorptionSection";
+import type { Study } from "./depth";
 import { epithelium, edgePoint } from "./villusWall";
 import { capillaries, fluidExchange } from "./villusFlow";
 import * as T from "three";
@@ -198,16 +200,46 @@ export function villusScene(): InteriorScene {
     instancedEnd(lipid, n);
   }
   const exchange = fluidExchange(section, a, v);
+  const follow = v3();
+  const crossing = illustrateCrossing(section, v, lymphPath);
+  const bloodFocus = new Set<T.Material>(),
+    lymphFocus = new Set<T.Material>();
+  for (const part of group.children)
+    if (part instanceof T.Mesh) {
+      if (part.name === "blood" || part.name === "uptake" || part.userData.enterocyte)
+        bloodFocus.add(part.material);
+      if (part.name === "lymph" || part.name === "uptake" || part.userData.enterocyte)
+        lymphFocus.add(part.material);
+    }
   let time = 0;
-  function update(f: Frame, dt: number, _breath: number, target: string, opening: number) {
-    time += dt;
-    const cut = sat(opening);
+  function update(
+    f: Frame,
+    dt: number,
+    _breath: number,
+    target: string,
+    opening: number,
+    elapsed = 0,
+    _late?: boolean,
+    study?: Study,
+  ) {
+    const route = study?.transfer;
+    if (!route) time += dt;
+    const local = route ? elapsed * 3.25 : time;
+    const cut = route ? 1 : sat(opening);
     wall(cut);
-    capillaryActivity(time * (2.05 + 1.25 * sqrt(f.gutFlow)));
-    focus(target);
-    fillLacteal(f, time, cut);
-    exchange(f, time, cut);
+    capillaryActivity(local * (2.05 + 1.25 * sqrt(f.gutFlow)));
+    if (route && (!target || target === "uptake")) {
+      focus(route === "fat" ? "lymph-crossing" : "blood-crossing", route === "fat" ? lymphFocus : bloodFocus);
+    } else focus(target);
+    fillLacteal(f, local, cut);
+    if (route) {
+      lipid.visible = false;
+      column.visible = false;
+    }
+    exchange(f, local, cut, !!route);
+    const p = crossing(route, elapsed);
+    if (p) group.localToWorld(follow.copy(p));
   }
   group.rotation.set(0.005, -0.09, 0);
-  return { group, update, pick, dispose };
+  return { group, update, pick, dispose, follow };
 }

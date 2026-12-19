@@ -1,3 +1,4 @@
+import { withCrossing, type Crossing } from "./absorptionStudy";
 import { chamberStudy } from "./chamberSection";
 import { gravityStudy } from "./otolithStudy";
 import { asMotion, type MotionCue } from "../simulation/inertia";
@@ -265,6 +266,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
 };
 export type Site = { id: string; name: string; note: string; color?: string; trace?: Metric };
 export type Study = {
+  transfer?: Crossing;
   hand?: import("./touchSignal").Hand;
   kidneySide?: "left" | "right";
   bladderView?: "surface" | "activity";
@@ -397,6 +399,7 @@ export function acidGateAddress(d: Study, occupied: boolean, target = d.target) 
 }
 export function targetAddress(d: Study, target: string) {
   if ((d.kind === "capacity" || d.kind === "tunnel") && target === d.targetGroup) target = d.target;
+  if (d.transfer) return variant(d, d.transfer, d.target === target ? "" : target);
   if (d.bladderView) return d.bladderView + (target && target !== d.target ? "~" + target : "");
   if (d.hand) return variant(d, d.hand + (d.blocked ? "-held" : ""), d.target === target ? "" : target);
   if (d.pace)
@@ -694,7 +697,7 @@ export function studyFor(
   }
   if (focus === "gut" && name === "bend") return bendStudy(id, mixed, parent, target);
   if (focus === "gut" && (name === "passage" || name === "tunnel" || name === "villus"))
-    return gutStudy(id, name, parent, target, mixed);
+    return withCrossing(gutStudy(id, name, parent, target, mixed), id, mixed, sample);
   if (
     (focus === "muscle" && name === "reserve") ||
     (focus === "liver" && name === "lobule") ||
