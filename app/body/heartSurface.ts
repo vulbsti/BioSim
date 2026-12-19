@@ -91,7 +91,8 @@ export function pumpLink(view: string, activity: boolean) {
   if (activity) return code && flow[code] ? "activity~" + flow[code] + "~" + code : "activity";
   if (!view.startsWith("activity")) return view;
   // Return through the same vein when several feed one chamber.
-  return code && source && flow[source] === code ? "surface~" + source : "";
+  if (code && source && flow[source] === code) return "surface~" + source;
+  return code && flow[code] === code ? "surface~" + code : "";
 }
 
 // The surface shader twists the small vessels with the adjacent wall.

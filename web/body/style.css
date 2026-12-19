@@ -8439,11 +8439,16 @@
 .bodyScene:has(.lungWindow) .tag[aria-label="Heart"] i {
   visibility: hidden;
 }
-.whole .chestFrame {
+.whole .chestNav {
   position: absolute;
   left: 8%;
   bottom: 52px;
   z-index: 3;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.whole .chestFrame {
   background: #0e2028ef;
   border: 1px solid #426361;
   color: #adf8eb;
@@ -8472,14 +8477,17 @@
     width: 100%;
     margin-block: 6px;
   }
-  .whole .chestFrame {
+  .whole .chestNav {
     left: 4%;
   }
 }
 @media (max-width: 710px) {
-  .whole .chestFrame {
+  .whole .chestNav {
     bottom: 62px;
     left: 3%;
+    gap: 4px;
+  }
+  .whole .chestFrame {
     font-size: 11px;
     padding: 8px 10px;
   }
@@ -8623,5 +8631,27 @@
   }
   .whole .cardiacWindow .chamberDial label {
     width: min(88vw, 290px);
+  }
+}
+.pulsePhase {
+  color: #ffd4b9;
+  border-radius: 16px;
+}
+.pulsePhase small {
+  display: block;
+  font-size: 11px;
+  color: #c4d6de;
+  margin-bottom: 2px;
+}
+.pulsePhase[data-stage="Ejection"] {
+  color: #ff9785;
+}
+@media (max-width: 710px) {
+  .whole .pulsePhase {
+    bottom: 44px;
+  }
+  .pulsePhase small {
+    max-width: 153px;
+    font-size: 10px;
   }
 }

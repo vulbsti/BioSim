@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
+import type { Detail } from "./explore";
 import type { Frame } from "./model";
 import type { HeartCycle } from "../simulation/heart";
 import { pumpKeys, pumpSteps, pumpReading, type PumpPick } from "./beat";
@@ -111,6 +112,66 @@ export function Heartbeat({
         />
         <output>— mL</output>
       </label>
+    </div>
+  );
+}
+export function HeartInPlace({
+  panel,
+  flow,
+  parts,
+  selected,
+  switchView,
+  leave,
+  choose,
+  seek,
+}: {
+  panel: RefObject<HTMLDivElement | null>;
+  flow: boolean;
+  parts: Detail[];
+  selected: string;
+  switchView: () => void;
+  leave: () => void;
+  choose: (next: string) => void;
+  seek: (phase: number) => void;
+}) {
+  return (
+    <div className="lungWindow heartWindow" role="group" aria-label="Heart in the body">
+      <div className="mealSwitch muscleChoice">
+        <select
+          aria-label={flow ? "Inspect circulation" : "Inspect heart surface"}
+          value={selected}
+          onChange={(e) => choose(e.target.value)}
+        >
+          <option value="">{flow ? "Both pumps" : "Heart surface"}</option>
+          {flow
+            ? pumpKeys.map((k) => (
+                <option key={k} value={k}>
+                  {pumpSteps[k].name}
+                </option>
+              ))
+            : parts.map((part) => (
+                <option key={part.id} value={part.id}>
+                  {part.name}
+                </option>
+              ))}
+        </select>
+        <button onClick={switchView}>{flow ? "Surface" : "Flow"}</button>
+        <button onClick={leave}>Full body</button>
+      </div>
+      <div ref={panel} className="lungPhase pulsePhase">
+        <small>Left ventricle</small>
+        <label>
+          <strong>Slow beat</strong>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            aria-label="Scrub one heartbeat"
+            onInput={(e) => seek(+e.currentTarget.value / 100)}
+          />
+          <output>— mL</output>
+        </label>
+      </div>
     </div>
   );
 }

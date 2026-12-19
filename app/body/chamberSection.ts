@@ -135,3 +135,12 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
     },
   };
 }
+// Enter the chamber at the other end of an inflow vessel, or expose
+// the selected outlet valve. The beat itself stays exactly where it was.
+export function insideHeart(view: string) {
+  const [, part] = view.split("~");
+  const id = part === "toLeft" ? "la" : part === "toRight" || part === "svc" || part === "ivc" ? "ra" : part;
+  const valve = valveIn(id);
+  const target = valve ?? CHAMBERS.find((room) => room === id) ?? "";
+  return { target, opening: 100 - viewForValve(valve ?? "mitral") };
+}
