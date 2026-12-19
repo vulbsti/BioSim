@@ -54,6 +54,7 @@ import { arteryInput, bloodInput } from "../simulation/prepared";
 import { links, phase, comparison, explain, question, insight } from "./explanation";
 import { AcidTrace } from "./AcidTrace";
 import { passageNote, lastSwallowFrame } from "./swallow";
+import { describeBite } from "./gastric";
 import { SwallowCompare, SwallowPlayer, SwallowStatus, useSwallow } from "./SwallowPlayer";
 import { Trend } from "./Trend";
 import { additions, recipeFor } from "./recipe";
@@ -778,6 +779,7 @@ export default function Body() {
       ? "Look up from the windpipe. The pale edges meet during a swallow, then part for breathing. Try Slow replay."
       : "The windpipe is in front. Watch the voice box rise and the epiglottis bend over it while the mouthful passes behind. Try Slow replay.";
   }
+  if (depth?.targetGroup === "meal") describeBite(depth, data.frames[i]);
   if (depth?.kind === "brain-barrier" && !data.frames[i].brainUptake) {
     depth.sites = depth.sites.filter((s) => s.id !== "glucose");
     if (depth.target === "glucose") depth.target = "";
@@ -1475,7 +1477,7 @@ export default function Body() {
       return;
     }
     if (swallowing) {
-      study("cutaway");
+      study(depth?.targetGroup === "meal" ? address("cutaway", "", depth.target) : "cutaway");
       seek(0);
       pick(id === "drink" ? "water" : "stomach");
       expand(false);

@@ -1,3 +1,4 @@
+import { biteId } from "./receiving";
 import { outletStudy } from "./pulmonaryOutletStudy";
 import { lungStudy, inletStudy } from "./pulmonaryStudy";
 import { headSupplyStudy } from "./headSupplyStudy";
@@ -350,6 +351,7 @@ export type Study = {
   lumen?: boolean;
   swallowView?: string;
   arrival?: number;
+  followBite?: number;
   archPosition?: number;
   outletView?: { side: import("./trunkView").OutletView; position: number };
   atrialView?: { side: import("./atrialView").VeinSide; position: number };
@@ -752,7 +754,7 @@ export function studyFor(
       title: site?.name ?? "Inside the stomach",
       back: parent.startsWith("activity") ? "Back to transfer" : "Back to cutaway",
       parent: parent || "cutaway",
-      target: site?.id ?? "",
+      target: cut.targetGroup === "meal" ? cut.target : (site?.id ?? ""),
       opening: undefined,
       note:
         site?.note ??
@@ -983,7 +985,8 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean):
   return {
     kind: "cutaway",
     parent,
-    target: site?.id ?? "",
+    target: meal && biteId(target) ? target : (site?.id ?? ""),
+    targetGroup: meal && biteId(target) ? "meal" : undefined,
     sites,
     title: site?.name ?? "Stomach",
     note:
@@ -1191,6 +1194,7 @@ export function receivingStudy(d: Study, id: Case, mixed: boolean, progress: num
   d.arrival = progress;
   d.sites = g.sites;
   d.target = g.target;
+  d.targetGroup = g.targetGroup;
   d.title = g.target ? g.title : water ? "From sip to drink" : "From bite to meal";
   const notes: Record<string, string> = {
     meal: water

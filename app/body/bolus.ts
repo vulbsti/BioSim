@@ -1,5 +1,5 @@
 import * as T from "three";
-import { arrivalPoint, receiving, batches } from "./receiving";
+import { arrivalPoint, receiving, batches, biteId } from "./receiving";
 import { portions } from "./bite";
 import { noise, smooth, sin, cos, pi, sat, tissue, v3, type diorama } from "./tissue";
 import type { gastricState } from "./gastric";
@@ -47,6 +47,17 @@ export function mouthfulAt(i: number, load: Load, phase: number) {
         (0.95 + 0.14 * noise(33 + i));
   return { z, u, spread, scale, spin: t, away };
 }
+export function biteAnchor(id: number, load: Load, phase: number) {
+  return mouthfulAt(Math.max(0, arrivalOrder.indexOf(id - 1)), load, phase);
+}
+export function biteState(load: Load, id: number) {
+  const slot = arrivalOrder.indexOf(id - 1);
+  if (slot < 0 || !load.amountVisible || load.water) return;
+  const b = mouthfulAt(slot, load, 0);
+  if (b.scale < 0.39) return;
+  if (b.scale < 0.96 && b.spread > 0.94) return "traces";
+  return b.spread < 0.06 ? "together" : b.spread < 0.94 ? "separating" : "apart";
+}
 export type Mouthful = ReturnType<typeof mouthfulAt>;
 type Project = (bite: Mouthful, k: number, out: T.Vector3) => number;
 // The two cameras face different sides of the same load. Their surfaces
@@ -68,6 +79,13 @@ export function boluses(scene: ReturnType<typeof diorama>, inside: boolean, proj
       #include <roughnessmap_fragment>`,
     );
   };
+  const lit = paint.clone();
+  lit.onBeforeCompile = paint.onBeforeCompile;
+  lit.customProgramCacheKey = paint.customProgramCacheKey;
+  const slots: number[] = [];
+  const transform = new T.Matrix4(),
+    tint = new T.Color();
+  let selected = 0;
   const pieces = portions().map(({ g, p }, j) => {
     g.translate(-p.x, -p.y, -p.z);
     const pos = g.getAttribute("position");
@@ -86,7 +104,9 @@ export function boluses(scene: ReturnType<typeof diorama>, inside: boolean, proj
     g.computeVertexNormals();
     const m = scene.add("meal", new T.InstancedMesh(g, paint, packed.length));
     m.userData.crumb = j + 1;
-    return { p, m, j };
+    const sample = scene.add("chosen-bite", new T.InstancedMesh(g, lit, 1));
+    sample.visible = false;
+    return { p, m, j, sample };
   });
   const motion = new T.Object3D(),
     site = v3(),
@@ -98,7 +118,58 @@ export function boluses(scene: ReturnType<typeof diorama>, inside: boolean, proj
   const inclusion = new T.Color(0xc55531),
     hydrated = new T.Color(0xd69144),
     color = new T.Color();
-  return (load: Load, phase: number, arrival?: number) => {
+  // The selected pieces share their position, scale and spin with
+  // the meal. They keep their opacity while surrounding material fades.
+  function isolate() {
+    const slot = slots.indexOf(selected);
+    for (const { m, sample } of pieces) {
+      sample.visible = slot >= 0;
+      if (slot < 0) continue;
+      m.getMatrixAt(slot, transform);
+      m.getColorAt(slot, tint);
+      sample.setMatrixAt(0, transform);
+      sample.setColorAt(0, tint);
+      sample.instanceMatrix.needsUpdate = true;
+      sample.instanceColor!.needsUpdate = true;
+      sample.boundingSphere = null;
+    }
+    scene.focus(slot >= 0 ? "chosen-bite" : selected ? "meal" : active);
+    if (slot >= 0) {
+      // Nineteen touching solids would otherwise stack to almost full
+      // opacity when seen through the transparent wall.
+      paint.opacity = inside ? 0.018 : 0.036;
+      if (inside)
+        for (const part of scene.group.children) {
+          if (
+            part instanceof T.Mesh &&
+            ["wall", "lining", "gate", "duodenum", "meal"].includes(part.name) &&
+            !part.userData.crumb
+          ) {
+            part.material.opacity =
+              part.name === "meal" ? (part instanceof T.InstancedMesh ? 0.042 : 0.33) : 0.64;
+          }
+        }
+    }
+  }
+  let active = "";
+  function focus(target: string) {
+    if (target === active) return;
+    active = target;
+    selected = biteId(target);
+    isolate();
+  }
+  function pick(ray: T.Raycaster) {
+    const hit = scene.firstHit(ray);
+    if (!hit) return;
+    if (hit.object.name === "chosen-bite") return "bite-" + selected;
+    if (hit.object.userData.crumb && hit.instanceId !== undefined) {
+      const id = slots[hit.instanceId];
+      if (id) return "bite-" + id;
+    }
+    return hit.object.name;
+  }
+  function draw(load: Load, phase: number, arrival?: number) {
+    slots.length = 0;
     let count = 0;
     const intake = arrival === undefined ? null : receiving(arrival);
     for (let i = 0; i < packed.length; i++) {
@@ -160,6 +231,7 @@ export function boluses(scene: ReturnType<typeof diorama>, inside: boolean, proj
         color.copy(chip ? inclusion : dry[(j + i) % dry.length]).lerp(hydrated, load.broken * 0.7);
         m.setColorAt(count, color.multiplyScalar((inside ? 0.89 : 1.08) * (0.86 + 0.2 * noise(seed + 51))));
       }
+      slots.push(rank + 1);
       count++;
     }
     for (const { m } of pieces) {
@@ -169,7 +241,9 @@ export function boluses(scene: ReturnType<typeof diorama>, inside: boolean, proj
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
       m.boundingSphere = null;
     }
-  };
+    if (selected) isolate();
+  }
+  return Object.assign(draw, { pick, focus });
 }
 
 // Pigment stays in passage coordinates. A surge toward the ring, a wider

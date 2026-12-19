@@ -1,5 +1,5 @@
 import * as T from "three";
-import { boluses, mixingPool } from "./bolus";
+import { biteAnchor, boluses, mixingPool } from "./bolus";
 import { gastricState, gastricMotion, gatePulse, pulseSpan } from "./gastric";
 import {
   v3,
@@ -286,7 +286,7 @@ function streak(scene: ReturnType<typeof diorama>, j: number) {
 
 export function gastricVista(): InteriorScene {
   const scene = diorama();
-  const { group, add, focus, pick, dispose } = scene;
+  const { group, add, dispose } = scene;
   // The lumen has its own soft, near-axis light, in the style of a scope.
   for (const l of group.children) if (l instanceof T.Light) l.intensity *= 0.34;
   const scope = new T.PointLight(0xffe9d8, 1250, 162, 1.85);
@@ -452,6 +452,8 @@ export function gastricVista(): InteriorScene {
     instancedEnd(liquid, clear ? froth : 0);
   }
   let current: Load, wave: Motion;
+  const follow = v3();
+  let tracked = 0;
   const bites = boluses(scene, true, (b, _i, out) => {
     const s = section(b.z, wave);
     surface(s, b.u, current, wave, out);
@@ -461,10 +463,20 @@ export function gastricVista(): InteriorScene {
   let time = 0,
     previous: Frame | undefined,
     clock = -1;
-  function update(f: Frame, dt: number, _breath: number, target: string, _opening: number, elapsed?: number) {
-    focus(target);
+  function update(
+    f: Frame,
+    dt: number,
+    _breath: number,
+    target: string,
+    _opening: number,
+    elapsed?: number,
+    _late?: boolean,
+    study?: import("./depth").Study,
+  ) {
+    bites.focus(target);
     time = elapsed ?? time + dt;
-    if (f === previous && clock === time) return;
+    if (f === previous && clock === time && tracked === (study?.followBite ?? 0)) return;
+    tracked = study?.followBite ?? 0;
     previous = f;
     clock = time;
     const load = gastricState(f),
@@ -474,8 +486,13 @@ export function gastricVista(): InteriorScene {
     current = load;
     wave = m;
     bites(load, m.phase);
+    if (tracked) {
+      const b = biteAnchor(tracked, load, m.phase);
+      surface(section(b.z, wave), b.u, load, wave, follow);
+      follow.y += b.scale * (0.13 + 0.09 * sin(b.spin));
+    }
     churn(load, m);
     for (const secrete of glands) secrete(load, m);
   }
-  return { group, update, dispose, pick };
+  return { group, update, follow, dispose, pick: bites.pick };
 }

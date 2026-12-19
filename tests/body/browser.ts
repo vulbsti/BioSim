@@ -9267,6 +9267,58 @@ try {
     await p.locator("canvas[data-tissue=cutaway]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "0");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~chew!body&swallow=330&filling=165&angle=filling&pose=0,.04,.9992,0,0,0&cut=98&still=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      hand = p.getByLabel("Track a bite"),
+      clock = p.getByLabel("Experiment time");
+    await p.locator("canvas[data-extent=filling]").waitFor();
+    await p.locator(".sites").getByRole("button", { name: "Contents", exact: true }).click();
+    const camera = () => cv.getAttribute("data-camera"),
+      atPool = await camera();
+    await hand.selectOption("bite-1");
+    await p.locator("canvas[data-target=bite-1]").waitFor();
+    assert.equal(await camera(), atPool);
+    await click("Full meal");
+    await click("Digestion at 0:00 →");
+    await p.locator("canvas[data-tissue=cutaway][data-target=bite-1]").waitFor();
+    assert.equal(await clock.inputValue(), "0");
+    const outside = await camera();
+    await click("Follow this bite");
+    await p.locator("canvas[data-extent=at-bite-1][data-target=bite-1]").waitFor();
+    await p.waitForTimeout(490);
+    const first = await camera();
+    assert.notEqual(first, outside);
+    await hand.selectOption("bite-6");
+    await p.locator("canvas[data-target=bite-6]").waitFor();
+    assert.equal(await camera(), first);
+    await click("Follow this bite");
+    await p.locator("canvas[data-extent=at-bite-6]").waitFor();
+    await p.waitForTimeout(430);
+    assert.notEqual(await camera(), first);
+    await hand.selectOption("bite-1");
+    await click("Follow this bite");
+    await p.locator("canvas[data-extent=at-bite-1]").waitFor();
+    await clock.fill("24");
+    await p.waitForTimeout(480);
+    assert.match((await p.locator(".intro p").first().textContent()) ?? "", /moving apart/);
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(saved).searchParams.get("angle"), "at-bite-1");
+    await p.goto(saved);
+    await ready();
+    await p.locator("canvas[data-extent=at-bite-1][data-target=bite-1]").waitFor();
+    assert.equal(await clock.inputValue(), "24");
+    await click("Face outlet");
+    await p.locator("canvas[data-tissue=antrum][data-target=bite-1]").waitFor();
+    await click("Back to cutaway");
+    await p.locator("canvas[data-tissue=cutaway][data-target=bite-1]").waitFor();
+    assert.equal(await clock.inputValue(), "24");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
