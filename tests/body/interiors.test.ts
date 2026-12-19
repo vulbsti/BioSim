@@ -5223,3 +5223,35 @@ test("Each side of a heart in Body receives the matching blood sample and the Pu
   oxygenShades(q);
   assert.deepEqual(q.toArray(), [0.21, 0.946]);
 });
+import { atPhase as beatValue } from "../../app/simulation/heart";
+test("The atrial reading follows its own change in volume even while the ventricle fills", () => {
+  for (const heartRate of [72, 138]) {
+    const c = heartCycle({
+      heartRate,
+      strokeVolume: heartRate > 100 ? 90 : 70,
+      map: 92,
+      sympathetic: heartRate > 100 ? 0.8 : 0.15,
+    });
+    for (const id of ["la", "ra"] as const) {
+      const v = c.volume[id],
+        ventricle = c.volume[id === "la" ? "lv" : "rv"];
+      let opposed = false;
+      const seen = new Set<string>();
+      for (let i = 0; i < 100; i++) {
+        const t = i / 100,
+          reading = localHeartReading(c, t, id);
+        const change = beatValue(v, t + 0.005) - beatValue(v, t - 0.005);
+        assert.equal(reading.amount, Math.round(beatValue(v, t)) + " mL");
+        if (change > 0.1) assert.equal(reading.stage, "Filling");
+        if (change < -0.1) assert.equal(reading.stage, "Emptying");
+        seen.add(reading.stage);
+        if (
+          reading.stage === "Emptying" &&
+          beatValue(ventricle, t + 0.005) > beatValue(ventricle, t - 0.005) + 0.1
+        )
+          opposed = true;
+      }
+      assert.ok(seen.has("Filling") && seen.has("Emptying") && opposed);
+    }
+  }
+});

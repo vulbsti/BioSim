@@ -7423,6 +7423,41 @@ try {
     await select.selectOption("cells");
     await heading("Red cells");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.68&still=1");
+    await ready();
+    const cv = p.locator("canvas[data-tissue=chambers][data-camera]");
+    const tags = p.locator(".chamberLabels"),
+      menu = p.getByLabel("Inspect a heart structure");
+    await tags.waitFor();
+    await p.waitForTimeout(450);
+    const start = await cv.getAttribute("data-camera");
+    const tag = (id: string) => tags.locator('[data-room="' + id + '"] button');
+    const amounts = async () => tags.locator("strong").allTextContents();
+    assert.equal(await tags.locator("button").count(), 4);
+    const before = await amounts();
+    for (const id of ["ra", "lv", "rv", "la"]) {
+      await tag(id).click();
+      await p.locator('canvas[data-target="' + id + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), start);
+      assert.equal(await menu.inputValue(), id);
+      assert.equal(
+        await tag(id).locator("strong").textContent(),
+        await p.locator(".chamberDial output").textContent(),
+      );
+    }
+    assert.deepEqual(await amounts(), before);
+    await p.getByLabel("Scrub one heartbeat").fill("348");
+    await p.locator('canvas[data-beat="0.348"]').waitFor();
+    assert.notDeepEqual(await amounts(), before);
+    const cut = p.getByLabel("Open the heart wall");
+    await cut.fill("12");
+    await tags.waitFor({ state: "hidden" });
+    await cut.fill("93");
+    await tags.waitFor();
+    assert.equal(await menu.inputValue(), "la");
+    assert.equal(await cv.getAttribute("data-camera"), start);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

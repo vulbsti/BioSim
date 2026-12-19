@@ -2,7 +2,7 @@ import * as T from "three";
 import type { BodyMeshes } from "./anatomy";
 import type { Study, Site } from "./depth";
 import type { InteriorScene } from "./tissue";
-import { CHAMBERS, VALVES, type Chamber, type HeartCycle, type Valve } from "../simulation/heart";
+import { atPhase, CHAMBERS, VALVES, type Chamber, type HeartCycle, type Valve } from "../simulation/heart";
 import { parts, viewForValve } from "../pulse/section";
 import { sectionFromBody } from "../pulse/anatomy";
 import { across, midpoint } from "../pulse/valveTiming";
@@ -91,11 +91,23 @@ export function sectionAt(cycle: HeartCycle, side: Chamber, fill: boolean) {
 export function localHeartReading(c: HeartCycle, phase: number, target: string) {
   const key = valveIn(target);
   if (!key) {
-    const info = pumpReading(c, phase, chamberIn(target));
+    const id = chamberIn(target);
+    const info = pumpReading(c, phase, id);
+    // The ventricle can be filling while the adjacent atrium empties.
+    // The atrial action describes its own net volume change.
+    const v = c.volume[id];
+    const difference = atPhase(v, phase + 0.005) - atPhase(v, phase - 0.005);
+    const stage = id.endsWith("a")
+      ? difference > 0.08
+        ? "Filling"
+        : difference < -0.08
+          ? "Emptying"
+          : "Holding"
+      : info.state;
     return {
       label: info.label,
       amount: Math.round(info.value) + " mL",
-      stage: info.state,
+      stage,
       detail: info.detail,
     };
   }
