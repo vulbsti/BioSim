@@ -308,11 +308,6 @@ function extent(r: Region | null, lens: Lens) {
   return "surface";
 }
 
-// The moving stomach exterior and its interior share the same self-contained
-// mesh. Only request the atlas on travel to a view that needs its anatomy.
-function requiresBody(kind: StudyKind | undefined, surface: boolean) {
-  return !surface && needsAtlas(kind);
-}
 export function BodyView(props: Props) {
   const mark = props.share.mark;
   const resumePhase = (kind: StudyKind, fallback: number) =>
@@ -672,6 +667,9 @@ export function BodyView(props: Props) {
   const [neck, setNeck] = useState(mark?.zone === "junction");
   const monitoring = !!props.watch?.active;
   const paired = monitoring && !!props.sensitivity?.both;
+  // The moving stomach and the paired tissue panels supply all their
+  // geometry locally. Request the atlas when the visitor returns to the body.
+  const requiresAtlas = !paired && !stomachSurface && needsAtlas(depth?.kind);
   const oxygenResponse = props.watch?.signal === "oxygen";
   const waterResponse = props.watch?.signal === "adh";
   const [sampleZoom, setSampleZoom] = useState(
@@ -1184,6 +1182,7 @@ export function BodyView(props: Props) {
       trunkAt,
       opening,
       stomachSurface,
+      requiresAtlas,
       enterWall,
     });
   const [wide, showAll] = useState<Case | null>(mark?.wide ? props.id : null);
@@ -1215,6 +1214,7 @@ export function BodyView(props: Props) {
     trunkAt,
     opening: stomachSurface ? 0 : swallowing ? swallowCut : opening,
     stomachSurface,
+    requiresAtlas,
     enterWall,
   };
   const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
@@ -1272,7 +1272,7 @@ export function BodyView(props: Props) {
         ? "loading"
         : context === "ready" && depth?.kind === "pelvis"
           ? pelvicState
-          : context === "ready" && requiresBody(depth?.kind, stomachSurface)
+          : context === "ready" && requiresAtlas
             ? atlasState
             : context;
   useEffect(() => {
@@ -2732,7 +2732,7 @@ export function BodyView(props: Props) {
       (e) => {
         const { focus, stage, lens, zone, selection, study, isolated } = live.current;
         if (
-          (!meshes.size && requiresBody(live.current.depth?.kind, live.current.stomachSurface)) ||
+          (!meshes.size && live.current.requiresAtlas) ||
           dragged ||
           pointer !== e.pointerId ||
           (stage > 0 && zone !== "pump" && zone !== "delivery" && !live.current.depth) ||
@@ -3193,7 +3193,7 @@ export function BodyView(props: Props) {
           if (!ctl.signal.aborted) setAtlasState("error");
         });
     }
-    if (requiresBody(live.current.depth?.kind, live.current.stomachSurface)) requestAtlas();
+    if (live.current.requiresAtlas) requestAtlas();
     setContext("ready");
     let previous: Frame | undefined,
       oldLens: Lens | undefined,
@@ -3249,7 +3249,7 @@ export function BodyView(props: Props) {
       if (live.current.depth?.kind === "pelvis" && !pelvicReady()) return;
       if (live.current.depth?.kind === "kidney" && !renalReady()) return;
       if (live.current.depth?.kind === "touch" && !touchReady()) return;
-      if (!meshes.size && requiresBody(live.current.depth?.kind, live.current.stomachSurface)) {
+      if (!meshes.size && live.current.requiresAtlas) {
         if (!requested) requestAtlas();
         return;
       }
@@ -4010,7 +4010,7 @@ export function BodyView(props: Props) {
           camera.updateMatrixWorld();
           canvas.dataset.camera = [...camera.position, ...orbit.target].map((v) => v.toFixed(3)).join(",");
         }
-      } else
+      } else if (!showPair)
         paint(
           meshes,
           focus,

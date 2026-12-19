@@ -8370,6 +8370,40 @@ try {
     assert.match((await bars())[0], /Mixed meal/);
     assert.match((await bars())[1], /Carbs only/);
   }
+  {
+    // A bookmark that opens the two local samples needs neither the
+    // body meshes nor the vessel graph until a body view is requested.
+    const urls = new Set<string>();
+    const track = (r: { url: () => string }) => {
+      const path = new URL(r.url()).pathname;
+      if (/\/models\/(?:body-\d+\.bin|vessel-graph\.json|lung-surfaces\.bin)/.test(path)) urls.add(path);
+    };
+    p.on("request", track);
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=120&watch=insulin&compare=sensitivity&pair=1&trace=action",
+    );
+    await p.locator("canvas[data-paired=true][data-highlight=action]").waitFor();
+    await p.locator(".trialParts button[aria-pressed=true]").waitFor();
+    await ready();
+    assert.equal(urls.size, 0);
+    await click("Enter usual muscle storage");
+    await p.locator("canvas[data-tissue=reserve]").waitFor();
+    await ready();
+    assert.equal(urls.size, 0);
+    assert.match(await p.locator(".measures b").first().innerText(), /4\.15/);
+    await click("Whole body");
+    await p.locator("canvas[data-paired=true]").waitFor();
+    assert.equal(urls.size, 0);
+    await click("Half sensitivity");
+    await p.locator(".bodyScene[data-state=ready] canvas[data-paired=false][data-extent=insulin]").waitFor();
+    await p.waitForFunction(() => document.querySelectorAll("[data-loupe][data-rect]").length === 2);
+    assert.ok([...urls].some((path) => path.includes("/body-")));
+    assert.ok(urls.has("/models/vessel-graph.json"));
+    p.off("request", track);
+    await click("Select pancreas");
+    await p.locator("canvas[data-preview=pancreas]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
