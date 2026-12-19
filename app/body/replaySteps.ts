@@ -1,6 +1,7 @@
 import { gravitySteps } from "./otolithStudy";
 import { voidSteps } from "./voidingStudy";
 import { ovarianSteps } from "./ovarianStudy";
+import { sweatDuctSteps } from "./sweatDuctStudy";
 import { coilSteps } from "./sweatCoilStudy";
 import { acinusSteps } from "./acinusStudy";
 import { barrierSteps } from "./barrierStudy";
@@ -37,6 +38,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.refill) return boneSteps(d.refill);
   if (d.kind === "distal") return distalSteps(d.calcium!);
   if (d.kind === "acid-gate") return acidGateSteps(!!d.blocked);
+  if (d.patch) return sweatDuctSteps(d.patch);
   if (d.kind === "sweat-coil") return coilSteps(!!d.blocked);
   if (d.kind === "acinus") return acinusSteps(!!d.blocked);
   if (d.kind === "barrier") return barrierSteps(!!d.blocked);

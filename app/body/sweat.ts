@@ -68,11 +68,17 @@ export function sweatStudy(parent: string, target: string): Study {
     target: site?.id ?? "",
     title: site?.name ?? "Sweat gland",
     scope: "Whole skin and body",
-    back: parent.startsWith("heat-path") ? "Back to signal" : "Back to skin",
+    back: parent.startsWith("sweat-duct")
+      ? "Back to duct"
+      : parent.startsWith("heat-path")
+        ? "Back to signal"
+        : "Back to skin",
     opening: "Open the skin",
     note:
       site?.note ??
-      "Watch sweat rise through the coiled gland and bead at the pore. Compare fine vapor rising with water that runs down the surface.",
+      (parent.startsWith("sweat-duct")
+        ? "Sweat beads at the pore. This view returns to whole-skin rates. The forearm patch does not set these values."
+        : "Watch sweat rise through the coiled gland and bead at the pore. Compare fine vapor rising with water that runs down the surface."),
     metrics:
       target === "salt"
         ? ["saltSweat", "saltUrine", "sodiumLoss", "cooling"]
