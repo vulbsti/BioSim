@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Stay on a path](https://github.com/vulbsti/BioSim/pull/143). From a mixed meal try **Paths → Carbs → Cross the lining**. Continue into the liver, enter a lobule and open storage. Step back to the branch you selected. Exit to keep this scene and show the body layers.
+**Current work.** [Female pelvic reference](https://github.com/vulbsti/BioSim/pull/144). Open **Explore → Find the uterus, tubes and ovaries** or **Bladder → Filling → Female pelvis**. Choose **Left tube** and inspect Fimbriae. Compare **Side view** as the surroundings reappear. A separate HRA scene retains one common frame across 47 surfaces.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Fill the pelvic coverage gap with a separate licensed reference. Use the same source for each set of surrounding structures and label changes of reference. Demonstrate an observable process, then cover the bladder outlet in its own anatomy. Retain the missing gravity and translation modes on the sensory list.
+**Next visible work.** Make the link from an ovarian follicle to the uterine lining visible through a representative cycle. Keep elapsed days and signal strength distinct from the active body experiment. Add the bladder outlet in its own reference and preserve the vestibular gravity and translation gap.
 
 **Open observations from the December 13 baseline.**
 
@@ -68,7 +68,8 @@ Each row starts with current assets or model behavior. The remaining columns des
 | Skin and temperature · gland, duct, skin section, perfusion, vapor, runoff and salt residue at a magnified pore | Check local variation, convection and the time course of the thermal response. | Air temperature, effort and sweat rate → droplets, water loss and cooling response. Distinguish ambient, skin and core temperatures. |
 | Brain, nerves and senses · aggregate perfusion, spinal stretch circuit, orbital anatomy, paired pupils, light reflex, intraocular focus, middle ear, cochlear vibration, hair cells, ribbon synapse, a horizontal vestibulo-ocular reflex, opening semicircular canals, an anchored cupula, a vestibular hair cell and paired sensory signals | Review the alignment of the two inner ears. Review the illustrated branch paths. | Use a sourced circuit or prepared signal with adequate location. Perfusion alone cannot establish neural firing or thought. |
 | Glands and lymphatic organs · reference surfaces, context and isolation for thyroid, parathyroids, adrenals, pituitary, pineal, spleen and thymus, section through the hypothalamus and pituitary, release and circulation of ADH, thyroid lobes, a follicle with a capillary bed, uptake and cleavage of thyroglobulin in one cell, carrier-mediated T4 exit and an eight-week TSH feedback comparison in the head and neck, with a short portal bed and anterior pituitary cells, four opening parathyroid glands, chief-cell release, blood PTH and delayed calcium conservation, a day of retinal illumination with a sympathetic pathway to pineal melatonin release and a section through the nerve endings, pinealocytes and blood, a section through the left adrenal gland with adrenaline, aldosterone and cortisol, nerve stimulation and secretion from a chromaffin cell, moving splenic section, red cell passage, clearance, iron export, an opened breastbone, red cell formation, iron incorporation into heme and entry into blood, a section through both thymic lobes with three T cell histories and a lymph node with two exits linked to regional and central vessels, one contracting collector with paired valves and a leak comparison | Review downstream branches and the effects of external compression. | Separate local appearance from supported functional observations. Demonstrate one downstream consequence at a time. |
-| Remaining systems · incomplete or unverified | The bundled pelvic atlas includes testes and prostate. No uterus, ovaries or uterine tubes were identified in the current manifests. Audit the missing references, sex and age variation, translation and gravity sensing. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
+| Pelvis · 47 aligned Human Reference Atlas surfaces, 18 inspectable groups, four viewpoints and an arterial pulse cue | Keep this female reference separate from the existing BodyParts3D anatomy with prostate and testes. Add paired ovarian and uterine sections, the urinary outlet and local hormone effects. Check the pelvic floor and partial vessel paths. | Follow a cycle from follicle to lining. Show a change at the outlet alter flow and residual volume. Keep examples and measured findings separate. |
+| Remaining systems · incomplete or unverified | Audit age and sex variation, missing reference anatomy, gravity and translation sensing. Record missing anatomy, model and measurement coverage separately. | Define an observable process and destination for each before enabling it. Keep representative anatomy and population assumptions explicit. |
 
 ## One body, many working parts
 
@@ -125,6 +126,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Pelvic relationships · [PR 144](https://github.com/vulbsti/BioSim/pull/144)
+
+- The original bundled reference has no uterus. [Browne and Schlehlein, HRA v1.10](https://doi.org/10.48539/HBM637.DWBM.744) provide an independent common frame. See [attribution and limits](../public/ATTRIBUTION.md#female-pelvic-reference). The [preparation script](../scripts/pelvis.py) checks the source and emits 47 compact internal meshes. Opening the scene loads a separate chunk.
+- Inspect 18 structures without moving the camera. Explicit views frame the pelvic ring, reproductive organs, left tube or side. Fade the foreground to see what sits behind the bladder. The arterial cue follows heart rate. Geometry stays fixed through the water experiment. Clipped vessel and ligament ends show the reference limits.
+- Verified left and right, order from bladder to rectum, paired tube ends, pick, fade and alignment. Checked desktop and phone framing. Returning to **Filling** retains the selected wall and 58% opening. A functional cycle, full pelvic floor and individual variation remain open.
 
 ### 19 December · Follow a process without reopening the menu · [PR 143](https://github.com/vulbsti/BioSim/pull/143)
 

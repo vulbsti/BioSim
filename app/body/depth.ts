@@ -1,3 +1,4 @@
+import { pelvisStudy } from "./pelvisStudy";
 import { acinusStudy } from "./acinusStudy";
 import { pancreasStudy } from "./pancreasStudy";
 import { lobularStudy } from "./lobuleStudy";
@@ -148,6 +149,7 @@ export type StudyKind =
   | "collecting"
   | "v2"
   | "pore"
+  | "pelvis"
   | "reservoir"
   | "sweat";
 // The caption above a study names the location and scale, independently
@@ -174,6 +176,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   chew: "Mouth · before swallowing",
   reflux: "Lower esophagus · fictional",
   swallow: "Before minute zero · illustrative",
+  pelvis: "Female pelvis · HRA reference",
   reservoir: "Bladder · illustrated section",
   heme: "Red cell precursor · enlarged",
   island: "Red marrow · one cell group",
@@ -372,6 +375,8 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "bladder" && name === "pelvis")
+    return pelvisStudy(parent.split("~")[0] === "reservoir" ? parent : "", target);
   if (focus === "liver" && name === "sinusoids") return lobularStudy(parent, target, id);
   if (focus === "pancreas" && name === "acinus") return acinusStudy(parent, target, sample === "held");
   if (focus === "pancreas" && name === "pancreas-cut") return pancreasStudy(parent, target, id);
