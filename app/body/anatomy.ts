@@ -1,3 +1,4 @@
+import { workingMuscle } from "./perfusion";
 import { bowelVolume } from "./bowelVolume";
 import { bowelInterior } from "./bowelInterior";
 import { intestinalState } from "./intestine";
@@ -113,7 +114,7 @@ ${motion}
 attribute float kind,contact,fat;
 varying vec3 detail;
 #endif
-uniform float beat,breath,fill,meal,travel;
+uniform float beat,breath,fill,meal,travel,workload;
 uniform vec3 deform;
 uniform vec4 stomachWave;
 varying float squeeze;
@@ -180,6 +181,13 @@ void main(){
  p.xz=vec2(0.,-7.)+(p.xz-vec2(0.,-7.))*(1.+(fill-1.)*dome*.63);
  p.y+=(p.y-868.)*(fill-1.)*1.45;
  }
+ #ifdef CIRCULATION
+ if(workload>0.&&traffic.x>0.){
+   // Consistent display width even at low flow. This only makes
+   // the named atlas walls legible at the scale of the body.
+   p+=normal*(.51+.82*(1.-smoothstep(742.,1220.,p.y)));
+ }
+ #endif
  vec4 mv=modelViewMatrix*vec4(p,1.);
  gl_Position=projectionMatrix*mv;
  N=normalMatrix*n;E=-mv.xyz;
@@ -190,6 +198,7 @@ ${lightResponse}
 ${transportLight}
 ${mealInterior}
 ${bowelInterior}
+${workingMuscle}
 #ifdef CIRCULATION
 uniform vec4 transit;
 varying float onPath;
@@ -214,7 +223,7 @@ uniform vec4 skinSpot;
 uniform vec2 skinHeat;
 #endif
 uniform vec3 base;
-uniform float ghost,signal,beat,shell,context;
+uniform float ghost,signal,beat,shell,context,workload;
 #ifdef BOWEL
 uniform float drained;
 #endif
@@ -285,7 +294,19 @@ void main(){
   vec3 light=mix(vec3(.23,.78,1.),vec3(1.,.52,.26),circulation.y);
   vec3 c=blood*(.65+.62*d)+light*((.18+.8*wave+.5*line)*amount+.12*edge)+.23*glint;
   if(transit.x<1.5){
-   gl_FragColor=vec4(c,(.04+.83*amount)*(.37+.52*d+.39*edge));
+   float gain=workload>0.?1.:0.;
+   float limbs=max(1.-smoothstep(854.,1130.,P.y),smoothstep(145.,220.,abs(P.x)));
+   float work=smoothstep(0.9,10.,workload);
+   float shoulder=pow(wave,1.8);
+   c+=gain*light*(.27+.34*limbs*work)*amount*shoulder;
+   float visible=(.04+.83*amount)*(.37+.52*d+.39*edge);
+   // Surrounding branches are useful landmarks. Keep the
+   // dense thoracic network quiet over the beating chambers.
+   float chest=smoothstep(1130.,1220.,P.y)*(1.-smoothstep(1395.,1474.,P.y));
+   float central=1.-smoothstep(17.,51.,abs(P.x));
+   float core=(.42-.24*chest)+central*(.2+.12*shoulder);
+   float alpha=mix(visible,visible*mix(core,1.,limbs)+limbs*amount*(.084+.15*work),gain);
+   gl_FragColor=vec4(c,alpha);
   }else{
    float strength=smoothstep(.0,.31,amount);
    vec3 low=mix(blood*(.53+.28*d),vec3(.18,.32,.5)*(.64+.35*d),transit.w);
@@ -293,6 +314,14 @@ void main(){
    gl_FragColor=vec4(mix(low,c,strength),mix(1.-.81*transit.w,1.,max(.69*onPath,strength)));
   }
   return;
+ }
+ #endif
+ #ifdef MUSCLE
+ if(workload>0.){
+   float limbs=max(1.-smoothstep(798.,1006.,P.y),smoothstep(136.,218.,abs(P.x)));
+   if(limbs<.04&&context<=0.)discard;
+   gl_FragColor=perfusion(P,n,v,normalize(along),ao,workload,limbs,step(.05,context));
+   return;
  }
  #endif
  if(ghost>0.&&shell<0.){
@@ -768,6 +797,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         ghost: { value: 0 },
         shell: { value: -1 },
         context: { value: 0 },
+        workload: { value: 0 },
         drained: { value: 0 },
         signal: { value: 0 },
         transfer: { value: new T.Vector4(0, 0, 0, 0) },
@@ -837,6 +867,8 @@ export function paint(
   const breathing = oxygenResponse || stage === 0 || (focus === "lungs" && lens === "Activity" && stage < 0);
   const abdomen = stage < 0 && (id === "meal" || id === "drink") && lens === "Activity";
   const overview = abdomen && !focus && !preview;
+  const exercising =
+    id === "run" && !focus && stage < 0 && !detail && !oxygenResponse && (!preview || preview === "muscle");
   const reservoir = gastricState(f),
     pump = gastricMotion(reservoir, gastricTime);
   for (const [k, obj] of pieces) {
@@ -973,6 +1005,30 @@ export function paint(
       } else {
         ghost = 1;
         shell = k === "heart" ? 0.54 : k === "brain" ? 0.28 : 0.18;
+      }
+    }
+    if (exercising) {
+      if (k === "muscle") {
+        obj.visible = true;
+        ghost = 1;
+        shell = 1;
+        obj.renderOrder = 1;
+      } else if (k === "vessels" || k === "veins") {
+        obj.visible = true;
+        ghost = 1;
+        shell = 1;
+        obj.renderOrder = k === "veins" ? 3 : 4;
+      } else if (k === "skin") {
+        ghost = 0.42;
+        obj.renderOrder = 5;
+      } else if (k === "lungs") {
+        ghost = 1;
+        shell = 0.7;
+      } else if (["gut", "stomach", "liver", "pancreas", "kidneys", "bladder", "brain"].includes(k)) {
+        ghost = 1;
+        shell = k === "brain" ? 0.88 : 0.76;
+      } else if (k === "bones") {
+        ghost = 0.096;
       }
     }
     if (oxygenResponse && !focus) {
@@ -1176,6 +1232,8 @@ export function paint(
     if (isLandmark(k) && (stage >= 0 || insulinView)) obj.visible = false;
     // The isolated triangles still use the original mesh's deformation.
     const selectedSurface = selection?.site && selection.key === k;
+    m.depthTest = !(exercising && !preview && (k === "vessels" || k === "veins"));
+    u.workload.value = exercising && !selection ? f.muscleFlow : 0;
     if (!obj.visible && !selectedSurface) continue;
     if (k === "gut")
       u.drained.value =
@@ -1228,7 +1286,8 @@ export function paint(
     u.shell.value = shell;
     u.context.value = dim ? -1 : preview === r || isolate === k ? 0.16 : 0;
     m.transparent = !!ghost;
-    m.depthWrite = !ghost || (k === "skin" && u.skinHeat.value.x >= 0);
+    m.depthWrite =
+      !ghost || (k === "skin" && u.skinHeat.value.x >= 0) || (exercising && !selection && k === "muscle");
     m.blending = ghost && shell < 0 && !dim ? T.AdditiveBlending : T.NormalBlending;
     u.ghost.value = ghost;
     u.signal.value =

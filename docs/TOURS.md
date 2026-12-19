@@ -156,6 +156,8 @@ Oxygen uptake is the change in cumulative net lung transfer per minute over the 
 
 ## Muscle and movement
 
+[See where the blood goes](http://localhost:3016/body/?case=run&dose=60&t=48). Choose **Rest**, **Effort** and **Recovery** below the curve. Compare the arms and thighs, the pulse and the amount of blood going to all skeletal muscles. Tap a thigh. Try the other side without leaving this view. Choose a calf from **Choose a muscle** and try **Enter muscles → Close-up → Back to body**. Use **Show all → Full body** to restore the flow colors. [How to read the color](PHYSIOLOGY_MODEL.md#exercise-on-the-whole-body).
+
 - [Compare two recordings behind the knee](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=duplex~stride!body!popliteal!veins-4). Pause after release. Select **Leaflets** and move the slider back and forth. How long are the red cells moving toward the calf in each sample? **Hide B data** leaves a gap after release. **Restore B** keeps the same instant. Click a point on either graph or press Enter on the graph to visit release. Choose **Inputs** to see the [source and limits](PHYSIOLOGY_MODEL.md#venous-velocity-recordings).
 
 - [Blood leaving the calf](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=stride~body~~veins-4&phase=0.44&still=1&pose=-0.8376187,0.0505835,0.5439083,0,0,0&angle=walking). Choose **Knee**, **Thigh**, **Pelvis** and **Chest**. Choose **Calf view**, then **Inside** beside the moving vein. Select the wall and rotate the cut to look along it. Scrub past heel rise. Does the passage stay open in swing? The view uses the [order of events seen in a separate study](PHYSIOLOGY_MODEL.md#calf-venous-return).

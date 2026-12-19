@@ -8307,3 +8307,32 @@
     top: 46px;
   }
 }
+
+.whole .mealSwitch.muscleChoice {
+  max-width: 97%;
+}
+.whole .muscleChoice select {
+  color: #b9fff2;
+  border-radius: 18px;
+  padding: 6px 10px;
+  background: #1b3538;
+  border: 1px solid #39525c;
+  font-size: 12px;
+  min-width: 0;
+  max-width: 240px;
+  text-overflow: ellipsis;
+}
+.whole .muscleChoice button {
+  flex: none;
+}
+.whole .timeline .runTimes button[aria-current="true"] {
+  color: #8af2d8;
+}
+@media (max-width: 710px) {
+  .whole .muscleChoice select {
+    max-width: min(165px, 48vw);
+  }
+  .whole .timeline .runTimes button span {
+    display: none;
+  }
+}
