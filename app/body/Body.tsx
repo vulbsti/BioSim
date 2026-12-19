@@ -705,7 +705,9 @@ export default function Body() {
   if (depth?.kind === "swallow" && replay.zone === "with-bite" && !depth.target) {
     depth.title = id === "meal" ? "Behind one bite" : "Behind one sip";
     depth.note =
-      "You are travelling behind the mouthful. Turn to look back at the narrowing wall. At Entry, compare the timing of the lower gate.";
+      id === "drink"
+        ? "Jump to Air ring. For an instant the sip lines the upper gate. The opening at its centre is swallowed air. Watch the water gather again as the wall contracts."
+        : "You are travelling behind the mouthful. Turn to look back at the narrowing wall. At Entry, compare the timing of the lower gate.";
   }
   if (depth?.kind === "swallow" && replay.zone === "chest" && !depth.target) {
     depth.title = "Why does breathing pause?";
@@ -3322,7 +3324,7 @@ export default function Body() {
       ) : later ? (
         <ColonPlayer s={passage} moving={moving} freeze={() => animate(!moving)} />
       ) : swallowing ? (
-        <SwallowPlayer s={replay} />
+        <SwallowPlayer s={replay} water={id === "drink"} />
       ) : (
         <footer>
           <div className="transport">
