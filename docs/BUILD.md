@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** **Explore → Taste & smell** and [Paths → Protein → Watch pepsin cut](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=pepsin~gland!cutaway!protein&phase=.4&angle=peptide-bond&pose=0,-.521,.854,0,0,0&still=1&path=Protein.pepsin) · [PR 260](https://github.com/vulbsti/BioSim/pull/260). Look up a taste bud in the current meal, move to the nose through related views and check the clock. Pepsin requires mixed food in this experiment.
+**Current work.** [Meal → Paths → Flavor](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=flavor~chew!body&phase=.71&cut=100&still=1&pose=.9922471,.0773953,.0972402,0,0,0&angle=surface&path=Flavor.2) · [PR 261](https://github.com/vulbsti/BioSim/pull/261). Follow one bite into a taste bud and a smell neuron. Changing the route of air persists while you navigate. Pausing ATP release stays local to the taste cell.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Offer a short Flavor route from the meal and carry the same nose setting between steps. Then review whole-body orientation and the missing connections among brain, spinal cord and peripheral nerves. Keep the gallery useful as the activity count rises.
+**Next visible work.** Show the peripheral nerves in the context of a whole body, with the spinal cord and brain. Start with a real reference for both arms and legs, check its scale and where branches meet, and preserve source terms. Select in place and follow one working signal. Do not infer neural activation from organ blood flow.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 256 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 260 all 122 gallery previews and the additional 32 path illustrations decoded on the production build, with every route checked at 340 pixels. At PR 259 all 246 Body checks passed. The 11 Pulse unit checks passed at PR 254. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 256 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 261 all 122 gallery previews and the additional 32 path illustrations decoded on the production build, with every route checked at 340 pixels. At PR 260 all 247 Body checks passed. The 11 Pulse unit checks passed at PR 254. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · A short investigation across two senses · [PR 261](https://github.com/vulbsti/BioSim/pull/261)
+
+- **Paths → Flavor** opens chewing, the two routes from a bite, a taste bud and the smell lining. With the gallery installed, select the two sites on the profile. On shorter phones the four illustrated stops remain usable without it. Local menus lead with the current anatomical area.
+- Replayed the route in both directions at 1366 and 360 px. Changed the nose setting at the last stop and returned to the previously selected nerve, camera and local replay position. A saved link reopened the same path. Checked every illustrated stop and all 122 scene previews at 340 px.
+- The profile is a location reference from the example. Examine the 3D view to see what is happening now.
 
 ### 20 December · Finding a process and staying oriented · [PR 260](https://github.com/vulbsti/BioSim/pull/260)
 

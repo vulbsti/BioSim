@@ -46,6 +46,47 @@ function TrailLine({ data, m, i }: { data: Series; m: Metric; i: number }) {
     </>
   );
 }
+// The picture is the same side-on camera and 416 x 232 framing as
+// Explore's flavor preview. Ring the two sites, leaving the image still.
+function MouthMap({ src, active, go }: { src: string; active?: Stop; go: (kind: string) => void }) {
+  const kind = active?.view.split("~")[0];
+  const highlight = (cell: string) => !kind || kind === "flavor" || kind === cell;
+  return (
+    <div className="mouthMap" role="group" aria-label="Sensory sites">
+      <button
+        type="button"
+        onClick={() => go("smell-cells")}
+        aria-label="Inspect the roof of the nose"
+        data-show={highlight("smell-cells")}
+      >
+        <b>Smell</b>
+        <span>Aroma in air</span>
+      </button>
+      <svg aria-hidden="true" viewBox="59 -28 298 292">
+        <image href={src} width="416" height="232" />
+        <g className="odorMark" data-show={highlight("smell-cells")}>
+          <path d="M208 -27 V23" />
+          <path className="reachAcross" d="M54 34H181" />
+          <ellipse cx="208" cy="34" rx="27" ry="10" />
+        </g>
+        <g className="tasteMark" data-show={highlight("taste-bud")}>
+          <path d="M189 175V205 Q189 218 199 225 T208 262" />
+          <path className="reachAcross" d="M216 163H362" />
+          <ellipse cx="189" cy="163" rx="27" ry="12" />
+        </g>
+      </svg>
+      <button
+        type="button"
+        onClick={() => go("taste-bud")}
+        aria-label="Inspect the tongue"
+        data-show={highlight("taste-bud")}
+      >
+        <b>Taste</b>
+        <span>Sugar in saliva</span>
+      </button>
+    </div>
+  );
+}
 function area(stop: Stop): Location | undefined {
   if (stop.area) return stop.area;
   if (stop.region && Object.hasOwn(outline, stop.region)) return stop.region as Location;
@@ -153,6 +194,14 @@ export function Paths({
   }
   const pictures = usePreviews(show, false);
   const previews = path.stops.map((stop) => pictures[stopPicture(id, stop)]);
+  const flavorMap = path.label === "Flavor" && pictures["stomach-flavor"];
+  function visit(n: number) {
+    const s = path.stops[n];
+    if (!s) return;
+    modal.current?.close();
+    const same = path.label === "Flavor" ? s.view.split("~")[0] === view.split("~")[0] : s.view === view;
+    open({ path, index: n }, s.region === focus && same && current === n);
+  }
   const setsTime = path.stops.filter((s) => !!s.metric).length > 1;
   return (
     <>
@@ -214,7 +263,15 @@ export function Paths({
                 : ""}
             </p>
             <div className={"pathRows" + (previews.some(Boolean) ? " withPictures" : "")}>
-              <Landmarks rows={path.stops} active={path.stops[active]} />
+              {flavorMap ? (
+                <MouthMap
+                  src={flavorMap}
+                  active={path.stops[active]}
+                  go={(kind) => visit(path.stops.findIndex((s) => s.view === kind))}
+                />
+              ) : (
+                <Landmarks rows={path.stops} active={path.stops[active]} />
+              )}
               <div ref={scroll} className="pathList" onPointerLeave={() => point(-1)}>
                 {path.stops.map((s, n) => (
                   <button
@@ -234,10 +291,7 @@ export function Paths({
                     }
                     onPointerEnter={() => point(n)}
                     onFocus={() => point(n)}
-                    onClick={() => {
-                      modal.current?.close();
-                      open({ path, index: n }, s.region === focus && s.view === view && current === n);
-                    }}
+                    onClick={() => visit(n)}
                   >
                     <i>{n + 1}</i>
                     {previews[n] && (

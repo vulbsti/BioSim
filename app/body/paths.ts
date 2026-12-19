@@ -43,6 +43,35 @@ const swallow: Stop = {
   name: "Follow a swallow",
   measure: "Throat · before intake",
 };
+const flavor: Path = {
+  label: "Flavor",
+  title: "What changes when you pinch your nose?",
+  hint: "Keep one bite in place. Follow sugar in saliva and aroma in air. Try pinching your nose in the second view.",
+  stops: [
+    bite,
+    {
+      region: "stomach",
+      area: "mouth",
+      view: "flavor~chew!body",
+      name: "Compare both senses",
+      measure: "Mouth and nose",
+    },
+    {
+      region: "stomach",
+      area: "mouth",
+      view: "taste-bud",
+      name: "Enter a taste bud",
+      measure: "Sweetness · tongue",
+    },
+    {
+      region: "stomach",
+      area: "mouth",
+      view: "smell-cells",
+      name: "Find the smell cells",
+      measure: "Aroma · upper nose",
+    },
+  ],
+};
 const sugar: Path = {
   label: "Carbs",
   title: "Where does the sugar go?",
@@ -649,8 +678,8 @@ const cooling: Path = {
 export function pathsFor(id: Case, mixed: boolean): Path[] {
   return id === "meal"
     ? mixed
-      ? [sugar, protein, fat, insulin]
-      : [sugar, insulin]
+      ? [sugar, protein, fat, insulin, flavor]
+      : [sugar, insulin, flavor]
     : id === "run"
       ? [oxygen, muscle, iron, adrenaline]
       : id === "drink"
