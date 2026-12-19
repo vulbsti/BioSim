@@ -1695,3 +1695,42 @@ dialog a {
 .pulseLab.enlarged .scene canvas {
   mask-image: radial-gradient(ellipse 50% 53% at 50% 50%, black 64%, transparent 96%);
 }
+.valveIntro p {
+  min-height: 6em;
+}
+.valveIntro .leafPicks {
+  min-height: 68px;
+  align-content: center;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.valveIntro .leafPicks button {
+  justify-content: center;
+  padding-inline: 3px;
+}
+.valveIntro .leafPicks button {
+  min-height: 31px;
+}
+.valveIntro + .valveBack {
+  margin-top: 10px;
+}
+@media (max-width: 710px) {
+  .valveIntro p {
+    min-height: 4.5em;
+  }
+  .valveIntro .leafPicks {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .valveIntro .leafPicks button {
+    justify-content: center;
+  }
+}
+@media (min-width: 711px) and (max-width: 960px) {
+  .valveIntro {
+    grid-row: 1/4;
+  }
+  .valveIntro p {
+    min-height: 4.5em;
+  }
+}

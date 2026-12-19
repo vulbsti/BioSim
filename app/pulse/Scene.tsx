@@ -1,5 +1,5 @@
 import type { Angle, ArteryPart } from "./coronary";
-import { viewForValve, type HeartPart } from "./section";
+import { parts, viewForValve, type HeartPart } from "./section";
 import { valveOrigin, valveNormal } from "./valveSeat";
 import { swing } from "./valveTiming";
 
@@ -20,6 +20,8 @@ type Props = {
   vesselPart: ArteryPart | null;
   selectVessel: (part: ArteryPart | null) => void;
   valve: Valve | null;
+  detail: number;
+  selectDetail: (n: number) => void;
   available: (ready: boolean) => void;
   room: Chamber;
   focus: HeartPart;
@@ -251,13 +253,12 @@ export function Scene(props: Props) {
         }
         if (
           !body ||
-          !!current.current.valve ||
           current.current.view !== "Chambers" ||
           Math.hypot(down.x - e.clientX, down.y - e.clientY) > 5
         )
           return;
         const rect = el.getBoundingClientRect();
-        if (!showCasts.current) {
+        if (!showCasts.current || current.current.valve) {
           const part = body.pick(
             renderer,
             scene,
@@ -265,7 +266,8 @@ export function Scene(props: Props) {
             (e.clientX - rect.left) / rect.width,
             (e.clientY - rect.top) / rect.height,
           );
-          current.current.select(part);
+          if (current.current.valve) current.current.selectDetail(part);
+          else current.current.select(parts[part] ?? null);
           return;
         }
         ray.setFromCamera(
@@ -371,6 +373,7 @@ export function Scene(props: Props) {
             el.dataset.aperture === String(vesselOpening.current))) &&
         lastWall === wall.current &&
         el.dataset.mode === (showCasts.current ? "volumes" : "cut") &&
+        el.dataset.detail === String(current.current.detail) &&
         el.dataset.focus === (current.current.focus ?? "") &&
         !dirty &&
         lastDistance === distance &&
@@ -382,6 +385,7 @@ export function Scene(props: Props) {
       el.dataset.case = model.point.name + "-" + model.radius + current.current.room;
       el.dataset.view = view;
       el.dataset.focus = current.current.focus ?? "";
+      el.dataset.detail = String(current.current.detail);
       el.dataset.camera = camera.position
         .toArray()
         .map((v) => v.toFixed(2))
@@ -412,6 +416,7 @@ export function Scene(props: Props) {
             false,
             null,
             valve,
+            current.current.detail,
           );
           el.dataset.swing = swing(cycle, valve, clock.phase).toFixed(4);
         } else if (!isTube)

@@ -15,7 +15,7 @@ export function ValvePressures({ cycle, clock, valve }: { cycle: HeartCycle; clo
         last = i;
         const open = !!cycle.open[valve][i];
         readings[0].textContent = cycle.pressure[up][i].toFixed(1);
-        readings[1].textContent = open ? "Open" : "Closed";
+        readings[1].textContent = open ? "Open →" : "Closed";
         readings[2].textContent = cycle.pressure[down][i].toFixed(1);
         box.dataset.open = String(open);
       }

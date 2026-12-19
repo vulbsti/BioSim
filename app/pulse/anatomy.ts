@@ -9,7 +9,6 @@ import {
   sectionMotion,
   pickGLSL,
   partId,
-  parts,
   type HeartPart,
   contraction,
   cutAt,
@@ -109,6 +108,7 @@ void main(){
  #else
  float keyId=plane<15.&&tissue<.5?chamber(pos):1.;
  #endif
+ if(lensOn>.5)keyId=6.;
  if(picking>.5){gl_FragColor=idColor(keyId);return;}
  vec3 c=illuminate(pos,eye,norm,pigment(tissue),.65,baked.x,baked.y,tissue);
  if(tissue<.5){
@@ -326,6 +326,12 @@ export async function anatomy(signal: AbortSignal) {
   }
   function emphasize(id: number) {
     uniforms.focus.value = id;
+    if (uniforms.lensOn.value) {
+      for (const material of [tissue, pap, bundle]) fade(material, id > 0 && id !== 6);
+      fade(valves.lining, id > 0 && id !== 5);
+      for (const mesh of valves.surfaces) fade(mesh.material, id > 0);
+      return;
+    }
     fade(tissue, id > 1);
     fade(section.material, id > 1);
     fade(pap, id > 0 && id !== partId("supports"));
@@ -355,7 +361,7 @@ export async function anatomy(signal: AbortSignal) {
       renderer.setRenderTarget(selectionTarget);
       renderer.render(scene, camera);
       renderer.readRenderTargetPixels(selectionTarget, 0, 0, 1, 1, partPixel);
-      return parts[partPixel[0]] ?? null;
+      return partPixel[0];
     } finally {
       renderer.setRenderTarget(target);
       camera.aspect = aspect;
@@ -385,6 +391,7 @@ export async function anatomy(signal: AbortSignal) {
       volumes: boolean,
       focus: HeartPart,
       lens: Valve | null = null,
+      detail = 0,
     ) {
       uniforms.lensOn.value = +!!lens;
       if (lens) {
@@ -394,7 +401,7 @@ export async function anatomy(signal: AbortSignal) {
           .multiplyScalar(lens === "mitral" || lens === "tricuspid" ? -1 : 1);
       }
       const sectional = inside && !volumes;
-      emphasize(sectional ? partId(focus) : 0);
+      emphasize(lens ? detail : sectional ? partId(focus) : 0);
       const planeHeight = sectional ? cutAt(wall) : 200;
       uniforms.plane.value = planeHeight;
       uniforms.section.value = +sectional;
