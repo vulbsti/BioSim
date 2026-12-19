@@ -33,7 +33,16 @@ import { TractLabels, trackTract } from "./TractLabels";
 import { PumpLabels, trackIons } from "./PumpLabels";
 import { HeatProgress, heatRead, SignalSites, signalSites } from "./SweatSignal";
 import { NightSites } from "./EveningTrace";
-import { GastricCycle, locateSqueeze, emptyingTarget, OutletWindows } from "./GastricCycle";
+import { entryAt } from "./inlet";
+import { followingAllowed, onWave, portionSeconds, elapsedPart, portionRing } from "./outletPortion";
+import {
+  PortionCycle,
+  locatePortion,
+  GastricCycle,
+  locateSqueeze,
+  emptyingTarget,
+  OutletWindows,
+} from "./GastricCycle";
 import { squeezeSeconds } from "./gastric";
 import { parathyroids } from "./calciumStudy";
 import { ThyroidSites } from "./ThyroidSites";
@@ -556,9 +565,10 @@ export function BodyView(props: Props) {
     depth?.kind === "antrum" ||
     depth?.kind === "bend";
   const gastricBar = useRef<HTMLDivElement>(null);
+  const canFollowPortion = depth?.kind === "bend" && followingAllowed(entryAt(props.frame, 0));
   const gastricTime = useRef(
     (gastricPanel || openInPlace || bowelOpen) && mark?.moment !== undefined
-      ? mark.moment * squeezeSeconds
+      ? mark.moment * (mark.zone === "one-portion" && canFollowPortion ? portionSeconds : squeezeSeconds)
       : 0,
   );
   const enterWall = (target: string, n = 0) => {
@@ -627,8 +637,16 @@ export function BodyView(props: Props) {
     mark?.zone === "medulla" || mark?.zone === "adrenal-edge" ? mark.zone : "gland",
   );
   const [bendView, seeBend] = useState(
-    mark?.zone === "papilla" || mark?.zone === "pylorus" ? mark.zone : "duodenum",
+    mark?.zone === "papilla" || mark?.zone === "pylorus" || (mark?.zone === "one-portion" && canFollowPortion)
+      ? mark.zone
+      : "duodenum",
   );
+  const bendSeat = bendView === "one-portion" && !canFollowPortion ? "duodenum" : bendView;
+  function moveInBend(next: string) {
+    if (next === "one-portion" && gastricTime.current > portionSeconds)
+      gastricTime.current = onWave(gastricTime.current);
+    seeBend(next);
+  }
   const [atAcidGate, showAcidGate] = useState(mark?.zone === "potassium-site");
   const [cellSide, seeSide] = useState(
     mark?.zone === "na-channel" || mark?.zone === "na-pump" ? mark.zone : "principal-cell",
@@ -766,7 +784,7 @@ export function BodyView(props: Props) {
                                                   : depth?.kind === "adrenal"
                                                     ? adrView
                                                     : depth?.kind === "bend"
-                                                      ? bendView
+                                                      ? bendSeat
                                                       : depth?.kind === "acid-gate"
                                                         ? atAcidGate
                                                           ? "potassium-site"
@@ -1503,7 +1521,10 @@ export function BodyView(props: Props) {
         center.set(0, 0, 0);
         camera.near = 0.18;
       } else if (mode === "bend") {
-        if (live.current.zone === "papilla") {
+        if (live.current.zone === "one-portion") {
+          size = Math.max(35, 43 / camera.aspect);
+          center.copy(portionRing(gastricTime.current / squeezeSeconds).p);
+        } else if (live.current.zone === "papilla") {
           size = Math.max(29, 37 / camera.aspect);
           center.set(-48, 1099, 17);
         } else if (live.current.zone === "pylorus") {
@@ -3433,7 +3454,14 @@ export function BodyView(props: Props) {
       if (moving) {
         phase = (phase + (dt * f.heartRate) / 60) % 1;
         travel += dt;
-        if (mode !== "gastric-fluid") gastricTime.current += dt;
+        if (zone === "one-portion") {
+          if (gastricTime.current >= portionSeconds) gastricTime.current = 0;
+          gastricTime.current = Math.min(portionSeconds, gastricTime.current + dt);
+          if (gastricTime.current >= portionSeconds) {
+            live.current.moving = false;
+            live.current.freeze();
+          }
+        } else if (mode !== "gastric-fluid") gastricTime.current += dt;
         if (rider) {
           const transit = nextCellPhase(rider, airPhase.current, dt / 7);
           airPhase.current = transit.phase;
@@ -3447,7 +3475,10 @@ export function BodyView(props: Props) {
       oldNerve = nervePhase.current;
       if (mode === "heat-path") heatRead(heatBar.current, oldNerve);
       lastWave = gastricTime.current;
-      if (gastricBar.current) locateSqueeze(gastricBar.current, lastWave);
+      if (gastricBar.current) {
+        if (zone === "one-portion") locatePortion(gastricBar.current, lastWave);
+        else locateSqueeze(gastricBar.current, lastWave);
+      }
       if (
         replay ||
         mode === "proteolysis" ||
@@ -3681,23 +3712,29 @@ export function BodyView(props: Props) {
                       pulse: beatCycle.current ?? undefined,
                       inRoom: mode === "chambers" ? heartSeat(zone)?.from : undefined,
                     }
-                  : mode === "acid-gate" && depth
-                    ? { ...depth, lumen: zone === "potassium-site" }
-                    : mode === "reflux" && depth
-                      ? { ...depth, lumen: zone === "down-inlet" }
-                      : mode === "alveoli" && depth
-                        ? {
-                            ...depth,
-                            lumen: zone === "down-duct",
-                            pocket: pocketId(zone.replace(/^at-rim-(?:end|side)-/, "pocket-")),
-                          }
-                        : mode === "bronchiole" && depth
-                          ? { ...depth, lumen: zone === "bore" }
-                          : (depth ?? undefined),
+                  : mode === "bend" && depth
+                    ? { ...depth, followPortion: zone === "one-portion" }
+                    : mode === "acid-gate" && depth
+                      ? { ...depth, lumen: zone === "potassium-site" }
+                      : mode === "reflux" && depth
+                        ? { ...depth, lumen: zone === "down-inlet" }
+                        : mode === "alveoli" && depth
+                          ? {
+                              ...depth,
+                              lumen: zone === "down-duct",
+                              pocket: pocketId(zone.replace(/^at-rim-(?:end|side)-/, "pocket-")),
+                            }
+                          : mode === "bronchiole" && depth
+                            ? { ...depth, lumen: zone === "bore" }
+                            : (depth ?? undefined),
           cycle,
         );
         const follow =
-          rider || zone === "red-cell-ride" || zone === "with-nutrient" || zone === "with-current"
+          rider ||
+          zone === "one-portion" ||
+          zone === "red-cell-ride" ||
+          zone === "with-nutrient" ||
+          zone === "with-current"
             ? details.get(mode)?.follow
             : undefined;
         if (follow) {
@@ -5275,13 +5312,21 @@ export function BodyView(props: Props) {
                 <select
                   className="microscope"
                   aria-label="Magnify duodenum"
-                  value={bendView}
-                  onChange={(e) => seeBend(e.target.value)}
+                  value={bendSeat}
+                  onChange={(e) => moveInBend(e.target.value)}
                 >
                   <option value="duodenum">Full bend</option>
+                  {canFollowPortion && (
+                    <option value="one-portion">Follow {props.id === "drink" ? "water" : "food"}</option>
+                  )}
                   <option value="pylorus">Pylorus</option>
                   <option value="papilla">Papilla</option>
                 </select>
+                {canFollowPortion && bendSeat !== "one-portion" && (
+                  <button type="button" className="depthBack" onClick={() => moveInBend("one-portion")}>
+                    Follow {props.id === "drink" ? "water" : "food"}
+                  </button>
+                )}
                 {!depth.parent.startsWith("biliary") && (
                   <button
                     className="depthBack"
@@ -7219,7 +7264,21 @@ export function BodyView(props: Props) {
           </div>
         </>
       )}
-      {state === "ready" && gastricPanel && (
+      {state === "ready" && zone === "one-portion" && (
+        <PortionCycle
+          key="feed"
+          bar={gastricBar}
+          playing={props.moving}
+          toggle={props.toggleMotion}
+          water={props.id === "drink"}
+          seek={(part) => {
+            live.current.moving = false;
+            props.freeze();
+            gastricTime.current = part * portionSeconds;
+          }}
+        />
+      )}
+      {state === "ready" && gastricPanel && zone !== "one-portion" && (
         <GastricCycle
           bar={gastricBar}
           playing={props.moving}
@@ -8138,19 +8197,26 @@ export function BodyView(props: Props) {
                       ? passage.current
                       : depth?.pace
                         ? stepAt.current
-                        : gastricPanel || openInPlace || bowelOpen
-                          ? (gastricTime.current / squeezeSeconds) % 1
-                          : delivery
-                            ? deliveryAt.current
-                            : pulling
-                              ? contraction.current
-                              : protein
-                                ? peptideAt.current
-                                : depth?.kind === "mixing"
-                                  ? dropAt.current
-                                  : lungWindow || breathing || airway || airDuct || atSac || zone === "oxygen"
-                                    ? airPhase.current
-                                    : undefined;
+                        : zone === "one-portion"
+                          ? elapsedPart(gastricTime.current)
+                          : gastricPanel || openInPlace || bowelOpen
+                            ? (gastricTime.current / squeezeSeconds) % 1
+                            : delivery
+                              ? deliveryAt.current
+                              : pulling
+                                ? contraction.current
+                                : protein
+                                  ? peptideAt.current
+                                  : depth?.kind === "mixing"
+                                    ? dropAt.current
+                                    : lungWindow ||
+                                        breathing ||
+                                        airway ||
+                                        airDuct ||
+                                        atSac ||
+                                        zone === "oxygen"
+                                      ? airPhase.current
+                                      : undefined;
                 const moment = props.clip?.current ?? phase;
                 if (
                   onTube ||

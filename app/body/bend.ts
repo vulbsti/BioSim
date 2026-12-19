@@ -1,4 +1,6 @@
 import * as T from "three";
+import { extendedBend, followingAllowed, portionRing } from "./outletPortion";
+import { squeezeSeconds } from "./gastric";
 import { refine } from "../pulse/refine";
 import { diorama, sheet, tissue, v3, noise, bump, smooth, pi, sin, cos, type InteriorScene } from "./tissue";
 import { conduit, current } from "./ducts";
@@ -16,7 +18,9 @@ import {
   type Inlet,
 } from "./inlet";
 
-const count = 332,
+const innerRows = 332,
+  pad = 66,
+  count = innerRows + pad * 2,
   tau = 2 * pi;
 type Grid = ReturnType<typeof sheet>;
 function put(grid: Grid, i: number, j: number, r: Ring, x: number, z: number) {
@@ -40,8 +44,7 @@ function wallSection(
   i: number,
   j: number,
   a: number,
-  out: number,
-  inner: number,
+  table: Float32Array,
   lining: boolean,
 ) {
   const s = r.s,
@@ -50,11 +53,12 @@ function wallSection(
   const f = sin(11 * a + s * 0.35) + 0.53 * sin(19 * a - s * 0.57) + 0.64 * cos(6 * a + s * 0.17);
   const w = sin(a),
     z = cos(a);
-  const base = out + 0.18 * f;
-  if (!lining) {
-    put(g, i, j, r, base * w, base * z);
-    return base;
-  }
+  const k = i * (g.columns + 1) + j;
+  const offset = k * 5;
+  table[offset] = w;
+  table[offset + 1] = z;
+  table[offset + 2] = 0.18 * f;
+  if (!lining) return;
   const h = 1.31 * s + 0.57 * f + 0.34 * cos(6 * a) + 0.91 * cos(2 * a + 0.42 * s) + 1.2 * sin(0.33 * s);
   const ridge = (0.5 + 0.5 * cos(h)) ** 3;
   const longitudinal = (0.5 + 0.5 * sin(15 * a + 0.25 * s + f * 0.6)) ** 1.6;
@@ -64,23 +68,28 @@ function wallSection(
   const pad = (1.24 * longitudinal + 0.32 * f) * smooth(-1, -12, d);
   const fold = ring + pad;
   const groove = (0.5 + 0.5 * sin(18 * a + f * 0.63)) * r.gate;
-  const radius = inner * (1 - 0.119 * groove) - 1.22 * fold - 0.12 * f * (1 - r.gate);
+  table[offset + 3] = 1 - 0.119 * groove;
+  table[offset + 4] = -1.22 * fold - 0.12 * f * (1 - r.gate);
   const value = 1 - 0.19 * ridge - 0.29 * landing + 0.064 * f;
-  const k = i * (g.columns + 1) + j;
   g.color.setXYZ(k, value + 0.23 * r.gate, value * (1 - 0.31 * r.gate), value * 0.89);
-  put(g, i, j, r, radius * w, radius * z);
-  return radius;
 }
 
 export function bendScene(meshes?: BodyMeshes): InteriorScene {
   const scene = diorama(),
     { add } = scene;
-  const rows = Array.from({ length: count + 1 }, (_, i) => crossSection(i / count));
+  const rows = extendedBend(innerRows, pad);
+  const last = innerRows + pad;
+  const end = rows[last].s;
   const wall = sheet(count, 40),
     lining = sheet(count, 72),
     cuts = [sheet(count, 13), sheet(count, 13)],
     caps = [sheet(7, 72), sheet(7, 72)],
     liquid = sheet(count, 32);
+  // The cut angle sets the folds and ridges. Reuse those directions and
+  // local offsets while only the radius of the wall changes with the wave.
+  let lastCut = -1;
+  const outsideForm = new Float32Array(5 * wall.points.count),
+    insideForm = new Float32Array(5 * lining.points.count);
   const outside = tissue(0xbe5540, "muscle", 0.39, 1.9, 0.15),
     mucosa = tissue(0xe78e75, "mucosa", 0.3, 2.3, 0.24);
   const edge = tissue(0xffffff, "edge", 0.47, 1.6, 0.11);
@@ -109,7 +118,7 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
   section(wall, "bowel", outside);
   section(lining, "folds", mucosa);
   for (const c of cuts) section(c, "bowel", edge);
-  for (const g of caps) add("bowel", new T.Mesh(g.g, edge));
+  const ends = caps.map((g) => add("bowel", new T.Mesh(g.g, edge)));
   const currentPaint = tissue(0xffffff, "chyme", 0.23, 1.77, 0.152);
   const stream = add("portion", new T.Mesh(liquid.g, currentPaint));
   const waterPaint = tissue(0xffffff, "fluid", 0.17, 1.7, 0.15);
@@ -169,7 +178,8 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
       const y = wide * (1 + 0.091 * ridge + 0.053 * cos(5 * a + phase));
       const variation = 0.5 + 0.45 * sin(phase * 0.79 + 2 * a + 1.97 * sin(phase * 0.39 + 3 * a));
       const mix = blend * (0.2 + 0.8 * variation);
-      const light = 0.97 + 0.17 * ridge;
+      const crest = state.fed ? 0.13 * h.pulse ** 2 * (0.5 + 0.5 * cos(2 * a + phase * 0.15)) : 0;
+      const light = 0.95 + 0.16 * ridge + crest;
       if (state.water) temp.copy(aqua).lerp(sky, 0.07 + 0.27 * variation);
       else temp.copy(rich).lerp(pale, mix + 0.1 * variation);
       liquid.color.setXYZ(i * (liquid.columns + 1) + j, temp.r * light, temp.g * light, temp.b * light);
@@ -210,7 +220,7 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
       const { jet } = duct;
       for (let i = 0; i <= jet.rows; i++) {
         const u = i / jet.rows;
-        const row = crossSection((anchor + u * 34) / count);
+        const row = crossSection((anchor - pad + u * 34) / innerRows);
         const h = passing(row, a);
         const phase = 5 * u - time * 2.4 + idx * 0.34;
         const q = 1 - (1 - u) ** 6;
@@ -230,30 +240,62 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
       jet.finish();
     }
   }
+  const follow = v3();
+  const fleck = new T.Color(0xffbe6a);
   function particles(a: Inlet) {
     let n = 0;
+    const through = followingAllowed(a);
+    const carrier = portionRing(time / squeezeSeconds);
+    const flow = passing(carrier, a);
+    follow.copy(carrier.p).addScaledVector(carrier.front, 0.6 * flow.depth);
     if (!a.water) {
-      for (let k = 0; k < 320; k++) {
-        const u = (noise(k + 9914) + (time * 83) / (4.4 * rows[count].s)) % 1;
-        const r = crossSection(u);
+      // The same little cluster surfaces in each pulse. Its path is
+      // defined by the release time, not the screen refresh rate.
+      const putCrumb = (r: Ring, k: number, travel: number, front: boolean) => {
         const h = passing(r, a);
-        if (h.fluid < 0.51) continue;
-        const size =
-          Math.min(0.32 + 0.87 * noise(k + 563), 0.36 * h.fluid) *
-          (0.86 + 0.25 * sin(k * 1.4 + time)) *
-          (1 - 0.33 * smooth(papillaAt, papillaAt + 57, r.s));
-        const angle =
-          k * 17.31 + 0.66 * sin(5 * u + time * 0.85 + k) - smooth(papillaAt, papillaAt + 64, r.s) * 2.2;
-        const d = h.fluid * (0.76 + 0.29 * noise(k * 52));
+        if (h.fluid < 0.19) return;
+        const u = r.s / end;
+        const angle = front
+          ? 0.23 * sin(travel * 9 + k * 2.6)
+          : k * 17.31 + 0.66 * sin(5 * u + travel * 5 + k) - smooth(papillaAt, papillaAt + 64, r.s) * 2.2;
+        const w = front ? 0.97 + 0.045 * cos(k * 19) : 0.74 + 0.27 * noise(k * 52);
+        const radius =
+          Math.min(0.32 + 0.82 * noise(k + 563), 0.31 * h.fluid) *
+          (0.87 + 0.19 * sin(k * 1.4 + travel * 6.28)) *
+          (1 - 0.24 * smooth(papillaAt, papillaAt + 57, r.s)) *
+          smooth(0.19, 0.8, h.fluid);
         scratch.position
           .copy(r.p)
-          .addScaledVector(r.side, d * (1.08 * sin(angle) - 0.07))
-          .addScaledVector(r.front, h.depth + d * (0.9 * cos(angle) - 0.045));
-        scratch.rotation.set(time * 0.74 + k, 1.1 * k + time * 0.35, k);
-        scratch.scale.set(size * 1.22, size * 0.68, size);
+          .addScaledVector(r.side, h.fluid * (1.08 * w * sin(angle) - 0.07))
+          .addScaledVector(r.front, h.depth + h.fluid * (0.91 * w * cos(angle) - 0.045));
+        scratch.rotation.set(travel * 3.71 + k, 1.1 * k + travel * 1.32, k);
+        scratch.scale.set(1.22 * radius, 0.7 * radius, radius);
         scratch.updateMatrix();
         debris.setMatrixAt(n, scratch.matrix);
-        debris.setColorAt(n++, tone.copy(crumb).lerp(pale, noise(k + 5021)));
+        debris.setColorAt(n++, tone.copy(front ? fleck : crumb).lerp(pale, noise(k + 5021)));
+      };
+      if (through)
+        for (let beat = 0; beat <= 2; beat++) {
+          const p = beat + a.motion.phase;
+          for (let k = 0; k < 56; k++) {
+            const turn = p + (k === 0 ? 0 : (noise(k + 71) - 0.5) * (k < 7 ? 0.055 : 0.216));
+            const ring = portionRing(turn);
+            if (ring.s < 1 || ring.s >= end) continue;
+            putCrumb(ring, k, p, k < 7);
+          }
+        }
+      // Other pieces circulate on their side of the gate. Coarse
+      // contents get pushed back and residue mixes between pulses.
+      for (let k = 0; k < 145; k++) {
+        const upstream = k < 45;
+        if (!(upstream ? a.load.amountVisible : a.amount > 0)) continue;
+        const s = upstream
+          ? 5 + (pylorusAt - 15) * noise(k + 91)
+          : pylorusAt + 13 + (end - pylorusAt - 19) * noise(k + 11);
+        const movement = upstream ? 4.7 : 6.9;
+        const turn = time / squeezeSeconds;
+        const r = crossSection((s + movement * sin(tau * turn + k * 1.36)) / end);
+        putCrumb(r, k + 149, turn, false);
       }
     }
     if (debris.instanceColor) debris.instanceColor.needsUpdate = true;
@@ -261,19 +303,28 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
   }
   return {
     group: scene.group,
+    follow,
     dispose() {
       scene.dispose();
       waterPaint.dispose();
       currentPaint.dispose();
     },
     pick: scene.pick,
-    update(f, dt, _breath, target, opening, elapsed) {
+    update(f, dt, _breath, target, opening, elapsed, _late, info) {
       time = elapsed ?? time + dt;
-      const a = entryAt(f, time);
+      const extended = !!info?.followPortion;
+      const a = entryAt(f, time, extended);
+      for (const g of [wall, lining, ...cuts, liquid]) {
+        const offset = extended ? 0 : pad * g.columns * 6;
+        g.g.setDrawRange(offset, g.g.index!.count - offset * 2);
+      }
+      for (const cap of ends) cap.visible = !extended;
       const max = opening * 1.32;
+      const recut = lastCut !== opening;
+      lastCut = opening;
       scene.focus(target);
       shell.opacity = target ? (target === "pancreas" ? 0.81 : 0.053) : 0.72 - 0.49 * opening;
-      for (const d of ducts) d.light.update(dt, d === ducts[0] ? a.bile : a.enzymes, 1.35);
+      for (const d of ducts) d.light.seek(time, d === ducts[0] ? a.bile : a.enzymes, 1.35);
       stream.material = a.water ? waterPaint : currentPaint;
       if (a.water) {
         waterPaint.transparent = currentPaint.transparent;
@@ -287,21 +338,26 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
         const gap = max * (0.91 + 0.078 * sin(0.118 * r.s));
 
         for (let j = 0; j <= wall.columns; j++) {
-          const a = gap + ((tau - 2 * gap) * j) / wall.columns;
-          wallSection(wall, r, i, j, a, h.outside, h.inside, false);
+          if (recut)
+            wallSection(wall, r, i, j, gap + ((tau - 2 * gap) * j) / wall.columns, outsideForm, false);
+          const k = 5 * (i * (wall.columns + 1) + j);
+          const radius = h.outside + outsideForm[k + 2];
+          put(wall, i, j, r, radius * outsideForm[k], radius * outsideForm[k + 1]);
         }
         for (let j = 0; j <= lining.columns; j++) {
-          const a = gap + ((tau - 2 * gap) * j) / lining.columns;
-          const inner = wallSection(lining, r, i, j, a, h.outside, h.inside, true);
-
-          if (j !== 0 && j !== lining.columns && i !== 0 && i !== count) continue;
-          const base =
-            h.outside +
-            0.18 *
-              (sin(11 * a + r.s * 0.35) + 0.53 * sin(19 * a - r.s * 0.57) + 0.64 * cos(6 * a + r.s * 0.17));
+          if (recut)
+            wallSection(lining, r, i, j, gap + ((tau - 2 * gap) * j) / lining.columns, insideForm, true);
+          const k = 5 * (i * (lining.columns + 1) + j);
+          const w = insideForm[k],
+            z = insideForm[k + 1];
+          const inner = h.inside * insideForm[k + 3] + insideForm[k + 4];
+          put(lining, i, j, r, inner * w, inner * z);
+          if (j !== 0 && j !== lining.columns && i !== pad && i !== last) continue;
+          const base = h.outside + insideForm[k + 2];
           const fill = (g: Grid, u: number, v: number, s: number) => {
             const radius = inner + s * (base - inner);
-            put(g, u, v, r, radius * sin(a), radius * cos(a));
+            put(g, u, v, r, radius * w, radius * z);
+            if (!recut) return;
             const hue =
               s < 0.12 ? lip : s < 0.35 ? cut : s < 0.46 ? fat : s < 0.8 ? layer : s < 0.95 ? lip : cut;
             const c = 0.91 + 0.075 * cos(r.s * 0.43 + s * 19);
@@ -311,8 +367,8 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
             const g = cuts[j === 0 ? 0 : 1];
             for (let v = 0; v <= g.columns; v++) fill(g, i, v, v / g.columns);
           }
-          if (i === 0 || i === count) {
-            const g = caps[i === 0 ? 0 : 1];
+          if (i === pad || i === last) {
+            const g = caps[i === pad ? 0 : 1];
             for (let u = 0; u <= g.rows; u++) fill(g, u, j, u / g.rows);
           }
         }

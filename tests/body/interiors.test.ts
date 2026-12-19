@@ -5255,3 +5255,71 @@ test("The atrial reading follows its own change in volume even while the ventric
     }
   }
 });
+import {
+  portionRing,
+  followingAllowed,
+  releasePhase,
+  endPhase,
+  portionSeconds,
+  stops,
+  extendedBend,
+} from "../../app/body/outletPortion";
+test("A portion follows the advancing pulse across the open outlet, the papilla and the next folds", () => {
+  const mixed = timeline("meal", 75, false, null, "mixed"),
+    water = timeline("drink", 600)[24];
+  const bend = bendScene();
+  const pieces = bend.group.children.find(
+    (m) => m.name === "portion" && m instanceof T.InstancedMesh,
+  ) as T.InstancedMesh;
+  const seat = crossSection(pylorusAt / crossSection(1).s);
+  assert.equal(followingAllowed(entryAt(mixed[0], 0)), false);
+  const rows = extendedBend(332, 66);
+  for (const first of [66, 398]) {
+    assert.ok(rows[first].p.distanceTo(crossSection(first === 66 ? 0 : 1).p) < 1e-6);
+    for (const j of [-1, 1]) {
+      assert.ok(rows[first + j].p.distanceTo(rows[first].p) < 1.2);
+      assert.ok(rows[first + j].along.dot(rows[first].along) > 0.98);
+    }
+  }
+  assert.ok(Math.abs(portionRing(releasePhase).s - pylorusAt) < 1e-6);
+  assert.ok(Math.abs(portionRing(stops[1].at).s - papillaAt) < 1e-6);
+  assert.ok(portionRing(endPhase).s > papillaAt + 50);
+  for (const frame of [mixed[48], water]) {
+    const view = studyFor("gut", "bend", frame === water ? "drink" : "meal")!;
+    let prev = -1;
+    for (let i = 0; i <= 100; i++) {
+      const t = (i / 100) * portionSeconds,
+        turn = t / squeezeSeconds;
+      const a = entryAt(frame, t),
+        ring = portionRing(turn);
+      assert.ok(followingAllowed(a));
+      assert.ok(ring.s > prev);
+      if (turn >= 0.4) assert.ok(passing(ring, a).pulse > 0.999);
+      if (Math.abs(ring.s - pylorusAt) < 3) assert.ok(passing(seat, a).fluid > 1);
+      prev = ring.s;
+    }
+    for (const part of [stops[2], stops[0], stops[1], stops[0]]) {
+      bend.update(frame, 0, 0, "", 1, part.at * squeezeSeconds, undefined, { ...view, followPortion: true });
+      assert.ok(bend.follow!.distanceTo(portionRing(part.at).p) < 6);
+      assert.equal(pieces.count > 0, frame !== water);
+      assert.ok(pieces.count <= pieces.instanceMatrix.count);
+    }
+  }
+  // Check the rendered positions at the gate as well as the timing function.
+  const nearRing = (phase: number) => {
+    bend.update(mixed[48], 0, 0, "", 1, phase * squeezeSeconds);
+    const v = new T.Vector3(),
+      m = new T.Matrix4();
+    let count = 0;
+    for (let n = 0; n < pieces.count; n++) {
+      pieces.getMatrixAt(n, m);
+      v.setFromMatrixPosition(m).sub(seat.p);
+      if (v.length() < 9 && Math.abs(v.dot(seat.along)) < 2) count++;
+    }
+    return count;
+  };
+  assert.equal(nearRing(0.39), 0);
+  assert.ok(nearRing(0.68) > 0);
+  assert.equal(nearRing(0.92), 0);
+  bend.dispose();
+});

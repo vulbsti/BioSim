@@ -4,6 +4,7 @@ import { display, type Frame } from "./model";
 import { Play, Pause } from "lucide-react";
 import type { RefObject } from "react";
 import { squeezeSeconds } from "./gastric";
+import { stops, describePortion, elapsedPart, endPhase } from "./outletPortion";
 
 const steps = [
   ["Squeeze", 39, "The wall squeezes toward the outlet"],
@@ -25,6 +26,72 @@ export function locateSqueeze(bar: HTMLDivElement, seconds: number) {
     }
   }
 }
+export function locatePortion(bar: HTMLDivElement, seconds: number) {
+  const p = elapsedPart(seconds);
+  const slider = bar.querySelector("input")!;
+  const value = String(Math.round(1000 * p));
+  if (value !== slider.value) slider.value = value;
+  const label = describePortion(seconds);
+  if (slider.getAttribute("aria-valuetext") === label) return;
+  slider.setAttribute("aria-valuetext", label);
+  bar.dataset.step = String(
+    p * endPhase >= stops[1].at + 0.21 ? 2 : p * endPhase >= stops[1].at - 0.16 ? 1 : 0,
+  );
+  bar
+    .querySelectorAll("button[data-seek]")
+    .forEach((b, i) => b.setAttribute("aria-pressed", String(Number(bar.dataset.step) === i)));
+}
+
+export function PortionCycle({
+  bar,
+  playing,
+  water,
+  toggle,
+  seek,
+}: {
+  bar: RefObject<HTMLDivElement | null>;
+  playing: boolean;
+  water: boolean;
+  toggle: () => void;
+  seek: (part: number) => void;
+}) {
+  return (
+    <div ref={bar} className="gastricCycle" role="group" aria-label="One trip through the bend">
+      <button
+        type="button"
+        className="wavePlay"
+        aria-label={playing ? "Pause portion" : "Play portion"}
+        onClick={toggle}
+      >
+        {playing ? <Pause size={13} /> : <Play size={13} />}
+        {water ? "Water" : "Food"}
+      </button>
+      <div className="waveRoute">
+        {stops.map((s) => (
+          <button
+            key={s.name}
+            type="button"
+            data-seek={s.at}
+            title={s.label}
+            aria-label={s.label}
+            onClick={() => seek(s.at / endPhase)}
+          >
+            {s.name}
+          </button>
+        ))}
+        <input
+          aria-label="Follow one portion"
+          type="range"
+          min={0}
+          max={1000}
+          defaultValue={0}
+          onInput={(e) => seek(+e.currentTarget.value / 1000)}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function GastricCycle({
   bar,
   seek,

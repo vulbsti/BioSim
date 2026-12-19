@@ -323,6 +323,7 @@ export type Study = {
   renalReturn?: boolean;
   pulse?: import("../simulation/heart").HeartCycle;
   inRoom?: import("../simulation/heart").Chamber;
+  followPortion?: boolean;
   branch?: import("../simulation/smallAirway").Airway;
   lumen?: boolean;
   pocket?: number;
