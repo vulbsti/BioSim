@@ -8338,6 +8338,38 @@ try {
     await p.locator(".chamberDial[data-stage=Ejecting]").waitFor();
     assert.equal(await beat.inputValue(), t);
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&watch=insulin");
+    await ready();
+    const values = () => p.locator(".signalRow strong").allTextContents();
+    const bars = () => p.locator(".comparison .bar .ends").allTextContents();
+    const time = p.getByLabel("Experiment time");
+    assert.deepEqual(await values(), ["2.90×", "2.90×", "3.71×", "2.35×"]);
+    assert.match((await bars())[0], /Usual sensitivity.*131\.5/);
+    assert.match((await bars())[1], /Half sensitivity.*157\.2/);
+    assert.match(await p.locator(".comparison p").innerText(), /1\.28 g less/);
+    assert.equal(await p.locator(".intro .entryViews").count(), 0);
+    await click("Compare blood insulin");
+    await click("Compare both");
+    await p.locator("canvas[data-paired=true]").waitFor();
+    await click("Compare muscle response");
+    await p.locator("canvas[data-highlight=action]").waitFor();
+    assert.equal(await time.inputValue(), "120");
+    assert.match((await bars())[0], /Half sensitivity.*2\.35/);
+    assert.match((await bars())[1], /Usual sensitivity.*2\.90/);
+    assert.match(await p.locator(".comparison p").innerText(), /halfway.*3\.71×.*2\.35×/);
+    await time.fill("0");
+    assert.deepEqual(await values(), ["1.00×", "1.00×", "1.00×", "1.00×"]);
+    await time.fill("120");
+    await click("Usual");
+    await ready();
+    await click("Digestion");
+    await ready();
+    assert.equal(await time.inputValue(), "120");
+    assert.equal(await p.locator(".signalRow").count(), 0);
+    assert.match((await bars())[0], /Mixed meal/);
+    assert.match((await bars())[1], /Carbs only/);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
