@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Inspect ventricular muscle](https://github.com/vulbsti/BioSim/pull/124) in Chambers. Alternate Ridges and Supports with the beat paused, then play to see how both follow the wall.
+**Current work.** [Stomach on a phone](https://github.com/vulbsti/BioSim/pull/125) keeps a 277 px model at 390 × 844 through the opening, with both sliders in place. The downstream stomach and intestinal checks have been repeated.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Restore room for the stomach model when the contraction controls and a saved visit are both present on phones. Then inspect valves in their tissue setting.
+**Next visible work.** The original leaflet meshes leave a visible gap at pressure closure. Compare the open and closed valves in place and in close-up. Show the surrounding attachment, leaflet contact and downstream side.
 
 **Open observations from the December 13 baseline.**
 
@@ -125,6 +125,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Keep a usable stomach viewport · [PR 125](https://github.com/vulbsti/BioSim/pull/125)
+
+- The longer phone walkthrough found a 237 px stomach canvas after returning from the first bend. The wave replay needs a row of its own. Taller phones now reserve that space. The upper actions form two rows and the seven selectable structures group below the organ.
+- At 390 × 844 the cut and exterior both measure 362 × 277. The active angle, handle and contraction slider stay in place. Repeated the full digestive tail of the walkthrough on the production build, including wall picking, emptying, seek, saved movement, protein and the return to the body.
 
 ### 19 December · Inspect the ridged inner wall · [PR 124](https://github.com/vulbsti/BioSim/pull/124)
 

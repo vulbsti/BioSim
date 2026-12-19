@@ -3009,9 +3009,15 @@ try {
     await p.waitForTimeout(540);
     const phone = await frame.boundingBox();
     assert.ok(phone && phone.height >= 251);
+    const phoneHandle = await c.boundingBox();
+    const seek = p.getByLabel("Scrub stomach contraction");
+    const phoneWave = await seek.boundingBox();
+    assert.ok(phoneHandle && phoneWave && phoneWave.y > phoneHandle.y + phoneHandle.height);
     await click("Back to stomach");
     await p.waitForTimeout(500);
     assert.deepEqual(await frame.boundingBox(), phone);
+    assert.deepEqual(await c.boundingBox(), phoneHandle);
+    assert.deepEqual(await seek.boundingBox(), phoneWave);
     assert.ok((await p.locator(".lenses").boundingBox())!.x >= 0);
     await p.setViewportSize({ width: 1366, height: 768 });
   }
