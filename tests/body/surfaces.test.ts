@@ -13,6 +13,7 @@ import { depthAt, levelAt } from "../../app/body/pancreaticSlice";
 import { regionForBranch, tissueBlock } from "../../app/body/liverSurface";
 import { liverSection } from "../../app/body/liverSection";
 import { hepaticBranches } from "../../app/body/hepaticBranches";
+import { grid as stomachGrid } from "../../app/body/stomachVolume";
 import { abdominalSignal } from "../../app/body/abdominal";
 import { lymphReturnScene } from "../../app/body/lymphReturn";
 import { thymusScene } from "../../app/body/thymus";
@@ -1579,6 +1580,68 @@ test("the assembled body retains every selectable range, group and connection", 
   paint(body, "liver", loaded, rest, 0, 0, -1, "meal", false, "Surface");
   assert.equal(body.get("liver")!.material.uniforms.transfer.value.y, 0);
   assert.equal(portal.visible, false);
+  const gastric = body.get("stomach")!.material.uniforms;
+  const map = gastric.gastricMap.value;
+  assert.ok(map instanceof T.Data3DTexture);
+  const { width: w, height: h, depth: d, data } = map.image;
+  const { origin, pitch } = stomachGrid;
+  const at = (x: number, y: number, z: number) =>
+    data[
+      Math.floor((x - origin[0]) / pitch) +
+        w * (Math.floor((y - origin[1]) / pitch) + h * Math.floor((z - origin[2]) / pitch))
+    ];
+  assert.equal(at(58, 1184, 38), 255);
+  assert.ok(at(-8, 1143, 64) > 244);
+  assert.equal(at(-8, 1184, 38), 0);
+  assert.equal(at(99, 1122, 38), 0);
+  // A missing intersection leaves a solid column at the back of the
+  // volume. Check both ends of every ray through this closed atlas.
+  for (let i = 0; i < w * h; i++) {
+    assert.ok(data[i] < 16);
+    assert.ok(data[w * h * (d - 1) + i] < 16);
+  }
+  const plate = { ...rest, time: 0, stomach: 75, stomachProtein: 24, stomachFat: 18, mixing: 0 };
+  paint(body, null, plate, rest, 0, 0, -1, "meal", true);
+  assert.equal(gastric.mealView.value.x, 1);
+  assert.equal(gastric.mealView.value.z, 1);
+  const high = gastric.stomachWave.value.w;
+  paint(
+    body,
+    null,
+    { ...plate, time: 7200, stomach: 6, mixing: 1 },
+    rest,
+    0,
+    0,
+    -1,
+    "meal",
+    true,
+    "Activity",
+    38,
+    null,
+    null,
+    0,
+    false,
+    "stomach",
+  );
+  assert.equal(gastric.mealCut.value, 0.38);
+  assert.ok(gastric.stomachWave.value.w < high);
+  assert.equal(gastric.mealView.value.y, 1);
+  paint(body, null, { ...rest, water: 600 }, rest, 0, 0, -1, "drink", true);
+  assert.equal(gastric.mealCut.value, 1);
+  assert.equal(gastric.transfer.value.w, 1);
+  assert.equal(gastric.mealView.value.z, 0);
+  paint(
+    body,
+    null,
+    { ...rest, water: 0, stomach: 0, stomachProtein: 0, stomachFat: 0 },
+    rest,
+    0,
+    0,
+    -1,
+    "drink",
+    true,
+  );
+  assert.equal(gastric.mealView.value.x, 0);
   const shared = body.get("skin")!.material.uniforms.tissueCells.value;
   assert.ok(shared instanceof T.Data3DTexture);
   for (const mesh of body.values()) {
@@ -1590,7 +1653,12 @@ test("the assembled body retains every selectable range, group and connection", 
   shared.addEventListener("dispose", () => {
     released = true;
   });
+  let volumeReleased = false;
+  map.addEventListener("dispose", () => {
+    volumeReleased = true;
+  });
   body.releaseField();
+  assert.ok(volumeReleased);
   assert.equal(released, true);
 });
 test("A prescribed bend keeps the ligament span, while cuff torque depends on the lever arm", () => {
