@@ -5323,3 +5323,34 @@ test("A portion follows the advancing pulse across the open outlet, the papilla 
   assert.equal(nearRing(0.92), 0);
   bend.dispose();
 });
+import { lookAlongBend, passageEye } from "../../app/body/insideBend";
+test("The eye travels above this portion and passes the outlet during an opening", () => {
+  const scene = bendScene(),
+    eye = new T.Vector3(0, 0, passageEye.radius);
+  const study = studyFor("gut", "bend", "meal", true)!;
+  const food = timeline("meal", 75, false, null, "mixed")[48],
+    water = timeline("drink", 600)[24];
+  const probe = (x: number, y: number, z: number) => {
+    const ray = new T.Raycaster(eye, new T.Vector3(x, y, z).normalize());
+    return scene.pick(ray);
+  };
+  for (const f of [food, water]) {
+    for (const phase of [0.12, releasePhase, releasePhase + 8.1 / pulseSpan, 1.1, stops[1].at, endPhase]) {
+      const seconds = phase * squeezeSeconds,
+        a = entryAt(f, seconds, true);
+      const camera = lookAlongBend(a);
+      assert.ok(Math.abs(camera.frame.determinant() - 1) < 1e-6);
+      assert.ok(camera.eye.applyMatrix4(camera.frame).distanceTo(eye) < 0.00001);
+      if (Math.abs(camera.lead.s - pylorusAt - 8.1) < 0.1) assert.ok(a.motion.gate > 0.45);
+      scene.update(f, 0, 0, "", 1, seconds, false, { ...study, followPortion: true, lumen: true });
+      scene.group.updateMatrixWorld(true);
+      assert.equal(probe(0.01, -1, -0.07), "portion");
+      assert.ok(["folds", "gate"].includes(probe(0.01, 1, -0.07) ?? ""));
+    }
+  }
+  scene.update(food, 0, 0, "", 0.8, 1, false, study);
+  scene.group.updateMatrixWorld(true);
+  assert.ok(scene.group.getObjectByName("papilla")!.parent === scene.group);
+  assert.ok(scene.group.children.some((x) => x.name === "bile" && x.visible));
+  scene.dispose();
+});

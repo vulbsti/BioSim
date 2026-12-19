@@ -38,7 +38,7 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
       id: "papilla",
       name: "Papilla",
       color: "#ff9562",
-      note: "The major papilla is a small mound on the inner side of the descending duodenum. Magnify this spot to see where the two ducts open.",
+      note: "The major papilla is the mound where the two ducts open. Watch the yellow-green and mint streams join a mixed meal. Choose Ducts to trace their origins.",
     },
     {
       id: "bile",
@@ -80,9 +80,9 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
     note:
       site?.note ??
       (water
-        ? "Watch water slip through the ring at the top of the bend. Follow one pulse around the pancreas toward the lining."
+        ? "Follow water through the ring. Choose Step inside to look around the passage on the way to the folds."
         : meal
-          ? "Choose Follow food to travel through the ring. Further down, look for the small opening where digestive fluids join the meal."
+          ? "Follow food through the ring. Choose Step inside to ride just above the meal. Look for the small opening where two digestive fluids arrive."
           : "The duodenum is the first bend of the small intestine. Select a duct or open the wall. Try a mixed meal for the meeting of the fluids."),
     metrics: water
       ? ["drinkOutflow", "water", "intestinalWater"]

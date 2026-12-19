@@ -7600,6 +7600,71 @@ try {
     await p.locator('canvas[data-extent="duodenum"]').waitFor();
     assert.equal(await view.locator('option[value="one-portion"]').count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway&angle=one-portion&pose=-.196,-.059,.979,0,0,0&phase=.257&still=1&cut=100",
+    );
+    await ready();
+    const bar = p.getByLabel("Follow one portion"),
+      cut = p.getByLabel("Open the duodenum"),
+      cv = p.locator('canvas[data-tissue="bend"][data-camera]');
+    const angle = () => cv.getAttribute("data-camera");
+    await bar.waitFor();
+    await cut.fill("78");
+    await click("Reach the duct opening");
+    await p.waitForTimeout(390);
+    const section = await angle(),
+      place = await bar.inputValue();
+    await click("Step inside");
+    await p.locator('canvas[data-extent="in-bend"]').waitFor();
+    await p.waitForTimeout(240);
+    assert.equal(await cut.count(), 0);
+    assert.equal(await bar.inputValue(), place);
+    const first = await angle();
+    const box = (await cv.boundingBox())!;
+    await cv.click({ position: { x: box.width * 0.5, y: box.height * 0.84 } });
+    await p.locator('canvas[data-target="portion"]').waitFor();
+    assert.equal(await angle(), first);
+    await click("Papilla");
+    await p.locator('canvas[data-target="papilla"]').waitFor();
+    assert.equal(await angle(), first);
+    await p.waitForTimeout(360);
+    const drag = (await cv.boundingBox())!;
+    const x = drag.x + drag.width * 0.52,
+      y = drag.y + drag.height * 0.55;
+    await p.mouse.move(x, y);
+    await p.mouse.down();
+    await p.mouse.move(x + 38, y - 8, { steps: 6 });
+    await p.mouse.up();
+    await p.waitForTimeout(600);
+    const rotated = await angle();
+    assert.notEqual(rotated, first);
+    assert.equal(await cv.getAttribute("data-target"), "papilla");
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    await p.keyboard.press("Escape");
+    await click("Show section");
+    await cut.waitFor();
+    await p.waitForTimeout(290);
+    assert.equal(await bar.inputValue(), place);
+    assert.equal(await cut.inputValue(), "78");
+    assert.equal(await angle(), section);
+    await p.goto(link);
+    await ready();
+    await bar.waitFor();
+    await p.waitForTimeout(480);
+    assert.equal(await bar.inputValue(), place);
+    assert.equal(await cv.getAttribute("data-target"), "papilla");
+    assert.equal(await angle(), rotated);
+    await click("Cross the pylorus");
+    await p.waitForTimeout(290);
+    assert.match((await bar.getAttribute("aria-valuetext"))!, /open pylorus/);
+    await click("Show section");
+    await cut.waitFor();
+    assert.equal(await cut.inputValue(), "78");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

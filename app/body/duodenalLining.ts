@@ -1,0 +1,153 @@
+import * as T from "three";
+import { bump, cos, sin, noise, pi, smooth, v3, sheet, tissue, type diorama } from "./tissue";
+import { papillaAt, pylorusAt, type Ring } from "./inlet";
+
+// A mucosal mound with an elliptical orifice, an overhanging lip
+// and a small downstream fold. The exact shape varies among people.
+export function duodenalPapilla() {
+  const g = sheet(29, 68);
+  const c = new T.Color(),
+    rose = new T.Color(0xe47e5c),
+    rim = new T.Color(0xffb689),
+    recess = new T.Color(0x370807);
+  for (let i = 0; i <= g.rows; i++) {
+    const u = i / g.rows,
+      t = smooth(0.19, 1, u);
+    for (let j = 0; j <= g.columns; j++) {
+      const a = (2 * pi * j) / g.columns,
+        b = sin(a),
+        w = cos(a);
+      const wrinkle = 0.07 * sin(5 * a + 2 * t) + 0.043 * sin(9 * a - 4 * t) + 0.035 * sin(13 * a);
+      const slit = smooth(0, 0.155, u);
+      const x = (0.78 * slit + 2.67 * t) * w * (1 + wrinkle);
+      const y = (0.47 * slit + 4.96 * t) * b * (1 + 0.72 * wrinkle);
+      const hood = bump((t - 0.13) / 0.16) * smooth(-0.58, 0.94, b);
+      const flap = bump(x / 0.48) * smooth(0.25, 1.37, -y);
+      const z =
+        -0.17 +
+        1.33 * smooth(0.09, 0.26, u) -
+        3.5 * t * t +
+        0.53 * hood +
+        0.58 * flap +
+        0.77 * wrinkle -
+        0.19 * bump((u - 0.51) / 0.041);
+      const k = i * (g.columns + 1) + j;
+      g.points.setXYZ(k, x, y, z);
+      c.copy(recess)
+        .lerp(rose, smooth(0.085, 0.267, u))
+        .lerp(rim, 0.42 * hood + 0.32 * bump((u - 0.3) / 0.081) + 0.38 * flap);
+      g.color.setXYZ(k, c.r, c.g, c.b);
+    }
+  }
+  g.finish();
+  return new T.Mesh(g.g, tissue(0xffffff, "mucosa", 0.24, 1.7, 0.086));
+}
+
+function projection() {
+  const levels = [
+    [1.35, -0.31],
+    [0.94, 0.25],
+    [0.68, 0.67],
+    [0.37, 0.9],
+    [0.073, 1],
+  ];
+  const g = sheet(levels.length - 1, 6);
+  for (let i = 0; i <= g.rows; i++) {
+    const [w, t] = levels[i];
+    for (let j = 0; j <= g.columns; j++) {
+      const a = (2 * pi * j) / g.columns,
+        k = i * (g.columns + 1) + j;
+      g.points.setXYZ(k, w * cos(a) + 0.21 * t * t, 0.56 * w * sin(a), t);
+      const brightness = 0.49 + 0.53 * smooth(-0.12, 0.96, t);
+      g.color.setXYZ(k, brightness, 0.95 * brightness, 0.84 * brightness);
+    }
+  }
+  g.finish();
+  return g.g;
+}
+
+type Scene = ReturnType<typeof diorama>;
+// Separate short leaves grow from the actual moving mesh. Limit the
+// instances to the lit neighbourhood and use stable anatomical seeds.
+export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typeof sheet>) {
+  const cols = lining.columns;
+  const leaves = scene.add(
+    "folds",
+    new T.InstancedMesh(
+      projection(),
+      new T.MeshStandardMaterial({
+        color: 0xffffff,
+        vertexColors: true,
+        side: T.DoubleSide,
+        roughness: 0.33,
+      }),
+      cols * 132,
+    ),
+  );
+  leaves.visible = false;
+  const p = v3(),
+    q = v3(),
+    inward = v3(),
+    local = v3(),
+    tangent = v3(),
+    m = new T.Matrix4(),
+    color = new T.Color();
+  const red = new T.Color(0xc9654d),
+    light = new T.Color(0xffb590);
+  // Screen-space projections pick the underlying fold.
+  leaves.raycast = () => {};
+  return function follow(s: number, active: boolean) {
+    leaves.visible = active;
+    if (!active) return;
+    let n = 0;
+    for (let i = 1; i < rows.length - 1; i++) {
+      const r = rows[i];
+      if (r.s < s - 28 || r.s > s + 44 || r.s < pylorusAt + 3) continue;
+      const near = smooth(4, 18, r.s - pylorusAt) * (1 - smooth(27, 44, Math.abs(r.s - s)));
+      const k = i * (cols + 1);
+      for (let j = 0; j < cols; j++) {
+        const id = k + j;
+        if (Math.abs(r.s - papillaAt) < 5.4 && j >= cols * 0.197 && j < cols * 0.34) continue;
+        if (noise(id * 5) < 0.06) continue;
+        // Barycentric coordinates in one of the two moving triangles.
+        // A tangential offset in space can lift the root off a steep fold.
+        const w0 = 0.14 + 0.72 * noise(id + 46),
+          w1 = 0.14 + 0.72 * noise(id + 827);
+        const flip = w0 + w1 > 1,
+          origin = flip ? id + cols + 2 : id;
+        const u = flip ? 1 - w0 : w0,
+          v = flip ? 1 - w1 : w1,
+          step = flip ? -1 : 1;
+        p.fromBufferAttribute(lining.points, origin)
+          .multiplyScalar(1 - u - v)
+          .addScaledVector(q.fromBufferAttribute(lining.points, origin + step), u)
+          .addScaledVector(q.fromBufferAttribute(lining.points, origin + step * (cols + 1)), v);
+        inward
+          .copy(r.p)
+          .lerp(rows[i + 1].p, w1)
+          .sub(p)
+          .normalize();
+        const x = 0.25 + 0.15 * noise(712 + id);
+        inward
+          .addScaledVector(local, 0.4 * (w1 - 0.5))
+          .addScaledVector(r.along, 0.33 * (w0 - 0.48))
+          .normalize();
+        local
+          .crossVectors(r.along, inward)
+          .normalize()
+          .applyAxisAngle(inward, 1.8 * (noise(id + 631) - 0.5));
+        tangent.crossVectors(inward, local);
+        m.makeBasis(
+          local.multiplyScalar(x),
+          tangent.multiplyScalar(x),
+          inward.multiplyScalar(0.017 + near * (0.29 + 0.48 * noise(id + 16))),
+        ).setPosition(p);
+        leaves.setMatrixAt(n, m);
+        leaves.setColorAt(n++, color.copy(red).lerp(light, 0.15 + 0.65 * w0));
+      }
+    }
+    leaves.count = n;
+    leaves.instanceMatrix.needsUpdate = true;
+    if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
+  };
+}

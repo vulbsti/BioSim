@@ -1,4 +1,6 @@
 import * as T from "three";
+import { movingBend } from "./insideBend";
+import { mucosalLeaves, duodenalPapilla } from "./duodenalLining";
 import { extendedBend, followingAllowed, portionRing } from "./outletPortion";
 import { squeezeSeconds } from "./gastric";
 import { refine } from "../pulse/refine";
@@ -84,17 +86,18 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
     lining = sheet(count, 72),
     cuts = [sheet(count, 13), sheet(count, 13)],
     caps = [sheet(7, 72), sheet(7, 72)],
-    liquid = sheet(count, 32);
+    liquid = sheet(count, 64);
   // The cut angle sets the folds and ridges. Reuse those directions and
   // local offsets while only the radius of the wall changes with the wave.
   let lastCut = -1;
   const outsideForm = new Float32Array(5 * wall.points.count),
     insideForm = new Float32Array(5 * lining.points.count);
   const outside = tissue(0xbe5540, "muscle", 0.39, 1.9, 0.15),
-    mucosa = tissue(0xe78e75, "mucosa", 0.3, 2.3, 0.24);
+    mucosa = tissue(0xe78e75, "mucosa", 0.27, 1.62, 0.109);
   const edge = tissue(0xffffff, "edge", 0.47, 1.6, 0.11);
   // Share the moving vertex buffers. The sphincter has its own picking
   // range, so the surrounding lining can fade without losing the ring.
+  const external: T.Mesh[] = [];
   function section(g: Grid, name: string, paint: T.MeshStandardMaterial) {
     const start = rows.findIndex((r) => r.s >= pylorusAt - 5);
     const end = rows.findIndex((r) => r.s >= pylorusAt + 5);
@@ -112,8 +115,9 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
         1,
       ),
     );
-    add("gate", new T.Mesh(region, ringPaint));
-    add(name, new T.Mesh(g.g, paint));
+    const inlet = add("gate", new T.Mesh(region, ringPaint));
+    const wall = add(name, new T.Mesh(g.g, paint));
+    if (g !== lining) external.push(inlet, wall);
   }
   section(wall, "bowel", outside);
   section(lining, "folds", mucosa);
@@ -123,38 +127,51 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
   const stream = add("portion", new T.Mesh(liquid.g, currentPaint));
   const waterPaint = tissue(0xffffff, "fluid", 0.17, 1.7, 0.15);
   waterPaint.vertexColors = true;
-  const debris = add(
-    "portion",
-    new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), tissue(0xffffff, "morsel", 0.35, 2), 320),
-  );
+  const fragments = new T.IcosahedronGeometry(1, 2);
+  const grains = fragments.getAttribute("position");
+  for (let i = 0; i < grains.count; i++) {
+    const x = grains.getX(i),
+      y = grains.getY(i),
+      z = grains.getZ(i);
+    const husk =
+      1 + 0.23 * sin(x * 7.2 + y * 3.8 + z * 2.1) * cos(y * 5.1 - z * 3.4) + 0.106 * sin(x * 4.7 - z * 9);
+    grains.setXYZ(i, x * husk + 0.125 * y * y, y * husk, z * husk * (1 - 0.2 * x));
+  }
+  fragments.computeVertexNormals();
+  const debris = add("portion", new T.InstancedMesh(fragments, tissue(0xffffff, "morsel", 0.32, 1.37), 320));
   const scratch = new T.Object3D(),
     tone = new T.Color();
   const anchor = rows.findIndex((r) => r.s >= papillaAt);
-  const fold = add(
-    "papilla",
-    new T.Mesh(new T.TorusGeometry(1.61, 0.87, 18, 40), tissue(0xa44a33, "vessel", 0.29, 2)),
-  );
-  const lipMesh = add(
-    "papilla",
-    new T.Mesh(new T.TorusGeometry(1.16, 0.55, 16, 36), tissue(0xff9876, "vessel", 0.27, 2)),
-  );
-  const mouth = add("papilla", new T.Mesh(new T.SphereGeometry(1.15, 24, 16), tissue(0x531615, "vessel")));
+  const leaves = mucosalLeaves(scene, rows, lining);
+  const orifice = add("papilla", duodenalPapilla());
   const context = meshes?.get("pancreas")?.geometry;
   const shell = outerPaint(true, 0xf0a469);
   shell.side = T.FrontSide;
   shell.transparent = true;
   shell.depthWrite = false;
   shell.opacity = 0.39;
-  if (context) add("pancreas", new T.Mesh(context.clone(), shell)).renderOrder = 2;
+  if (context) {
+    const m = add("pancreas", new T.Mesh(context.clone(), shell));
+    m.renderOrder = 2;
+    external.push(m);
+  }
   const ducts = ["FJ3079", "FJ1896"].map((id, i) => {
     const source = meshes?.structures.get(id);
     const key = i ? "pancreas" : "bile";
     const light = current(i ? 0x4eaa98 : 0x9fa342, i ? 0x89ffec : 0xd3f859, 3.6);
-    if (source) add(key, new T.Mesh(refine(source, 1), tissue(i ? 0x56bda9 : 0xbec844, "vessel", 0.38, 1.5)));
-    add(key, new T.Mesh(conduit(i ? ductEnds.juice : ductEnds.bile, i ? 0.81 : 1.17, 32), light.paint));
+    if (source)
+      external.push(
+        add(key, new T.Mesh(refine(source, 1), tissue(i ? 0x56bda9 : 0xbec844, "vessel", 0.38, 1.5))),
+      );
+    external.push(
+      add(key, new T.Mesh(conduit(i ? ductEnds.juice : ductEnds.bile, i ? 0.81 : 1.17, 32), light.paint)),
+    );
     const jet = sheet(58, 12);
-    const fluid = tissue(i ? 0x92eedb : 0xd6e75e, "vessel", 0.19, 1.35, 0.16);
-    fluid.emissive.setHex(i ? 0x155549 : 0x697213);
+    const fluid = tissue(i ? 0x97e4c4 : 0xd7dd61, "fluid", 0.16, 2.6, 0.065);
+    fluid.emissive.setHex(i ? 0x0c352a : 0x303805);
+    fluid.transparent = true;
+    fluid.opacity = 0.76;
+    fluid.depthWrite = false;
     const tube = add(key, new T.Mesh(jet.g, fluid));
     return { light, jet, tube };
   });
@@ -163,14 +180,28 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
     rich = new T.Color(0xd78a37),
     aqua = new T.Color(0x328dac),
     sky = new T.Color(0xb4f8ff);
-  const crumb = new T.Color(0x79311c);
+  const crumb = new T.Color(0xb4501e);
+  const bileColor = new T.Color(0xc0bf38),
+    fluidColor = new T.Color(0x95d8aa);
+  const turn = movingBend(scene.group);
+  let aboard = false;
   let time = 0;
+  function meniscus(h: ReturnType<typeof passing>, x: number) {
+    const base = -0.81 * h.inside + 1.07 * h.fluid;
+    const height = base + 0.072 * h.fluid * x * x;
+    const width = Math.sqrt(Math.max(0, h.inside * h.inside - base * base)) * 1.07 + 0.45;
+    return [width * x, height] as const;
+  }
   function contents(i: number, r: Ring, state: Inlet, h: ReturnType<typeof passing>) {
     const s = r.s,
       d = s - papillaAt;
     const phase = s * 0.26 - time * 4.9;
     const blend = smooth(-1, 33, d) * (state.bile + state.enzymes) * 0.45;
     const wide = h.fluid;
+    const spread = smooth(0, 25, d),
+      trail = smooth(0.1, 2.3, d) * smooth(43, 10, d);
+    const eddy = d * 0.29 - time * 2.2;
+    const trailX = 0.689 * (1 - spread) + 0.105 * sin(eddy) + 0.187 * sin(0.71 * eddy) * spread;
     for (let j = 0; j <= liquid.columns; j++) {
       const a = (tau * j) / liquid.columns;
       const ridge =
@@ -182,7 +213,27 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
       const light = 0.95 + 0.16 * ridge + crest;
       if (state.water) temp.copy(aqua).lerp(sky, 0.07 + 0.27 * variation);
       else temp.copy(rich).lerp(pale, mix + 0.1 * variation);
+      if (aboard && trail > 0) {
+        // The streams spread into the passing surface. Leave the colors
+        // only long enough to show where the secretions entered.
+        const x = sin(a) - trailX + 0.049 * ridge;
+        const radius = 0.113 + 0.38 * spread;
+        temp.lerp(bileColor, trail * state.bile * bump(x / radius) * (0.95 - 0.45 * spread));
+        temp.lerp(
+          fluidColor,
+          trail *
+            state.enzymes *
+            bump((x - 0.16 - 0.095 * cos(eddy * 2)) / (radius * 0.77)) *
+            (0.78 - 0.55 * spread),
+        );
+      }
       liquid.color.setXYZ(i * (liquid.columns + 1) + j, temp.r * light, temp.g * light, temp.b * light);
+      if (aboard) {
+        const [x, surface] = meniscus(h, sin(a));
+        const z = surface + 0.058 * wide * ridge - 1.72 * wide * Math.max(0, -cos(a));
+        put(liquid, i, j, r, x, z);
+        continue;
+      }
       put(
         liquid,
         i,
@@ -199,19 +250,19 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
     const inner = passing(r, a).inside;
     origin
       .copy(r.p)
-      .addScaledVector(r.side, inner - 0.94)
-      .addScaledVector(r.front, -1.64);
+      .addScaledVector(r.side, inner - 0.45)
+      .addScaledVector(r.front, 0.21);
     const normal = r.side
       .clone()
       .negate()
-      .addScaledVector(r.front, 0.61)
-      .addScaledVector(r.along, 0.27)
+      .addScaledVector(r.front, 0.36)
+      .addScaledVector(r.along, -0.24)
       .normalize();
-    for (const [idx, m] of [fold, lipMesh, mouth].entries()) {
-      m.position.copy(origin).addScaledVector(normal, [0, 0.6, 0.22][idx]);
-      m.quaternion.setFromUnitVectors(v3(0, 0, 1), normal);
-      m.scale.set(1, 1.19, idx === 2 ? 0.47 : 1);
-    }
+    const horizontal = r.along.clone().negate().cross(normal).normalize();
+    orifice.position.copy(origin);
+    orifice.quaternion.setFromRotationMatrix(
+      new T.Matrix4().makeBasis(horizontal, normal.clone().cross(horizontal), normal),
+    );
     for (const [idx, duct] of ducts.entries()) {
       const level = idx ? a.enzymes : a.bile;
 
@@ -220,18 +271,21 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
       const { jet } = duct;
       for (let i = 0; i <= jet.rows; i++) {
         const u = i / jet.rows;
-        const row = crossSection((anchor - pad + u * 34) / innerRows);
+        const row = crossSection((anchor - pad - 0.35 + u * (aboard ? 7 : 27)) / innerRows);
         const h = passing(row, a);
         const phase = 5 * u - time * 2.4 + idx * 0.34;
-        const q = 1 - (1 - u) ** 6;
+        const q = aboard ? u ** 1.16 : 1 - (1 - u) ** 6;
         const angle = 1.11 - 3.2 * u + idx * 0.52 + 0.38 * sin(phase);
-        const x = (1 - q) * (inner - 1.52) + q * h.fluid * (0.93 * sin(angle) - 0.06);
-        const z = (1 - q) * (-1.51 + idx * 0.66) + q * (h.depth + h.fluid * (0.89 * cos(angle) - 0.05));
+        const [xx, zz] = aboard
+          ? meniscus(h, 0.62 + 0.11 * idx + 0.058 * sin(phase))
+          : [h.fluid * (0.93 * sin(angle) - 0.06), h.depth + h.fluid * (0.89 * cos(angle) - 0.05)];
+        const x = (1 - q) * (inner - 1.37) + q * xx - 0.16 * sin(u * pi);
+        const z = (1 - q) * (0.3 + idx * 0.39) + q * (zz - 0.14) + 0.27 * sin(u * pi);
         const radius =
-          (0.71 + idx * 0.058) *
+          ((aboard ? 0.195 : 0.325) + 0.047 * idx) *
           Math.sqrt(level) *
           (1 + 0.14 * sin(phase * 3.7)) *
-          (1 - smooth(0.35, 0.95, u));
+          (1 - smooth(aboard ? 0.75 : 0.4, 1, u));
         for (let j = 0; j <= jet.columns; j++) {
           const b = (j * tau) / jet.columns;
           put(jet, i, j, row, x + radius * (1 + 0.75 * q) * sin(b), z + radius * (1 - 0.5 * q) * cos(b));
@@ -264,12 +318,19 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
           (0.87 + 0.19 * sin(k * 1.4 + travel * 6.28)) *
           (1 - 0.24 * smooth(papillaAt, papillaAt + 57, r.s)) *
           smooth(0.19, 0.8, h.fluid);
+        const [x, z] = aboard
+          ? meniscus(h, Math.min(0.85, w) * sin(angle))
+          : [h.fluid * (1.08 * w * sin(angle) - 0.07), h.depth + h.fluid * (0.91 * w * cos(angle) - 0.045)];
         scratch.position
           .copy(r.p)
-          .addScaledVector(r.side, h.fluid * (1.08 * w * sin(angle) - 0.07))
-          .addScaledVector(r.front, h.depth + h.fluid * (0.91 * w * cos(angle) - 0.045));
+          .addScaledVector(r.side, x)
+          .addScaledVector(r.front, z + (aboard && !front ? 0.24 * h.fluid * (cos(angle) - 1) : 0));
         scratch.rotation.set(travel * 3.71 + k, 1.1 * k + travel * 1.32, k);
-        scratch.scale.set(1.22 * radius, 0.7 * radius, radius);
+        scratch.scale.set(
+          (0.89 + 0.51 * noise(k + 71)) * radius,
+          (0.38 + 0.35 * noise(k + 929)) * radius,
+          (0.64 + 0.41 * noise(k + 97)) * radius,
+        );
         scratch.updateMatrix();
         debris.setMatrixAt(n, scratch.matrix);
         debris.setColorAt(n++, tone.copy(front ? fleck : crumb).lerp(pale, noise(k + 5021)));
@@ -319,10 +380,16 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
         g.g.setDrawRange(offset, g.g.index!.count - offset * 2);
       }
       for (const cap of ends) cap.visible = !extended;
-      const max = opening * 1.32;
-      const recut = lastCut !== opening;
-      lastCut = opening;
-      scene.focus(target);
+      aboard = !!info?.lumen;
+      turn(a, aboard);
+      for (const m of external) m.visible = !aboard;
+      const max = aboard ? 0 : opening * 1.32;
+      const recut = lastCut !== max;
+      lastCut = max;
+      scene.focus(
+        target,
+        aboard && target === "papilla" ? new Set(ducts.map((d) => d.tube.material)) : undefined,
+      );
       shell.opacity = target ? (target === "pancreas" ? 0.81 : 0.053) : 0.72 - 0.49 * opening;
       for (const d of ducts) d.light.seek(time, d === ducts[0] ? a.bile : a.enzymes, 1.35);
       stream.material = a.water ? waterPaint : currentPaint;
@@ -377,6 +444,7 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
       for (const g of [wall, lining, ...cuts, ...caps]) g.finish();
       if (stream.visible) liquid.finish();
       particles(a);
+      leaves(portionRing(time / squeezeSeconds).s, aboard);
       secretion(a);
     },
   };
