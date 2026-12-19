@@ -2398,7 +2398,16 @@ try {
     await dialog.getByLabel("Time across organs").fill("212");
     await choose("Open after the water dries");
     await here.waitFor();
-    assert.equal(await scene.getAttribute("data-camera"), pore);
+    // Orbit damping can shift the last displayed decimal between the
+    // settled drag and opening Paths. Compare all six coordinates.
+    const restored = (await scene.getAttribute("data-camera"))!.split(",").map(Number);
+    const expected = pore!.split(",").map(Number);
+    assert.equal(restored.length, 6);
+    assert.equal(expected.length, 6);
+    assert.ok(
+      restored.every((value, i) => Math.abs(value - expected[i]) <= 0.001001),
+      restored + " vs " + expected,
+    );
     assert.equal(await scene.getAttribute("data-target"), "salt");
     assert.equal(await cut.inputValue(), "64");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "212");
@@ -4254,6 +4263,64 @@ try {
     await click("Signals");
     await p.locator("canvas[data-walk=muscle]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "121");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&view=stride~body~~veins-4&phase=0.44&still=1&pose=-0.8376187,0.0505835,0.5439083,0,0,0&angle=walking",
+    );
+    await ready();
+    const phase = p.getByLabel("Scrub one stride");
+    await p.locator("canvas[data-walk=veins]").waitFor();
+    await p.locator('.stepControl[data-phase="44"]').waitFor();
+    const pose = await p.locator(".bodyScene canvas").getAttribute("data-camera");
+    await click("Inspect vein valve");
+    await heading("Which way after release?");
+    const seek = p.getByLabel("Valve test time");
+    const record = (name: string) =>
+      p.locator(".duplexTrace [data-record=" + name + "] strong").textContent();
+    await seek.fill("58");
+    assert.equal(await record("A"), "0.20 s");
+    assert.equal(await record("B"), "0.65 s");
+    await click("Hide B data");
+    await p.locator("canvas[data-duplex=missing]").waitFor();
+    await p.locator("[data-vein=gap]").waitFor();
+    assert.equal(await record("B"), "Unknown");
+    await click("Body inputs");
+    assert.match(await p.locator(".duplexRecord").innerText(), /Unknown/);
+    await click("Close inputs");
+    await seek.fill("15");
+    await p.locator("[data-vein=gap]").waitFor({ state: "hidden" });
+    assert.equal(await record("B"), "0.00 s");
+    await seek.fill("96");
+    await click("Restore B");
+    assert.equal(await seek.inputValue(), "96");
+    assert.equal(await record("B"), "1.30 s");
+    await p.locator(".duplexTrace [data-record=B] .traceSeek").press("Enter");
+    assert.equal(await seek.inputValue(), "32");
+    await click("Back to veins");
+    await p.locator("canvas[data-walk=veins]").waitFor();
+    assert.equal(await phase.inputValue(), "44");
+    assert.equal(await p.locator(".bodyScene canvas").getAttribute("data-camera"), pose);
+    await click("Inspect vein valve");
+    await seek.fill("58");
+    await p.getByLabel("Velocity recordings").selectOption("b");
+    await p.locator("canvas[data-duplex=b]").waitFor();
+    await click("Leaflets");
+    await heading("Leaflets");
+    const slice = p.getByLabel("Open vein wall");
+    await slice.fill("65");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-duplex=b]").waitFor();
+    await heading("Leaflets");
+    assert.equal(await seek.inputValue(), "58");
+    assert.equal(await slice.inputValue(), "65");
+    await click("Back to veins");
+    await p.locator("canvas[data-walk=veins]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

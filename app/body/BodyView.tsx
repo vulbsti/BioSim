@@ -1,3 +1,4 @@
+import { releaseAt, traceSeconds } from "../simulation/duplex";
 import { drawPairedMeal } from "./pairedMeal";
 import { CompareParts, TissueComparison } from "./TissueComparison";
 import { OutletKey } from "./VoidingTrace";
@@ -588,29 +589,33 @@ export function BodyView(props: Props) {
     mark?.zone === "calf-view" || props.depth?.kind === "calf-section",
   );
   const lastChannel = useRef("calf");
-  const zone = depth?.pace
-    ? depth.kind === "calf-section"
-      ? "calf-section"
-      : depth.veins
-        ? calfLens
-          ? "calf-view"
-          : "walking"
-        : walkingLegs
-          ? "walking-legs"
-          : "walking"
-    : emptying
-      ? "emptying"
-      : depth?.refill
-        ? closerBone
-          ? "bone-cell"
-          : "bone-plate"
-        : depth?.kind === "parathyroid"
-          ? parathyroid
-          : depth?.kind === "distal"
-            ? crossDistal
-              ? "mineral-cell"
-              : "mineral-duct"
-            : locationView;
+  const zone = depth?.duplex
+    ? depth.duplex === "a" || depth.duplex === "b"
+      ? "one-valve"
+      : "two-valves"
+    : depth?.pace
+      ? depth.kind === "calf-section"
+        ? "calf-section"
+        : depth.veins
+          ? calfLens
+            ? "calf-view"
+            : "walking"
+          : walkingLegs
+            ? "walking-legs"
+            : "walking"
+      : emptying
+        ? "emptying"
+        : depth?.refill
+          ? closerBone
+            ? "bone-cell"
+            : "bone-plate"
+          : depth?.kind === "parathyroid"
+            ? parathyroid
+            : depth?.kind === "distal"
+              ? crossDistal
+                ? "mineral-cell"
+                : "mineral-duct"
+              : locationView;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -1359,6 +1364,11 @@ export function BodyView(props: Props) {
         size = Math.max(15.4, 27.3 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.09;
+      } else if (mode === "duplex") {
+        const one = live.current.zone === "one-valve";
+        size = Math.max(one ? 27 : 29, (one ? 16 : 29) / camera.aspect);
+        center.set(0, 0, -1.5);
+        camera.near = 0.1;
       } else if (mode === "collector") {
         const close = live.current.zone !== "lymph-pump";
         size = close ? Math.max(12.1, 14.8 / camera.aspect) : Math.max(16, 40.82 / camera.aspect);
@@ -1601,6 +1611,7 @@ export function BodyView(props: Props) {
       else if (mode === "pancreas-cut") camera.position.set(0.11, 0.13, 1).setLength(distance).add(center);
       else if (mode === "liver-cut") camera.position.set(-0.17, 0.15, 1).setLength(distance).add(center);
       else if (mode === "parietal") camera.position.set(0.067, 0.09, 1).setLength(distance).add(center);
+      else if (mode === "duplex") camera.position.set(0, 0.052, 1).setLength(distance).add(center);
       else if (mode === "collector")
         camera.position
           .set(live.current.zone === "lymph-pump" ? 0.138 : 0.361, 0.105, 1)
@@ -2284,6 +2295,7 @@ export function BodyView(props: Props) {
         (depth?.motion ?? "") === (canvas.dataset.motionCue ?? "") &&
         (depth?.outflow?.mode ?? "") === (canvas.dataset.outletMode ?? "") &&
         (depth?.refill ?? "") === (canvas.dataset.refill ?? "") &&
+        (depth?.duplex ?? "") === (canvas.dataset.duplex ?? "") &&
         (depth?.leak ? "gap" : "sealed") === (canvas.dataset.seal ?? "sealed") &&
         (depth?.patrol ?? "") === (canvas.dataset.patrol ?? "") &&
         (depth?.selection ?? "") === (canvas.dataset.selection ?? "") &&
@@ -2317,6 +2329,8 @@ export function BodyView(props: Props) {
       canvas.dataset.outletMode = depth?.outflow?.mode ?? "";
       canvas.dataset.refill = depth?.refill ?? "";
       canvas.dataset.seal = depth?.leak ? "gap" : "sealed";
+      if (depth?.duplex) canvas.dataset.duplex = depth.duplex;
+      else if (canvas.dataset.duplex) delete canvas.dataset.duplex;
       canvas.dataset.patrol = depth?.patrol ?? "";
       canvas.dataset.selection = depth?.selection ?? "";
       canvas.dataset.evening = depth?.evening ?? "";
@@ -2753,6 +2767,20 @@ export function BodyView(props: Props) {
           line.style.transform = "rotate(" + Math.atan2(y - top, x - start) + "rad)";
         }
       }
+      if (mode === "duplex") {
+        for (const pin of board.querySelectorAll<HTMLElement>("[data-vein]")) {
+          const x = zone === "one-valve" ? 0 : pin.dataset.vein === "a" ? -7.29 : 7.29;
+          const gap = pin.dataset.vein === "gap";
+          const h = new T.Vector3(x, gap ? 0 : 12.42, 0).project(camera);
+          pin.hidden =
+            (gap && oldDrop * traceSeconds <= releaseAt) ||
+            Math.abs(h.x) > 1 ||
+            Math.abs(h.y) > 1 ||
+            Math.abs(h.z) > 1;
+          pin.style.left = canvas.offsetLeft + ((h.x + 1) * canvas.clientWidth) / 2 + "px";
+          pin.style.top = canvas.offsetTop + ((1 - h.y) * canvas.clientHeight) / 2 + "px";
+        }
+      }
       if (mode === "sinusoids" && zone === "portal-tract") trackTract(board, canvas, camera);
       if (mode === "acid-gate") trackIons(board, canvas, details.get("acid-gate")?.group, camera);
       if (mode === "principal" && zone === "principal-cell") {
@@ -2948,6 +2976,7 @@ export function BodyView(props: Props) {
         (depth?.pace ? " walking" : "") +
         (depth?.veins ? " legVeins" : "") +
         (depth?.kind === "calf-section" ? " inSinus" : "") +
+        (depth?.duplex ? " duplexStudy" : "") +
         (tissueRoom ? " tissueRoom" : "") +
         (band
           ? " bands"
@@ -3094,6 +3123,7 @@ export function BodyView(props: Props) {
                 : depth.kind === "thyroid" ||
                     depth.kind === "acid-gate" ||
                     depth.kind === "barrier" ||
+                    depth.duplex ||
                     depth.kind === "parietal" ||
                     depth.kind === "collector" ||
                     depth.patrol ||
@@ -3108,6 +3138,7 @@ export function BodyView(props: Props) {
               <button aria-label={depth.back} className="depthBack" onClick={() => study(depth.parent)}>
                 ‹{" "}
                 {depth.pace ||
+                depth.duplex ||
                 depth.motion ||
                 depth.kind === "voiding" ||
                 depth.kind === "ovarian" ||
@@ -3165,6 +3196,33 @@ export function BodyView(props: Props) {
                                       ? "Muscles"
                                       : depth.back}
               </button>
+            )}
+            {depth.duplex && (
+              <>
+                <select
+                  aria-label="Velocity recordings"
+                  className="microscope"
+                  value={depth.duplex}
+                  onChange={(e) => {
+                    passed?.pause();
+                    study(variant(depth, e.target.value === "paired" ? "" : e.target.value, depth.target));
+                  }}
+                >
+                  <option value="paired">A and B</option>
+                  <option value="a">A · brief</option>
+                  <option value="b">B · longer</option>
+                  <option value="missing">B · missing</option>
+                </select>
+                <button
+                  className="depthBack"
+                  onClick={() => {
+                    passed?.pause();
+                    study(variant(depth, depth.duplex === "missing" ? "" : "missing", depth.target));
+                  }}
+                >
+                  {depth.duplex === "missing" ? "Restore B" : "Hide B data"}
+                </button>
+              </>
             )}
             {depth.pace && (
               <>
@@ -3230,6 +3288,15 @@ export function BodyView(props: Props) {
                       </button>
                     )}
                   </>
+                )}
+                {depth.kind === "stride" && depth.veins && !calfLens && (
+                  <button
+                    className="depthBack"
+                    aria-label="Inspect vein valve"
+                    onClick={() => study(address("duplex", props.view))}
+                  >
+                    Valve
+                  </button>
                 )}
                 <button
                   className="depthBack"
@@ -5467,6 +5534,25 @@ export function BodyView(props: Props) {
           onPick={study}
           enter={(key) => study(address(key, view))}
         />
+      )}
+      {depth?.duplex && state === "ready" && (
+        <>
+          {depth.duplex !== "b" && (
+            <span className="veinPin" data-vein="a">
+              A
+            </span>
+          )}
+          {depth.duplex !== "a" && (
+            <span className="veinPin" data-vein="b">
+              B
+            </span>
+          )}
+          {depth.duplex === "missing" && (
+            <span className="noVelocity" data-vein="gap" hidden>
+              No reading
+            </span>
+          )}
+        </>
       )}
       {zone === "calf-view" && state === "ready" && (
         <div className="liveTissue" data-loupe="sinus">

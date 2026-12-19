@@ -11,6 +11,7 @@ import { hepaticStudy } from "./hepaticStudy";
 import { barrierStudy } from "./barrierStudy";
 import { gastricPumpStudy } from "./gastricPumpStudy";
 import { parietalStudy } from "./parietalStudy";
+import { duplexStudy } from "./duplexStudy";
 import { collectorStudy } from "./collectorStudy";
 import { drainageStudy } from "./returnStudy";
 import { nodeStudy } from "./nodeStudy";
@@ -85,6 +86,7 @@ export type StudyKind =
   | "thyrocyte"
   | "thyroid-axis"
   | "collector"
+  | "duplex"
   | "drainage"
   | "node"
   | "thymus"
@@ -211,6 +213,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "thyroid-axis": "Head and neck · 56 days",
   pineal: "Pineal · section",
   collector: "Lymph pump · one cycle",
+  duplex: "Right knee · fictional ultrasound",
   drainage: "Left leg · return route",
   node: "Lymph node · one visit",
   thymus: "Thymus · one lineage",
@@ -254,6 +257,7 @@ export type Study = {
   earLeft?: boolean;
   refill?: import("../simulation/remodel").Refill;
   leak?: boolean;
+  duplex?: import("../simulation/duplex").ValveView;
   patrol?: import("../simulation/patrol").Patrol;
   selection?: import("../simulation/thymocyte").SelectionCase;
   evening?: import("../simulation/evening").Evening;
@@ -368,6 +372,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.kind === "thyrocyte")
     return releaseAddress(d.parent, d.releaseDay!, !!d.blocked, d.target === target ? "" : target);
   if (d.refill) return variant(d, d.refill === "limited" ? "limited" : "", d.target === target ? "" : target);
+  if (d.duplex) return variant(d, d.duplex === "paired" ? "" : d.duplex, d.target === target ? "" : target);
   if (d.kind === "collector") return variant(d, d.leak ? "leak" : "", d.target === target ? "" : target);
   if (d.patrol) return variant(d, d.patrol === "pass" ? "pass" : "", d.target === target ? "" : target);
   if (d.selection)
@@ -414,6 +419,7 @@ export function studyFor(
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
   if (focus === "muscle" && name === "calf-section" && id === "run") return calfStudy(parent, target, sample);
+  if (focus === "muscle" && name === "duplex" && id === "run") return duplexStudy(parent, target, sample);
   if (focus === "muscle" && name === "stride" && id === "run") return walkingStudy(parent, target, sample);
   if (focus === "bladder" && name === "voiding")
     return voidStudy(

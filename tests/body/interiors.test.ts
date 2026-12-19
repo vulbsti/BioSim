@@ -3580,3 +3580,98 @@ test("Calf vein phase stays distinct from its parent muscle signal and follows t
   assert.equal(d.pick(side), "muscle");
   d.dispose();
 });
+import {
+  duplexAt,
+  traceSeconds,
+  releaseAt as cuffRelease,
+  checkDuplex,
+  sampleDuplex,
+  interrupted,
+  shortTrace,
+  longTrace,
+} from "../../app/simulation/duplex";
+import { duplexScene } from "../../app/body/venousValve";
+test("Two Doppler recordings share a release, preserve signed motion and leave an interrupted trace unknown", () => {
+  const atEnd = duplexAt("paired", 1);
+  assert.ok(Math.abs(atEnd.a.backward - 0.2) < 1e-8);
+  assert.ok(Math.abs(atEnd.b!.backward - 1.3) < 1e-8);
+  assert.deepEqual(duplexAt("paired", 0.145).a, duplexAt("missing", 0.145).b);
+  const release = sampleDuplex(shortTrace, cuffRelease)!;
+  assert.equal(release.backward, 0);
+  assert.deepEqual(release, sampleDuplex(longTrace, cuffRelease));
+  assert.deepEqual(release, sampleDuplex(interrupted, cuffRelease));
+  assert.equal(sampleDuplex(interrupted, cuffRelease + 0.001), null);
+  const paired = duplexAt("paired", 0.58),
+    missing = duplexAt("missing", 0.58);
+  assert.equal(paired.a.speed, 0);
+  assert.ok(paired.b!.speed < 0);
+  assert.ok(Math.abs(paired.b!.backward - 0.65) < 1e-8);
+  assert.ok(release.distance > paired.a.distance && paired.a.distance > paired.b!.distance);
+  assert.deepEqual(paired.a, missing.a);
+  assert.equal(missing.b, null);
+  const crossing = checkDuplex({
+    ...shortTrace,
+    values: [
+      [0, 1],
+      [cuffRelease, 1],
+      [traceSeconds, -1],
+    ],
+  });
+  assert.ok(Math.abs(sampleDuplex(crossing, traceSeconds)!.backward - 0.85) < 1e-8);
+  assert.throws(() => checkDuplex({ ...longTrace, release: 0.7 }));
+  assert.throws(() =>
+    checkDuplex({
+      ...longTrace,
+      values: [
+        [0, 0],
+        [0.8, 0],
+        [0.8, 0],
+        [traceSeconds, 1],
+      ],
+    }),
+  );
+  assert.throws(() =>
+    checkDuplex({
+      ...longTrace,
+      values: [
+        [0, 0],
+        [0.8, Number.NaN],
+        [traceSeconds, 1],
+      ],
+    }),
+  );
+});
+test("The paired valves meet and separate with the recording, and a missing sample has no pickable valve", () => {
+  const scene = duplexScene();
+  const from = "duplex~stride!body!popliteal!veins-4";
+  const update = (t: number, mode: string) => {
+    const d = studyFor("muscle", from + "~~" + mode, "run")!;
+    scene.update({} as import("../../app/body/model").Frame, 0, 0, "", 1, t, false, d);
+    scene.group.updateMatrixWorld(true);
+  };
+  function vein(name: string) {
+    return scene.group.getObjectByName(name)!;
+  }
+  const valves = (name: string) => vein(name).children.find((node) => node instanceof T.Group)!;
+  const width = (name: string) => {
+    const parts = valves(name).children.filter((n) => n.name === "cusps") as T.Mesh[];
+    const edge = (i: number) => parts[i].geometry.attributes.position.getX(28 * 57 + 56);
+    return edge(2) - edge(0);
+  };
+  update(0.17, "paired");
+  assert.equal(width("a"), width("b"));
+  assert.ok(width("b") > 6);
+  update(0.58, "paired");
+  assert.ok(Math.abs(width("a")) < 1e-6);
+  assert.ok(width("b") > 2);
+  const probe = new T.Raycaster(new T.Vector3(7.29 + 2.1, 1.77, 20), new T.Vector3(0, 0, -1));
+  assert.ok(["cusps", "cells"].includes(scene.pick(probe)!));
+  update(0.58, "missing");
+  assert.ok(!valves("b").visible);
+  assert.equal(scene.pick(probe), "wall");
+  update(0.9, "b");
+  assert.ok(!vein("a").visible);
+  assert.equal(vein("b").position.x, 0);
+  assert.ok(Math.abs(width("b")) < 1e-6);
+  scene.dispose();
+});

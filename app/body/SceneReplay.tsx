@@ -1,3 +1,4 @@
+import { DuplexNow } from "./DuplexTrace";
 import { MotionNow } from "./MotionCue";
 import { OutNow } from "./VoidingTrace";
 import { CycleNow } from "./OvarianTrace";
@@ -168,6 +169,7 @@ export function ReplayPlayer({ d, clock }: Clip) {
           />
         </div>
       </div>
+      {d.duplex && <DuplexNow time={clock.current} mode={d.duplex} />}
       {d.motion && <MotionNow clock={clock} mode={d.motion} />}
       {d.outflow && <OutNow clock={clock} {...d.outflow} />}
       {d.kind === "ovarian" && <CycleNow clock={clock} held={!!d.blocked} />}

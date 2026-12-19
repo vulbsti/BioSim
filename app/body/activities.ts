@@ -828,6 +828,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Blood",
+    title: "Does a vein let blood back?",
+    region: "muscle",
+    view: "duplex~stride!body!popliteal!veins-4",
+    preset: "exercise",
+    words: "reflux ultrasound Doppler popliteal valve reversal release velocity behind knee leg",
+  },
+  {
+    subject: "Blood",
     title: "Inside a moving calf vein",
     region: "muscle",
     view: "calf-section~stride!body!!veins-4",
@@ -876,7 +884,8 @@ export function sampleFor(d: Destination) {
   return { label, href };
 }
 export function available(d: Destination, id: Case) {
-  if (d.view.startsWith("stride~") || d.view.startsWith("calf-section")) return id === "run";
+  if (d.view.startsWith("duplex~") || d.view.startsWith("stride~") || d.view.startsWith("calf-section"))
+    return id === "run";
   if (
     d.view.startsWith("pept1") ||
     d.view.startsWith("proteolysis") ||
