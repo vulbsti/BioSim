@@ -6539,3 +6539,256 @@
     font-size: 12px;
   }
 }
+/* Matched pancreas and muscle samples. The four buttons define the exact
+   render viewports in the same canvas, including after a phone rotation. */
+.whole .bodyScene.pairedInsulin canvas {
+  pointer-events: none;
+  top: 46px;
+  height: calc(100% - 135px);
+}
+.tissueComparison {
+  position: absolute;
+  inset: 46px 1.6% 89px;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.tissueTrial {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 4px;
+}
+.trialLabel {
+  display: flex;
+  align-items: center;
+  color: #aac1cf;
+  gap: 6px;
+  font-size: 13px;
+  min-height: 26px;
+}
+.trialLabel b {
+  font-size: 15px;
+  font-weight: 560;
+  margin-right: auto;
+}
+.tissueTrial:first-child .trialLabel b {
+  color: #bccfe3;
+}
+.tissueTrial:last-child .trialLabel b {
+  color: #8ef6d6;
+}
+.trialLabel button {
+  font-size: inherit;
+  color: var(--muted);
+  padding: 5px 6px;
+  border-radius: 8px;
+}
+.trialLabel button[aria-pressed="true"],
+.trialLabel button:hover {
+  background: #ffffff0e;
+  color: white;
+}
+.trialLabel strong {
+  color: #a2e9da;
+  font-weight: 570;
+}
+.tissuePair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.44fr);
+  gap: 10px;
+}
+.whole .tissuePair button {
+  position: relative;
+  background: transparent;
+  border: 1px solid #66809460;
+  border-radius: 9px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 3px;
+  flex-wrap: wrap;
+  align-content: flex-end;
+  overflow: hidden;
+  min-height: 0;
+  min-width: 0;
+  color: #ecf8ff;
+  text-align: left;
+  padding: 10px;
+  font-size: 13px;
+}
+.tissuePair button:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 74%, #08111aee);
+  border-radius: inherit;
+}
+.tissuePair button:hover,
+.tissuePair button:focus-visible {
+  border-color: #80e4c9;
+  box-shadow: 0 0 0 1px #8cf2dc77;
+}
+.tissuePair button span,
+.tissuePair button strong {
+  position: relative;
+  line-height: 1;
+}
+.tissuePair button span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.tissuePair button strong {
+  font-size: 14px;
+  font-weight: 560;
+  color: #7bfbe0;
+}
+.tissuePair button[data-tissue-slot="reserve"] strong {
+  color: #ffdb8f;
+}
+.whole .pairedInsulin .camera {
+  bottom: 44px;
+}
+
+@media (max-width: 1060px) {
+  .whole .bodyScene.pairedInsulin canvas {
+    top: 38px;
+    height: calc(100% - 117px);
+  }
+  .tissueComparison {
+    inset: 38px 1.1% 79px;
+    gap: 5px;
+  }
+  .whole .pairedInsulin .camera {
+    bottom: 36px;
+  }
+}
+@media (max-width: 710px) {
+  .whole:not(.journey) .bodyScene.pairedInsulin:not(.maximized) {
+    min-height: 436px;
+  }
+  .trialLabel {
+    gap: 3px;
+    font-size: 11px;
+    min-height: 22px;
+  }
+  .trialLabel b {
+    font-size: 12px;
+  }
+  .trialLabel button {
+    padding: 5px 3px;
+  }
+  .tissuePair {
+    gap: 5px;
+  }
+  .whole .tissuePair button {
+    font-size: 11px;
+    padding: 6px;
+  }
+  .tissuePair button strong {
+    font-size: 11px;
+  }
+}
+@media (min-width: 961px) {
+  .whole .pairedInsulin:not(.maximized) .tissueComparison {
+    inset-inline: max(18px, calc(var(--edge) - 2vw + 21px));
+  }
+}
+@media (max-width: 1220px) and (min-width: 961px) {
+  .tissuePair {
+    gap: 6px;
+  }
+  .whole .tissuePair button,
+  .tissuePair button strong {
+    font-size: 12px;
+  }
+  .whole .tissuePair button {
+    padding: 7px;
+  }
+  .trialLabel b {
+    font-size: 13px;
+  }
+  .trialLabel {
+    gap: 3px;
+  }
+  .trialLabel button {
+    font-size: 12px;
+  }
+}
+
+.trialParts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.whole .pairedInsulin .camera .trialParts button {
+  display: flex;
+  align-items: center;
+  border: 1px solid #374656;
+  padding: 6px 9px;
+  min-width: 0;
+  white-space: nowrap;
+  border-radius: 20px;
+  width: auto;
+  height: 29px;
+  font-size: 12px;
+}
+.trialParts button:hover,
+.trialParts button[aria-pressed="true"] {
+  color: #fff;
+  background: #43516a;
+}
+.trialParts button:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #7bebdc;
+  margin-right: 5px;
+}
+.trialParts button:nth-child(2):before {
+  background: #cb9aff;
+}
+.trialParts button:last-child:before {
+  background: #ffd575;
+}
+@media (max-width: 710px) {
+  .whole .pairedInsulin .camera {
+    gap: 1px;
+    width: 100%;
+    justify-content: center;
+  }
+  .whole .pairedInsulin .camera .trialParts button {
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+  .whole .pairedInsulin .camera > button {
+    width: 29px;
+  }
+  .trialParts {
+    gap: 2px;
+  }
+}
+
+.whole .pairedInsulin .camera {
+  margin-left: 0;
+}
+@media (max-width: 420px) {
+  .whole .pairedInsulin .camera .viewHistory {
+    padding: 0;
+    margin-right: 1px;
+  }
+  .whole .pairedInsulin .camera .viewHistory button {
+    width: 24px;
+    height: 26px;
+  }
+  .whole .pairedInsulin .camera:has(.viewHistory) .trialParts button {
+    padding: 4px;
+  }
+}
+@media (max-width: 370px) {
+  .pairedInsulin .camera:has(.viewHistory) .trialParts button:before {
+    display: none;
+  }
+}

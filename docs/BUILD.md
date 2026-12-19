@@ -4,19 +4,19 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Glucose reaching a muscle fibre](https://github.com/vulbsti/BioSim/pull/152). Open [minute 60 of a mixed meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&organ=muscle&view=reserve~inside&compare=sensitivity). Select **New stores**, compare **Usual** and **Half sensitivity**, then rewind.
+**Current work.** [Matched pancreas and muscle views](https://github.com/vulbsti/BioSim/pull/153). At [one hour](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&compare=sensitivity&pair=1), choose **Release**, **Carriers** or **New stores**. Enter a sample, then use **Whole body** to return. The same option is called **Compare both** under Insulin response.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make that comparison simultaneous in the insulin overview. Match positions, meal and clock. Allow entry to either tissue at that same time. Then pick up the work on whole-body effort.
+**Next visible work.** Bring real movement to the exercise overview. Build a representative walk from open gait data. Connect the visible phases to the sampled muscle signals, whole-body effort and recovery. Check joint contact, foot clearance, supported inputs and in-place selection.
 
-**Verified baseline before this pass.** [PR 150](https://github.com/vulbsti/BioSim/pull/150) on main. All 157 Body tests passed. The phone and desktop checks followed a stomach and a shared duct view back to their original selections. Changing the time in the stomach kept the new time on return. The gallery decoded 94 example images, loaded separately from the body. The larger walkthrough at PR 149 is a separate check. There has been no independent comprehension study.
+**Verification so far.** The isolated walkthrough of PR 149 passed Body, Pulse and the oxygen journey at desktop and phone sizes, including the Body fallback without WebGL. PR 150 added in-context entry and return tests. PR 152 passed 158 Body tests. The comparison above passed the targeted production walkthrough at 1366 and 390 pixels. There has been no independent comprehension study.
 
 ### Where the next effort goes
 
 | Question to answer in the app | Current evidence | Next visible result and test |
 |---|---|---|
-| Why does a meal leave more sugar in blood even though the signal is stronger? | The paired insulin view shows secretion and muscle side by side. The same illuminated branches now grow from five fixed sites. Switching comparisons still hides the previous picture. | Show both tissue samples together in the overview. Match the moment, vary sensitivity only, revisit it in reverse, then use the beginning of the meal as a control. |
+| Why does a meal leave more sugar in blood even though the signal is stronger? | The insulin overview and **Compare both** show a pancreas and muscle sample for each run at the same minute. The same illuminated branches grow from five fixed sites. | Check with a first-time visitor whether they can explain the difference after isolating release, transporters and fuel. The current illustration condenses the chemistry between entry and storage. |
 | How does the whole body move work between organs? | Four experiment overviews and guided paths connect scales. Several still depend on highlights and overlays. Muscle surfaces are especially quiet compared with the knee replay and heat response. | Connect effort, demand and a recognizable movement to a shared view. Compare rest and recovery. Keep the distinction between total muscle demand and an illustrated action. |
 | Can someone investigate an observation without drawing unsupported anatomy? | Inputs already contrast observations, estimates, scan findings and examples. Individual scenes still have separate controls and time scales. | Integrate the next prepared comparison with a visible source and destination, missing-data behavior and an explanation of scope. Keep the analyser outside this product. |
 | How complete is the anatomy? | There are selectable regions, detailed local samples and separate reference anatomies. Small vessel endings, surface attachments, age and sex variation and organ interiors remain uneven. | Inspect connections in context. Fix a visible break with a sourced asset or labelled illustration. Check the surrounding geometry in a rotated view, then verify that the process crosses the boundary. |
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Compare both insulin responses · [PR 153](https://github.com/vulbsti/BioSim/pull/153)
+
+- Made the two experiments visible in four living samples with the same clock, local animation phase, field of view and physical layout. The upper row always shows the same recipe at usual sensitivity. Underlying simulations still own the readings. Each row can be inspected at its own sensitivity.
+- **Release**, **Carriers** and **New stores** illuminate the same step in both samples and change the chart. The link preserves this view. It remains possible to see the pancreas releasing more while storage falls.
+- Checked 360, 820, 1024, 1366 and 1536 px layouts. Fixed panel overlap and a return animation that briefly scaled the tissue away from its controls. The built 1366 and 390 px checks entered the usual muscle and the other islet, returned with and without movement, measured alignment, compared both values at 60 minutes, rewound and restored the full body.
 
 ### 19 December · Where meal sugar goes in muscle · [PR 152](https://github.com/vulbsti/BioSim/pull/152)
 

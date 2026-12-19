@@ -4042,6 +4042,80 @@ try {
     assert.equal(await sample.getAttribute("data-camera"), pose);
     assert.match(await value(), /2\.87/);
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&watch=insulin");
+    await ready();
+    const time = p.getByLabel("Experiment time");
+    await click("Compare both");
+    const pairs = p.locator(".tissueTrial"),
+      canvas = p.locator(".bodyScene canvas");
+    const both = async () => {
+      await p.locator("canvas[data-paired=true]").waitFor();
+      await ready();
+      assert.equal(await pairs.count(), 2);
+      assert.equal(await p.locator("[data-tissue-slot]").count(), 4);
+      const readings = await pairs.allTextContents();
+      assert.match(readings[0], /2\.90×.*2\.90×.*4\.15 g/);
+      assert.match(readings[1], /3\.71×.*2\.35×.*2\.87 g/);
+      assert.equal(await time.inputValue(), "120");
+      assert.ok(
+        await p.locator(".tissueComparison").evaluate((el) => {
+          const a = el.getBoundingClientRect(),
+            c = document.querySelector(".bodyScene canvas")!.getBoundingClientRect();
+          const safe = [".intro", ".experiment"].every((selector) => {
+            const b = document.querySelector(selector)!.getBoundingClientRect();
+            return (
+              !b.width || a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom
+            );
+          });
+          return (
+            safe &&
+            a.left >= c.left - 1 &&
+            a.right <= c.right + 1 &&
+            a.top >= c.top - 1 &&
+            a.bottom <= c.bottom + 1
+          );
+        }),
+      );
+    };
+    await both();
+    await click("Half sensitivity insulin action");
+    assert.equal(await p.locator(".readout b").innerText(), "Insulin action");
+    await p.locator("canvas[data-highlight=action]").waitFor();
+    await click("New stores");
+    await p.locator("canvas[data-highlight=mealMuscle]").waitFor();
+    await click("Enter usual muscle storage");
+    await p.locator("canvas[data-tissue=reserve]").waitFor();
+    await ready();
+    assert.match(await p.locator(".measures b").first().innerText(), /4\.15/);
+    await click("Whole body");
+    await both();
+    await click("Freeze motion");
+    await click("Enter half sensitivity pancreatic islet");
+    await p.locator("canvas[data-tissue=islet]").waitFor();
+    await ready();
+    assert.equal(
+      await p
+        .getByRole("button", { name: "Half sensitivity", exact: true })
+        .first()
+        .getAttribute("aria-pressed"),
+      "true",
+    );
+    await click("Whole body");
+    await both();
+    await time.fill("0");
+    await p.waitForTimeout(310);
+    for (const row of await pairs.allTextContents()) assert.ok(row.includes("0.00 g stored"));
+    await time.fill("120");
+    await p.waitForTimeout(290);
+    await both();
+    await click("Usual");
+    await ready();
+    await p.locator("canvas[data-paired=false]").waitFor();
+    assert.equal(await pairs.count(), 0);
+    assert.equal(await canvas.getAttribute("data-paired"), "false");
+    assert.equal(await p.locator(".liveTissue").count(), 2);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

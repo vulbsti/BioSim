@@ -1,3 +1,5 @@
+import { drawPairedMeal } from "./pairedMeal";
+import { CompareParts, TissueComparison } from "./TissueComparison";
 import { OutletKey } from "./VoidingTrace";
 import { shownInCycle } from "./ovarianStudy";
 import { preparePelvis, pelvicReady } from "./pelvis";
@@ -32,6 +34,7 @@ import { followSwallow, swallowWindows } from "./swallowScene";
 import { mealWindows, windows, waterWindows, oxygenWindows, emptyingWindows } from "./mealWindows";
 import {
   InsulinControls,
+  type SensitivityChoice,
   ResponseWindows,
   WaterControls,
   OxygenControls,
@@ -140,7 +143,7 @@ type Props = {
   toggleMotion: () => void;
   clip?: SceneClock;
   digestion: { mixed: boolean; half: boolean; action: (half: boolean) => void; pending: boolean };
-  sensitivity?: { half: boolean; change: (half: boolean) => void; pending: boolean };
+  sensitivity?: SensitivityChoice;
   focus: Region | null;
   select: (id: Region | null) => void;
   moving: boolean;
@@ -387,6 +390,7 @@ export function BodyView(props: Props) {
   const replayReady = props.swallow?.setReady;
   const [neck, setNeck] = useState(mark?.zone === "junction");
   const monitoring = !!props.watch?.active;
+  const paired = monitoring && !!props.sensitivity?.both;
   const oxygenResponse = props.watch?.signal === "oxygen";
   const waterResponse = props.watch?.signal === "adh";
   const [sampleZoom, setSampleZoom] = useState(
@@ -759,6 +763,7 @@ export function BodyView(props: Props) {
     let inlet: InteriorScene | undefined, outlet: InteriorScene | undefined;
     const details = new Map<StudyKind, InteriorScene>();
     let loupes: ReturnType<typeof mealWindows> | undefined;
+    const comparisonLens = new T.PerspectiveCamera(22, 1, 0.1, 1700);
 
     renderer.setPixelRatio(Math.min(1.65, Math.max(1.12, devicePixelRatio)));
     orbit.enableDamping = true;
@@ -2028,6 +2033,7 @@ export function BodyView(props: Props) {
         boardState = board.dataset.state;
         dirty = true;
       }
+      const showPair = zone === "insulin" && !!live.current.sensitivity?.both;
       const swallow = live.current.swallow;
       const depth = live.current.depth;
       const mode = live.current.stomachSurface ? "cutaway" : depth?.kind;
@@ -2127,7 +2133,12 @@ export function BodyView(props: Props) {
         oldZone = zone;
         oldCase = id;
         wasDetail = detail;
-        if (reframe && was !== undefined && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        // The four panels are registered to HTML controls. A fading scale
+        // on the canvas alone would misalign the panels, even after the
+        // transition on a paused frame. Cancel a rapid previous entry too.
+        if (showPair) {
+          for (const effect of canvas.getAnimations()) effect.cancel();
+        } else if (reframe && was !== undefined && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
           canvas.animate(
             [
               { opacity: 0.18, transform: "scale(.94)" },
@@ -2188,6 +2199,8 @@ export function BodyView(props: Props) {
         !moving &&
         !dirty &&
         previous === f &&
+        (canvas.dataset.paired === "true") === showPair &&
+        (!showPair || canvas.dataset.highlight === live.current.metric) &&
         oldResp === airPhase.current &&
         (mode !== "swallow" ||
           zone !== "route" ||
@@ -2551,7 +2564,9 @@ export function BodyView(props: Props) {
         mode === "marrow" ||
         mode === "splenic" ||
         mode === "iron-export";
-      renderer.render(scene, camera);
+      canvas.dataset.paired = String(showPair);
+      canvas.dataset.highlight = showPair ? live.current.metric : "";
+      if (!showPair) renderer.render(scene, camera);
       if (
         (mode === "collector" && zone === "lymph-pump") ||
         (mode === "drainage" && (zone === "leg-map" || zone === "return-map")) ||
@@ -2715,27 +2730,42 @@ export function BodyView(props: Props) {
         loupes.draw(camera, board, f, 0, target || null, emptyingWindows, (kind) => details.get(kind)!);
       }
       if (zone === "insulin" || zone === "adh" || zone === "oxygen") {
-        loupes ??= mealWindows(renderer, canvas);
-        loupes.draw(
-          camera,
-          board,
-          f,
-          moving ? dt : 0,
-          live.current.preview,
-          zone === "oxygen" ? oxygenWindows : zone === "adh" ? waterWindows : windows,
-          (kind) => {
-            let q = details.get(kind);
-            if (!q) {
-              q = specimens[kind](meshes);
-              q.group.visible = false;
-              scene.add(q.group);
-              details.set(kind, q);
-            }
-            return q;
-          },
-          false,
-          breath,
-        );
+        const obtain = (kind: "islet" | "reserve" | "pituitary" | "collecting" | "air-sac" | "fibres") => {
+          let q = details.get(kind);
+          if (!q) {
+            q = specimens[kind](meshes);
+            q.group.visible = false;
+            scene.add(q.group);
+            details.set(kind, q);
+          }
+          return q;
+        };
+        if (showPair)
+          drawPairedMeal(
+            renderer,
+            canvas,
+            board,
+            comparisonLens,
+            live.current.reference,
+            f,
+            moving ? dt : 0,
+            live.current.metric,
+            obtain,
+          );
+        else {
+          loupes ??= mealWindows(renderer, canvas);
+          loupes.draw(
+            camera,
+            board,
+            f,
+            moving ? dt : 0,
+            live.current.preview,
+            zone === "oxygen" ? oxygenWindows : zone === "adh" ? waterWindows : windows,
+            obtain,
+            false,
+            breath,
+          );
+        }
       }
       const where = live.current.preview;
       const reference = where ? meshes.get(where) : undefined;
@@ -2910,7 +2940,8 @@ export function BodyView(props: Props) {
         (airway ? " airwayPatch cellular" : "") +
         (carrying ? " carrying" : "") +
         (breathing ? " breathView" : pumping ? " breathView pumpView" : "") +
-        (monitoring ? " compareInsulin" : "")
+        (monitoring ? " compareInsulin" : "") +
+        (paired ? " pairedInsulin" : "")
       }
       ref={root}
       data-state={state}
@@ -5313,18 +5344,28 @@ export function BodyView(props: Props) {
           </div>
           {monitoring && (
             <>
-              <ResponseWindows
-                reference={
-                  props.series.trial === "sensitivity" ||
-                  (oxygenResponse && props.series.trial === "hemoglobin")
-                    ? props.reference
-                    : undefined
-                }
-                preview={props.preview}
-                watch={props.watch}
-                frame={props.frame}
-                inspect={props.inspect}
-              />
+              {paired ? (
+                <TissueComparison
+                  reference={props.reference}
+                  frame={props.frame}
+                  watch={props.watch}
+                  metric={props.metric}
+                  trace={props.trace}
+                />
+              ) : (
+                <ResponseWindows
+                  reference={
+                    props.series.trial === "sensitivity" ||
+                    (oxygenResponse && props.series.trial === "hemoglobin")
+                      ? props.reference
+                      : undefined
+                  }
+                  preview={props.preview}
+                  watch={props.watch}
+                  frame={props.frame}
+                  inspect={props.inspect}
+                />
+              )}
               {oxygenResponse ? (
                 <OxygenControls
                   frame={props.frame}
@@ -5488,19 +5529,27 @@ export function BodyView(props: Props) {
               setClose("");
             }}
           />
-          <span>
-            <Rotate3D size={16} />
-            {depth?.kind === "antrum" || depth?.kind === "tunnel" ? "Drag to look around" : "Drag to rotate"}
-          </span>
-          <button title="Zoom out" onClick={() => zoom.current(1.2)}>
-            <Minus />
-          </button>
-          <button title="Reset camera" onClick={() => zoom.current(0)}>
-            <Crosshair />
-          </button>
-          <button title="Zoom in" onClick={() => zoom.current(0.82)}>
-            <Plus />
-          </button>
+          {paired ? (
+            <CompareParts trace={props.trace} metric={props.metric} />
+          ) : (
+            <>
+              <span>
+                <Rotate3D size={16} />
+                {depth?.kind === "antrum" || depth?.kind === "tunnel"
+                  ? "Drag to look around"
+                  : "Drag to rotate"}
+              </span>
+              <button title="Zoom out" onClick={() => zoom.current(1.2)}>
+                <Minus />
+              </button>
+              <button title="Reset camera" onClick={() => zoom.current(0)}>
+                <Crosshair />
+              </button>
+              <button title="Zoom in" onClick={() => zoom.current(0.82)}>
+                <Plus />
+              </button>
+            </>
+          )}
           {state === "ready" && (
             <ViewLinkButton
               capture={() => {

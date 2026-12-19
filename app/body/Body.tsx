@@ -258,6 +258,9 @@ export default function Body() {
         ? params.get("watch") === "insulin"
         : (start.id === "drink" || start.id === "heat") && params.get("watch") === "adh",
   );
+  const [paired, setPaired] = useState(
+    params.get("pair") === "1" && start.id === "meal" && params.get("watch") === "insulin",
+  );
   const [wholeMetric, saveMetric] = useState<Metric | null>(params.get("trace") as Metric | null);
   const [play, run] = useState(false),
     [moving, animate] = useState(
@@ -329,11 +332,16 @@ export default function Body() {
   const step = journey[stage];
   const [expanded, expand] = useState(false);
   const [origin, remember] = useState(start.index);
-  const latest = useRef(config);
-  latest.current = config;
+  // The paired view needs both series even when opening the usual sample
+  // was the last explicit choice. In tissue, show only the selected trial.
+  const pairMode =
+    paired && watch && config.id === "meal" && (config.trial === "sensitivity" || config.trial === null);
+  const shown = pairMode && !focus ? { ...config, trial: "sensitivity" as const } : config;
+  const latest = useRef(shown);
+  latest.current = shown;
   const worker = useRef<Worker | null>(null),
     dialog = useRef<HTMLDialogElement>(null);
-  const { id, dose, trial, recipe } = config,
+  const { id, dose, trial, recipe } = shown,
     p = experiments[id];
   useEffect(() => {
     const w = new Worker(new URL("./series.worker.ts", import.meta.url), { type: "module" });
@@ -381,6 +389,7 @@ export default function Body() {
     if (!focus) saveMetric(m);
   }
   function startCase(id: typeof config.id) {
+    setPaired(false);
     saveOriginal(undefined);
     if (matchMedia("(max-width:710px)").matches) window.scrollTo(0, 0);
     empty(0);
@@ -394,6 +403,7 @@ export default function Body() {
     pick(null);
   }
   function compare(next: Trial) {
+    if (!focus || (next !== null && next !== "sensitivity")) setPaired(false);
     // The comparison changes one condition at this instant. The timeline
     // offers separate jumps for recovery, walking and each reading's peak.
     const previous = typeof trial === "number" && next === null ? trial : dose;
@@ -472,6 +482,7 @@ export default function Body() {
     "&t=" +
     i +
     (watch ? (id === "run" ? "&watch=oxygen" : id === "meal" ? "&watch=insulin" : "&watch=adh") : "") +
+    (pairMode ? "&pair=1" : "") +
     (position ? "&path=" + encodeURIComponent(pathAt(position)) : "") +
     (emptyAt ? "&empty=" + emptyAt + (emptyMode === "open" ? "" : "&void=" + emptyMode) : "") +
     (trial !== null ? "&compare=" + trial : "") +
@@ -1258,15 +1269,19 @@ export default function Body() {
     : waterOverview
       ? regulationNote(frame, k)
       : hormoneOverview
-        ? k === "action"
-          ? "Insulin in blood and its effect can differ. Half sensitivity halves the change in action above baseline for a given signal. Blood insulin itself can change."
-          : k === "portalInsulin"
-            ? "Insulin reaches the liver first. The liver removes some of it. Both blood readings use the same reference, the resting arterial level."
-            : data.trial === "sensitivity"
-              ? frame.release > ref.release + 0.005 && frame.mealMuscle < ref.mealMuscle - 0.005
-                ? "The pancreas releases more insulin, yet muscle stores less sugar from this meal. Compare the signal in blood with its effect on tissue."
-                : "Teal marks insulin. Gold shows sugar. Scrub forward and compare the pancreas and muscle at the same time."
-              : "Watch the pancreas release insulin into blood. Compare the signal with muscle’s response. Gold marks sugar. Tap either sample to locate it on the body."
+        ? pairMode && k !== "action"
+          ? frame.mealMuscle < ref.mealMuscle - 0.005 && frame.insulin > ref.insulin + 0.005
+            ? "The lower row has more insulin in blood. Muscle responds less and stores less. Try Carriers, then New stores, or enter either sample."
+            : "Each row shows the same meal and time. Compare pancreas release with the effect on muscle. Choose any sample to enter it."
+          : k === "action"
+            ? "Insulin in blood and its effect can differ. Half sensitivity halves the change in action above baseline for a given signal. Blood insulin itself can change."
+            : k === "portalInsulin"
+              ? "Insulin reaches the liver first. The liver removes some of it. Both blood readings use the same reference, the resting arterial level."
+              : data.trial === "sensitivity"
+                ? frame.release > ref.release + 0.005 && frame.mealMuscle < ref.mealMuscle - 0.005
+                  ? "The pancreas releases more insulin, yet muscle stores less sugar from this meal. Compare the signal in blood with its effect on tissue."
+                  : "Teal marks insulin. Gold shows sugar. Scrub forward and compare the pancreas and muscle at the same time."
+                : "Watch the pancreas release insulin into blood. Compare the signal with muscle’s response. Gold marks sugar. Tap either sample to locate it on the body."
         : depth
           ? depth.kind === "reservoir" && emptyAt && !depth.target
             ? (emptyMode === "open"
@@ -1892,6 +1907,7 @@ export default function Body() {
                   active: watch && (!focus || preview),
                   signal: id === "run" ? "oxygen" : id === "meal" ? "insulin" : "adh",
                   switch(show: boolean) {
+                    if (!show) setPaired(false);
                     if (preview) choose(null);
                     setWatch(show);
                     const next = show
@@ -1904,7 +1920,8 @@ export default function Body() {
                     saveMetric(next);
                     pick(next);
                   },
-                  open(organ) {
+                  open(organ, half) {
+                    if (half !== undefined) set({ ...config, trial: half ? "sensitivity" : null });
                     choose(organ);
                     if (id === "run") {
                       if (organ === "vessels") {
@@ -2099,6 +2116,13 @@ export default function Body() {
             id === "meal" && (trial === "sensitivity" || trial === null)
               ? {
                   half: trial === "sensitivity",
+                  both: pairMode && !focus && data.trial === "sensitivity",
+                  pair: () => {
+                    if (preview) choose(null);
+                    setPaired(true);
+                    run(false);
+                    trace("glucose");
+                  },
                   change: (half: boolean) => compare(half ? "sensitivity" : null),
                   pending,
                 }
@@ -2881,15 +2905,18 @@ export default function Body() {
           </p>
           <p>
             Choose Meal, then open Pancreas → Islet, Liver → Storage or Muscles → Storage. Switch between
-            Usual and Half sensitivity at the same minute. The pancreas releases insulin into blood. The level
-            in blood also depends on transport and clearance. Half sensitivity halves the change in the
-            model’s insulin action above or below baseline.
+            Usual and Half sensitivity at the same minute. Under Insulin response, choose Compare both to see
+            both runs together. Select Release, Carriers or New stores to highlight that step in both rows.
+            Choose the same step again to clear it. Select any sample to enter it. The pancreas releases
+            insulin into blood. The level in blood also depends on transport and clearance. Half sensitivity
+            halves the change in the model’s insulin action above or below baseline.
           </p>
           <p>
-            Teal marks the signal. Gold in an islet shows blood glucose from all sources. In the storage views
-            gold follows this meal only. Moving gold across the surface represents a net increase in storage
-            over the last interval. The clusters magnify new stores separately from older reserves. Shapes,
-            movement, counts and cell sizes are illustrative. Read about{" "}
+            Teal marks the signal. Purple marks extra glucose transporters on muscle. Gold in an islet shows
+            blood glucose from all sources. In the storage views gold follows this meal only. Moving gold
+            across the surface represents a net increase in storage over the last interval. The clusters
+            magnify new stores separately from older reserves. Shapes, movement, counts and cell sizes are
+            illustrative. Read about{" "}
             <a href="https://www.ncbi.nlm.nih.gov/books/NBK6433/" target="_blank" rel="noreferrer">
               beta cell release
             </a>
