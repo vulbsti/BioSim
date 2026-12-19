@@ -3363,7 +3363,8 @@ export function BodyView(props: Props) {
           ? " gastricPanel fittedRows"
           : !depth && (organ === "liver" || organ === "pancreas" || organ === "brain")
             ? " organPanel fittedRows"
-            : (props.clip && depth) ||
+            : showSurface ||
+                (props.clip && depth) ||
                 depth?.kind === "pelvis" ||
                 depth?.kind === "reservoir" ||
                 depth?.kind === "gland" ||

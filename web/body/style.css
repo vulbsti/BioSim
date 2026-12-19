@@ -7878,3 +7878,26 @@
     grid-column: 1/-1;
   }
 }
+/* Surface inspection needs one drawing area between the two groups of
+   controls. The nutrient or filtration balance keeps its own row. */
+@media (max-width: 710px), (max-width: 960px) and (max-height: 520px) {
+  .whole .bodyScene.study.outerInspection.fittedRows > canvas {
+    height: 100%;
+  }
+  .whole .bodyScene.study.outerInspection.fittedRows > :is(.outerPick, .balance) {
+    position: relative;
+    inset: auto;
+    grid-column: 1;
+  }
+  .whole .bodyScene.study.outerInspection.fittedRows > .outerPick {
+    grid-row: 3;
+    min-height: 44px;
+  }
+  .whole .bodyScene.study.outerInspection.fittedRows > .balance {
+    grid-row: 6;
+  }
+  .whole .bodyScene.study.outerInspection.fittedRows .outerPick select {
+    font-size: 12px;
+    padding: 9px 9px;
+  }
+}

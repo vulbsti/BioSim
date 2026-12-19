@@ -5274,6 +5274,61 @@ try {
     await p.getByLabel("Brain regions").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    const previous = p.viewportSize()!;
+    await p.setViewportSize({ width: 360, height: 800 });
+    // Keep a stable drawing area while moving from the surface to a
+    // named part. On phones the grid already accounts for both toolbars.
+    for (const q of [
+      "case=run&dose=60&t=48&organ=brain",
+      "case=meal&dose=75&food=mixed&t=120&organ=liver",
+      "case=meal&dose=75&food=mixed&t=120&organ=pancreas",
+      "case=run&dose=60&t=48&organ=heart",
+      "case=meal&food=mixed&dose=75&t=90&organ=gut",
+      "case=drink&dose=600&t=48&organ=kidneys",
+      "case=run&dose=60&t=48&organ=lungs",
+    ]) {
+      await p.goto(url + "?" + q);
+      await ready();
+      const cv = p.locator(".outerInspection[data-state=ready] canvas[data-camera]");
+      await cv.waitFor();
+      const select = p.locator(".outerPick select");
+      await select.waitFor();
+      const rect = async () => {
+        await p.evaluate(
+          () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+        );
+        return p.locator(".outerInspection").evaluate((el) => {
+          const [c, tab, menu, camera] = ["canvas", ".lenses", ".outerPick", ".camera"].map((s) =>
+            el.querySelector(s)!.getBoundingClientRect(),
+          );
+          return {
+            height: c.height,
+            before: c.y - tab.bottom,
+            after: menu.top - c.bottom,
+            end: camera.top - menu.bottom,
+            over: document.documentElement.scrollWidth - innerWidth,
+          };
+        });
+      };
+      const start = await rect();
+      await select.selectOption({ index: 1 });
+      await p.locator('canvas[data-part^="surface~"]').waitFor();
+      const next = await rect();
+      for (const layout of [start, next]) {
+        assert.equal(layout.over, 0, q);
+        if (p.viewportSize()!.width <= 710) {
+          assert.ok(
+            layout.before >= -1 && layout.after >= -1 && layout.after <= 8 && layout.end >= -1,
+            JSON.stringify({ q, layout }),
+          );
+          assert.ok(layout.height >= 222, JSON.stringify({ q, layout }));
+        }
+      }
+      assert.ok(Math.abs(start.height - next.height) <= 2, JSON.stringify({ q, start, next }));
+    }
+    await p.setViewportSize(previous);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
