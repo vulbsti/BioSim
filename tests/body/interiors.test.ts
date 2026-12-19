@@ -4007,3 +4007,30 @@ test("a viewer shares tissue pigment without sharing a material’s scale or rel
   assert.notEqual(make("edge", 1, 0.1).shader.uniforms.tissueCells.value, cells);
   releasePigment(viewer);
 });
+test("kidney section retains the selected side through the nephron and uses both rates", () => {
+  const f = timeline("drink", 600)[48];
+  const scene = kidneyScene();
+  try {
+    for (const side of ["right", "left", "right"] as const) {
+      const parent = "surface~kidney-" + side,
+        d = studyFor("kidneys", address("kidney", parent), "drink")!;
+      scene.update(f, 0, 0, "", 0, 0, false, d);
+      scene.group.updateMatrixWorld();
+      const organ = scene.group.children.filter((c) => c.visible);
+      assert.equal(organ.length, 1);
+      assert.equal(organ[0].name, side === "right" ? "Right kidney" : "Left kidney");
+      assert.equal(
+        scene.pick(
+          new T.Raycaster(new T.Vector3(side === "right" ? -21 : 21, 0, 80), new T.Vector3(0, 0, -1)),
+        ),
+        "cortex",
+      );
+      const path = address("kidney", parent, "medulla");
+      assert.equal(studyFor("kidneys", address("nephron", path, "duct"), "drink")!.parent, path);
+      assert.equal(studyFor("kidneys", path, "drink")!.parent, parent);
+      assert.equal(d.scope, "Both kidneys");
+    }
+  } finally {
+    scene.dispose();
+  }
+});

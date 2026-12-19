@@ -805,6 +805,28 @@ test("the assembled body retains every selectable range, group and connection", 
     sections.reduce((n, k) => n + body.get(k)!.geometry.index!.count, 0),
     body.get("gut")!.geometry.index!.count,
   );
+  {
+    const renal = exteriorList(
+      ["kidneys", "renalA", "renalV"].flatMap((key) => detailsFor(body.get(key as Piece)!.geometry)),
+      "kidneys",
+    );
+    assert.equal(renal.length, 6);
+    for (const entry of renal) {
+      const g = body.get(entry.key)!.geometry;
+      const d = studyFor("kidneys", entry.site!.action![1], "drink")!;
+      assert.equal(d.kidneySide, entry.id.endsWith("-right") ? "right" : "left");
+      assert.equal(d.parent, entry.id);
+      assert.equal(d.scope, "Both kidneys");
+      if (entry.key === "kidneys") {
+        assert.equal(d.target, "ureter");
+        assert.ok(d.kidneySide === "right" ? entry.bounds.max.x < 0 : entry.bounds.min.x > 0);
+      } else assert.equal(d.target, "blood");
+      for (const part of entry.pieces ?? [entry]) {
+        assert.equal(picked(g, part.start / 3)?.id, entry.id);
+        assert.equal(picked(g, (part.start + part.count) / 3 - 1)?.id, entry.id);
+      }
+    }
+  }
   const airway = body.get("bronchi")!.geometry;
   const parts = detailsFor(airway);
   const options = groupBranches(parts);

@@ -1,4 +1,6 @@
-import { Box3 } from "three";
+import { address } from "./depth";
+import { Box3, type BufferGeometry } from "three";
+import { surfaceRanges, mergeSites } from "./surfaceRanges";
 import type { Region } from "./organs";
 import type { Detail, Piece } from "./explore";
 
@@ -39,7 +41,7 @@ const lobes = [
   ],
 ] as const;
 
-export type Site = { name: string; text: string; action?: [string, string] };
+export type Site = { name: string; text: string; organ?: Region; scope?: string; action?: [string, string] };
 const airwayNames: Record<string, Site> = {
   FJ2541: {
     name: "Trachea",
@@ -66,7 +68,49 @@ export function surfaceParts(key: Piece, entries: Detail[]): Detail[] {
         : airwayNames[p.id];
       return site ? { ...p, id: "surface~" + p.id, name: site.name, site } : p;
     });
+  if (key === "renalA" || key === "renalV")
+    return entries.map((p) => {
+      const side = /right/i.test(p.name) ? "right" : "left";
+      const name = (side === "right" ? "Right" : "Left") + " renal " + (key === "renalA" ? "artery" : "vein");
+      const text =
+        key === "renalA"
+          ? "This vessel brings blood to the " +
+            side +
+            " kidney. Smaller branches lead toward the filters in the outer cortex."
+          : "Water returned from the tubules rejoins blood. This vein drains the " +
+            side +
+            " kidney toward the heart.";
+      const id = key + "-" + side;
+      const site = renalSite(id, name, text);
+      return { ...p, id: "surface~" + id, name, site };
+    });
   return entries;
+}
+function renalSite(id: string, name: string, text: string): Site {
+  return {
+    name,
+    text,
+    scope: "Both kidneys",
+    organ: "kidneys",
+    action: id.startsWith("kidney-")
+      ? ["Urine outlet", address("kidney", "surface~" + id, "ureter")]
+      : ["In section", address("kidney", "surface~" + id, "blood")],
+  };
+}
+export function kidneyRanges(g: BufferGeometry) {
+  const xyz = g.getAttribute("position");
+  return surfaceRanges(g, "kidneys", (i) => (xyz.getX(i) > 0 ? "kidney-left" : "kidney-right"), {
+    "kidney-left": renalSite(
+      "kidney-left",
+      "Left kidney",
+      "This kidney sits higher in the reference body. Open Section to trace filtered fluid through the tissue to the ureter.",
+    ),
+    "kidney-right": renalSite(
+      "kidney-right",
+      "Right kidney",
+      "This kidney sits below the liver. Open Section to see where urine collects and how it reaches the ureter.",
+    ),
+  });
 }
 export function lobeView(branch: Detail | null) {
   if (!branch || branch.key !== "bronchi") return;
@@ -102,8 +146,11 @@ export function branchFamily(groups: Detail[], id: string): Detail | undefined {
     site,
   };
 }
+export function exteriorMember(p: Detail, organ: Region | null) {
+  return !!p.site && ((p.site.organ ?? p.key) === organ || (organ === "lungs" && p.key === "airway"));
+}
 export function exteriorList(parts: Detail[], organ: Region | null) {
-  return parts.filter((p) => p.site && (p.key === organ || (organ === "lungs" && p.key === "airway")));
+  return mergeSites(parts.filter((p) => exteriorMember(p, organ)));
 }
 
 function lobeName(branch: Detail) {

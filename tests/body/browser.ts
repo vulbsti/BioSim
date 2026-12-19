@@ -4834,6 +4834,63 @@ try {
     await heading("Lungs");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=48&organ=kidneys");
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await cv.waitFor();
+    const select = p.getByLabel("Kidneys & vessels");
+    await select.waitFor();
+    assert.equal(await select.locator("option").count(), 7);
+    const pose = () => cv.getAttribute("data-camera"),
+      before = await pose();
+    await p.waitForTimeout(360);
+    const c = (await cv.boundingBox())!;
+    for (const [dx, dy, side] of [
+      [0.33, 0.39, "Left"],
+      [-0.33, 0.52, "Right"],
+    ] as const) {
+      const x = c.x + c.width / 2 + dx * c.height,
+        y = c.y + dy * c.height;
+      if (p.viewportSize()!.width > 710) await p.mouse.click(x, y);
+      else await p.touchscreen.tap(x, y);
+      await heading(side + " kidney");
+      assert.equal(await pose(), before);
+    }
+    await click("Section");
+    await p.locator("canvas[data-tissue=kidney]").waitFor();
+    await p
+      .getByText("Right kidney · illustrated section", { exact: true })
+      .first()
+      .waitFor({ state: "attached" });
+    await p.getByLabel("Open kidney section").fill("69");
+    await click("Medulla");
+    await click("One nephron");
+    await p.locator("canvas[data-tissue=nephron]").waitFor();
+    await click("Back to section");
+    await p.locator("canvas[data-tissue=kidney][data-target=medulla]").waitFor();
+    assert.equal(await p.getByLabel("Open kidney section").inputValue(), "69");
+    await click("Back to kidneys");
+    await heading("Right kidney");
+    await select.waitFor();
+    assert.equal(await select.inputValue(), "surface~kidney-right");
+    assert.equal(await pose(), before);
+    await select.selectOption({ label: "Left renal vein" });
+    await heading("Left renal vein");
+    assert.equal(await pose(), before);
+    await click("In section");
+    await p.locator("canvas[data-tissue=kidney][data-target=blood]").waitFor();
+    await p
+      .getByText("Left kidney · illustrated section", { exact: true })
+      .first()
+      .waitFor({ state: "attached" });
+    await click("Back to kidneys");
+    await heading("Left renal vein");
+    await select.selectOption({ label: "Left kidney" });
+    await click("Urine outlet");
+    await p.locator("canvas[data-tissue=kidney][data-target=ureter]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
