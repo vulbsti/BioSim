@@ -1690,36 +1690,40 @@ export default function Body() {
           )}
           {depth && (
             <div className="partOrigin">
-              {inTube
-                ? "Bronchiole · local example"
-                : hearing
-                  ? sound.micro
-                    ? "Organ of Corti · " + sound.f.siteHz + " Hz patch"
-                    : depth.kind === "cochlea"
-                      ? "Cochlea · enlarged response"
-                      : "Middle ear · slow vibration"
-                  : focusing
-                    ? "Right eye · optical section"
-                    : sight
-                      ? depth.kind === "optic"
-                        ? "Visual pathway · atlas and illustration"
-                        : "Pupils · light response"
-                      : involuntary
-                        ? depth.kind === "spinal"
-                          ? "Stretch reflex · enlarged circuit"
-                          : "Right leg · slow motion"
-                        : leg
-                          ? depth.kind === "sarcomere"
-                            ? "Quadriceps · sample geometry"
-                            : "Right knee · guided movement"
-                          : later
-                            ? depth.kind === "flora"
-                              ? "Colonic lining · magnified"
-                              : passage.f.passed > 0.9999
-                                ? "Rectum · sample at exit"
-                                : "Large intestine · later sample"
-                            : (locationCaptions[depth.kind] ??
-                              (focus ? organs[focus][0] + " · " : "") + "Representative tissue")}
+              {depth.kind === "air-sac"
+                ? fromTube
+                  ? "Air sacs · branch example"
+                  : "Air sacs · enlarged vessel"
+                : inTube
+                  ? "Bronchiole · local example"
+                  : hearing
+                    ? sound.micro
+                      ? "Organ of Corti · " + sound.f.siteHz + " Hz patch"
+                      : depth.kind === "cochlea"
+                        ? "Cochlea · enlarged response"
+                        : "Middle ear · slow vibration"
+                    : focusing
+                      ? "Right eye · optical section"
+                      : sight
+                        ? depth.kind === "optic"
+                          ? "Visual pathway · atlas and illustration"
+                          : "Pupils · light response"
+                        : involuntary
+                          ? depth.kind === "spinal"
+                            ? "Stretch reflex · enlarged circuit"
+                            : "Right leg · slow motion"
+                          : leg
+                            ? depth.kind === "sarcomere"
+                              ? "Quadriceps · sample geometry"
+                              : "Right knee · guided movement"
+                            : later
+                              ? depth.kind === "flora"
+                                ? "Colonic lining · magnified"
+                                : passage.f.passed > 0.9999
+                                  ? "Rectum · sample at exit"
+                                  : "Large intestine · later sample"
+                              : (locationCaptions[depth.kind] ??
+                                (focus ? organs[focus][0] + " · " : "") + "Representative tissue")}
             </div>
           )}
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}

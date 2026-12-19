@@ -6,7 +6,7 @@ import { recipeFor } from "./recipe";
 import { destinations, sampleFor } from "./activities";
 import { stomachScene } from "./gastric";
 import { sweatScene } from "./skin";
-import { airSac } from "./micro";
+import { exchangeScene as airSac } from "./gasExchange";
 import { isletScene } from "./islet";
 import { villusScene } from "./villus";
 import { filtrationScene } from "./filtration";

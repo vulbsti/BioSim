@@ -73,7 +73,7 @@ import { gastricVista } from "./antrum";
 import { stomachScene } from "./gastric";
 import type { InteriorScene } from "./tissue";
 import { hemoglobinScene } from "./hemoglobin";
-import { airSac } from "./micro";
+import { exchangeScene as airSac } from "./gasExchange";
 import { mitochondrion } from "./mitochondrion";
 import { sarcomereScene } from "./sarcomere";
 import { cristaScene } from "./crista";

@@ -188,6 +188,12 @@ In **Walk → Veins → Valve**, two fictional pulsed Doppler examples describe 
 
 Each series supplies local velocity in cm/s. Linear interpolation locates zero crossings. The display accumulates only the time below zero after release, reaching 0.20 s and 1.30 s in these examples. The signed integral drives the displacement of enlarged cells on a repeating path. Point velocity alone cannot give us volume flow, the dimensions of a valve opening or the trajectories of individual cells. We illustrate those tips meeting after reversal. The two recordings are separate from the walking stride and the body clock. The interrupted example has no data after release. Its local animation and duration are withheld over that interval.
 
+## The air and blood barrier
+
+The visible section runs through two air spaces and a capillary in the wall between them. Look for the wet surface, epithelial lining, narrow interstitial layer and endothelium on the blood side. The arrangement is based on [the structure of the gas exchanger](https://pmc.ncbi.nlm.nih.gov/articles/PMC5026132/). The vessel, cell spacing, layer thicknesses and molecules are enlarged independently. [Red cells can deform during microvascular passage](https://pubmed.ncbi.nlm.nih.gov/8846271/). Here a bend is drawn from the available space. The shape gives no information about a person's cell mechanics.
+
+The motion illustrates net uptake and clearance for both lungs. Pair and triplet counts are compressed for legibility. Bound pairs on red cells follow mixed venous and arterial blood oxygen content with a smooth transition. One breath replays one illustrated transit so the same phase can be revisited. There is no measured transit time, local gradient calculation or individual molecule tracking. When entered through a small airway, expansion and direction of air movement follow the local filling example. The blood readouts still cover the original experiment. A local restriction alone cannot establish total gas exchange.
+
 ## Known gaps
 
 - A simulated 24-hour day takes tens of seconds to compute; day replay needs it to be a few seconds.

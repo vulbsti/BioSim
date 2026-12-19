@@ -4382,6 +4382,62 @@ try {
     assert.match(await other.innerText(), /no extra lung share/);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "221");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=lungs&view=air-sac~activity");
+    await ready();
+    const canvas = p.locator(".bodyScene canvas"),
+      breath = p.getByLabel("Air sac breath phase"),
+      cut = p.getByLabel("Open air sac wall");
+    await p.locator('canvas[data-tissue="air-sac"]').waitFor();
+    const t = await p.getByLabel("Experiment time").inputValue();
+    await breath.fill("45");
+    await p.locator('.airwayFlow[data-phase="0.45"][data-flow=out]').waitFor();
+    const original = await canvas.getAttribute("data-camera");
+    await cut.fill("0");
+    const closed = await canvas.screenshot();
+    await cut.fill("91");
+    await p.waitForTimeout(170);
+    assert.ok(!closed.equals(await canvas.screenshot()));
+    await click("Air sac wall");
+    await p.locator("canvas[data-target=tissue]").waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), original);
+    await click("At wall");
+    await p.locator('canvas[data-extent="gas-wall"]').waitFor();
+    await click("Red cells");
+    await p.locator("canvas[data-target=cells]").waitFor();
+    assert.notEqual(await canvas.getAttribute("data-camera"), original);
+    const at = await canvas.getAttribute("data-camera");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator('canvas[data-tissue="air-sac"][data-extent="gas-wall"][data-target=cells]').waitFor();
+    assert.equal(await breath.inputValue(), "45");
+    assert.equal(await cut.inputValue(), "91");
+    assert.equal(await canvas.getAttribute("data-camera"), at);
+    await click("Hemoglobin");
+    await p.locator("canvas[data-tissue=hemoglobin]").waitFor();
+    await click("Back to air sac");
+    await p.locator('canvas[data-extent="gas-wall"][data-target=cells]').waitFor();
+    assert.equal(await breath.inputValue(), "45");
+    assert.equal(await cut.inputValue(), "91");
+    await click("Air spaces");
+    await click("Back to lungs");
+    await p.locator('canvas[data-tissue=""]').waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), t);
+    await p.goto(url + "?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458&narrow=40");
+    await ready();
+    await p.locator("canvas[data-tissue=bronchiole]").waitFor();
+    await p.getByLabel("Airway breath phase").fill("45");
+    await click("Air sac ›");
+    await p.locator('canvas[data-tissue="air-sac"]').waitFor();
+    await p.locator('.airwayFlow[data-phase="0.45"][data-flow=in]').waitFor();
+    assert.equal(await breath.inputValue(), "45");
+    await click("Back to airway");
+    await p.locator("canvas[data-tissue=bronchiole]").waitFor();
+    assert.equal(await p.getByLabel("Airway diameter loss").inputValue(), "40");
+    assert.equal(await p.getByLabel("Airway breath phase").inputValue(), "45");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
