@@ -686,6 +686,17 @@ export default function Body() {
       expand(false);
       return;
     }
+    if (depth?.kind === "barrier") {
+      clip?.pause();
+      study(variant(depth, depth.blocked ? "" : "low", depth.target));
+      expand(false);
+      return;
+    }
+    if (depth?.kind === "gland" && depth.target === "mucus") {
+      run(false);
+      study(address("barrier", view));
+      return;
+    }
     if (depth?.kind === "parietal") {
       clip?.pause();
       study(variant(depth, depth.blocked ? "" : "locked", depth.target));
@@ -1211,7 +1222,16 @@ export default function Body() {
                                   : landmarkView && !preview && focus === "thyroid"
                                     ? "Open thyroid"
                                     : undefined;
+  const surfaceAction =
+    depth?.kind === "barrier"
+      ? depth.blocked
+        ? "Restore buffer"
+        : "Less bicarbonate"
+      : depth?.kind === "gland" && depth.target === "mucus"
+        ? "Test the lining"
+        : undefined;
   const locateAction =
+    surfaceAction ??
     thyroidAction ??
     (depth?.kind === "ampulla"
       ? "Follow to head"
@@ -1803,6 +1823,7 @@ export default function Body() {
                 "thyrocyte",
                 "thyroid-axis",
                 "acid-gate",
+                "barrier",
                 "parietal",
                 "collector",
                 "drainage",

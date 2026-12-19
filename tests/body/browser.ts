@@ -3555,6 +3555,52 @@ try {
     await cell.waitFor();
     assert.equal(await cell.getAttribute("data-secretion"), "ready");
   }
+  {
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gland~cutaway~mucus&compare=acidity",
+    );
+    await ready();
+    const gland = p.locator("canvas[data-tissue=gland][data-target=mucus]");
+    await gland.waitFor();
+    const top = (await p.locator(".depthTop").boundingBox())!,
+      field = (await gland.boundingBox())!;
+    assert.ok(top.y + top.height <= field.y + 1);
+    const start = await gland.getAttribute("data-camera");
+    await click("Protection");
+    const gel = p.locator("canvas[data-tissue=barrier]");
+    await gel.waitFor();
+    const depth = p.getByLabel("Sample depth in stomach mucus"),
+      time = p.getByLabel("Surface acid challenge");
+    await time.fill("98");
+    await depth.fill("100");
+    await p.locator('[data-reading="Buffered"]').waitFor();
+    const pose = await gel.getAttribute("data-camera");
+    const first = await gel.screenshot();
+    await click("Less bicarbonate");
+    await p.locator('[data-reading="Acid present"]').waitFor();
+    assert.equal(await time.inputValue(), "98");
+    assert.equal(await depth.inputValue(), "100");
+    assert.equal(await gel.getAttribute("data-camera"), pose);
+    assert.ok(!first.equals(await gel.screenshot()));
+    const box = (await gel.boundingBox())!;
+    await gel.click({ position: { x: box.width * 0.45, y: box.height * 0.38 } });
+    await p.locator('[data-target="gel"]').waitFor();
+    const location = Number(await depth.inputValue());
+    assert.ok(location >= 20 && location < 65);
+    assert.equal(await gel.getAttribute("data-camera"), pose);
+    await depth.fill("100");
+    await click("Restore buffer");
+    await p.locator('[data-reading="Buffered"]').waitFor();
+    await depth.fill("0");
+    await p.locator('[data-reading="Acid present"]').waitFor();
+    await click("Back to gland");
+    await gland.waitFor();
+    assert.equal(await gland.getAttribute("data-camera"), start);
+    assert.equal(
+      await p.getByRole("button", { name: "pH 4", exact: true }).getAttribute("aria-pressed"),
+      "true",
+    );
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

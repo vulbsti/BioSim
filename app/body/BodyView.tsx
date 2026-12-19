@@ -1,3 +1,4 @@
+import { BarrierProbe } from "./BarrierProbe";
 import { PumpLabels, trackIons } from "./PumpLabels";
 import { NightSites } from "./EveningTrace";
 import { GastricCycle, locateSqueeze, emptyingTarget, OutletWindows } from "./GastricCycle";
@@ -994,6 +995,10 @@ export function BodyView(props: Props) {
         size = close ? Math.max(2.89, 3.58 / camera.aspect) : Math.max(20.65, 21.1 / camera.aspect);
         center.set(close ? 0 : -0.96, close ? 0.43 : -1.26, 0.16);
         camera.near = 0.017;
+      } else if (mode === "barrier") {
+        size = Math.max(98, 125 / camera.aspect);
+        center.set(0, -2, -1);
+        camera.near = 0.14;
       } else if (mode === "parietal") {
         size = Math.max(115, 130 / camera.aspect);
         center.set(0, -3, 0);
@@ -1413,6 +1418,7 @@ export function BodyView(props: Props) {
       } else if (mode === "sweat" && live.current.zone === "sweat-pore")
         camera.position.set(0.12, 1.03, 1).setLength(distance).add(center);
       else if (mode === "acid-gate") camera.position.set(0.02, 0.011, 1).setLength(distance).add(center);
+      else if (mode === "barrier") camera.position.set(0.131, 0.104, 1).setLength(distance).add(center);
       else if (mode === "parietal") camera.position.set(0.067, 0.09, 1).setLength(distance).add(center);
       else if (mode === "collector")
         camera.position
@@ -1661,6 +1667,11 @@ export function BodyView(props: Props) {
         const d = live.current.depth;
         if (d) {
           const target = details.get(d.kind)?.pick(ray);
+          if (d.kind === "barrier" && target?.startsWith("gel-")) {
+            setOpenings((prev) => ({ ...prev, barrier: Number(target.slice(4)) }));
+            if (d.target !== "gel") study(targetAddress(d, "gel"));
+            return;
+          }
           if (target) study(targetAddress(d, target));
           else if (d.target) study(targetAddress(d, d.target));
           return;
@@ -2668,7 +2679,11 @@ export function BodyView(props: Props) {
             : "") +
         (organ || depth ? " study" : "") +
         (emptying ? " emptying" : stomachSurface ? " cavity" : "") +
-        (gastricPanel ? " gastricPanel fittedRows" : props.clip && depth ? " fittedRows" : "") +
+        (gastricPanel
+          ? " gastricPanel fittedRows"
+          : (props.clip && depth) || depth?.kind === "gland"
+            ? " fittedRows"
+            : "") +
         (props.sound
           ? " spinalView soundView cavity" + (props.sound.micro ? " hairView" : "")
           : props.lensControl
@@ -2792,6 +2807,7 @@ export function BodyView(props: Props) {
                 ? " turnTools"
                 : depth.kind === "thyroid" ||
                     depth.kind === "acid-gate" ||
+                    depth.kind === "barrier" ||
                     depth.kind === "parietal" ||
                     depth.kind === "collector" ||
                     depth.patrol ||
@@ -3367,6 +3383,14 @@ export function BodyView(props: Props) {
                   </>
                 )}
               </>
+            )}
+            {depth.kind === "barrier" && passed && (
+              <BarrierProbe clock={passed} depth={opening} low={!!depth.blocked} />
+            )}
+            {depth.kind === "gland" && (
+              <button className="depthBack" onClick={() => study(address("barrier", props.view))}>
+                Protection
+              </button>
             )}
             {depth.kind === "gland" && (
               <button className="depthBack" onClick={() => study(address("parietal", props.view))}>
@@ -4186,7 +4210,8 @@ export function BodyView(props: Props) {
                   </button>
                 ))}
               </div>
-            ) : depth.kind === "acid-gate" ||
+            ) : depth.kind === "barrier" ||
+              depth.kind === "acid-gate" ||
               depth.kind === "principal" ||
               depth.turn ||
               depth.thyroid ||
@@ -4409,7 +4434,7 @@ export function BodyView(props: Props) {
             !(depth.kind === "thyroid-axis" && axisAngle === "head-neck") &&
             !(depth.esophagus && insideJunction) && (
               <label className="opening">
-                <span>Closed</span>
+                <span>{depth.kind === "barrier" ? "Juice" : "Closed"}</span>
                 <input
                   type="range"
                   aria-label={depth.opening}
@@ -4418,7 +4443,7 @@ export function BodyView(props: Props) {
                   max={100}
                   onChange={(e) => (swallowing ? setSwallowCut : cut)(Number(e.target.value))}
                 />
-                <span>Open</span>
+                <span>{depth.kind === "barrier" ? "Cells" : "Open"}</span>
               </label>
             )}
           <div className="sites" role="group" aria-label="Inspect the tissue">
