@@ -1645,6 +1645,7 @@ export default function Body() {
                 "thyrocyte",
                 "thyroid-axis",
                 "night",
+                "pineal",
                 "parathyroid",
                 "distal",
                 "remodel",

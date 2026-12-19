@@ -2776,3 +2776,20 @@ test("A light interval changes the pineal signal without moving the body clock. 
   assert.equal(stepsOf(d)[stepAt(stepsOf(d), player.current)].name, "Late evening");
   assert.equal(clockFor(cache, picked, true), player);
 });
+test("Pineal section shares the chosen evening, including a light switch while inspecting the gland", () => {
+  const d = studyFor("pineal", "pineal~night!!gland~~room", "run")!;
+  assert.equal(d.parent, "night~~gland~room");
+  const bed = studyFor("pineal", targetAddress(d, "cells"), "run")!;
+  const parent = studyFor("pineal", bed.parent, "run")!;
+  assert.equal(bed.evening, "room");
+  assert.equal(parent.evening, "room");
+  assert.equal(parent.target, "gland");
+  const clocks = new Map();
+  const c = clockFor(clocks, bed, true)!;
+  c.seek(675 / 1440);
+  assert.equal(clockFor(clocks, parent, true)?.current, 675 / 1440);
+  const dim = studyFor("pineal", "pineal~night!!gland!room~vessel", "run")!;
+  assert.equal(dim.parent, "night~~gland");
+  assert.equal(dim.evening, "dim");
+  assert.equal(clockFor(clocks, dim, true), c);
+});

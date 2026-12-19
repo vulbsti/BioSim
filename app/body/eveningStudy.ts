@@ -109,3 +109,54 @@ export function nightSteps(mode: Evening): Moment[] {
     },
   ];
 }
+
+const inside: Site[] = [
+  {
+    id: "shell",
+    name: "Capsule",
+    color: "#e49a77",
+    note: "A thin layer surrounds the pineal gland. Move the cut across it to expose the tissue underneath.",
+  },
+  {
+    id: "stroma",
+    name: "Partitions",
+    color: "#e1a696",
+    note: "Fine folds of connective tissue carry vessels between groups of cells. The darker support cells sit among the pinealocytes.",
+  },
+  {
+    id: "ending",
+    name: "Nerve endings",
+    color: "#fdc16b",
+    note: "These branches come from the neck relay. Their swellings release noradrenaline near pinealocytes. A stronger night signal lights them up.",
+  },
+  {
+    id: "cells",
+    name: "Pinealocytes",
+    color: "#ff9f68",
+    note: "The nerve signal stimulates these cells to make melatonin from serotonin. Gold marks how much is being made. Melatonin diffuses out soon after the cells make it.",
+  },
+  {
+    id: "vessel",
+    name: "Capillary",
+    color: "#c49cff",
+    note: "Melatonin crosses into blood near the nerve endings. Gold at the wall follows release. The violet tint in plasma follows the slower circulating level. Red cells keep passing in both rooms.",
+  },
+];
+export function pinealStudy(parent: string, target: string, mode: Evening): Study {
+  const site = inside.find((x) => x.id === target);
+  return {
+    ...eveningStudy(parent, "", mode),
+    kind: "pineal",
+    target: site?.id ?? "",
+    sites: inside,
+    opening: "Open pineal gland",
+    scope: "Pineal · gland section",
+    title: site?.name ?? "Where does melatonin enter blood?",
+    note:
+      site?.note ??
+      "Find the yellow nerve branches between the cells. When the room gets brighter, watch the ends dim, then the cells and finally the blood.",
+    reading: () =>
+      "An enlarged illustration inside the atlas outline. The cells, nerve branches and capillary are drawn at different scales. Purple shows the relative level in blood. Cell motion is slowed separately on this fictional day.",
+    back: "Back to light path",
+  };
+}

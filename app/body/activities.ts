@@ -241,6 +241,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Senses",
+    title: "Inside the pineal gland",
+    region: "pineal",
+    view: "pineal~night!!gland",
+    preset: "night",
+    words: "pinealocytes pineal gland sympathetic melatonin noradrenaline blood capillary",
+  },
+  {
+    subject: "Senses",
     title: "Evening light and melatonin",
     region: "pineal",
     view: "night",
