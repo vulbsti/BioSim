@@ -104,12 +104,12 @@ export function partition() {
           : owner.id;
     keys.push(key);
     const visibility = smooth(0.47, 1.5, centre) * (1 - smooth(1.49, 2.69, best));
-    plane.setX(
-      i,
-      key === "cochlea"
-        ? -0.65
-        : q.sub(owner.pos).normalize().dot(direction) * visibility - 0.77 * (1 - visibility),
-    );
+    // Carry the window across the vestibule in the same viewing direction.
+    const fromCore = q.clone().sub(v3(3.08, 1.82, -3.38));
+    const canal = q.sub(owner.pos).normalize().dot(direction) * visibility - 0.77 * (1 - visibility);
+    const window = fromCore.normalize().dot(direction);
+    const mouth = 1 - smooth(0.94, 1.69, centre);
+    plane.setX(i, key === "cochlea" ? -0.65 : canal + (window - canal) * mouth);
   }
   // Soften the border where the nearest point changes branches.
   for (let k = 0; k < 2; k++) {

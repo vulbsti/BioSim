@@ -283,7 +283,11 @@ export function BodyView(props: Props) {
       ? mark!.zone
       : "thyroid-front",
   );
-  const [nearCup, seeCup] = useState(mark?.zone === "cupula");
+  const [canalZoom, setCanalZoom] = useState(
+    mark?.zone === "cupula" || mark?.zone === "two-sacs" ? mark.zone : "labyrinth",
+  );
+  const atMacula = !!depth && ["utricle", "saccule", "vestibule"].includes(depth.target);
+  const canalButton = canalZoom === "labyrinth" ? (atMacula ? "At the sacs" : "At the sensor") : "All canals";
   const [frontEyes, showFrontEyes] = useState(mark?.zone === "eye-motion");
   const [signalFocus, seeSignal] = useState(
     mark?.zone === "sa-node" || mark?.zone === "his-bundle" ? mark.zone : "conduction",
@@ -488,9 +492,7 @@ export function BodyView(props: Props) {
                                   : depth?.kind === "ampulla"
                                     ? sensorView
                                     : depth?.kind === "canals"
-                                      ? nearCup
-                                        ? "cupula"
-                                        : "labyrinth"
+                                      ? canalZoom
                                       : depth?.kind === "balance"
                                         ? frontEyes
                                           ? "eye-motion"
@@ -1161,9 +1163,15 @@ export function BodyView(props: Props) {
         }
         camera.near = 0.013;
       } else if (mode === "canals") {
-        const near = live.current.zone === "cupula";
-        size = near ? Math.max(3.5, 5.22 / camera.aspect) : Math.max(14.2, 16.75 / camera.aspect);
-        if (near) center.set(0.755, 3.96, -1.741);
+        const near = live.current.zone === "cupula",
+          sacs = live.current.zone === "two-sacs";
+        size = sacs
+          ? Math.max(6.94, 7.02 / camera.aspect)
+          : near
+            ? Math.max(3.5, 5.22 / camera.aspect)
+            : Math.max(14.2, 16.75 / camera.aspect);
+        if (sacs) center.set(3.06, 1.92, -3.43);
+        else if (near) center.set(0.755, 3.96, -1.741);
         else center.set(2.6, 3.48, -4.26);
         camera.near = 0.016;
       } else if (mode === "balance") {
@@ -1613,7 +1621,11 @@ export function BodyView(props: Props) {
       else if (mode === "canals")
         camera.position
           .copy(
-            live.current.zone === "cupula" ? new T.Vector3(0.098, 0.11, 1) : new T.Vector3(-1.08, -0.42, 1),
+            live.current.zone === "two-sacs"
+              ? new T.Vector3(-1.19, -0.335, 1)
+              : live.current.zone === "cupula"
+                ? new T.Vector3(0.098, 0.11, 1)
+                : new T.Vector3(-1.08, -0.42, 1),
           )
           .setLength(distance)
           .add(center);
@@ -3608,22 +3620,25 @@ export function BodyView(props: Props) {
                       <>
                         <button
                           className="depthBack"
-                          aria-label={nearCup ? "All canals" : "At the sensor"}
+                          aria-label={canalButton}
                           onClick={() => {
-                            if (!nearCup) cut(100);
-                            seeCup(!nearCup);
+                            if (canalZoom === "labyrinth") cut(100);
+                            setCanalZoom(
+                              canalZoom === "labyrinth" ? (atMacula ? "two-sacs" : "cupula") : "labyrinth",
+                            );
                           }}
                         >
-                          {nearCup ? (
-                            "All canals"
+                          {canalButton === "All canals" ? (
+                            canalButton
                           ) : (
                             <>
-                              <span className="sensorPrefix">At the sensor</span>
-                              <span className="sensorShort">Sensor</span>
+                              <span className="sensorPrefix">{canalButton}</span>
+                              <span className="sensorShort">{atMacula ? "Sacs" : "Sensor"}</span>
                             </>
                           )}
                         </button>
                         <button
+                          title="Open the horizontal canal’s hair cell"
                           className="depthBack"
                           onClick={() => {
                             passed?.pause();
@@ -3636,7 +3651,9 @@ export function BodyView(props: Props) {
                           className="depthBack"
                           onClick={() => {
                             passed?.pause();
-                            study(address("otolith", props.view));
+                            study(
+                              address("otolith", props.view) + (depth.target === "saccule" ? "~~lift" : ""),
+                            );
                           }}
                         >
                           Gravity
