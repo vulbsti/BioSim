@@ -21,13 +21,11 @@ export function protein(which: keyof typeof traces, distant = false) {
   mesh.scale(0.1, 0.1, 0.1);
   return mesh;
 }
-export function strands(scene: Section) {
-  const anchor = -26,
-    depth = -1.9,
-    start = 1.78;
+export function strands(scene: Section, parent = scene.group, anchor = -26, depth = -1.9) {
+  const start = 1.78;
   const make = (id: keyof typeof traces, name: string, paint: T.MeshStandardMaterial) => {
     paint.side = T.DoubleSide;
-    const object = scene.add(name, new T.Mesh(protein(id), paint));
+    const object = scene.add(name, new T.Mesh(protein(id), paint), parent);
     object.position.set(anchor, start, depth);
     return object;
   };
@@ -38,12 +36,12 @@ export function strands(scene: Section) {
   const anchorG = new T.CylinderGeometry(0.48, 0.54, 5.1, 14);
   const inside = pair.map((body, i) => {
     const t = i === 0 ? 1 : -1;
-    const stalk = scene.add("receptor", new T.Mesh(anchorG, pigment));
+    const stalk = scene.add("receptor", new T.Mesh(anchorG, pigment), parent);
     const pivot = v3(anchor + t * 2.1, -0.52, depth + t * 0.54);
     stalk.position.copy(pivot);
     const tails = new T.Group();
     tails.position.set(pivot.x, -3, pivot.z);
-    scene.group.add(tails);
+    parent.add(tails);
     const mat = spot(i === 0 ? 0xe36352 : 0xf18a7a, 0.18);
     const mesh = scene.add("receptor", new T.Mesh(kinase, mat), tails);
     mat.side = T.DoubleSide;

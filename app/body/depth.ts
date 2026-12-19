@@ -63,6 +63,7 @@ import { ureterStudy } from "./ureterStudy";
 import { adrenalStudy } from "./adrenalStudy";
 import { splenicStudy } from "./splenicStudy";
 import { airwayStudy, ductStudy } from "./airwayStudy";
+import { captureStudy } from "./insulinCaptureStudy";
 import { uptakeStudy } from "./uptakeStudy";
 import { earStudy, hairStudy } from "./earStudy";
 import { focusStudy } from "./focusStudy";
@@ -180,6 +181,7 @@ export type StudyKind =
   | "tunnel"
   | "villus"
   | "islet"
+  | "insulin-capture"
   | "sinusoids"
   | "acinus"
   | "pancreas-cut"
@@ -279,6 +281,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "vein-mouths": "Inside the left atrium · one beat",
   "caval-return": "Venous return · one beat",
   "liver-cut": "Liver · atlas section",
+  "insulin-capture": "Liver cell · illustrated uptake",
   sinusoids: "Liver · representative lobule",
   barrier: "Gastric mucus · local challenge",
   parietal: "Parietal cell · enlarged section",
@@ -523,6 +526,7 @@ export function studyFor(
     return ovarianStudy(parent.split("~")[0] === "pelvis" ? parent : "pelvis", target, sample === "absent");
   if (focus === "bladder" && name === "pelvis")
     return pelvisStudy(parent.split("~")[0] === "reservoir" ? parent : "", target);
+  if (focus === "liver" && id === "meal" && name === "insulin-capture") return captureStudy(parent, target);
   if (focus === "liver" && name === "sinusoids") return lobularStudy(parent, target, id);
   if (focus === "pancreas" && name === "acinus") return acinusStudy(parent, target, sample === "held");
   if (focus === "pancreas" && name === "pancreas-cut") return pancreasStudy(parent, target, id);

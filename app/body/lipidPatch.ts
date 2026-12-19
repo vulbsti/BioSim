@@ -68,7 +68,7 @@ export function lipidPatch(scene: Section) {
           const distance = pore
             ? A.theta * neckRadius
             : path === capPath
-              ? 26 * (B.theta < 0.0001 ? 1 : B.theta / (2 * sin(0.5 * B.theta)))
+              ? m.diameter * (B.theta < 0.0001 ? 1 : B.theta / (2 * sin(0.5 * B.theta)))
               : B.r - A.r;
           for (let i = 0; i < 2; i++) {
             const sign = i * 2 - 1;
@@ -117,7 +117,7 @@ export function lipidPatch(scene: Section) {
       sticks.mesh.boundingSphere = null;
     };
   };
-  const cap = region("vesicle", 42, capPath, 112);
+  const cap = region("vesicle", 42, capPath, 184);
   const bend = region("membrane", 12, turnPath, 40, true);
   const flat = region("membrane", 12, planePath, 228);
   return (m: Membrane, proteins: T.Vector3[]) => {

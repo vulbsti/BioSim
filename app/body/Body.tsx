@@ -991,6 +991,13 @@ export default function Body() {
       return { label: "See enzyme release", view: address("acinus", view) };
     }
     if (depth?.kind === "liver-cut") return { label: "Explore a lobule", view: address("sinusoids", view) };
+    if (
+      depth?.kind === "sinusoids" &&
+      id === "meal" &&
+      depth.target !== "bile" &&
+      (depth.parent === "body" || depth.target === "tissue")
+    )
+      return { label: "See insulin uptake", view: address("insulin-capture", view) };
     if (depth?.kind === "sinusoids")
       return depth.target === "bile"
         ? { label: "Follow the bile", view: address("biliary", view, "hepatic") }

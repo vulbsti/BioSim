@@ -471,6 +471,15 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Fuel",
+    title: "How liver cells take in insulin",
+    region: "liver",
+    view: "insulin-capture~sinusoids!body!tissue",
+    preset: "section",
+    words:
+      "insulin receptor clathrin uptake capture endocytosis hepatocyte plasma membrane coat vesicle clearance",
+  },
+  {
+    subject: "Fuel",
     title: "See insulin leave a cell",
     region: "pancreas",
     view: "islet",
@@ -1077,7 +1086,7 @@ export function available(d: Destination, id: Case) {
     d.view.startsWith("pan-amylase")
   )
     return id === "meal";
-  if (d.view.startsWith("uptake")) return id === "meal";
+  if (d.view.startsWith("uptake") || d.view.startsWith("insulin-capture")) return id === "meal";
   if (d.preset === "colon" || d.preset === "fibre" || d.preset === "transit") return id === "meal";
   if (d.preset === "swallow" || d.preset === "throat") return id === "meal" || id === "drink";
   // The scan is a separate input, never imported by a jump within the current body.
