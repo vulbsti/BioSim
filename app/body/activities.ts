@@ -133,6 +133,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Blood",
+    title: "Where does blood split toward the lungs?",
+    region: "heart",
+    view: "lung-outlet~lung-loop!chambers!trunk",
+    preset: "arch",
+    words: "pulmonary trunk arteries bifurcation right ventricle heart lungs valve cusps inside",
+  },
+  {
+    subject: "Blood",
     title: "How does the left atrium fill?",
     region: "heart",
     view: "vein-mouths~lung-loop!chambers",

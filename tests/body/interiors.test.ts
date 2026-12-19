@@ -5668,3 +5668,64 @@ test("Atrial filling follows the balance at the pulmonary vein openings and the 
     if (heartRate === 84) assert.ok(backflow);
   }
 });
+import { pulmonaryOutlet, trunkFraction } from "../../app/body/pulmonaryOutlet";
+import { trunkFrame } from "../../app/body/trunkView";
+test("From above the pulmonary valve the three cusps meet, clear the outlet and meet again", () => {
+  const model = pulmonaryOutlet(),
+    room = model.group.getObjectByName("Pulmonary outlet")!;
+  const cusps = room.children.filter((o) => o.name.startsWith("FJ")) as T.Mesh[];
+  const wall = room.getObjectByName("Pulmonary lining")!;
+  const view = studyFor("heart", "lung-outlet~lung-loop!chambers!trunk", "run")!;
+  const f = timeline("run", 60)[48],
+    c = heartCycle({ heartRate: 138, strokeVolume: 85, map: 99, sympathetic: 0.62 });
+  assert.equal(cusps.length, 3);
+  const center = new T.Vector3(0, 0, 0.23);
+  for (const phase of [pulmonaryRest(c)!, sectionAt(c, "rv", false)!.phase, pulmonaryRest(c)!]) {
+    model.update(f, 0, 0, "", 1, phase, false, {
+      ...view,
+      pulse: c,
+      outletView: { side: "pulmonary-root", position: 0.5 },
+    });
+    model.group.updateMatrixWorld(true);
+    const open = swing(c, "pulmonary", phase);
+    assert.ok(open === 0 || open === 1);
+    const hits = new Set<string>();
+    for (let i = -4; i <= 4; i++)
+      for (let j = -4; j <= 4; j++)
+        if (i * i + j * j <= 24) {
+          const ray = new T.Raycaster(center, new T.Vector3(0.066 * i, 0.066 * j, -1).normalize());
+          const leaf = ray.intersectObjects(cusps, false)[0];
+          assert.equal(!!leaf, !open);
+          if (leaf) hits.add(leaf.object.name);
+        }
+    assert.equal(hits.size, open ? 0 : 3);
+  }
+  for (const phase of [0.05, 0.25, 0.6]) {
+    const side = "lung-split";
+    model.update(f, 0, 0, "", 1, phase, false, { ...view, pulse: c, outletView: { side, position: 0.5 } });
+    model.group.updateMatrixWorld(true);
+    const { frame } = trunkFrame(side, 0.5);
+    for (const target of [new T.Vector3(-21, 23, -24), new T.Vector3(18, 26, -31)]) {
+      const delta = target.applyMatrix4(frame).sub(center),
+        distance = delta.length();
+      const hit = new T.Raycaster(center, delta.normalize()).intersectObject(wall, false)[0];
+      assert.ok(hit.distance > distance);
+    }
+  }
+  model.dispose();
+});
+test("Pulmonary trunk cell offsets cross the valve and exit according to different flow totals", () => {
+  const c = heartCycle({ heartRate: 100, strokeVolume: 76, map: 96, sympathetic: 0.4 });
+  for (let i = 0; i < c.samples; i++) {
+    const f = lungFlowAt(c, i / c.samples);
+    assert.ok(Math.abs(trunkFraction(f, -f.valve.progress) - 1 / 6) < 1e-7);
+    assert.ok(Math.abs(trunkFraction(f, 1 - f.lungs.progress) - 1) < 1e-7);
+  }
+  const at = pulmonaryRest(c)!;
+  const closed = lungFlowAt(c, at),
+    next = lungFlowAt(c, at + 1 / c.samples);
+  assert.equal(trunkFraction(closed, -closed.valve.progress), trunkFraction(next, -closed.valve.progress));
+  assert.ok(
+    trunkFraction(closed, 0.8 - closed.valve.progress) < trunkFraction(next, 0.8 - closed.valve.progress),
+  );
+});

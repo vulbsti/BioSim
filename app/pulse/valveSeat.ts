@@ -287,10 +287,20 @@ function pocket(k: "aortic" | "pulmonary", i: number, open: boolean) {
     const free = open
       ? junction(angle).addScaledVector(dir, -bell * (0.22 * span + 0.4))
       : junction(s < 0.5 ? a : b).lerp(new V(k === "aortic" ? -2.1 : 0, -0.44, 1.1), u);
+    if (k === "pulmonary") {
+      // Both pockets use the same curve along a closed seam. Its
+      // end near the middle thickens slightly where the three tips meet.
+      if (!open) {
+        const arch = Math.sin(pi * u);
+        free.applyAxisAngle(new V(0, 0, 1), 0.16 * arch);
+        free.z += 0.91 * Math.pow(u, 8) - 1.4 * arch;
+      } else free.z += 0.46 * bell;
+    }
     const p = base.lerp(free, t);
     const curve = Math.sin(pi * t) * bell;
     p.addScaledVector(dir, curve * span * (open ? 0.009 : 0.23));
     p.z += curve * span * (open ? -0.016 : -0.134);
+    if (k === "pulmonary") p.z += curve * (0.17 * Math.sin(29 * s + 2 * t) + 0.79 * Math.pow(t, 3));
     return p;
   };
 }

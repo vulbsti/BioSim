@@ -1,3 +1,4 @@
+import { outletStudy } from "./pulmonaryOutletStudy";
 import { lungStudy, inletStudy } from "./pulmonaryStudy";
 import { headSupplyStudy } from "./headSupplyStudy";
 import { aorticStudy } from "./aorticStudy";
@@ -96,6 +97,7 @@ export type StudyKind =
   | "head-supply"
   | "lung-loop"
   | "vein-mouths"
+  | "lung-outlet"
   | "caval-return"
   | "chambers"
   | "balance"
@@ -273,6 +275,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   aorta: "Aorta · one beat",
   "head-supply": "Head and arms · one beat",
   "lung-loop": "Pulmonary circulation · one beat",
+  "lung-outlet": "Pulmonary trunk · one beat",
   "vein-mouths": "Inside the left atrium · one beat",
   "caval-return": "Venous return · one beat",
   "liver-cut": "Liver · atlas section",
@@ -338,6 +341,7 @@ export type Study = {
   branch?: import("../simulation/smallAirway").Airway;
   lumen?: boolean;
   archPosition?: number;
+  outletView?: { side: import("./trunkView").OutletView; position: number };
   atrialView?: { side: import("./atrialView").VeinSide; position: number };
   pocket?: number;
   carrier?: number;
@@ -588,6 +592,7 @@ export function studyFor(
   if (focus === "bones" && name === "heme") return hemeStudy(parent, target);
   if (focus === "bones" && name === "island") return islandStudy(parent, target);
   if (focus === "bones" && name === "marrow") return marrowStudy(parent, target);
+  if (focus === "heart" && name === "lung-outlet") return outletStudy(parent, target);
   if (focus === "heart" && name === "vein-mouths") return inletStudy(parent, target);
   if (focus === "heart" && name === "lung-loop") return lungStudy(parent, target);
   if (focus === "heart" && name === "head-supply") return headSupplyStudy(parent, target);
@@ -878,13 +883,15 @@ export function studyFor(
           : ["uptake", "clearance", "ventilation"],
     back: muscle
       ? "Back to muscles"
-      : parent.startsWith("lung-loop")
-        ? "Back to circulation"
-        : parent.split("~")[0] === "alveoli"
-          ? "Back to duct"
-          : parent.split("~")[0] === "bronchiole"
-            ? "Back to airway"
-            : "Back to lungs",
+      : parent.startsWith("lung-outlet")
+        ? "Back to the split"
+        : parent.startsWith("lung-loop")
+          ? "Back to circulation"
+          : parent.split("~")[0] === "alveoli"
+            ? "Back to duct"
+            : parent.split("~")[0] === "bronchiole"
+              ? "Back to airway"
+              : "Back to lungs",
     reading: (f) =>
       chosen
         ? "Blood enters with " +

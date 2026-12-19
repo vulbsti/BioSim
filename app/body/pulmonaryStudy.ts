@@ -10,7 +10,7 @@ const sites: Site[] = [
   {
     id: "trunk",
     name: "Pulmonary trunk",
-    note: "Blood passes through the pulmonary valve into this short trunk. It splits toward both lungs. Choose Relax and compare flow across the valve with flow through the lungs.",
+    note: "Blood passes through the pulmonary valve into this short trunk. It splits toward both lungs. Choose At split to enter the trunk, inspect each artery and look back at the three cusps.",
   },
   {
     id: "rightA",

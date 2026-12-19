@@ -1,10 +1,11 @@
+import { lumen, enlargedCells } from "./bloodSpace";
 import * as T from "three";
 import shell from "./atriumShell.json";
 import { packedSurface } from "./packedSurface";
-import { disc, scatter } from "./cells";
+import { scatter } from "./cells";
 import { atrialFlow, atrialFrame, ports } from "./atrialView";
 import type { InteriorScene } from "./tissue";
-import { diorama, noise, pi, sin, cos, smooth, v3, tissue } from "./tissue";
+import { diorama, noise, pi, sin, cos, smooth, v3 } from "./tissue";
 
 // One continuous lumen. Split the triangle index only, so the illuminated
 // edge of an inlet keeps the same normals as its surroundings.
@@ -42,27 +43,7 @@ function lineChamber() {
     colors.setXYZ(i, col.r, col.g, col.b);
   }
   g.setAttribute("color", colors);
-  const segments: number[][] = [[], [], [], [], []];
-  const idx = g.index!.array;
-  for (let i = 0; i < idx.length; i += 3) {
-    const a = idx[i],
-      b = idx[i + 1],
-      c = idx[i + 2];
-    segments[region[b] === region[c] ? region[b] : region[a]].push(a, b, c);
-  }
-  let start = 0;
-  g.clearGroups();
-  for (const [j, indices] of segments.entries()) {
-    g.addGroup(start, indices.length, j);
-    start += indices.length;
-  }
-  g.setIndex(segments.flat());
-  const paints = segments.map(() => {
-    const m = tissue(0xffffff, "muscle", 0.31, 1.55, 0.077);
-    m.side = T.BackSide;
-    return m;
-  });
-  const mesh = new T.Mesh(g, paints);
+  const mesh = lumen(g, region, ports.length + 1);
   mesh.name = "Atrial lining";
   return mesh;
 }
@@ -87,14 +68,7 @@ export function fromAtrium(): InteriorScene {
   const spot = new T.PointLight(0xffba91, 0, 16, 1.35);
   room.add(spot);
   const ids = ["la", ...ports.map((p) => p.id)];
-  const discShape = disc(26);
-  const cells = discShape.attributes.position;
-  const stain = new T.BufferAttribute(new Float32Array(cells.count * 3), 3);
-  for (let j = 0; j < cells.count; j++) {
-    const depth = smooth(0.1, 0.76, Math.hypot(cells.getX(j), cells.getZ(j)));
-    stain.setXYZ(j, 0.52 + 0.48 * depth, 0.4 + 0.6 * depth, 0.63 + 0.37 * depth);
-  }
-  discShape.setAttribute("color", stain);
+  const discShape = enlargedCells();
   const streams = ports.map((port, k) => {
     const blood = new T.MeshStandardMaterial({
       color: 0xdd3025,

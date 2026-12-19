@@ -30,7 +30,7 @@ export const areas = [
   area(
     "Heart",
     ["heart"],
-    "heart-activity chambers aorta head-supply lung-loop vein-mouths #chambers rhythm",
+    "heart-activity chambers aorta head-supply lung-loop lung-outlet vein-mouths #chambers rhythm",
     "heartbeat cardiac pulse",
   ),
   area(

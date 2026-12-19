@@ -1,0 +1,45 @@
+import * as T from "three";
+import type { Section } from "./cells";
+import { valveLeaflet, leafletGroup, leafletIds } from "../pulse/valveSeat";
+import { tissue } from "./tissue";
+
+export function semilunar(d: Section, key: "aortic" | "pulmonary", parent = d.group) {
+  const cusps = leafletIds
+    .filter((k) => leafletGroup(k) === key)
+    .map((k) => {
+      const g = valveLeaflet(key, k);
+      g.morphAttributes.position = [g.getAttribute("opened") as T.BufferAttribute];
+      g.morphAttributes.normal = [g.getAttribute("openNormal") as T.BufferAttribute];
+      const paint = tissue(0xf3b792, "vessel", 0.3, 1.75, 0.09);
+      paint.emissive.setHex(0x300a05);
+      if (key === "pulmonary") {
+        const rim = g.getAttribute("rim"),
+          width = (rim.array as Float32Array).findIndex((v) => v > 0);
+        const color = new T.BufferAttribute(new Float32Array(rim.count * 3), 3);
+        const tone = new T.Color(),
+          border = new T.Color(1.45, 1.41, 1.39);
+        for (let i = 0; i < rim.count; i++) {
+          const t = rim.getX(i),
+            u = (i % width) / (width - 1);
+          // Lighter seam where the three mobile margins meet. The
+          // regional texture travels with the tissue during the beat.
+          const a = Math.abs(u - 0.5),
+            band = Math.exp(-31 * (1 - t));
+          const middle = Math.exp(-a * a * 165 - (t - 1) ** 2 * 52);
+          const threads = Math.sin(54 * t + 3 * Math.cos(4 * u) + 8 * a);
+          tone
+            .setRGB(0.89 + 0.1 * threads, 0.69 + 0.14 * threads, 0.59 + 0.115 * threads)
+            .lerp(border, Math.min(1, 0.23 * t + 0.61 * band + 0.58 * middle));
+          color.setXYZ(i, tone.r, tone.g, tone.b);
+        }
+        paint.vertexColors = true;
+        paint.emissive.setHex(0x773f26);
+        g.setAttribute("color", color);
+        g.userData.label = Math.floor((rim.count / width - 1) * 0.75) * width + Math.floor(width / 2);
+      }
+      return d.add(key === "aortic" ? key : k, new T.Mesh(g, paint), parent);
+    });
+  return (aperture: number) => {
+    for (const cusp of cusps) cusp.morphTargetInfluences![0] = aperture;
+  };
+}
