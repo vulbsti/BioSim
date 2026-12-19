@@ -6541,3 +6541,32 @@ test("One aroma stops at a cilium while a signal continues up an axon. Interrupt
   assert.ok(arriving.count > 0 && pulse.userData.signal.value > 0);
   scene.dispose();
 });
+import { sameBite } from "../../app/body/depth";
+import { viewedAt } from "../../app/body/activityAreas";
+test("Taste and smell belong to a bite, pepsin needs meal protein, and existing numbered protein bookmarks stay in place", () => {
+  const pinched = studyFor("stomach", "flavor~chew!body~tongue~pinched", "meal");
+  const bud = studyFor("stomach", sameBite(pinched, "taste-bud"), "meal")!;
+  const nose = studyFor("stomach", sameBite(bud, "smell-cells"), "meal")!;
+  assert.equal(bud.blocked, false);
+  assert.equal(nose.blocked, true);
+  assert.equal(sameBite(nose, "flavor~chew!body"), "flavor~chew!body~smell~pinched");
+  const key = (q: string, mixed: boolean) => findScenes(q, null, "meal", mixed).map(sceneKey);
+  assert.ok(key("taste bud", false).includes("taste-bud"));
+  assert.ok(key("olfactory", false).includes("smell-cells"));
+  assert.ok(key("flavour", true).includes("flavor"));
+  assert.ok(!key("pepsin", false).includes("pepsin"));
+  assert.ok(key("pepsin", true).includes("pepsin"));
+  assert.equal(viewedAt("smell-cells"), "Nose");
+  assert.equal(viewedAt("taste-bud"), "Tongue");
+  const old = readPath("meal", true, "Protein.3")!,
+    cut = readPath("meal", true, "Protein.pepsin")!;
+  assert.equal(old.path.stops[old.index].view, "antrum~cutaway");
+  assert.equal(cut.path.stops[cut.index].metric, "stomachPeptides");
+  assert.equal(readPath("meal", false, "Protein.pepsin"), undefined);
+  assert.equal(readPath("meal", true, "Carbs.pepsin"), undefined);
+  for (const d of destinations) {
+    if (!available(d, "meal", true) || available(d, "meal", false)) continue;
+    assert.ok(studyFor(d.region, d.view, "meal", true));
+    assert.equal(studyFor(d.region, d.view, "meal", false), null);
+  }
+});

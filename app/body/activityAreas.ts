@@ -10,10 +10,11 @@ function area(name: string, organs: Region[], views: string, terms = ""): Area {
 }
 export const areas = [
   area("Mouth & throat", [], "chew amylase swallow", "saliva oesophagus esophagus"),
+  area("Taste & smell", ["brain"], "flavor taste-bud smell-cells", "flavour flavor senses"),
   area(
     "Stomach",
     ["stomach"],
-    "cutaway antrum gastric-fluid reflux gland parietal acid-gate barrier",
+    "cutaway antrum gastric-fluid reflux gland parietal acid-gate barrier pepsin",
     "gastric",
   ),
   area(
@@ -88,14 +89,47 @@ const related: Partial<Record<Region, string[]>> = {
   thyroid: ["thyroid-axis"],
   parathyroids: ["distal"],
   pancreas: ["pan-amylase"],
-  stomach: ["swallow"],
+  stomach: ["swallow", "chew", "flavor"],
   spleen: ["heme"],
   bones: ["island", "heme"],
   lungs: ["hemoglobin", "capacity"],
   heart: ["#artery/60/cross"],
   vessels: ["duplex", "calf-section"],
 };
-export function nearOrgan(d: Destination, organ: Region) {
+// Some inspections share a simulation region but sit in a different
+// place on the body. Keep the menus oriented to what is on screen.
+const biteViews = ["chew", "swallow", "amylase", "flavor", "taste-bud", "smell-cells"];
+const at: Record<string, string> = {
+  chew: "Mouth",
+  amylase: "Mouth",
+  swallow: "Throat",
+  flavor: "Mouth & nose",
+  "taste-bud": "Tongue",
+  "smell-cells": "Nose",
+  ear: "Ear",
+  cochlea: "Inner ear",
+  hair: "Inner ear",
+  balance: "Inner ear",
+  canals: "Inner ear",
+  otolith: "Inner ear",
+  eyes: "Eyes",
+  focus: "Eye",
+  optic: "Eyes",
+  touch: "Hand",
+  fingertip: "Finger",
+  colon: "Colon",
+  "colon-path": "Colon",
+  flora: "Colon",
+  pelvis: "Pelvis",
+  ovarian: "Pelvis",
+};
+export function viewedAt(view?: string) {
+  return view && Object.hasOwn(at, view) ? at[view] : undefined;
+}
+export function nearOrgan(d: Destination, organ: Region, active?: string) {
+  if (organ === "stomach" && active && biteViews.includes(active))
+    return biteViews.includes(sceneKey(d)) || sceneKey(d) === "cutaway" || sceneKey(d) === "reflux";
+
   return related[organ]?.includes(sceneKey(d)) || (areaOf(d)?.organs.includes(organ) ?? d.region === organ);
 }
 export function anatomicalOrder(rows: Destination[]) {

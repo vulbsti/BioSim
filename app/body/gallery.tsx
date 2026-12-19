@@ -28,12 +28,15 @@ export const firstLook = [
   "air-sac",
   "gut-bend",
   "islet",
-  "ear",
+  "stomach-flavor",
   "sweat",
   "sarcomere",
   "slit",
   "villus",
   "island",
+  "ear",
+  "stomach-pepsin",
+  "stomach-taste-bud",
 ];
 export type Picture = (typeof featured)[number];
 type Pics = Partial<Record<string, string>>;

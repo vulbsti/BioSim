@@ -59,6 +59,19 @@ const examples = {
   ],
   swallow: ["One mouthful", meal + "&t=48&swallow=122"],
   early: ["Mixed meal · 24 min", meal + "&t=48"],
+  flavor: [
+    "One exhale",
+    meal + "&t=48&cut=100&phase=.71&angle=surface&pose=.9922471,.0773953,.0972402,0,0,0&still=1",
+  ],
+  taste: [
+    "One sweetness signal",
+    meal + "&t=48&cut=100&phase=.61&angle=taste-bud&pose=.176,.127,.976,0,0,0&still=1",
+  ],
+  smell: [
+    "One smell signal",
+    meal + "&t=48&cut=100&phase=.75&angle=smell-cells&pose=.213,-.125,.969,0,0,0&still=1",
+  ],
+  pepsin: ["Protein · 24 min", meal + "&t=48&phase=.4&angle=pepsin-fold&pose=0,-.158,.987,0,0,0&still=1"],
   meal: ["Mixed meal · 1 h", meal + "&t=120"],
   protease: ["Half activity · 24 min", meal + "&t=48&compare=protease"],
   barrier: ["Mucus · acid pulse", meal + "&t=48"],
@@ -615,6 +628,41 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
+    title: "Watch pepsin cut protein",
+    region: "stomach",
+    view: "pepsin~gland!cutaway!protein",
+    preset: "pepsin",
+    words: "peptide bond ph protein stomach acid gastric pepsin enzymes molecule amino acids",
+  },
+  {
+    subject: "Senses",
+    title: "Taste with your nose pinched",
+    region: "stomach",
+    view: "flavor~chew!body",
+    preset: "flavor",
+    words:
+      "chewing food mouth nose taste smell flavor flavour pressure retronasal sweet tongue aroma nasal air throat palate pinch",
+  },
+  {
+    subject: "Senses",
+    title: "Inside a taste bud",
+    region: "stomach",
+    view: "taste-bud",
+    preset: "taste",
+    words:
+      "tongue taste buds tastebuds gustatory gustation sugar saliva mouth pore sweet sweetness receptor papilla atp nerve",
+  },
+  {
+    subject: "Senses",
+    title: "How does smell work?",
+    region: "stomach",
+    view: "smell-cells",
+    preset: "smell",
+    words:
+      "nose smell olfaction olfactory lining sensory neurons aroma mucus cilia nasal cavity odor odour air nerve cribriform plate",
+  },
+  {
+    subject: "Digestion",
     title: "Chew a bite",
     region: "stomach",
     view: "chew",
@@ -1082,7 +1130,9 @@ export function sampleFor(d: Destination) {
       : "/body/?" + q + "&organ=" + d.region + "&view=" + encodeURIComponent(d.view);
   return { label, href };
 }
-export function available(d: Destination, id: Case) {
+export function available(d: Destination, id: Case, mixed = false) {
+  if (d.preset === "pepsin") return id === "meal" && mixed;
+  if (d.preset === "flavor" || d.preset === "smell" || d.preset === "taste") return id === "meal";
   if (d.view.startsWith("capacity~")) return id === "run";
   if (d.view.startsWith("duplex~") || d.view.startsWith("stride~") || d.view.startsWith("calf-section"))
     return id === "run";
@@ -1111,10 +1161,11 @@ function matches(d: Destination, query: string) {
   if (query.toLowerCase() === d.subject.toLowerCase()) return true;
   return wordMatch(query, [d.title, area?.name, area?.terms, d.words].join(" "));
 }
-export function findScenes(query: string, category: Subject | null, current?: Case) {
+export function findScenes(query: string, category: Subject | null, current?: Case, mixed = false) {
   const q = query.trim().toLowerCase();
   const found = destinations.filter(
-    (d) => (!category || d.subject === category) && matches(d, q) && (!current || available(d, current)),
+    (d) =>
+      (!category || d.subject === category) && matches(d, q) && (!current || available(d, current, mixed)),
   );
   // Typing "red cell" should open that cell before other scenes that mention it.
   const score = (d: Destination) => (wordMatch(q, d.title) ? 2 : wordMatch(q, areaOf(d)?.name ?? "") ? 1 : 0);
