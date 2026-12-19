@@ -84,8 +84,22 @@ const sugar: Path = {
     },
     {
       region: "liver",
-      view: "lobule",
+      view: "liver-cut~~portal",
       name: "Open the liver",
+      measure: "Portal glucose",
+      metric: "portal",
+    },
+    {
+      region: "liver",
+      view: "sinusoids~liver-cut!!portal",
+      name: "Enter a lobule",
+      measure: "Glucose in portal blood",
+      metric: "portal",
+    },
+    {
+      region: "liver",
+      view: "lobule~sinusoids!liver-cut%21%21portal",
+      name: "See liver storage",
       measure: "Stored from meal",
       metric: "mealLiver",
     },
@@ -177,6 +191,20 @@ const fat: Path = {
     },
     {
       region: "pancreas",
+      view: "acinus~pancreas-cut!!tissue",
+      name: "Release an enzyme",
+      measure: "Lipase supply",
+      metric: "lipaseSupply",
+    },
+    {
+      region: "pancreas",
+      view: "biliary~acinus!pancreas-cut%21%21tissue~juice",
+      name: "Follow the duct",
+      measure: "Lipase supply",
+      metric: "lipaseSupply",
+    },
+    {
+      region: "pancreas",
       view: "mixing~biliary",
       name: "Split a droplet",
       measure: "Fat split so far",
@@ -214,7 +242,14 @@ const insulin: Path = {
     { region: null, view: "insulin", name: "See both organs", measure: "Blood glucose", metric: "glucose" },
     {
       region: "pancreas",
-      view: "islet",
+      view: "pancreas-cut~~hormone",
+      name: "Find the islets",
+      measure: "Blood glucose",
+      metric: "glucose",
+    },
+    {
+      region: "pancreas",
+      view: "islet~pancreas-cut!!hormone",
       name: "Release insulin",
       measure: "Pancreatic release",
       metric: "release",
@@ -638,4 +673,29 @@ export function pathSelection(
     options.find((p) => p.label === preferred) ??
     options[0];
   return { path: p, index: hit(p) >= 0 ? hit(p) : matches(p) };
+}
+export type PathPosition = { path: Path; index: number };
+export function readPath(id: Case, mixed: boolean, name: string | null): PathPosition | undefined {
+  const m = name?.match(/^([a-zA-Z -]+)\.([1-9][0-9]?)$/);
+  if (!m) return;
+  const path = pathsFor(id, mixed).find((p) => p.label === m[1]);
+  const index = Number(m[2]) - 1;
+  if (path?.stops[index]) return { path, index };
+}
+export function pathAt({ path, index }: PathPosition) {
+  return path.label + "." + (index + 1);
+}
+
+// Opening the next scale from inside a scene counts as reaching it.
+// Keep the path parked if the visitor takes an unrelated detour.
+export function onPath(mark: PathPosition | undefined, focus: Region | null, view: string, watch: boolean) {
+  if (!mark) return;
+  const { path, index } = mark;
+  const sameView = (stop: Stop) =>
+    stop.region === focus && (focus ? stop.view.split("~")[0] === view.split("~")[0] : !!stop.view === watch);
+  if (sameView(path.stops[index])) return { ...mark, detour: false };
+  const exact = path.stops.findIndex((s) => s.region === focus && s.view === view);
+  const hits = path.stops.filter(sameView);
+  const at = exact >= 0 ? exact : hits.length === 1 ? path.stops.indexOf(hits[0]) : -1;
+  return at < 0 ? { ...mark, detour: true } : { path, index: at, detour: false };
 }

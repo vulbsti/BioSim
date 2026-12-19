@@ -6183,3 +6183,112 @@
     order: 1;
   }
 }
+/* When someone chooses a path, keep the stage the same size. */
+.whole header > nav.pathBar {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto 34px;
+  gap: 5px;
+  align-items: center;
+  width: min(463px, 100%);
+  height: 47px;
+  padding: 3px 5px;
+  border-color: #feb88538;
+  background: linear-gradient(105deg, #502e223e, #161d27aa 48%);
+  min-width: 0;
+}
+.whole .pathBar button {
+  justify-content: center;
+  padding: 0;
+  min-height: 34px;
+  font-size: 12px;
+  color: var(--pale);
+}
+.whole .pathBar button:disabled {
+  opacity: 0.34;
+}
+.whole .pathBar button svg {
+  display: block;
+  flex-shrink: 0;
+}
+.whole .pathBar button:not(:disabled):hover {
+  background: #ffffff14;
+}
+.whole .pathBar button.continuePath {
+  gap: 4px;
+  max-width: 201px;
+  padding-inline: 11px 7px;
+  background: #ffaf8320;
+  border: 1px solid #ffaf8352;
+  color: #ffc6a6;
+}
+.whole .pathBar button.continuePath:not(:disabled):hover {
+  background: #ffaf833d;
+}
+.pathBar .continuePath b {
+  display: none;
+}
+.pathBar .continuePath span,
+.pathPlace strong {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.pathPlace {
+  display: grid;
+  min-width: 0;
+  line-height: 1.32;
+  gap: 0;
+  text-align: left;
+  align-items: center;
+}
+.pathPlace small {
+  font-size: 10.75px;
+  font-weight: 650;
+  color: #ffbf98;
+}
+.pathPlace strong,
+.whole .pathPlace button {
+  font-size: 13px;
+  font-weight: 600;
+  color: #f5f7fb;
+}
+.whole .pathPlace button {
+  min-height: 0;
+  line-height: 1.32;
+  border-radius: 4px;
+  justify-content: start;
+  color: #85eddb;
+}
+@media (max-width: 1120px) {
+  .pathBar .continuePath b {
+    display: block;
+    font-weight: 620;
+  }
+  .pathBar .continuePath span {
+    display: none;
+  }
+}
+@media (max-width: 710px) {
+  .whole header > nav.pathBar {
+    width: 100%;
+    height: 43px;
+    gap: 4px;
+  }
+  .pathPlace small {
+    font-size: 10px;
+  }
+  .pathPlace strong,
+  .whole .pathPlace button {
+    font-size: 12px;
+  }
+}
+@media (min-width: 711px) and (max-width: 842px) {
+  .whole header > nav.pathBar {
+    gap: 1px;
+    grid-template-columns: 29px minmax(0, 1fr) auto 29px;
+  }
+  .pathPlace strong,
+  .whole .pathPlace button {
+    font-size: 11.5px;
+  }
+}

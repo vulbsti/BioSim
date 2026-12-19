@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [From a granule to the pancreatic duct](https://github.com/vulbsti/BioSim/pull/142). Open **Pancreas → Cutaway → Acinus**. Select **One granule** and compare **Hold fusion** at 47%. Allow fusion and return to **Full acinus** at 70%.
+**Current work.** [Stay on a path](https://github.com/vulbsti/BioSim/pull/143). From a mixed meal try **Paths → Carbs → Cross the lining**. Continue into the liver, enter a lobule and open storage. Step back to the branch you selected. Exit to keep this scene and show the body layers.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Let a visitor keep following a path between organs without reopening a menu. Connect the liver section and lobule, acinar secretion and the separate islet route. Review the first visit and make unsupported areas clear.
+**Next visible work.** Fill the pelvic coverage gap with a separate licensed reference. Use the same source for each set of surrounding structures and label changes of reference. Demonstrate an observable process, then cover the bladder outlet in its own anatomy. Retain the missing gravity and translation modes on the sensory list.
 
 **Open observations from the December 13 baseline.**
 
@@ -54,7 +54,7 @@ Each row starts with current assets or model behavior. The remaining columns des
 
 | System and current foothold | Assets and local behavior to build | Input → visible consequence and next handoff |
 |---|---|---|
-| Whole body · 21 regions, 18 locations, shared atlas texture, nine visual starting points, reversible examples from seven regions, adaptive phone replay controls, live Paths across four experiments, searchable activities, layers, labels, saved framing across jumps, previous and next visits, selection-linked readings, supply and return on a partial vessel network and simultaneous tissue samples for gastric emptying, insulin, water conservation and oxygen transport | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
+| Whole body · 21 regions, 18 locations, shared atlas texture, nine visual starting points, reversible examples from seven regions, adaptive phone replay controls, resumable Paths across four experiments, searchable activities, layers, labels, saved framing across jumps, previous and next visits, selection-linked readings, supply and return on a partial vessel network and simultaneous tissue samples for gastric emptying, insulin, water conservation and oxygen transport | Audit missing or disconnected structures, fill high-impact gaps, preserve attachments and stable identities. Keep neighbors visible through focus. | Active process and time → visible source, route and destination. Return from any detail to the same event. |
 | Movement · muscle and bone selection, one trabecular remodeling cycle with a refill comparison, opening fibre with nuclei, myofibrils and mitochondria, cristae, complex IV, ATP synthase, capillary transfer, aggregate muscle use, slower recovery of muscle blood flow than demand, ATP and calcium in a sarcomere, filament overlap at the seated right knee, attachment motion, extra cuff torque and a tap replay | Review joint contact, marrow detail and other supported movements. | Effort and organ-level fuel use → show shared demand and representative fibre action. Require a movement model or supplied motion for specific recruitment. |
 | Mouth, esophagus and stomach · 28 teeth, jaw movement, grinding, saliva, starch cleavage, tongue collection, a tracked bite or sip, airway closure, moving esophagus, lower sphincter section, reflux and clearance, pH probe and local lining finding, delayed inlet and a fitted water surface, continuous outer wall, layered section, one seekable contraction, separating chewed mouthfuls, approach to pylorus, mixed food, gland, parietal cell membrane recruitment, local acid release, a selectable H⁺/K⁺ pump, a probe in the protective mucus, protein cleavage, water, mixing and emptying | Review contact through the throat and the junction. Keep the local buffer example distinct from whole-meal pH. Separate mechanical mixing, secretion, chemical change and release. | Meal type, amount, time, emptying and supported secretion state → changing contents and outflow to duodenum. Meal mass is available separately for three nutrients. Meal pH is an explicit assumption. |
 | Small intestine · visible mixing along the coils, fitted first bend, opening pylorus, papilla, duct entry, cutaway, travel along moving folds and a view across the contact surface, fat dispersal and cleavage, folds, opening villus, goblet cells, surface maltase, sodium-coupled glucose entry, peptide transport and cleavage inside the lining, capillaries, aggregate absorption and fat transport through a lacteal | Review the illustrated duct join and transport at the bend. Check movement and absorption across different segments before assigning regional measurements. | Inflow, contents and nutrient absorption → declining contents, uptake into the appropriate route, then liver or lymph. Do not apportion regional rates without a model. |
@@ -125,6 +125,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Follow a process without reopening the menu · [PR 143](https://github.com/vulbsti/BioSim/pull/143)
+
+- After choosing a stop, the [path controls](../app/body/Paths.tsx) show progress, previous, next and exit in the header. A side trip can resume at the parked stop. Time, trial and camera remain under the visitor’s control. A link carries the path and stop. Visited selections are remembered in the current tab while the path is active.
+- Carbs goes from absorption through the portal branches and a lobule to liver storage. Fat includes enzyme release and delivery. Insulin shows the islets in the pancreas before looking inside. In mixed meals the small-intestine reading now follows the nutrient being examined.
+- Followed a 75 g mixed meal at minute 24 into the liver and back, checked an 88% cut, selected portal inlet, saved position, detour and exit. Header widths were checked between 340 and 1312 px. These are teaching paths. A shared instant can show the result of earlier uptake. It is not a claim that one mouthful instantly traversed the route.
 
 ### 19 December · How does an enzyme get out of its cell? · [PR 142](https://github.com/vulbsti/BioSim/pull/142)
 

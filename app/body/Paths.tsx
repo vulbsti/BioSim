@@ -1,11 +1,18 @@
 import { useMemo, useRef, useState, type CSSProperties } from "react";
-import { ChevronRight, Route, X, MoveRight, Clock3 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Route, X, MoveRight, Clock3 } from "lucide-react";
 import { display, experiments, readings, steps, timeLabel, type Series, type Metric } from "./model";
 import outline from "./locations.json" with { type: "json" };
 import { locationsList } from "./landmarks";
 import type { Region } from "./organs";
 import type { Portion } from "./balance";
-import { pathsFor, pathSelection, intervalMetric, type Stop, type Location } from "./paths";
+import {
+  pathsFor,
+  pathSelection,
+  intervalMetric,
+  type Stop,
+  type Location,
+  type PathPosition,
+} from "./paths";
 
 function seriesCurve(data: Series, m: Metric) {
   const first = +intervalMetric(m);
@@ -108,6 +115,7 @@ export function Paths({
   view,
   portion,
   watch,
+  position,
   pause,
   open,
   pending,
@@ -120,7 +128,8 @@ export function Paths({
   portion: Portion;
   watch: boolean;
   pause: () => void;
-  open: (stop: Stop, label: string) => void;
+  position?: PathPosition;
+  open: (where: PathPosition, alreadyHere?: boolean) => void;
   pending: boolean;
 }) {
   const modal = useRef<HTMLDialogElement>(null),
@@ -132,7 +141,7 @@ export function Paths({
     mixed = data.recipe === "mixed",
     caseInfo = experiments[id];
   const paths = pathsFor(id, mixed);
-  const here = pathSelection(id, mixed, focus, view, portion, watch);
+  const here = position ?? pathSelection(id, mixed, focus, view, portion, watch);
   const path = paths.find((p) => p.label === label) ?? here.path;
   const current = path === here.path ? here.index : -1;
   const active = over >= 0 ? over : current;
@@ -156,6 +165,9 @@ export function Paths({
           setShow(true);
           activate(here.path.label);
           modal.current?.showModal();
+          requestAnimationFrame(() =>
+            scroll.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: "nearest" }),
+          );
         }}
       >
         <Route size={17} />
@@ -220,7 +232,7 @@ export function Paths({
                     onFocus={() => point(n)}
                     onClick={() => {
                       modal.current?.close();
-                      if (current !== n || s.view !== view) open(s, path.label);
+                      open({ path, index: n }, s.region === focus && s.view === view && current === n);
                     }}
                   >
                     <i>{n + 1}</i>
@@ -269,5 +281,75 @@ export function Paths({
         )}
       </dialog>
     </>
+  );
+}
+export function PathBar({
+  position,
+  detour,
+  pending,
+  open,
+  leave,
+}: {
+  position: PathPosition;
+  detour: boolean;
+  pending: boolean;
+  open: (p: PathPosition) => void;
+  leave: () => void;
+}) {
+  const { path, index } = position;
+  const previous = path.stops[index - 1],
+    stop = path.stops[index],
+    next = path.stops[index + 1];
+  return (
+    <nav className="pathBar" aria-label="Following a path">
+      <button
+        type="button"
+        onClick={() => open({ path, index: index - 1 })}
+        aria-label="Previous stop"
+        title={previous?.name}
+        disabled={pending || !previous}
+      >
+        <ChevronLeft size={18} />
+      </button>
+      <div className="pathPlace" aria-live="polite">
+        <small>
+          {path.label} · {index + 1} of {path.stops.length}
+        </small>
+        {detour ? (
+          <button
+            type="button"
+            title={"Return to " + stop.name.toLowerCase()}
+            disabled={pending}
+            onClick={() => open(position)}
+          >
+            Resume here
+          </button>
+        ) : (
+          <strong>{stop.name}</strong>
+        )}
+      </div>
+      {next ? (
+        <button
+          type="button"
+          className="continuePath"
+          disabled={pending}
+          aria-label="Next stop"
+          aria-description={next.name}
+          title={next.name}
+          onClick={() => open({ path, index: index + 1 })}
+        >
+          <span>{next.name}</span>
+          <b>Next</b>
+          <ChevronRight size={17} />
+        </button>
+      ) : (
+        <button type="button" className="continuePath" onClick={leave}>
+          Finish
+        </button>
+      )}
+      <button aria-label="Leave path" title="Leave path and show layers" onClick={leave}>
+        <X size={16} />
+      </button>
+    </nav>
   );
 }

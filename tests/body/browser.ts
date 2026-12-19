@@ -3733,6 +3733,54 @@ try {
     assert.equal(await depth.inputValue(), "88");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48");
+    await ready();
+    await click("Paths");
+    await click("Open cross the lining");
+    const trail = p.getByRole("navigation", { name: "Following a path" });
+    const scene = p.locator(".bodyScene canvas");
+    await trail.waitFor();
+    assert.match(await trail.innerText(), /Carbs.*7 of 11/);
+    await p.locator("canvas[data-tissue=villus]").waitFor();
+    if ((p.viewportSize()?.width ?? 0) > 960)
+      assert.match(await p.locator(".whole").innerText(), /blood bound for the liver/);
+    await click("Next stop");
+    const cut = p.getByLabel("Dissect the liver");
+    await cut.fill("88");
+    await click("Next stop");
+    await click("At the edge");
+    await click("Portal blood in");
+    await p.locator("canvas[data-tissue=sinusoids][data-target=portal]").waitFor();
+    const pose = await scene.getAttribute("data-camera");
+    const share = p.url();
+    assert.equal(new URL(share).searchParams.get("path"), "Carbs.9");
+    await click("Next stop");
+    await p.locator("canvas[data-tissue=lobule]").waitFor();
+    await click("Previous stop");
+    await p.locator("canvas[data-tissue=sinusoids][data-target=portal]").waitFor();
+    assert.equal(await scene.getAttribute("data-camera"), pose);
+    await click("Previous stop");
+    await cut.waitFor();
+    assert.equal(await cut.inputValue(), "88");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("One lobule");
+    await p.locator("canvas[data-tissue=sinusoids]").waitFor();
+    assert.match(await trail.innerText(), /Enter a lobule/);
+    await click("Secretions");
+    await p.locator("canvas[data-tissue=biliary]").waitFor();
+    await click("Resume here");
+    await p.locator("canvas[data-tissue=sinusoids]").waitFor();
+    await p.goto(share);
+    await ready();
+    await p.locator("canvas[data-tissue=sinusoids][data-target=portal]").waitFor();
+    assert.match(await trail.innerText(), /9 of 11/);
+    const returned = await scene.getAttribute("data-camera");
+    await click("Leave path");
+    await p.getByRole("navigation", { name: "Body layers" }).waitFor();
+    assert.equal(await scene.getAttribute("data-camera"), returned);
+    assert.equal(new URL(p.url()).searchParams.has("path"), false);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
