@@ -6440,3 +6440,51 @@ test("The same bite gives a tongue cue before retronasal delivery. Pinching the 
   assert.ok(flavorAt(0.56).roof > 0 && flavorAt(0.56).smell === 0);
   assert.ok(flavorAt(0.77).smell > 0.9);
 });
+import { tasteAt } from "../../app/body/tasteSignal";
+import { tasteBud, sugarPosition } from "../../app/body/tasteBud";
+test("Sugar stays outside a taste cell while local ATP release separates the cell response from the nerve response", () => {
+  const parent = "flavor~chew!body~tongue~pinched";
+  const base = address("taste-bud", parent),
+    view = base + "~~held";
+  const held = studyFor("stomach", view, "meal")!;
+  assert.equal(studyFor("stomach", view, "drink"), null);
+  assert.equal(held.parent, parent);
+  assert.equal(held.blocked, true);
+  for (const site of held.sites) {
+    const selected = studyFor("stomach", targetAddress(held, site.id), "meal")!;
+    assert.equal(selected.parent, parent);
+    assert.equal(selected.target, site.id);
+    assert.equal(targetAddress(selected, site.id), view);
+  }
+  for (let i = 0; i <= 100; i++) {
+    const t = i * 0.01,
+      a = tasteAt(t),
+      b = tasteAt(t, true);
+    assert.deepEqual([a.contact, a.receptor, a.cell], [b.contact, b.receptor, b.cell]);
+    assert.equal(b.atp + b.nerve, 0);
+    assert.ok(a.cell >= a.atp && a.atp >= a.nerve);
+    for (let j = 0; j < 3; j++) assert.ok(sugarPosition(j, t).y > 28.4);
+  }
+  assert.equal(tasteAt(0.845).nerve, 1);
+  assert.ok(tasteAt(0.44, true).cell > 0);
+  const bud = tasteBud(),
+    f = timeline("meal", 75)[48];
+  const update = (at: number, off = false, open = 1) => {
+    bud.update(f, 0, 0, "", open, at, false, off ? held : studyFor("stomach", base, "meal")!);
+    bud.group.updateMatrixWorld();
+  };
+  update(0.61);
+  const channel = bud.group.children.find((c) => c.userData.messenger) as T.InstancedMesh;
+  const fiber = bud.group.children.find((c) => c.userData.signal)!;
+  assert.ok(channel.count > 1);
+  const ray = new T.Raycaster(new T.Vector3(-1.8, 0, 100), new T.Vector3(0, 0, -1));
+  assert.equal(bud.pick(ray), "sweet");
+  update(0.61, true);
+  assert.equal(channel.count, 0);
+  update(0.845);
+  assert.ok(fiber.userData.signal.value > 0 && fiber.userData.signal.value < 1);
+  update(0.845, true, 0);
+  assert.equal(fiber.userData.signal.value, -1);
+  assert.equal(bud.pick(ray), "pore");
+  bud.dispose();
+});

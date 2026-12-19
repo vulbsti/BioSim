@@ -9550,6 +9550,61 @@ try {
     await p.locator('.flavorDial [aria-label="Smell quiet"]').waitFor();
     assert.equal(await active.innerText(), "Sweet");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=flavor~chew!body~~pinched&phase=.71&cut=100&still=1&pose=.9922471,.0773953,.0972402,0,0,0&angle=surface",
+    );
+    await ready();
+    const canvas = p.locator(".bodyScene canvas"),
+      pose = () => canvas.getAttribute("data-camera");
+    const clock = p.getByLabel("Scrub sweetness"),
+      back = p.getByLabel("Scrub flavor");
+    await back.waitFor();
+    await click("Tongue");
+    await p.locator("canvas[data-target=tongue]").waitFor();
+    const atTongue = await pose();
+    await click("Taste bud");
+    await clock.waitFor();
+    await clock.fill("27");
+    await click("At pore");
+    await p.locator("canvas[data-extent=taste-pore]").waitFor();
+    const atPore = await pose();
+    await click("Sugar");
+    await p.locator("canvas[data-target=sugar]").waitFor();
+    assert.equal(await pose(), atPore);
+    await click("Sugar");
+    await click("At nerve");
+    await p.locator("canvas[data-extent=taste-fiber]").waitFor();
+    const atNerve = await pose();
+    assert.notEqual(atNerve, atPore);
+    await clock.fill("61");
+    await click("Hold ATP");
+    await heading("A quiet nerve");
+    assert.equal(await pose(), atNerve);
+    assert.equal(await clock.inputValue(), "61");
+    await click("Sensory nerve");
+    await p.locator("canvas[data-target=fiber]").waitFor();
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    const q = new URL(saved).searchParams;
+    assert.match(q.get("view")!, /^taste-bud~.*~fiber~held$/);
+    assert.equal(q.get("angle"), "taste-fiber");
+    await p.keyboard.press("Escape");
+    await click("Back to flavor");
+    await p.locator("canvas[data-tissue=flavor][data-target=tongue]").waitFor();
+    assert.equal(await pose(), atTongue);
+    assert.equal(await back.inputValue(), "71");
+    assert.equal(await p.locator(".flavorDial [data-sensing=true]").count(), 1);
+    await p.goto(saved);
+    await ready();
+    await p.locator("canvas[data-target=fiber][data-extent=taste-fiber]").waitFor();
+    assert.equal(await clock.inputValue(), "61");
+    await click("Restore ATP");
+    await click("Whole bud");
+    await p.locator("canvas[data-extent=taste-bud]").waitFor();
+    assert.equal(await canvas.getAttribute("data-target"), "fiber");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
