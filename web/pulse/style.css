@@ -1690,3 +1690,8 @@ dialog a {
     width: 100%;
   }
 }
+/* A soft border around the inner view keeps the reading and controls
+   outside the illuminated field, including when the viewer leans. */
+.pulseLab.enlarged .scene canvas {
+  mask-image: radial-gradient(ellipse 50% 53% at 50% 50%, black 64%, transparent 96%);
+}

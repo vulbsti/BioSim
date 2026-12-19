@@ -1,0 +1,280 @@
+import * as T from "three";
+import type { Valve } from "../simulation/heart";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+
+// Coordinate frames of the BodyParts3D attachments in local mm. The
+// centres and flow axes come from the landmarks used in the Blender
+// package. Radius and depth were sampled around the actual valve roots
+// in 22.5 degree steps, starting at world up crossed with the axis.
+// These are display guides. They do not determine pressure or flow.
+const roots = {
+  mitral: {
+    origin: [8.95, -35.62, -21.64],
+    normal: [0.586, -0.491, 0.645],
+    radius: [14.3, 15.6, 16.4, 16.6, 15.8, 13.2, 12.6, 14.4, 16.4, 19.9, 21.3, 19.6, 17.6, 15.6, 14.7, 14],
+    z: [-7, -7, -7.5, -9, -9.4, -9.6, -9.4, -8.7, -7.5, -6.6, -5, -5.8, -6.6, -6.6, -7.6, -7.8],
+    boundaries: [45, 225, 405],
+    ids: ["FJ2420", "FJ2432"],
+    muscles: [
+      [10.2, 6.4, 17],
+      [-13.5, 2.8, 24],
+    ],
+  },
+  tricuspid: {
+    origin: [-20.18, -36.15, 11.36],
+    normal: [0.679, -0.346, 0.648],
+    radius: [13.7, 13.4, 14, 15.1, 15.9, 16.8, 18, 19.7, 20.8, 21.6, 21.1, 20.6, 19.7, 18.9, 17.8, 15.8],
+    z: [
+      -12.8, -12.9, -13.2, -12, -11.8, -10.5, -9, -9.2, -10.2, -10, -10.6, -11.8, -12.1, -11.4, -11.8, -12.5,
+    ],
+    boundaries: [91, 224, 326, 451],
+    ids: ["FJ2421", "FJ2433", "FJ2436"],
+    muscles: [
+      [11, 10, 9],
+      [-6, -8, 29],
+      [8.9, -20, 21],
+    ],
+  },
+  aortic: {
+    origin: [0.66, -8.4, -1.4],
+    normal: [-0.513, 0.852, 0.104],
+    radius: [10.7, 9.7, 9.5, 10.5, 11.1, 12.2, 13.4, 14.3, 15.1, 15.6, 15.4, 14.9, 14, 13.4, 12.1, 11.3],
+    boundaries: [39, 159, 267, 399],
+    ids: ["FJ2426", "FJ2431", "FJ2435"],
+  },
+  pulmonary: {
+    origin: [7.07, 3.98, 21.44],
+    normal: [0.279, 0.96, 0.003],
+    radius: [15.1, 11.7, 13.3, 15.9, 17.4, 16.5, 15.7, 14.5, 14.8, 16.1, 16.4, 15.6, 15.1, 15.7, 16.9, 16.4],
+    boundaries: [22, 156, 283, 382],
+    ids: ["FJ2434", "FJ2417", "FJ2427"],
+  },
+};
+export function leafletGroup(id: string): Valve | undefined {
+  return (Object.keys(roots) as Valve[]).find((k) => roots[k].ids.includes(id));
+}
+export type FillingValve = "mitral" | "tricuspid";
+export const valveOrigin = (k: Valve) => new T.Vector3().fromArray(roots[k].origin);
+export const valveNormal = (k: Valve) => new T.Vector3().fromArray(roots[k].normal).normalize();
+
+const V = T.Vector3,
+  pi = Math.PI;
+function frame(k: Valve) {
+  const Z = valveNormal(k),
+    X = new V(0, 1, 0).cross(Z).normalize(),
+    Y = Z.clone().cross(X);
+  return new T.Matrix4().makeBasis(X, Y, Z).setPosition(valveOrigin(k));
+}
+function lineAt(r: number[], a: number) {
+  const i = (a % 360) / 22.5,
+    n = Math.floor(i),
+    s = i - n;
+  const value = (k: number) => r[(n + k + 16) % 16];
+  const p = value(0),
+    q = value(1),
+    d = (q - value(-1)) / 2,
+    e = (value(2) - p) / 2;
+  return p + s * (d + s * (3 * (q - p) - 2 * d - e + s * (2 * (p - q) + d + e)));
+}
+
+function annulus(k: FillingValve, angle: number) {
+  const data = roots[k];
+  const r = lineAt(data.radius, angle);
+  return new V(r * Math.cos((angle * pi) / 180), r * Math.sin((angle * pi) / 180), lineAt(data.z, angle));
+}
+
+// Neighboring leaflets must land on the very same curve, including
+// between samples. Mitral has one bowed line and tricuspid has a Y.
+// The inward turn at the lip shows a band of apposition at closure.
+function edge(k: FillingValve, i: number, s: number) {
+  const data = roots[k],
+    a = annulus(k, data.boundaries[i]),
+    b = annulus(k, data.boundaries[i + 1]);
+  if (k === "mitral") {
+    const t = i ? 1 - s : s,
+      w = Math.sin(t * pi);
+    const line = annulus(k, 45).lerp(annulus(k, 225), t);
+    return line
+      .addScaledVector(new V(2.1, -2.1, 6.3), w)
+      .addScaledVector(new V(-0.58, 0.58, 0.31), w * Math.sin(5 * pi * t));
+  }
+  const t = s < 0.5 ? 2 * s : 2 - 2 * s;
+  return (s < 0.5 ? a : b)
+    .lerp(new V(-2.4, -0.6, -3), t)
+    .addScaledVector(new V(0.52, -0.49, 0.84), Math.sin(pi * t));
+}
+
+function patch(k: FillingValve, i: number, opened: boolean) {
+  const data = roots[k],
+    a = data.boundaries[i],
+    b = data.boundaries[i + 1];
+  return (s: number, t: number) => {
+    const angle = a * (1 - s) + b * s;
+    const root = annulus(k, angle),
+      free = edge(k, i, s);
+    const span = Math.sin(pi * s),
+      pleat = Math.sin(6 * pi * s + 0.44) * 0.35 + Math.sin(14 * pi * s) * 0.14;
+    const scallop = k === "mitral" && i === 1 ? 1.3 * Math.cos(6 * pi * s) : 0.43 * Math.cos(4 * pi * s);
+    if (opened) {
+      // Fold toward the ventricle. Keep both commissures attached.
+      const extent = Math.sqrt(span);
+      const depth = 0.8 * root.distanceTo(free);
+      const r = extent * ((k === "mitral" ? 5.1 : 6.4) + 0.4 * scallop + pleat) * Math.sin(pi * t * 0.54);
+      return root.add(
+        new V(
+          -r * Math.cos((angle * pi) / 180),
+          -r * Math.sin((angle * pi) / 180),
+          t * depth - 0.7 * extent * Math.sin(pi * t) + scallop * extent * t,
+        ),
+      );
+    }
+    const length = t + 0.73 * t * t * (1 - t);
+    const p = root.lerp(free, length);
+    const billow = Math.sin(t * pi) * Math.pow(span, 0.65);
+    p.z += billow * (-3.7 + scallop + pleat);
+    return p;
+  };
+}
+
+const rows = 24,
+  segments = 64;
+function sheet(point: (s: number, t: number) => T.Vector3) {
+  const pos: number[] = [],
+    idx: number[] = [];
+  for (let j = 0; j <= rows; j++) {
+    for (let m = 0; m <= segments; m++) {
+      const p = point(m / segments, j / rows);
+      pos.push(p.x, p.y, p.z);
+      const q = j * (segments + 1) + m;
+      if (j && m) idx.push(q - segments - 2, q - segments - 1, q, q - segments - 2, q, q - 1);
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+// Representative branching chordae. Forks follow the blade while the
+// trunk remains at the tip of the corresponding atlas papillary muscle.
+function support(k: FillingValve, i: number, point: (s: number, t: number) => T.Vector3) {
+  const muscles = roots[k].muscles;
+  const pieces: T.BufferGeometry[] = [];
+  function cord(a: T.Vector3, b: T.Vector3, r: number, curve: number) {
+    const mid = a
+      .clone()
+      .lerp(b, 0.5)
+      .add(new V(curve, 0.3 * curve, 0.18));
+    const g = new T.TubeGeometry(new T.QuadraticBezierCurve3(a, mid, b), 7, r, 7, false);
+    g.deleteAttribute("uv");
+    pieces.push(g);
+  }
+  for (let j = 0; j < 6; j++) {
+    const s = (j + 0.5) / 6;
+    const start = new V().fromArray(muscles[(i + +(j >= 3)) % muscles.length]);
+    const mid = start.clone().lerp(point(s, 0.89), 0.58);
+    mid.x += 0.85 * Math.sin(j * 2 + i);
+    cord(start, mid, 0.47, 0.35);
+    for (let m = 0; m < 3; m++) {
+      const v = point(s + 0.061 * (m - 1), m === 1 ? 0.77 : 0.946);
+      v.lerp(mid, 0.042);
+      cord(mid, v, m === 1 ? 0.34 : 0.29, 0.12 * (m - 1));
+    }
+  }
+  return pieces;
+}
+// The outlet cusps have a crescent-shaped attachment and a free
+// edge on the arterial side. They share the central Y on closure.
+// The cusps bulge into pockets against the root as the opening grows.
+function pocket(k: "aortic" | "pulmonary", i: number, open: boolean) {
+  const data = roots[k],
+    a = data.boundaries[i],
+    b = data.boundaries[i + 1];
+  const span = k === "aortic" ? 11.5 : 14;
+  const junction = (angle: number) => {
+    const theta = (angle * pi) / 180,
+      r = lineAt(data.radius, angle) + 0.5;
+    return new V(r * Math.cos(theta), r * Math.sin(theta), 3.4);
+  };
+  return (s: number, t: number) => {
+    const angle = a + (b - a) * s,
+      theta = (angle * pi) / 180;
+    const bell = Math.sin(pi * s),
+      dir = new V(Math.cos(theta), Math.sin(theta), 0);
+    const base = junction(angle);
+    base.z -= span * Math.pow(bell, 0.73);
+    const u = s < 0.5 ? 2 * s : 2 - 2 * s;
+    const free = open
+      ? junction(angle).addScaledVector(dir, -bell * (0.22 * span + 0.4))
+      : junction(s < 0.5 ? a : b).lerp(new V(k === "aortic" ? -2.1 : 0, -0.44, 1.1), u);
+    const p = base.lerp(free, t);
+    const curve = Math.sin(pi * t) * bell;
+    p.addScaledVector(dir, curve * span * (open ? 0.009 : 0.23));
+    p.z += curve * span * (open ? -0.016 : -0.134);
+    return p;
+  };
+}
+export function valveLeaflet(k: Valve, id: string) {
+  const i = roots[k].ids.indexOf(id);
+  if (i === -1) throw Error("Unknown leaflet " + id);
+  const pose = (open: boolean) => {
+    const av = k === "mitral" || k === "tricuspid";
+    const at = av ? patch(k, i, open) : pocket(k, i, open);
+    const parts = [sheet(at), ...(av ? support(k, i, at) : [])];
+    const g = mergeGeometries(parts);
+    parts.forEach((p) => p.dispose());
+    return g.applyMatrix4(frame(k));
+  };
+  const g = pose(false),
+    open = pose(true);
+  const rim = new Float32Array(g.attributes.position.count);
+  for (let j = 0; j <= rows; j++) rim.fill(j / rows, (segments + 1) * j, (segments + 1) * (j + 1));
+  g.setAttribute("rim", new T.BufferAttribute(rim, 1));
+  g.setAttribute("opened", open.attributes.position);
+  g.setAttribute("openNormal", open.attributes.normal);
+  return g;
+}
+
+// A local enlargement can expose the caps on the simplified vessel
+// meshes. Continue the measured mouth into a short, flared lining and
+// keep the ventricular tissue visible through the opening.
+export function valveSeat(k: Valve) {
+  const sections = 128,
+    depth = 38;
+  const av = k === "mitral" || k === "tricuspid";
+  const pos: number[] = [],
+    indices: number[] = [],
+    rim: number[] = [];
+  for (let j = 0; j <= depth; j++) {
+    const t = j / depth;
+    for (let m = 0; m < sections; m++) {
+      const a = m / sections,
+        theta = a * 2 * pi;
+      const surface = av ? annulus(k, a * 360).z : 0;
+      const radius = lineAt(roots[k].radius, a * 360);
+      const d = av ? (t - 0.33) * 19 : (t - 0.47) * 29;
+      const curl = av ? 0.71 * Math.max(0, d) : 0.71 * Math.max(0, d - 3.6);
+      const flare = av ? 0.28 * curl * curl : 0.44 * curl * curl;
+      const basal = Math.max(0, -d);
+      const wall = radius - (av ? 1 : 0.6) + flare + basal * (av ? 0.39 : 0.014);
+      const fold =
+        Math.sin(13 * theta + 0.8 * Math.sin(6 * theta) + t) * 0.11 + Math.sin(21 * theta - 1.8 * t) * 0.073;
+      const R = wall + fold - 0.47 * Math.exp(-d * d * 0.43);
+      const z = surface + (av ? -d : d);
+      pos.push(Math.cos(theta) * R, Math.sin(theta) * R, z);
+      rim.push(d);
+      if (j) {
+        const n = j * sections + m,
+          b = j * sections + ((m + 1) % sections);
+        indices.push(n - sections, n, b - sections, b - sections, n, b);
+      }
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  g.setAttribute("rim", new T.Float32BufferAttribute(rim, 1));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  return g.applyMatrix4(frame(k));
+}

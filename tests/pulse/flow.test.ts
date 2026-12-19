@@ -219,3 +219,61 @@ test("both ventricular linings retain closed muscle bundles in the clipped heart
     body.dispose();
   }
 });
+
+import { valveOrigin, valveNormal, valveLeaflet } from "../../app/pulse/valveSeat";
+
+test("the leaflets of each valve meet across the opening and fold back from the same ring", () => {
+  for (const id of ["mitral", "tricuspid", "aortic", "pulmonary"] as const) {
+    const names =
+      id === "mitral"
+        ? ["FJ2420", "FJ2432"]
+        : id === "tricuspid"
+          ? ["FJ2421", "FJ2433", "FJ2436"]
+          : id === "aortic"
+            ? ["FJ2426", "FJ2431", "FJ2435"]
+            : ["FJ2417", "FJ2427", "FJ2434"];
+    const origin = valveOrigin(id),
+      axis = valveNormal(id);
+    const x = new THREE.Vector3(0, 1, 0).cross(axis).normalize(),
+      y = axis.clone().cross(x);
+    const geos = names.map((n) => valveLeaflet(id, n));
+    const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+    const range = (open: boolean) => {
+      const shapes = geos.map((g) => {
+        const shape = g.clone();
+        if (open) shape.setAttribute("position", g.attributes.opened);
+        return new THREE.Mesh(shape, material);
+      });
+      let seen = 0;
+      for (let n = 0; n < 100; n++) {
+        const radius = 6 * Math.sqrt((n + 0.5) / 100),
+          a = n * 2.39996;
+        const start = origin
+          .clone()
+          .addScaledVector(axis, -22)
+          .addScaledVector(x, radius * Math.cos(a))
+          .addScaledVector(y, radius * Math.sin(a));
+        const hits = new THREE.Raycaster(start, axis, 0, 30).intersectObjects(shapes, false);
+        if (!hits.length) seen++;
+      }
+      shapes.forEach((s) => s.geometry.dispose());
+      return seen;
+    };
+    for (const g of geos) {
+      const { position, opened } = g.attributes;
+      for (let j = 0; j <= 64; j++)
+        assert.ok(
+          new THREE.Vector3()
+            .fromBufferAttribute(position, j)
+            .distanceTo(new THREE.Vector3().fromBufferAttribute(opened, j)) < 0.001,
+        );
+    }
+    const closed = range(false),
+      open = range(true);
+
+    assert.equal(closed, 0);
+    assert.ok(open >= 80);
+    geos.forEach((g) => g.dispose());
+    material.dispose();
+  }
+});

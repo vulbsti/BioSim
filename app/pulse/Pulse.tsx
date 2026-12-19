@@ -431,10 +431,11 @@ function About({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
           even when the valves close. Watch for a brighter current through an open valve. Its brightness
           follows the pressure difference. The readout gives the model volume. Wall motion, local swirls,
           paths and colors are illustrations. The inner ridges, called trabeculae carneae, illustrate the
-          different textures of the two ventricles. Use the magnifier beside a valve to see the original atlas
-          leaflets move between their source shape and a Blender opening pose. A short transition inside each
-          flow interval illustrates motion. The pressure difference sets the valve state in this model.
-          Pressures are rounded for display. See the{" "}
+          different textures of the two ventricles. Use the magnifier beside a valve. Look down from the
+          atrium for a filling valve, or back into the ventricle from the artery for an outlet. The leaflet
+          edges, cords and short surrounding passage are reconstructed from atlas landmarks. The edges meet in
+          the closed pose. A short transition inside each flow interval illustrates motion. The pressure
+          difference sets the valve state in this model. Pressures are rounded for display. See the{" "}
           <a
             href="https://www.heart.org/en/health-topics/heart-valve-problems-and-disease/about-heart-valves"
             target="_blank"
