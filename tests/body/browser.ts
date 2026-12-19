@@ -4136,6 +4136,51 @@ try {
     assert.equal(await pick.locator("option[value=FJ1439]").count(), 0);
     assert.equal(await pick.locator("option[value=FJ3387]").count(), 1);
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48");
+    await ready();
+    await click("Walk");
+    const c = p.locator("canvas[data-tissue=stride]");
+    await c.waitFor();
+    await heading("What powers a step?");
+    const phase = p.getByLabel("Scrub one stride"),
+      pace = p.getByLabel("Reference walking speed");
+    await phase.fill("46");
+    const atPush = async () => {
+      await p.locator('.stepControl[data-phase="46"]').waitFor();
+      assert.match(await p.locator(".stepControl output").innerText(), /Heel rises/);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    };
+    await atPush();
+    const pose = await c.getAttribute("data-camera");
+    await click("Shin");
+    await heading("Shin");
+    assert.equal(await c.getAttribute("data-camera"), pose);
+    await click("Calf");
+    await heading("Calf");
+    assert.equal(await c.getAttribute("data-camera"), pose);
+    await click("Legs");
+    await pace.selectOption("3");
+    await p.locator('canvas[data-pace="3"]').waitFor();
+    await atPush();
+    assert.notEqual(await c.getAttribute("data-camera"), pose);
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(href).searchParams.get("phase"), "0.46");
+    await p.goto(href);
+    await ready();
+    await c.waitFor();
+    await atPush();
+    assert.equal(await pace.inputValue(), "3");
+    assert.equal(await p.locator("[data-signal=calf]").getAttribute("aria-pressed"), "true");
+    await p.getByLabel("Experiment time").fill("121");
+    await p.locator(".stepControl output").filter({ hasText: "At rest" }).waitFor();
+    assert.ok(await phase.isDisabled());
+    assert.equal(await p.locator(".activation i").count(), 0);
+    await click("Back to body");
+    await c.waitFor({ state: "detached" });
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "121");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

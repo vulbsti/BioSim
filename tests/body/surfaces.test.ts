@@ -1,3 +1,4 @@
+import { walkingScene } from "../../app/body/walkingAnatomy";
 import { functionOf } from "../../app/body/inspect";
 import { voidingScene } from "../../app/body/voiding";
 import { pancreasSection, pancreaticVessels } from "../../app/body/pancreasSection";
@@ -182,6 +183,48 @@ test("the assembled body retains every selectable range, group and connection", 
     }
     assert.ok(bones.some((x) => x.id === "FJ3387" && x.name === "Right tibia"));
     assert.ok(bones.some((x) => x.id === "FJ1405" && x.name === "Right calcaneal tendon"));
+  }
+  {
+    const scene = walkingScene(body);
+    const f = { ...snapshot(createBody()), exercise: 0.6 };
+    const ref = studyFor("muscle", "stride~body", "run")!;
+    const items = scene.group.children.filter(
+      (m): m is T.SkinnedMesh<T.BufferGeometry, T.MeshStandardMaterial> => m instanceof T.SkinnedMesh,
+    );
+    const sample = (m: T.SkinnedMesh) => m.getVertexPosition(m.geometry.index!.getX(4), new T.Vector3());
+    const pose = (phase: number, target = "", exercise = 0.6) => {
+      scene.update({ ...f, exercise }, 0, 0, target, 1, phase, false, ref);
+      scene.group.updateMatrixWorld(true);
+    };
+    const pair = items.filter((m) => m.name === "calf");
+    assert.equal(pair.length, 2);
+    assert.equal(items.length, 10);
+    pose(0.46);
+    const [near, far] = pair.sort((a, b) => sample(a).x - sample(b).x);
+    assert.ok(near.material.emissiveIntensity > far.material.emissiveIntensity * 3);
+    const start = sample(near);
+    pose(0.46, "calf");
+    assert.deepEqual(start, sample(near));
+    assert.ok(items.every((m) => m.material.transparent === (m.name !== "calf")));
+    const target = near.geometry.index!;
+    const p = sample(near);
+    let hits = 0;
+    for (let i = 0; i < target.count; i += 180) {
+      near.getVertexPosition(target.getX(i), p);
+      if (scene.pick(new T.Raycaster(new T.Vector3(-330, p.y, p.z), new T.Vector3(1, 0, 0))) === "calf")
+        hits++;
+    }
+    assert.ok(hits > 2);
+    pose(0.96);
+    assert.ok(start.distanceTo(sample(near)) > 120);
+    assert.ok(near.material.emissiveIntensity < far.material.emissiveIntensity);
+    pose(0.46, "", 0);
+    assert.equal(near.material.emissiveIntensity, 0);
+    assert.deepEqual(
+      sample(near),
+      new T.Vector3().fromBufferAttribute(near.geometry.getAttribute("position"), target.getX(4)),
+    );
+    scene.dispose();
   }
   {
     const view = voidingScene(body),

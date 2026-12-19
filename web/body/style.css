@@ -6792,3 +6792,149 @@
     display: none;
   }
 }
+.whole .bodyScene.walking canvas {
+  top: 46px;
+  height: calc(100% - 199px);
+}
+.whole .walking .sites {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: min(91%, 492px);
+  bottom: 48px;
+  gap: 5px;
+}
+.whole .walking .sites button {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  flex-direction: column;
+  min-height: 48px;
+  width: auto;
+  height: auto;
+  font-size: 12px;
+  letter-spacing: 0;
+  line-height: 1.1;
+  border-radius: 11px;
+  padding: 6px 10px;
+  background: #121e28;
+  border: 1px solid #3b4a59;
+  color: #e2ebf7;
+  gap: 4px;
+}
+.whole .walking .sites button[aria-pressed="true"] {
+  background: #39251d;
+  border-color: #ffaf6c;
+  color: #ffe0ac;
+}
+.activation {
+  position: relative;
+  height: 20px;
+}
+.activation svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #ffbc74;
+  stroke-width: 1.25;
+  opacity: calc(0.56 + 0.44 * var(--level, 0));
+}
+.sites button .activation i {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  left: var(--at, 0);
+  background: #fff9d5;
+  width: 1px;
+  border-radius: 0;
+}
+.activation i:before {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff2bd;
+  left: 50%;
+  top: calc(95% - 86% * var(--level, 0));
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 6px #ff9443;
+}
+.whole .walking .sites button:hover {
+  border-color: #ffaf6c;
+}
+.whole .stepControl input[type="range"] {
+  background: linear-gradient(#728495, #728495) no-repeat center / 100% 3px;
+  cursor: pointer;
+}
+.whole .stepControl input[type="range"]:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.stepControl {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 112px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(88%, 475px);
+  font-size: 12px;
+  color: #c0cbd5;
+}
+.stepControl button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #ffd39b;
+  color: #2c160f;
+  width: 28px;
+  height: 28px;
+}
+.stepControl button:disabled {
+  opacity: 0.5;
+}
+.stepControl svg {
+  width: 16px;
+  height: 16px;
+}
+.stepControl input {
+  flex: 1;
+  min-width: 34px;
+  accent-color: #ffb866;
+}
+.stepControl output {
+  min-width: 104px;
+  text-align: right;
+  color: #ffd49d;
+}
+@media (max-width: 710px) {
+  .whole:not(.journey) .bodyScene.walking:not(.maximized) {
+    min-height: 490px;
+  }
+  .whole .bodyScene.walking canvas {
+    top: 43px;
+    height: calc(100% - 180px);
+  }
+  .whole .walking .sites {
+    width: 98%;
+    bottom: 43px;
+    gap: 3px;
+  }
+  .whole .walking .sites button {
+    font-size: 11px;
+    padding: 5px;
+    min-height: 42px;
+  }
+  .stepControl {
+    bottom: 96px;
+    width: 97%;
+    font-size: 11px;
+    gap: 5px;
+  }
+  .stepControl output {
+    min-width: 87px;
+  }
+}

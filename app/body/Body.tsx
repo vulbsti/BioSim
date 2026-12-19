@@ -1984,7 +1984,14 @@ export default function Body() {
           follow={follow}
           view={guided ?? view}
           study={(next) => {
-            if ((swallowing || depth?.kind === "chew") && next === "body") {
+            if (next === "stride~body" && (!focus || preview)) {
+              choose("muscle");
+              study(next);
+              run(false);
+              pick("muscleUse");
+              return;
+            }
+            if ((swallowing || depth?.kind === "chew" || depth?.kind === "stride") && next === "body") {
               choose(null);
               return;
             }

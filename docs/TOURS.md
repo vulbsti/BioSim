@@ -132,6 +132,8 @@ Oxygen uptake is the change in cumulative net lung transfer per minute over the 
 
 ## Muscle and movement
 
+- [Watch a step](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=stride~body~calf&phase=0.46&angle=walking-legs&still=1). Scrub the right leg through push-off, then choose **Shin**. Compare the line near heel contact with the line during swing. Choose 2 or 4 km/h to change the reference recordings. **0.4×** slows the replay. Use the long timeline to move from exercise to recovery. The body stops stepping while blood flow and heart rate recover. See [what the recordings tell us](PHYSIOLOGY_MODEL.md#walking-and-muscle-activity).
+
 - [Tap the tendon](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=tap~knee!FJ1433&ms=0). Press play, switch to **Nerve view** and scrub between **In**, **Cord**, **Out** and **Thigh**. Select **Kick** and **See leg**. Turn the relay off. Does the sensory signal still arrive at the spinal cord?
 - [Straighten the knee](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=knee~FJ1433&bend=72&cuff=2). Open **Knee** from Muscles or Bones. Compare **Bent** with **Straight**, then choose **Joint view** and inspect the kneecap, tendon or menisci. The torque reading covers the optional cuff alone. The angle is a separate guided movement.
 

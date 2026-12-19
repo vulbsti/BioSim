@@ -828,6 +828,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Movement",
+    title: "Watch muscles power a step",
+    region: "muscle",
+    view: "stride~body",
+    preset: "exercise",
+    words: "walking gait shin calf leg muscle EMG stride step heel hip thigh swing",
+  },
+  {
+    subject: "Movement",
     title: "Straighten a weighted leg",
     region: "muscle",
     view: "knee~FJ1433",
@@ -860,6 +868,7 @@ export function sampleFor(d: Destination) {
   return { label, href };
 }
 export function available(d: Destination, id: Case) {
+  if (d.view.startsWith("stride~")) return id === "run";
   if (
     d.view.startsWith("pept1") ||
     d.view.startsWith("proteolysis") ||

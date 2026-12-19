@@ -54,6 +54,7 @@ import { earStudy, hairStudy } from "./earStudy";
 import { focusStudy } from "./focusStudy";
 import { visualStudy } from "./visualStudy";
 import { reflexStudy } from "./reflexStudy";
+import { walkingStudy } from "./walkingStudy";
 import { kneeStudy } from "./movement";
 import { colonStudy, floraStudy } from "./colonStudy";
 import { mixingStudy } from "./mixingStudy";
@@ -108,6 +109,7 @@ export type StudyKind =
   | "optic"
   | "tap"
   | "spinal"
+  | "stride"
   | "knee"
   | "joint"
   | "colon"
@@ -190,6 +192,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   reservoir: "Bladder · illustrated section",
   heme: "Red cell precursor · enlarged",
   island: "Red marrow · one cell group",
+  stride: "Walking · reference recordings",
   marrow: "Sternum · middle section",
   "iron-export": "Macrophage · enlarged membrane",
   clearance: "Red pulp · separate example",
@@ -269,6 +272,7 @@ export type Study = {
   optics?: import("../simulation/focus").Optics;
   light?: import("../simulation/lightResponse").LightResponse;
   reflex?: import("../simulation/stretchReflex").Reflex;
+  pace?: import("./walking").Pace;
   knee?: import("../simulation/knee").KneePose;
   colon?: import("../simulation/colon").ColonState;
   reading: (f: Frame, metric?: Metric) => string;
@@ -350,6 +354,7 @@ export function acidGateAddress(d: Study, occupied: boolean, target = d.target) 
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.pace) return variant(d, d.pace === 4 ? "" : String(d.pace), d.target === target ? "" : target);
   if (d.kind === "acid-gate") return acidGateAddress(d, !!d.blocked, d.target === target ? "" : target);
   if (d.kind === "thyrocyte")
     return releaseAddress(d.parent, d.releaseDay!, !!d.blocked, d.target === target ? "" : target);
@@ -399,6 +404,7 @@ export function studyFor(
 ): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "muscle" && name === "stride" && id === "run") return walkingStudy(parent, target, sample);
   if (focus === "bladder" && name === "voiding")
     return voidStudy(
       parent.split("~")[0] === "reservoir" ? parent : "reservoir",
