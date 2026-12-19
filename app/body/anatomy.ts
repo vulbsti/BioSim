@@ -1,5 +1,6 @@
 import { bladderJoin, setTransit, tubeVertex, ureterSurface, urinaryTube } from "./urinaryTransit";
 import { hasOrganPath, organPaths } from "./organVessels";
+import { insulinLight, insulinStep } from "./insulinRoute";
 import { renalWall, renalVeins } from "./renalConnections";
 import { type LiverMode, onTree, hepaticTree, underLiver, liverPiece, liverLinks } from "./liverConnections";
 import { pancreasConnection, glandRelief, juiceSignal } from "./pancreasConnections";
@@ -109,6 +110,7 @@ ${tubeVertex}
  varying vec2 bloodway;
 #endif
 #ifdef CIRCULATION
+ uniform vec4 transit;
  attribute vec3 channel;
  attribute vec2 traffic;
  varying float onPath;
@@ -200,7 +202,7 @@ void main(){
  p.y+=(p.y-868.)*(fill-1.)*1.45;
  }
  #ifdef CIRCULATION
- if(workload>0.&&traffic.x>0.){
+ if((workload>0.|| (transit.x==3.&&traffic.y>.5))&&traffic.x>0.){
    // Consistent display width even at low flow. This only makes
    // the named atlas walls legible at the scale of the body.
    p+=normal*(.51+.82*(1.-smoothstep(742.,1220.,p.y)));
@@ -226,6 +228,7 @@ uniform vec4 transit;
 varying float onPath;
 varying vec4 circulation;
 #endif
+${insulinLight}
 uniform vec3 air;
 #ifdef BRONCHUS
  varying float airwayTravel;
@@ -340,6 +343,7 @@ void main(){
   return;
  }
  #ifdef CIRCULATION
+ if(transit.x==3.){ gl_FragColor=insulinVessel(base,edge,n); return; }
  if(transit.x>0.){
   vec3 key=normalize(vec3(-.42,.63,.57));
   float d=clamp(.33+.65*dot(n,key),0.,1.);
@@ -400,7 +404,11 @@ void main(){
  if(transfer.x>8.5){
   float side=clamp(dot(n,normalize(vec3(-.34,.58,.87))),0.,1.);
   float a=0.;
-  vec3 c=hormoneLayer(base*(.52+.47*side),P,edge,a);
+  vec3 fibreAxis=vec3(0.,1.,0.);
+  #ifdef MUSCLE
+    fibreAxis=normalize(along);
+  #endif
+  vec3 c=hormoneLayer(base*(.52+.47*side),P,edge,fibreAxis,a);
   gl_FragColor=vec4(c,a);
   return;
  }
@@ -1022,6 +1030,7 @@ export function paint(
   showPump = false,
   pulsePhase = 0,
   liverMode: LiverMode = "activity",
+  signalMetric?: import("./model").Metric,
 ) {
   const lungWindow = preview === "lungs" && !oxygenResponse;
   const airways = lungWindow && (isolate === "bronchi" || isolate === "diaphragm");
@@ -1262,7 +1271,10 @@ export function paint(
       obj.renderOrder = k === "heart" ? 1 : 0;
     }
     if (insulinView && !focus) {
-      if (["pancreaticV", "portal", "mesenteric", "hepatic", "vessels", "veins"].includes(k)) {
+      // The oriented vessel atlas already includes the veins at the
+      // pancreas and liver. Their organ meshes would draw over the trace.
+      if (["pancreaticV", "portal", "mesenteric", "hepatic"].includes(k)) obj.visible = false;
+      if (k === "vessels" || k === "veins") {
         obj.visible = true;
         ghost = 1;
         shell = 1;
@@ -1520,6 +1532,7 @@ export function paint(
     } else if (!supply && abdomen && (!preview || r === preview) && (!dim || selectedSurface))
       abdominalSignal(u.transfer.value, k, id, f, insulinView && !preview);
     else u.transfer.value.set(0, 0, 0, 0);
+    if (insulinView && !preview && k === "muscle") u.transfer.value.w = insulinStep(signalMetric);
     if (k === "cerebral")
       u.transfer.value.set(lens === "Activity" ? 1 : 0, Math.min(1.5, f.brainDelivery / 160), pulsePhase, 0);
     // The full-body comparison still shows the hormone signal. In

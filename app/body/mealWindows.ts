@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { InteriorScene } from "./tissue";
-import type { Frame } from "./model";
+import type { Frame, Metric } from "./model";
 
 // Same live tissue objects as the corresponding detail views. Draw them
 // into one reusable buffer with the existing GL context, then composite
@@ -117,6 +117,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       get: (key: Key) => InteriorScene,
       blood = false,
       breath = 0,
+      highlight?: Metric,
     ) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
@@ -191,7 +192,17 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         } else {
           // Already posed by the central scene when the window shows
           // the outgoing or incoming side of a stomach contraction.
-          if (!emptying && !item.posed) detail.update(f, dt, breath, "", 1);
+          if (!emptying && !item.posed) {
+            const target =
+              item.kind === "islet" && highlight === "release"
+                ? "insulin"
+                : item.kind === "reserve" && highlight === "action"
+                  ? "action"
+                  : item.kind === "reserve" && highlight === "mealMuscle"
+                    ? "glycogen"
+                    : "";
+            detail.update(f, dt, breath, target, 1);
+          }
           const [x, y, z] = item.offset ?? [0, 0, 0];
           if (item.direction) {
             spot.set(x, y, z);

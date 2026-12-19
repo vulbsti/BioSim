@@ -1796,7 +1796,8 @@ test("the assembled body retains every selectable range, group and connection", 
       const values = [];
       for (let i = start; i < start + count; i++) {
         const v = g.index!.getX(i);
-        if (traffic.getX(v) > 0) values.push([channel.getX(v), channel.getY(v), channel.getZ(v)]);
+        if (traffic.getX(v) > 0)
+          values.push([channel.getX(v), channel.getY(v), channel.getZ(v), traffic.getY(v)]);
       }
       return values;
     }
@@ -1829,6 +1830,34 @@ test("the assembled body retains every selectable range, group and connection", 
     net.draw(f, 0, 0, 2, "gut");
     for (const id of ["FJ1853", "FJ1893", "FJ3128"]) assert.ok(wall("veins", id).length > 0, id);
     assert.equal(wall("vessels", "FJ3107").length, 0);
+    // The insulin trace travels toward the liver in the portal trunk,
+    // away from that junction in the liver, then returns to the heart.
+    const signals = vessels.material.uniforms.hormoneLevels.value as T.Vector4;
+    net.draw({ ...f, portalInsulin: 9.1 }, 0, 0, 3, "all", "portalInsulin");
+    assert.equal(body.get("veins")!.material.uniforms.hormoneLevels.value.x, 9.1);
+    net.draw(f, 0, 0, 3, "all", "portalInsulin");
+    assert.deepEqual(signals.toArray(), [f.portalInsulin, f.venousInsulin, f.insulin, 1]);
+    function direction(key: "veins" | "vessels", part: string, group: number, sign: number) {
+      const data = wall(key, part);
+      assert.ok(data.length && data.every(([d, , , side]) => sign * d >= 0 && side === group), part);
+      assert.ok(
+        data.some(([d]) => sign * d > 1),
+        part,
+      );
+    }
+    for (const part of ["FJ3545", "FJ3646", "FJ3655", "FJ1853", "FJ3641"]) direction("veins", part, 1, -1);
+    direction("veins", "FJ1893", 1, 1);
+    direction("veins", "FJ2415", 2, -1);
+    direction("vessels", "FJ2966", 2, 1);
+    direction("veins", "FJ2933", 3, -1);
+    direction("veins", "FJ3438", 0, -1);
+    net.draw(f, 0, 0, 3, "all", "action");
+    assert.equal(signals.w, 4);
+    net.draw(f, 0, 0, 2);
+    assert.ok(
+      wall("veins", "FJ2933").every((a) => a[3] === 0),
+      "switching back releases the insulin mask",
+    );
     const rest = { ...f, beds: { ...f.beds, lungs: 0 } };
     assert.equal(net.draw(rest, 0.12, 1, 2, "lungs"), 0);
     assert.equal(wall("vessels", "FJ2966").length, 0);
@@ -2194,7 +2223,10 @@ test("the assembled body retains every selectable range, group and connection", 
   const effect = (key: "vessels" | "veins" | "portal" | "muscle") =>
     body.get(key)!.material.uniforms.transfer.value;
   assert.ok(body.get("vessels")!.visible && body.get("muscle")!.visible);
-  assert.equal(effect("portal").y, stimulated.portalInsulin / 14);
+  // Insulin rides the oriented venous wall checked above. The separate
+  // portal overlay belongs to digestion and must not occlude that wall.
+  assert.equal(body.get("portal")!.visible, false);
+  assert.equal(body.get("veins")!.visible, true);
   assert.equal(effect("vessels").y, stimulated.insulin / 4.7);
   assert.equal(effect("veins").y, stimulated.venousInsulin / 4.7);
   assert.equal(effect("muscle").y, stimulated.mealMuscle / 14);

@@ -9,7 +9,9 @@ export function usualSensitivity(run: Series): Series {
 
 export function responseNote(usual: Frame, half: Frame, metric: Metric, both: boolean) {
   if (metric === "portalInsulin")
-    return "Insulin travels from the pancreas to the liver first. Some stays there. Both blood readings use the resting arterial level as 1×.";
+    return "Follow the teal branches from the pancreas into the liver. The liver removes some insulin. Choose In arteries to see where the rest travels.";
+  if (metric === "insulin" && !both)
+    return "After the liver, insulin travels through the heart and lungs and out into the arteries. Choose Effect to see how muscle responds.";
   if (metric === "action")
     return "Purple carriers help sugar cross into muscle. Watch how many reach the surface as insulin action changes. Gold branches show sugar stored from this meal.";
   if (metric === "release")
@@ -32,6 +34,8 @@ export function responseDifference(usual: Frame, half: Frame, metric: Metric) {
   const gap = (key: "mealMuscle" | "glucose") => Number(display(half, key)) - Number(display(usual, key));
   const grams = gap("mealMuscle"),
     glucose = gap("glucose");
+  if (metric === "portalInsulin")
+    return "Portal and arterial insulin use the same baseline, the resting arterial level. Blood mixes on this route, so the difference alone cannot measure liver clearance.";
   if (metric === "release" || metric === "insulin")
     return half.release > usual.release + 0.005 && glucose > 0.05
       ? "More glucose remains in blood at half sensitivity. The pancreas responds by releasing more insulin."
