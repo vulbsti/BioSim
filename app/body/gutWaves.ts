@@ -189,7 +189,7 @@ uniform vec4 transfer;
 varying vec3 motility;
 void alongGut(inout vec3 p,vec3 n){
  motility=vec3(0.);
- if(transfer.x!=2.||kind>16.5)return;
+ if(abs(transfer.x)!=2.||kind>16.5)return;
  float weight=min(1.,length(bowelArc.xy));
  float stepAt=weight>.00001?atan(bowelArc.y, bowelArc.x):0.;
  float t=6.2831853*travel/${squeezeSeconds.toFixed(2)};

@@ -7,6 +7,7 @@ export function SurfacePicker({
   choose,
   near,
   zoom,
+  reading,
 }: {
   organ: Region;
   parts: Detail[];
@@ -14,10 +15,17 @@ export function SurfacePicker({
   choose: (id: string) => void;
   near: boolean;
   zoom: () => void;
+  reading?: string;
 }) {
   const action = part?.site?.action;
   const label =
-    organ === "lungs" ? "Lobes & windpipe" : organ === "kidneys" ? "Kidneys & vessels" : "Surface structures";
+    organ === "gut"
+      ? "Bowel sections"
+      : organ === "lungs"
+        ? "Lobes & windpipe"
+        : organ === "kidneys"
+          ? "Kidneys & vessels"
+          : "Surface structures";
   return (
     <div className="partPick outerPick" role="group" aria-label="Inspect the surface">
       <select value={part?.id ?? ""} aria-label={label} onChange={(e) => choose(e.target.value)}>
@@ -28,6 +36,7 @@ export function SurfacePicker({
           </option>
         ))}
       </select>
+      {!part && reading && <span className="tintKey outerTint">{reading}</span>}
       {action && (
         <button className="near" onClick={() => choose(action[1])}>
           {action[0]}

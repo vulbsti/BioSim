@@ -2,7 +2,7 @@ import { address } from "./depth";
 import { Box3, type BufferGeometry } from "three";
 import { surfaceRanges, mergeSites } from "./surfaceRanges";
 import type { Region } from "./organs";
-import type { Detail, Piece } from "./explore";
+import { sections, type Detail, type Piece } from "./explore";
 
 // The surface atlas has five lobes. The airway atlas splits some segmental
 // trees into many meshes. These ids are the first mesh of each named tree,
@@ -86,15 +86,15 @@ export function surfaceParts(key: Piece, entries: Detail[]): Detail[] {
     });
   return entries;
 }
-function renalSite(id: string, name: string, text: string): Site {
+function renalSite(id: string, name: string, text: string, parent = "surface~" + id): Site {
   return {
     name,
     text,
     scope: "Both kidneys",
     organ: "kidneys",
     action: id.startsWith("kidney-")
-      ? ["Urine outlet", address("kidney", "surface~" + id, "ureter")]
-      : ["In section", address("kidney", "surface~" + id, "blood")],
+      ? ["Urine outlet", address("kidney", parent, "ureter")]
+      : ["In section", address("kidney", parent, "blood")],
   };
 }
 export function kidneyRanges(g: BufferGeometry) {
@@ -111,6 +111,51 @@ export function kidneyRanges(g: BufferGeometry) {
       "This kidney sits below the liver. Open Section to see where urine collects and how it reaches the ureter.",
     ),
   });
+}
+// Source parts 14–17 are still distinct, including where the loops touch.
+// A source part anchors a representative study, never a local flux.
+const bowel: Record<string, Site> = {
+  duodenum: {
+    name: "Duodenum",
+    text: "The stomach empties into this first bend. Open it to see where bile and pancreatic juice join the contents.",
+  },
+  jejunum: {
+    name: "Jejunum",
+    text: "These middle loops absorb much of the digested meal. Look inside a sample of the lining to see where nutrients cross.",
+  },
+  ileum: {
+    name: "Ileum",
+    text: "The last loops of small intestine carry what remains toward the large intestine. Step inside a sample to see how the wall moves it.",
+  },
+  large: {
+    name: "Large intestine",
+    text: "The wide outer passage receives what remains after the small intestine. Here microbes ferment some fibre and the wall absorbs water. Choose Meal to follow a sample.",
+  },
+};
+export function bowelRanges(g: BufferGeometry) {
+  const kind = g.getAttribute("kind");
+  if (!kind) return [];
+  return surfaceRanges(g, "gut", (i) => sections[kind.getX(i) - 14] ?? "", bowel);
+}
+export function activeExterior(organ: Region | null) {
+  return organ === "gut" || organ === "kidneys";
+}
+export function exteriorId(id: string, active: boolean) {
+  return active ? (id ? id + "~activity" : "activity") : id;
+}
+function bowelSite(id: string, code: string, meal: boolean): Site {
+  const scope = "Whole intestine";
+  const site = bowel[code];
+  if (code === "duodenum") return { ...site, scope, action: ["Open bend", address("bend", id)] };
+  if (code === "jejunum") return { ...site, scope, action: ["See uptake", address("passage", id, "uptake")] };
+  if (code === "ileum") return { ...site, scope, action: ["Step inside", address("tunnel", id)] };
+  if (!meal) return { ...site, scope };
+  return {
+    ...site,
+    text: "The wide outer passage receives the remains of a meal. Enter the colon to see water leave the sample and bacteria ferment fibre over several hours.",
+    scope,
+    action: ["Enter colon", address("colon", id)],
+  };
 }
 export function lobeView(branch: Detail | null) {
   if (!branch || branch.key !== "bronchi") return;
@@ -149,8 +194,20 @@ export function branchFamily(groups: Detail[], id: string): Detail | undefined {
 export function exteriorMember(p: Detail, organ: Region | null) {
   return !!p.site && ((p.site.organ ?? p.key) === organ || (organ === "lungs" && p.key === "airway"));
 }
-export function exteriorList(parts: Detail[], organ: Region | null) {
-  return mergeSites(parts.filter((p) => exteriorMember(p, organ)));
+export function exteriorList(parts: Detail[], organ: Region | null, active = false, meal = true) {
+  const entries = mergeSites(parts.filter((p) => exteriorMember(p, organ)));
+  if (!activeExterior(organ)) return entries;
+  if (organ === "gut") {
+    const byOrder = (p: Detail) => sections.findIndex((k) => "surface~" + k === p.id);
+    entries.sort((a, b) => byOrder(a) - byOrder(b));
+  }
+  return entries.map((p) => {
+    const id = exteriorId(p.id, active),
+      code = p.id.split("~")[1];
+    if (organ === "gut") return { ...p, id, site: bowelSite(id, code, meal) };
+    if (!active) return p;
+    return { ...p, id, site: renalSite(code, p.name, p.site!.text, id) };
+  });
 }
 
 function lobeName(branch: Detail) {

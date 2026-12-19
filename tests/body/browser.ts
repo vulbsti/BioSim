@@ -4945,6 +4945,63 @@ try {
     await heading("Right kidney");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=90&organ=gut");
+    await ready();
+    const sel = p.getByLabel("Bowel sections"),
+      cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await sel.waitFor();
+    await cv.waitFor();
+    await p.waitForTimeout(430);
+    const b = (await cv.boundingBox())!,
+      pose = () => cv.getAttribute("data-camera"),
+      before = await pose();
+    for (const [y, name] of [
+      [0.22, "Large intestine"],
+      [0.39, "Jejunum"],
+      [0.63, "Ileum"],
+    ] as const) {
+      const x = b.x + b.width * 0.5,
+        top = b.y + y * b.height;
+      if (p.viewportSize()!.width > 710) await p.mouse.click(x, top);
+      else await p.touchscreen.tap(x, top);
+      await heading(name);
+      assert.equal(await pose(), before);
+    }
+    await click("Activity");
+    await p.locator("canvas[data-lens=Activity]").waitFor();
+    assert.equal(await sel.inputValue(), "surface~ileum~activity");
+    assert.equal(await pose(), before);
+    await click("Step inside");
+    await p.locator("canvas[data-tissue=tunnel]").waitFor();
+    await click("Back to intestine");
+    await heading("Ileum");
+    await sel.waitFor();
+    assert.equal(await pose(), before);
+    await sel.selectOption({ label: "Jejunum" });
+    await click("See uptake");
+    await p.locator("canvas[data-tissue=passage][data-target=uptake]").waitFor();
+    await click("Back to intestine");
+    await sel.waitFor();
+    assert.equal(await sel.inputValue(), "surface~jejunum~activity");
+    await click("Surface");
+    await sel.selectOption({ label: "Duodenum" });
+    await click("Open bend");
+    await p.locator("canvas[data-tissue=bend]").waitFor();
+    await click("Back to intestine");
+    await heading("Duodenum");
+    await sel.selectOption({ label: "Large intestine" });
+    await click("Enter colon");
+    await p.locator("canvas[data-tissue=colon]").waitFor();
+    await click("Intestine");
+    await heading("Large intestine");
+    assert.equal(await pose(), before);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "90");
+    await click("Clear");
+    await click("Activity");
+    await p.locator(".outerTint").waitFor();
+    assert.match(await p.locator(".outerTint").innerText(), /Gut flow/);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
