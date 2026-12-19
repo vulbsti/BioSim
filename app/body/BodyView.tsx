@@ -17,7 +17,7 @@ import { CapacityLabels, CapacityControl, alignSamples } from "./Capacity";
 import { branchPanels } from "./arteryComparison";
 import { ArteryComparisonPanel } from "./ArteryComparisonPanel";
 import { arteryInput } from "../simulation/prepared";
-import type { ArteryPart } from "../pulse/coronary";
+import type { PairPart } from "./arteryComparison";
 import { drawPairedMeal } from "./pairedMeal";
 import { CompareParts, TissueComparison } from "./TissueComparison";
 import { OutletKey } from "./VoidingTrace";
@@ -733,10 +733,11 @@ export function BodyView(props: Props) {
       : null;
   const branch = !props.watch?.active && wide !== props.id ? arteryExample : null;
   const arteries = useRef<ReturnType<typeof branchPanels> | null>(null);
-  const [layerPick, chooseLayer] = useState<ArteryPart | null>(null);
+  const [atBed, setAtBed] = useState(mark?.zone === "muscle-pair");
+  const [layerPick, chooseLayer] = useState<PairPart | null>(null);
   const selectedLayer =
     branch === "ldl" && (layerPick === "cap" || layerPick === "plaque") ? null : layerPick;
-  function markLayer(key: ArteryPart | null) {
+  function markLayer(key: PairPart | null) {
     chooseLayer(key === selectedLayer ? null : key);
   }
   const monitoring = !!props.watch?.active || !!branch;
@@ -1136,7 +1137,9 @@ export function BodyView(props: Props) {
                                                                       : locationView;
   const [aboveJaw, viewJaw] = useState(mark?.zone === "above-jaw");
   const zone = branch
-    ? "artery-pair"
+    ? atBed
+      ? "muscle-pair"
+      : "artery-pair"
     : depth?.kind === "chew" && aboveJaw
       ? "above-jaw"
       : heartVisit
@@ -9055,15 +9058,20 @@ export function BodyView(props: Props) {
             <ArteryComparisonPanel
               frame={props.frame}
               trial={branch}
+              muscle={atBed}
               part={selectedLayer}
               choose={markLayer}
               pick={(e) => {
                 const slot = e.currentTarget;
                 const key =
                   e.detail === 0
-                    ? slot.dataset.branchSlot === "finding-cross"
-                      ? "plaque"
-                      : "blood"
+                    ? atBed
+                      ? slot.dataset.branchSlot?.endsWith("cross")
+                        ? "arteriole"
+                        : "capillary"
+                      : slot.dataset.branchSlot === "finding-cross"
+                        ? "plaque"
+                        : "blood"
                     : arteries.current?.pick(slot, e.clientX, e.clientY);
                 markLayer(key ?? null);
               }}
@@ -9307,12 +9315,23 @@ export function BodyView(props: Props) {
             }}
           />
           {branch ? (
-            <button
-              className="scanToggle"
-              onClick={() => props.changeArtery(branch === "ldl" ? "scan" : "ldl")}
-            >
-              {branch === "ldl" ? "Add example scan" : "Use LDL only"}
-            </button>
+            <>
+              <button
+                className="scanToggle"
+                onClick={() => {
+                  chooseLayer(null);
+                  setAtBed((x) => !x);
+                }}
+              >
+                {atBed ? "Back to artery" : "Heart muscle"}
+              </button>
+              <button
+                className="scanToggle"
+                onClick={() => props.changeArtery(branch === "ldl" ? "scan" : "ldl")}
+              >
+                {branch === "ldl" ? "Add example scan" : "Use LDL only"}
+              </button>
+            </>
           ) : paired ? (
             <CompareParts trace={props.trace} metric={props.metric} />
           ) : (

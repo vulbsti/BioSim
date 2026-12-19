@@ -6103,3 +6103,46 @@ test("A coronary study shows a separate finding at matched output. LDL alone lea
   assert.ok(finding.met < 0.7 && open.met === 1 && rest.finding.met === 1);
   assert.equal(100 * finding.met, record[48].branchSupply);
 });
+import { downstreamOpening } from "../../app/simulation/coronary";
+import { muscleBed } from "../../app/body/heartMuscleFlow";
+import { arteriole } from "../../app/body/arteriole";
+test("At equal effort the downstream bed can widen until its resistance reaches the model minimum", () => {
+  const record = timeline("run", 60, false, "scan");
+  const effort = branchPair(record[48], "scan"),
+    rest = branchPair(record[0], "scan");
+  const inlet = arteriole(),
+    bed = muscleBed();
+  const rim = (inlet.group.getObjectByName("arteriole") as T.Mesh).geometry.attributes.position;
+  const cells = bed.group.getObjectByName("erythrocyte") as T.InstancedMesh;
+  const flow = (m: typeof effort.open, t: number, phase: number) => {
+    bed.pose(m, m.supply * t, phase, "");
+    inlet.pose(m, m.supply * t, phase, "");
+    assert.ok(Math.abs(rim.getX(0) - downstreamOpening(m)) < 1e-5);
+    assert.ok(cells.count >= 100);
+    return Array.from(cells.instanceMatrix.array);
+  };
+  assert.ok(rest.finding && effort.finding);
+  assert.ok(downstreamOpening(rest.finding) > downstreamOpening(rest.open));
+  assert.ok(downstreamOpening(effort.open) < 1);
+  assert.equal(downstreamOpening(effort.finding), 1);
+  for (const x of [rest.open, rest.finding, effort.open, effort.finding]) {
+    const total = 0.04 / x.radius ** 4 + 0.96 / downstreamOpening(x) ** 4;
+    assert.ok(Math.abs(x.supply - 4 / total) < 1e-10);
+  }
+  flow(rest.open, 0.9, 0.25);
+  // The arteriole widens, but the same flow should carry cells
+  // through the parallel capillaries at rest in both samples.
+  const across = (m: typeof effort.open) =>
+    flow(m, 0.9, 0.25).filter((_, i, arr) => i % 16 === 12 && Math.abs(arr[i]) < 3.8);
+  assert.ok(across(rest.open).length > 15);
+  assert.deepEqual(across(rest.open), across(rest.finding));
+  const atLoad = flow(effort.finding, 0.9, 0.25);
+  const width = bed.group.scale.x;
+  assert.notDeepEqual(atLoad, flow(effort.open, 0.9, 0.25));
+  assert.equal(bed.group.scale.x, width);
+  flow(effort.open, 1, 0.79);
+  assert.ok(bed.group.scale.x > width);
+  assert.deepEqual(flow(effort.finding, 0.9, 0.25), atLoad);
+  bed.dispose();
+  inlet.dispose();
+});
