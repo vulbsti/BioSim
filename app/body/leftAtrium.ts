@@ -1,3 +1,5 @@
+import { cavae } from "./cavalView";
+import { rightLining, venousPath } from "./rightAtrium";
 import { lumen, enlargedCells } from "./bloodSpace";
 import * as T from "three";
 import shell from "./atriumShell.json";
@@ -48,69 +50,75 @@ function lineChamber() {
   return mesh;
 }
 
-export function fromAtrium(): InteriorScene {
+export function fromAtrium(right = false): InteriorScene {
+  const openings = right ? cavae : ports;
   const scene = diorama(),
     group = scene.group;
   for (const light of group.children) if (light instanceof T.Light) light.intensity *= 0.29;
-  group.name = "Inside left atrium";
+  group.name = right ? "Inside right atrium" : "Inside left atrium";
   const background = new T.Mesh(
     new T.SphereGeometry(160, 16, 12),
     new T.MeshBasicMaterial({ side: T.BackSide, color: 0x320713 }),
   );
-  const lamp = new T.PointLight(0xffcfba, 205, 56, 1.54);
+  const lamp = new T.PointLight(0xffcfba, right ? 453 : 205, right ? 85 : 56, 1.54);
   lamp.position.set(-0.7, 1.8, 1.4);
-  const lining = lineChamber(),
+  const lining = right ? rightLining() : lineChamber(),
     room = new T.Group();
   room.matrixAutoUpdate = false;
   room.name = "Atrial openings";
   room.add(lining);
   group.add(room, lamp, background);
-  const spot = new T.PointLight(0xffba91, 0, 16, 1.35);
+  const spot = new T.PointLight(0xffba91, 0, right ? 30 : 16, 1.35);
   room.add(spot);
-  const ids = ["la", ...ports.map((p) => p.id)];
+  const ids = [right ? "ra" : "la", ...openings.map((p) => p.id)];
   const discShape = enlargedCells();
-  const streams = ports.map((port, k) => {
+  const streams = openings.map((port, k) => {
     const blood = new T.MeshStandardMaterial({
       color: 0xdd3025,
       roughness: 0.46,
       vertexColors: true,
       side: T.DoubleSide,
     });
-    const s = scatter(scene, port.id, discShape, blood, 39);
+    const count = right ? 135 : 39;
+    const s = scatter(scene, port.id, discShape, blood, count);
     room.add(s.mesh);
     // Follow the inlet axis into the chamber then curve toward its outlet.
-    // The combined filling curve controls the pace along all four paths.
+    // Each pair shares the modeled chamber timing.
     const { origin, axis } = port;
     const into = v3(-4, -20, -34);
-    const path = new T.CatmullRomCurve3([
-      origin.clone().addScaledVector(axis, 12),
-      origin.clone().addScaledVector(axis, 4),
-      origin.clone().addScaledVector(axis, -3),
-      origin.clone().lerp(into, 0.63),
-      v3(6, -33, -24),
-    ]);
+    const path = right
+      ? venousPath(k === 0)
+      : new T.CatmullRomCurve3([
+          origin.clone().addScaledVector(axis, 12),
+          origin.clone().addScaledVector(axis, 4),
+          origin.clone().addScaledVector(axis, -3),
+          origin.clone().lerp(into, 0.63),
+          v3(6, -33, -24),
+        ]);
     const point = v3(),
       tangent = v3(),
       across = v3(),
       up = v3(),
-      y = v3(0, 1, 0);
+      y = right ? v3(1, 0, 0) : v3(0, 1, 0);
     function fill(progress: number, eye: T.Vector3, oxygen: number) {
       blood.color.set(0x96142c).lerp(new T.Color(0xe5321e), oxygen);
-      for (let i = 0; i < 39; i++) {
+      for (let i = 0; i < count; i++) {
         const n = 231 * k + i,
-          t = ((i + noise(n + 9)) / 39 + progress + 2) % 1;
+          t = ((i + noise(n + 9)) / count + progress + 2) % 1;
         path.getPoint(t, point);
         path.getTangent(t, tangent);
         across.crossVectors(tangent, y).normalize();
         up.crossVectors(across, tangent);
         const a = noise(n + 41) * pi * 2 + t;
-        const spread = (1.2 + noise(n + 19) * 1.75) * (1 + 0.95 * smooth(0.38, 0.85, t));
+        const spread = right
+          ? (1.2 + 5.6 * Math.sqrt(noise(n + 19))) * (1 - 0.61 * smooth(0.56, 0.94, t))
+          : (1.2 + noise(n + 19) * 1.75) * (1 + 0.95 * smooth(0.38, 0.85, t));
         point.addScaledVector(across, spread * cos(a)).addScaledVector(up, spread * sin(a));
         const r =
-          (0.43 + noise(n + 3) * 0.32) *
+          (right ? 0.54 + noise(n + 3) * 0.34 : 0.43 + noise(n + 3) * 0.32) *
           smooth(0, 0.12, t) *
           (1 - smooth(0.72, 1, t)) *
-          smooth(2.4, 6.5, eye.distanceTo(point));
+          smooth(right ? 4.5 : 2.4, right ? 10 : 6.5, eye.distanceTo(point));
         if (r > 0.02)
           s.put(point.x, point.y, point.z, r, r, r, n + t * 5, t * pi * 2 + n * 0.26, n * 0.83 + t * 2);
       }
@@ -124,9 +132,9 @@ export function fromAtrium(): InteriorScene {
       const c = study?.pulse;
       if (!c) return;
       const { side, position: at } = study.atrialView ?? { side: "la-left", position: 0.5 };
-      const oxygen = Math.min(1, f.content / 210);
-      const { inflow, stretch } = atrialFlow(c, phase);
-      const { frame, eye } = atrialFrame(side, at, stretch);
+      const oxygen = Math.min(1, (right ? f.venousContent : f.content) / 210);
+      const { inflow, stretch } = atrialFlow(c, phase, right);
+      const { frame, eye } = atrialFrame(right ? "ra-inlets" : side, at, stretch);
       room.matrix.copy(frame);
       room.matrixWorldNeedsUpdate = true;
       for (const [i, m] of lining.material.entries()) {
@@ -140,7 +148,7 @@ export function fromAtrium(): InteriorScene {
         inlet.fill(inflow.progress, eye, oxygen);
         if (inlet.id === target) {
           spot.position.copy(inlet.origin).addScaledVector(inlet.axis, -3.5);
-          spot.intensity = 18;
+          spot.intensity = right ? 61 : 18;
         }
       }
       scene.focus(target);

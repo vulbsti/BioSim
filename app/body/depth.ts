@@ -2,7 +2,7 @@ import { outletStudy } from "./pulmonaryOutletStudy";
 import { lungStudy, inletStudy } from "./pulmonaryStudy";
 import { headSupplyStudy } from "./headSupplyStudy";
 import { aorticStudy } from "./aorticStudy";
-import { cavalStudy } from "./cavalStudy";
+import { cavalStudy, insideCavae } from "./cavalStudy";
 import { withCrossing, type Crossing } from "./absorptionStudy";
 import { chamberStudy } from "./chamberSection";
 import { gravityStudy } from "./otolithStudy";
@@ -99,6 +99,7 @@ export type StudyKind =
   | "head-supply"
   | "lung-loop"
   | "vein-mouths"
+  | "caval-mouths"
   | "lung-outlet"
   | "caval-return"
   | "chambers"
@@ -280,6 +281,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "head-supply": "Head and arms · one beat",
   "lung-loop": "Pulmonary circulation · one beat",
   "lung-outlet": "Pulmonary trunk · one beat",
+  "caval-mouths": "Inside the right atrium · one beat",
   "vein-mouths": "Inside the left atrium · one beat",
   "caval-return": "Venous return · one beat",
   "liver-cut": "Liver · atlas section",
@@ -602,6 +604,7 @@ export function studyFor(
   if (focus === "bones" && name === "island") return islandStudy(parent, target);
   if (focus === "bones" && name === "marrow") return marrowStudy(parent, target);
   if (focus === "heart" && name === "lung-outlet") return outletStudy(parent, target);
+  if (focus === "heart" && name === "caval-mouths") return insideCavae(parent, target);
   if (focus === "heart" && name === "vein-mouths") return inletStudy(parent, target);
   if (focus === "heart" && name === "lung-loop") return lungStudy(parent, target);
   if (focus === "heart" && name === "head-supply") return headSupplyStudy(parent, target);

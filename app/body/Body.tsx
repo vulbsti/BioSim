@@ -149,6 +149,7 @@ const resumeBeat =
         "head-supply",
         "lung-loop",
         "vein-mouths",
+        "caval-mouths",
         "lung-outlet",
       ].includes(params.get("view")?.split("~")[0] ?? "")))
     ? beatAt(params)
@@ -925,7 +926,7 @@ export default function Body() {
       run(false);
       animate(false);
     }
-    if (depth?.kind === "chambers" && next.startsWith("caval-return"))
+    if ((depth?.kind === "chambers" || depth?.kind === "caval-mouths") && next.startsWith("caval-return"))
       select(next.startsWith("caval-return~surface!renalIVC") ? "kidneys" : "liver");
     if (
       depth?.kind === "reservoir" &&
@@ -2040,6 +2041,7 @@ export default function Body() {
             depth?.kind !== "head-supply" &&
             depth?.kind !== "lung-loop" &&
             depth?.kind !== "vein-mouths" &&
+            depth?.kind !== "caval-mouths" &&
             depth?.kind !== "lung-outlet") ||
           !bookmark.current ||
           !(e.target instanceof Element)
@@ -2058,6 +2060,7 @@ export default function Body() {
             depth?.kind === "head-supply" ||
             depth?.kind === "lung-loop" ||
             depth?.kind === "vein-mouths" ||
+            depth?.kind === "caval-mouths" ||
             depth?.kind === "lung-outlet") &&
           values.has("orbit")
         ) {
@@ -2648,7 +2651,11 @@ export default function Body() {
           follow={follow}
           view={guided ?? view}
           study={(next) => {
-            if (depth?.kind === "caval-return" && next.startsWith("chambers")) select("heart");
+            if (
+              depth?.kind === "caval-return" &&
+              (next.startsWith("chambers") || next.startsWith("caval-mouths"))
+            )
+              select("heart");
             if (
               (focus === "pancreas" || focus === "liver" || focus === "gallbladder") &&
               next.startsWith("bend~")

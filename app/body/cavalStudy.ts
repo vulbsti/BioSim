@@ -80,3 +80,31 @@ export function cavalStudy(parent: string, target: string, renal = false): Study
         : "Liver outflow is one part of the return to the heart. The moving light shows direction. The dial shows the blood in the chamber at this instant of one slowed beat.",
   };
 }
+
+export function insideCavae(parent: string, target: string): Study {
+  const veins = sites.filter((s) => s.id === "upper" || s.id === "cava" || s.id === "ra");
+  const site = veins.find((s) => s.id === target);
+  return {
+    kind: "caval-mouths",
+    sites: veins,
+    target: site?.id ?? "",
+    parent: parent || "chambers~~ra",
+    scope: "Body veins · right atrium",
+    title: site?.name ?? "Inside the right atrium",
+    note:
+      site?.id === "ra"
+        ? "Scrub a beat. This chamber can empty while blood is still arriving. Compare the two rates, then turn toward the tricuspid valve."
+        : site?.id === "cava"
+          ? "The large vein below collects blood from the legs, kidneys and liver. Choose Below to look into it. During inflow, the cells move toward you."
+          : site?.id === "upper"
+            ? "The upper opening receives blood returning from the head, arms and upper chest. Choose Above to face the entering blood."
+            : (site?.note ??
+              "Blood from the head and arms enters above. Blood from the lower body arrives below. Move toward either opening, then watch the chamber fill and empty."),
+    metrics: ["venousContent", "venousSaturation"],
+    back: parent.startsWith("caval-return") ? "Back to venous return" : "Back to heart",
+    reading: (f) =>
+      "Returning blood carries " +
+      Math.round(f.venousContent) +
+      " mL of oxygen per litre. In combines the returning flow. Negative means brief backflow. Out crosses the tricuspid valve. The two streams illustrate direction with enlarged cells.",
+  };
+}

@@ -5955,3 +5955,71 @@ test("A thin sip briefly wraps around air at the upper gate and gathers below it
     assert.ok(see(tick).length > 0, "closed behind sip at " + tick);
   view.dispose();
 });
+import { cavalFrame, cavae } from "../../app/body/cavalView";
+import { venousPath } from "../../app/body/rightAtrium";
+test("Both systemic inlets stay open from the right atrium and the whole camera sweep stays in blood", () => {
+  const model = fromAtrium(true);
+  const lining = model.group.getObjectByName("Atrial lining") as T.Mesh;
+  for (const stretch of [0.72, 1]) {
+    for (let i = 0; i <= 20; i++) {
+      const { eye, look } = cavalFrame(i / 20, stretch);
+      const cast = (d: T.Vector3) => new T.Raycaster(eye, d.normalize()).intersectObject(lining, false)[0];
+      assert.ok(cast(look).distance > 16);
+      for (const d of [
+        new T.Vector3(1, 0.035, -0.21),
+        new T.Vector3(-0.084, -1, 0.34),
+        new T.Vector3(0.1, 0.2, 1),
+      ]) {
+        assert.ok(cast(d).distance > 1.5);
+      }
+      if (i !== 10) continue;
+      for (const [k, port] of cavae.entries()) {
+        const delta = port.origin.clone().sub(eye),
+          distance = delta.length();
+        const hit = cast(delta);
+        assert.equal(hit.face!.materialIndex, k + 1);
+        assert.ok(hit.distance > distance + 7);
+      }
+    }
+  }
+  for (const upper of [true, false]) {
+    const path = venousPath(upper);
+    for (let j = 0; j <= 12; j++) {
+      const center = path.getPoint(j / 12);
+      const tangent = path.getTangent(j / 12);
+      const across = tangent
+          .clone()
+          .cross(new T.Vector3(1, 0, 0))
+          .normalize(),
+        b = tangent.clone().cross(across);
+      for (let i = 0; i < 12; i++) {
+        const d = across
+          .clone()
+          .multiplyScalar(Math.cos((i * Math.PI) / 6))
+          .addScaledVector(b, Math.sin((i * Math.PI) / 6));
+        const hit = new T.Raycaster(center, d).intersectObject(lining, false)[0];
+        assert.ok(hit.distance > (j < 8 ? 7.4 : 3.6));
+      }
+    }
+  }
+  model.dispose();
+});
+test("Atrial filling follows the balance at the venae cavae and the tricuspid valve", () => {
+  for (const heartRate of [56, 84, 138, 172]) {
+    const c = heartCycle({ heartRate, strokeVolume: 77, map: 93, sympathetic: 0.45 });
+    let fills = false,
+      empties = false,
+      backflow = false;
+    for (let i = 0; i < c.volume.ra.length - 1; i++) {
+      const f = atrialFlow(c, (i + 0.01) / c.samples, true);
+      const delta = ((f.inflow.flux - f.outflow.flux) * 60) / (c.point.heartRate * c.samples);
+      assert.ok(Math.abs(c.volume.ra[i + 1] - c.volume.ra[i] - delta) < 0.002);
+      if (delta > 0 && f.outflow.flux === 0) fills = true;
+      if (delta < 0 && f.inflow.flux > 0) empties = true;
+      if (f.inflow.flux < 0) backflow = true;
+      assert.ok(f.stretch > 0 && f.stretch <= 1);
+    }
+    assert.ok(fills && empties);
+    if (heartRate === 56) assert.ok(backflow);
+  }
+});
