@@ -12,7 +12,7 @@ import { adrenalComparison } from "./explanation";
 import { readView, viewLink } from "./viewLink";
 import { DuplexTrace } from "./DuplexTrace";
 import { clockFor, ReplaySteps, ReplayPlayer, type SceneClock } from "./SceneReplay";
-import { traceRegion, flowNote } from "./flow";
+import { traceRegion, flowNote, routeReadings as vesselReadings, routeMetric, splitReading } from "./flow";
 import { deliveryIntro, passageText } from "./trails";
 import { OxygenBalance } from "./Delivery";
 import { pumpName, pumpIntro, beatAt, beatOrbit } from "./beat";
@@ -589,9 +589,12 @@ export default function Body() {
   const oxygenOverview = watch && id === "run" && !focus;
   const waterOverview = watch && !focus && (id === "drink" || id === "heat");
   const hormoneOverview = watch && id === "meal" && !focus;
+  const circulation = focus === "vessels" && !step && !preview && !depth && view.split("~")[0] === "activity";
+  const split = circulation && !view.split("~")[2];
   const keys: Metric[] =
     (depth?.metrics.length ? depth.metrics : undefined) ??
     step?.metrics ??
+    (split ? vesselReadings(traceRegion(view)) : undefined) ??
     (carrying ? ["delivery", "muscleFlow", "muscleOutlet"] : undefined) ??
     (watch && preview && focus === "pituitary" ? ["adhRelease", "adh", "osmolarity", "urine"] : undefined) ??
     (oxygenOverview ? oxygenTrace.map(([m]) => m) : undefined) ??
@@ -1219,7 +1222,7 @@ export default function Body() {
   }
   const pulse = "/pulse/?" + query + (view ? "&view=" + encodeURIComponent(view) : "");
   const breathing = stage === 0 || (focus === "lungs" && view.split("~")[0] === "activity" && !preview);
-  const circulation = focus === "vessels" && !step && !preview && !depth && view.split("~")[0] === "activity";
+
   const displayView = breathing
     ? (view.split("~")[1] ?? "")
     : circulation
@@ -1870,6 +1873,7 @@ export default function Body() {
           )}
         </section>
         <BodyView
+          otherRun={labels[1]}
           experiment={experiment}
           visits={{
             here: {
@@ -2057,6 +2061,12 @@ export default function Body() {
               ].includes(next.split("~")[0])
             )
               run(false);
+            if (
+              focus === "vessels" &&
+              next.startsWith("activity~") &&
+              traceRegion(next) !== traceRegion(view)
+            )
+              pick(routeMetric[traceRegion(next)]);
             const selectedTrace = siteTrace(studyFor(focus, next, id, mixed));
             if (selectedTrace) pick(selectedTrace);
             backTo(next);
@@ -2494,24 +2504,26 @@ export default function Body() {
                   <p>
                     {pending
                       ? "Calculating both runs…"
-                      : offer
-                        ? offer.why
-                        : data.trial === "aldosterone" && saltControl
-                          ? "Aldosterone can still rise or fall. Hold the kidney’s response to it at baseline and compare how much sodium reaches urine each minute."
-                          : data.trial === "adrenaline" && !step && (!focus || adrenalTrial)
-                            ? adrenalComparison(frame, ref)
-                            : depth && !atStop
-                              ? depth.reading(frame, k)
-                              : step
-                                ? step.explain(frame, ref, labels[1])
-                                : oxygenOverview
-                                  ? oxygenExplanation(frame, data.trial === "hemoglobin" ? ref : undefined)
-                                  : ((!focus ? insight(data, i, k) : undefined) ??
-                                    (watch && preview && focus === "pituitary"
-                                      ? regulationNote(frame, k)
-                                      : landmarkView
-                                        ? "The graph follows the current experiment. This surface shows anatomy."
-                                        : observation(id, focus, frame, data.resting[i], dose)))}
+                      : split && k === routeMetric[traceRegion(view)]
+                        ? splitReading(traceRegion(view), frame, ref, labels[1])
+                        : offer
+                          ? offer.why
+                          : data.trial === "aldosterone" && saltControl
+                            ? "Aldosterone can still rise or fall. Hold the kidney’s response to it at baseline and compare how much sodium reaches urine each minute."
+                            : data.trial === "adrenaline" && !step && (!focus || adrenalTrial)
+                              ? adrenalComparison(frame, ref)
+                              : depth && !atStop
+                                ? depth.reading(frame, k)
+                                : step
+                                  ? step.explain(frame, ref, labels[1])
+                                  : oxygenOverview
+                                    ? oxygenExplanation(frame, data.trial === "hemoglobin" ? ref : undefined)
+                                    : ((!focus ? insight(data, i, k) : undefined) ??
+                                      (watch && preview && focus === "pituitary"
+                                        ? regulationNote(frame, k)
+                                        : landmarkView
+                                          ? "The graph follows the current experiment. This surface shows anatomy."
+                                          : observation(id, focus, frame, data.resting[i], dose)))}
                   </p>
                   {step ? (
                     <div className="during">

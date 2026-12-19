@@ -480,6 +480,13 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
       chunks[part.chunk].parts.push([part, null]);
     for (const extra of connections(part)) chunks[part.chunk].parts.push([part, extra]);
     let key = classify(part, index);
+    // The liver inventory also owns artery and vein meshes. Keep a copy
+    // in the general vessel layer so a trace from the aorta or gut
+    // reaches branches inside the liver. Exclude segment volumes.
+    if (key === "liver" && /artery|vein/i.test(part.name)) {
+      if (part.system === "arterial") chunks[part.chunk].parts.push([part, "vessels"]);
+      if (part.system === "venous") chunks[part.chunk].parts.push([part, "veins"]);
+    }
     if (part.id === "FJ1742" && replacements.get("brain")) key = "brain";
     if (key && replacements.get(key as Surface)) key = innerPart(part, key);
     if (key) chunks[part.chunk].parts.push([part, key]);
@@ -979,6 +986,14 @@ export function paint(
     }
     if (supply) {
       // Leave an anatomical landmark at either end of a selected route.
+      if (supply === "peripheral" && k === "muscle") {
+        // This is a combined bed. Show the whole muscle layer as context,
+        // without attributing an individual rate to any one muscle.
+        obj.visible = true;
+        ghost = 0.21;
+        shell = -1;
+        obj.renderOrder = -1;
+      }
       if (k === "heart" || k === supply || (k === "liver" && supply === "gut")) {
         obj.visible = true;
         ghost = 1;
@@ -988,12 +1003,14 @@ export function paint(
               ? 0.25
               : 0.095
             : k === "brain"
-              ? 0.17
+              ? 0.27
               : k === "lungs"
                 ? 0.28
                 : k === "gut"
                   ? 0.18
-                  : 0.42;
+                  : k === "liver"
+                    ? 0.26
+                    : 0.42;
         obj.renderOrder = -1;
       }
       if (k === "skin") {

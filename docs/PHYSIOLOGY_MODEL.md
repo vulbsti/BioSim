@@ -160,6 +160,12 @@ Project gravity onto one idealized axis, subtract acceleration of the head and e
 
 The gel and bundle tips move together. The pivot angle is enlarged. Wave spacing along each fibre comes from integrating the relative activity since the start. Baseline, gain, display rate and pulse brightness are illustrative. This omits mechanical lag, adaptation and fusion with other sensory cues. It cannot infer an individual's balance function.
 
+## Where the pump output goes
+
+Choose **Exercise → Blood split** or open **Vessels → Activity** during any experiment. The model divides left heart output between the coronary vessels, brain, kidneys, gut, hepatic artery and a combined group of muscles, skin, fat and other tissues. The six amounts in L/min sum to pump output at each step. Each bar divides a region’s rate by the current total. The white mark divides the corresponding reference rate by the reference total. A smaller percentage can accompany a larger rate. Percentages on the map are rounded.
+
+The [lung loop and the body circuit](https://www.ncbi.nlm.nih.gov/books/NBK607442/) each receive the same total in this model. Adding lung flow to the regional flows would count the output twice. The [liver has two inflows](https://pmc.ncbi.nlm.nih.gov/articles/PMC3012579/). Here the gut bed returns through the portal vein, which is added to direct hepatic artery flow only when calculating liver inflow. The model omits other portal sources and individual branch transit measurements. Moving bands indicate direction on atlas vessels with a connected source path. The representative point at the thigh refers to the combined peripheral circulation. No local muscle reading is inferred from that amount.
+
 ## Walking and muscle activity
 
 **Walk** illustrates a stride during the exercise experiment. The short slider runs from right heel contact to the next right heel contact. The lower experiment timeline covers 40 minutes. Step timing comes from the selected reference speed. The effort control drives the existing workload and oxygen calculations. The replay stops at rest. Blood flow, muscle oxygen use and heart rate continue to follow the whole-body experiment.

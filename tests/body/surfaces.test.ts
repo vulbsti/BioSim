@@ -846,7 +846,7 @@ test("the assembled body retains every selectable range, group and connection", 
     }
     assert.equal(cursor, g.index!.count);
   }
-  assert.equal(ids.size, 1761);
+  assert.equal(ids.size, 1798);
   // Digestive overlays use atlas vessel walls. Check the upstream/downstream
   // meshes overlap in height at their junction and respond to the tracer.
   const gutVeins = body.get("mesenteric")!,
@@ -990,6 +990,14 @@ test("the assembled body retains every selectable range, group and connection", 
     net.draw(f, 0, 0, 2, "brain");
     assert.ok(wall("vessels", "RECON-ICA-R").length > 0);
     assert.equal(wall("veins", "FJ5232").length, 0, "detached root with source-labelled children");
+    const liverOnly = net.draw(f, 0, 0, 2, "liver");
+    assert.ok(liverOnly > 60 && liverOnly < all);
+    for (const id of ["FJ3413", "FJ3078", "FJ3081", "FJ3115", "FJ3107"])
+      assert.ok(wall("vessels", id).length > 0, id);
+    assert.equal(wall("veins", "FJ1893").length, 0);
+    net.draw(f, 0, 0, 2, "gut");
+    for (const id of ["FJ1853", "FJ1893", "FJ3128"]) assert.ok(wall("veins", id).length > 0, id);
+    assert.equal(wall("vessels", "FJ3107").length, 0);
     const rest = { ...f, beds: { ...f.beds, lungs: 0 } };
     assert.equal(net.draw(rest, 0.12, 1, 2, "lungs"), 0);
     assert.equal(wall("vessels", "FJ2966").length, 0);
