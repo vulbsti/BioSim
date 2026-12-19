@@ -197,6 +197,15 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Water & heat",
+    title: "Watch a sweat gland secrete",
+    region: "skin",
+    view: "sweat-coil~sweat!!coil",
+    preset: "heat",
+    words:
+      "sweat gland clear cells acetylcholine calcium secretion primary sweat sodium chloride sympathetic nerve skin",
+  },
+  {
+    subject: "Water & heat",
     title: "Follow a drop of sweat",
     region: "skin",
     view: "sweat",

@@ -67,6 +67,7 @@ import { bladderStudy, kidneyStudy, nephronStudy, collectingStudy } from "./wate
 import { swallowStudy } from "./swallow";
 import { glandStudy } from "./glandStudy";
 import { heatStudy } from "./heatControl";
+import { coilStudy } from "./sweatCoilStudy";
 import { sweatStudy } from "./sweat";
 import { bandStudy, fromKnee } from "./contraction";
 import { foldStudy, energyStudy } from "./energy";
@@ -166,11 +167,13 @@ export type StudyKind =
   | "ovarian"
   | "pelvis"
   | "reservoir"
+  | "sweat-coil"
   | "heat-path"
   | "sweat";
 // The caption above a study names the location and scale, independently
 // of which structure has been picked in the view.
 export const locationCaptions: Partial<Record<StudyKind, string>> = {
+  "sweat-coil": "Sweat gland · enlarged coil",
   "heat-path": "Heat loss · illustrated nerve paths",
   uptake: "Muscle membrane · illustrated cycle",
   principal: "Collecting duct · one pump",
@@ -389,7 +392,8 @@ export function targetAddress(d: Study, target: string) {
   if (d.outflow)
     return variant(d, d.outflow.mode === "open" ? "" : d.outflow.mode, d.target === target ? "" : target);
   if (d.kind === "ovarian") return variant(d, d.blocked ? "absent" : "", d.target === target ? "" : target);
-  if (d.kind === "acinus") return variant(d, d.blocked ? "held" : "", d.target === target ? "" : target);
+  if (d.kind === "acinus" || d.kind === "sweat-coil")
+    return variant(d, d.blocked ? "held" : "", d.target === target ? "" : target);
   if (d.kind === "barrier") return variant(d, d.blocked ? "low" : "", d.target === target ? "" : target);
   if (d.kind === "parietal" || d.kind === "principal" || d.kind === "pept1" || d.kind === "chromaffin")
     return variant(d, d.blocked ? "locked" : "", d.target === target ? "" : target);
@@ -545,6 +549,7 @@ export function studyFor(
   if (focus === "muscle" && name === "crista") return foldStudy(parent, target);
   if (focus === "muscle" && (name === "mitochondrion" || name === "synthase"))
     return energyStudy(name === "synthase", parent, target, name === "synthase" && sample === "flat");
+  if (focus === "skin" && name === "sweat-coil") return coilStudy(parent, target, sample === "held");
   if (focus === "skin" && name === "heat-path") return heatStudy(parent, target);
   if (focus === "lungs" && name === "alveoli") return ductStudy(parent, target);
   if (focus === "lungs" && name === "bronchiole") return airwayStudy(parent, target);
