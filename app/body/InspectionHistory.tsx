@@ -29,7 +29,12 @@ export function destination(v: Inspection) {
   if (v.stage >= 0) return "oxygen/" + v.stage + "/" + (v.kind ?? "");
   if (!v.focus || v.preview) return v.watch ? "overview" : "body";
   const section =
-    v.kind ?? (["activity", "delivery"].includes(v.view.split("~")[0]) ? v.view.split("~")[0] : "anatomy");
+    v.kind ??
+    (v.focus === "skin" && v.view.split("~")[2]
+      ? "skin-near"
+      : ["activity", "delivery"].includes(v.view.split("~")[0])
+        ? v.view.split("~")[0]
+        : "anatomy");
   return v.focus + "/" + section;
 }
 export function InspectionHistory({

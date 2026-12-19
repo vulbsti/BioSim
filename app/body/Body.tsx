@@ -1270,7 +1270,7 @@ export default function Body() {
           ? pumpName(view.split("~")[1])
           : whatIsSelected(focus, displayView));
   const activityCount =
-    focus && preview ? destinations.filter((d) => nearOrgan(d, focus) && available(d, id)).length : 0;
+    focus && stage < 0 ? destinations.filter((d) => nearOrgan(d, focus) && available(d, id)).length : 0;
   const inspecting = !!(depth?.target || currentPart || localInfo || preview || landmarkView);
   const title =
     (atStop ? step?.heading : depth?.title) ??
@@ -1594,6 +1594,7 @@ export default function Body() {
           </button>
           <Explore
             selected={focus}
+            activeView={!preview && stage < 0 ? (depth?.kind ?? view.split("~")[0]) : ""}
             ref={localBrowser}
             id={id}
             clock={timeLabel(frame.time)}
@@ -1607,7 +1608,10 @@ export default function Body() {
             enter={(d, here) => {
               if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
               choose(d.region);
-              if (here && preview) rememberEntry(focus);
+              if (here) {
+                rememberEntry(entered ?? focus);
+                if (preview) enteredPatch.current = focus === "skin" && aboutSkin(view) ? view : "";
+              }
               study(d.view);
             }}
           />
@@ -1908,6 +1912,11 @@ export default function Body() {
           )}
         </section>
         <BodyView
+          related={
+            focus && !preview && activityCount
+              ? { count: activityCount, label: organs[focus][0], open: () => localBrowser.current?.open() }
+              : undefined
+          }
           otherRun={labels[1]}
           experiment={experiment}
           visits={{

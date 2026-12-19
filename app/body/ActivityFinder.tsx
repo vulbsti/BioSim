@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { featured, pictureOf, usePreviews, PictureLink, previewId } from "./gallery";
 import { type Ref, useImperativeHandle, useEffect, useRef, useState } from "react";
 import { ChevronRight, Compass, Grid2x2, Search, X } from "lucide-react";
@@ -14,6 +15,7 @@ export type BrowseHere = { open: () => void };
 export function Explore({
   ref,
   selected,
+  activeView,
   id,
   clock,
   pause,
@@ -23,6 +25,7 @@ export function Explore({
 }: {
   ref: Ref<BrowseHere>;
   selected: Region | null;
+  activeView?: string;
   id: Case;
   clock: string;
   pause: () => void;
@@ -93,9 +96,13 @@ export function Explore({
   const highlights = gallery ? featured.flatMap((k) => visible.filter((d) => pictureOf(d) === k)) : [];
   const rest = visible.filter((d) => !highlights.includes(d));
   const others = q.trim() ? rest : anatomicalOrder(rest);
+  const current =
+    local && scoped && activeView
+      ? others.find((d) => d.region === selected && d.view.split("~")[0] === activeView)
+      : undefined;
   if (scoped) {
     const home = (d: Destination) => Number(!areaOf(d)?.organs.includes(selected));
-    others.sort((a, b) => home(a) - home(b));
+    others.sort((a, b) => (a === current ? -1 : b === current ? 1 : home(a) - home(b)));
   }
   const sites = mapping || (!place && !category && q.trim()) ? findLocations(q) : [];
   const ordered = areas.slice().sort((a, b) => a.name.localeCompare(b.name));
@@ -117,225 +124,244 @@ export function Explore({
         <Compass size={18} />
         Explore
       </button>
-      <dialog
-        ref={modal}
-        onClose={(e) => {
-          // A queued close event can arrive after the next showModal().
-          if (!e.currentTarget.open) setShown(false);
-        }}
-        className={scoped ? "explorer fromSelection" : "explorer"}
-        aria-labelledby="explore-title"
-        onClick={(e) => {
-          if (e.target === modal.current) modal.current.close();
-        }}
-      >
-        <div className="exploreInner">
-          <div className="exploreTop">
-            <h2 id="explore-title">
-              Explore<span> the body</span>
-            </h2>
-            {!mapping && (
-              <select
-                className="areaList"
-                aria-label="Browse by area"
-                value={place}
-                onChange={(e) => {
-                  chooseArea(e.target.value);
-                  filter(null);
-                  search("");
-                }}
-              >
-                <option value="">All areas</option>
-                {selected && <option value="near">{organs[selected][0]} &amp; connections</option>}
-                {ordered.map((a) => (
-                  <option key={a.name}>{a.name}</option>
-                ))}
-              </select>
-            )}
-            <button aria-label="Close explorer" onClick={() => modal.current?.close()}>
-              <X size={20} />
-            </button>
-          </div>
-          {!scoped && (
-            <label className="exploreQuery">
-              <Search size={18} />
-              <input
-                value={q}
-                type="search"
-                ref={input}
-                aria-label="Search activities"
-                placeholder="Search for an organ or process"
-                onChange={(e) => {
-                  search(e.target.value);
-                  highlight(undefined);
-                  filter(null);
-                  chooseArea("");
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape" && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    modal.current?.close();
-                  }
-                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                    // Closing restores focus to the opener. Do not let this same
-                    // keystroke activate it while the selected tissue is loading.
-                    e.preventDefault();
-                    results.current?.querySelector<HTMLElement>(".destination")?.click();
-                  }
-                }}
-              />
-            </label>
-          )}
-          <div className="exploreMode">
-            <div>
-              <button
-                aria-pressed={!mapping && !local}
-                onClick={() => {
-                  map(false);
-                  stay(false);
-                }}
-              >
-                Examples
-              </button>
-              <button
-                aria-pressed={!mapping && local}
-                onClick={() => {
-                  map(false);
-                  stay(true);
-                }}
-              >
-                This experiment
-              </button>
-              <button
-                aria-pressed={mapping}
-                onClick={() => {
-                  map(true);
-                  filter(null);
-                  chooseArea("");
-                }}
-              >
-                Locate
-              </button>
-            </div>
-            <span>
-              {mapping
-                ? "Select in place · " + clock
-                : local
-                  ? "Sample images · Keep " + body
-                  : count + " · Example inputs"}
-            </span>
-          </div>
-          <div className={mapping ? "browse mapBrowse" : "browse"}>
-            {mapping ? (
-              <AnatomyMap highlight={here} />
-            ) : (
-              !scoped && (
-                <div className="systems" role="group" aria-label="Filter activities">
-                  {([null, ...subjects] as const).map((s) => (
-                    <button
-                      key={s ?? "all"}
-                      aria-pressed={!place && s === category}
-                      onClick={() => {
-                        filter(s);
-                        chooseArea("");
-                        search("");
-                      }}
-                    >
-                      {s ? <SystemMark subject={s} /> : <Grid2x2 width={34} height={26} />}
-                      {s ?? "All scenes"}
-                    </button>
-                  ))}
-                </div>
-              )
-            )}
-            <div className="discoveries" ref={results}>
-              {highlights.length > 0 && (
-                <>
-                  <div className="sceneShelf">
-                    {highlights.map((d) => (
-                      <PictureLink
-                        key={d.title}
-                        entry={d}
-                        picture={pics[pictureOf(d)!]}
-                        close={() => modal.current?.close()}
-                      />
-                    ))}
-                  </div>
-                </>
-              )}
-              {others.length > 0 && (
-                <div className="activityResults">
-                  {others.map((d, i) => {
-                    const area = areaOf(d)?.name ?? organs[d.region][0];
-                    const section = !place && !q.trim() && (!i || areaOf(others[i - 1]) !== areaOf(d));
-                    const src = pics[previewId(d)];
-                    const { label, href } = sampleFor(d);
-                    const content = (
-                      <>
-                        <div className="resultPicture" data-scene={previewId(d)} aria-hidden="true">
-                          {src ? <img src={src} alt="" loading="lazy" /> : <SystemMark subject={d.subject} />}
-                        </div>
-                        <div className="resultTitle">
-                          <strong>{d.title}</strong>
-                          <span>{local ? area : q.trim() ? area + " · " + label : label}</span>
-                        </div>
-                        <ChevronRight size={16} />
-                      </>
-                    );
-                    const close = () => modal.current?.close();
-                    return (
-                      <div className="foundActivity" key={d.title}>
-                        {section && <h3>{area}</h3>}
-                        {!local || d.view.startsWith("#") ? (
-                          <a className="destination" href={local ? pulse + d.view : href} onClick={close}>
-                            {content}
-                          </a>
-                        ) : (
-                          <button
-                            className="destination"
-                            onClick={() => {
-                              close();
-                              enter(d, scoped);
-                            }}
-                          >
-                            {content}
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-              {!!sites.length && !mapping && <div className="mapHeading">Locate on this body</div>}
-              {sites.map((site) => (
-                <LocationRow key={site} site={site} locate={selectSite} highlight={highlight} />
-              ))}
-              {!sites.length && !visible.length && (
-                <div className="noActivity">
-                  <b>{mapping ? "No matching organs" : "No matching scenes"}</b>
-                  <p>
-                    {mapping
-                      ? "Try another name or browse all locations."
-                      : local
-                        ? "Try the examples or change your search."
-                        : "Try another word such as blood, knee or acid."}
-                  </p>
-                  <button
-                    onClick={() => {
+      {/* The compact full-screen player can hide its header. The same
+          gallery remains usable from the camera row and keyboard. */}
+      {typeof document !== "undefined" &&
+        createPortal(
+          <dialog
+            ref={modal}
+            onClose={(e) => {
+              // A queued close event can arrive after the next showModal().
+              if (!e.currentTarget.open) setShown(false);
+            }}
+            className={scoped ? "explorer fromSelection" : "explorer"}
+            aria-labelledby="explore-title"
+            onClick={(e) => {
+              if (e.target === modal.current) modal.current.close();
+            }}
+          >
+            <div className="exploreInner">
+              <div className="exploreTop">
+                <h2 id="explore-title">
+                  Explore<span> the body</span>
+                </h2>
+                {!mapping && (
+                  <select
+                    className="areaList"
+                    aria-label="Browse by area"
+                    value={place}
+                    onChange={(e) => {
+                      chooseArea(e.target.value);
+                      filter(null);
                       search("");
+                    }}
+                  >
+                    <option value="">All areas</option>
+                    {selected && <option value="near">{organs[selected][0]} &amp; connections</option>}
+                    {ordered.map((a) => (
+                      <option key={a.name}>{a.name}</option>
+                    ))}
+                  </select>
+                )}
+                <button aria-label="Close explorer" onClick={() => modal.current?.close()}>
+                  <X size={20} />
+                </button>
+              </div>
+              {!scoped && (
+                <label className="exploreQuery">
+                  <Search size={18} />
+                  <input
+                    value={q}
+                    type="search"
+                    ref={input}
+                    aria-label="Search activities"
+                    placeholder="Search for an organ or process"
+                    onChange={(e) => {
+                      search(e.target.value);
+                      highlight(undefined);
                       filter(null);
                       chooseArea("");
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape" && !e.nativeEvent.isComposing) {
+                        e.preventDefault();
+                        modal.current?.close();
+                      }
+                      if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                        // Closing restores focus to the opener. Do not let this same
+                        // keystroke activate it while the selected tissue is loading.
+                        e.preventDefault();
+                        results.current?.querySelector<HTMLElement>(".destination")?.click();
+                      }
+                    }}
+                  />
+                </label>
+              )}
+              <div className="exploreMode">
+                <div>
+                  <button
+                    aria-pressed={!mapping && !local}
+                    onClick={() => {
+                      map(false);
                       stay(false);
                     }}
                   >
-                    {mapping ? "Show all locations" : "Show all examples"}
+                    Examples
+                  </button>
+                  <button
+                    aria-pressed={!mapping && local}
+                    onClick={() => {
+                      map(false);
+                      stay(true);
+                    }}
+                  >
+                    This experiment
+                  </button>
+                  <button
+                    aria-pressed={mapping}
+                    onClick={() => {
+                      map(true);
+                      filter(null);
+                      chooseArea("");
+                    }}
+                  >
+                    Locate
                   </button>
                 </div>
-              )}
+                <span>
+                  {mapping
+                    ? "Select in place · " + clock
+                    : local
+                      ? "Sample images · Keep " + body
+                      : count + " · Example inputs"}
+                </span>
+              </div>
+              <div className={mapping ? "browse mapBrowse" : "browse"}>
+                {mapping ? (
+                  <AnatomyMap highlight={here} />
+                ) : (
+                  !scoped && (
+                    <div className="systems" role="group" aria-label="Filter activities">
+                      {([null, ...subjects] as const).map((s) => (
+                        <button
+                          key={s ?? "all"}
+                          aria-pressed={!place && s === category}
+                          onClick={() => {
+                            filter(s);
+                            chooseArea("");
+                            search("");
+                          }}
+                        >
+                          {s ? <SystemMark subject={s} /> : <Grid2x2 width={34} height={26} />}
+                          {s ?? "All scenes"}
+                        </button>
+                      ))}
+                    </div>
+                  )
+                )}
+                <div className="discoveries" ref={results}>
+                  {highlights.length > 0 && (
+                    <>
+                      <div className="sceneShelf">
+                        {highlights.map((d) => (
+                          <PictureLink
+                            key={d.title}
+                            entry={d}
+                            picture={pics[pictureOf(d)!]}
+                            close={() => modal.current?.close()}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  {others.length > 0 && (
+                    <div className="activityResults">
+                      {others.map((d, i) => {
+                        const area = areaOf(d)?.name ?? organs[d.region][0];
+                        const section = !place && !q.trim() && (!i || areaOf(others[i - 1]) !== areaOf(d));
+                        const src = pics[previewId(d)];
+                        const { label, href } = sampleFor(d);
+                        const content = (
+                          <>
+                            <div className="resultPicture" data-scene={previewId(d)} aria-hidden="true">
+                              {src ? (
+                                <img src={src} alt="" loading="lazy" />
+                              ) : (
+                                <SystemMark subject={d.subject} />
+                              )}
+                            </div>
+                            <div className="resultTitle">
+                              <strong>{d.title}</strong>
+                              <span>
+                                {d === current
+                                  ? "You’re here · " + area
+                                  : local
+                                    ? area
+                                    : q.trim()
+                                      ? area + " · " + label
+                                      : label}
+                              </span>
+                            </div>
+                            <ChevronRight size={16} />
+                          </>
+                        );
+                        const close = () => modal.current?.close();
+                        return (
+                          <div className="foundActivity" key={d.title}>
+                            {section && <h3>{area}</h3>}
+                            {!local || d.view.startsWith("#") ? (
+                              <a className="destination" href={local ? pulse + d.view : href} onClick={close}>
+                                {content}
+                              </a>
+                            ) : (
+                              <button
+                                className="destination"
+                                aria-current={d === current ? "location" : undefined}
+                                onClick={() => {
+                                  close();
+                                  if (d !== current) enter(d, scoped);
+                                }}
+                              >
+                                {content}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {!!sites.length && !mapping && <div className="mapHeading">Locate on this body</div>}
+                  {sites.map((site) => (
+                    <LocationRow key={site} site={site} locate={selectSite} highlight={highlight} />
+                  ))}
+                  {!sites.length && !visible.length && (
+                    <div className="noActivity">
+                      <b>{mapping ? "No matching organs" : "No matching scenes"}</b>
+                      <p>
+                        {mapping
+                          ? "Try another name or browse all locations."
+                          : local
+                            ? "Try the examples or change your search."
+                            : "Try another word such as blood, knee or acid."}
+                      </p>
+                      <button
+                        onClick={() => {
+                          search("");
+                          filter(null);
+                          chooseArea("");
+                          stay(false);
+                        }}
+                      >
+                        {mapping ? "Show all locations" : "Show all examples"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      </dialog>
+          </dialog>,
+          document.body,
+        )}
     </>
   );
 }

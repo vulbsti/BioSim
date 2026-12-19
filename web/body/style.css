@@ -7648,3 +7648,70 @@
     font-size: 11.5px;
   }
 }
+.whole .camera button.insideViews {
+  flex: none;
+  width: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid #7ce3d353;
+  color: #93e3d8;
+  background: #0e212bf2;
+  border-radius: 24px;
+  font-size: 12px;
+  line-height: 1;
+  padding: 0 11px;
+  margin-right: 6px;
+}
+.whole .camera button.insideViews svg {
+  width: 14px;
+  height: 14px;
+  margin-right: 2px;
+}
+.whole .camera button.insideViews em {
+  font-style: normal;
+}
+.whole .camera button.insideViews:hover {
+  background: #183845;
+  border-color: #69d1bf;
+}
+.explorer .foundActivity .destination[aria-current="location"] {
+  border-color: #69d1bf;
+  background: #163437;
+}
+.explorer .foundActivity .destination[aria-current="location"] .resultTitle span {
+  color: #8ce4d0;
+  font-weight: 600;
+}
+@media (max-width: 568px), (min-width: 961px) and (max-width: 1280px) {
+  .whole .camera:has(.insideViews) > span {
+    display: none;
+  }
+  .whole .camera button.insideViews {
+    padding-inline: 9px;
+    margin-right: 3px;
+  }
+}
+@media (max-width: 406px), (min-width: 961px) and (max-width: 1040px) {
+  .whole .camera button.insideViews em {
+    display: none;
+  }
+  .whole .camera button.insideViews {
+    font-size: 12px;
+    gap: 2px;
+    padding-inline: 7px;
+  }
+  .whole .camera button.insideViews svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+@media (max-width: 340px) {
+  .whole .camera:has(.insideViews) .viewHistory button {
+    width: 28px;
+  }
+  .whole .camera:has(.insideViews) {
+    gap: 0;
+  }
+}
