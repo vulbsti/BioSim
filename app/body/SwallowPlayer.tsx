@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { RotateCcw, Play, Pause } from "lucide-react";
-import { lastSwallowFrame as end, swallowAt } from "./swallow";
+import { lastSwallowFrame as end, swallowAt, swallowingBreath } from "./swallow";
 
 export function useSwallow(active: boolean, params: URLSearchParams, motion: boolean) {
   const number = Number(params.get("swallow"));
@@ -12,7 +12,9 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
   const [ready, setReady] = useState(false);
   const [zone, lookAt] = useState(() => {
     const v = params.get("angle");
-    return active && v && ["throat", "oral", "entrance", "follow", "under-folds"].includes(v) ? v : "route";
+    return active && v && ["throat", "oral", "entrance", "follow", "under-folds", "chest"].includes(v)
+      ? v
+      : "route";
   });
   const throat = zone === "throat" || zone === "under-folds";
   const [brief, slow] = useState(false);
@@ -90,7 +92,10 @@ type Replay = ReturnType<typeof useSwallow>;
 export function SwallowPlayer({ s }: { s: Replay }) {
   const PlayIcon = s.playing ? Pause : s.frame === end ? RotateCcw : Play;
   return (
-    <footer className="swallowPlayer">
+    <footer
+      className="swallowPlayer"
+      data-breathing={s.zone === "chest" || s.zone === "route" ? s.phase.breathing.label : undefined}
+    >
       <div className="transport">
         <button className="pause" title={s.playing ? "Pause swallow" : "Play swallow"} onClick={s.toggle}>
           <PlayIcon fill={s.frame === end ? "none" : "currentColor"} />
@@ -128,7 +133,17 @@ export function SwallowPlayer({ s }: { s: Replay }) {
       </div>
       <div className="readout">
         <b>{s.phase.phase}</b>
-        {s.throat ? (
+        {s.zone === "chest" ? (
+          <>
+            <strong>{s.phase.breathing.label === "Paused" ? "Breath held" : s.phase.breathing.label}</strong>
+            <button
+              className="lagToggle"
+              onClick={() => s.seek(s.phase.breathing.label === "Paused" ? 84 : 42)}
+            >
+              {s.phase.breathing.label === "Paused" ? "After swallow" : "Breathing pause"}
+            </button>
+          </>
+        ) : s.throat ? (
           <>
             <strong>{s.phase.cords > 0.99 ? "Folds together" : "Folds apart"}</strong>
             <button className="lagToggle" onClick={() => s.seek(s.phase.cords > 0.99 ? 7 : 42)}>
@@ -137,7 +152,13 @@ export function SwallowPlayer({ s }: { s: Replay }) {
           </>
         ) : (
           <>
-            <strong>{s.late ? "Late opening" : "Usual opening"}</strong>
+            <strong>
+              {s.zone === "route" && s.phase.breathing.label === "Paused"
+                ? "Breath held"
+                : s.late
+                  ? "Late opening"
+                  : "Usual opening"}
+            </strong>
             <button className="lagToggle" onClick={() => s.compare(!s.late)}>
               {s.late ? "Try usual" : "Try late opening"}
             </button>
@@ -157,6 +178,7 @@ export function SwallowStatus({ s }: { s: Replay }) {
             "Airway",
             k.airway > 0.7 ? "Protected" : k.cords > 0 ? (s.frame < 30 ? "Closing" : "Opening") : "Open",
           ],
+          ...(s.zone === "route" || s.zone === "chest" ? [["Breathing", k.breathing.label]] : []),
           [
             "Upper gate",
             k.upper > 0.9 ? "Open" : k.upper > 0.05 ? (s.frame < 52 ? "Opening" : "Closing") : "Closed",
@@ -174,8 +196,64 @@ export function SwallowStatus({ s }: { s: Replay }) {
     </div>
   );
 }
+const airHeight = (frame: number) => 35 - 31 * swallowingBreath(frame / 30).fill;
+const volumeLine = Array.from(
+  { length: end + 1 },
+  (_, i) => (i ? "L" : "M") + i + " " + airHeight(i).toFixed(2),
+).join("");
+function BreathTrace({ frame }: { frame: number }) {
+  return (
+    <div className="heldBreath">
+      <span>Lung expansion</span>
+      <span>Pause</span>
+      <svg
+        aria-label="Illustrated lung expansion with a pause during the swallow"
+        role="img"
+        viewBox="0 0 330 40"
+      >
+        <rect x="24.6" width="37.05" y="0" height="40" rx="4" fill="#fbb67d" opacity=".21" />
+        <path d={volumeLine} fill="none" stroke="currentColor" strokeWidth="2.5" />
+        <line x1={frame} y1="0" x2={frame} y2="40" stroke="#ebfffd" opacity=".65" />
+        <circle cx={frame} cy={airHeight(frame)} r="4.7" fill="#fff" />
+      </svg>
+    </div>
+  );
+}
 export function SwallowCompare({ s, open }: { s: Replay; open: () => void }) {
   const k = s.phase;
+  if (s.zone === "chest")
+    return (
+      <div className="part comparison">
+        <div className="heading">
+          <h3>Air and food</h3>
+        </div>
+        <div className="try">
+          <button aria-pressed={s.frame === 6} onClick={() => s.seek(6)}>
+            Before
+          </button>
+          <button aria-pressed={s.frame === 42} onClick={() => s.seek(42)}>
+            During
+          </button>
+          <button aria-pressed={s.frame === 84} onClick={() => s.seek(84)}>
+            After
+          </button>
+        </div>
+        <p>
+          {k.breathing.label === "Paused"
+            ? "The airway closes briefly. Watch the diaphragm hold still while the mouthful passes behind the windpipe."
+            : s.frame < 30
+              ? "Air flows out along the branching tubes. Watch for a brief pause as the mouthful reaches the throat."
+              : "The airway opens again. In this example breathing resumes before the mouthful reaches the stomach."}
+        </p>
+        <button className="entryMoment" onClick={s.replayThroat}>
+          {s.brief && s.playing ? "Pause here" : "Replay slowly"}
+        </button>
+        <BreathTrace frame={s.frame} />
+        <button className="follow" onClick={open}>
+          Open stomach at 0:00 →
+        </button>
+      </div>
+    );
   if (s.throat)
     return (
       <div className="part comparison">

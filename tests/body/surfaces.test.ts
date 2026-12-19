@@ -706,6 +706,28 @@ test("the assembled body retains every selectable range, group and connection", 
     // The waterline follows the full internal surface. The outer atlas
     // is the containment boundary, with muscle between the two.
     view.update(water, 0, 0, "", 0, 0);
+    const tree = view.group.getObjectByName("bronchi") as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+    const atlas = body.get("bronchi")!.geometry;
+    const trachea = atlas.userData.details.find((d: { id: string }) => d.id === "FJ2541");
+    assert.equal(tree.geometry.index!.count, atlas.index!.count - trachea.count);
+    const vertices = tree.geometry.getAttribute("position");
+    assert.ok(
+      tree.geometry.index!.array.some((i) => vertices.getY(i) > 1400 && Math.abs(vertices.getX(i)) > 25),
+    );
+    const swallow = { ...studyFor("stomach", "swallow", "drink")!, swallowView: "chest" };
+    view.update(water, 0, 0, "", 0.78, 0.2, false, swallow);
+    const air = tree.material.uniforms.signal.value;
+    assert.ok(tree.visible && air.y < 0);
+    view.update(water, 0, 0, "lungs", 0.78, 1.4, false, swallow);
+    assert.equal(Math.abs(air.y), 0);
+    const retained = air.x;
+    view.update(water, 0, 0, "lungs", 0.78, 1.8, false, swallow);
+    assert.ok(Math.abs(air.x - retained) < 1e-12);
+    view.update(water, 0, 0, "", 0.78, 2.8, false, swallow);
+    assert.ok(air.y < 0 && air.x < retained);
+    view.update(water, 0, 0, "", 0.78, 2.8, false, { ...swallow, swallowView: "oral" });
+    assert.equal(tree.visible, false);
+    view.update(water, 0, 0, "", 0, 0);
     const lining = (view.group.getObjectByName("folds") as T.Mesh).geometry;
     const slice = lining.clone().rotateX(Math.PI / 2);
     slice.setIndex(Array.from(lining.index!.array.slice(0, lining.drawRange.count)));

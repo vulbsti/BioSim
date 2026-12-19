@@ -346,6 +346,7 @@ export type Study = {
   followPortion?: boolean;
   branch?: import("../simulation/smallAirway").Airway;
   lumen?: boolean;
+  swallowView?: string;
   archPosition?: number;
   outletView?: { side: import("./trunkView").OutletView; position: number };
   atrialView?: { side: import("./atrialView").VeinSide; position: number };

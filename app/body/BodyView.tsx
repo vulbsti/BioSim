@@ -1572,6 +1572,9 @@ export function BodyView(props: Props) {
             ),
           );
           size = Math.max(124, 161 / camera.aspect);
+        } else if (view === "chest") {
+          center.set(0, 1330, 0);
+          size = Math.max(507, 396 / camera.aspect);
         } else if (view === "throat") {
           center.set(-3.8, 1490, 1.65);
           size = Math.max(75, 90 / camera.aspect);
@@ -2606,6 +2609,8 @@ export function BodyView(props: Props) {
         if (live.current.zone === "fibre-wall") camera.position.set(0.059, 0.14, 1);
         else camera.position.set(0.51, 0.092, 1);
         camera.position.setLength(distance).add(center);
+      } else if (mode === "swallow" && live.current.zone === "chest") {
+        camera.position.set(-0.51, 0.078, 1).setLength(distance).add(center);
       } else if (mode === "swallow" && live.current.zone === "throat") {
         camera.position.set(0.72, 0.162, 1).setLength(distance).add(center);
       } else if (mode === "swallow" && live.current.zone === "follow") {
@@ -4033,7 +4038,7 @@ export function BodyView(props: Props) {
                             : undefined,
                     }
                   : mode === "swallow" && depth
-                    ? { ...depth, lumen: zone === "under-folds" }
+                    ? { ...depth, lumen: zone === "under-folds", swallowView: zone }
                     : mode === "bend" && depth
                       ? { ...depth, followPortion: onPortion(zone), lumen: zone === "in-bend" }
                       : mode === "acid-gate" && depth
@@ -6572,6 +6577,7 @@ export function BodyView(props: Props) {
                     ["follow", "Follow"],
                     ["oral", "Mouth"],
                     ["throat", "Throat"],
+                    ["chest", "Chest"],
                     ["entrance", "Inlet view"],
                   ] as const
                 ).map(([name, label]) => (
@@ -6588,7 +6594,9 @@ export function BodyView(props: Props) {
                     {props.swallow.brief && props.swallow.playing ? "Pause" : "Slow replay"}
                   </button>
                 ) : (
-                  <button onClick={() => study(address("reflux", props.view))}>Reflux</button>
+                  <button className="toReflux" onClick={() => study(address("reflux", props.view))}>
+                    Reflux
+                  </button>
                 )}
               </div>
             ) : protein || depth.kind === "biliary" || depth.kind === "mixing" ? (

@@ -130,11 +130,38 @@ export function voiceBox(add: Add, atlas: Atlas, root: T.Group) {
       root,
     ),
   );
+  const air = new T.Vector2();
+  const lining = cuts[0].material,
+    finish = lining.onBeforeCompile;
+  lining.customProgramCacheKey = () => "tissue-trachea";
+  lining.onBeforeCompile = (shader, renderer) => {
+    finish.call(lining, shader, renderer);
+    shader.uniforms.swallowAir = { value: air };
+    shader.fragmentShader =
+      "uniform vec2 swallowAir;\n" +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `
+     #include <color_fragment>
+     float distanceDown=1474.-posLocal.y;
+     float current=clamp(1.5*abs(swallowAir.y),0.,1.)*smoothstep(0.,23.,distanceDown);
+     float wave=pow(.5+.5*cos(distanceDown*.147-22.*swallowAir.x),4.);
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.04,.46,.5)+vec3(.18,.52,.39)*wave,current);
+    `,
+      );
+  };
   let lastOpen = -1,
     lastLift = -1,
     lastClose = -1,
     lastSeal = -1;
-  return function move(f: number, closed: number, opening: number, inside = false) {
+  return function move(
+    f: number,
+    closed: number,
+    opening: number,
+    inside = false,
+    breathing?: { fill: number; flow: number },
+  ) {
+    air.set(breathing?.fill ?? 0, breathing?.flow ?? 0);
     const rise = 8.42 * f,
       forward = 5.18 * f;
     lifted.position.set(0, rise, forward);
