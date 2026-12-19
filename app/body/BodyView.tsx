@@ -331,6 +331,17 @@ export function BodyView(props: Props) {
     [fades, setFades] = useState<Partial<Record<Region, number>>>(() =>
       props.focus && mark?.fade !== undefined ? { [props.focus]: mark.fade } : {},
     );
+  const [wide, showAll] = useState<Case | null>(mark?.wide ? props.id : null);
+  const tractOpen =
+    !props.focus &&
+    !props.preview &&
+    !props.depth &&
+    !props.watch?.active &&
+    !props.routeActive &&
+    props.stage < 0 &&
+    wide !== props.id &&
+    (props.id === "meal" || props.id === "drink");
+  const [tractCut, setTractCut] = useState(tractOpen ? (mark?.cut ?? 100) : 100);
   const openInPlace =
     !props.focus &&
     !props.depth &&
@@ -338,15 +349,30 @@ export function BodyView(props: Props) {
     props.stage < 0 &&
     props.preview === "stomach" &&
     (props.id === "meal" || props.id === "drink");
-  const [mealCut, setMealCut] = useState(openInPlace ? (mark?.cut ?? 100) : 100);
+  const [mealCut, setMealCut] = useState(openInPlace || tractOpen ? (mark?.cut ?? 100) : 100);
   const bowelOpen =
     props.stage < 0 &&
     !props.depth &&
     (props.id === "meal" || props.id === "drink") &&
     ((props.preview === "gut" && !props.watch?.active) ||
       (props.focus === "gut" && (props.view === "activity" || props.view.endsWith("~activity"))));
-  const [bowelCut, setBowelCut] = useState(bowelOpen ? (mark?.cut ?? 100) : 100);
-  const reveal = bowelOpen ? bowelCut : openInPlace ? mealCut : props.focus ? (fades[props.focus] ?? 75) : 75;
+  const [bowelCut, setBowelCut] = useState(bowelOpen || tractOpen ? (mark?.cut ?? 100) : 100);
+  const reveal = tractOpen
+    ? tractCut
+    : bowelOpen
+      ? bowelCut
+      : openInPlace
+        ? mealCut
+        : props.focus
+          ? (fades[props.focus] ?? 75)
+          : 75;
+  const openDigestiveWall = (amount: number) => {
+    // Selecting either organ inherits the overview cut. Subsequent edits
+    // inside a single organ stay local when the visitor steps back.
+    if (tractOpen) setTractCut(amount);
+    if (tractOpen || bowelOpen) setBowelCut(amount);
+    if (tractOpen || openInPlace) setMealCut(amount);
+  };
   const setReveal = (n: number) => {
     if (props.focus) setFades((prev) => ({ ...prev, [props.focus!]: n }));
   };
@@ -637,7 +663,7 @@ export function BodyView(props: Props) {
   const gastricBar = useRef<HTMLDivElement>(null);
   const canFollowPortion = depth?.kind === "bend" && followingAllowed(entryAt(props.frame, 0));
   const gastricTime = useRef(
-    (gastricPanel || openInPlace || bowelOpen) && mark?.moment !== undefined
+    (gastricPanel || tractOpen || openInPlace || bowelOpen) && mark?.moment !== undefined
       ? mark.moment * (onPortion(mark.zone) && canFollowPortion ? portionSeconds : squeezeSeconds)
       : 0,
   );
@@ -1106,6 +1132,7 @@ export function BodyView(props: Props) {
     followTube("");
     gastricTime.current = 0;
     setFades({});
+    setTractCut(100);
     setMealCut(100);
     setBowelCut(100);
     setNeck(false);
@@ -1211,7 +1238,6 @@ export function BodyView(props: Props) {
       requiresAtlas,
       enterWall,
     });
-  const [wide, showAll] = useState<Case | null>(mark?.wide ? props.id : null);
   const detail =
     !props.focus &&
     !monitoring &&
@@ -4882,20 +4908,45 @@ export function BodyView(props: Props) {
         </div>
       )}
       {state === "ready" &&
-        (openInPlace || bowelOpen) &&
+        (tractOpen || openInPlace || bowelOpen) &&
         (!bowelOpen || !selection?.id.includes("~large")) && (
-          <label className={"mealPeek" + (bowelOpen && showSurface ? " deeperPeek" : "")}>
-            Wall
+          <div
+            role="group"
+            aria-label="Digestive wall"
+            className={"mealPeek digestivePeek" + (bowelOpen && showSurface ? " deeperPeek" : "")}
+          >
+            <button
+              type="button"
+              aria-label="Show outer wall"
+              aria-pressed={reveal === 0}
+              onClick={() => openDigestiveWall(0)}
+            >
+              {tractOpen ? "Walls" : "Wall"}
+            </button>
             <input
               type="range"
               min="0"
               max="100"
               value={reveal}
-              aria-label={bowelOpen ? "Open intestine in place" : "Open stomach in place"}
-              onChange={(e) => (bowelOpen ? setBowelCut : setMealCut)(+e.target.value)}
+              aria-label={
+                tractOpen
+                  ? "Open stomach and intestine together"
+                  : bowelOpen
+                    ? "Open intestine in place"
+                    : "Open stomach in place"
+              }
+              aria-valuetext={reveal === 0 ? "Closed" : reveal === 100 ? "Fully open" : reveal + "% open"}
+              onChange={(e) => openDigestiveWall(+e.target.value)}
             />
-            Contents
-          </label>
+            <button
+              type="button"
+              aria-label="Show contents"
+              aria-pressed={reveal === 100}
+              onClick={() => openDigestiveWall(100)}
+            >
+              Contents
+            </button>
+          </div>
         )}
       {state === "ready" && props.preview && maximized && (
         <button className="enterOrgan floatingEnter" onClick={props.enter}>
@@ -9090,7 +9141,7 @@ export function BodyView(props: Props) {
                         ? stepAt.current
                         : onPortion(zone)
                           ? elapsedPart(gastricTime.current)
-                          : gastricPanel || openInPlace || bowelOpen
+                          : gastricPanel || tractOpen || openInPlace || bowelOpen
                             ? (gastricTime.current / squeezeSeconds) % 1
                             : delivery
                               ? deliveryAt.current
@@ -9123,6 +9174,7 @@ export function BodyView(props: Props) {
                   heartWindow ||
                   lungWindow ||
                   gastricPanel ||
+                  tractOpen ||
                   openInPlace ||
                   bowelOpen ||
                   depth?.kind === "fibres"
@@ -9132,8 +9184,13 @@ export function BodyView(props: Props) {
                 return viewLink(url.href, {
                   pose,
                   zone,
-                  cut: openInPlace || bowelOpen ? reveal : depth?.opening ? live.current.opening : undefined,
-                  fade: openInPlace || bowelOpen ? undefined : reveal,
+                  cut:
+                    tractOpen || openInPlace || bowelOpen
+                      ? reveal
+                      : depth?.opening
+                        ? live.current.opening
+                        : undefined,
+                  fade: tractOpen || openInPlace || bowelOpen ? undefined : reveal,
                   moment,
                   wide: wide === props.id,
                   expanded: maximized,

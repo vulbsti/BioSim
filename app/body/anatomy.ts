@@ -534,8 +534,8 @@ void main(){
  if(bowelCut>=0.){
    if(kind>16.5){
      float over=1.-smoothstep(62.,106.,abs(P.x-12.));
-     alpha=1.-.79*bowelCut*over;
-   }else c=alongCoil(P,normalize(v*mat3(viewMatrix)),c,edge);
+     alpha=(1.-.79*bowelCut*over)*(showKidneys?.22:1.);
+   }else c=alongCoil(P,normalize(v*mat3(viewMatrix)),c,edge,alpha);
  }else c=paintTransfer(c,P,edge,kind,alpha,n);
  #else
  c=paintTransfer(c,P,edge,kind,alpha,n);
@@ -929,7 +929,12 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
           ? { leftJoin: { value: new T.Vector3() }, rightJoin: { value: new T.Vector3() } }
           : {}),
         ...(k === "gut"
-          ? { bowelMap: { value: null }, bowelCut: { value: -1 }, pocket: { value: new T.Vector4() } }
+          ? {
+              bowelMap: { value: null },
+              bowelCut: { value: -1 },
+              showKidneys: { value: false },
+              pocket: { value: new T.Vector4() },
+            }
           : {}),
         ...(k === "stomach"
           ? {
@@ -1010,7 +1015,7 @@ export function paint(
   id: Case = "run",
   detail = false,
   lens: Lens = "Activity",
-  reveal = 75,
+  reveal = !focus && detail && (id === "meal" || id === "drink") ? 100 : 75,
   isolate: Interior | null = null,
   selection: Detail | null = null,
   travel = 0,
@@ -1038,6 +1043,7 @@ export function paint(
     airways || oxygenResponse || stage === 0 || (focus === "lungs" && lens === "Activity" && stage < 0);
   const abdomen = stage < 0 && (id === "meal" || id === "drink") && lens === "Activity";
   const overview = abdomen && !focus && !preview;
+  const tract = overview && detail && !insulinView && !waterResponse;
   const drinkMap = overview && id === "drink" && !waterResponse && detail;
   const exercising =
     id === "run" && !focus && stage < 0 && !detail && !oxygenResponse && (!preview || preview === "muscle");
@@ -1631,7 +1637,7 @@ export function paint(
       if (u.transfer.value.x === 7 || focus === "kidneys" || focus === "bladder")
         setTransit(u.transfer.value, f.urine, travel);
     }
-    if (k === "stomach") u.mealCut.value = preview === "stomach" ? reveal / 100 : 1;
+    if (k === "stomach") u.mealCut.value = tract || preview === "stomach" ? reveal / 100 : 1;
     if (k === "stomach")
       u.mealView.value.set(
         +reservoir.amountVisible,
@@ -1642,8 +1648,10 @@ export function paint(
     if (r === "stomach") u.stomachWave.value.set(pump.wave, pump.strength, pump.gate, reservoir.fill);
     if (k === "gut") {
       u.stomachWave.value.set(0, 0, reservoir.out, 0);
-      const open = abdomen && (preview === "gut" || focus === "gut") && !waterResponse && !!m.defines.BOWEL;
+      const open =
+        abdomen && (tract || preview === "gut" || focus === "gut") && !waterResponse && !!m.defines.BOWEL;
       u.bowelCut.value = open ? reveal / 100 : -1;
+      u.showKidneys.value = drinkMap;
       if (open) {
         u.bowelMap.value ??= bowelVolume(obj.geometry);
         const state = intestinalState(f);
@@ -1656,8 +1664,9 @@ export function paint(
         if (!dim) {
           // The last triangles are the colon. Let its arch recede
           // without losing depth between successive small-bowel loops.
+          // The water overview keeps the urinary tract visible behind it.
           m.transparent = true;
-          m.depthWrite = true;
+          m.depthWrite = !drinkMap;
           m.blending = T.NormalBlending;
           u.context.value = 0;
         }

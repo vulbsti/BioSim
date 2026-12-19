@@ -8717,6 +8717,68 @@ try {
     await p.locator("canvas[data-extent=follow][data-target=bolus]").waitFor();
     assert.equal(await stamp.inputValue(), "330");
   }
+  {
+    const cv = p.locator(".bodyScene canvas"),
+      pose = () => cv.getAttribute("data-camera"),
+      time = p.getByLabel("Experiment time");
+    const walls = p.getByLabel("Open stomach and intestine together");
+    for (const q of [
+      "case=meal&dose=75&food=mixed&t=48&still=1&cut=100&phase=.68&pose=0,.015,1,0,0,0",
+      "case=drink&dose=600&t=48&still=1&cut=100&phase=.68&pose=0,.015,1,0,0,0",
+    ]) {
+      await p.goto(url + "?" + q);
+      await ready();
+      await walls.waitFor();
+      await p.waitForTimeout(330);
+      const camera = await pose(),
+        box = (await cv.boundingBox())!;
+      // Inspect only the two tissues. A moving thumb or a number in
+      // the margin is insufficient evidence of an opening.
+      const tissue = (top: number, left: number) =>
+        p.screenshot({
+          clip: {
+            x: box.x + 0.5 * box.width + left * box.height,
+            y: box.y + top * box.height,
+            width: box.height * 0.149,
+            height: box.height * 0.144,
+          },
+        });
+      const stomach = () => tissue(0.193, 0.01),
+        bowel = () => tissue(0.49, -0.058);
+      const a = await stomach(),
+        b = await bowel();
+      await click("Show outer wall");
+      await p.waitForTimeout(240);
+      assert.equal(await walls.inputValue(), "0");
+      assert.ok(!a.equals(await stomach()));
+      assert.ok(!b.equals(await bowel()));
+      assert.equal(await pose(), camera);
+      assert.equal(await time.inputValue(), "48");
+      await click("Show contents");
+      await walls.fill("46");
+      await p.waitForTimeout(200);
+      await click("Link to this view");
+      const link = await p.getByLabel("View link", { exact: true }).inputValue();
+      assert.equal(new URL(link).searchParams.get("phase"), "0.68");
+      await p.goto(link);
+      await ready();
+      await walls.waitFor();
+      assert.equal(await walls.inputValue(), "46");
+      assert.equal(await pose(), camera);
+      await click("Stomach");
+      await p.locator("canvas[data-preview=stomach]").waitFor();
+      assert.equal(await p.getByLabel("Open stomach in place").inputValue(), "46");
+      await click("Show contents");
+      await click("Clear");
+      await walls.waitFor();
+      assert.equal(await walls.inputValue(), "46");
+      await click("Intestine");
+      await p.locator("canvas[data-preview=gut]").waitFor();
+      assert.equal(await p.getByLabel("Open intestine in place").inputValue(), "46");
+      assert.equal(await pose(), camera);
+      assert.equal(await time.inputValue(), "48");
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

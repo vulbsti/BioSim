@@ -9764,3 +9764,21 @@
     white-space: nowrap;
   }
 }
+.mealPeek.digestivePeek {
+  gap: 4px;
+  padding: 1px 2px;
+}
+.mealPeek.digestivePeek button {
+  font: inherit;
+  color: #d5e3ec;
+  min-height: 32px;
+  padding: 3px 11px;
+  border: 0;
+  border-radius: 18px;
+  background: none;
+}
+.mealPeek.digestivePeek button[aria-pressed="true"],
+.mealPeek.digestivePeek button:hover {
+  color: #a1fae8;
+  background: #254640;
+}
