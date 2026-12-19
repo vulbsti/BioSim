@@ -7320,6 +7320,46 @@ try {
     await click("Back out");
     await p.locator("canvas[data-extent=down-duct]").waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458&narrow=40&angle=section&phase=.34&still=1&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=bronchiole][data-camera]");
+    await cv.waitFor();
+    await p.waitForTimeout(400);
+    const pose = () => cv.getAttribute("data-camera"),
+      home = await pose(),
+      b = (await cv.boundingBox())!;
+    const point: [number, number] = [b.x + 0.8 * b.width, b.y + b.height * 0.5 - b.width * 0.12];
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(...point);
+    else await p.mouse.click(...point);
+    await heading("Upper branch");
+    assert.equal(await pose(), home);
+    const picker = p.getByLabel("Inspect airway branch"),
+      angle = p.getByLabel("Airway viewpoint");
+    assert.equal(await picker.inputValue(), "upper");
+    await picker.selectOption("lower");
+    await heading("Lower branch");
+    assert.equal(await pose(), home);
+    await angle.selectOption("bore");
+    await p.locator("canvas[data-extent=bore]").waitFor();
+    assert.notEqual(await pose(), home);
+    await click("Duct");
+    await p.locator('canvas[data-tissue="alveoli"]').waitFor();
+    assert.equal(await p.getByLabel("Duct breath phase").inputValue(), "34");
+    await click("Back to airway");
+    await cv.waitFor();
+    assert.equal(await picker.inputValue(), "lower");
+    assert.equal(await angle.inputValue(), "bore");
+    assert.equal(await p.getByLabel("Airway diameter loss").inputValue(), "40");
+    await picker.selectOption("");
+    await heading("Inside a small airway");
+    await click("Air sacs");
+    await picker.waitFor();
+    assert.equal(await picker.inputValue(), "sacs");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

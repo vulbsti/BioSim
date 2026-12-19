@@ -48,7 +48,7 @@ export function lining(scene: Section, point: Surface) {
       for (const [du, da, dl] of tips) {
         const v = u + du,
           theta = a + da;
-        const scale = (length + dl) * beat.height;
+        const scale = (length + dl) * beat.height * (1 - smooth(0.865, 0.995, u));
         const angle = beat.tilt + 1.45 * (dl - 0.095);
         const c = cos(theta),
           s = sin(theta);
@@ -81,8 +81,8 @@ export function lining(scene: Section, point: Surface) {
 
 // Tapered streaks show the direction of air in the open space.
 // Their travel reverses with regional filling and slows near a turn.
-export function air(scene: Section, point: Surface) {
-  const data = Array.from({ length: 18 }, (_, i) => {
+export function air(scene: Section, point: Surface, fork: Surface) {
+  const data = Array.from({ length: 26 }, (_, i) => {
     const g = sheet(23, 3);
     const m = new T.MeshBasicMaterial({
       color: 0x8debff,
@@ -110,12 +110,13 @@ export function air(scene: Section, point: Surface) {
       if (!o.visible) continue;
       for (let j = 0; j <= g.rows; j++) {
         const t = j / g.rows;
-        const u = peak + (t - 0.73) * 0.224 * Math.sign(flow);
-        const a = i * 2.37 + 0.38 * sin(i + u * 6);
-        const d = (0.29 + 0.39 * noise(i * 5 + 239)) * (r(u, a) - 2);
-        const v = Math.min(1, smooth(0, 0.055, u), smooth(0, 0.055, 1 - u));
+        const u = 1.5 * peak + (t - 0.73) * 0.224 * Math.sign(flow);
+        const a = i * 2.37 + 0.38 * sin(i + Math.min(1, u) * 6);
+        const d = (0.29 + 0.39 * noise(i * 5 + 239)) * (r(Math.min(1, u), a) - 2);
+        const v = Math.min(1, smooth(0, 0.055, u), smooth(0, 0.068, 1.5 - u));
         const k = Math.pow(sin(pi * t), 0.82) * (0.12 + 0.88 * t) * v * (selected === "stream" ? 1.35 : 1);
-        point(Math.max(0, Math.min(1, u)), a, d, p);
+        if (u > 1) fork(Math.min(1, 2 * (u - 1)), a, d, p);
+        else point(Math.max(0, u), a, d, p);
         for (let l = 0; l <= g.columns; l++) {
           const offset = (l / g.columns) * 2 * pi;
           g.points.setXYZ(

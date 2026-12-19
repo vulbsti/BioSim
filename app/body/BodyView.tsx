@@ -1379,7 +1379,7 @@ export function BodyView(props: Props) {
           ? 78
           : lining
             ? Math.max(19, 28 / camera.aspect)
-            : Math.max(98, 191 / camera.aspect);
+            : Math.max(98, 202 / camera.aspect);
         if (lining) center.set(-27, -3, -14);
         else center.set(downAirway ? 0 : 13, 0, 0);
         camera.near = 0.12;
@@ -3566,58 +3566,53 @@ export function BodyView(props: Props) {
       const route = trace ? traceRegion(live.current.view) : "all";
       if (mode) {
         meshes.forEach((obj) => (obj.visible = false));
-        details
-          .get(mode)!
-          .update(
-            f,
-            moving ? dt : 0,
-            local?.fill ?? breath,
-            target,
-            zone === "renal-slit" ||
-              zone === "fibre-wall" ||
-              zone === "red-cell-ride" ||
-              zone === "brain-entry"
-              ? 1
-              : live.current.opening / 100,
-            depth?.pace
-              ? stepAt.current
-              : mode === "heat-path"
-                ? oldNerve
-                : mode === "rhythm" || mode === "chambers" || mode === "caval-return"
-                  ? beatPhase.current
-                  : replay || mode === "fibres" || mode === "sarcomere"
-                    ? oldDrop
-                    : mode === "cutaway" || mode === "bend" || mode === "antrum"
-                      ? lastWave
-                      : mode === "uptake"
-                        ? oldDrop * deliverySeconds
-                        : mode === "proteolysis" || mode === "mixing"
-                          ? oldDrop * mixingSeconds
-                          : swallow
-                            ? swallow.frame / 30
-                            : travel,
-            swallow?.late,
-            mode === "stride" && depth
-              ? { ...depth, calfLens: zone === "calf-view" }
-              : mode === "ovarian" && depth
-                ? { ...depth, cycleView: zone }
-                : (mode === "rhythm" || mode === "chambers" || mode === "caval-return") && depth
-                  ? { ...depth, pulse: beatCycle.current ?? undefined }
-                  : mode === "acid-gate" && depth
-                    ? { ...depth, lumen: zone === "potassium-site" }
-                    : mode === "reflux" && depth
-                      ? { ...depth, lumen: zone === "down-inlet" }
-                      : mode === "alveoli" && depth
-                        ? {
-                            ...depth,
-                            lumen: zone === "down-duct",
-                            pocket: pocketId(zone.replace(/^at-rim-(?:end|side)-/, "pocket-")),
-                          }
-                        : mode === "bronchiole" && depth
-                          ? { ...depth, lumen: zone === "bore" }
-                          : (depth ?? undefined),
-            cycle,
-          );
+        details.get(mode)!.update(
+          f,
+          moving ? dt : 0,
+          local?.fill ?? breath,
+          target,
+          zone === "renal-slit" || zone === "fibre-wall" || zone === "red-cell-ride" || zone === "brain-entry"
+            ? 1
+            : live.current.opening / 100,
+          depth?.pace
+            ? stepAt.current
+            : mode === "heat-path"
+              ? oldNerve
+              : mode === "rhythm" || mode === "chambers" || mode === "caval-return"
+                ? beatPhase.current
+                : replay || mode === "fibres" || mode === "sarcomere"
+                  ? oldDrop
+                  : mode === "cutaway" || mode === "bend" || mode === "antrum"
+                    ? lastWave
+                    : mode === "uptake"
+                      ? oldDrop * deliverySeconds
+                      : mode === "proteolysis" || mode === "mixing"
+                        ? oldDrop * mixingSeconds
+                        : swallow
+                          ? swallow.frame / 30
+                          : travel,
+          swallow?.late,
+          mode === "stride" && depth
+            ? { ...depth, calfLens: zone === "calf-view" }
+            : mode === "ovarian" && depth
+              ? { ...depth, cycleView: zone }
+              : (mode === "rhythm" || mode === "chambers" || mode === "caval-return") && depth
+                ? { ...depth, pulse: beatCycle.current ?? undefined }
+                : mode === "acid-gate" && depth
+                  ? { ...depth, lumen: zone === "potassium-site" }
+                  : mode === "reflux" && depth
+                    ? { ...depth, lumen: zone === "down-inlet" }
+                    : mode === "alveoli" && depth
+                      ? {
+                          ...depth,
+                          lumen: zone === "down-duct",
+                          pocket: pocketId(zone.replace(/^at-rim-(?:end|side)-/, "pocket-")),
+                        }
+                      : mode === "bronchiole" && depth
+                        ? { ...depth, lumen: zone === "bore" }
+                        : (depth ?? undefined),
+          cycle,
+        );
         const follow =
           zone === "red-cell-ride" || zone === "with-nutrient" || zone === "with-current"
             ? details.get(mode)?.follow
@@ -6993,7 +6988,22 @@ export function BodyView(props: Props) {
                       : !["thyroid", "artery"].includes(s.id)),
                 )
                 .map((s) =>
-                  depth.kind === "alveoli" && s.id === "pockets" ? (
+                  depth.kind === "bronchiole" &&
+                  s.id === "sacs" &&
+                  (depth.target === "sacs" || depth.targetGroup === "sacs") ? (
+                    <select
+                      key={s.id}
+                      aria-label="Inspect airway branch"
+                      className="airPocketPicker"
+                      value={depth.target}
+                      onChange={(e) => study(address("bronchiole", depth.parent, e.target.value))}
+                    >
+                      <option value="">Clear</option>
+                      <option value="sacs">Air sacs</option>
+                      <option value="upper">Upper</option>
+                      <option value="lower">Lower</option>
+                    </select>
+                  ) : depth.kind === "alveoli" && s.id === "pockets" ? (
                     <select
                       key={s.id}
                       aria-label="Inspect air pocket"

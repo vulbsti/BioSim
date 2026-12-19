@@ -997,7 +997,7 @@ test("The folds project into the bore, cilia return low and the mucus keeps movi
   };
   assert.ok(render(0.51) > render(0.04));
   render(0.51, true);
-  assert.equal(a.group.getObjectByName("sacs")!.visible, false);
+  assert.equal(a.group.getObjectByName("sacs")!.visible, true);
   assert.ok(a.group.getObjectByName("cilia")!.visible);
   a.dispose();
 });
@@ -5077,4 +5077,71 @@ test("Each rim opens on the actual picked geometry with a reversible route into 
   } finally {
     d.dispose();
   }
+});
+test("Air continues through the same fork from either view and each arm stays independently selectable", () => {
+  const a = bronchioleScene(),
+    f = timeline("run", 60)[48];
+  const d = studyFor("lungs", "bronchiole~activity!FJ2458~upper", "run")!;
+  assert.equal(d.targetGroup, "sacs");
+  const draw = (view: boolean, phase: number, arm = "") => {
+    a.update(
+      f,
+      0,
+      0,
+      arm,
+      1,
+      0,
+      false,
+      { ...d, branch: chamber(f.breaths, 40), lumen: view },
+      breathAt(f, phase),
+    );
+    a.group.updateMatrixWorld();
+  };
+  const parts: T.Mesh<T.BufferGeometry, T.Material>[] = [];
+  a.group.traverse((o) => {
+    if (o instanceof T.Mesh) parts.push(o);
+  });
+  const pocket = (arm: string) => parts.find((m) => m.userData.fork === arm && !m.userData.layer)!;
+  const passage = (arm: string) =>
+    parts.find((m) => m.userData.fork === arm && m.userData.layer === "passage")!;
+  const cross = (m: T.Mesh) => m.geometry.getAttribute("position");
+  const touches = (arm: string) => {
+    const side = pocket(arm).parent!;
+    const p = cross(passage(arm));
+    const end = new T.Vector3().fromBufferAttribute(p, p.count - 57);
+    assert.ok(end.distanceTo(new T.Vector3(0, 0, -1).applyMatrix4(side.matrix)) < 0.00002);
+  };
+  const stream = () =>
+    parts
+      .filter((x) => x.visible && x.name === "stream")
+      .flatMap((m) => {
+        const p = cross(m);
+        return Array.from({ length: p.count }, (_, i) => new T.Vector3().fromBufferAttribute(p, i)).filter(
+          (v) => v.x > 64,
+        );
+      });
+  let upper = 0,
+    lower = 0;
+  for (const phase of [0.09, 0.28, 0.39, 0.61, 0.92]) {
+    draw(false, phase);
+    for (const p of stream()) {
+      if (p.y > 8) upper++;
+      else if (p.y < -8) lower++;
+      else assert.fail("A flow cue passed into the gap between branches");
+    }
+    for (const arm of ["upper", "lower"]) touches(arm);
+    for (const arm of ["upper", "lower"]) {
+      const y = arm === "upper" ? 26 : -26;
+      assert.equal(a.pick(new T.Raycaster(new T.Vector3(70, y, 100), new T.Vector3(0, 0, -1))), arm);
+    }
+    const pose = pocket("upper").parent!.matrix.clone();
+    draw(true, phase, "upper");
+    assert.deepEqual(pocket("upper").parent!.matrix, pose);
+    assert.equal(pocket("upper").material.opacity, 1);
+    assert.ok(pocket("lower").material.opacity < 0.2);
+    assert.equal(passage("upper").visible, true);
+    for (const arm of ["upper", "lower"]) touches(arm);
+  }
+  assert.ok(upper && lower);
+  a.dispose();
 });
