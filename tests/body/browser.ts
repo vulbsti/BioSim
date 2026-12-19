@@ -7360,6 +7360,69 @@ try {
     await picker.waitFor();
     assert.equal(await picker.inputValue(), "sacs");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=air-sac~activity&pose=0,0,1,0,0,0&angle=gas-wall&cut=100&phase=0.5&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=air-sac][data-camera]");
+    await cv.waitFor();
+    await p.waitForTimeout(380);
+    const pose = () => cv.getAttribute("data-camera"),
+      home = await pose(),
+      b = (await cv.boundingBox())!;
+    const point: [number, number] = [b.x + 0.5 * b.width, b.y + 0.57 * b.height];
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(...point);
+    else await p.mouse.click(...point);
+    await heading("Red cell 1");
+    const select = p.getByLabel("Inspect red cell"),
+      bar = p.locator(".cellLoad"),
+      step = p.getByLabel("Red cell passage");
+    assert.equal(await select.inputValue(), "red-1");
+    assert.equal(await pose(), home);
+    await select.selectOption("red-11");
+    await heading("Red cell 11");
+    assert.equal(await pose(), home);
+    await select.selectOption("red-1");
+    await heading("Red cell 1");
+    await click("Follow");
+    await step.waitFor();
+    await p.waitForTimeout(480);
+    const amount = async () => Number(await bar.getAttribute("data-content"));
+    const midpoint = await amount(),
+      middle = await pose();
+    assert.notEqual(middle, home);
+    await step.fill("0");
+    await p.waitForTimeout(250);
+    const input = await amount(),
+      start = await pose();
+    assert.ok(input > 0 && input < midpoint);
+    assert.notEqual(start, middle);
+    await step.fill("100");
+    await p.waitForTimeout(270);
+    assert.ok((await amount()) > midpoint);
+    assert.notEqual(start, await pose());
+    await step.fill("50");
+    await p.waitForTimeout(340);
+    assert.equal(await amount(), midpoint);
+    assert.equal(await pose(), middle);
+    await click("Hemoglobin");
+    await p.locator("canvas[data-tissue=hemoglobin]").waitFor();
+    await click("Back to air sac");
+    await cv.waitFor();
+    await step.waitFor();
+    await p.waitForTimeout(490);
+    assert.equal(await select.inputValue(), "red-1");
+    assert.equal(await amount(), midpoint);
+    assert.equal(await pose(), middle);
+    await click("Step back");
+    await p.locator("canvas[data-extent=gas-wall]").waitFor();
+    await p.waitForTimeout(470);
+    assert.equal(await pose(), home);
+    await select.selectOption("cells");
+    await heading("Red cells");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

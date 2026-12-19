@@ -3717,9 +3717,9 @@ test("Two air spaces meet the same vessel. The section exposes a cell and repeat
     const pick = () =>
       d.pick(new T.Raycaster(tissue.localToWorld(new T.Vector3(0, sacAxis(0), 9)), new T.Vector3(0, 0, -1)));
     run(0.5, 0);
-    assert.notEqual(pick(), "cells");
+    assert.doesNotMatch(pick() ?? "", /^red-/);
     run(0.5);
-    assert.equal(pick(), "cells");
+    assert.equal(pick(), "red-1");
     assert.equal(cells.length, 11);
     function snapshot() {
       return cells.map((c) => [c.position.x, c.rotation.x, c.material.color.r, c.morphTargetInfluences![0]]);
@@ -3744,11 +3744,11 @@ test("Two air spaces meet the same vessel. The section exposes a cell and repeat
     assert.ok(tissue.scale.y < tall);
     run(0.5, 0.74, "cells");
     assert.deepEqual(snapshot(), first);
-    assert.ok(oxygen.count > 0 && oxygen.count < o);
-    assert.equal(carbon.count, 0);
-    const bound = oxygen.count;
+    // Keep exchange in progress while inspecting the carriers.
+    assert.equal(oxygen.count, o);
+    assert.equal(carbon.count, c);
     run(0.5, 1, "", { ...f, uptake: 0, clearance: 0 });
-    assert.equal(oxygen.count, bound);
+    assert.ok(oxygen.count > 0 && oxygen.count < o);
     assert.equal(carbon.count, 0);
     run(0.5);
     assert.equal(oxygen.count, o);
@@ -5144,4 +5144,57 @@ test("Air continues through the same fork from either view and each arm stays in
   }
   assert.ok(upper && lower);
   a.dispose();
+});
+import {
+  cellCount,
+  cellTransit,
+  arrival as oxygenArrival,
+  passagePhase,
+  progressOfCell,
+  nextCellPhase,
+} from "../../app/body/oxygenCarrier";
+import { bloodLoad as oxygenLoad } from "../../app/body/micro";
+test("Selecting a passing red cell keeps the wall active and a ride follows that cell’s oxygen load", () => {
+  const f = timeline("run", 60)[48],
+    s = exchangeScene();
+  const draw = (id: number, progress: number) => {
+    const phase = passagePhase(id, progress),
+      breath = sacBreath(f, phase);
+    const d = studyFor("lungs", "air-sac~activity~red-" + id, "run")!;
+    s.update(f, 0, breath.full, d.target, 1, undefined, undefined, { ...d, carrier: id }, breath);
+    s.group.updateMatrixWorld();
+    assert.equal(d.targetGroup, "cells");
+    assert.ok(Math.abs(progressOfCell(id, phase) - progress) < 1e-7);
+    const cell = s.group
+      .getObjectByProperty("name", "cells")!
+      .parent!.children.find((c) => c.userData.ride === d.target)! as T.Mesh<T.BufferGeometry, T.Material>;
+    assert.ok(s.follow!.distanceTo(cell.getWorldPosition(new T.Vector3())) < 0.00001);
+    assert.ok(cell.material.opacity === 1);
+    const other = cell.parent!.children.find((c) => c.name === "cells" && c !== cell)! as T.Mesh<
+      T.BufferGeometry,
+      T.Material
+    >;
+    assert.ok(other.material.opacity < 0.2);
+    return oxygenLoad(f, false, cellTransit(id, phase)).content;
+  };
+  for (let id = 1; id <= cellCount; id++) {
+    assert.equal(draw(id, 0), f.venousContent);
+    const m = draw(id, 0.5);
+    assert.ok(m > f.venousContent && m < f.content);
+    assert.ok(Math.abs(draw(id, 1) - f.content) < 1e-5);
+    const final = nextCellPhase(id, passagePhase(id, 0.99), 0.03);
+    assert.ok(final.finished && Math.abs(progressOfCell(id, final.phase) - 1) < 1e-6);
+    assert.ok(progressOfCell(id, nextCellPhase(id, final.phase, 0.01).phase) < 0.05);
+  }
+  let gained = 0;
+  for (let j = 0; j < 5; j++) {
+    const t = oxygenArrival(f, j);
+    if (t === undefined) continue;
+    assert.equal(oxygenLoad(f, false, t - 1e-5).pairs, j);
+    assert.equal(oxygenLoad(f, false, t + 1e-5).pairs, j + 1);
+    gained++;
+  }
+  assert.equal(gained, oxygenLoad(f, false, 1).pairs - oxygenLoad(f, false, 0).pairs);
+  assert.ok(gained > 0);
+  s.dispose();
 });

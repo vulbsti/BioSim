@@ -1,13 +1,12 @@
 import * as T from "three";
+import { cellCount as count, cellId, cellTransit, arrival } from "./oxygenCarrier";
 import { bloodLoad, cellGeometry } from "./micro";
 import { airSpaces, axis, bore, span, septum, surfaceHeight } from "./septum";
 import { diorama, tissue, noise, sin, cos, pi, smooth, type InteriorScene } from "./tissue";
 const wrap = (t: number) => t - Math.floor(t);
-const count = 11;
 const tau = pi * 2;
 const dark = new T.Color(0x680d30),
   bright = new T.Color(0xdb251e);
-const cellAt = (n: number, t: number) => wrap(n / count + t);
 type Scene = ReturnType<typeof diorama>;
 
 function molecules(d: Scene, parent: T.Group, oxygen: boolean) {
@@ -80,14 +79,24 @@ export function exchangeScene(): InteriorScene {
   );
   const o2 = molecules(d, parent, true),
     co2 = molecules(d, parent, false);
-  const carrier = new Set<T.Material>([o2.m]);
+  const individual = molecules(d, parent, true);
+  const support = new Set<T.Material>([o2.m]);
+  const seats = cells.map((c, index) => {
+    c.userData.ride = "red-" + (index + 1);
+    return new Set<T.Material>([c.material, individual.m]);
+  });
+  const follow = new T.Vector3();
   let before = -1,
     position = 0.16;
   return {
     group: d.group,
     dispose: d.dispose,
-    pick: d.pick,
-    update(f, dt, breath, target, opening, _t, _delayed, _study, cycle) {
+    follow,
+    pick(ray) {
+      const item = d.firstHit(ray)?.object;
+      return item?.userData.ride ?? item?.name;
+    },
+    update(f, dt, breath, target, opening, _t, _delayed, study, cycle) {
       const amount = opening ?? 1;
       if (amount !== before) {
         open(amount);
@@ -95,13 +104,15 @@ export function exchangeScene(): InteriorScene {
         before = amount;
       }
       position = cycle?.phase ?? wrap(position + (dt * f.breaths) / 60);
-      d.focus(target, target === "cells" ? carrier : undefined);
+      const riding = study?.carrier ?? 0;
+      const chosen = cellId(target);
+      d.focus(target, chosen ? seats[chosen - 1] : target === "cells" ? support : undefined);
       // Keep the contact surface registered throughout the breath.
       const full = breath * Math.min(1.47, f.tidal / 760);
       parent.scale.set(1 + 0.027 * full, 1 + 0.068 * full, 1 + 0.055 * full);
       const time = position * tau;
       cells.forEach((cell, i) => {
-        const t = cellAt(i, position);
+        const t = cellTransit(i + 1, position);
         const x = (2 * t - 1) * span,
           y = axis(x),
           r = bore(x);
@@ -116,15 +127,26 @@ export function exchangeScene(): InteriorScene {
         cell.scale.set(size, (size * r) / 0.47, (size * r) / 0.47);
         const load = bloodLoad(f, false, t);
         cell.material.color.copy(dark).lerp(bright, smooth(0.28, 0.99, load.tint));
-        for (let j = 0; j < load.pairs; j++) {
-          const a = ((j + 1) * tau) / load.pairs + 0.19 * x;
-          o2.at(
-            x + 0.238 * size * cos(a),
-            cell.position.y + 0.19 * size * sin(a),
-            0.344 * size,
-            time + 0.7 * j,
-            0.55 * size,
-          );
+        if (i + 1 === riding) follow.copy(cell.position).multiply(parent.scale);
+        const selected = chosen === i + 1;
+        const marker = selected ? individual : o2;
+        // Keep the existing symbols attached to the cell as it turns.
+        // Show an approaching pair just before it joins a selected load.
+        for (let j = 0; j < 5; j++) {
+          const crossing = selected ? arrival(f, j) : undefined;
+          const inbound = f.content >= f.venousContent;
+          const until = crossing === undefined ? Infinity : inbound ? crossing - t : t - crossing;
+          const join = until >= 0 && until < 0.19;
+          if (j >= load.pairs && !join) continue;
+          const a = j * 2.39996 + 0.36 * x;
+          const x1 = x + 0.25 * size * cos(a),
+            y1 = cell.position.y + 0.204 * size * sin(a);
+          const t1 = join ? smooth(0, 0.19, until) : 0;
+          const side = j % 3 === 1 ? -1 : 1;
+          const ox = x1 + 0.34 * t1 + 0.036 * sin(32 * t1) * sin(pi * t1);
+          const oy = y1 + (surfaceHeight(ox, side) + side * 0.65 - y1) * t1;
+          const oz = (selected ? 0.46 : 0.37) * size - 0.23 * t1;
+          marker.at(ox, oy, oz, time + 0.7 * j, (selected ? 0.64 : 0.55) * size * (1 - smooth(0.85, 1, t1)));
         }
       });
       // A transfer is registered to a passing cell. Displayed molecule and
@@ -132,7 +154,7 @@ export function exchangeScene(): InteriorScene {
       // rates, not an estimate of gas flux for an individual capillary.
       function transfer(oxygen: boolean) {
         const value = oxygen ? f.uptake : f.clearance;
-        if (!value || target === "cells") return;
+        if (!value) return;
         const toBlood = oxygen ? value > 0 : value < 0;
         const n = Math.min(26, Math.ceil(0.54 * Math.sqrt(Math.abs(value))));
         for (let i = 0; i < n; i++) {
@@ -160,6 +182,7 @@ export function exchangeScene(): InteriorScene {
       transfer(true);
       transfer(false);
       o2.end();
+      individual.end();
       co2.end();
     },
   };

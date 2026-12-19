@@ -4,6 +4,7 @@ import type { Frame } from "./model";
 // Enlarged cutaway. Distances, cell spacing and particle counts are for
 // legibility. The frame supplies ventilation, O2 transfer, flow and use.
 const pi = Math.PI;
+export const oxygenPerPair = 201 / 4;
 // A cell represents a moving sample of blood. Cyan pairs show its oxygen
 // content on a common scale. The tint describes how full the carriers are.
 // Cell number and cell shape do not follow a hemoglobin result.
@@ -17,7 +18,7 @@ export function bloodLoad(f: Frame, muscle: boolean, t: number) {
   return {
     content,
     tint: T.MathUtils.clamp(content / f.capacity, 0, 1),
-    pairs: Math.min(5, Math.round((4 * content) / 201)),
+    pairs: Math.min(5, Math.round(content / oxygenPerPair)),
   };
 }
 export function cellGeometry() {
