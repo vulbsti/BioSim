@@ -2,6 +2,7 @@ import * as T from "three";
 import labels from "./heartRegions.json";
 import { labelledSurface } from "./surfaceRanges";
 import type { Site } from "./surfaceParts";
+import type { Detail } from "./explore";
 import type { PumpPick } from "./beat";
 
 const flow: Record<string, PumpPick> = {
@@ -67,8 +68,26 @@ const sites: Record<string, Site> = {
   coronary: part(
     "coronary",
     "Coronary arteries",
-    "These small vessels branch across the heart and supply its muscle. Choose Front branch to open a vessel along the groove between the two ventricles.",
+    "Two arteries start just above the aortic valve and branch over the heart. They bring oxygen to the muscle that pumps blood around the body. Select a trunk to trace it back to the valve.",
     ["Front branch", "surface~lad"],
+  ),
+  "left-main": part(
+    "left-main",
+    "Left main coronary artery",
+    "This short trunk carries blood from the aorta to a fork. One branch runs down the front of the heart. The circumflex wraps around the left side.",
+    ["See origin", "aorta~surface!left-main~left-main"],
+  ),
+  "right-coronary": part(
+    "right-coronary",
+    "Right coronary artery",
+    "Follow this artery along the groove between the right atrium and ventricle. Blood enters it from a pocket just above the aortic valve.",
+    ["See origin", "aorta~surface!right-coronary~right-coronary"],
+  ),
+  circumflex: part(
+    "circumflex",
+    "Circumflex artery",
+    "At the fork of the left main, this branch turns around the left side of the heart. It runs in the groove between the left atrium and ventricle.",
+    ["Left main", "surface~left-main"],
   ),
   venous: part(
     "venous",
@@ -83,6 +102,27 @@ const sites: Record<string, Site> = {
   ),
 };
 
+const coronaryBranches = new Set([
+  "surface~coronary",
+  "surface~left-main",
+  "surface~right-coronary",
+  "surface~lad",
+  "surface~circumflex",
+]);
+
+// Keep each face assigned to one pick target. Only the displayed network
+// spans the named trunks, so tapping one still selects that trunk alone.
+export function heartNetwork(part: Detail, sites: Detail[]) {
+  if (part.key !== "heart" || part.id !== "surface~coronary") return part;
+  const pieces = sites.filter((p) => coronaryBranches.has(p.id)).flatMap((p) => p.pieces ?? [p]);
+  const bounds = new T.Box3();
+  let count = 0;
+  for (const p of pieces) {
+    bounds.union(p.bounds);
+    count += p.count;
+  }
+  return { ...part, bounds, count, pieces };
+}
 export function heartRanges(g: T.BufferGeometry) {
   return labelledSurface(g, "heart", labels, sites);
 }

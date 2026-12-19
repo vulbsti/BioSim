@@ -92,6 +92,13 @@ def heart():
         {"wall": [2428], "la": [2438], "ra": [2439]},
         {"aortic": [3413, 3411, 3417, 3483, 3479, 3427], "toLeft": [2925, 2933, 3020]},
         {"pulmonary": [2966, 3019, 2924], "svc": [3645], "ivc": [3441]},
+        # These arteries kept separate surfaces. Match each intact component
+        # to its named trunk. Smaller vessels stay in the network view.
+        # FJ2631 (anterior interventricular trunk) has a separate tag below.
+        {"left-main": [2737], "right-coronary": [2723], "circumflex": [2649],
+         "coronary": [i for i in range(2632, 2738)
+                      if i in parts and i not in (2737, 2723, 2649)
+                      and not any(s in parts[i]["name"].lower() for s in ("vein", "sinus"))]},
     ]
     closest = [source_tree(s) for s in source]
     island = islands(len(pos), faces)
@@ -99,12 +106,12 @@ def heart():
     labels = []
     kind = tag[faces[:, 0]]
     for key, n, p in zip(island, kind, pos[faces].mean(1).tolist()):
-        label = closest[n](p) if n < 3 else {3: "coronary", 4: "venous", 5: "lad"}[n]
+        label = closest[n](p) if n < 4 else {4: "venous", 5: "lad"}[n]
         labels.append(label)
         votes[key][label] += 1
 
     for i, key in enumerate(island):
-        if kind[i] < 2:
+        if kind[i] < 2 or kind[i] == 3:
             labels[i] = votes[key].most_common(1)[0][0]
     export("heart", labels)
 

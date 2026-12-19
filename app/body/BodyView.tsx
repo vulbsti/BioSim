@@ -79,7 +79,7 @@ import { rootEye } from "./archPath";
 import { recoilPhase } from "./arterialCycle";
 import { ChamberControls, updateChamberControl } from "./ChamberControls";
 import { Heartbeat, HeartInPlace, readBeat, useCycle } from "./Heartbeat";
-import { heartHit, pumpLink } from "./heartSurface";
+import { heartHit, heartNetwork, pumpLink } from "./heartSurface";
 import { heartReturn } from "./pump";
 import { pumpKey } from "./beat";
 import type { VesselGraph } from "../physical/vessel-flow";
@@ -649,7 +649,10 @@ export function BodyView(props: Props) {
     const list = exteriorList(parts, surfaceRegion, onActivity, props.id === "meal");
     return alone ? list.map((p) => ({ ...p, id: glandView(p.id, true) })) : list;
   }, [parts, surfaceRegion, onActivity, props.id, alone]);
-  const outside = !depth ? surfaces.find((entry) => entry.id === view) : undefined;
+  const outside = useMemo(() => {
+    const part = !depth ? surfaces.find((entry) => entry.id === view) : undefined;
+    return part?.key === "heart" ? heartNetwork(part, surfaces) : part;
+  }, [surfaces, view, depth]);
   const tree = useMemo(
     () => (surfaceRegion === "lungs" ? branchFamily(options, airTarget || view) : undefined),
     [options, surfaceRegion, airTarget, view],
@@ -8127,6 +8130,11 @@ export function BodyView(props: Props) {
               ) : (
                 !atStem && <span>Above the valve</span>
               )}
+              {onCoronary && (
+                <button className="depthBack" onClick={() => study("surface~" + depth.target)}>
+                  On heart
+                </button>
+              )}
               <button className="depthBack" onClick={enterArch}>
                 Look ahead
               </button>
@@ -8916,7 +8924,13 @@ export function BodyView(props: Props) {
                   readings[active][0] + " · " + tint
                 ) : undefined
               }
-              choose={(next) =>
+              choose={(next) => {
+                if (organ === "heart" && next.startsWith("aorta~")) {
+                  showOrigins("coronary-root");
+                  showBulb(false);
+                  travelArch(undefined);
+                  setOpenings((v) => ({ ...v, aorta: 100 }));
+                }
                 study(
                   next ||
                     (organ === "liver" && onActivity
@@ -8924,8 +8938,8 @@ export function BodyView(props: Props) {
                       : alone
                         ? "solo"
                         : exteriorId("", onActivity)),
-                )
-              }
+                );
+              }}
               ride={onTube}
               zoom={() => {
                 if (selection?.key === "ureters") {

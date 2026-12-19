@@ -51,7 +51,7 @@ import { studyFor } from "../../app/body/depth";
 import outline from "../../app/body/locations.json" with { type: "json" };
 import { flowVolume, flowLayer, traceRegion } from "../../app/body/flow";
 import { legBlood, deliveryIds } from "../../app/body/trails";
-import { heartHit, onHeart, pumpLink } from "../../app/body/heartSurface";
+import { heartHit, heartNetwork, onHeart, pumpLink } from "../../app/body/heartSurface";
 import { heartReturn, thoraxIds } from "../../app/body/pump";
 import { stations, alongRoute } from "../../app/body/vascular";
 import { heartCycle } from "../../app/simulation/heart";
@@ -1221,7 +1221,34 @@ test("the assembled body retains every selectable range, group and connection", 
       g = h.geometry;
     const labels = detailsFor(g),
       sites = exteriorList(labels, "heart");
-    assert.equal(sites.length, 11);
+    assert.equal(sites.length, 14);
+    const net = heartNetwork(
+      sites.find((p) => p.id === "surface~coronary")!,
+      sites,
+    );
+    const triangles = new Set<number>();
+    for (const part of net.pieces!)
+      for (let i = part.start; i < part.start + part.count; i += 3) triangles.add(i);
+    assert.equal(triangles.size * 3, net.count);
+    for (let i = 0; i < g.index!.count; i += 3) {
+      const kind = g.getAttribute("kind").getX(g.index!.getX(i));
+      assert.equal(triangles.has(i), kind === 3 || kind === 5);
+    }
+    for (const [code, n] of [
+      ["left-main", 204],
+      ["right-coronary", 990],
+      ["circumflex", 646],
+      ["lad", 666],
+    ] as const) {
+      const site = sites.find((p) => p.id === "surface~" + code)!;
+      assert.equal(site.count, n * 3);
+      assert.equal(heartNetwork(site, sites), site);
+      if (code === "left-main" || code === "right-coronary") {
+        const local = studyFor("heart", site.site!.action![1], "run")!;
+        assert.equal(local.parent, site.id);
+        assert.equal(local.target, code);
+      }
+    }
     assert.equal(
       sites.reduce((n, d) => n + d.count, 0),
       g.index!.count,
