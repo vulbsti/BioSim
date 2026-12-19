@@ -1177,7 +1177,7 @@ try {
   assert.ok(p.url().includes("compare=lipase"));
   await click("Meal");
   await ready();
-  await p.locator(".timeline .ends button").click();
+  await p.locator(".timeline .ends button").first().click();
   assert.notEqual(await p.getByLabel("Experiment time").inputValue(), "48");
   await p.getByLabel("Experiment time").fill("48");
   await p.locator(".shares button").nth(2).click();
@@ -8778,6 +8778,43 @@ try {
       assert.equal(await pose(), camera);
       assert.equal(await time.inputValue(), "48");
     }
+  }
+  {
+    const at = p.getByLabel("Experiment time"),
+      camera = () => p.locator(".bodyScene canvas").getAttribute("data-camera");
+    const point = async (name: string, value: number) => {
+      const marker = p.getByRole("button", { name, exact: true });
+      await marker.click();
+      assert.equal(await at.inputValue(), String(value));
+      await p.locator('.bodyMoments [aria-current="time"][data-moment="' + value + '"]').waitFor();
+    };
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=48&still=1&cut=100&phase=.68&pose=0,.015,1,0,0,0&angle=surface",
+    );
+    await ready();
+    await p.locator(".bodyScene[data-state=ready] canvas[data-camera]").waitFor();
+    const initial = await camera(),
+      cut = p.getByLabel("Open stomach and intestine together");
+    await cut.fill("68");
+    await point("Peak glucose · 31:30", 63);
+    assert.ok((await p.locator(".intro p").first().textContent())?.includes("135.5"));
+    await point("Most in gut · 48:00", 96);
+    assert.ok((await p.locator(".intro p").first().textContent())?.includes("earlier"));
+    assert.equal(await cut.inputValue(), "68");
+    assert.equal(await camera(), initial);
+    await click("Protein");
+    await point("Most in gut · 51:00", 102);
+    await point("Peak uptake · 59:00", 118);
+    await point("Start · 0:00", 0);
+    await p.goto(url + "?case=drink&dose=600&t=48");
+    await ready();
+    await point("Most in gut · 13:30", 27);
+    await point("Peak urine · 54:30", 109);
+    await point("2 h · 120:00", 240);
+    await p.goto(url + "?case=heat&dose=36&t=48");
+    await ready();
+    await point("Half the sweat · 30:45", 123);
+    assert.match((await p.locator(".intro p").first().textContent()) ?? "", /evaporated/);
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

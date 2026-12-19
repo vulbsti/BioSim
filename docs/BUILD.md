@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Open both walls](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&still=1&cut=100&phase=.68&angle=surface&pose=0,.015,1,0,0,0) · [Compare water](http://localhost:3016/body/?case=drink&dose=600&t=48&still=1&cut=100&phase=.68&angle=surface&pose=0,.015,1,0,0,0) · [PR 240](https://github.com/vulbsti/BioSim/pull/240). Drag the shared cut on the abdomen. Scrub the experiment and tap the stomach or intestine in place. The individual view inherits the opening. Change it locally and clear to recover the previous shared cut.
+**Current work.** [Most carbohydrate in the intestine](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=96&cut=100&still=1) · [Peak urine production](http://localhost:3016/body/?case=drink&dose=600&t=109&cut=100&still=1) · [Half the sweat](http://localhost:3016/body/?case=heat&dose=36&t=123&still=1) · [PR 241](https://github.com/vulbsti/BioSim/pull/241). Jump between the stops below the timeline. Compare how much is in the gut with what enters blood. Try a different dose or change from carbohydrate to protein. The times and order come from this example’s own curve.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Give first-time visitors useful moments to compare on the body timeline. Directly contrast the largest amount held in the intestine with peak blood glucose or urine production. Use each run’s own times and order.
+**Next visible work.** Enter the right atrium where blood arrives from above and below. Follow a return route from the liver or kidneys, see when the chamber fills with its exit closed, then turn toward the tricuspid valve at that same instant.
 
 **Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on a snapshot of PR 232. This includes the narrow-screen heart selection fix and the trip from arch to brain capillary and back. At PR 234 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 235 all 117 gallery previews decoded. At PR 240 all 228 Body checks passed. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Find the events of this experiment · [PR 241](https://github.com/vulbsti/BioSim/pull/241)
+
+- Replaced the single high point on the Meal, Water and Heat overview charts with named stops and a brief observation about the current frame. Kept the walk comparison and other plots. The body clock moves independently of the cut, angle and local replay.
+- Compared a mixed meal and a small carbohydrate-only meal where the order of the two maxima reverses. Checked flat data, different nutrients, water and cumulative sweat. The stops describe sampled frames in this fictional experiment. They do not predict a person’s peak.
 
 ### 20 December · One cut across the abdomen · [PR 240](https://github.com/vulbsti/BioSim/pull/240)
 
