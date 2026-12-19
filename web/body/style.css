@@ -9431,3 +9431,62 @@
     min-width: 22px;
   }
 }
+
+.whole .archMarks,
+.whole .archMarks svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.whole .archMarks {
+  z-index: 2;
+}
+.whole .archMarks path {
+  fill: none;
+  stroke: #ffe6c9;
+  stroke-width: 1.2px;
+  opacity: 0.87;
+}
+.whole .archMarks circle {
+  fill: #ffe4ca;
+  stroke: #633126;
+  stroke-width: 1.3px;
+}
+.whole .archMarks button {
+  position: absolute;
+  top: 7px;
+  color: #fff3e3;
+  pointer-events: auto;
+  font-size: 12px;
+  padding: 6px 10px;
+  background: rgba(25, 23, 26, 0.87);
+  border: 1px solid #b1765c;
+  border-radius: 13px;
+}
+.whole .archMarks button[aria-pressed="true"],
+.whole .archMarks button:hover {
+  background: #ffe1c4;
+  color: #451a14;
+}
+.whole .cardiacWindow .cordAngle button {
+  font-size: 11px;
+  color: #aaecdf;
+  white-space: nowrap;
+}
+.whole .cardiacWindow .archDistance span {
+  white-space: nowrap;
+}
+.whole .cardiacWindow:has(.archMarks) .flowRates {
+  bottom: calc(100% + 33px);
+}
+@media (max-width: 710px) {
+  .whole .archMarks button {
+    font-size: 11px;
+    padding: 6px 9px;
+  }
+  .whole .cardiacWindow:has(.archMarks) .flowRates {
+    bottom: calc(100% + 13px);
+  }
+}

@@ -56,7 +56,7 @@ export function aorticStudy(parent: string, target: string): Study {
     title: hit?.name ?? "Between beats",
     note:
       hit?.note ??
-      "The aorta stretches as the heart pumps. Try Recoil. The valve has closed, yet the spring of the artery walls keeps blood moving to the body.",
+      "Try Recoil. The valve closes, but the elastic wall keeps blood moving. Explore the three openings where the aorta bends.",
     metrics: ["strokeVolume", "heartRate", "output"],
     scope: "Whole heart",
     back: parent.startsWith("activity")

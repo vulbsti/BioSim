@@ -5534,3 +5534,38 @@ test("All three artery mouths stay attached in the open and closed arch at both 
     }
   d.dispose();
 });
+import { withinArch, enterAt } from "../../app/body/insideArch";
+import { ports as archPorts, station as archStation, atRadius as archRadius } from "../../app/body/archPath";
+test("Travel inside the arch stays inside the lining and turns smoothly to face all three openings", () => {
+  const camera = new T.PerspectiveCamera(passageEye.fov, 332 / 226, 0.02, 300);
+  camera.position.set(0, 0, passageEye.radius);
+  camera.updateMatrixWorld();
+  let last: T.Quaternion | undefined;
+  for (let i = 0; i <= 1000; i++) {
+    const { s, eye, frame } = withinArch(i / 1000),
+      here = archStation(s);
+    assert.ok(here.c.distanceTo(eye) < here.r - 3);
+    assert.ok(eye.clone().applyMatrix4(frame).distanceTo(camera.position) < 1e-5);
+    const q = new T.Quaternion().setFromRotationMatrix(frame);
+    if (last) assert.ok(q.angleTo(last) < 0.04, "progress " + i);
+    last = q;
+  }
+  for (const pulse of [0, 1]) {
+    let left = -1;
+    for (const p of archPorts) {
+      const a = archStation(p.s);
+      const point = archRadius(a, Math.PI / 2, a.r + a.spread * pulse);
+      const pos = point
+        .clone()
+        .applyMatrix4(withinArch(enterAt("")).frame)
+        .project(camera);
+      assert.ok(pos.x > left + 0.12 && pos.x < 0.9 && Math.abs(pos.y) < 0.7 && pos.z < 1, p.id);
+      left = pos.x;
+      const center = point
+        .clone()
+        .applyMatrix4(withinArch(enterAt(p.id)).frame)
+        .project(camera);
+      assert.ok(Math.hypot(center.x, center.y) < 1e-4, p.id);
+    }
+  }
+});
