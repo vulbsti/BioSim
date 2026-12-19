@@ -982,6 +982,10 @@ export function BodyView(props: Props) {
         size = Math.max(142, 219 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.15;
+      } else if (mode === "parietal") {
+        size = Math.max(115, 130 / camera.aspect);
+        center.set(0, -3, 0);
+        camera.near = 0.14;
       } else if (mode === "gland") {
         size = Math.max(164, 220 / camera.aspect);
         center.set(0, 0, 0);
@@ -1396,6 +1400,7 @@ export function BodyView(props: Props) {
         camera.position.setLength(distance).add(center);
       } else if (mode === "sweat" && live.current.zone === "sweat-pore")
         camera.position.set(0.12, 1.03, 1).setLength(distance).add(center);
+      else if (mode === "parietal") camera.position.set(0.067, 0.09, 1).setLength(distance).add(center);
       else if (mode === "collector")
         camera.position
           .set(live.current.zone === "lymph-pump" ? 0.138 : 0.361, 0.105, 1)
@@ -2075,7 +2080,8 @@ export function BodyView(props: Props) {
       canvas.dataset.thyroid = depth?.thyroid ?? "";
       canvas.dataset.earSide = depth?.earLeft === undefined ? "" : depth.earLeft ? "left" : "right";
       canvas.dataset.turn = depth?.turn ? turnMode(depth.turn) : "";
-      canvas.dataset.secretion = mode === "chromaffin" ? (oldBlocked ? "closed" : "ready") : "";
+      canvas.dataset.secretion =
+        mode === "chromaffin" || mode === "parietal" ? (oldBlocked ? "closed" : "ready") : "";
       canvas.dataset.principal = mode === "principal" ? (oldBlocked ? "stalled" : "ready") : "";
       canvas.dataset.peptide = mode === "pept1" ? (oldBlocked ? "held" : "free") : "";
       canvas.dataset.v2 = mode === "v2" ? (oldBlocked ? "off" : "on") : "";
@@ -2764,6 +2770,7 @@ export function BodyView(props: Props) {
               (depth.turn
                 ? " turnTools"
                 : depth.kind === "thyroid" ||
+                    depth.kind === "parietal" ||
                     depth.kind === "collector" ||
                     depth.patrol ||
                     depth.selection ||
@@ -3338,6 +3345,11 @@ export function BodyView(props: Props) {
                   </>
                 )}
               </>
+            )}
+            {depth.kind === "gland" && (
+              <button className="depthBack" onClick={() => study(address("parietal", props.view))}>
+                Acid cell
+              </button>
             )}
             {depth.kind === "chromaffin" && (
               <>

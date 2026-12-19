@@ -1,3 +1,4 @@
+import { parietalSteps } from "./parietalStudy";
 import { collectorSteps } from "./collectorStudy";
 import { returnSteps } from "./returnStudy";
 import { patrolSteps } from "./nodeStudy";
@@ -24,6 +25,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.kind === "thyrocyte") return releaseSteps(!!d.blocked);
   if (d.refill) return boneSteps(d.refill);
   if (d.kind === "distal") return distalSteps(d.calcium!);
+  if (d.kind === "parietal") return parietalSteps(!!d.blocked);
   if (d.kind === "collector") return collectorSteps(!!d.leak);
   if (d.kind === "drainage") return returnSteps(d.patrol!);
   if (d.patrol) return patrolSteps(d.patrol);

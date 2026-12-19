@@ -3469,6 +3469,40 @@ try {
     assert.equal(new URL(p.url()).searchParams.get("dose"), "70");
     assert.equal(await p.getByRole("button", { name: "Contents", exact: true }).count(), 0);
   }
+  {
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gland~cutaway~parietal&compare=acidity",
+    );
+    await ready();
+    const gland = p.locator("canvas[data-tissue=gland][data-target=parietal]");
+    await gland.waitFor();
+    const pose = await gland.getAttribute("data-camera");
+    await click("Acid cell");
+    const cell = p.locator("canvas[data-tissue=parietal]");
+    await cell.waitFor();
+    const phase = p.getByLabel("Parietal cell response");
+    await phase.fill("94");
+    await p.locator("canvas[data-secretion=ready]").waitFor();
+    const here = await cell.getAttribute("data-camera");
+    const flowing = await cell.screenshot();
+    await click("Turn pumps off");
+    await p.locator("canvas[data-secretion=closed]").waitFor();
+    assert.equal(await phase.inputValue(), "94");
+    assert.notDeepEqual(flowing, await cell.screenshot());
+    await click("Pumps");
+    await p.locator("canvas[data-target=pump][data-secretion=closed]").waitFor();
+    assert.equal(await cell.getAttribute("data-camera"), here);
+    await click("Turn pumps on");
+    await p.locator("canvas[data-secretion=ready][data-target=pump]").waitFor();
+    await click("Back to gland");
+    await gland.waitFor();
+    assert.equal(await gland.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    assert.equal(
+      await p.getByRole("button", { name: "pH 4", exact: true }).getAttribute("aria-pressed"),
+      "true",
+    );
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

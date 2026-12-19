@@ -2976,3 +2976,55 @@ test("Following from a selected organ stays relevant. The body keeps its startin
   assert.equal(exampleHere("drink", "stomach", "cutaway", "cutaway"), undefined);
   assert.equal(exampleHere("run", "gut", "flora", "flora"), undefined);
 });
+import { parietalAt } from "../../app/simulation/parietal";
+import { parietalScene } from "../../app/body/parietal";
+test("A parietal cell can deliver membrane without delivering new acid. Both views keep the gland and meal.", () => {
+  const view = parietalScene(),
+    parent = "gland~cutaway!antrum~parietal";
+  const d = studyFor("stomach", address("parietal", parent, "pump") + "~locked", "meal", true)!;
+  const selected = studyFor("stomach", targetAddress(d, "reserve"), "meal", true)!;
+  assert.equal(selected.parent, parent);
+  assert.ok(selected.blocked);
+  assert.equal(selected.target, "reserve");
+  for (let i = 0; i <= 100; i++) {
+    const a = parietalAt(i / 100),
+      b = parietalAt(i / 100, true);
+    assert.equal(a.delivery, b.delivery);
+    assert.equal(a.membrane, b.membrane);
+    assert.ok(a.membrane >= a.acid && a.acid >= a.outlet);
+    assert.equal(b.acid, 0);
+    assert.equal(b.outlet, 0);
+  }
+  const frame = timeline("meal", 75, false, "acidity", "mixed")[48];
+  const count = (id: string) =>
+    view.group.children.reduce(
+      (n, p) => (p.name === id && p instanceof T.InstancedMesh ? n + p.count : n),
+      0,
+    );
+  const ray = (x: number, y: number) =>
+    view.pick(new T.Raycaster(new T.Vector3(x, y, 40), new T.Vector3(0, 0, -1)));
+  view.update(frame, 0, 0, "", 1, 0.04);
+  const stored = count("reserve"),
+    pumps = count("pump");
+  const shot = (off: boolean) => {
+    view.update(frame, 0, 0, "", 1, 0.94, false, off ? d : undefined);
+    view.group.updateMatrixWorld(true);
+    assert.ok(count("reserve") > 0 && count("reserve") < stored / 2);
+    assert.ok(count("pump") > pumps);
+    assert.equal(ray(-3, -6), "nucleus");
+    assert.equal(ray(2, 22), "channel");
+    assert.equal(ray(1, -44), "blood");
+    const face = view.group.children.find((o) => o.name === "channel") as T.Mesh<T.BufferGeometry>;
+    return {
+      xyz: face.geometry.getAttribute("position").array.slice(),
+      ink: face.geometry.getAttribute("color").array.slice(),
+    };
+  };
+  const on = shot(false),
+    off = shot(true);
+  assert.equal(parietalAt(0.94).outlet, 1);
+  assert.deepEqual(on.xyz, off.xyz);
+  assert.notDeepEqual(on.ink, off.ink);
+  assert.deepEqual(on, shot(false));
+  view.dispose();
+});
