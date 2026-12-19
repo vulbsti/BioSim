@@ -8877,6 +8877,57 @@ try {
     await click("Back to kidneys");
     await p.locator('canvas[data-part="surface~renalIVC~activity"]').waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=heart&view=caval-mouths~caval-return!draining%2521activity&beat=.24&still=1&angle=ra-inlets&pose=0,0,1,0,0,0&phase=.5",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      bar = p.getByLabel("Scrub one heartbeat");
+    await p.locator('canvas[data-extent=ra-inlets][data-beat="0.24"]').waitFor();
+    await click("Below");
+    await p.locator('canvas[data-vein-position="1"]').waitFor();
+    await click("Wall");
+    await heading("The ridged wall");
+    await p.locator('canvas[data-extent=ra-wall][data-vein-position="0"]').waitFor();
+    const camera = () => cv.getAttribute("data-camera");
+    const pose = await camera(),
+      before = await cv.screenshot();
+    const pt = await p.locator(".headMarks [data-destination=crest] circle").boundingBox();
+    assert.ok(pt);
+    await p.mouse.click(pt.x + pt.width / 2, pt.y + pt.height / 2);
+    await heading("Terminal crest");
+    assert.equal(await camera(), pose);
+    await click("Muscle ridges");
+    await heading("Pectinate muscles");
+    assert.equal(await camera(), pose);
+    await p.getByLabel("Inspect the atrium").selectOption("");
+    await heading("The ridged wall");
+    await click("Squeeze");
+    await p.waitForFunction(
+      () => Number(document.querySelector(".chamberDial")?.getAttribute("data-phase")) > 0.85,
+    );
+    assert.ok(+(await bar.inputValue()) > 850);
+    assert.ok(+(await p.locator(".atriumRates b").last().innerText()) > 0);
+    assert.ok(!before.equals(await cv.screenshot()));
+    await click("Relaxed");
+    await p.locator('canvas[data-beat="0.24"]').waitFor();
+    const closer = p.getByLabel("Approach the atrial muscle");
+    await closer.fill("731");
+    await p.locator('canvas[data-vein-position="0.731"]').waitFor();
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    await p.keyboard.press("Escape");
+    await click("Inlets");
+    await p.locator('canvas[data-extent=ra-inlets][data-vein-position="1"]').waitFor();
+    await p.goto(link);
+    await ready();
+    await p.locator('canvas[data-extent=ra-wall][data-vein-position="0.731"][data-beat="0.24"]').waitFor();
+    await heading("The ridged wall");
+    assert.equal(await closer.inputValue(), "731");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

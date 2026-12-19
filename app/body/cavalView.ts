@@ -11,7 +11,7 @@ export const cavae = [
 ];
 
 const middle = v3(-35, -20, -4);
-export function cavalFrame(at: number, stretch: number) {
+export function cavalFrame(at: number, stretch: number, wall = false) {
   const u = at * 2 - 1,
     f = Math.abs(u),
     sign = u <= 0 ? 1 : -1;
@@ -27,12 +27,20 @@ export function cavalFrame(at: number, stretch: number) {
   const pitch = sign * Math.PI * 0.5 * smooth(0, 0.92, f);
   const look = v3(0.135 * (1 - f), Math.sin(pitch) - 0.013 * (1 - f), -Math.cos(pitch)).normalize();
   const up = v3(0.86 * (1 - f), Math.cos(pitch), Math.sin(pitch)).normalize();
+  if (wall) {
+    eye.set(-23.8, -19, -9).lerp(v3(-42, -18, -0.7), smooth(0, 1, at));
+    look
+      .set(-1, -0.05, 0.44)
+      .lerp(v3(-1, -0.15, -0.18), at)
+      .normalize();
+    up.set(0, 1, 0);
+  }
   const scale = new T.Matrix4()
     .makeScale(stretch, stretch, stretch)
     .setPosition(middle.clone().multiplyScalar(1 - stretch));
   // Stay in the atrial pouch as its volume changes. Follow the mouths fully
   // on approach so that neither sweep sends the eye through the lining.
-  const follow = 0.84 + 0.16 * smooth(0.05, 0.67, f);
+  const follow = wall ? 0.83 + 0.17 * at : 0.84 + 0.16 * smooth(0.05, 0.67, f);
   const camera = eye.clone().lerp(eye.clone().applyMatrix4(scale), follow);
   eye.copy(camera).applyMatrix4(scale.clone().invert());
   const basis = new T.Matrix4().lookAt(camera, camera.clone().add(look), up);

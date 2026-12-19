@@ -6023,3 +6023,44 @@ test("Atrial filling follows the balance at the venae cavae and the tricuspid va
     if (heartRate === 56) assert.ok(backflow);
   }
 });
+import { atrialStrength, atrialPeak, lateralSites } from "../../app/body/atrialMuscle";
+import { rightLining } from "../../app/body/rightAtrium";
+test("The crest and pectinate labels sit on distinct moving parts of the atrial surface", () => {
+  const mesh = rightLining();
+  const rests = mesh.pins.map((point) => point());
+  for (const activation of [0, 0.5, 1]) {
+    mesh.morphTargetInfluences![0] = activation;
+    for (const [i, site] of lateralSites.entries()) {
+      const here = mesh.pins[i]();
+      assert.ok(here.distanceTo(rests[i]) >= activation * 0.18);
+      for (const at of [0, 0.3, 0.7, 1]) {
+        const { eye } = cavalFrame(at, activation > 0 ? 0.72 : 1, true);
+        const cast = new T.Raycaster(eye, here.clone().sub(eye).normalize());
+        const hit = cast.intersectObject(mesh, false)[0];
+        assert.equal(hit.face!.materialIndex, i + 3, site.id + " at " + at);
+      }
+    }
+  }
+  const colors = mesh.geometry.attributes.color;
+  for (const id of ["crest", "pectinate"]) {
+    assert.ok(mesh.selectMuscle(id));
+    const levels = Array.from({ length: colors.count }, (_, i) => colors.getW(i));
+    assert.ok(
+      levels.some((v) => v > 0.95) && levels.some((v) => v < 0.3) && levels.some((v) => v > 0.45 && v < 0.7),
+    );
+  }
+  assert.equal(mesh.selectMuscle(""), false);
+  for (let i = 0; i < colors.count; i++) assert.equal(colors.getW(i), 1);
+  mesh.geometry.dispose();
+  mesh.material.forEach((m) => m.dispose());
+});
+test("Atrial squeeze follows the activation of this heart rate", () => {
+  const peak = [56, 72, 138, 172].map((heartRate) => {
+    const c = heartCycle({ heartRate, strokeVolume: 77, map: 93, sympathetic: 0.45 });
+    assert.equal(atrialStrength(c, 0.24), 0);
+    const t = atrialPeak(c);
+    assert.ok(atrialStrength(c, t) > 0.998);
+    return t;
+  });
+  assert.ok(peak.every((p, i) => !i || p < peak[i - 1]));
+});
