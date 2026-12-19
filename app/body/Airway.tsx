@@ -69,9 +69,11 @@ export function UnitCompare({ unit, marker }: { unit: Airway; marker: RefObject<
   );
 }
 export function BreathStrip({
+  label = "Airway breath phase",
   control,
   seek,
 }: {
+  label?: string;
   control: RefObject<HTMLDivElement | null>;
   seek: (phase: number) => void;
 }) {
@@ -82,7 +84,7 @@ export function BreathStrip({
         type="range"
         min="0"
         max="100"
-        aria-label="Airway breath phase"
+        aria-label={label}
         onInput={(e) => seek(Number(e.currentTarget.value) / 100)}
       />
       <output>Phase</output>

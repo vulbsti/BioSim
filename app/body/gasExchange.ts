@@ -1,0 +1,166 @@
+import * as T from "three";
+import { bloodLoad, cellGeometry } from "./micro";
+import { airSpaces, axis, bore, span, septum, surfaceHeight } from "./septum";
+import { diorama, tissue, noise, sin, cos, pi, smooth, type InteriorScene } from "./tissue";
+const wrap = (t: number) => t - Math.floor(t);
+const count = 11;
+const tau = pi * 2;
+const dark = new T.Color(0x680d30),
+  bright = new T.Color(0xdb251e);
+const cellAt = (n: number, t: number) => wrap(n / count + t);
+type Scene = ReturnType<typeof diorama>;
+
+function molecules(d: Scene, parent: T.Group, oxygen: boolean) {
+  const g = new T.SphereGeometry(1, 10, 8);
+  const m = new T.MeshStandardMaterial(
+    oxygen
+      ? { color: 0x68eafa, emissive: 0x13d8e8, emissiveIntensity: 1.32, roughness: 0.21 }
+      : { color: 0xffce63, emissive: 0xc4740c, emissiveIntensity: 1.27, roughness: 0.25 },
+  );
+  const obj = d.add(oxygen ? "oxygen" : "carbon", new T.InstancedMesh(g, m, 214), parent);
+  const o = new T.Object3D();
+  let n = 0;
+  function at(x: number, y: number, z: number, angle: number, size: number) {
+    if (size < 0.002) return;
+    for (const a of oxygen ? [-0.61, 0.61] : [-1, 0, 1]) {
+      o.position.set(
+        x + 0.087 * size * a * cos(angle),
+        y + 0.087 * size * a * sin(angle),
+        z + 0.017 * a * sin(2 * angle),
+      );
+      o.scale.setScalar((oxygen ? 0.058 : a === 0 ? 0.045 : 0.052) * size);
+      o.updateMatrix();
+      obj.setMatrixAt(n++, o.matrix);
+    }
+  }
+  return {
+    at,
+    m,
+    end() {
+      obj.count = n;
+      obj.instanceMatrix.needsUpdate = true;
+      obj.boundingSphere = null;
+      n = 0;
+    },
+  };
+}
+
+// The same resting biconcave surface bends with the local clearance.
+// Cross-sections are illustrative. No cell deformability is inferred.
+function compliantCell() {
+  const g = cellGeometry(),
+    bent = g.clone(),
+    p = bent.getAttribute("position");
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i);
+    const deflect = 0.089 - 0.72 * z * z - 0.39 * y * y;
+    p.setXYZ(
+      i,
+      x + deflect - 0.085 * x * x,
+      0.9 * y + 0.137 * x - 0.58 * x * x + 0.041 + 0.079 * z,
+      z * (0.91 - 0.133 * x),
+    );
+  }
+  bent.computeVertexNormals();
+  g.morphAttributes.position = [bent.getAttribute("position") as T.BufferAttribute];
+  g.morphAttributes.normal = [bent.getAttribute("normal") as T.BufferAttribute];
+  return g;
+}
+export function exchangeScene(): InteriorScene {
+  const d = diorama();
+  const parent = new T.Group();
+  d.group.add(parent);
+  const open = airSpaces(d, parent),
+    cut = septum(d, parent);
+  const profile = compliantCell();
+  const cells = Array.from({ length: count }, () =>
+    d.add("cells", new T.Mesh(profile, tissue(0xffffff, "vessel", 0.355, 23, 0.004)), parent),
+  );
+  const o2 = molecules(d, parent, true),
+    co2 = molecules(d, parent, false);
+  const carrier = new Set<T.Material>([o2.m]);
+  let before = -1,
+    position = 0.16;
+  return {
+    group: d.group,
+    dispose: d.dispose,
+    pick: d.pick,
+    update(f, dt, breath, target, opening, _t, _delayed, _study, cycle) {
+      const amount = opening ?? 1;
+      if (amount !== before) {
+        open(amount);
+        cut(amount);
+        before = amount;
+      }
+      position = cycle?.phase ?? wrap(position + (dt * f.breaths) / 60);
+      d.focus(target, target === "cells" ? carrier : undefined);
+      // Keep the contact surface registered throughout the breath.
+      const full = breath * Math.min(1.47, f.tidal / 760);
+      parent.scale.set(1 + 0.027 * full, 1 + 0.068 * full, 1 + 0.055 * full);
+      const time = position * tau;
+      cells.forEach((cell, i) => {
+        const t = cellAt(i, position);
+        const x = (2 * t - 1) * span,
+          y = axis(x),
+          r = bore(x);
+        const size = 0.862 * Math.min(1, 19 * t, 19 * (1 - t));
+        cell.morphTargetInfluences![0] = 0.17 + 0.79 * smooth(0.509, 0.414, r);
+        cell.position.set(x, y + 0.021 * sin(4 * x), 0.015 * cos(6 * x));
+        cell.rotation.set(
+          0.76 + 0.36 * cos(x * 2.2) + 0.095 * sin(time * 2),
+          0.29 * sin(1.73 * x),
+          0.37 * cos(3.2 * x),
+        );
+        cell.scale.set(size, (size * r) / 0.47, (size * r) / 0.47);
+        const load = bloodLoad(f, false, t);
+        cell.material.color.copy(dark).lerp(bright, smooth(0.28, 0.99, load.tint));
+        for (let j = 0; j < load.pairs; j++) {
+          const a = ((j + 1) * tau) / load.pairs + 0.19 * x;
+          o2.at(
+            x + 0.238 * size * cos(a),
+            cell.position.y + 0.19 * size * sin(a),
+            0.344 * size,
+            time + 0.7 * j,
+            0.55 * size,
+          );
+        }
+      });
+      // A transfer is registered to a passing cell. Displayed molecule and
+      // cell counts magnify the net exchange. This is a view of both-lung
+      // rates, not an estimate of gas flux for an individual capillary.
+      function transfer(oxygen: boolean) {
+        const value = oxygen ? f.uptake : f.clearance;
+        if (!value || target === "cells") return;
+        const toBlood = oxygen ? value > 0 : value < 0;
+        const n = Math.min(26, Math.ceil(0.54 * Math.sqrt(Math.abs(value))));
+        for (let i = 0; i < n; i++) {
+          const side = i % 4 === 0 || i % 4 === 3 ? -1 : 1;
+          const phase = wrap(3 * position + noise(i + (oxygen ? 7.23 : 0.69)));
+          const t = toBlood ? phase : 1 - phase;
+          const seed = 1.5 + noise(i + (oxygen ? 0.46 : 0.79)) * 4.35;
+          // Follow the recipient during the last part of the crossing.
+          const step = position * count;
+          const index = Math.round(seed + 2.62 - step + ((toBlood ? -1 : 1) * (1 - t) * count) / 3);
+          const cx = ((2 * (index + step)) / count - 1) * span;
+          const placed = smooth(0.49, 0.98, t);
+          const source = 1.89 * sin(i * 9.92 + (oxygen ? 0.51 : 1.97)) + 0.18 * cos(time * 3 + 7 * t + i);
+          const x = source * (1 - placed) + cx * placed + 0.062 * sin(27 * t + i * 12.36) * sin(pi * t);
+          const top = surfaceHeight(x, side);
+          const amount = (side > 0 ? 1.75 : 1.06) * (0.56 + 0.44 * noise(i + 17.83));
+          const air = top + side * amount;
+          const y = air + (axis(x) - air) * t + 0.063 * cos(23 * t + i * 3.1) * sin(pi * t);
+          const z = -0.18 * (1 - t) + 0.24 * t + 0.09 * sin(i * 2 + 4 * t + time);
+          const highlight = oxygen ? target === "oxygen" : target === "carbon";
+          const scale = Math.min(1, t * 8, (1 - t) * 8) * (highlight ? 1.29 : 0.85);
+          (oxygen ? o2 : co2).at(x, y, z, 3 * time + i * 5.2, scale);
+        }
+      }
+      transfer(true);
+      transfer(false);
+      o2.end();
+      co2.end();
+    },
+  };
+}

@@ -7268,3 +7268,32 @@
     white-space: nowrap;
   }
 }
+@media (max-width: 710px), (min-width: 961px) and (max-width: 1080px) {
+  .whole .study.airSpace .sites {
+    max-width: 365px;
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+  .whole .study.airSpace .sites button {
+    padding: 7px 5px;
+    font-size: 11px;
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+  .whole .study.airSpace .sites button i {
+    width: 6px;
+    height: 6px;
+  }
+  .whole .study.airSpace canvas {
+    height: calc(100% - 186px);
+  }
+}
+@media (max-width: 360px) {
+  .whole .study.airSpace .sites button {
+    padding-inline: 3px;
+  }
+  .whole .airSpace .depthTop {
+    gap: 3px;
+  }
+}

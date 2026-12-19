@@ -112,6 +112,8 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
+[Open the wall between two air spaces](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-sac~activity&pose=0,0,1,0,0,0&angle=gas-wall&cut=100&phase=0.45&still=1). Run the breath slider forward slowly. Follow a blue pair into the blood and an amber group toward the air. Pause a cell beside the wall and slide the cut toward **Closed**. Which layers separate the cell from air? Try **Air spaces** to see both sides. Tap **Red cells** and enter **Hemoglobin**. Go back to the same cell and phase. See [what is enlarged](PHYSIOLOGY_MODEL.md#the-air-and-blood-barrier).
+
 - [Exercise and recovery](http://localhost:3016/body/?case=run&dose=30&compare=60&t=123&trace=heartRate) compares two effort levels. Tap the time below the chart to switch between exercise and recovery. Compare the pulse with muscle oxygen use.
 
 [See the air sac and muscle together](http://localhost:3016/body/?case=run&dose=60&t=48&watch=oxygen). Tap a circle to locate its source, or its caption to enter the tissue. **See blood route** takes you to the vessels in the thighs. Compare **Less hemoglobin** and jump to **20:30**. How much oxygen remains in blood leaving muscle? The two scales beside the body are representative. The readings cover arterial blood and all skeletal muscle.

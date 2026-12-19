@@ -3675,3 +3675,80 @@ test("The paired valves meet and separate with the recording, and a missing samp
   assert.ok(Math.abs(width("b")) < 1e-6);
   scene.dispose();
 });
+import { exchangeScene } from "../../app/body/gasExchange";
+import {
+  bore,
+  axis as sacAxis,
+  span as sacSpan,
+  barrier as sacBarrier,
+  surfaceHeight,
+} from "../../app/body/septum";
+import { breathAt as sacBreath } from "../../app/body/breathing";
+test("Two air spaces meet the same vessel. The section exposes a cell and repeats a selected instant", () => {
+  const f = {
+    capacity: 201,
+    content: 194,
+    venousContent: 122,
+    tidal: 970,
+    breaths: 23,
+    uptake: 1200,
+    clearance: 950,
+  } as import("../../app/body/model").Frame;
+  const d = exchangeScene(),
+    tissue = d.group.children.find((c) => c instanceof T.Group)!;
+  const cells = tissue.children.filter((c) => c.name === "cells") as T.Mesh<
+    T.BufferGeometry,
+    T.MeshStandardMaterial
+  >[];
+  const oxygen = d.group.getObjectByName("oxygen") as T.InstancedMesh,
+    carbon = d.group.getObjectByName("carbon") as T.InstancedMesh;
+  function run(t: number, opening = 1, target = "", frame = f) {
+    const breath = sacBreath(f, t);
+    d.update(frame, 0.04, breath.full, target, opening, undefined, undefined, undefined, breath);
+    d.group.updateMatrixWorld();
+  }
+  try {
+    const pick = () =>
+      d.pick(new T.Raycaster(tissue.localToWorld(new T.Vector3(0, sacAxis(0), 9)), new T.Vector3(0, 0, -1)));
+    run(0.5, 0);
+    assert.notEqual(pick(), "cells");
+    run(0.5);
+    assert.equal(pick(), "cells");
+    assert.equal(cells.length, 11);
+    function snapshot() {
+      return cells.map((c) => [c.position.x, c.rotation.x, c.material.color.r, c.morphTargetInfluences![0]]);
+    }
+    const first = snapshot(),
+      o = oxygen.count,
+      c = carbon.count;
+    assert.ok(o > 0 && c > 0 && o % 2 === 0 && c % 3 === 0);
+    const sorted = [...cells].sort((a, b) => a.position.x - b.position.x);
+    assert.ok(sorted.at(-1)!.material.color.r > sorted[0].material.color.r);
+    for (const cell of sorted) {
+      const x = cell.position.x;
+      assert.ok(Math.abs(x) <= sacSpan);
+      for (const side of [-1, 1])
+        assert.ok(Math.abs((surfaceHeight(x, side) - sacAxis(x)) * side - bore(x) - sacBarrier) < 1e-6);
+      assert.ok(Math.abs(cell.position.y - sacAxis(x)) < bore(x));
+    }
+    assert.ok(new Set(first.map((a) => a[3])).size >= 4);
+    const tall = tissue.scale.y;
+    run(0.01);
+    assert.notDeepEqual(snapshot(), first);
+    assert.ok(tissue.scale.y < tall);
+    run(0.5, 0.74, "cells");
+    assert.deepEqual(snapshot(), first);
+    assert.ok(oxygen.count > 0 && oxygen.count < o);
+    assert.equal(carbon.count, 0);
+    const bound = oxygen.count;
+    run(0.5, 1, "", { ...f, uptake: 0, clearance: 0 });
+    assert.equal(oxygen.count, bound);
+    assert.equal(carbon.count, 0);
+    run(0.5);
+    assert.equal(oxygen.count, o);
+    assert.equal(carbon.count, c);
+    assert.deepEqual(snapshot(), first);
+  } finally {
+    d.dispose();
+  }
+});

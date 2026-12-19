@@ -672,7 +672,7 @@ export function studyFor(
           id: "tissue",
           trace: "ventilation",
           name: "Air sac wall",
-          note: "This thin lining expands as air enters. Oxygen crosses it toward the blood. Carbon dioxide travels back into the air space.",
+          note: "Neighboring air spaces share a thin wall. Choose At wall. A fine wet film covers the air side. The pink lining beneath it sits against the capillary’s darker lining.",
         },
     {
       id: "vessel",
@@ -680,7 +680,7 @@ export function studyFor(
       name: "Capillary",
       note: muscle
         ? "A fine vessel carries blood alongside the fibres. Oxygen crosses its wall on the way to the muscle."
-        : "A network of tiny vessels surrounds the air sac. The cut-open vessel shows red cells passing through.",
+        : "The wall between two air spaces holds a dense network of tiny vessels. This section enlarges one of them. Look for red cells passing between the two surfaces.",
     },
     {
       id: "cells",
@@ -735,13 +735,13 @@ export function studyFor(
     parent,
     target: site?.id ?? "",
     sites,
-    opening: muscle ? "Open muscle fibre" : undefined,
+    opening: muscle ? "Open muscle fibre" : "Open air sac wall",
     title: site?.name ?? (muscle ? "Oxygen at work" : "Inside an air sac"),
     note:
       site?.note ??
       (muscle
         ? "Follow the blue oxygen pairs from red cells into a muscle fibre. Open the fibre to find the gold mitochondria. Shortening is shown in slow motion during exercise."
-        : "Watch oxygen enter passing red cells and carbon dioxide cross back. Tap a cell, the wall or either gas."),
+        : "The shared wall holds a capillary, enlarged here. Follow oxygen into a passing cell and carbon dioxide into the air. Scrub a breath to slow the exchange."),
     scope: muscle ? "All skeletal muscles" : target === "cells" ? "Systemic arterial blood" : "Both lungs",
     metrics: muscle
       ? ["muscleUse", "delivery", "extraction"]

@@ -437,6 +437,8 @@ export function BodyView(props: Props) {
   );
   const strip = useRef<HTMLDivElement>(null);
   const airway = depth?.kind === "bronchiole";
+  const atSac = depth?.kind === "air-sac";
+  const [wallClose, seeWall] = useState(mark?.zone === "gas-wall");
   const [cycleAngle, setCycleAngle] = useState(
     mark?.zone === "ovary" || mark?.zone === "endometrium" ? mark.zone : "cycle-pair",
   );
@@ -591,33 +593,36 @@ export function BodyView(props: Props) {
     mark?.zone === "calf-view" || props.depth?.kind === "calf-section",
   );
   const lastChannel = useRef("calf");
-  const zone = depth?.duplex
-    ? depth.duplex === "a" || depth.duplex === "b"
-      ? "one-valve"
-      : "two-valves"
-    : depth?.pace
-      ? depth.kind === "calf-section"
-        ? "calf-section"
-        : depth.veins
-          ? calfLens
-            ? "calf-view"
-            : "walking"
-          : walkingLegs
-            ? "walking-legs"
-            : "walking"
-      : emptying
-        ? "emptying"
-        : depth?.refill
-          ? closerBone
-            ? "bone-cell"
-            : "bone-plate"
-          : depth?.kind === "parathyroid"
-            ? parathyroid
-            : depth?.kind === "distal"
-              ? crossDistal
-                ? "mineral-cell"
-                : "mineral-duct"
-              : locationView;
+  const zone =
+    atSac && wallClose
+      ? "gas-wall"
+      : depth?.duplex
+        ? depth.duplex === "a" || depth.duplex === "b"
+          ? "one-valve"
+          : "two-valves"
+        : depth?.pace
+          ? depth.kind === "calf-section"
+            ? "calf-section"
+            : depth.veins
+              ? calfLens
+                ? "calf-view"
+                : "walking"
+              : walkingLegs
+                ? "walking-legs"
+                : "walking"
+          : emptying
+            ? "emptying"
+            : depth?.refill
+              ? closerBone
+                ? "bone-cell"
+                : "bone-plate"
+              : depth?.kind === "parathyroid"
+                ? parathyroid
+                : depth?.kind === "distal"
+                  ? crossDistal
+                    ? "mineral-cell"
+                    : "mineral-duct"
+                  : locationView;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -667,6 +672,7 @@ export function BodyView(props: Props) {
     setLobeClose(false);
     setBrushZoom("lining-cell");
     setTube("section");
+    seeWall(false);
   }, [props.experiment]);
   useEffect(() => {
     if (!maximized) return;
@@ -700,7 +706,11 @@ export function BodyView(props: Props) {
   const approach = useRef<HTMLInputElement>(null),
     travelTo = useRef((percent: number) => {});
   const respiratoryBar = useRef<HTMLDivElement>(null),
-    airPhase = useRef(breathing || airway || (monitoring && oxygenResponse) ? (mark?.moment ?? 0.16) : 0.16);
+    airPhase = useRef(
+      breathing || airway || depth?.kind === "air-sac" || (monitoring && oxygenResponse)
+        ? (mark?.moment ?? 0.16)
+        : 0.16,
+    );
   const marker = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLCanvasElement>(null),
     root = useRef<HTMLDivElement>(null),
@@ -1534,6 +1544,11 @@ export function BodyView(props: Props) {
         size = Math.max(sac ? 8.7 : 7.7, 11.5 / camera.aspect);
         center.set(sac ? 0 : 0.45, sac ? 0.47 : -0.16, 0);
         camera.near = 0.1;
+        if (sac && live.current.zone === "gas-wall") {
+          size = Math.max(2.22, 3.54 / camera.aspect);
+          center.set(0.07, -0.013, 0);
+          camera.near = 0.04;
+        }
       } else {
         camera.near = 1;
         if (live.current.zone.startsWith("route:")) {
@@ -2447,11 +2462,12 @@ export function BodyView(props: Props) {
       const cycle = breathAt(f, oldResp),
         breath = cycle.full;
       const local = depth?.branch ? regionAt(depth.branch, oldResp) : undefined;
-      if (local && mode === "bronchiole" && strip.current) {
+      if (((local && mode === "bronchiole") || mode === "air-sac") && strip.current) {
         const el = strip.current;
-        const label = local.flow >= 0 ? "Air in" : "Air out";
+        const inward = (local?.flow ?? cycle.flow) >= 0;
+        const label = local ? (inward ? "Air in" : "Air out") : cycle.label;
         const dot = live.current.breathDot.current;
-        if (dot) {
+        if (dot && local) {
           dot.setAttribute("cx", String(oldResp * 240));
           dot.setAttribute("cy", String(55 - 50 * local.fill));
         }
@@ -2460,7 +2476,7 @@ export function BodyView(props: Props) {
         const range = el.querySelector("input")!;
         range.value = String(Math.round(oldResp * 100));
         range.setAttribute("aria-valuetext", label + " · " + Math.round(oldResp * 100) + "% of breath");
-        el.dataset.flow = local.flow >= 0 ? "in" : "out";
+        el.dataset.flow = inward ? "in" : "out";
         el.dataset.phase = String(oldResp);
         el.querySelector("output")!.textContent = fill;
       }
@@ -3054,7 +3070,8 @@ export function BodyView(props: Props) {
         (showBar && state !== "error" ? " accounting" : "") +
         (props.watch && !organ ? " mealStage" : "") +
         (oxygenResponse && !organ && !monitoring ? " exerciseWide" : "") +
-        (airway ? " airwayPatch cellular" : "") +
+        (airway || atSac ? " airwayPatch cellular" : "") +
+        (atSac ? " airSpace" : "") +
         (carrying ? " carrying" : "") +
         (breathing ? " breathView" : pumping ? " breathView pumpView" : "") +
         (monitoring ? " compareInsulin" : "") +
@@ -4501,6 +4518,11 @@ export function BodyView(props: Props) {
                 <button className="depthBack" onClick={() => study(address("hemoglobin", props.view))}>
                   Hemoglobin
                 </button>
+                {atSac && (
+                  <button className="depthBack" onClick={() => seeWall(!wallClose)}>
+                    {wallClose ? "Air spaces" : "At wall"}
+                  </button>
+                )}
                 {depth.kind === "fibres" && (
                   <>
                     <button
@@ -4966,10 +4988,11 @@ export function BodyView(props: Props) {
             </>
           )}
           {props.sound && <Pitch s={props.sound} />}
-          {airway && depth.branch && (
+          {((airway && depth.branch) || atSac) && (
             <>
-              <Narrow unit={depth.branch} change={props.constrict} />
+              {airway && depth.branch && <Narrow unit={depth.branch} change={props.constrict} />}
               <BreathStrip
+                label={atSac ? "Air sac breath phase" : undefined}
                 control={strip}
                 seek={(phase) => {
                   live.current.moving = false;
@@ -5087,7 +5110,7 @@ export function BodyView(props: Props) {
             depth.kind !== "cutaway" &&
             !(depth.kind === "thyroid-axis" && axisAngle === "head-neck") &&
             !(depth.esophagus && insideJunction) && (
-              <label className="opening">
+              <label className={atSac ? "opening pinching" : "opening"}>
                 <span>
                   {depth.kind === "pelvis" ? "Surroundings" : depth.kind === "barrier" ? "Juice" : "Closed"}
                 </span>
@@ -5871,7 +5894,7 @@ export function BodyView(props: Props) {
                           ? peptideAt.current
                           : depth?.kind === "mixing"
                             ? dropAt.current
-                            : breathing || airway || zone === "oxygen"
+                            : breathing || airway || depth?.kind === "air-sac" || zone === "oxygen"
                               ? airPhase.current
                               : undefined;
                 const moment = props.clip?.current ?? phase;
