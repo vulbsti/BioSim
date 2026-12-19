@@ -18,7 +18,7 @@ export function updateChamberControl(
   const slider = label.querySelector("input")!;
   const flow = label.querySelector(".flowRates");
   if (flow?.classList.contains("atriumRates")) {
-    const { inflow, outflow, volume } = atrialFlow(cycle, phase);
+    const { inflow, outflow, volume } = atrialFlow(cycle, phase, flow.hasAttribute("data-right"));
     const a = Math.round(inflow.flux),
       b = Math.round(outflow.flux),
       amount = Math.round(volume) + " mL";
@@ -110,10 +110,13 @@ export function ChamberControls({
 }) {
   return (
     <div className="chamberDial" data-supply={depth.kind === "head-supply" ? true : undefined} ref={panel}>
-      {depth.kind === "vein-mouths" && (
+      {(depth.kind === "vein-mouths" || depth.kind === "caval-mouths") && (
         <div
           className="flowRates lungRates atriumRates"
-          aria-label="Blood flow into and out of the left atrium"
+          data-right={depth.kind === "caval-mouths" ? true : undefined}
+          aria-label={
+            "Blood flow into and out of the " + (depth.kind === "caval-mouths" ? "right" : "left") + " atrium"
+          }
         >
           <span>
             <i>In</i> <b>—</b> mL/s
@@ -159,7 +162,7 @@ export function ChamberControls({
                   ? "Inspect the pulmonary trunk"
                   : depth.kind === "lung-loop"
                     ? "Inspect pulmonary circulation"
-                    : depth.kind === "vein-mouths"
+                    : depth.kind === "vein-mouths" || depth.kind === "caval-mouths"
                       ? "Inspect the atrium"
                       : depth.kind === "caval-return"
                         ? "Inspect venous return"
@@ -183,7 +186,7 @@ export function ChamberControls({
         <small>
           {depth.kind === "lung-loop" || depth.kind === "lung-outlet"
             ? "Pulmonary pressure"
-            : depth.kind === "vein-mouths"
+            : depth.kind === "vein-mouths" || depth.kind === "caval-mouths"
               ? "Atrial volume"
               : depth.kind === "aorta" || depth.kind === "head-supply"
                 ? "Arterial pressure"

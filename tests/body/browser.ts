@@ -8816,6 +8816,67 @@ try {
     await point("Half the sweat · 30:45", 123);
     assert.match((await p.locator(".intro p").first().textContent()) ?? "", /evaporated/);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&t=48&food=mixed&organ=liver&view=caval-return~draining!activity&beat=.24&still=1",
+    );
+    await ready();
+    const bar = p.getByLabel("Scrub one heartbeat"),
+      menu = p.getByLabel("Inspect venous return");
+    const camera = () => p.locator(".bodyScene canvas").getAttribute("data-camera");
+    await p.locator('canvas[data-extent=caval][data-beat="0.24"]').waitFor();
+    await menu.selectOption("cava");
+    await click("At inlet");
+    await p.locator("canvas[data-extent=caval-inlet]").waitFor();
+    const starting = await camera();
+    await click("Inlets");
+    await heading("Inferior vena cava");
+    const chamber = p.locator(".chamberDial"),
+      rate = chamber.locator(".atriumRates b");
+    await p.locator('canvas[data-extent=ra-inlets][data-beat="0.24"]').waitFor();
+    assert.equal(await rate.last().innerText(), "0");
+    assert.ok(+(await rate.first().innerText()) > 0);
+    const angle = await camera();
+    await click("From above");
+    await heading("Superior vena cava");
+    assert.equal(await camera(), angle);
+    const pt = await p.locator(".headMarks [data-destination=cava] circle").boundingBox();
+    assert.ok(pt);
+    await p.mouse.click(pt.x + pt.width / 2, pt.y + pt.height / 2);
+    await heading("Inferior vena cava");
+    assert.equal(await camera(), angle);
+    await click("Below");
+    await p.locator('canvas[data-vein-position="1"]').waitFor();
+    await click("Above");
+    await p.locator('canvas[data-vein-position="0"]').waitFor();
+    await click("Both");
+    await p.getByLabel("Move toward a vein").fill("720");
+    await bar.fill("500");
+    await p.locator('canvas[data-vein-position="0.72"][data-beat="0.5"]').waitFor();
+    const out = await rate.last().innerText();
+    assert.ok(+out > 0);
+    await click("Tricuspid");
+    await p.locator('canvas[data-extent=in-ra-tricuspid][data-beat="0.5"]').waitFor();
+    await click("Back to inlets");
+    await heading("Inferior vena cava");
+    await p.locator('canvas[data-vein-position="0.72"][data-extent=ra-inlets]').waitFor();
+    assert.equal(await rate.last().innerText(), out);
+    await click("Back to venous return");
+    await p.locator('canvas[data-extent=caval-inlet][data-target=cava][data-beat="0.5"]').waitFor();
+    assert.equal(await camera(), starting);
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&organ=kidneys&view=caval-return~surface!renalIVC!activity&beat=.47&still=1",
+    );
+    await ready();
+    await click("Inlets");
+    await heading("Inside the right atrium");
+    await p.locator('canvas[data-extent=ra-inlets][data-beat="0.47"]').waitFor();
+    await click("Back to venous return");
+    await click("Back to kidneys");
+    await p.locator('canvas[data-part="surface~renalIVC~activity"]').waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

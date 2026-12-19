@@ -1,13 +1,14 @@
 import * as T from "three";
+import { cavalFrame } from "./cavalView";
 import shell from "./atriumShell.json";
 import { passageEye } from "./insideBend";
 import { smooth, v3 } from "./tissue";
 import { atPhase, type HeartCycle } from "../simulation/heart";
 import { transport } from "./beat";
 
-export type VeinSide = "la-left" | "la-right";
+export type VeinSide = "la-left" | "la-right" | "ra-inlets";
 export function atVeins(key?: string): key is VeinSide {
-  return key === "la-left" || key === "la-right";
+  return key === "ra-inlets" || key === "la-left" || key === "la-right";
 }
 
 export const ports = Object.entries(shell.inlets).map(([id, p]) => ({
@@ -17,18 +18,20 @@ export const ports = Object.entries(shell.inlets).map(([id, p]) => ({
   radius: p.radius,
 }));
 
-export function atrialFlow(c: HeartCycle, phase: number) {
-  const volume = atPhase(c.volume.la, phase);
-  const inflow = transport(c, "toLeft", phase),
-    outflow = transport(c, "mitral", phase);
+export function atrialFlow(c: HeartCycle, phase: number, right = false) {
+  const which = right ? "ra" : "la";
+  const volume = atPhase(c.volume[which], phase);
+  const inflow = transport(c, right ? "toRight" : "toLeft", phase),
+    outflow = transport(c, right ? "tricuspid" : "mitral", phase);
   // Keep the upper and lower mouths in the frame as this blood space expands.
   // The shell is an illustrative rest shape. It has no absolute volume calibration.
-  const stretch = Math.cbrt(volume / c.summary.endDiastolic.la);
+  const stretch = Math.cbrt(volume / c.summary.endDiastolic[which]);
   return { volume, inflow, outflow, stretch };
 }
 const middle = v3(-6, -16, -33);
 
 export function atrialFrame(side: VeinSide, position: number, stretch: number) {
+  if (side === "ra-inlets") return cavalFrame(position, stretch);
   const left = side === "la-left",
     x = position * 2 - 1;
   const eye = left ? v3(-7, -13, -41) : v3(-11, -21, -29);
