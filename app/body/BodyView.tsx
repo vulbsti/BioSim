@@ -96,7 +96,14 @@ import { Gaze, NervePair } from "./Gaze";
 import { followSwallow, swallowWindows } from "./swallowScene";
 import { swallowPart } from "./swallow";
 import { sinusWindow } from "./calfSection";
-import { mealWindows, windows, waterWindows, oxygenWindows, emptyingWindows } from "./mealWindows";
+import {
+  mealWindows,
+  windows,
+  liverWindows,
+  waterWindows,
+  oxygenWindows,
+  emptyingWindows,
+} from "./mealWindows";
 import {
   InsulinControls,
   type SensitivityChoice,
@@ -442,7 +449,10 @@ export function BodyView(props: Props) {
       setOpenings((prev) => ({ ...prev, [depth.kind]: n }));
     }
   };
-  const cellular = depth && ["islet", "lobule", "reserve", "uptake"].includes(depth.kind);
+  const cellular =
+    depth &&
+    (["islet", "lobule", "reserve", "uptake"].includes(depth.kind) ||
+      (depth.kind === "sinusoids" && depth.parent === "body" && props.id === "meal"));
   const view = depth?.parent ?? props.view,
     deeper = entry(organ);
   const breathing = props.stage === 0 || (organ === "lungs" && !depth && view.split("~")[0] === "activity");
@@ -4453,7 +4463,9 @@ export function BodyView(props: Props) {
         loupes.draw(camera, board, f, 0, target || null, emptyingWindows, (kind) => details.get(kind)!);
       }
       if (zone === "insulin" || zone === "adh" || zone === "oxygen") {
-        const obtain = (kind: "islet" | "reserve" | "pituitary" | "collecting" | "air-sac" | "fibres") => {
+        const obtain = (
+          kind: "islet" | "sinusoids" | "reserve" | "pituitary" | "collecting" | "air-sac" | "fibres",
+        ) => {
           let q = details.get(kind);
           if (!q) {
             q = specimens[kind](meshes);
@@ -4483,7 +4495,13 @@ export function BodyView(props: Props) {
             f,
             moving ? dt : 0,
             live.current.preview,
-            zone === "oxygen" ? oxygenWindows : zone === "adh" ? waterWindows : windows,
+            zone === "oxygen"
+              ? oxygenWindows
+              : zone === "adh"
+                ? waterWindows
+                : live.current.watch?.liver
+                  ? liverWindows
+                  : windows,
             obtain,
             false,
             breath,

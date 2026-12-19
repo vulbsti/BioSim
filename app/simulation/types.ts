@@ -158,6 +158,8 @@ export type BodyState = {
    * reads a compartment's level: a gland's vein runs higher than the arteries.
    */
   hormoneAmount: Record<Hormone, number[]>;
+  /** Cumulative insulin carried in and out of liver blood and cleared there, in level × mL. */
+  hepaticInsulin: { portal: number; arterial: number; cleared: number; out: number };
   transport: TransportState;
   enzymes: Enzymes;
   /** Store fraction and release per minute, dietary fat in g, relative enzyme activity. */

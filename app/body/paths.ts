@@ -3,6 +3,7 @@ import type { Case, Metric } from "./model";
 import type outline from "./locations.json";
 import type { Portion } from "./balance";
 export const intervalMetric = (k: Metric) =>
+  k === "removedInsulin" ||
   k === "splitting" ||
   k === "fatChange" ||
   k === "clearance" ||

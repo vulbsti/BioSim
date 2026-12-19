@@ -148,6 +148,7 @@ function survival(dt: number) {
 }
 
 const ARTERIAL = INDEX.get('arterial')!;
+const LIVER = INDEX.get('liver-blood')!;
 /**
  * Glands release into their own vein, blood carries each hormone around the circulation with the
  * same flows as everything else, and every compartment clears it. `dt` is in minutes.
@@ -163,6 +164,11 @@ export function updateHormones(s: BodyState, dt: number) {
     to = Int32Array.from(list, (e) => INDEX.get(e.to)!),
     flow = Float64Array.from(list, (e) => e.flow),
     volume = Float64Array.from(ids, (id) => Math.max(1e-9, c[id].volume));
+  // Observe the solver's actual transfers. Comparing portal and arterial
+  // concentrations would also count mixing and changes in the liver pool.
+  const portalIn = list.findIndex(e => e.from === 'portal' && e.to === 'liver-blood');
+  const arteryIn = list.findIndex(e => e.from === 'arterial' && e.to === 'liver-blood');
+  const hepaticOut = list.findIndex(e => e.from === 'liver-blood' && e.to === 'venous');
   let fastest = 0;
   for (let k = 0; k < m; k++) fastest = Math.max(fastest, (flow[k] * dt) / Math.max(1, volume[from[k]]));
   const steps = Math.max(1, Math.ceil(fastest / 0.25)),
@@ -180,6 +186,13 @@ export function updateHormones(s: BodyState, dt: number) {
       for (let k = 0; k < m; k++) {
         amount[from[k]] -= moves[k];
         amount[to[k]] += moves[k];
+      }
+      if (h === 'insulin') {
+        const tally = s.hepaticInsulin;
+        tally.portal += moves[portalIn];
+        tally.arterial += moves[arteryIn];
+        tally.out += moves[hepaticOut];
+        tally.cleared += amount[LIVER] * (1 - survive[LIVER]);
       }
       for (let i = 0; i < n; i++) amount[i] *= survive[i];
       amount[source] += release;

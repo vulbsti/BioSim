@@ -72,7 +72,8 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     );
   }
   const clock = new T.Vector4(0, 0, 0, 0);
-  const hormoneLevels = new T.Vector4();
+  const hormoneLevels = new T.Vector4(),
+    liverOut = { value: 0 };
   const sections = graph.segments.map(insulinSection);
   const mapped = new Uint8Array(valid.length);
   const walls = (["vessels", "veins"] as const).flatMap((key) => {
@@ -108,6 +109,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     wall.material.defines.CIRCULATION = 1;
     wall.material.uniforms.transit = { value: clock };
     wall.material.uniforms.hormoneLevels = { value: hormoneLevels };
+    wall.material.uniforms.liverOut = liverOut;
     wall.material.needsUpdate = true;
     return [{ part, traffic }];
   });
@@ -146,6 +148,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       clock.x = mode;
       if (!mode) return 0;
       const insulin = mode === 3;
+      if (insulin) liverOut.value = f.liverInsulin;
       if (insulin) hormoneLevels.set(f.portalInsulin, f.venousInsulin, f.insulin, insulinStep(metric));
       if (previous !== f || route !== key || signal !== insulin) {
         signal = insulin;

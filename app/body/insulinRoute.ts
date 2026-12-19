@@ -11,7 +11,8 @@ export function insulinSection(s: VesselGraph["segments"][number]) {
     case "portal":
       return s.away || source.has(s.part) || upstream.has(s.part) ? 1 : 0;
     case "venous":
-      return s.share.hepatic ? 2 : 0;
+      // Hepatic tributaries share a model pool until they reach the cava.
+      return s.share.hepatic ? (s.part === "FJ3441" ? 2 : 6) : 0;
     case "pulmonary-arterial":
       return 2;
     case "pulmonary-venous":
@@ -25,6 +26,8 @@ export function insulinStep(metric?: Metric) {
     case "release":
     case "portalInsulin":
       return 1;
+    case "liverInsulin":
+      return 2;
     case "insulin":
       return 3;
     case "action":
@@ -41,15 +44,17 @@ export function insulinStep(metric?: Metric) {
 export const insulinLight = `
 #ifdef CIRCULATION
 uniform vec4 hormoneLevels;
+uniform float liverOut;
 vec4 insulinVessel(vec3 baseColor, float edge, vec3 normal){
  float segment=floor(onPath+.5);
  float cue=hormoneLevels.w;
  if(segment<.5 || circulation.w<=0.) return vec4(baseColor*.59,.025+.027*edge);
  bool portal=segment==1.;
- bool returning=segment==2.;
- bool artery=segment>=3.;
- bool focus=cue==0.||segment==cue||(cue==3.&&artery)||(cue==5.&&segment==4.);
- float level=portal?hormoneLevels.x:returning?hormoneLevels.y:hormoneLevels.z;
+ bool hepatic=segment==6.;
+ bool returning=segment==2.||hepatic;
+ bool artery=segment==3.||segment==4.;
+ bool focus=cue==0.||segment==cue||(cue==2.&&hepatic)||(cue==3.&&artery)||(cue==5.&&segment==4.);
+ float level=portal?hormoneLevels.x:hepatic?liverOut:returning?hormoneLevels.y:hormoneLevels.z;
  float gain=clamp(sqrt(level*.12),0.,1.);
  // Signed distance follows the wall into the portal trunk, out into
  // the liver and back through the hepatic veins. A negative station

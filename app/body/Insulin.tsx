@@ -1,13 +1,14 @@
 import { ArrowUpRight } from "lucide-react";
-import { windows, waterWindows, oxygenWindows } from "./mealWindows";
+import { windows, waterWindows, oxygenWindows, liverWindows } from "./mealWindows";
 import type { Region } from "./organs";
 import { display, type Frame, type Metric } from "./model";
 export type WatchResponse = {
   active: boolean;
+  liver?: boolean;
   signal: "insulin" | "adh" | "oxygen";
   switch: (show: boolean) => void;
   open: (
-    organ: "pancreas" | "muscle" | "pituitary" | "kidneys" | "bladder" | "lungs" | "vessels",
+    organ: "pancreas" | "liver" | "muscle" | "pituitary" | "kidneys" | "bladder" | "lungs" | "vessels",
     half?: boolean,
   ) => void;
 };
@@ -32,7 +33,7 @@ export function ResponseWindows({
 }) {
   const water = watch.signal === "adh";
   const oxygen = watch.signal === "oxygen";
-  const items = oxygen ? oxygenWindows : water ? waterWindows : windows;
+  const items = oxygen ? oxygenWindows : water ? waterWindows : watch.liver ? liverWindows : windows;
   return (
     <>
       {items.map(({ key, name }, i) => (
@@ -61,7 +62,9 @@ export function ResponseWindows({
                     : "Enter pituitary"
                   : i
                     ? "Enter muscle storage"
-                    : "Enter pancreatic islet"
+                    : key === "liver"
+                      ? "Enter liver lobule"
+                      : "Enter pancreatic islet"
             }
             onClick={() => watch.open(key)}
           >
@@ -80,7 +83,11 @@ export function ResponseWindows({
                     : display(frame, "adhRelease") + "× release"
                   : i
                     ? display(frame, "mealMuscle") + " g stored"
-                    : display(frame, "release") + "× release"}
+                    : key === "liver"
+                      ? frame.insulinBalance
+                        ? display(frame, "removedInsulin") + "% removed"
+                        : "See inside"
+                      : display(frame, "release") + "× release"}
             </b>
             {oxygen && (
               <span className="loadBar" aria-hidden="true">
@@ -94,7 +101,7 @@ export function ResponseWindows({
                 )}
               </span>
             )}
-            {reference && (
+            {reference && key !== "liver" && (
               <small>
                 {oxygen
                   ? i
@@ -153,6 +160,7 @@ export function InsulinControls({
           {(
             [
               ["portalInsulin", "Portal vein"],
+              ["liverInsulin", "Liver out"],
               ["insulin", "In arteries"],
               ["action", "Effect"],
               ["mealMuscle", "In muscle"],
@@ -163,6 +171,7 @@ export function InsulinControls({
               aria-label={
                 [
                   "Trace portal insulin",
+                  "Trace insulin leaving the liver",
                   "Trace arterial insulin",
                   "Trace insulin action",
                   "Trace muscle storage",
@@ -171,9 +180,9 @@ export function InsulinControls({
               onClick={() => trace(key)}
               aria-pressed={metric === key}
               title={
-                j < 2
+                j < 3
                   ? "Relative to resting arterial insulin"
-                  : j === 2
+                  : j === 3
                     ? "Relative to baseline action"
                     : "This meal stored in all skeletal muscles"
               }
@@ -181,7 +190,7 @@ export function InsulinControls({
               <span>{label}</span>
               <b>
                 {display(frame, key)}
-                {j < 3 ? "×" : " g"}
+                {j < 4 ? "×" : " g"}
               </b>
             </button>
           ))}

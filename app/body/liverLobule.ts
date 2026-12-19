@@ -62,9 +62,43 @@ function hepatocyte() {
 
 // Keep a gap around the veins and sinusoids. Cells abut their walls
 // and meet beneath the much finer canaliculi.
-function plates(s: Section, paths: Flow[]) {
+// In the insulin view a pulse on each channel is followed by uptake
+// at the face of the nearest hepatocytes. Distances follow the curves,
+// including the short side branches. The timing is illustrative.
+type Signal = { value: T.Vector4 };
+function plates(s: Section, paths: Flow[], signal: Signal) {
   const base = tissue(0xcc765b, "edge", 0.4, 6, 0.046);
   const cells = scatter(s, "tissue", hepatocyte(), base, 1400);
+  const contact = new T.InstancedBufferAttribute(new Float32Array(1400 * 2), 2);
+  cells.mesh.geometry.setAttribute("contactAt", contact);
+  const finish = base.onBeforeCompile;
+  base.customProgramCacheKey = () => "hepatocyte-insulin";
+  base.onBeforeCompile = (shader, gl) => {
+    finish.call(base, shader, gl);
+    shader.uniforms.insulinPulse = signal;
+    shader.vertexShader =
+      "attribute vec2 contactAt; varying vec2 contactSide;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n contactSide=contactAt;",
+      );
+    shader.fragmentShader =
+      "uniform vec4 insulinPulse; varying vec2 contactSide;\n" +
+      shader.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `
+    #include <roughnessmap_fragment>
+    if(insulinPulse.x>0.&&contactSide.y>0.){
+      float t=fract(insulinPulse.w*.46-contactSide.x*.060);
+      float band=1.-smoothstep(.08,.32,abs(t-.39-.26*(1.-posLocal.x)));
+      float take=smoothstep(.08,.81,posLocal.x)*contactSide.y*insulinPulse.z;
+      float halo=take*(.22+.87*band);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.07,.6,.42),min(1.,halo));
+      totalEmissiveRadiance+=vec3(.018,.64,.47)*halo;
+    }
+    `,
+      );
+  };
   const nuclei = scatter(s, "tissue", smallBall(), tissue(0x7b344d, "vessel", 0.43, 3, 0.045), 1800);
   const glycogen = tissue(0xe4a66d, "fluid", 0.34, 4);
   const inclusions = scatter(s, "tissue", new T.IcosahedronGeometry(1, 0), glycogen, 2800);
@@ -72,7 +106,14 @@ function plates(s: Section, paths: Flow[]) {
   const samples = paths
     .filter((p) => p.role !== "bile")
     .flatMap((f) =>
-      f.curve.getSpacedPoints(Math.ceil(f.curve.getLength() / 0.98)).map((p) => ({ p, width: f.width })),
+      f.curve
+        .getSpacedPoints(Math.ceil(f.curve.getLength() / 0.98))
+        .map((p, j, samples) => ({
+          p,
+          width: f.width,
+          distance: (j * f.curve.getLength()) / (samples.length - 1),
+          blood: f.role === "portal",
+        })),
     );
   const gold = new T.Color(0xffc15a),
     rest = new T.Color(0xc47a60);
@@ -97,13 +138,17 @@ function plates(s: Section, paths: Flow[]) {
       )
         continue;
       let gap = 4,
-        turn = 0;
-      for (const { p, width } of samples) {
+        turn = 0,
+        nearest = 0,
+        beside = false;
+      for (const { p, width, distance, blood } of samples) {
         if (Math.abs(p.x - x) > 4 || Math.abs(p.y - y) > 4) continue;
         const d = Math.hypot(x - p.x, y - p.y) - width;
         if (d < gap) {
           gap = d;
           turn = Math.atan2(p.y - y, p.x - x);
+          nearest = distance;
+          beside = blood;
         }
       }
       if (gap < -0.26) continue;
@@ -112,6 +157,7 @@ function plates(s: Section, paths: Flow[]) {
       const angle = gap < 1.7 ? turn : a + noise(i) * 3;
       const h = bed(x, y) + 0.13 * Math.sin(i);
       cells.put(x, y, h, rx, ry, 1.1 + 0.52 * noise(i * 2.13), angle);
+      contact.setXY(count, nearest, beside && gap < 1.7 ? 1 - 0.26 * gap : 0);
       cells.mesh.setColorAt(count++, rgb.setScalar(0.78 + 0.4 * noise(i + 13.2)));
       const r = Math.min(rx * 0.53, 0.5 + 0.21 * noise(i - 0.27));
       nuclei.put(x - 0.22 * cos(angle), y - 0.22 * sin(angle), h + 0.85, r, r * 1.12, r * 0.77, angle);
@@ -141,7 +187,7 @@ function plates(s: Section, paths: Flow[]) {
   };
 }
 
-function perfusion(s: Section, paths: Flow[]) {
+function perfusion(s: Section, paths: Flow[], signal: Signal) {
   const bileTime = { value: 0 },
     meal = { value: 0 };
   for (const id of ["artery", "blood", "bile"] as const) {
@@ -170,8 +216,9 @@ function perfusion(s: Section, paths: Flow[]) {
       prep.call(lumen, shader, gl);
       shader.uniforms.seconds = bileTime;
       shader.uniforms.incoming = meal;
+      shader.uniforms.insulinPulse = signal;
       shader.fragmentShader =
-        "uniform float seconds, incoming;\n" +
+        "uniform float seconds, incoming;uniform vec4 insulinPulse;\n" +
         shader.fragmentShader.replace(
           "#include <roughnessmap_fragment>",
           `
@@ -187,6 +234,15 @@ function perfusion(s: Section, paths: Flow[]) {
             : red
               ? ""
               : `
+          if(insulinPulse.x>0.){
+            float u=fract(insulinPulse.w*.46-span*.060);
+            float crest=smoothstep(.01,.18,u)*(1.-smoothstep(.18,.53,u));
+            float fraction=smoothstep(6.,46.,span);
+            float concentration=mix(insulinPulse.x,insulinPulse.y,fraction);
+            float teal=concentration*(.43+crest);
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.28,.27),min(1.,teal));
+            totalEmissiveRadiance+=vec3(.018,.92,.76)*teal;
+          }
           float k=.5+.5*cos(.46*span-3.5*seconds);
           diffuseColor.rgb+=vec3(.41,.176,.007)*incoming*(.22+.78*k);
         `
@@ -246,8 +302,9 @@ export function liverLobule(): InteriorScene {
   substrate(s);
   const walls = portalTracts(s);
   const paths = lobularPaths();
-  const colour = plates(s, paths);
-  const flow = perfusion(s, paths);
+  const signal = { value: new T.Vector4() };
+  const colour = plates(s, paths, signal);
+  const flow = perfusion(s, paths, signal);
   let time = 0;
   return {
     ...s,
@@ -264,12 +321,21 @@ export function liverLobule(): InteriorScene {
       }
       return s.pick(ray);
     },
-    update(f, dt, _breath, target) {
+    update(f, dt, _breath, target, _opening, _elapsed, _late, study) {
       time += dt;
       walls(time);
       colour(sat(f.mealLiver / 15));
-      flow(time, Math.sqrt(sat(f.taggedPortal / 157)));
-      s.focus(target);
+      const hormone = target === "hormone" || study?.parent === "body";
+      if (hormone)
+        signal.value.set(
+          sat(f.liverIn / 12),
+          sat(f.liverInsulin / 12),
+          sat((f.removedInsulin * f.liverIn) / 520),
+          time,
+        );
+      else signal.value.set(0, 0, 0, 0);
+      flow(time, hormone ? 0 : Math.sqrt(sat(f.taggedPortal / 157)));
+      s.focus(target === "hormone" ? "" : target);
     },
   };
 }
