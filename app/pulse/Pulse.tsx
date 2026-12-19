@@ -540,7 +540,8 @@ const inputQuery = new URLSearchParams(location.search);
 const example = inputQuery.get("case") === "run" ? coronaryFinding(inputQuery.get("compare")) : null;
 const exampleLoss = example?.loss ?? 0;
 const bodyBeat = beatAt(inputQuery);
-const chamberFromBody = inputQuery.get("view")?.split("~")[1];
+const chamberView = inputQuery.get("view")?.split("~");
+const chamberFromBody = chamberView?.[0] === "chambers" ? chamberView[2] : chamberView?.[1];
 const initialValve = VALVES.find((k) => location.hash === "#" + k);
 export default function Pulse() {
   const linked = new URLSearchParams(location.search).has("case");
@@ -608,7 +609,7 @@ export default function Pulse() {
       opened.current = true;
       if (view === "Chambers") {
         const t = midpoint(cycle, initialValve);
-        if (t !== null) inspectPhase(t);
+        if (bodyBeat === undefined && t !== null) inspectPhase(t);
         inspectValve(initialValve);
       }
     }

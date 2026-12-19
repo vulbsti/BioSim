@@ -1,7 +1,7 @@
 import { loadSurface } from "../surfaces/data";
 import { lighting, motion } from "../surfaces/light";
 import { leaflets } from "./leaflets";
-import { valveOrigin, valveNormal, leafletGroup } from "./valveSeat";
+import { valveOrigin, valveNormal, leafletGroup, leafletIds } from "./valveSeat";
 import { trabeculae } from "./trabeculae";
 import { chamberContents } from "./chamberContents";
 import { bloodStreams } from "./streams";
@@ -160,6 +160,38 @@ export async function anatomy(signal: AbortSignal) {
     catalogue("lung-surfaces"),
     loadSurface("heart", signal),
   ]);
+  const model = prepareHeart(surface);
+  await model.build(atlas, false, signal);
+  return {
+    ...model,
+    loadChest: () => Promise.all([model.build(atlas, true, signal), model.build(lungs, true, signal)]),
+  };
+}
+
+// Body has already decoded these surfaces in atlas mm. Work in a
+// private copy so that opening a wall never translates the outside view.
+export function sectionFromBody(exterior: T.BufferGeometry, sources: Map<string, T.BufferGeometry>) {
+  const surface = exterior.clone();
+  const model = prepareHeart(surface.getAttribute("fat") ? surface : null);
+  for (const id of leafletIds) model.valves.add(id);
+  for (const [sourceId, source] of sources) {
+    const key = Number(sourceId.slice(2));
+    if (!papillary.has(key) && !(key >= 2422 && key <= 2425)) continue;
+    const g = source.clone().translate(-20, -1332, -22);
+    model.addInside(sourceId, papillary.has(key) ? 10 : 8, g);
+  }
+  if (!surface.hasAttribute("kind"))
+    surface.setAttribute(
+      "kind",
+      new T.BufferAttribute(new Float32Array(surface.attributes.position.count), 1),
+    );
+  // Fallback atlas surfaces need the same coordinate origin.
+  if (!surface.getAttribute("fat")) surface.translate(-20, -1332, -22);
+  model.present([surface], false);
+  return model;
+}
+
+function prepareHeart(surface: T.BufferGeometry | null) {
   const noise = new Uint8Array(256 * 256);
   let seed = 47;
   for (let i = 0; i < noise.length; i++) noise[i] = (seed = (seed * 16807) % 2147483647) % 256;
@@ -243,7 +275,32 @@ export async function anatomy(signal: AbortSignal) {
     if (i >= 2632 && i <= 2737) return /vein|sinus/i.test(name) ? 4 : 3;
     return -1;
   }
-  async function build(a: Atlas, body: boolean) {
+  function addInside(sourceId: string, k: number, g: T.BufferGeometry) {
+    if (k === 10) {
+      const mg = refine(g, 2);
+      mg.setAttribute("kind", new T.BufferAttribute(new Float32Array(mg.getAttribute("position").count), 1));
+      const muscle = new T.Mesh(mg, pap);
+      muscle.name = sourceId;
+      muscles.add(muscle);
+      section.include(mg);
+      g.dispose();
+    } else if (k === 8) {
+      const id = chambers[Number(sourceId.slice(2))];
+      contents.add(id, g);
+      if (id === "lv" || id === "rv") {
+        const ridges = trabeculae(g, id);
+        const relief = new T.Mesh(ridges, bundle);
+        relief.name = id + " ridges";
+        muscles.add(relief);
+        section.include(ridges);
+      }
+      const m = cast(g, id, grain);
+      g.dispose();
+      blood.set(id, m);
+      cavities.add(m);
+    }
+  }
+  async function build(a: Atlas, body: boolean, signal: AbortSignal) {
     const geometry: T.BufferGeometry[] = [];
     await Promise.all(
       a.chunks.map(async (chunk, ci) => {
@@ -277,37 +334,21 @@ export async function anatomy(signal: AbortSignal) {
           );
           g.setAttribute("kind", new T.BufferAttribute(new Float32Array(p.vertexCount).fill(k), 1));
           g.setIndex(new T.BufferAttribute(new Uint32Array(data, p.indices, p.indexCount), 1));
-          if (k === 10) {
-            const mg = refine(g, 2);
-            mg.setAttribute(
-              "kind",
-              new T.BufferAttribute(new Float32Array(mg.getAttribute("position").count), 1),
-            );
-            const muscle = new T.Mesh(mg, pap);
-            muscle.name = p.id;
-            muscles.add(muscle);
-            section.include(mg);
-            g.dispose();
-          } else if (k === 8) {
-            const id = chambers[Number(p.id.slice(2))];
-            contents.add(id, g);
-            if (id === "lv" || id === "rv") {
-              const ridges = trabeculae(g, id);
-              const relief = new T.Mesh(ridges, bundle);
-              relief.name = id + " ridges";
-              muscles.add(relief);
-              section.include(ridges);
-            }
-            const m = cast(g, id, grain);
-            g.dispose();
-            blood.set(id, m);
-            cavities.add(m);
-          } else geometry.push(g);
+          if (k === 10 || k === 8) addInside(p.id, k, g);
+          else geometry.push(g);
         }
       }),
     );
     if (signal.aborted) return;
-    const combined = !body && surface ? surface.translate(-20, -1332, -22) : mergeGeometries(geometry);
+    present(geometry, body);
+  }
+  function present(geometry: T.BufferGeometry[], body: boolean) {
+    const combined =
+      !body && surface
+        ? surface.translate(-20, -1332, -22)
+        : geometry.length === 1
+          ? geometry[0]
+          : mergeGeometries(geometry);
     const mesh = new T.Mesh(combined, body ? context : tissue);
     (body ? ribs : heart).add(mesh);
     if (!body) {
@@ -317,7 +358,6 @@ export async function anatomy(signal: AbortSignal) {
       heart.add(section.group, muscles, streams.group, contents.group);
     }
   }
-  await build(atlas, false);
   const selectionTarget = new T.WebGLRenderTarget(1, 1, { stencilBuffer: true });
   const partPixel = new Uint8Array(4);
   function fade(material: T.ShaderMaterial, active: boolean) {
@@ -378,9 +418,11 @@ export async function anatomy(signal: AbortSignal) {
     cavities,
     blood,
     muscles,
-    loadChest: () => Promise.all([build(atlas, true), build(lungs, true)]),
+    addInside,
+    present,
+    build,
     update(
-      model: Circulation,
+      model: Pick<Circulation, "met">,
       cycle: HeartCycle,
       phase: number,
       breath: number,

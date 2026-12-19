@@ -8501,3 +8501,127 @@
     min-width: 42px;
   }
 }
+.whole .cardiacWindow .depthTop a {
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+}
+.whole .cardiacWindow .sites {
+  width: 99%;
+  max-width: 580px;
+}
+.chamberDial {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  max-width: 100%;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #ebc7b7;
+}
+.chamberDial select {
+  appearance: auto;
+  outline-offset: 2px;
+  border: 1px solid #39535c;
+  border-radius: 21px;
+  padding: 7px 9px;
+  font: inherit;
+  min-width: 0;
+  max-width: 170px;
+  background: #11232d;
+  color: #c5f0eb;
+}
+.chamberDial label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chamberDial input {
+  height: 6px;
+  max-width: 150px;
+  min-width: 60px;
+  flex: 1;
+  accent-color: #fe8067;
+}
+.chamberDial strong,
+.chamberDial output {
+  white-space: nowrap;
+  min-width: 55px;
+}
+.chamberDial output {
+  min-width: 80px;
+  text-align: right;
+}
+@media (max-width: 1190px) {
+  .chamberDial {
+    gap: 7px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .chamberDial label {
+    width: min(92vw, 294px);
+    justify-content: center;
+  }
+}
+@media (max-width: 710px) {
+  .whole .cardiacWindow .depthTop {
+    width: 99%;
+    gap: 4px;
+  }
+  .whole .cardiacWindow .depthTop .depthBack {
+    font-size: 11px;
+    padding: 7px 9px;
+  }
+  .whole .cardiacWindow .chamberDial {
+    flex-direction: column;
+    gap: 11px;
+  }
+  .whole .cardiacWindow .sites {
+    bottom: 75px;
+  }
+  .whole .cardiacWindow .chamberDial select {
+    padding-block: 5px;
+  }
+}
+
+.whole .cardiacWindow .chamberDial label {
+  display: grid;
+  grid-template-columns: 60px minmax(92px, 1fr) 80px;
+  position: relative;
+  gap: 6px;
+}
+.chamberDial small {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 5px);
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: #b0cad1;
+  white-space: nowrap;
+}
+.chamberDial label input {
+  width: 100%;
+  margin: 0;
+}
+@media (min-width: 711px) and (max-width: 1190px) {
+  .whole .cardiacWindow .chamberDial label {
+    width: min(52vw, 259px);
+  }
+  .whole .cardiacWindow .chamberDial select {
+    max-width: 134px;
+  }
+}
+@media (max-width: 710px) {
+  .whole:not(:has(.maximized)) .bodyScene.cardiacWindow {
+    height: clamp(396px, 100svh - 370px, 505px);
+  }
+  .whole .cardiacWindow .chamberDial {
+    gap: 27px;
+  }
+  .whole .cardiacWindow.study.cavity:not(.maximized) canvas {
+    height: calc(100% - 204px);
+  }
+  .whole .cardiacWindow .chamberDial label {
+    width: min(88vw, 290px);
+  }
+}

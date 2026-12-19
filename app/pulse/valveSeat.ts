@@ -50,6 +50,7 @@ const roots = {
     ids: ["FJ2434", "FJ2417", "FJ2427"],
   },
 };
+export const leafletIds = Object.values(roots).flatMap((root) => root.ids);
 export function leafletGroup(id: string): Valve | undefined {
   return (Object.keys(roots) as Valve[]).find((k) => roots[k].ids.includes(id));
 }

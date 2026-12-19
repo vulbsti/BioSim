@@ -122,7 +122,7 @@ const markedView = readView(params);
 const resumeBeat =
   initialFocus === "heart" &&
   (initialStage === 2 ||
-    ["activity", "surface", "", "rhythm"].includes(params.get("view")?.split("~")[0] ?? ""))
+    ["activity", "surface", "", "rhythm", "chambers"].includes(params.get("view")?.split("~")[0] ?? ""))
     ? beatAt(params)
     : undefined;
 function Plot({
@@ -1750,7 +1750,7 @@ export default function Body() {
       onClickCapture={(e) => {
         const heartSurface = focus === "heart" && !preview && !depth && !pumping;
         if (
-          (!pumping && !heartSurface && depth?.kind !== "rhythm") ||
+          (!pumping && !heartSurface && depth?.kind !== "rhythm" && depth?.kind !== "chambers") ||
           !bookmark.current ||
           !(e.target instanceof Element)
         )
@@ -1760,7 +1760,7 @@ export default function Body() {
         const url = new URL(anchor.href);
         const values = new URLSearchParams(bookmark.current());
         values.forEach((value, k) => url.searchParams.set(k, value));
-        if ((heartSurface || depth?.kind === "rhythm") && values.has("orbit")) {
+        if ((heartSurface || depth?.kind === "rhythm" || depth?.kind === "chambers") && values.has("orbit")) {
           url.searchParams.set("pose", values.get("orbit")!);
           url.searchParams.set("still", "1");
         }

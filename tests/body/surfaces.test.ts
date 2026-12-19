@@ -1,3 +1,4 @@
+import { sectionFromBody } from "../../app/pulse/anatomy";
 import { prepareTouch } from "../../app/body/touchPath";
 import { touchScene } from "../../app/body/touch";
 import { brainBlock } from "../../app/body/brainSurface";
@@ -1548,6 +1549,20 @@ test("the assembled body retains every selectable range, group and connection", 
     }
     const circuit = heartReturn(body.structures, graph);
     const a = heartCycle({ heartRate: 72, strokeVolume: 70, map: 92, sympathetic: 0.15 });
+    {
+      const surface = body.get("heart")!.geometry;
+      const at = (id: T.BufferGeometry) =>
+        new T.Vector3().fromBufferAttribute(id.attributes.position, 0).toArray();
+      const lv = body.structures.get("FJ2422")!;
+      const before = [at(surface), at(lv)];
+      const model = sectionFromBody(surface, body.structures);
+      assert.equal(model.blood.size, 4);
+      assert.equal(model.valves.surfaces.length, 11);
+      assert.equal(model.muscles.children.length, 7);
+      model.update({ met: 1 }, a, 0.72, 0, false, true, "lv", 7, false, "mitral");
+      model.dispose();
+      assert.deepEqual([at(surface), at(lv)], before);
+    }
     circuit.update(a, 0);
     const object = (name: string) =>
       circuit.group.getObjectByName(name) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;

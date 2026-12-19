@@ -186,6 +186,12 @@ Project gravity onto one idealized axis, subtract acceleration of the head and e
 
 The gel and bundle tips move together. The pivot angle is enlarged. Wave spacing along each fibre comes from integrating the relative activity since the start. Baseline, gain, display rate and pulse brightness are illustrative. This omits mechanical lag, adaptation and fusion with other sensory cues. It cannot infer an individual's balance function.
 
+## Inside one heartbeat
+
+**Inside** shares the Pulse cycle, valve motion and cut through the moving ventricles. [Filling and ejection](https://www.ncbi.nlm.nih.gov/books/NBK459327/) show the midpoint of the longest open interval for each valve. Select a structure on the right side of the heart to use the tricuspid and pulmonary valves. Chamber volumes use the sampled beat. At a valve the pressure reading subtracts the downstream pressure from the upstream pressure at the active sample. The label follows the model's open flag before rounding the pressure. A small gradient can display as zero. See [OpenStax on the cardiac cycle](https://openstax.org/books/anatomy-and-physiology/pages/19-3-cardiac-cycle).
+
+The beat is slowed so that several valve movements can be inspected at a single exercise time. Body and Pulse use the same surfaces and a fitted moving section. Leaflet shapes, cords, ridges, wall deformation and streams illustrate the selected state. These images cannot establish a person's valve geometry, leakage or local blood velocity.
+
 ## Where the pump output goes
 
 Choose **Exercise → Blood split** or open **Vessels → Activity** during any experiment. The model divides left heart output between the coronary vessels, brain, kidneys, gut, hepatic artery and a combined group of muscles, skin, fat and other tissues. The six amounts in L/min sum to pump output at each step. Each bar divides a region’s rate by the current total. The white mark divides the corresponding reference rate by the reference total. A smaller percentage can accompany a larger rate. Percentages on the map are rounded.
