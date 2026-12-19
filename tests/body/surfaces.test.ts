@@ -1,3 +1,4 @@
+import { functionOf } from "../../app/body/inspect";
 import { voidingScene } from "../../app/body/voiding";
 import { pancreasSection, pancreaticVessels } from "../../app/body/pancreasSection";
 import { depthAt, levelAt } from "../../app/body/pancreaticSlice";
@@ -157,6 +158,31 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  {
+    const muscle = detailsFor(body.get("muscle")!.geometry),
+      bones = detailsFor(body.get("bones")!.geometry);
+    for (const [id, action] of [
+      [1409, "sole outward"],
+      [1410, "sole outward"],
+      [1411, "lifts the foot"],
+      [1438, "pelvis"],
+      [1439, "lifts your foot"],
+      [1440, "arch"],
+      [1504, "inward"],
+      [1532, "lift the shoulder blade"],
+    ] as const) {
+      for (const suffix of ["", "M"]) {
+        const key = "FJ" + id + suffix;
+        const hit = muscle.find((x) => x.id === key);
+        assert.ok(hit, key);
+        assert.equal(hit.key, "muscle");
+        assert.ok(!bones.some((x) => x.id === key));
+        assert.ok(hit.count > 0 && functionOf(hit).includes(action), key);
+      }
+    }
+    assert.ok(bones.some((x) => x.id === "FJ3387" && x.name === "Right tibia"));
+    assert.ok(bones.some((x) => x.id === "FJ1405" && x.name === "Right calcaneal tendon"));
+  }
   {
     const view = voidingScene(body),
       f = snapshot(createBody());

@@ -1,6 +1,11 @@
 import { interior, type Detail, type Interior } from "./explore";
 import type { Region } from "./organs";
 
+// A few BodyParts3D meshes carry the broader skeletal or connective
+// classification in this atlas. Preserve source IDs and both sides.
+// Old links to their former layer still resolve to the muscle.
+export const isMusclePart = (id: string) => /^FJ(1409|1410|1411|1438|1439|1440|1504|1532)M?$/.test(id);
+
 // Keep these short enough for touch. Sources and scope are listed in the Guide.
 const functions: [RegExp, string][] = [
   [
@@ -38,6 +43,27 @@ const functions: [RegExp, string][] = [
   [
     /tibialis anterior/i,
     "At the front of your shin, this muscle lifts your foot so your toes can clear the ground.",
+  ],
+  [
+    /tibialis posterior/i,
+    "This deep calf muscle turns the sole inward and supports the arch on the inner side of your foot.",
+  ],
+  [
+    /fibularis (longus|brevis)/i,
+    "On the outer side of the lower leg, this muscle helps turn the sole outward and point the foot down.",
+  ],
+  [/fibularis tertius/i, "This muscle lifts the foot and helps turn the sole outward."],
+  [
+    /tensor fasciae latae/i,
+    "At the outer hip, this muscle helps move the thigh sideways and steadies the pelvis through the iliotibial band.",
+  ],
+  [
+    /subscapularis/i,
+    "This rotator cuff muscle lies between the shoulder blade and the ribs. It turns your upper arm inward and steadies the shoulder joint.",
+  ],
+  [
+    /levator scapulae/i,
+    "This muscle links the neck and the upper corner of the shoulder blade. It helps lift the shoulder blade.",
   ],
   [/psoas major|iliacus/i, "This deep hip muscle helps lift the thigh toward the trunk."],
   [

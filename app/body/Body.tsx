@@ -97,14 +97,17 @@ import {
   locationCaptions,
 } from "./depth";
 import { emptyingNote } from "./GastricCycle";
-import { functionOf, whatIsSelected } from "./inspect";
+import { functionOf, whatIsSelected, isMusclePart } from "./inspect";
 const icons = [Activity, Utensils, GlassWater, Sun],
   layerIcons = [PersonStanding, Network, BicepsFlexed, Bone];
 const params = new URLSearchParams(location.search),
   start = settings(params);
 const initialTrial = parseTrial(start.id, params);
 const initialStage = start.id === "run" ? parseStage(params) : -1;
-const initialFocus = journey[initialStage]?.region ?? regions.find((k) => k === params.get("organ")) ?? null;
+const organParam = params.get("organ");
+const startingRegion =
+  organParam === "bones" && isMusclePart(params.get("view") ?? "") ? "muscle" : organParam;
+const initialFocus = journey[initialStage]?.region ?? regions.find((k) => k === startingRegion) ?? null;
 const returnOrbit = beatOrbit(params);
 const markedView = readView(params);
 const resumeBeat =
