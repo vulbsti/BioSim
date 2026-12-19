@@ -53,6 +53,8 @@ The [throat section](../app/body/larynx.ts) and the view from below share an epi
 
 The [swallow](../app/body/swallowScene.ts) follows the esophagus of the BodyParts3D reference. The illustrative lower sphincter relaxes before a mouthful arrives. In the delayed example the material shortens and collects upstream until the opening can admit it. The direction of the squeeze, distension and release draw on [observations with fluoroscopy and pressure recordings](https://pmc.ncbi.nlm.nih.gov/articles/PMC4137111/). The motion and timing are illustrative. The contrast changes one local event. It cannot establish the presence or cause of a swallowing disorder.
 
+**Riding inside.** The moving camera travels just behind the same mouthful seen in section. The contact wave on the tongue, the changing width of the tube and the path around the lesser curvature are illustrative. See [distension ahead of contraction](https://pmc.ncbi.nlm.nih.gov/articles/PMC7654646/) and [esophageal anatomy](https://www.ncbi.nlm.nih.gov/sites/books/NBK482513/). A small clearance behind the food, a wide field of view and light traveling with the camera let a viewer look around. The camera path, light and visibility are artistic choices. The view does not reproduce an endoscopy.
+
 The [gastric cavity](../app/body/swallowBasin.ts) starts with the atlas surface. An opening joins the inlet, and an inset layer illustrates [folds in the lining](https://www.ncbi.nlm.nih.gov/books/NBK482334/). The waterline is the horizontal section of that inner layer. The supporting surface and bite shape are approximate. No pressure, volume or meal inventory is calculated here. The experiment clock starts with the complete meal or drink.
 
 ### Following the same meal

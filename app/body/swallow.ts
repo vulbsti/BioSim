@@ -70,7 +70,15 @@ export function swallowAt(second: number, late = false) {
   };
 }
 
-export function swallowPart(view: string, key: string) {
+export function swallowPart(view: string, key: string, place?: number) {
+  if (view === "with-bite") {
+    if (place === undefined) return ["bolus", "tongue", "tube", "upper", "inlet", "folds"].includes(key);
+    if (key === "bolus" || key === "tube") return true;
+    if (key === "tongue") return place < 0;
+    if (key === "upper") return place < 46;
+    if (key === "inlet") return place > 180;
+    return key === "folds" && place > 244;
+  }
   if (view === "chest")
     return ["airway", "bronchi", "lungs", "diaphragm", "bolus", "tube", "inlet", "stomach"].includes(key);
   if (["bronchi", "lungs", "diaphragm"].includes(key)) return view === "route";

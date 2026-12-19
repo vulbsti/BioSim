@@ -666,7 +666,9 @@ export function BodyView(props: Props) {
     );
   }, [options, inside, filter, selection, tree]);
   const zoomAt = props.swallow?.zone ?? "route";
+  const biteReturn = useRef("follow");
   const lookAt = (zone: string) => {
+    if (zone === "with-bite" && zoomAt !== "with-bite") biteReturn.current = zoomAt;
     if (depth?.kind === "swallow" && depth.target && !swallowPart(zone, depth.target))
       study(address("swallow", depth.parent));
     props.swallow?.lookAt(zone);
@@ -1508,7 +1510,7 @@ export function BodyView(props: Props) {
         live.current.zone === "in-aorta" ||
         atVeins(live.current.zone) ||
         inTrunk(live.current.zone) ||
-        (mode === "swallow" && live.current.zone === "under-folds");
+        (mode === "swallow" && (live.current.zone === "under-folds" || live.current.zone === "with-bite"));
       const inPassage = mode === "antrum" || atMouth || downDuct || downAirway || insideInlet || inBowel;
       const sideWall = mode === "antrum" && live.current.zone === "gastric-pits";
       camera.fov = inTube
@@ -1560,7 +1562,7 @@ export function BodyView(props: Props) {
         }
       } else if (mode === "swallow") {
         const view = live.current.zone;
-        if (view === "under-folds") {
+        if (view === "under-folds" || view === "with-bite") {
           center.set(0, 0, 0);
           size = 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360);
         } else if (view === "follow" && live.current.swallow) {
@@ -3515,15 +3517,17 @@ export function BodyView(props: Props) {
                 ? new T.Fog(0x390710, 4, 42)
                 : zone === "in-aorta"
                   ? new T.Fog(0x3f0910, 7, 43)
-                  : zone === "under-folds"
-                    ? new T.Fog(0x46100e, 10, 29)
-                    : zone === "in-bend"
-                      ? new T.Fog(0x421417, 6, 44)
-                      : mode === "antrum"
-                        ? new T.Fog(0x391011, 48, 157)
-                        : mode === "tunnel"
-                          ? new T.Fog(0x2a0d0b, 23, 162)
-                          : null;
+                  : zone === "with-bite"
+                    ? new T.Fog(0x380907, 16, 118)
+                    : zone === "under-folds"
+                      ? new T.Fog(0x46100e, 10, 29)
+                      : zone === "in-bend"
+                        ? new T.Fog(0x421417, 6, 44)
+                        : mode === "antrum"
+                          ? new T.Fog(0x391011, 48, 157)
+                          : mode === "tunnel"
+                            ? new T.Fog(0x2a0d0b, 23, 162)
+                            : null;
         oldDepth = mode;
 
         oldStage = stage;
@@ -3563,14 +3567,16 @@ export function BodyView(props: Props) {
         atVeins(zone) ||
         inTrunk(zone) ||
         zone === "in-bend" ||
-        zone === "under-folds"
+        zone === "under-folds" ||
+        zone === "with-bite"
       ) {
         const seat =
           zone === "in-bend" ||
           zone === "in-aorta" ||
           atVeins(zone) ||
           inTrunk(zone) ||
-          zone === "under-folds"
+          zone === "under-folds" ||
+          zone === "with-bite"
             ? passageEye
             : zone === "aortic-root"
               ? rootEye
@@ -6583,7 +6589,11 @@ export function BodyView(props: Props) {
                 ).map(([name, label]) => (
                   <button
                     key={name}
-                    aria-pressed={name === zoomAt || (name === "throat" && zoomAt === "under-folds")}
+                    aria-pressed={
+                      name === zoomAt ||
+                      (name === "throat" && zoomAt === "under-folds") ||
+                      (name === "follow" && zoomAt === "with-bite")
+                    }
                     onClick={() => lookAt(name)}
                   >
                     {label}
@@ -6592,6 +6602,13 @@ export function BodyView(props: Props) {
                 {(zoomAt === "throat" || zoomAt === "under-folds") && props.swallow ? (
                   <button className="replayThroat" onClick={props.swallow.replayThroat}>
                     {props.swallow.brief && props.swallow.playing ? "Pause" : "Slow replay"}
+                  </button>
+                ) : ["route", "follow", "with-bite"].includes(zoomAt) ? (
+                  <button
+                    className="replayThroat"
+                    onClick={() => lookAt(zoomAt === "with-bite" ? biteReturn.current : "with-bite")}
+                  >
+                    {zoomAt === "with-bite" ? "Outside" : "Ride inside"}
                   </button>
                 ) : (
                   <button className="toReflux" onClick={() => study(address("reflux", props.view))}>
@@ -7756,6 +7773,7 @@ export function BodyView(props: Props) {
             !insideArch &&
             zone !== "aortic-root" &&
             zone !== "under-folds" &&
+            zone !== "with-bite" &&
             !heartVisit &&
             zone !== "in-bend" &&
             !(depth.kind === "sinusoid-wall" && sinusoidAngle !== "blood-channel") &&
@@ -7978,7 +7996,12 @@ export function BodyView(props: Props) {
               </>
             ) : (
               depth.sites
-                .filter((s) => !swallowing || s.id === depth.target || swallowPart(zoomAt, s.id))
+                .filter(
+                  (s) =>
+                    !swallowing ||
+                    s.id === depth.target ||
+                    swallowPart(zoomAt, s.id, props.swallow?.phase.place),
+                )
                 .filter((s) => depth.kind !== "bend" || s.id !== "villi" || zone === "in-bend")
                 .filter((s) => depth.kind !== "ovarian" || shownInCycle(cycleAngle, s.id))
                 .filter(
@@ -9029,6 +9052,7 @@ export function BodyView(props: Props) {
                 <Rotate3D size={16} />
                 {zone === "in-bend" ||
                 zone === "under-folds" ||
+                zone === "with-bite" ||
                 heartVisit ||
                 zone === "aortic-root" ||
                 insideArch ||

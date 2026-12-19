@@ -38,7 +38,8 @@ import { pacemakerScene } from "../../app/body/pacemaker";
 import { thyroidScene } from "../../app/body/thyroid";
 import { adrenalScene } from "../../app/body/adrenal";
 import { pituitaryScene, sagittal } from "../../app/body/pituitary";
-import { swallowScene } from "../../app/body/swallowScene";
+import { bolusEye, swallowScene } from "../../app/body/swallowScene";
+import { swallowAt } from "../../app/body/swallow";
 import { chewingScene } from "../../app/body/chewing";
 import { sternumFrame, sternumScene } from "../../app/body/sternum";
 import { spleenScene, splenicFrame } from "../../app/body/spleen";
@@ -785,6 +786,66 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.equal(read(239, 0, drink), "stomach");
       assert.equal(read(239, 1, drink), "bolus");
     }
+    // The lesser curvature bulges into a straight line between the opening
+    // and the pool. Sample the actual moving surfaces against horizontal
+    // cuts of the inner atlas, including the former collision at frame 243.
+    const levels = [1194, 1186, 1182, 1178, 1174, 1170, 1162, 1154, 1146].map((h) => ({
+      h,
+      paths: contour(slice, "z", h),
+    }));
+    for (const drink of [false, true]) {
+      let checks = 0;
+      for (let tick = 236; tick <= 249; tick++) {
+        view.update(drink ? water : bite, 0, 0, "", 1, tick / 30);
+        const m = drink ? sip : food;
+        const a = m.geometry.attributes.position;
+        for (let j = 0; j < a.count; j += 2) {
+          const x = a.getX(j),
+            y = a.getY(j),
+            z = -a.getZ(j);
+          const cut = levels.find((l) => Math.abs(l.h - y) < 0.16);
+          if (!cut) continue;
+          let inBowl = false;
+          for (const path of cut.paths) {
+            let prev = path[path.length - 1];
+            for (const pt of path) {
+              if (prev.y > z !== pt.y > z && x < prev.x + ((pt.x - prev.x) * (z - prev.y)) / (pt.y - prev.y))
+                inBowl = !inBowl;
+              prev = pt;
+            }
+          }
+          assert.ok(inBowl, (drink ? "sip" : "bite") + " at " + tick + " outside stomach at " + [x, y, z]);
+          checks++;
+        }
+      }
+      assert.ok(checks > 90);
+    }
+    // Cast into the actual deformed atlas, independently of its camera
+    // transform. The surface can rise under and behind the trailing edge.
+    const tongue = new T.Mesh(
+      (view.group.getObjectByName("tongue") as T.Mesh).geometry,
+      new T.MeshBasicMaterial({ side: T.DoubleSide }),
+    );
+    for (const drink of [false, true]) {
+      for (const frameNo of [2, 8, 20, 25, 29, 30, 31, 34, 41, 45]) {
+        const phase = swallowAt(frameNo / 30);
+        const { eye, frame } = bolusEye(phase.place, drink, phase.open);
+        view.update(drink ? water : bite, 0, 0, "", 0, frameNo / 30, false, {
+          ...swallow,
+          swallowView: "with-bite",
+        });
+        const look = new T.Vector3(0, 0, -1).transformDirection(frame.clone().invert());
+        const ray = new T.Raycaster(eye, look, 0, 6);
+        assert.equal(ray.intersectObject(tongue).length, 0);
+        const top = new T.Raycaster(
+          new T.Vector3(eye.x, 1570, eye.z),
+          new T.Vector3(0, -1, 0),
+        ).intersectObject(tongue)[0]?.point.y;
+        if (top !== undefined) assert.ok(eye.y - top > 3);
+      }
+      assert.equal(read(239, 1, drink), "bolus");
+    }
+    tongue.material.dispose();
     // The final closure must not draw the bite back up from the floor.
     read(261, 0, false);
     const landed = Array.from(food.geometry.attributes.position.array);

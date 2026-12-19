@@ -12,7 +12,9 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
   const [ready, setReady] = useState(false);
   const [zone, lookAt] = useState(() => {
     const v = params.get("angle");
-    return active && v && ["throat", "oral", "entrance", "follow", "under-folds", "chest"].includes(v)
+    return active &&
+      v &&
+      ["throat", "oral", "entrance", "follow", "under-folds", "chest", "with-bite"].includes(v)
       ? v
       : "route";
   });
