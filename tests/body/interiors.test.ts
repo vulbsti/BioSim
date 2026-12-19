@@ -3752,3 +3752,68 @@ test("Two air spaces meet the same vessel. The section exposes a cell and repeat
     d.dispose();
   }
 });
+import { alveolarScene } from "../../app/body/alveoli";
+import { openings as pocketOpenings, ductLength } from "../../app/body/airPockets";
+import { chamber as alveolarUnit } from "../../app/simulation/smallAirway";
+import { breathAt as ductBreath } from "../../app/body/breathing";
+test("The 48 mouths tile the duct across the seam. A section exposes a far pocket without moving it.", () => {
+  const tiles = pocketOpenings();
+  const area = tiles.reduce(
+    (sum, t) =>
+      sum +
+      t.vertices.reduce((s, [x, y], i) => {
+        const [a, b] = t.vertices[(i + 1) % t.vertices.length];
+        return s + (x * b - y * a) / 2;
+      }, 0),
+    0,
+  );
+  assert.equal(tiles.length, 48);
+  assert.ok(Math.abs(area - 48) < 1e-5);
+  const f = { tidal: 990, breaths: 22 } as import("../../app/body/model").Frame;
+  const d = alveolarScene();
+  const example = studyFor("lungs", "alveoli", "run")!;
+  function seek(phase: number, opening: number, narrow = 0, lumen = false) {
+    const cycle = ductBreath(f, phase);
+    d.update(
+      f,
+      0,
+      cycle.full,
+      "",
+      opening,
+      0,
+      false,
+      { ...example, lumen, branch: alveolarUnit(22, narrow) },
+      cycle,
+    );
+    d.group.updateMatrixWorld();
+  }
+  try {
+    const mouths = d.group.getObjectByName("rims") as T.Mesh;
+    const ray = new T.Raycaster(new T.Vector3(0.02, 0, 6), new T.Vector3(0, 0, -1));
+    seek(0.42, 0);
+    const closed = mouths.geometry.drawRange.count,
+      frame = mouths.matrixWorld.clone();
+    assert.equal(d.pick(ray), "sleeve");
+    seek(0.42, 1);
+    assert.ok(mouths.geometry.drawRange.count < closed);
+    assert.deepEqual(mouths.matrixWorld, frame);
+    assert.ok(["pockets", "rims"].includes(d.pick(ray)!));
+    const size = mouths.parent!.scale.x;
+    seek(0.42, 1, 45);
+    assert.ok(mouths.parent!.scale.x < size);
+    seek(0.42, 1, 45, true);
+    assert.equal(mouths.geometry.drawRange.count, closed);
+    const origin = new T.Vector3(0, 0, ductLength * 0.39);
+    const hit = d.pick(new T.Raycaster(origin, new T.Vector3(0, 0, -1)));
+    assert.ok(hit);
+    const continuation = mouths.parent!.children.filter(
+      (x) => x instanceof T.Mesh && x !== mouths && x.name === "rims",
+    );
+    assert.equal(continuation.length, 2);
+    assert.ok(continuation.every((c) => c.visible));
+    seek(0.42, 1);
+    assert.ok(continuation.every((c) => !c.visible));
+  } finally {
+    d.dispose();
+  }
+});

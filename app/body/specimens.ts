@@ -36,6 +36,7 @@ import { filtrationScene } from "./filtration";
 import { pituitaryScene } from "./pituitary";
 import { adrenalScene } from "./adrenal";
 import { spleenScene } from "./spleen";
+import { alveolarScene } from "./alveoli";
 import { bronchioleScene } from "./bronchiole";
 import { uptakeScene } from "./uptake";
 import { organOfCorti } from "./organOfCorti";
@@ -95,6 +96,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   "pan-amylase": () => amylaseScene(true),
   brush: brushScene,
   bronchiole: bronchioleScene,
+  alveoli: alveolarScene,
   pituitary: pituitaryScene,
   balance: balanceScene,
   otolith: otolithScene,

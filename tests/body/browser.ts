@@ -4438,6 +4438,56 @@ try {
     assert.equal(await p.getByLabel("Airway diameter loss").inputValue(), "40");
     assert.equal(await p.getByLabel("Airway breath phase").inputValue(), "45");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458&narrow=40");
+    await ready();
+    const canvas = p.locator(".bodyScene canvas"),
+      duct = p.getByLabel("Duct breath phase");
+    await p.locator("canvas[data-tissue=bronchiole]").waitFor();
+    await click("Air sacs");
+    await p.getByLabel("Airway breath phase").fill("45");
+    const start = await canvas.getAttribute("data-camera");
+    await click("Duct");
+    await p.locator("canvas[data-tissue=alveoli][data-extent=air-pockets]").waitFor();
+    assert.equal(await duct.inputValue(), "45");
+    const pose = await canvas.getAttribute("data-camera");
+    await p.getByLabel("Open alveolar duct").fill("73");
+    await click("Entrances");
+    await p.locator("canvas[data-target=rims]").waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), pose);
+    await click("Look down");
+    await p.locator("canvas[data-extent=down-duct]").waitFor();
+    const narrow = p.getByLabel("Airway diameter loss");
+    assert.equal(await narrow.inputValue(), "40");
+    const flow = (dir: string) =>
+      p.locator('.airwayFlow[data-phase="0.45"][data-flow=' + dir + "]").waitFor();
+    await flow("in");
+    await narrow.fill("0");
+    await flow("out");
+    await narrow.fill("40");
+    await flow("in");
+    await click("Air sac ›");
+    await p.locator('canvas[data-tissue="air-sac"]').waitFor();
+    await flow("in");
+    await click("Back to duct");
+    await p.locator("canvas[data-extent=down-duct][data-target=rims]").waitFor();
+    await flow("in");
+    await click("Section");
+    await p.locator("canvas[data-extent=air-pockets]").waitFor();
+    assert.equal(await p.getByLabel("Open alveolar duct").inputValue(), "73");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-extent=air-pockets][data-target=rims]").waitFor();
+    assert.equal(await p.getByLabel("Open alveolar duct").inputValue(), "73");
+    await flow("in");
+    await click("Back to airway");
+    await p.locator("canvas[data-tissue=bronchiole][data-target=sacs]").waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), start);
+    assert.equal(await narrow.inputValue(), "40");
+    assert.equal(await p.getByLabel("Airway breath phase").inputValue(), "45");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

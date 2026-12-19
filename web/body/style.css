@@ -7297,3 +7297,22 @@
     gap: 3px;
   }
 }
+@media (max-width: 960px) {
+  .whole .ductBranch.airSpace .pinching small {
+    bottom: calc(100% + 57px);
+  }
+  .whole .study.ductBranch .depthTop {
+    gap: 4px;
+  }
+}
+@media (max-width: 355px) {
+  .whole .study.ductBranch .depthTop button {
+    padding-inline: 5px;
+  }
+  .whole .study.ductBranch .microscope {
+    width: 86px;
+  }
+  .whole .study.ductBranch.airSpace .sites button {
+    font-size: 10px;
+  }
+}

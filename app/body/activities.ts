@@ -229,6 +229,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Breathing",
+    title: "Look inside an alveolar duct",
+    region: "lungs",
+    view: "alveoli",
+    preset: "airway",
+    words: "air sacs alveoli mouths passage lung air flow breathing bronchiole entrance rings",
+  },
+  {
+    subject: "Breathing",
     title: "Cross an air sac wall",
     region: "lungs",
     view: "air-sac~FJ2441",

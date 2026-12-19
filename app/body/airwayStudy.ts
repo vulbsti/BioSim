@@ -34,7 +34,7 @@ const parts: Site[] = [
     id: "sacs",
     name: "Air sacs",
     color: "#e796a5",
-    note: "The sacs beyond this branch need time to fill and empty. A narrower tube slows both. Try a faster breathing rate by increasing exercise effort.",
+    note: "Choose Duct to see how air enters these pockets. This view skips several branches. Narrowing the upstream airway slows filling and emptying.",
   },
 ];
 export function airwayStudy(parent: string, target: string): Study {
@@ -53,5 +53,50 @@ export function airwayStudy(parent: string, target: string): Study {
     sites: parts,
     reading: () =>
       "Narrowing changes only this small airway example. Both lungs keep the original experiment’s readings.",
+  };
+}
+const passages: Site[] = [
+  {
+    id: "rims",
+    name: "Entrances",
+    color: "#ffbb92",
+    note: "The rings outline the mouths of neighboring air pockets. Together they form the edge of this passage. Look down the duct to see the openings on every side.",
+  },
+  {
+    id: "pockets",
+    name: "Air pockets",
+    color: "#ea907b",
+    note: "These pockets are alveoli. Their walls stretch as air arrives. Select Air sac to examine a shared wall and see oxygen pass into a capillary.",
+  },
+  {
+    id: "sleeve",
+    name: "Outer surface",
+    color: "#d35551",
+    note: "Close the cut to see the pockets packed together around the passage. The fine pattern represents small blood vessels at the exchange surface.",
+  },
+  {
+    id: "stream",
+    name: "Air",
+    color: "#78deff",
+    note: "Blue marks air entering the pockets. Amber marks air leaving. Try 45% of the breath and change the upstream opening. Can air still be coming in here after exhalation begins elsewhere?",
+  },
+];
+export function ductStudy(parent: string, target: string): Study {
+  const picked = passages.find((p) => p.id === target);
+  return {
+    kind: "alveoli",
+    parent: parent.split("~")[0] === "bronchiole" ? parent : "bronchiole~activity!FJ2458~sacs",
+    target: picked?.id ?? "",
+    sites: passages,
+    back: "Back to airway",
+    opening: "Open alveolar duct",
+    title: picked?.name ?? "Inside an alveolar duct",
+    note:
+      picked?.note ??
+      "Air reaches the pockets through a common passage. Peel away the nearest pockets to see their entrances, or look down the passage. The branch example skips several divisions.",
+    metrics: ["breaths", "tidal", "ventilation"],
+    scope: "Both lungs",
+    reading: () =>
+      "This example follows the selected airway. Narrowing it changes the local movement of air. The figures above cover both lungs.",
   };
 }

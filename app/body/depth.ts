@@ -49,7 +49,7 @@ import { poreStudy } from "./poreStudy";
 import { pituitaryStudy } from "./vasopressin";
 import { adrenalStudy } from "./adrenalStudy";
 import { splenicStudy } from "./splenicStudy";
-import { airwayStudy } from "./airwayStudy";
+import { airwayStudy, ductStudy } from "./airwayStudy";
 import { uptakeStudy } from "./uptakeStudy";
 import { earStudy, hairStudy } from "./earStudy";
 import { focusStudy } from "./focusStudy";
@@ -125,6 +125,7 @@ export type StudyKind =
   | "adipose"
   | "lymph"
   | "hemoglobin"
+  | "alveoli"
   | "bronchiole"
   | "air-sac"
   | "fibres"
@@ -541,6 +542,7 @@ export function studyFor(
   if (focus === "muscle" && name === "crista") return foldStudy(parent, target);
   if (focus === "muscle" && (name === "mitochondrion" || name === "synthase"))
     return energyStudy(name === "synthase", parent, target, name === "synthase" && sample === "flat");
+  if (focus === "lungs" && name === "alveoli") return ductStudy(parent, target);
   if (focus === "lungs" && name === "bronchiole") return airwayStudy(parent, target);
   if (focus === "muscle" && id === "meal" && name === "uptake") return uptakeStudy(parent, target);
   if (focus === "brain" && name === "hair") return hairStudy(parent, target);
@@ -750,9 +752,11 @@ export function studyFor(
         : ["uptake", "clearance", "ventilation"],
     back: muscle
       ? "Back to muscles"
-      : parent.split("~")[0] === "bronchiole"
-        ? "Back to airway"
-        : "Back to lungs",
+      : parent.split("~")[0] === "alveoli"
+        ? "Back to duct"
+        : parent.split("~")[0] === "bronchiole"
+          ? "Back to airway"
+          : "Back to lungs",
     reading: (f) =>
       !muscle && target === "cells"
         ? display(f, "bound") + " mL/L are bound to hemoglobin. A smaller amount travels dissolved in blood."
