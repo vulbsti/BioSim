@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Route, X, MoveRight, Clock3 } from "lucide-r
 import { display, experiments, readings, steps, timeLabel, type Series, type Metric } from "./model";
 import outline from "./locations.json" with { type: "json" };
 import { locationsList } from "./landmarks";
+import { stopPicture, usePreviews } from "./gallery";
 import type { Region } from "./organs";
 import type { Portion } from "./balance";
 import {
@@ -150,6 +151,8 @@ export function Paths({
     point(-1);
     if (scroll.current) scroll.current.scrollTop = 0;
   }
+  const pictures = usePreviews(show, false);
+  const previews = path.stops.map((stop) => pictures[stopPicture(id, stop)]);
   const setsTime = path.stops.filter((s) => !!s.metric).length > 1;
   return (
     <>
@@ -189,6 +192,7 @@ export function Paths({
                 <span>
                   {caseInfo.name} · {dose} {caseInfo.unit}
                   {data.id === "meal" ? " carbs" + (mixed ? " · mixed" : "") : ""}
+                  {" · " + path.stops.length + " stops"}
                 </span>
                 <h2 id="pathTitle">{path.title}</h2>
               </div>
@@ -209,7 +213,7 @@ export function Paths({
                 ? " Multiples compare with rest."
                 : ""}
             </p>
-            <div className="pathRows">
+            <div className={"pathRows" + (previews.some(Boolean) ? " withPictures" : "")}>
               <Landmarks rows={path.stops} active={path.stops[active]} />
               <div ref={scroll} className="pathList" onPointerLeave={() => point(-1)}>
                 {path.stops.map((s, n) => (
@@ -236,6 +240,15 @@ export function Paths({
                     }}
                   >
                     <i>{n + 1}</i>
+                    {previews[n] && (
+                      <img
+                        className="pathPreview"
+                        title="Example view · readings follow the time below"
+                        decoding="async"
+                        alt=""
+                        src={previews[n]}
+                      />
+                    )}
                     <span>
                       {s.name}
                       <small>{s.measure}</small>

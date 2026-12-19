@@ -6178,3 +6178,27 @@ test("Each marker stays with one erythrocyte over a shared interval, including r
   assert.equal(ring.visible, false);
   scene.dispose();
 });
+import { stopPicture } from "../../app/body/gallery";
+test("Path pictures keep sips, mouthfuls, organ sites and the whole-body comparisons distinct", () => {
+  const keys = new Set(destinations.map(previewId));
+  const tiles = (id: "meal" | "drink" | "run" | "heat", label: string) =>
+    pathsFor(id, true)
+      .find((p) => p.label === label)!
+      .stops.map((s) => stopPicture(id, s));
+  for (const id of ["run", "meal", "drink", "heat"] as const) {
+    for (const path of pathsFor(id, true)) {
+      const stops = tiles(id, path.label);
+      assert.ok(stops.every((key) => keys.has(key) || /^path-[a-z0-9-]+$/.test(key)));
+    }
+  }
+  const water = tiles("drink", "Water"),
+    sugar = tiles("meal", "Carbs");
+  assert.equal(sugar[2], "cutaway");
+  assert.ok(!water.slice(0, 4).some((key) => sugar.includes(key)));
+  assert.equal(new Set(tiles("heat", "Cooling")).size, tiles("heat", "Cooling").length);
+  assert.equal(new Set(tiles("run", "Adrenaline")).size, tiles("run", "Adrenaline").length);
+  assert.equal(
+    new Set([tiles("run", "Oxygen")[0], tiles("drink", "ADH")[0], tiles("meal", "Insulin")[0]]).size,
+    3,
+  );
+});

@@ -52,7 +52,7 @@ The Guide links the mechanisms to background reading. Exact numbers, timing, eff
 
 The body timeline uses the existing physiology engine. The heartbeat, breathing and enlarged vessel markers illustrate the instantaneous rates. **Freeze motion** stops these loops separately from timeline playback. The body and the single-beat laboratory use fictional inputs. No medical or personal data is needed.
 
-**Follow a route.** Choose a stop in **Paths** or start [where sugar crosses the intestine](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&path=Carbs.7&trace=absorption&organ=gut&view=villus~passage). The header now takes you backward and forward at the same experiment time. You can explore off the route, resume, or close it to reveal the layer controls again.
+**Follow a route.** Open **Paths**. With the optional gallery, each step has a picture of the location. Drag the clock to change the live readings. The pictures stay in place. Choose a stop or start [where sugar crosses the intestine](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&path=Carbs.7&trace=absorption&organ=gut&view=villus~passage). The header now takes you backward and forward at the same experiment time. You can explore off the route, resume, or close it to reveal the layer controls again.
 
 Choose **Paths** next to Explore. Open [a mixed meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway), switch to **Fat**, then drag the time control. Look at what is still in the stomach, what has reached lymph and what has reached storage. Choose **Split a droplet** and reopen Paths to jump to another tissue at the same minute. Row curves use their own vertical scales. Small replays have a separate clock.
 

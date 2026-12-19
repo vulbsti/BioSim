@@ -4,7 +4,42 @@ import { chromium } from "@playwright/test";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { sep, resolve, relative } from "node:path";
 import { destinations, sampleFor } from "../app/body/activities";
-import { previewId } from "../app/body/gallery";
+import { previewId, stopPicture } from "../app/body/gallery";
+import { pathsFor } from "../app/body/paths";
+
+function captures() {
+  const entries: { key: string; view: string; href: string }[] = destinations.map((d) => ({
+    key: previewId(d),
+    view: d.view,
+    href: sampleFor(d).href,
+  }));
+  const samples = {
+    meal: "dose=75&food=mixed&t=48",
+    drink: "dose=600&t=24",
+    heat: "dose=36&t=192",
+    run: "dose=60&t=48",
+  };
+  for (const id of Object.keys(samples) as (keyof typeof samples)[]) {
+    for (const path of pathsFor(id, true))
+      for (const stop of path.stops) {
+        const key = stopPicture(id, stop);
+        if (entries.some((entry) => entry.key === key)) continue;
+        const { region, view } = stop;
+        const location = region
+          ? "&organ=" + region + "&view=" + encodeURIComponent(view)
+          : view
+            ? "&watch=" + view
+            : "";
+        const swallow = view.startsWith("swallow") ? "&swallow=102" : "";
+        entries.push({
+          key,
+          view,
+          href: "/body/?case=" + id + "&" + samples[id] + location + swallow + "&still=1",
+        });
+      }
+  }
+  return entries;
+}
 
 const out = process.argv[2];
 if (!out || !relative(process.cwd(), resolve(out)).startsWith(".." + sep))
@@ -36,9 +71,9 @@ try {
   page.on("console", (entry) => {
     if (entry.type() === "error") failures.push(entry.text());
   });
-  for (const [index, d] of destinations.entries()) {
-    const key = previewId(d),
-      path = dir + "/" + key + ".webp";
+  for (const [index, d] of captures().entries()) {
+    const { key } = d;
+    const path = dir + "/" + key + ".webp";
     if (key in shots) throw Error("Duplicate scene key " + key);
     const existing = await readFile(path).catch(() => null);
     if (existing) {
@@ -46,7 +81,7 @@ try {
       continue;
     }
     failures.length = 0;
-    const url = new URL(sampleFor(d).href, base);
+    const url = new URL(d.href, base);
     try {
       await page.goto(url.href, { waitUntil: "domcontentloaded" });
       const target = d.view.startsWith("#")

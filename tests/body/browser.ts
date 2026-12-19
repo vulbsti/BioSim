@@ -9174,6 +9174,29 @@ try {
     await p.locator("canvas[data-extent=artery-pair]").waitFor();
     assert.equal(await hand.count(), 0);
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=48&still=1");
+    await ready();
+    await click("Paths");
+    const board = p.locator(".pathsPanel");
+    await board.getByText(/11 stops/).waitFor();
+    const mix = board.getByRole("button", { name: "Open mix the meal" });
+    const line = board.getByLabel("Time across organs");
+    const before = await mix.locator("strong").innerText();
+    await line.fill("120");
+    await ready();
+    assert.notEqual(await mix.locator("strong").innerText(), before);
+    const frame = mix.locator("img");
+    if (await frame.count()) await frame.click();
+    else await mix.click();
+    await p.locator("canvas[data-tissue=cutaway]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await click("Next stop");
+    await p.locator("canvas[data-tissue=antrum]").waitFor();
+    await click("Paths");
+    await board.locator("[aria-current=step]").getByText("Pass the outlet").waitFor();
+    await click("Close paths");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

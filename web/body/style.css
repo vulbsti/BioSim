@@ -5092,7 +5092,7 @@
 .pathsPanel {
   margin: auto;
   padding: 0;
-  width: min(854px, 95vw);
+  width: min(940px, 95vw);
   max-height: none;
   max-width: none;
   color: #f5f9fb;
@@ -5300,6 +5300,30 @@
   font-size: 12px;
   gap: 7px;
 }
+.pathRows.withPictures {
+  grid-template-columns: min(24%, 205px) minmax(0, 1fr);
+}
+.withPictures .pathStop {
+  gap: clamp(6px, 1vw, 12px);
+  grid-template-columns: 24px minmax(54px, 12%) minmax(132px, 1fr) minmax(55px, 19%) minmax(98px, 18%) 16px;
+}
+.pathPreview {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 55px;
+  object-fit: cover;
+  background: radial-gradient(ellipse at top, #243c4c, #0a1522);
+  border-radius: 7px;
+  box-shadow: 0 0 0 1px #accbdb20;
+}
+.withPictures .pathStop span {
+  grid-column: 3;
+}
+.withPictures .pathStop em {
+  grid-column: 4/6;
+}
 .pathTime {
   display: flex;
   align-items: center;
@@ -5380,6 +5404,38 @@
   }
   .pathStop:not(:last-child):before {
     left: 14.5px;
+  }
+  .withPictures .pathStop {
+    grid-template-columns: minmax(48px, 17%) minmax(0, 1fr) minmax(40px, 17%) minmax(58px, 19%) 12px;
+    gap: clamp(4px, 1.65vw, 10px);
+    padding: 6px 4px 6px 8px;
+    min-height: max-content;
+    flex-basis: 59px;
+  }
+  .withPictures .pathStop i {
+    grid-area: 1/1;
+    z-index: 1;
+    align-self: end;
+    width: 19px;
+    height: 19px;
+    transform: translate(-6px, 3px);
+    font-size: 10px;
+  }
+  .pathPreview {
+    grid-area: 1/1;
+    max-height: 47px;
+  }
+  .withPictures .pathStop:not(:last-child):before {
+    display: none;
+  }
+  .withPictures .pathStop span {
+    grid-column: 2;
+  }
+  .withPictures .pathStop em {
+    grid-column: 3/5;
+  }
+  .withPictures .pathStop strong small {
+    display: block;
   }
   .pathStop small,
   .pathStop em {
@@ -5475,6 +5531,14 @@
     font-size: 12px;
     gap: 4px;
     grid-template-columns: 23px minmax(102px, 1fr) minmax(42px, 16%) 72px 12px;
+  }
+  .withPictures .pathStop {
+    grid-template-columns: minmax(45px, 17%) minmax(0, 1fr) minmax(34px, 15%) 58px;
+    gap: 6px;
+    padding-right: 2px;
+  }
+  .withPictures .pathStop > svg:last-child {
+    display: none;
   }
   .pathChoice button {
     padding-inline: 9px;
