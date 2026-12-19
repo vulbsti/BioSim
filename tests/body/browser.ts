@@ -4866,7 +4866,7 @@ try {
     await cv.waitFor();
     const select = p.getByLabel("Kidneys & vessels");
     await select.waitFor();
-    assert.equal(await select.locator("option").count(), 7);
+    assert.equal(await select.locator("option").count(), 9);
     const pose = () => cv.getAttribute("data-camera"),
       before = await pose();
     await p.waitForTimeout(360);
@@ -6871,6 +6871,58 @@ try {
     await p.locator("canvas[data-tissue=caval-return][data-target=cava]").waitFor();
     await click("Back to liver");
     await p.locator('canvas[data-part="surface~caval~activity"]').waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=48&organ=kidneys&view=activity");
+    await ready();
+    const cv = p.locator("canvas[data-camera]"),
+      menu = p.getByLabel("Kidneys & vessels");
+    await p.locator("canvas[data-extent=urinary]").waitFor();
+    const fade = p.getByLabel("Fade kidneys");
+    await fade.fill("75");
+    await p.waitForTimeout(360);
+    const pose = () => cv.getAttribute("data-camera"),
+      home = await pose();
+    await click("At kidneys");
+    await p.locator("canvas[data-extent=renal-pair]").waitFor();
+    await p.waitForTimeout(420);
+    const near = await pose();
+    assert.notEqual(home, near);
+    const b = (await cv.boundingBox())!;
+    const x = b.x + b.width / 2,
+      y = b.y + 0.32 * b.height;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator('canvas[data-part="surface~renalAorta~activity"]').waitFor();
+    assert.equal(await pose(), near);
+    await click("One filter");
+    await p.locator("canvas[data-tissue=nephron][data-target=filter]").waitFor();
+    await click("Back to section");
+    await p.locator("canvas[data-tissue=kidney][data-target=blood]").waitFor();
+    await click("Back to kidneys");
+    await menu.waitFor();
+    assert.equal(await menu.inputValue(), "surface~renalAorta~activity");
+    await p.locator("canvas[data-extent=renal-pair]").waitFor();
+    assert.equal(await pose(), near);
+    await menu.selectOption({ label: "Inferior vena cava" });
+    await click("To heart");
+    await p.locator("canvas[data-extent=renal-cava]").waitFor();
+    await p.getByLabel("Inspect venous return").selectOption("left");
+    await p.getByLabel("Scrub one heartbeat").fill("385");
+    await p.locator('canvas[data-target=left][data-beat="0.385"]').waitFor();
+    const blood = await pose();
+    await click("Inside heart");
+    await p.locator('canvas[data-tissue=chambers][data-target=ra][data-beat="0.385"]').waitFor();
+    await click("Back to veins");
+    await p.locator("canvas[data-extent=renal-cava][data-target=left]").waitFor();
+    assert.equal(await pose(), blood);
+    await click("Back to kidneys");
+    await p.locator('canvas[data-part="surface~renalIVC~activity"]').waitFor();
+    assert.equal(await pose(), near);
+    await click("Full tract");
+    await p.locator("canvas[data-extent=urinary]").waitFor();
+    assert.equal(await pose(), home);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.

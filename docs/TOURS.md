@@ -253,6 +253,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Water, heat and salt
 
+- [Inspect the two kidneys](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&view=activity). Choose **At kidneys** and fade the outer tissue. Pick the large red **Abdominal aorta → One filter** or the blue **Inferior vena cava → To heart**. Select **Left renal vein** to see where it crosses the abdomen. **Inside heart** keeps the same slowed beat. Use **Full tract** to see the separate gold path to the bladder.
+
 [Select a kidney or a renal vessel](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys). Choose **Right kidney → Section**, slide the wall back and select **Medulla**. Enter **One nephron**. **Back to section** restores the right side, cut and selection. On the pair, select **Left renal vein → In section**. The renal veins carry blood away from the kidneys, including water reclaimed by the tubules. The filtration and urine rates combine both kidneys. The outlines follow the two atlas organs. Their interiors illustrate [how the kidneys work](https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work).
 
 [What pushes urine?](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&view=ureter~kidney!!ureter) On either kidney choose **Urine outlet → Follow urine**. Slide the wall closed. Watch for a swelling with a tight ring just behind it. Choose **End view** to see the folds from the entrance. Open the wall again and try **Hold muscle** halfway through. **Follow into bladder** opens the receiving end, with a route back to this example. The wave has its own clock. [How the example works](PHYSIOLOGY_MODEL.md#between-kidney-and-bladder).

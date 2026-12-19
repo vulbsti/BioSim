@@ -1,5 +1,6 @@
+import { traceOrganVessels } from "./organVessels";
+import { renalWall } from "./renalConnections";
 import {
-  traceLiver,
   hepaticTree,
   underLiver,
   liverMode,
@@ -333,6 +334,7 @@ export function BodyView(props: Props) {
       depth.kind,
     );
   const [atInlets, seeInlets] = useState(mark?.zone === "inlet-view");
+  const [renalPair, frameKidneys] = useState(mark?.zone === "renal-pair");
   const [atCava, seeCava] = useState(mark?.zone === "caval-inlet");
   const returning = depth?.kind === "caval-return";
   const cardiac = depth?.kind === "chambers" || returning;
@@ -801,82 +803,86 @@ export function BodyView(props: Props) {
   );
   const lastChannel = useRef("calf");
   const zone =
-    depth?.kind === "brain-barrier" && capillary
-      ? capillary
-      : depth?.kind === "gastric-fluid" && inCurrent
-        ? "with-current"
-        : depth?.transfer && ride
-          ? "with-nutrient"
-          : atPits
-            ? "gastric-pits"
-            : returning
-              ? atCava
-                ? "caval-inlet"
-                : "caval"
-              : cardiac
-                ? "four-chambers"
-                : survey
-                  ? "body-" + survey
-                  : chest && (lungWindow || heartWindow)
-                    ? "chest"
-                    : fibreWall
-                      ? "fibre-wall"
-                      : depth?.kind === "reservoir" && atInlets && !depth.bladderView
-                        ? "inlet-view"
-                        : depth?.kind === "touch"
-                          ? touchZone +
-                            (["touch-hand", "touch-wrist", "touch-neck"].includes(touchZone)
-                              ? "~" + depth.hand
-                              : "")
-                          : depth?.kind === "fingertip"
-                            ? fingerView
-                            : depth?.kind === "ureter"
-                              ? atInlet
-                                ? "ureter-end"
-                                : "ureter-wall"
-                              : depth?.patch
-                                ? nearPatch
-                                  ? "patch-wall"
-                                  : "patch-duct"
-                                : coilStudy
-                                  ? nearCoil
-                                    ? "one-clear-cell"
-                                    : "coiled-gland"
-                                  : heatRoute
-                                    ? heatAngle
-                                    : airDuct
-                                      ? lookDuct
-                                        ? "down-duct"
-                                        : "air-pockets"
-                                      : atSac && wallClose
-                                        ? "gas-wall"
-                                        : depth?.duplex
-                                          ? depth.duplex === "a" || depth.duplex === "b"
-                                            ? "one-valve"
-                                            : "two-valves"
-                                          : depth?.pace
-                                            ? depth.kind === "calf-section"
-                                              ? "calf-section"
-                                              : depth.veins
-                                                ? calfLens
-                                                  ? "calf-view"
-                                                  : "walking"
-                                                : walkingLegs
-                                                  ? "walking-legs"
-                                                  : "walking"
-                                            : emptying
-                                              ? "emptying"
-                                              : depth?.refill
-                                                ? closerBone
-                                                  ? "bone-cell"
-                                                  : "bone-plate"
-                                                : depth?.kind === "parathyroid"
-                                                  ? parathyroid
-                                                  : depth?.kind === "distal"
-                                                    ? crossDistal
-                                                      ? "mineral-cell"
-                                                      : "mineral-duct"
-                                                    : locationView;
+    renalPair && onActivity && organ === "kidneys" && !close
+      ? "renal-pair"
+      : depth?.kind === "brain-barrier" && capillary
+        ? capillary
+        : depth?.kind === "gastric-fluid" && inCurrent
+          ? "with-current"
+          : depth?.transfer && ride
+            ? "with-nutrient"
+            : atPits
+              ? "gastric-pits"
+              : returning
+                ? atCava
+                  ? "caval-inlet"
+                  : depth.renalReturn
+                    ? "renal-cava"
+                    : "caval"
+                : cardiac
+                  ? "four-chambers"
+                  : survey
+                    ? "body-" + survey
+                    : chest && (lungWindow || heartWindow)
+                      ? "chest"
+                      : fibreWall
+                        ? "fibre-wall"
+                        : depth?.kind === "reservoir" && atInlets && !depth.bladderView
+                          ? "inlet-view"
+                          : depth?.kind === "touch"
+                            ? touchZone +
+                              (["touch-hand", "touch-wrist", "touch-neck"].includes(touchZone)
+                                ? "~" + depth.hand
+                                : "")
+                            : depth?.kind === "fingertip"
+                              ? fingerView
+                              : depth?.kind === "ureter"
+                                ? atInlet
+                                  ? "ureter-end"
+                                  : "ureter-wall"
+                                : depth?.patch
+                                  ? nearPatch
+                                    ? "patch-wall"
+                                    : "patch-duct"
+                                  : coilStudy
+                                    ? nearCoil
+                                      ? "one-clear-cell"
+                                      : "coiled-gland"
+                                    : heatRoute
+                                      ? heatAngle
+                                      : airDuct
+                                        ? lookDuct
+                                          ? "down-duct"
+                                          : "air-pockets"
+                                        : atSac && wallClose
+                                          ? "gas-wall"
+                                          : depth?.duplex
+                                            ? depth.duplex === "a" || depth.duplex === "b"
+                                              ? "one-valve"
+                                              : "two-valves"
+                                            : depth?.pace
+                                              ? depth.kind === "calf-section"
+                                                ? "calf-section"
+                                                : depth.veins
+                                                  ? calfLens
+                                                    ? "calf-view"
+                                                    : "walking"
+                                                  : walkingLegs
+                                                    ? "walking-legs"
+                                                    : "walking"
+                                              : emptying
+                                                ? "emptying"
+                                                : depth?.refill
+                                                  ? closerBone
+                                                    ? "bone-cell"
+                                                    : "bone-plate"
+                                                  : depth?.kind === "parathyroid"
+                                                    ? parathyroid
+                                                    : depth?.kind === "distal"
+                                                      ? crossDistal
+                                                        ? "mineral-cell"
+                                                        : "mineral-duct"
+                                                      : locationView;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -898,6 +904,8 @@ export function BodyView(props: Props) {
     formerExperiment.current = props.experiment;
     setOpenings({});
     seeInlets(false);
+    seeCava(false);
+    frameKidneys(false);
     gastricTime.current = 0;
     setFades({});
     setMealCut(100);
@@ -1110,7 +1118,7 @@ export function BodyView(props: Props) {
     orbit.rotateSpeed = 0.68;
     let flow: ReturnType<typeof flowLayer> | undefined;
     let vessels: VesselGraph | undefined;
-    let tracedLiver = false;
+    let tracedVessels = false;
     let pump: ReturnType<typeof heartReturn> | undefined;
     turn.current = () => {
       const delta = camera.position.clone().sub(orbit.target);
@@ -1357,7 +1365,10 @@ export function BodyView(props: Props) {
         const near = live.current.zone === "caval-inlet";
         size = near ? Math.max(150, 158 / camera.aspect) : Math.max(300, 308 / camera.aspect);
         if (near) center.set(-13, 1284, 18);
-        else center.set(-17, 1250, 17);
+        else if (live.current.zone === "renal-cava") {
+          center.set(-10, 1211, 14);
+          size = Math.max(386, 350 / camera.aspect);
+        } else center.set(-17, 1250, 17);
         camera.near = 0.16;
       } else if (mode === "chambers") {
         size = Math.max(161, 154 / camera.aspect);
@@ -2070,7 +2081,11 @@ export function BodyView(props: Props) {
           .add(center);
       else if (mode === "distal") camera.position.set(0.024, 0.055, 1).setLength(distance).add(center);
       else if (mode === "collecting") camera.position.set(-0.13, 0.145, 1).setLength(distance).add(center);
-      else if (mode === "caval-return") camera.position.set(-0.72, -0.12, 1).setLength(distance).add(center);
+      else if (mode === "caval-return")
+        camera.position
+          .set(live.current.zone === "renal-cava" ? -0.26 : -0.72, -0.12, 1)
+          .setLength(distance)
+          .add(center);
       else if (mode === "chambers") camera.position.set(0.37, 0.88, 0.39).setLength(distance).add(center);
       else if (mode === "rhythm") {
         const zone = live.current.zone;
@@ -2539,6 +2554,17 @@ export function BodyView(props: Props) {
               : focus === "lungs"
                 ? respiratoryHits(ray, items)
                 : ray.intersectObjects(items);
+          if (focus === "kidneys") {
+            const visible = hits.filter(
+              (h) => !renalWall(h.object.name as Piece) || (h.point.y > 1044 && h.point.y < 1164),
+            );
+            hits.splice(0, hits.length, ...visible);
+            if (lens === "Activity" && live.current.reveal > 26)
+              hits.sort(
+                (a, b) =>
+                  Number(renalWall(b.object.name as Piece)) - Number(renalWall(a.object.name as Piece)),
+              );
+          }
           if (focus === "liver" && lens === "Activity" && live.current.reveal > 26) {
             const weight = (k: Piece) =>
               onTree(k, liverMode(live.current.view)) ? 2 : k === "liver" ? 1 : 0;
@@ -2881,9 +2907,9 @@ export function BodyView(props: Props) {
       const replay = live.current.clip;
       const moving = replay?.playing ?? animation;
       const atSurface = focus === "skin" && !mode && lens !== "Inside";
-      if (!tracedLiver && vessels && meshes.has("portal") && focus === "liver") {
-        traceLiver(meshes, vessels);
-        tracedLiver = true;
+      if (!tracedVessels && vessels && meshes.has("portal") && (focus === "liver" || focus === "kidneys")) {
+        traceOrganVessels(meshes, vessels);
+        tracedVessels = true;
         dirty = true;
       }
       const inChest = live.current.pumpWindow;
@@ -2964,7 +2990,7 @@ export function BodyView(props: Props) {
             if (selection.site) {
               for (const name of [
                 "transfer",
-                "liverNow",
+                "vesselNow",
                 "beat",
                 "travel",
                 "meal",
@@ -6972,6 +6998,18 @@ export function BodyView(props: Props) {
                 {deeper[1]}
               </button>
             )}
+            {organ === "kidneys" && onActivity && (
+              <button
+                className="depthEntry"
+                onClick={() => {
+                  setClose("");
+                  frameKidneys(!renalPair);
+                }}
+                aria-pressed={renalPair}
+              >
+                {renalPair ? "Full tract" : "At kidneys"}
+              </button>
+            )}
             {organ === "liver" && onActivity && (
               <div className="liverSwitch" role="group" aria-label="Follow through liver">
                 {(Object.keys(liverModes) as LiverMode[]).map((m) => (
@@ -6997,12 +7035,25 @@ export function BodyView(props: Props) {
               part={selection}
               near={close}
               reading={
-                onActivity && (organ === "brain" || organ === "pancreas" || organ === "liver") ? (
+                onActivity &&
+                (organ === "brain" || organ === "pancreas" || organ === "liver" || organ === "kidneys") ? (
                   <label className="arteryReveal">
-                    {organ === "brain" ? "Fade brain" : organ === "liver" ? "Fade liver" : "Fade gland"}
+                    {organ === "kidneys"
+                      ? "Fade kidneys"
+                      : organ === "brain"
+                        ? "Fade brain"
+                        : organ === "liver"
+                          ? "Fade liver"
+                          : "Fade gland"}
                     <input
                       aria-label={
-                        organ === "brain" ? "Fade brain" : organ === "liver" ? "Fade liver" : "Fade gland"
+                        organ === "kidneys"
+                          ? "Fade kidneys"
+                          : organ === "brain"
+                            ? "Fade brain"
+                            : organ === "liver"
+                              ? "Fade liver"
+                              : "Fade gland"
                       }
                       type="range"
                       min="0"

@@ -1,3 +1,4 @@
+import { renalGroup } from "./renalConnections";
 import { refine } from "../pulse/refine";
 import * as T from "three";
 import type { Part } from "../anatomy";
@@ -78,8 +79,8 @@ export function connections(p: Part): Interior[] {
   if (id === "FJ1853") return ["portal"];
   if (["FJ3438", "FJ3647", "FJ3415", "FJ3440"].includes(id)) return ["mesenteric"];
   if (id === "FJ3131") return ["diaphragm"];
-  if (/\brenal artery$/i.test(name)) return ["renalA"];
-  if (/\brenal vein$/i.test(name)) return ["renalV"];
+  const renal = renalGroup(id, name);
+  if (renal) return [renal];
   if (/ ureter$/i.test(name)) return ["drainage", "inflow"];
   if (id === "FJ3148") return ["outlet"];
   if (id === "FJ2563") return ["esophagus"];

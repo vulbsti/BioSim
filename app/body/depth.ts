@@ -315,6 +315,7 @@ export type Study = {
   equalBlood?: Frame;
   loadedSites?: number;
   referenceReadings?: boolean;
+  renalReturn?: boolean;
   pulse?: import("../simulation/heart").HeartCycle;
   branch?: import("../simulation/smallAirway").Airway;
   lumen?: boolean;
@@ -490,7 +491,8 @@ export function studyFor(
   if (focus === "liver" && name === "sinusoids") return lobularStudy(parent, target, id);
   if (focus === "pancreas" && name === "acinus") return acinusStudy(parent, target, sample === "held");
   if (focus === "pancreas" && name === "pancreas-cut") return pancreasStudy(parent, target, id);
-  if (focus === "liver" && name === "caval-return") return cavalStudy(parent, target);
+  if ((focus === "liver" || focus === "kidneys") && name === "caval-return")
+    return cavalStudy(parent, target, focus === "kidneys");
   if (focus === "liver" && name === "liver-cut") return hepaticStudy(parent, target, id);
   if (focus === "bones" && name === "remodel") {
     const prev = ["marrow", "parathyroid"].includes(parent.split("~")[0]) ? parent : "marrow~~struts";

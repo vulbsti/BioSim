@@ -1,10 +1,6 @@
-import * as T from "three";
 import type { Piece, Detail } from "./explore";
-import type { BodyMeshes } from "./anatomy";
 import type { Metric } from "./model";
 import type { Site } from "./surfaceParts";
-import type { VesselGraph } from "../physical/vessel-flow";
-import { alongRoute, stations } from "./vascular";
 import { address } from "./depth";
 import { hepaticBranches } from "./hepaticBranches";
 
@@ -118,62 +114,6 @@ export function liverReadings(view: string): Metric[] | undefined {
     return ["portal", "taggedPortal", "gutFlow"];
   if (role === "activity" || role === "inside") return ["gutFlow", "hepaticArtery", "hepaticOut"];
 }
-const kinds = { portal: 1, mesenteric: 2, hepatic: 4, supply: 6, ducts: 7 };
-export function liverPaths(g: T.BufferGeometry, groups: Detail[]) {
-  const a = new T.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2);
-  g.setAttribute("liverPath", a);
-  // Distinguish the supplying vessels without recoloring the splenic
-  // vein with glucose that was absorbed from the bowel.
-  const trees = groups.map((p) => {
-    const route =
-      p.id === "FJ3641"
-        ? 3
-        : p.id === "FJ3441"
-          ? 5
-          : p.id === "FJ3080"
-            ? 8
-            : p.key === "ducts" && p.id !== "FJ3079"
-              ? 9
-              : kinds[p.key as keyof typeof kinds];
-    let start = Infinity,
-      end = 0;
-    for (let i = p.start; i < p.start + p.count; i++) {
-      const j = g.index!.getX(i);
-      start = Math.min(j, start);
-      end = Math.max(j, end);
-      a.setY(j, route);
-      if (route === 7) a.setX(j, 1184 - g.attributes.position.getY(j));
-      if (route === 8) a.setX(j, 1184 - g.attributes.position.getY(j) + g.attributes.position.getX(j) + 23);
-    }
-    return { start, end, id: p.id, route };
-  });
-  g.userData.liver = trees;
-}
-// A mesh may lie beside another branch that carries blood in the
-// opposite direction. Project only onto its own oriented centerline.
-export function traceLiver(meshes: BodyMeshes, graph: VesselGraph) {
-  const paths = stations(graph),
-    v = new T.Vector3();
-  let mapped = 0;
-  for (const [key, { geometry: g }] of meshes) {
-    if (!hepaticTree(key)) continue;
-    const path = g.getAttribute("liverPath");
-    const pos = g.getAttribute("position");
-    for (const { id, start, end, route } of g.userData.liver) {
-      if (route >= 7) continue;
-      const seq = paths.get(id);
-      if (seq?.length) mapped++;
-      for (let i = start; i <= end; i++) {
-        if (seq?.length) path.setX(i, alongRoute(v.fromBufferAttribute(pos, i), seq));
-        else path.setY(i, 0);
-      }
-    }
-    path.needsUpdate = true;
-    g.userData.traced = true;
-  }
-  return mapped;
-}
-
 export const liverModes = { activity: "Blood in", draining: "Blood out", secreting: "Bile" } as const;
 export type LiverMode = keyof typeof liverModes;
 export function liverMode(view: string): LiverMode {
