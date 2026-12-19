@@ -677,6 +677,8 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     "FJ2761",
     "FJ2814",
     "FJ2770",
+    "FJ2775",
+    "FJ2792", // paired arytenoid cartilages
     "FJ2440",
     "FJ2808",
     "FJ2772",

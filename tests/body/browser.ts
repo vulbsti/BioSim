@@ -7784,6 +7784,76 @@ try {
     await p.locator('canvas[data-target="bolus"]').waitFor();
     assert.equal(await time.inputValue(), "330");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=swallow&swallow=42&pose=.5793,.1303,.8047,0,0,0&angle=throat&cut=92&still=1",
+    );
+    await ready();
+    const cv = p.locator('canvas[data-tissue="swallow"][data-camera]'),
+      clock = p.getByLabel("Swallow time"),
+      cut = p.getByLabel("Open the esophagus");
+    const pose = () => cv.getAttribute("data-camera");
+    const tap = async (x: number, y: number) => {
+      const box = (await cv.boundingBox())!;
+      await cv.click({ position: { x: box.width * x, y: box.height * y } });
+    };
+    await cv.waitFor();
+    await p.waitForTimeout(400);
+    const start = await pose(),
+      box = (await cv.boundingBox())!,
+      controls = (await p.locator(".swallowZoom").boundingBox())!;
+    assert.ok(box.y >= controls.y + controls.height - 1);
+    await tap(0.432, 0.324);
+    await heading("Epiglottis");
+    assert.equal(await clock.inputValue(), "42");
+    assert.equal(await pose(), start);
+    await click("Look up from airway");
+    await heading("Under the vocal folds");
+    await p.locator('canvas[data-extent="under-folds"]').waitFor();
+    await p.waitForTimeout(450);
+    const looking = await pose(),
+      closed = await cv.screenshot();
+    assert.equal(await cut.count(), 0);
+    await click("Before closure");
+    await p.waitForTimeout(250);
+    assert.equal(await clock.inputValue(), "7");
+    assert.ok(!closed.equals(await cv.screenshot()));
+    await tap(0.395, 0.46);
+    await heading("Vocal folds");
+    assert.equal(await pose(), looking);
+    await click("Slow replay");
+    await p.waitForFunction(
+      () => Number((document.querySelector('[aria-label="Swallow time"]') as HTMLInputElement)?.value) > 27,
+    );
+    await p.waitForFunction(
+      () => Number((document.querySelector('[aria-label="Swallow time"]') as HTMLInputElement)?.value) === 84,
+    );
+    assert.equal(await pose(), looking);
+    assert.equal(await cv.getAttribute("data-target"), "cords");
+    await click("During closure");
+    await p.waitForTimeout(180);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await click("Side view");
+    await cut.waitFor();
+    await p.waitForTimeout(380);
+    assert.equal(await clock.inputValue(), "42");
+    assert.equal(await cut.inputValue(), "92");
+    assert.equal(await pose(), start);
+    await p.goto(link);
+    await ready();
+    await cv.waitFor();
+    await heading("Vocal folds");
+    assert.equal(await clock.inputValue(), "42");
+    assert.equal(await pose(), looking);
+    await click("Side view");
+    await click("Upper gate");
+    await p.locator('canvas[data-target="upper"]').waitFor();
+    await click("Inlet view");
+    await p.locator('canvas[data-extent="entrance"][data-target=""]').waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

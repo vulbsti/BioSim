@@ -82,6 +82,7 @@ import { deliverySeconds, deliveryStage, recruitment } from "./recruitment";
 import { turnMode } from "../simulation/headTurn";
 import { Gaze, NervePair } from "./Gaze";
 import { followSwallow, swallowWindows } from "./swallowScene";
+import { swallowPart } from "./swallow";
 import { sinusWindow } from "./calfSection";
 import { mealWindows, windows, waterWindows, oxygenWindows, emptyingWindows } from "./mealWindows";
 import {
@@ -599,9 +600,12 @@ export function BodyView(props: Props) {
       </>
     );
   }, [options, inside, filter, selection, tree]);
-  const [zoomAt, lookAt] = useState(
-    mark?.zone === "oral" || mark?.zone === "entrance" || mark?.zone === "follow" ? mark.zone : "route",
-  );
+  const zoomAt = props.swallow?.zone ?? "route";
+  const lookAt = (zone: string) => {
+    if (depth?.kind === "swallow" && depth.target && !swallowPart(zone, depth.target))
+      study(address("swallow", depth.parent));
+    props.swallow?.lookAt(zone);
+  };
   const [swallowCut, setSwallowCut] = useState(depth?.kind === "swallow" ? (mark?.cut ?? 86) : 86);
   const swallowing = depth?.kind === "swallow";
   const replayReady = props.swallow?.setReady;
@@ -1175,7 +1179,6 @@ export function BodyView(props: Props) {
             : context;
   useEffect(() => {
     replayReady?.(state === "ready");
-    if (!swallowing) lookAt("route");
   }, [state, swallowing, replayReady]);
   useEffect(() => {
     const canvas = ref.current!,
@@ -1373,9 +1376,10 @@ export function BodyView(props: Props) {
       const atMouth = mode === "alveoli" && live.current.zone.startsWith("at-rim-");
       const chamberEye = mode === "chambers" ? heartSeat(live.current.zone) : undefined;
       const inBend = mode === "bend" && live.current.zone === "in-bend";
+      const inTube = inBend || (mode === "swallow" && live.current.zone === "under-folds");
       const inPassage = mode === "antrum" || atMouth || downDuct || downAirway || insideInlet || inBowel;
       const sideWall = mode === "antrum" && live.current.zone === "gastric-pits";
-      camera.fov = inBend
+      camera.fov = inTube
         ? passageEye.fov
         : chamberEye
           ? chamberEye.fov
@@ -1388,9 +1392,9 @@ export function BodyView(props: Props) {
                 : 27;
       // A local turn ends where the pointer stops. An inertial tail
       // here could swing the point of view away from a selected opening.
-      orbit.enableDamping = !inBend && !chamberEye;
-      orbit.enablePan = !inPassage && !chamberEye && !inBend;
-      orbit.zoomToCursor = !inPassage && !chamberEye && !inBend;
+      orbit.enableDamping = !inTube && !chamberEye;
+      orbit.enablePan = !inPassage && !chamberEye && !inTube;
+      orbit.zoomToCursor = !inPassage && !chamberEye && !inTube;
       orbit.minAzimuthAngle = atWall ? 0.83 : inBowel ? -0.155 : inPassage ? -0.29 : -Infinity;
       orbit.maxAzimuthAngle = atWall ? 1.27 : inBowel ? 0.155 : inPassage ? 0.29 : Infinity;
       orbit.minPolarAngle = atWall
@@ -1424,7 +1428,10 @@ export function BodyView(props: Props) {
         }
       } else if (mode === "swallow") {
         const view = live.current.zone;
-        if (view === "follow" && live.current.swallow) {
+        if (view === "under-folds") {
+          center.set(0, 0, 0);
+          size = 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360);
+        } else if (view === "follow" && live.current.swallow) {
           center.copy(
             followSwallow(
               live.current.swallow.phase.place,
@@ -1433,6 +1440,9 @@ export function BodyView(props: Props) {
             ),
           );
           size = Math.max(124, 161 / camera.aspect);
+        } else if (view === "throat") {
+          center.set(-3.8, 1490, 1.65);
+          size = Math.max(75, 90 / camera.aspect);
         } else if (view === "oral") {
           center.set(-24, 1510, 12);
           size = Math.max(154, 190 / camera.aspect);
@@ -1443,7 +1453,7 @@ export function BodyView(props: Props) {
           center.set(0, 1355, 0);
           size = Math.max(566, 408 / camera.aspect);
         }
-        camera.near = 0.25;
+        camera.near = inTube ? 0.024 : 0.25;
       } else if (mode === "alveoli") {
         size = atMouth
           ? Math.max(1.29, 1.34 / camera.aspect)
@@ -2179,7 +2189,7 @@ export function BodyView(props: Props) {
       orbit.minDistance =
         distance * (sideWall || atMouth ? 0.805 : insideInlet ? 0.945 : atWall ? 0.78 : 0.25);
       orbit.maxDistance = distance * (inPassage ? 1 : mode === "gastric-fluid" ? 1.25 : 1.7);
-      if (chamberEye || inBend) {
+      if (chamberEye || inTube) {
         orbit.minDistance = distance * 0.71;
         orbit.maxDistance = distance * 1.12;
       }
@@ -2208,7 +2218,7 @@ export function BodyView(props: Props) {
           )
           .setLength(distance)
           .add(center);
-      else if (inBend) camera.position.set(0, 0, passageEye.radius);
+      else if (inTube) camera.position.set(0, 0, passageEye.radius);
       else if (mode === "bend")
         camera.position
           .set(live.current.zone === "papilla" ? -0.32 : -0.2, -0.06, 1)
@@ -2405,6 +2415,8 @@ export function BodyView(props: Props) {
         if (live.current.zone === "fibre-wall") camera.position.set(0.059, 0.14, 1);
         else camera.position.set(0.51, 0.092, 1);
         camera.position.setLength(distance).add(center);
+      } else if (mode === "swallow" && live.current.zone === "throat") {
+        camera.position.set(0.72, 0.162, 1).setLength(distance).add(center);
       } else if (mode === "swallow" && live.current.zone === "follow") {
         // This oblique view spans the open throat and the gastric section.
         camera.position.set(-0.34, 0, 1).setLength(distance).add(center);
@@ -2641,6 +2653,8 @@ export function BodyView(props: Props) {
             if (d.target !== "gel") study(targetAddress(d, "gel"));
             return;
           }
+          if (d.kind === "swallow" && target && live.current.swallow?.playing)
+            live.current.swallow.seek(live.current.swallow.frame);
           if (d.kind === "bend" && target?.startsWith("leaf-")) {
             live.current.moving = false;
             live.current.freeze();
@@ -3294,13 +3308,15 @@ export function BodyView(props: Props) {
         scene.fog =
           mode === "flora"
             ? new T.Fog(0x281319, 0, 120)
-            : zone === "in-bend"
-              ? new T.Fog(0x421417, 6, 44)
-              : mode === "antrum"
-                ? new T.Fog(0x391011, 48, 157)
-                : mode === "tunnel"
-                  ? new T.Fog(0x2a0d0b, 23, 162)
-                  : null;
+            : zone === "under-folds"
+              ? new T.Fog(0x46100e, 10, 29)
+              : zone === "in-bend"
+                ? new T.Fog(0x421417, 6, 44)
+                : mode === "antrum"
+                  ? new T.Fog(0x391011, 48, 157)
+                  : mode === "tunnel"
+                    ? new T.Fog(0x2a0d0b, 23, 162)
+                    : null;
         oldDepth = mode;
 
         oldStage = stage;
@@ -3336,8 +3352,8 @@ export function BodyView(props: Props) {
         camera.position.add(shift);
       }
       orbit.update();
-      if (mode === "chambers" || zone === "in-bend") {
-        const seat = zone === "in-bend" ? passageEye : heartSeat(zone);
+      if (mode === "chambers" || zone === "in-bend" || zone === "under-folds") {
+        const seat = zone === "in-bend" || zone === "under-folds" ? passageEye : heartSeat(zone);
         if (seat) {
           // Vary magnification instead of pushing through a beating wall.
           const zoom = orbit.getDistance() / seat.radius;
@@ -3771,21 +3787,23 @@ export function BodyView(props: Props) {
                       pulse: beatCycle.current ?? undefined,
                       inRoom: mode === "chambers" ? heartSeat(zone)?.from : undefined,
                     }
-                  : mode === "bend" && depth
-                    ? { ...depth, followPortion: onPortion(zone), lumen: zone === "in-bend" }
-                    : mode === "acid-gate" && depth
-                      ? { ...depth, lumen: zone === "potassium-site" }
-                      : mode === "reflux" && depth
-                        ? { ...depth, lumen: zone === "down-inlet" }
-                        : mode === "alveoli" && depth
-                          ? {
-                              ...depth,
-                              lumen: zone === "down-duct",
-                              pocket: pocketId(zone.replace(/^at-rim-(?:end|side)-/, "pocket-")),
-                            }
-                          : mode === "bronchiole" && depth
-                            ? { ...depth, lumen: zone === "bore" }
-                            : (depth ?? undefined),
+                  : mode === "swallow" && depth
+                    ? { ...depth, lumen: zone === "under-folds" }
+                    : mode === "bend" && depth
+                      ? { ...depth, followPortion: onPortion(zone), lumen: zone === "in-bend" }
+                      : mode === "acid-gate" && depth
+                        ? { ...depth, lumen: zone === "potassium-site" }
+                        : mode === "reflux" && depth
+                          ? { ...depth, lumen: zone === "down-inlet" }
+                          : mode === "alveoli" && depth
+                            ? {
+                                ...depth,
+                                lumen: zone === "down-duct",
+                                pocket: pocketId(zone.replace(/^at-rim-(?:end|side)-/, "pocket-")),
+                              }
+                            : mode === "bronchiole" && depth
+                              ? { ...depth, lumen: zone === "bore" }
+                              : (depth ?? undefined),
           cycle,
         );
         const follow =
@@ -4400,6 +4418,7 @@ export function BodyView(props: Props) {
           : !depth && (organ === "liver" || organ === "pancreas" || organ === "brain")
             ? " organPanel fittedRows"
             : showSurface ||
+                swallowing ||
                 (props.clip && depth) ||
                 depth?.kind === "villus" ||
                 (depth?.kind === "tunnel" && (depth.targetGroup === "villi" || depth.target === "uptake")) ||
@@ -6177,14 +6196,25 @@ export function BodyView(props: Props) {
                     ["route", "Route"],
                     ["follow", "Follow"],
                     ["oral", "Mouth"],
+                    ["throat", "Throat"],
                     ["entrance", "Inlet view"],
                   ] as const
                 ).map(([name, label]) => (
-                  <button key={name} aria-pressed={name === zoomAt} onClick={() => lookAt(name)}>
+                  <button
+                    key={name}
+                    aria-pressed={name === zoomAt || (name === "throat" && zoomAt === "under-folds")}
+                    onClick={() => lookAt(name)}
+                  >
                     {label}
                   </button>
                 ))}
-                <button onClick={() => study(address("reflux", props.view))}>Reflux</button>
+                {(zoomAt === "throat" || zoomAt === "under-folds") && props.swallow ? (
+                  <button className="replayThroat" onClick={props.swallow.replayThroat}>
+                    {props.swallow.brief && props.swallow.playing ? "Pause" : "Slow replay"}
+                  </button>
+                ) : (
+                  <button onClick={() => study(address("reflux", props.view))}>Reflux</button>
+                )}
               </div>
             ) : protein || depth.kind === "biliary" || depth.kind === "mixing" ? (
               props.digestion.mixed ? (
@@ -7111,7 +7141,16 @@ export function BodyView(props: Props) {
               </select>
             </label>
           )}
+          {swallowing && zone === "under-folds" && (
+            <div className="opening cordAngle">
+              <span>Below the vocal folds</span>
+              <button className="depthBack" onClick={() => lookAt("throat")}>
+                Side view
+              </button>
+            </div>
+          )}
           {depth.opening &&
+            zone !== "under-folds" &&
             !heartVisit &&
             zone !== "in-bend" &&
             !(depth.kind === "filter-wall" && atSlit) &&
@@ -7179,6 +7218,11 @@ export function BodyView(props: Props) {
             {depth.kind === "ovarian" && depth.target === "egg" && (
               <button onClick={() => passed?.seek(0.5)}>Find egg</button>
             )}
+            {swallowing && zone === "throat" && (
+              <button className="fromBelow" onClick={() => lookAt("under-folds")}>
+                Look up from airway
+              </button>
+            )}
             {cardiac ? (
               <ChamberControls
                 panel={sectionBar}
@@ -7244,6 +7288,7 @@ export function BodyView(props: Props) {
               </>
             ) : (
               depth.sites
+                .filter((s) => !swallowing || s.id === depth.target || swallowPart(zoomAt, s.id))
                 .filter((s) => depth.kind !== "bend" || s.id !== "villi" || zone === "in-bend")
                 .filter((s) => depth.kind !== "ovarian" || shownInCycle(cycleAngle, s.id))
                 .filter(
@@ -7328,6 +7373,7 @@ export function BodyView(props: Props) {
                         (depth.kind === "liver-cut" && namedBranch(depth.target)?.[1] === s.id)
                       }
                       onClick={() => {
+                        if (swallowing && props.swallow?.playing) props.swallow.seek(props.swallow.frame);
                         if (depth.kind === "bend" && s.id === "villi") {
                           live.current.moving = false;
                           props.freeze();
@@ -8256,7 +8302,11 @@ export function BodyView(props: Props) {
             <>
               <span>
                 <Rotate3D size={16} />
-                {zone === "in-bend" || heartVisit || depth?.kind === "antrum" || depth?.kind === "tunnel"
+                {zone === "in-bend" ||
+                zone === "under-folds" ||
+                heartVisit ||
+                depth?.kind === "antrum" ||
+                depth?.kind === "tunnel"
                   ? "Drag to look around"
                   : "Drag to rotate"}
               </span>

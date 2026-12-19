@@ -21,6 +21,7 @@ export function swallowAt(second: number, late = false) {
   const open =
     step(late ? 8.5 : 1.46, late ? 9.27 : 2.42) * (1 - step(late ? 10.22 : 8.22, late ? 10.91 : 8.91));
   const airway = step(0.58, 1.04) * (1 - step(1.88, 2.28));
+  const cords = step(0.39, 0.85) * (1 - step(2.03, 2.49));
   const upper = step(1.06, 1.62) * (1 - step(2.18, 2.63));
   const waiting = late && second >= 6.95 && second < 8.95;
   const arrived = place >= 288;
@@ -41,11 +42,20 @@ export function swallowAt(second: number, late = false) {
     open,
     upper,
     airway,
+    cords,
     waiting,
     arrived,
     phase,
     tongue: step(0.1, 0.85) * (1 - step(1.27, 1.99)),
   };
+}
+
+export function swallowPart(view: string, key: string) {
+  if (view === "under-folds") return ["airway", "cords"].includes(key);
+  if (view === "throat") return ["airway", "flap", "cords", "hyoid", "upper", "bolus"].includes(key);
+  if (view === "entrance") return ["inlet", "bolus", "tube", "stomach", "folds"].includes(key);
+  if (view === "oral") return ["tongue", "airway", "flap", "upper", "bolus", "tube"].includes(key);
+  return !["flap", "cords", "hyoid", "upper"].includes(key);
 }
 
 export function swallowStudy(water: boolean, parent: string, target: string): Study {
@@ -64,6 +74,30 @@ export function swallowStudy(water: boolean, parent: string, target: string): St
       name: "Airway",
       color: "#8dcdd9",
       note: "The voice box lifts. The airway closes at several levels. The epiglottis folds back as the mouthful passes behind the airway.",
+    },
+    {
+      id: "flap",
+      name: "Epiglottis",
+      color: "#edb68b",
+      note: "This flexible leaf bends back over the entrance to the voice box as it rises. The vocal folds close underneath it. Follow the mouthful behind both.",
+    },
+    {
+      id: "cords",
+      name: "Vocal folds",
+      color: "#ffe6c1",
+      note: "Two folds meet across the windpipe during the swallow. The little cartilages at the back help draw them together. They part again for breathing.",
+    },
+    {
+      id: "hyoid",
+      name: "Hyoid",
+      color: "#ffe0b4",
+      note: "This bone below the tongue moves up and forward with the voice box. The movement helps open the upper esophagus while the airway is protected.",
+    },
+    {
+      id: "upper",
+      name: "Upper gate",
+      color: "#fa9b84",
+      note: "At the top of the esophagus, a band of muscle relaxes. The voice box moves forward, the gate opens behind it and a squeeze follows the mouthful down.",
     },
     {
       id: "bolus",
