@@ -1,3 +1,4 @@
+import { thymusScene } from "../../app/body/thymus";
 import { pinealScene } from "../../app/body/pineal";
 import { channelY } from "../../app/body/pinealBed";
 import { circadianScene } from "../../app/body/circadian";
@@ -167,6 +168,42 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.ok(active.has("axon") && active.has("terminal") && active.has("blood"));
     pit.dispose();
     g.dispose();
+  }
+  {
+    const view = thymusScene(body),
+      frame = snapshot(createBody());
+    const hit = (x: number, y: number) =>
+      view.pick(new T.Raycaster(new T.Vector3(x, y, 100), new T.Vector3(0, 0, -1)));
+    const draw = (opening: number, t = 0.38, mode = "") => {
+      view.update(frame, 0, 0, "", opening, t, false, studyFor("thymus", "thymus~~~" + mode, "run")!);
+      view.group.updateMatrixWorld(true);
+    };
+    draw(0);
+    assert.equal(hit(-19.58, -6.95), "capsule");
+    draw(0.5);
+    assert.equal(hit(-19.58, -6.95), "cell");
+    assert.equal(hit(12, -21), "capsule");
+    draw(1);
+    assert.equal(hit(12, -21), "medulla");
+    assert.equal(hit(-22, -7), "cortex");
+    assert.equal(hit(-17, -4), "vein");
+    const c = view.group.getObjectByName("cell")!;
+    for (const t of [0, 0.04, 0.19, 0.38, 0.56, 0.7, 0.95]) {
+      draw(1, t);
+      assert.equal(hit(c.position.x, c.position.y), "cell");
+      assert.ok(c.visible);
+    }
+    assert.equal(c.userData.site, "blood");
+    draw(1, 0.95, "miss");
+    assert.equal(c.visible, false);
+    assert.ok(c.position.x < -18);
+    draw(1, 0.95, "strong");
+    assert.equal(c.visible, false);
+    assert.ok(c.position.x > -12);
+    view.group.traverse((obj) => {
+      if (obj instanceof T.InstancedMesh) assert.ok(obj.count <= obj.instanceMatrix.count);
+    });
+    view.dispose();
   }
   {
     const view = pinealScene(body),

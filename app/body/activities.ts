@@ -20,6 +20,7 @@ const water = "case=drink&dose=600&t=120";
 const examples = {
   balance: ["One head turn", run],
   thyroid: ["56-day illustration", run],
+  thymus: ["One T cell lineage", run],
   night: ["One fictional day", run],
   calcium: ["60-minute illustration", run],
   remodel: ["150 days · example", run],
@@ -238,6 +239,14 @@ export const destinations: Destination[] = [
     view: "distal~parathyroid",
     preset: "calcium",
     words: "kidney calcium channel TRPV5 PTH parathyroid tubule distal filtrate reabsorption calbindin urine",
+  },
+  {
+    subject: "Blood",
+    title: "Which T cells get through?",
+    region: "thymus",
+    view: "thymus",
+    preset: "thymus",
+    words: "lymphocyte immunity immune thymus T cells survival selection self medulla cortex marrow Hassall",
   },
   {
     subject: "Senses",
