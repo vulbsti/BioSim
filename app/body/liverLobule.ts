@@ -1,0 +1,275 @@
+import * as T from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { scatter, smallBall, disc, type Section } from "./cells";
+import { diorama, tissue, sat, noise, v3, sin, cos, pi, sheet, type InteriorScene } from "./tissue";
+import { bed, openings, lobularPaths, centralRadius, type Flow } from "./lobularPaths";
+import { portalTracts } from "./portalTract";
+
+function substrate(s: Section) {
+  const g = sheet(52, 156);
+  for (let j = 0; j <= g.rows; j++) {
+    const t = j / g.rows;
+    for (let i = 0; i <= g.columns; i++) {
+      const a = (i / g.columns) * 2 * pi;
+      const edge = 49 / cos(((a + pi * 2) % (pi / 3)) - pi / 6) + 0.83 * cos(a * 9) + 0.96 * sin(14 * a);
+      const radius = edge * Math.min(1, t * 1.33) * (1 - 0.16 * Math.max(0, (t - 0.92) / 0.08));
+      const k = j * (g.columns + 1) + i,
+        x = cos(a) * radius,
+        y = sin(a) * radius;
+      let z = bed(x, y) - 1.24 - 0.41 * cos(0.51 * x) * cos(0.65 * y) - Math.max(0, t - 0.753) * 22;
+      let shade = 1;
+      for (let q = 0; q < 6; q++) {
+        const tract = openings(q);
+        const near = Math.min(
+          Math.hypot(x - tract.portal.x, y - tract.portal.y) - 4.8,
+          Math.hypot(x - tract.artery.x, y - tract.artery.y) - 2.7,
+          Math.hypot(x - tract.bile.x, y - tract.bile.y) - 3.2,
+          radius - centralRadius,
+        );
+        const cavity = sat((1.61 - near) * 0.48);
+        z = Math.min(z, -cavity * 3.2 - 0.5);
+        shade = Math.min(shade, 1 - cavity * 0.73);
+      }
+      g.points.setXYZ(k, x, y, z);
+      g.color.setXYZ(k, shade, shade, shade);
+    }
+  }
+  g.finish();
+  s.add("tissue", new T.Mesh(g.g, tissue(0x813338, "edge", 0.42, 1.84, 0.089)));
+}
+function hepatocyte() {
+  const s = sheet(8, 13);
+  for (let j = 0; j <= s.rows; j++) {
+    const t = j / s.rows;
+    const r = Math.sin(pi * Math.pow(t, 0.76)) ** 0.47;
+    for (let i = 0; i <= s.columns; i++) {
+      const a = (i / s.columns) * 2 * pi;
+      const radius = r * (1 + 0.074 * sin(5 * a + 0.56) + 0.03 * sin(3 * a + 4 * t));
+      const k = j * (s.columns + 1) + i,
+        shade = 0.65 + 0.25 * sin(t * pi) + 0.12 * cos(a * 13 + 3 * t);
+      s.points.setXYZ(
+        k,
+        cos(a) * radius,
+        sin(a) * radius,
+        -2.4 + 3.12 * t + 0.19 * sin(t * 2 * pi) + 0.076 * sin(t * pi) * cos(a * 8),
+      );
+      s.color.setXYZ(k, shade + 0.14, shade, shade);
+    }
+  }
+  s.finish();
+  return s.g;
+}
+
+// Keep a gap around the veins and sinusoids. Cells abut their walls
+// and meet beneath the much finer canaliculi.
+function plates(s: Section, paths: Flow[]) {
+  const base = tissue(0xcc765b, "edge", 0.4, 6, 0.046);
+  const cells = scatter(s, "tissue", hepatocyte(), base, 1400);
+  const nuclei = scatter(s, "tissue", smallBall(), tissue(0x7b344d, "vessel", 0.43, 3, 0.045), 1800);
+  const glycogen = tissue(0xe4a66d, "fluid", 0.34, 4);
+  const inclusions = scatter(s, "tissue", new T.IcosahedronGeometry(1, 0), glycogen, 2800);
+  const holes = Array.from({ length: 6 }, (_, i) => openings(i));
+  const samples = paths
+    .filter((p) => p.role !== "bile")
+    .flatMap((f) =>
+      f.curve.getSpacedPoints(Math.ceil(f.curve.getLength() / 0.98)).map((p) => ({ p, width: f.width })),
+    );
+  const gold = new T.Color(0xffc15a),
+    rest = new T.Color(0xc47a60);
+  const rgb = new T.Color();
+  let count = 0;
+  for (let row = -22; row <= 22; row++)
+    for (let col = -20; col <= 20; col++) {
+      const i = 119.52 * row + col;
+      const x = (col + 0.39 * sin(0.7 * row) + 0.43 * (row % 2) + 0.49 * (noise(77 + i) - 0.5)) * 3.41;
+      const y = (row + 0.39 * (noise(i + 12.6) - 0.5)) * 2.93 + 0.53 * cos(x * 0.59 + row * 0.3);
+      const rad = Math.hypot(x, y),
+        a = Math.atan2(y, x);
+      const edge = 49.1 / cos(((a + pi * 2) % (pi / 3)) - pi / 6) + 0.85 * cos(a * 9) + 1.26 * sin(14 * a);
+      if (rad > edge || rad < centralRadius + 1.16) continue;
+      if (
+        holes.some(
+          ({ portal, artery, bile }) =>
+            Math.hypot(x - portal.x, y - portal.y) < 5.77 ||
+            Math.hypot(x - artery.x, y - artery.y) < 3.76 ||
+            Math.hypot(x - bile.x, y - bile.y) < 4.58,
+        )
+      )
+        continue;
+      let gap = 4,
+        turn = 0;
+      for (const { p, width } of samples) {
+        if (Math.abs(p.x - x) > 4 || Math.abs(p.y - y) > 4) continue;
+        const d = Math.hypot(x - p.x, y - p.y) - width;
+        if (d < gap) {
+          gap = d;
+          turn = Math.atan2(p.y - y, p.x - x);
+        }
+      }
+      if (gap < -0.26) continue;
+      const rx = Math.min(2.24, 1.14 + 0.74 * gap),
+        ry = 2.09 + 0.26 * noise(i + 14);
+      const angle = gap < 1.7 ? turn : a + noise(i) * 3;
+      const h = bed(x, y) + 0.13 * Math.sin(i);
+      cells.put(x, y, h, rx, ry, 1.1 + 0.52 * noise(i * 2.13), angle);
+      cells.mesh.setColorAt(count++, rgb.setScalar(0.78 + 0.4 * noise(i + 13.2)));
+      const r = Math.min(rx * 0.53, 0.5 + 0.21 * noise(i - 0.27));
+      nuclei.put(x - 0.22 * cos(angle), y - 0.22 * sin(angle), h + 0.85, r, r * 1.12, r * 0.77, angle);
+      if (rx > 1.6 && noise(13 * i) > 0.79)
+        nuclei.put(x + 0.91 * cos(angle), y + 0.91 * sin(angle), h + 0.77, 0.52, 0.56, 0.42, angle);
+      for (let u = 0; u < 3; u++) {
+        const o = angle + 1.57 * (1 + u * 0.72);
+        const d = 0.52 * Math.min(rx, ry);
+        inclusions.put(
+          x + d * cos(o),
+          y + d * sin(o),
+          h + 0.71 + 0.22 * noise(41 * i + u),
+          0.21,
+          0.28,
+          0.24,
+          o,
+        );
+      }
+    }
+  cells.end();
+  nuclei.end();
+  inclusions.end();
+  return (g: number) => {
+    glycogen.color.copy(rest).lerp(gold, g);
+    glycogen.emissive.copy(gold).multiplyScalar(g * 0.58);
+    base.color.setRGB(0.6 + 0.18 * g, 0.16 + 0.096 * g, 0.094);
+  };
+}
+
+function perfusion(s: Section, paths: Flow[]) {
+  const bileTime = { value: 0 },
+    meal = { value: 0 };
+  for (const id of ["artery", "blood", "bile"] as const) {
+    const list = paths.filter((q) => q.role === (id === "blood" ? "portal" : id));
+    const bile = id === "bile",
+      red = id === "artery";
+    function combine(offset: number, scale: number) {
+      const gs = list.map(({ curve, width }) => {
+        const len = curve.getLength();
+        const g = new T.TubeGeometry(curve, Math.max(7, Math.ceil(len * 0.91)), width * scale, 7, false);
+        g.translate(0, 0, offset);
+        const uv = g.getAttribute("uv");
+        for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * len);
+        return g;
+      });
+      const g = mergeGeometries(gs);
+      gs.forEach((u) => u.dispose());
+      return g;
+    }
+    if (!bile)
+      s.add(id, new T.Mesh(combine(-0.63, 1.19), tissue(red ? 0xd34b2a : 0x953d48, "vessel", 0.32, 2)));
+    const lumen = tissue(bile ? 0x8f9d34 : red ? 0x9d141e : 0x5c1326, "fluid", 0.27, 3);
+    const prep = lumen.onBeforeCompile;
+    lumen.customProgramCacheKey = () => "lobular-flow-" + id;
+    lumen.onBeforeCompile = (shader, gl) => {
+      prep.call(lumen, shader, gl);
+      shader.uniforms.seconds = bileTime;
+      shader.uniforms.incoming = meal;
+      shader.fragmentShader =
+        "uniform float seconds, incoming;\n" +
+        shader.fragmentShader.replace(
+          "#include <roughnessmap_fragment>",
+          `
+        #include <roughnessmap_fragment>
+        float span=surfaceUV.x;
+        ${
+          bile
+            ? `
+          float k=pow(.5+.5*cos(.726*span-seconds*4.7),4.);
+          diffuseColor.rgb+=vec3(.33,.65,.019)*k;
+          totalEmissiveRadiance+=vec3(.115,.31,.005)*(.22+.78*k);
+        `
+            : red
+              ? ""
+              : `
+          float k=.5+.5*cos(.46*span-3.5*seconds);
+          diffuseColor.rgb+=vec3(.41,.176,.007)*incoming*(.22+.78*k);
+        `
+        }`,
+        );
+    };
+    s.add(id, new T.Mesh(combine(bile ? 0.08 : -0.29, bile ? 1 : 0.91), lumen));
+  }
+  const count = (curve: T.CatmullRomCurve3) => Math.max(1, Math.floor(curve.getLength() * 0.265));
+  const size = (role: Flow["role"]) =>
+    paths.reduce((n, path) => n + (path.role === role ? count(path.curve) : 0), 0);
+  const red = scatter(s, "blood", disc(10), tissue(0xe0222a, "vessel", 0.29, 3, 0.056), size("portal"));
+  const inflow = scatter(s, "artery", disc(10), tissue(0xfd412b, "vessel", 0.26, 4, 0.065), size("artery"));
+  const tracks = paths
+    .filter((a) => a.role !== "bile")
+    .map(({ curve, width, role }, n) => ({
+      curve,
+      width,
+      length: curve.getLength(),
+      count: count(curve),
+      speed: 6.53 + noise(4 * n) * 1.54,
+      phase: noise(n + 0.31),
+      batch: role === "artery" ? inflow : red,
+    }));
+  const p = v3();
+  return (secs: number, load: number) => {
+    meal.value = load;
+    bileTime.value = secs;
+    for (const t of tracks)
+      for (let i = 0; i < t.count; i++) {
+        const u =
+          ((secs * t.speed) / t.length + t.phase + (i + noise(19 * i + t.phase) * 0.36) / t.count) % 1;
+        t.curve.getPointAt(u, p);
+        const r =
+          t.width *
+          (0.56 + 0.15 * noise(i + 64 * t.phase)) *
+          Math.min(1, t.length * u * 0.75, t.length * (1 - u) * 0.64);
+        t.batch.put(
+          p.x,
+          p.y,
+          p.z + 0.53 * t.width,
+          r,
+          r,
+          r,
+          4.2 * i + 12 * u,
+          1.44 + 0.63 * sin(secs * 1.18 + i),
+          0.42 * cos(i * 0.47 + u * 24),
+        );
+      }
+    inflow.end();
+    red.end();
+  };
+}
+
+export function liverLobule(): InteriorScene {
+  const s = diorama();
+  substrate(s);
+  const walls = portalTracts(s);
+  const paths = lobularPaths();
+  const colour = plates(s, paths);
+  const flow = perfusion(s, paths);
+  let time = 0;
+  return {
+    ...s,
+    pick(ray) {
+      const p = ray.ray.intersectPlane(new T.Plane(v3(0, 0, 1), 0), v3());
+      if (p) {
+        if (p.length() < centralRadius) return "central";
+        for (let j = 0; j < 6; j++) {
+          const t = openings(j);
+          if (p.distanceTo(t.portal) < 4.45) return "portal";
+          if (p.distanceTo(t.artery) < 2.65) return "artery";
+          if (p.distanceTo(t.bile) < 3.55) return "bile";
+        }
+      }
+      return s.pick(ray);
+    },
+    update(f, dt, _breath, target) {
+      time += dt;
+      walls(time);
+      colour(sat(f.mealLiver / 15));
+      flow(time, Math.sqrt(sat(f.taggedPortal / 157)));
+      s.focus(target);
+    },
+  };
+}

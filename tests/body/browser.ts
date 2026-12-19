@@ -3644,6 +3644,32 @@ try {
     await click("Connections");
     await p.locator(".xray").waitFor();
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&organ=liver&view=liver-cut");
+    await ready();
+    await click("One lobule");
+    const tissue = p.locator('canvas[data-tissue="sinusoids"]');
+    await tissue.waitFor();
+    await click("At the edge");
+    await p.locator("[data-tract=portal]").waitFor();
+    const close = await tissue.getAttribute("data-camera");
+    await click("Portal blood in");
+    await p.locator("canvas[data-target=portal]").waitFor();
+    await click("Bile out");
+    await p.locator("canvas[data-target=bile]").waitFor();
+    assert.equal(await tissue.getAttribute("data-camera"), close);
+    await click("Secretions");
+    await p.locator("canvas[data-tissue=biliary]").waitFor();
+    await click("Back to lobule");
+    await p.locator("canvas[data-target=bile]").waitFor();
+    await click("Storage");
+    await p.locator("canvas[data-tissue=lobule]").waitFor();
+    await click("Back to lobule");
+    await p.locator("canvas[data-target=bile]").waitFor();
+    await click("Back to section");
+    await p.locator("canvas[data-tissue=liver-cut]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

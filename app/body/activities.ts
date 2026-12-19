@@ -504,6 +504,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
+    title: "Blood and bile in one lobule",
+    region: "liver",
+    view: "sinusoids~liver-cut",
+    preset: "section",
+    words: "hepatocyte plates canaliculi portal triad sinusoid central vein blood bile ducts",
+  },
+  {
+    subject: "Digestion",
     title: "Through the liver",
     region: "liver",
     view: "liver-cut",
