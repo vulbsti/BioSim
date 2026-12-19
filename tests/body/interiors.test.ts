@@ -5621,3 +5621,50 @@ test("A lung route preserves its own artery and both inlets into the left heart"
     assert.ok(lungPath(side + "Upper", "la") && !lungPath(side + "Upper", "rv"));
   }
 });
+import { fromAtrium } from "../../app/body/leftAtrium";
+import { atrialFrame, ports as veinPorts, atrialFlow } from "../../app/body/atrialView";
+test("The left atrium opens into four visible veins and moving inside keeps the viewer in blood", () => {
+  const model = fromAtrium();
+  const lining = model.group.getObjectByName("Atrial lining") as T.Mesh;
+  for (const side of ["la-left", "la-right"] as const) {
+    const { eye } = atrialFrame(side, 0.5, 1);
+    for (const [i, port] of veinPorts.entries()) {
+      const ray = port.origin.clone().sub(eye),
+        distance = ray.length();
+      const hit = new T.Raycaster(eye, ray.normalize()).intersectObject(lining, false)[0];
+      assert.equal(hit.face!.materialIndex, i + 1);
+      assert.ok(hit.distance > distance + 4, port.id);
+    }
+    for (const stretch of [0.78, 1]) {
+      for (let i = 0; i <= 20; i++) {
+        const { eye, look } = atrialFrame(side, i / 20, stretch);
+        const inside = new T.Raycaster(eye, look).intersectObject(lining, false)[0];
+        assert.ok(inside.distance > 8, side + " " + i);
+        for (const d of [new T.Vector3(1, 0.035, -0.21), new T.Vector3(-0.084, -1, 0.34)]) {
+          const nearest = new T.Raycaster(eye, d.normalize()).intersectObject(lining, false)[0];
+          assert.ok(nearest.distance > 1.1, side + " " + i);
+        }
+      }
+    }
+  }
+  model.dispose();
+});
+test("Atrial filling follows the balance at the pulmonary vein openings and the mitral valve", () => {
+  for (const heartRate of [56, 84, 138, 172]) {
+    const c = heartCycle({ heartRate, strokeVolume: 77, map: 93, sympathetic: 0.45 });
+    let fills = false,
+      empties = false,
+      backflow = false;
+    for (let i = 0; i < c.volume.la.length - 1; i++) {
+      const f = atrialFlow(c, (i + 0.01) / c.samples);
+      const delta = ((f.inflow.flux - f.outflow.flux) * 60) / (c.point.heartRate * c.samples);
+      assert.ok(Math.abs(c.volume.la[i + 1] - c.volume.la[i] - delta) < 0.002);
+      if (delta > 0 && f.outflow.flux === 0) fills = true;
+      if (delta < 0 && f.inflow.flux > 0) empties = true;
+      if (f.inflow.flux < 0) backflow = true;
+      assert.ok(f.stretch > 0 && f.stretch <= 1);
+    }
+    assert.ok(fills && empties);
+    if (heartRate === 84) assert.ok(backflow);
+  }
+});

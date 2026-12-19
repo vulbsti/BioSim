@@ -2,6 +2,7 @@ import type { RefObject } from "react";
 import type { HeartCycle } from "../simulation/heart";
 import type { Study } from "./depth";
 import { address } from "./depth";
+import { atrialFlow } from "./atrialView";
 import { lungFlowAt } from "./pulmonaryFlow";
 import { outflowAt } from "./arterialCycle";
 import { localHeartReading } from "./chamberSection";
@@ -16,6 +17,25 @@ export function updateChamberControl(
   label.dataset.phase = String(phase);
   const slider = label.querySelector("input")!;
   const flow = label.querySelector(".flowRates");
+  if (flow?.classList.contains("atriumRates")) {
+    const { inflow, outflow, volume } = atrialFlow(cycle, phase);
+    const a = Math.round(inflow.flux),
+      b = Math.round(outflow.flux),
+      amount = Math.round(volume) + " mL";
+    const stage = inflow.flux > outflow.flux ? "Filling" : "Emptying";
+    const status = stage + " · " + amount + " · In " + a + " mL/s · Out " + b + " mL/s";
+    if (slider.getAttribute("aria-valuetext") !== status) {
+      label.dataset.stage = stage;
+      label.querySelector("strong")!.textContent = stage;
+      label.querySelector("output")!.textContent = amount;
+      slider.setAttribute("aria-valuetext", status);
+      const numbers = flow.querySelectorAll("b");
+      numbers[0].textContent = String(a);
+      numbers[1].textContent = String(b);
+    }
+    slider.value = String(Math.round(phase * 1000));
+    return;
+  }
   if (flow?.classList.contains("lungRates")) {
     const { valve, lungs, returnFlow, pressure } = lungFlowAt(cycle, phase);
     const p = Math.round(pressure),
@@ -91,6 +111,19 @@ export function ChamberControls({
 }) {
   return (
     <div className="chamberDial" data-supply={depth.kind === "head-supply" ? true : undefined} ref={panel}>
+      {depth.kind === "vein-mouths" && (
+        <div
+          className="flowRates lungRates atriumRates"
+          aria-label="Blood flow into and out of the left atrium"
+        >
+          <span>
+            <i>In</i> <b>—</b> mL/s
+          </span>
+          <span>
+            <i>Out</i> <b>—</b> mL/s
+          </span>
+        </div>
+      )}
       {depth.kind === "lung-loop" && (
         <div className="flowRates lungRates" aria-label="Blood flow through both lungs">
           {["Valve", "Lungs", "Return"].map((x) => (
@@ -121,9 +154,11 @@ export function ChamberControls({
                 ? "Inspect head and arm supply"
                 : depth.kind === "lung-loop"
                   ? "Inspect pulmonary circulation"
-                  : depth.kind === "caval-return"
-                    ? "Inspect venous return"
-                    : "Inspect a heart structure"
+                  : depth.kind === "vein-mouths"
+                    ? "Inspect the atrium"
+                    : depth.kind === "caval-return"
+                      ? "Inspect venous return"
+                      : "Inspect a heart structure"
           }
         >
           <option value="">All structures</option>
@@ -143,11 +178,13 @@ export function ChamberControls({
         <small>
           {depth.kind === "lung-loop"
             ? "Pulmonary pressure"
-            : depth.kind === "aorta" || depth.kind === "head-supply"
-              ? "Arterial pressure"
-              : depth.kind === "caval-return"
-                ? "Right atrium"
-                : "Left ventricle"}
+            : depth.kind === "vein-mouths"
+              ? "Atrial volume"
+              : depth.kind === "aorta" || depth.kind === "head-supply"
+                ? "Arterial pressure"
+                : depth.kind === "caval-return"
+                  ? "Right atrium"
+                  : "Left ventricle"}
         </small>
         <strong>One beat</strong>
         <input

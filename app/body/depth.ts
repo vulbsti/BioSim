@@ -1,4 +1,4 @@
-import { lungStudy } from "./pulmonaryStudy";
+import { lungStudy, inletStudy } from "./pulmonaryStudy";
 import { headSupplyStudy } from "./headSupplyStudy";
 import { aorticStudy } from "./aorticStudy";
 import { cavalStudy } from "./cavalStudy";
@@ -95,6 +95,7 @@ export type StudyKind =
   | "aorta"
   | "head-supply"
   | "lung-loop"
+  | "vein-mouths"
   | "caval-return"
   | "chambers"
   | "balance"
@@ -272,6 +273,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   aorta: "Aorta · one beat",
   "head-supply": "Head and arms · one beat",
   "lung-loop": "Pulmonary circulation · one beat",
+  "vein-mouths": "Inside the left atrium · one beat",
   "caval-return": "Venous return · one beat",
   "liver-cut": "Liver · atlas section",
   sinusoids: "Liver · representative lobule",
@@ -336,6 +338,7 @@ export type Study = {
   branch?: import("../simulation/smallAirway").Airway;
   lumen?: boolean;
   archPosition?: number;
+  atrialView?: { side: import("./atrialView").VeinSide; position: number };
   pocket?: number;
   carrier?: number;
   esophagus?: import("../simulation/reflux").EsophagealInput;
@@ -585,6 +588,7 @@ export function studyFor(
   if (focus === "bones" && name === "heme") return hemeStudy(parent, target);
   if (focus === "bones" && name === "island") return islandStudy(parent, target);
   if (focus === "bones" && name === "marrow") return marrowStudy(parent, target);
+  if (focus === "heart" && name === "vein-mouths") return inletStudy(parent, target);
   if (focus === "heart" && name === "lung-loop") return lungStudy(parent, target);
   if (focus === "heart" && name === "head-supply") return headSupplyStudy(parent, target);
   if (focus === "heart" && name === "aorta") return aorticStudy(parent, target);

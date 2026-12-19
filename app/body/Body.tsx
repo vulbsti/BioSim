@@ -137,9 +137,17 @@ const resumeBeat =
     params.get("view")?.split("~")[0] === "caval-return") ||
   (initialFocus === "heart" &&
     (initialStage === 2 ||
-      ["activity", "surface", "", "rhythm", "chambers", "aorta", "head-supply", "lung-loop"].includes(
-        params.get("view")?.split("~")[0] ?? "",
-      )))
+      [
+        "activity",
+        "surface",
+        "",
+        "rhythm",
+        "chambers",
+        "aorta",
+        "head-supply",
+        "lung-loop",
+        "vein-mouths",
+      ].includes(params.get("view")?.split("~")[0] ?? "")))
     ? beatAt(params)
     : undefined;
 function Plot({
@@ -1965,7 +1973,8 @@ export default function Body() {
             depth?.kind !== "chambers" &&
             depth?.kind !== "aorta" &&
             depth?.kind !== "head-supply" &&
-            depth?.kind !== "lung-loop") ||
+            depth?.kind !== "lung-loop" &&
+            depth?.kind !== "vein-mouths") ||
           !bookmark.current ||
           !(e.target instanceof Element)
         )
@@ -1981,7 +1990,8 @@ export default function Body() {
             depth?.kind === "chambers" ||
             depth?.kind === "aorta" ||
             depth?.kind === "head-supply" ||
-            depth?.kind === "lung-loop") &&
+            depth?.kind === "lung-loop" ||
+            depth?.kind === "vein-mouths") &&
           values.has("orbit")
         ) {
           url.searchParams.set("pose", values.get("orbit")!);

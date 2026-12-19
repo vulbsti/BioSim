@@ -9578,3 +9578,16 @@
     font-size: 11px;
   }
 }
+.whole .flowRates.atriumRates {
+  width: min(97%, 542px);
+  bottom: calc(100% + 18px);
+}
+@media (max-width: 710px) {
+  .whole .flowRates.atriumRates {
+    bottom: calc(100% + 8px);
+  }
+  .whole .flowRates.atriumRates span {
+    display: block;
+    min-width: 0;
+  }
+}

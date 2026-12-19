@@ -92,3 +92,26 @@ export function lungStudy(parent: string, target: string): Study {
       ". Rates cover both lungs. The bright bands show direction. Fine branches are illustrated.",
   };
 }
+export function inletStudy(parent: string, target: string): Study {
+  const veins = sites.filter((s) => s.id === "la" || s.id.endsWith("Lower") || s.id.endsWith("Upper"));
+  const site = veins.find((s) => s.id === target);
+  return {
+    kind: "vein-mouths",
+    sites: veins,
+    target: site?.id ?? "",
+    parent: parent || "lung-loop~chambers",
+    scope: "Pulmonary veins · left atrium",
+    title: site?.name ?? "Inside the left atrium",
+    note:
+      site?.id === "la"
+        ? "This chamber fills when blood enters faster than it leaves. Scrub a beat. Can it still receive blood while it empties? Choose Mitral to see the way out."
+        : (site?.note ??
+          "Watch blood arrive through two openings on each side. Move toward the upper or lower vein. Compare what comes in from the lungs with what leaves through the mitral valve."),
+    metrics: ["content", "uptake"],
+    back: parent.startsWith("chambers") ? "Back to mitral valve" : "Back to pulmonary veins",
+    reading: (f) =>
+      "Blood arrives with " +
+      display(f, "content") +
+      " mL of oxygen per litre. In combines the four veins. A negative rate means brief backflow. Out crosses the mitral valve. The openings are reconstructed and the cells enlarged.",
+  };
+}
