@@ -9544,3 +9544,37 @@
     padding-right: 8px;
   }
 }
+.whole .flowRates.lungRates {
+  bottom: calc(100% + 23px);
+  width: max-content;
+  gap: 7px;
+  align-items: end;
+}
+.whole .lungRates span {
+  white-space: nowrap;
+}
+.whole .lungRates b {
+  font-variant-numeric: tabular-nums;
+}
+.whole .lungRates span:first-child b {
+  color: #ffa4ba;
+}
+.whole .lungRates span:last-child b {
+  color: #ffbe8a;
+}
+.whole .cardiacWindow:has(.lungRates) .headMarks button {
+  font-size: 12px;
+}
+@media (max-width: 710px) {
+  .whole .flowRates.lungRates {
+    bottom: calc(100% + 10px);
+    gap: 4px;
+  }
+  .whole .flowRates.lungRates span {
+    padding: 3px 7px;
+    gap: 0 3px;
+  }
+  .whole .cardiacWindow:has(.lungRates) .headMarks button {
+    font-size: 11px;
+  }
+}

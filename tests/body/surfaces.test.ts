@@ -1,6 +1,7 @@
 import { colonAt } from "../../app/simulation/colon";
 import { largeIntestine } from "../../app/body/largeIntestine";
 import { bladderJoin } from "../../app/body/urinaryTransit";
+import { lungCircuit } from "../../app/body/pulmonaryCircuit";
 import { headSupply } from "../../app/body/headSupply";
 import { cavalReturn } from "../../app/body/cavalReturn";
 import { traceOrganVessels } from "../../app/body/organVessels";
@@ -1907,6 +1908,55 @@ test("the assembled body retains every selectable range, group and connection", 
       model.update({ met: 1 }, a, 0.72, 0, false, true, "lv", 7, false, "mitral");
       model.dispose();
       assert.deepEqual([at(surface), at(lv)], before);
+    }
+    {
+      const model = lungCircuit(body);
+      model.connect!(graph);
+      const frame = snapshot(createBody()),
+        detail = studyFor("heart", "lung-loop~chambers", "run")!;
+      const mesh = (id: string) =>
+        model.group.getObjectByName(id) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+      const walls = model.group.children.filter((m) => m.userData.parts);
+      const ids = walls.flatMap((m) => m.userData.parts);
+      assert.equal(new Set(ids).size, 190);
+      assert.equal(ids.length, 190);
+      for (const id of ["FJ2934", "FJ2935", "FJ2937", "FJ2938"])
+        assert.ok(mesh("leftUpper").userData.parts.includes(id));
+      for (const id of ["FJ2896", "FJ2897", "FJ2898", "FJ2899", "FJ2900", "FJ2901"])
+        assert.ok(mesh("leftA").userData.parts.includes(id));
+      const samples = ["trunk", "rightUpper", "leftUpper", "rightLower", "leftLower"].map((id) => {
+        const target = mesh(id === "trunk" ? "rv" : "la");
+        target.material.side = T.DoubleSide;
+        const { position, station } = mesh(id).geometry.attributes;
+        const near = Array.from({ length: position.count }, (_, i) => i).filter(
+          (i) => i % 9 === 0 && Math.abs(station.getX(i)) < 4.1,
+        );
+        return { position, near, target, id };
+      });
+      const point = new T.Vector3(),
+        dir = new T.Vector3(0.3, 0.76, -0.24).normalize();
+      const at = (phase: number, target = "") => {
+        model.update(frame, 0, 0, target, 1, phase, false, { ...detail, pulse: a });
+        model.group.updateMatrixWorld(true);
+        for (const { position, near, target, id } of samples)
+          assert.ok(
+            near.some(
+              (i) =>
+                new T.Raycaster(point.fromBufferAttribute(position, i), dir).intersectObject(target, false)
+                  .length %
+                  2 ===
+                1,
+            ),
+            id + " at " + phase,
+          );
+        return samples.map(({ position, near }) => point.fromBufferAttribute(position, near[0]).toArray());
+      };
+      const baseline = at(0.31);
+      for (const phase of [0, 0.52, 0.78, 0.97]) assert.notDeepEqual(at(phase, "leftUpper"), baseline);
+      assert.equal(mesh("leftUpper").material.uniforms.alpha.value, 1);
+      assert.ok(mesh("rightUpper").material.uniforms.alpha.value < 0.12);
+      assert.deepEqual(at(0.31), baseline);
+      model.dispose();
     }
     {
       const upper = headSupply(body);

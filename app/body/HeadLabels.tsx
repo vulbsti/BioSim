@@ -6,11 +6,23 @@ const marks = [
   ["brain", "Brain supply", -39, 1628, 29],
   ["heart", "Left heart", 40, 1292, 33],
 ] as const;
-export function HeadLabels({ selected, choose }: { selected: string; choose: (id: string) => void }) {
+type Label = [string, string, number, number, number, number?];
+type Pointers = ReadonlyArray<Readonly<Label>>;
+type Props = { selected: string; choose: (id: string) => void };
+export function HeadLabels(props: Props) {
+  return <BranchLabels {...props} title="Trace a destination" marks={marks} active={onSupplyPath} />;
+}
+export function BranchLabels({
+  selected,
+  choose,
+  title,
+  marks,
+  active,
+}: Props & { title: string; marks: Pointers; active: (target: string, id: string) => boolean }) {
   return (
-    <div className="headMarks" data-branch={selected} role="group" aria-label="Trace a destination">
+    <div className="headMarks" data-branch={selected} role="group" aria-label={title}>
       {marks.map(([id, text]) => (
-        <div key={id} data-destination={id} data-dim={!onSupplyPath(selected, id)} hidden>
+        <div key={id} data-destination={id} data-dim={!active(selected, id)} hidden>
           <svg aria-hidden="true">
             <path />
             <circle r="2.6" />
@@ -23,7 +35,12 @@ export function HeadLabels({ selected, choose }: { selected: string; choose: (id
     </div>
   );
 }
-export function alignHead(board: HTMLElement, canvas: HTMLCanvasElement, camera: PerspectiveCamera) {
+export function alignHead(
+  board: HTMLElement,
+  canvas: HTMLCanvasElement,
+  camera: PerspectiveCamera,
+  keys: Pointers = marks,
+) {
   const panel = board.querySelector<HTMLElement>(".headMarks");
   if (!panel) return;
   const w = canvas.clientWidth,
@@ -33,8 +50,9 @@ export function alignHead(board: HTMLElement, canvas: HTMLCanvasElement, camera:
   panel.style.width = w + "px";
   panel.style.height = h + "px";
   const rows: [number, number][] = [];
-  for (const [id, , a, b, c] of marks) {
-    const node = panel.querySelector<HTMLElement>('[data-destination="' + id + '"]')!;
+  for (const [id, , a, b, c, offset] of keys) {
+    const node = panel.querySelector<HTMLElement>('[data-destination="' + id + '"]');
+    if (!node) continue;
     const focus = panel.dataset.branch ?? "";
     const anchor =
       id === "brain"
@@ -55,7 +73,10 @@ export function alignHead(board: HTMLElement, canvas: HTMLCanvasElement, camera:
     const left = side < 0 ? i : w - i - label.offsetWidth;
     const base = Math.max(
       17,
-      Math.min(h - 17, y + (id === "heart" ? h * 0.09 : id === "brain" ? 0 : -h * 0.135)),
+      Math.min(
+        h - 17,
+        y + (offset !== undefined ? offset * h : id === "heart" ? h * 0.09 : id === "brain" ? 0 : -h * 0.135),
+      ),
     );
     const tx = left + (side < 0 ? label.offsetWidth : 0);
     if (

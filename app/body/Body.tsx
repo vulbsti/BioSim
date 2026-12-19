@@ -137,7 +137,7 @@ const resumeBeat =
     params.get("view")?.split("~")[0] === "caval-return") ||
   (initialFocus === "heart" &&
     (initialStage === 2 ||
-      ["activity", "surface", "", "rhythm", "chambers", "aorta", "head-supply"].includes(
+      ["activity", "surface", "", "rhythm", "chambers", "aorta", "head-supply", "lung-loop"].includes(
         params.get("view")?.split("~")[0] ?? "",
       )))
     ? beatAt(params)
@@ -838,6 +838,14 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function backTo(next: string) {
+    if (depth?.kind === "lung-loop" && next.startsWith("air-sac~")) {
+      select("lungs");
+      pick("uptake");
+    }
+    if (depth?.kind === "air-sac" && next.startsWith("lung-loop")) {
+      select("heart");
+      pick("venousContent");
+    }
     if (depth?.kind === "head-supply" && (next.startsWith("surface~") || next === "activity")) {
       fromSupply.current = view;
       select("brain");
@@ -1956,7 +1964,8 @@ export default function Body() {
             depth?.kind !== "rhythm" &&
             depth?.kind !== "chambers" &&
             depth?.kind !== "aorta" &&
-            depth?.kind !== "head-supply") ||
+            depth?.kind !== "head-supply" &&
+            depth?.kind !== "lung-loop") ||
           !bookmark.current ||
           !(e.target instanceof Element)
         )
@@ -1971,7 +1980,8 @@ export default function Body() {
             depth?.kind === "rhythm" ||
             depth?.kind === "chambers" ||
             depth?.kind === "aorta" ||
-            depth?.kind === "head-supply") &&
+            depth?.kind === "head-supply" ||
+            depth?.kind === "lung-loop") &&
           values.has("orbit")
         ) {
           url.searchParams.set("pose", values.get("orbit")!);

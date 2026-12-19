@@ -61,6 +61,9 @@ export function cast(source: T.BufferGeometry, id: Chamber, grain: T.Texture) {
  #endif
  uniform sampler2D grain;
  uniform float selected,sideTint,alpha;
+ #ifdef LUNG_BLOOD
+ uniform float oxygen;
+ #endif
  varying vec3 pos,norm,eye;
  float noise(vec2 uv){return texture2D(grain,uv/256.).r;}
  void main(){
@@ -75,6 +78,10 @@ export function cast(source: T.BufferGeometry, id: Chamber, grain: T.Texture) {
  float gloss=pow(max(0.,dot(normalize(n+vec3(rough-.5,stria-.5,0.)*.105),normalize(key+v))),55.);
  vec3 base=mix(vec3(.068,.29,.56),vec3(.65,.12,.105),sideTint);
  vec3 rim=mix(vec3(.32,.68,.91),vec3(.92,.42,.28),sideTint);
+ #ifdef LUNG_BLOOD
+ base=mix(vec3(.34,.025,.093),vec3(.784,.15,.063),sideTint)*(.58+.55*oxygen);
+ rim=mix(vec3(.92,.25,.435),vec3(1.,.64,.315),sideTint);
+ #endif
  vec3 c=base*(.34+.63*d+.46*rough)+rim*(.03+.38*edge+.085*d*d);
  c*=.76+.24*selected;
  c+=rim*selected*(.065+.31*edge)+vec3(.9,.94,1.)*gloss*.32;

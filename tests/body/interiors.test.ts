@@ -5587,3 +5587,37 @@ test("The middle outlet reaches the left carotid and the other two reach differe
   assert.equal(onSupplyPath("rear", "arm"), true);
   assert.equal(onSupplyPath("leftHead", "trunk"), false);
 });
+import { lungFlowAt, pulmonaryRest } from "../../app/body/pulmonaryFlow";
+import { lungPath } from "../../app/body/pulmonaryStudy";
+test("The valve can be closed while both lungs receive flow and blood returns to the atrium", () => {
+  for (const [heartRate, strokeVolume, map, sympathetic] of [
+    [55, 61, 85, 0.12],
+    [72, 70, 90, 0.15],
+    [138, 90, 105, 0.68],
+    [170, 105, 110, 0.9],
+  ]) {
+    const c = heartCycle({ heartRate, strokeVolume, map, sympathetic });
+    const filling = lungFlowAt(c, pulmonaryRest(c)!);
+    assert.equal(filling.valve.flux, 0);
+    assert.ok(filling.lungs.flux > 0 && filling.returnFlow.flux > 0);
+    const fire = lungFlowAt(c, sectionAt(c, "rv", false)!.phase);
+    assert.ok(fire.valve.flux > fire.lungs.flux);
+    const { lungs, pulmonary, toLeft } = c.passed;
+    assert.ok(Math.abs(pulmonary[c.samples] - lungs[c.samples]) < 0.15);
+    assert.ok(Math.abs(toLeft[c.samples] - lungs[c.samples]) < 0.15);
+    for (let i = 1; i < c.samples; i++) {
+      const held = pulmonary[i] - lungs[i];
+      const pressure = c.pressure.pulmonaryArtery[i] - c.pressure.pulmonaryArtery[0];
+      assert.ok(Math.abs(held - pressure * HEART_PARAMETERS.compliance.pulmonaryArteries) < 0.002);
+      assert.ok(Math.abs(toLeft[i] - c.passed.mitral[i] - (c.volume.la[i] - c.volume.la[0])) < 0.002);
+    }
+  }
+});
+test("A lung route preserves its own artery and both inlets into the left heart", () => {
+  for (const side of ["left", "right"]) {
+    assert.ok(lungPath(side, "rv") && lungPath(side, "la"));
+    for (const other of ["left", "right"])
+      for (const part of ["Upper", "Lower", "A"]) assert.equal(lungPath(side, other + part), side === other);
+    assert.ok(lungPath(side + "Upper", "la") && !lungPath(side + "Upper", "rv"));
+  }
+});

@@ -49,7 +49,7 @@ export type HeartCycle = {
   /** Cumulative mL at each sample boundary, including beat end.
    * Venous return is signed. Valve traces are forward only. Systemic
    * outflow is from the combined arteries to all peripheral beds. */
-  passed: Record<Valve | "toLeft" | "toRight" | "systemic", Float32Array>;
+  passed: Record<Valve | "toLeft" | "toRight" | "systemic" | "lungs", Float32Array>;
   /** Phase at which each valve opens and closes. */
   events: Record<Valve, { opens: number; closes: number }>;
   summary: {
@@ -96,7 +96,7 @@ function beat(point: HeartPoint, y: Float64Array, record: boolean): Beat {
   const systemic = Math.max(0.05, (point.map - p.centralVenousPressure) / ((point.heartRate * point.strokeVolume) / 60));
   const cycle = {
     samples: SAMPLES,
-    passed: Object.fromEntries([...VALVES, "toLeft", "toRight", "systemic"].map((k) => [k, new Float32Array(SAMPLES + 1)])) as HeartCycle["passed"],
+    passed: Object.fromEntries([...VALVES, "toLeft", "toRight", "systemic", "lungs"].map((k) => [k, new Float32Array(SAMPLES + 1)])) as HeartCycle["passed"],
     volume: Object.fromEntries(CHAMBERS.map((k) => [k, new Float32Array(SAMPLES)])) as Beat["cycle"]["volume"],
     pressure: Object.fromEntries([...CHAMBERS, "aorta", "pulmonaryArtery"].map((k) => [k, new Float32Array(SAMPLES)])) as Beat["cycle"]["pressure"],
     open: Object.fromEntries(VALVES.map((k) => [k, new Uint8Array(SAMPLES)])) as Beat["cycle"]["open"],
@@ -131,6 +131,7 @@ function beat(point: HeartPoint, y: Float64Array, record: boolean): Beat {
       cycle.passed.toRight[n] += toRight * dt;
       cycle.passed.aortic[n] += aortic * dt;
       cycle.passed.systemic[n] += body * dt;
+      cycle.passed.lungs[n] += lungs * dt;
       cycle.passed.pulmonary[n] += pulmonary * dt;
       cycle.passed.mitral[n] += mitral * dt;
       cycle.passed.tricuspid[n] += tricuspid * dt;

@@ -106,10 +106,20 @@ export function perfusion(g: T.BufferGeometry, warm: boolean, length = 52, trace
     uniforms,
     vertexShader: `
  attribute float station;
+ #ifdef LUNG_PATH
+ uniform float inflate;
+ #endif
  varying float s;
  varying vec3 pos,eye,n;
  void main(){
-  vec4 p=modelViewMatrix*vec4(position,1.);
+  vec3 point=position;
+  #ifdef LUNG_PATH
+  float base=1.-smoothstep(1200.,1430.,point.y);
+  float fill=inflate*smoothstep(12.,58.,abs(station));
+  point.xz*=1.+(.014+.032*base)*fill*(1.-smoothstep(1370.,1450.,point.y));
+  point.y-=16.*fill*base;
+  #endif
+  vec4 p=modelViewMatrix*vec4(point,1.);
   gl_Position=projectionMatrix*p;
   eye=-p.xyz;n=normalMatrix*normal;
   pos=position;s=station;
@@ -131,6 +141,10 @@ export function perfusion(g: T.BufferGeometry, warm: boolean, length = 52, trace
   float fine=pow(.5+.5*cos(6.2832*u*3.+.34*gr+dot(N,vec3(3.,-5.,6.))),6.);
   vec3 pigment=mix(vec3(.052,.211,.395),vec3(.535,.085,.067),warm);
   vec3 lit=mix(vec3(.32,.83,1.),vec3(1.,.48,.23),warm);
+  #ifdef LUNG_PATH
+  pigment=mix(vec3(.34,.025,.093),vec3(.784,.15,.063),warm)*(.58+.55*oxygen);
+  lit=mix(vec3(.92,.25,.435),vec3(1.,.64,.315),warm);
+  #endif
   vec3 c=pigment*(.52+.66*d+.019*gr)+lit*(.18*edge+.048*d*d+.038);
   c+=lit*(.052+.39*pow(ribbon,4.)+.18*fine)*speed*(.52+.48*oxygen);
   c+=lit*accent*(.074+.32*edge)+vec3(.85,.96,1.)*glint*.2;
