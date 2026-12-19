@@ -12,28 +12,30 @@ export function updateChamberControl(
   key: string,
 ) {
   if (!label) return;
+  label.dataset.phase = String(phase);
   const slider = label.querySelector("input")!;
   const flow = label.querySelector(".flowRates");
-  if (flow) {
+  if (flow || label.hasAttribute("data-supply")) {
     const x = outflowAt(cycle, phase);
     const a = Math.round(x.valve.flux),
       b = Math.round(x.beds.flux),
       p = Math.round(x.pressure);
-    const status = x.state + " · " + p + " mmHg · Valve " + a + " mL/s · To tissues " + b + " mL/s";
+    const status = !flow
+      ? x.state + " · " + p + " mmHg"
+      : x.state + " · " + p + " mmHg · Valve " + a + " mL/s · To tissues " + b + " mL/s";
     if (slider.getAttribute("aria-valuetext") !== status) {
       slider.setAttribute("aria-valuetext", status);
       label.dataset.stage = x.state;
       label.querySelector("strong")!.textContent = x.state === "Stretching" ? "Stretch" : "Recoil";
       label.querySelector("output")!.textContent = p + " mmHg";
-      flow.querySelector("b")!.textContent = a + "";
-      flow.querySelectorAll("b")[1].textContent = b + "";
+      if (flow) flow.querySelector("b")!.textContent = a + "";
+      if (flow) flow.querySelectorAll("b")[1].textContent = b + "";
     }
     slider.value = String(Math.round(phase * 1000));
     return;
   }
   const { label: name, stage, detail, amount } = localHeartReading(cycle, phase, key);
   const status = name + " · " + stage + " · " + amount + " · " + detail;
-  label.dataset.phase = String(phase);
   if (slider.getAttribute("aria-valuetext") !== status) {
     label.dataset.stage = stage;
     label.querySelector("small")!.textContent = amount.includes("mmHg") ? "Pressure difference" : name;
@@ -61,7 +63,7 @@ export function ChamberControls({
   entryName?: string;
 }) {
   return (
-    <div className="chamberDial" ref={panel}>
+    <div className="chamberDial" data-supply={depth.kind === "head-supply" ? true : undefined} ref={panel}>
       {depth.kind === "aorta" && (
         <div className="flowRates">
           <span>
@@ -79,9 +81,11 @@ export function ChamberControls({
           aria-label={
             depth.kind === "aorta"
               ? "Inspect the aorta"
-              : depth.kind === "caval-return"
-                ? "Inspect venous return"
-                : "Inspect a heart structure"
+              : depth.kind === "head-supply"
+                ? "Inspect head and arm supply"
+                : depth.kind === "caval-return"
+                  ? "Inspect venous return"
+                  : "Inspect a heart structure"
           }
         >
           <option value="">All structures</option>
@@ -99,7 +103,7 @@ export function ChamberControls({
       </div>
       <label>
         <small>
-          {depth.kind === "aorta"
+          {depth.kind === "aorta" || depth.kind === "head-supply"
             ? "Arterial pressure"
             : depth.kind === "caval-return"
               ? "Right atrium"

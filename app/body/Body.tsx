@@ -137,7 +137,7 @@ const resumeBeat =
     params.get("view")?.split("~")[0] === "caval-return") ||
   (initialFocus === "heart" &&
     (initialStage === 2 ||
-      ["activity", "surface", "", "rhythm", "chambers", "aorta"].includes(
+      ["activity", "surface", "", "rhythm", "chambers", "aorta", "head-supply"].includes(
         params.get("view")?.split("~")[0] ?? "",
       )))
     ? beatAt(params)
@@ -351,6 +351,10 @@ export default function Body() {
     view: string;
   }>();
   const enteredPatch = useRef("");
+  const fromSupply = useRef("");
+  useEffect(() => {
+    if (focus !== "brain") fromSupply.current = "";
+  }, [focus, experiment]);
   const [lastCrossing, rememberCrossing] = useState("");
   function inspect(r: Region, locating = false) {
     setPathTag(null);
@@ -834,6 +838,15 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function backTo(next: string) {
+    if (depth?.kind === "head-supply" && (next.startsWith("surface~") || next === "activity")) {
+      fromSupply.current = view;
+      select("brain");
+      pick("brainDelivery");
+    }
+    if (focus === "brain" && next.startsWith("head-supply~")) {
+      select("heart");
+      pick("brainDelivery");
+    }
     if (depth?.kind === "villus" && next.startsWith("bend~") && next.includes("~leaf-")) {
       run(false);
       animate(false);
@@ -1895,13 +1908,17 @@ export default function Body() {
         disabled={pending}
         onClick={() => {
           pauseClocks();
+          if (brainBlood && fromSupply.current) {
+            backTo(fromSupply.current);
+            return;
+          }
           choose(brainRoute ? "brain" : "vessels");
           study(brainRoute ? "activity" : flowView("brain", "", true));
           pick(brainRoute ? "brainDelivery" : "brainFlow");
           if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
         }}
       >
-        {brainRoute ? "Brain arteries" : "Trace supply"}
+        {brainRoute ? "Brain arteries" : fromSupply.current ? "Back to arch routes" : "Trace supply"}
         <ChevronRight size={15} />
       </button>
     ) : blood && !focus && !step ? (
@@ -1938,7 +1955,8 @@ export default function Body() {
             !heartSurface &&
             depth?.kind !== "rhythm" &&
             depth?.kind !== "chambers" &&
-            depth?.kind !== "aorta") ||
+            depth?.kind !== "aorta" &&
+            depth?.kind !== "head-supply") ||
           !bookmark.current ||
           !(e.target instanceof Element)
         )
@@ -1952,7 +1970,8 @@ export default function Body() {
           (heartSurface ||
             depth?.kind === "rhythm" ||
             depth?.kind === "chambers" ||
-            depth?.kind === "aorta") &&
+            depth?.kind === "aorta" ||
+            depth?.kind === "head-supply") &&
           values.has("orbit")
         ) {
           url.searchParams.set("pose", values.get("orbit")!);

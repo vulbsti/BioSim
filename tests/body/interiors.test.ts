@@ -5569,3 +5569,21 @@ test("Travel inside the arch stays inside the lining and turns smoothly to face 
     }
   }
 });
+import { onSupplyPath, toBrainArtery, archExits } from "../../app/body/headSupplyStudy";
+test("The middle outlet reaches the left carotid and the other two reach different arms", () => {
+  assert.deepEqual(
+    archExits.map((e) => toBrainArtery(e.id).split("~")[1]),
+    ["carotidRight", "carotidLeft", "vertebralLeft"],
+  );
+  for (const e of archExits) {
+    assert.equal(onSupplyPath(e.id, "leftArm"), e.id === "arm");
+    assert.equal(onSupplyPath(e.id, "rightArm"), e.id === "trunk");
+    assert.equal(onSupplyPath(e.id, "brain"), true);
+    for (const x of archExits) assert.equal(onSupplyPath(e.id, x.id), e === x);
+  }
+  assert.equal(onSupplyPath("leftArm", "brain"), false);
+  assert.equal(onSupplyPath("rightArm", "brain"), false);
+  assert.equal(onSupplyPath("rear", "rightSub"), true);
+  assert.equal(onSupplyPath("rear", "arm"), true);
+  assert.equal(onSupplyPath("leftHead", "trunk"), false);
+});

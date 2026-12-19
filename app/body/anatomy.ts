@@ -18,6 +18,7 @@ import { isLandmark, landmarks, landmark } from "./landmarks";
 import { deliveryIds } from "./trails";
 import { thoraxIds } from "./pump";
 import { papillary } from "../pulse/section";
+import { headArteries } from "./headSupplyStudy";
 import { inBrain, arteryParts } from "./cerebralArteries";
 import { brainRanges, brainParts } from "./brainSurface";
 import { pancreaticRanges } from "./pancreasSites";
@@ -566,6 +567,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   // the chunk request with the body and never become a layer of their own.
   const structures = new Map<string, T.BufferGeometry>();
   const retained = new Set([
+    ...Object.values(headArteries).flat(),
     "FJ3139",
     "FJ3148",
     ...hepaticBranches.map(([id]) => id),
@@ -693,6 +695,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   for (const part of a.parts) {
     if (
       retained.has(part.id) ||
+      inBrain(part) ||
       /hepatic biliary tree/i.test(part.name) ||
       /^(Right|Left) .*tooth$/.test(part.name)
     )

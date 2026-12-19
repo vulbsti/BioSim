@@ -27,7 +27,12 @@ export const areas = [
   area("Gallbladder & ducts", ["gallbladder", "pancreas", "liver"], "biliary mixing", "gall bladder bile"),
   area("Liver", ["liver"], "liver-cut sinusoids lobule caval-return", "hepatic"),
   area("Lungs", ["lungs"], "bronchi bronchiole alveoli air-sac", "lung pulmonary breathing"),
-  area("Heart", ["heart"], "heart-activity chambers aorta #chambers rhythm", "heartbeat cardiac pulse"),
+  area(
+    "Heart",
+    ["heart"],
+    "heart-activity chambers aorta head-supply #chambers rhythm",
+    "heartbeat cardiac pulse",
+  ),
   area(
     "Blood vessels",
     ["vessels"],

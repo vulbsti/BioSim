@@ -9490,3 +9490,57 @@
     bottom: calc(100% + 13px);
   }
 }
+.whole .headMarks,
+.whole .headMarks svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.whole .headMarks {
+  z-index: 2;
+}
+.whole .headMarks path {
+  fill: none;
+  stroke: #d5e9ec;
+  stroke-width: 1px;
+  opacity: 0.67;
+}
+.whole .headMarks circle {
+  fill: #ffe6cc;
+  stroke: #9b574c;
+  stroke-width: 1px;
+}
+.whole .headMarks button {
+  pointer-events: auto;
+  position: absolute;
+  font-size: 13px;
+  color: #fff3e7;
+  background: #111d28d9;
+  border: 1px solid #465f76;
+  padding: 7px 10px;
+  border-radius: 16px;
+}
+.whole .headMarks button[aria-pressed="true"],
+.whole .headMarks button:hover {
+  color: #291715;
+  border-color: #fff4e6;
+  background: #ffcb9f;
+}
+.whole .headMarks [data-dim="true"] {
+  opacity: 0.59;
+}
+.whole .cardiacWindow .chamberDial[data-supply] .roomMenu button {
+  font-size: 12px;
+}
+@media (max-width: 710px) {
+  .whole .headMarks button {
+    font-size: 11px;
+    padding: 6px;
+  }
+  .whole .cardiacWindow:has(.headMarks) .depthBack {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}

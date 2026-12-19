@@ -1,6 +1,7 @@
 import { colonAt } from "../../app/simulation/colon";
 import { largeIntestine } from "../../app/body/largeIntestine";
 import { bladderJoin } from "../../app/body/urinaryTransit";
+import { headSupply } from "../../app/body/headSupply";
 import { cavalReturn } from "../../app/body/cavalReturn";
 import { traceOrganVessels } from "../../app/body/organVessels";
 import { viewsInHeart } from "../../app/body/heartVisit";
@@ -1906,6 +1907,60 @@ test("the assembled body retains every selectable range, group and connection", 
       model.update({ met: 1 }, a, 0.72, 0, false, true, "lv", 7, false, "mitral");
       model.dispose();
       assert.deepEqual([at(surface), at(lv)], before);
+    }
+    {
+      const upper = headSupply(body);
+      upper.connect!(graph);
+      const f = snapshot(createBody());
+      const meshes = upper.group.children.filter((p) => p.userData.atlas) as T.Mesh<
+        T.BufferGeometry,
+        T.ShaderMaterial
+      >[];
+      const part = (key: string) => meshes.find((m) => m.userData.atlas === key)!;
+      const frame = (phase: number, name: string) => {
+        const d = studyFor("heart", "head-supply~aorta!chambers~" + name, "run")!;
+        assert.equal(d.target, name);
+        upper.update(f, 0, 0, name, 1, phase, false, { ...d, pulse: a });
+        return meshes.filter((m) => m.material.uniforms.alpha.value === 1).map((m) => m.userData.atlas);
+      };
+      const routes = [
+        [
+          "trunk",
+          "FJ3417",
+          "FJ3564",
+          "RECON-ICA-R",
+          "FJ1682",
+          "FJ3579",
+          "FJ2268",
+          "FJ2271",
+          "RECON-VA-R",
+          "FJ1725",
+        ],
+        ["carotid", "FJ3483", "RECON-ICA-L", "FJ1682M", "FJ1659M"],
+        ["arm", "FJ3479", "FJ2216", "FJ2219", "RECON-VA-L", "FJ1725M"],
+      ];
+      for (const [name, ...ids] of routes) {
+        const active = frame(0.24, name);
+        for (const [, ...branches] of routes)
+          for (const id of branches) {
+            assert.ok(part(id)?.userData.supplied, id);
+            assert.equal(active.includes(id), ids.includes(id), name + " " + id);
+          }
+        const u = part(ids[0]).material.uniforms;
+        const first = u.course.value;
+        frame(0.59, name);
+        assert.ok(u.course.value > first && u.speed.value > 0);
+        frame(0.24, name);
+        assert.equal(u.course.value, first);
+      }
+      const rear = frame(0.51, "rear");
+      for (const side of ["L", "R"])
+        assert.ok(rear.includes("RECON-VA-" + side) && !rear.includes("RECON-ICA-" + side));
+      assert.ok(!rear.includes("FJ2219") && !rear.includes("FJ2271"));
+      const brain = frame(0.26, "brain");
+      assert.ok(brain.includes("FJ1682M") && brain.includes("FJ1682") && brain.includes("FJ1672"));
+      assert.ok(!brain.includes("FJ2219") && !brain.includes("FJ2271"));
+      upper.dispose();
     }
     {
       const veins = cavalReturn(body);
