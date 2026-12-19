@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Skin in place](https://github.com/vulbsti/BioSim/pull/165) keeps sweat visible when entering from Heat. Tap the arm or lower leg and select another spot. Use [Forearm](http://localhost:3016/body/?case=heat&dose=36&t=192&organ=skin&view=surface~230,1013,23) → **Close-up** → **Patch test**. On return compare evaporation at the same location.
+**Current work.** [A gallery inside each organ](https://github.com/vulbsti/BioSim/pull/166) keeps related views within reach after Enter and in expanded anatomy. At the [stomach](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&scope=body) open the wall, tap **Outlet**, zoom, then use the grid near the camera controls to look down the passage. **Previous view** restores your cut and pose.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep the local activity gallery available after Enter and distinguish the current scene. Switching to a related view must preserve the current inputs, selection history and clock. Test a route across organ boundaries with a nondefault camera.
+**Next visible work.** Removing the pause on entry. Profile the first view of the stomach and the first look down the cavity. Most of the wait on a fresh browser was shader compilation. Compare the same tissues and poses before and after. Then address organs where tapping the outer surface currently does nothing.
 
-**Verification so far.** The last complete isolated walkthrough, on PR 159, passed Body, Pulse and the oxygen journey at desktop and phone sizes, including the Body fallback without WebGL. PR 150 added in-context entry and return tests. PR 155 covers the moving muscle and bone layers. Targeted walkthroughs cover exercise and insulin at 1366 and 390 pixels. There has been no independent comprehension study.
+**Verification so far.** The last complete isolated walkthrough, on PR 163, passed Body, Pulse and the oxygen journey at desktop and phone sizes, including the Body fallback without WebGL. Targeted checks now include the gallery, skin selection and moving muscle and bone layers. Targeted walkthroughs cover exercise and insulin at 1366 and 390 pixels. There has been no independent comprehension study.
 
 ### Where the next effort goes
 
@@ -134,87 +134,10 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 
 ## Implementation history
 
-### 19 December · Sweat at a chosen location · [PR 165](https://github.com/vulbsti/BioSim/pull/165)
+### 19 December · Explore from an open organ · [PR 166](https://github.com/vulbsti/BioSim/pull/166)
 
-- The Skin surface previously lost sweating and ignored taps. Exposed sites in Heat and points on the entered skin now select in place. Choose **Close-up** to inspect growing beads, runoff and evaporation. Activity reveals the vessel context.
-- The atlas has two distinct shells. The outer one has 22,379 triangles. The four shortcut locations lie within 0.5 mm of its surface. Check for downhill paths, reversible changes, stable framing, exact returns, links and the paused state. The regional names are approximate. No regional rate is supplied.
+- After entering a structure, the grid beside the camera opens the same local choices as the one on the body. The active card is first and labelled **You’re here** when it corresponds to a gallery entry. Tapping it simply closes the gallery. The dialog remains visible when panels are hidden.
+- The local gallery keeps the original body selection across visits. Previous view restores the inspection. **Back to body** restores the original entry point. The regression route opens the stomach wall to 72%, selects the outlet, zooms, visits the antrum and checks the cut, selection, time and both camera positions on return. The expanded player also switches from sweat duct to gland and back to the Heat clock. These checks use desktop and touch viewports.
+- Only the browser and navigation changed. Catalog pictures remain examples, and only compatible activities appear in the current experiment. [Earlier implementation notes](IMPLEMENTATION.md) have moved out of this active checklist.
 
-### 19 December · How the duct recovers salt · [PR 164](https://github.com/vulbsti/BioSim/pull/164)
-
-- Open a curved duct, look across the two cell layers, select salt or fluid, and follow the crest. Two fictional 15-minute forearm collections separate recovered amounts and fractions. Missing sodium hides only its trace and result. The existing heat model keeps its own sodium budget.
-- Check skin → coil → duct → pore and back. The browser test preserves phase, cut, selection, camera, active sample, trial time and link. The geometry illustrates transit. Region-specific secretion, channel velocities and the starting concentrations are unknown.
-
-### 19 December · What the gland adds · [PR 163](https://github.com/vulbsti/BioSim/pull/163)
-
-- From the open gland, **Coil** reveals the cells, the fluid between them and a nerve ending. A seekable seven-step local response tracks release, calcium, chloride, sodium and incoming water.
-- Check the same step with the receiving cell held. The signal continues and existing fluid remains visible. The local change does not reconfigure the whole body. Browser checks cover the two camera distances, cut on return, link, target and trial time.
-
-### 19 December · Why does sweat production change? · [PR 162](https://github.com/vulbsti/BioSim/pull/162)
-
-- [Trace the heat response](TOURS.md#water-heat-and-salt) in Heat, from the gland or via Explore. Select the temperature control region or isolate either direction of the nerve signal. Four views share an illustrative signal sequence and the active body time. The route uses atlas anatomy and five sample pore positions on the upper back. The small fibres, relay paths and timing are illustrations.
-- [Separate production from cooling](PHYSIOLOGY_MODEL.md#sweat-production-and-cooling). At minute 48, 36 °C, using 25% instead of 75% evaporation raises modeled production from 5.19 to 5.64 mL/min while cooling falls from 157 to 57 W. The panel shows baseline, air, effort and core feedback. Air is a proxy. There is no calculated skin temperature or measured nerve firing.
-- Checked the secretion sum at every step of four runs against the core value before the last thermal update. Reviewed the brain, spinal relay, skin and gland at desktop and phone sizes. Verified in-place selection, changing the evaporation assumption, sharing a moment, returning through the gland and the entry on Heat.
-
-### 19 December · The passage before the air sac · [PR 161](https://github.com/vulbsti/BioSim/pull/161)
-
-- Replaced the disconnected spheres with two expanding groups of air pockets at the end of the bronchiole. Choose **Duct**. The walls meet across 48 adjoining mouths. The cut removes the nearest pockets in order. **Look down** shows the full sleeve and two further branches. The outer vessel pattern is texture. [Structure and interpretation](PHYSIOLOGY_MODEL.md#the-air-and-blood-barrier).
-- At 45% of a breath in the example, 40% local narrowing changes the air direction compared with an unrestricted region. Follow this through **Air sac** and back. Tested the surface hit, section, mouth areas, flow reversal, link and return. Inspected the passage, its entrance rings and a narrow phone layout. All 98 Explore previews decoded. The full PR 159 walkthrough also passed Body, fallback, Pulse and both oxygen views.
-
-### 19 December · The shared wall of two air spaces · [PR 160](https://github.com/vulbsti/BioSim/pull/160)
-
-- An open section exposes a capillary between two air-facing linings. See the [layers and assumptions](PHYSIOLOGY_MODEL.md#the-air-and-blood-barrier) at **At wall**. Blue pairs and amber triplets trace opposing transfers. Cells carry bound pairs, change color and bend through the changing clearance. A cut slider and a breath slider work independently.
-- [Enter via a small airway](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458&narrow=40) at 45% of a breath. The selected region still fills after the whole lung has begun to empty. The tiny vessel illustrates whole-lung exchange, which stays unchanged by a local narrowing.
-- Tested the pick through a closed and open wall, the zero-flux case, matching position and load on replay, and the link through hemoglobin and back at desktop and phone widths. Reviewed the surface and near view. All 164 Body tests passed. The complete oxygen journey passed at 1366 and 390 pixels. Refreshed the Explore picture and verified all 97 previews decoded.
-
-### 19 December · Where the heart sends blood · [PR 159](https://github.com/vulbsti/BioSim/pull/159)
-
-- **Blood split** on the exercise overview opens [six shares plus the lung loop](PHYSIOLOGY_MODEL.md#where-the-pump-output-goes). Compare rates and shares directly on the body. Switch to a destination to keep the camera and select its reading. The combined peripheral rate includes skeletal muscle, skin, fat and other tissue.
-- The close-up showed a break in the hepatic artery. Restored 37 arterial and venous wall entries previously reserved for the liver layer. Now 1,798 parts can be selected in the muscle, bone and vessel layers. Verified moving highlights through named segmental hepatic arteries and portal branches in the atlas meshes. Reviewed the two sources at matched scale. No flow is added downstream of a gap in the graph.
-- Checked the 163 Body tests and the map at 1366 and 360 pixels, including label bounds, paired readings, return and recovery. The PR 158 walkthrough stopped on an abdomen pick after multiple resizes. Three separate passes selected the pancreas. The test now waits for the WebGL buffer to match the desktop aspect instead of assuming a 450 ms resize delay. Isolated combined walkthrough restarted on this build.
-
-### 19 December · Local venous velocity · [PR 158](https://github.com/vulbsti/BioSim/pull/158)
-
-- Walk → Veins → Valve opens a separate 2.5-second comparison. The two [fictional Doppler series](PHYSIOLOGY_MODEL.md#venous-velocity-recordings) drive signed cell movement, graphs and reverse duration. Select the wall, leaflets or enlarged cells. An interrupted trace suppresses the inferred animation over the gap. The test has its own clock and does not change the walk or the body.
-- Reviewed both valves at compression, release, reversal, closure and missing data. Checked the waveform and geometry in 163 Body tests and verified view links and parent return at 1366 and 390 pixels. The 97 gallery images decode. In the earlier combined walkthrough the pore camera differed by 0.001 in one coordinate after a damped drag. The test now allows one unit of the displayed precision on each coordinate while checking the target, depth and time exactly. A fresh isolated walkthrough is running.
-
-### 19 December · Venous return in a walking leg · [PR 157](https://github.com/vulbsti/BioSim/pull/157)
-
-- Switch Walk to Veins. A fitted, illustrative calf branch joins the atlas popliteal vein. Select five regions on the way up the thigh and through the pelvis to the right atrium. Checked surface proximity across each of the four seams at six stride phases. This verifies placement. Branch variation and fluid dynamics are outside that check.
-- The calf camera follows the shin. A live, linked transverse slice of a venous sinus reveals its lumen, wall and adjoining muscle. The full section has a back cut and outer surface, with enlarged red cells. The [standing, heel rise and swing comparison](PHYSIOLOGY_MODEL.md#calf-venous-return) is phase matched to a separate study. No regional pressure or transit time is inferred.
-- Checked from the front, side and back. Added automated checks at 1366 and 390 pixels including stationary selection, local phase, restoring the same angle through a saved link and changing to standing. The gallery contains 96 activities.
-
-### 19 December · Reopening the activity finder · [PR 156](https://github.com/vulbsti/BioSim/pull/156)
-
-- The full walkthrough after PR 155 stopped at a red cell search. Reproduced it with a close and an immediate reopen. A delayed close event from the previous visit could clear the results in the new one. Ignore it when the dialog has reopened.
-- The browser test forces that ordering, verifies that a red cell is first, presses Enter and checks the displayed tissue, time and hemoglobin comparison. The earlier walk-specific checks passed at both sizes, including 95 decoded previews and 160 Body tests.
-
-### 19 December · Walking in the atlas · [PR 155](https://github.com/vulbsti/BioSim/pull/155)
-
-- Walk reuses the muscle and bone surfaces in a moving pose. Four pairs can be selected in place. The three reference paces use [720 recorded strides from 13 contributors](https://doi.org/10.6084/m9.figshare.13169240.v1). Open [the model notes](PHYSIOLOGY_MODEL.md#walking-and-muscle-activity) for sources and assumptions. The movement is an illustration of effort. Muscle signals do not apportion total oxygen use.
-- Inspected early contact, stance, push-off, swing and rest from the whole figure and a leg framing. Added checks of foot support through 1000 samples per speed, signal peaks, picking the posed mesh, return to standing and saving a selected stride. The 1366 and 390 pixel routes include pace, camera and stop at recovery. The gallery now has 95 previews.
-- Remaining limits include motion outside the measured planes, muscle shape, tendon stretch, individual asymmetry and visible vessel response.
-
-### 19 December · Muscle layer audit for walking · [PR 154](https://github.com/vulbsti/BioSim/pull/154)
-
-- The atlas supplied broad skeletal and connective tags for eight muscle pairs. Reassigned those specific meshes to muscle in Body, retaining source IDs and saved links. This raises the part list from 397 to 413. The shin, shoulder and narrow ankle muscles retain a warm surface against translucent neighbours. Close-up retains native surface shading.
-- Checked both sides in assembled geometry, matched screenshots, old links, in-place selection and adjacent bone and tendon entries. All 158 Body tests and production routes at widths 1366 and 390 passed.
-- Structure references include the [extrinsic foot muscles](https://www.ncbi.nlm.nih.gov/books/NBK539705/table/article-32230.table1/), [deep calf](https://www.ncbi.nlm.nih.gov/books/NBK539913/), [outer hip](https://www.ncbi.nlm.nih.gov/books/NBK499870/), [subscapularis](https://www.ncbi.nlm.nih.gov/books/NBK513344/) and [levator scapulae](https://www.ncbi.nlm.nih.gov/sites/books/NBK553120/). The source archive is unmodified.
-
-### 19 December · Compare both insulin responses · [PR 153](https://github.com/vulbsti/BioSim/pull/153)
-
-- Made the two experiments visible in four living samples with the same clock, local animation phase, field of view and physical layout. The upper row always shows the same recipe at usual sensitivity. Underlying simulations still own the readings. Each row can be inspected at its own sensitivity.
-- **Release**, **Carriers** and **New stores** illuminate the same step in both samples and change the chart. The link preserves this view. It remains possible to see the pancreas releasing more while storage falls.
-- Checked 360, 820, 1024, 1366 and 1536 px layouts. Fixed panel overlap and a return animation that briefly scaled the tissue away from its controls. The built 1366 and 390 px checks entered the usual muscle and the other islet, returned with and without movement, measured alignment, compared both values at 60 minutes, rewound and restored the full body.
-
-### 19 December · Where meal sugar goes in muscle · [PR 152](https://github.com/vulbsti/BioSim/pull/152)
-
-- Rebuilt the muscle sample with a capillary, connective tissue, a two-layer fibre surface, ribbons from the same GLUT4 structure used inside **Membrane** and branching stores. Updated the small body sample and Explore image. [Display assumptions and physiology](PHYSIOLOGY_MODEL.md#what-changes-as-glucose-enters-a-muscle-fibre) separate net retention, the entry illustration, old reserves and total muscle mass.
-- One hour into the 75 g mixed meal the model retains 4.15 g from the meal in muscle, versus 2.87 g at half sensitivity. The gold geometry for the smaller amount is a subset of the larger. Time zero shows no new material. A locally moving scene cannot grow the branches while the experiment is paused. The model equations are unchanged.
-- Reviewed the two samples, the start and two-hour frame, and the phone layout. Ran 158 Body tests and the built browser checks at widths 1366 and 390. The key remaining difficulty is comparing two pictures from memory.
-
-### 19 December · Navigation and review · [PR 151](https://github.com/vulbsti/BioSim/pull/151)
-
-- Walked the opening exercise, mixed meal, drink and heat overviews, their transfer views, and heart, vessel and muscle activity. The next work above comes from this comparison.
-- Separated the setup page, visitor tours and historical engineering notes. Verified local paths and anchors and preserved the existing tour links, history and model limitations. No app behavior changes.
-
-[Earlier work through PR 150](IMPLEMENTATION.md) includes the original inspection, per-change evidence, references and unverified areas. See [guided tours](TOURS.md) for actual controls and links.
+[Earlier work through PR 165](IMPLEMENTATION.md) preserves the previous builds, links, references and limits. See [tours](TOURS.md) for working routes.

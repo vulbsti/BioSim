@@ -81,7 +81,7 @@ import { Samples } from "./Delivery";
 import { useEffect, useRef, useState, useMemo } from "react";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { Minus, Plus, Crosshair, Rotate3D, Maximize2, Minimize2 } from "lucide-react";
+import { Grid2x2, Minus, Plus, Crosshair, Rotate3D, Maximize2, Minimize2 } from "lucide-react";
 import { loadBody, paint, type BodyMeshes } from "./anatomy";
 import {
   closeUp,
@@ -112,6 +112,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
 };
 type Props = {
   otherRun: string;
+  related?: { count: number; label: string; open: () => void };
   share: { mark?: ViewMark; query: string; pause: () => void };
   bookmark: { current: (() => string) | null };
   resumeBeat?: number;
@@ -6137,6 +6138,19 @@ export function BodyView(props: Props) {
         </div>
       ) : (
         <div className="camera">
+          {props.related && state === "ready" && (
+            <button
+              className="insideViews"
+              aria-haspopup="dialog"
+              aria-label={"Explore " + props.related.label + " activities"}
+              title={props.related.label + " and connected views"}
+              onClick={props.related.open}
+            >
+              <Grid2x2 size={14} />
+              {props.related.count}
+              <em>{props.related.count === 1 ? "view" : "views"}</em>
+            </button>
+          )}
           <InspectionHistory
             key={props.experiment}
             visits={props.visits}

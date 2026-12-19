@@ -4709,6 +4709,64 @@ try {
     await click("Resume motion");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "192");
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=48&organ=stomach&scope=body");
+    await ready();
+    const canvas = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await canvas.waitFor();
+    const pose = () => canvas.getAttribute("data-camera");
+    const body = await pose();
+    await click("Enter stomach");
+    await click("Explore Stomach activities");
+    const list = p.locator(".explorer.fromSelection"),
+      current = list.locator(".destination[aria-current=location]");
+    await list.getByRole("button", { name: /Open the stomach wall/ }).click();
+    await p.locator("canvas[data-tissue=cutaway]").waitFor();
+    const cut = p.getByLabel("Open stomach wall");
+    await cut.fill("72");
+    await click("Outlet");
+    await p.getByTitle("Zoom in", { exact: true }).click();
+    await p.waitForTimeout(520);
+    const saved = await pose();
+    await click("Explore Stomach activities");
+    await current.waitFor();
+    assert.match(await current.innerText(), /Open the stomach wall[\s\S]*You’re here/);
+    await current.click();
+    await list.waitFor({ state: "hidden" });
+    assert.equal(await cut.inputValue(), "72");
+    assert.equal(await pose(), saved);
+    await click("Explore Stomach activities");
+    await list.getByRole("button", { name: /Look down the stomach/ }).click();
+    await p.locator("canvas[data-tissue=antrum]").waitFor();
+    await click("Previous view");
+    await p.locator("canvas[data-tissue=cutaway][data-target=gate]").waitFor();
+    assert.equal(await cut.inputValue(), "72");
+    await p.waitForFunction(
+      (v) => document.querySelector("canvas[data-camera]")?.getAttribute("data-camera") === v,
+      saved,
+    );
+    await click("Back to body");
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    assert.equal(await pose(), body);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await p.goto(url + "?case=heat&dose=36&t=192&organ=skin&view=sweat-duct~sweat!!passage");
+    await ready();
+    await p.locator("canvas[data-tissue=sweat-duct]").waitFor();
+    await p.getByTitle("Expand anatomy").click();
+    await click("Explore Skin activities");
+    await current.waitFor();
+    assert.match(await current.innerText(), /recovers salt/);
+    await list.getByRole("button", { name: /Watch a sweat gland/ }).click();
+    await p.locator("canvas[data-tissue=sweat-coil]").waitFor();
+    await click("Explore Skin activities");
+    await current.waitFor();
+    assert.match(await current.innerText(), /Watch a sweat gland/);
+    await click("Close explorer");
+    await p.getByTitle("Restore panels").click();
+    await click("Back to gland");
+    await p.locator("canvas[data-tissue=sweat][data-target=coil]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "192");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
