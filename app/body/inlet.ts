@@ -67,7 +67,7 @@ export function crossSection(t: number) {
   };
 }
 export type Ring = ReturnType<typeof crossSection>;
-export function entryAt(f: Frame, elapsed: number) {
+export function entryAt(f: Frame, elapsed: number, continued = false) {
   const load = gastricState(f),
     motion = gastricMotion(load, elapsed);
   const { water, incoming: received, amount: contents } = intestinalState(f);
@@ -75,7 +75,7 @@ export function entryAt(f: Frame, elapsed: number) {
   const fed = f.time > 0 && received > (water ? 0.01 : 0.001);
   const bile = fed ? sat(f.bileRelease / 1.4) : 0;
   const enzymes = fed && !water ? sat(f.lipaseSupply / 1.6) : 0;
-  return { load, motion, water, received, contents, fed, amount, bile, enzymes, elapsed };
+  return { load, motion, water, received, contents, fed, amount, bile, enzymes, elapsed, continued };
 }
 export type Inlet = ReturnType<typeof entryAt>;
 // Follow one pulse away from the gate. There is local mixing between
@@ -94,10 +94,10 @@ export function passing(r: Ring, a: Inlet) {
   const before = 0.33 + 0.51 * load.fill;
   const downstream =
     (0.21 + 0.12 * a.amount + 0.39 * Math.sqrt(load.out) * pulse + 0.061 * sin(2 * pi * turn)) * a.amount;
-  const upstream = (load.amountVisible ? before : 0) * smooth(0, 7, r.s);
+  const upstream = (load.amountVisible ? before : 0) * (a.continued ? 1 : smooth(0, 7, r.s));
   const wet = upstream * smooth(0, -11, d) + downstream * smooth(0, 9, d);
   const throat = a.fed ? Math.min(0.9, pulse) * (0.28 + 0.65 * Math.sqrt(load.out)) * bump(d / 8) : 0;
-  const fluid = inside * Math.min(0.86, wet + throat) * smooth(length, length - 6, r.s);
+  const fluid = inside * Math.min(0.86, wet + throat) * (a.continued ? 1 : smooth(length, length - 6, r.s));
   // Leave a shallow layer on the rear lining between fuller pulses.
   const depth = -Math.max(0, inside * 0.84 - fluid) * smooth(0, 13, d);
   return { outside, inside, fluid, pulse, ripple, depth };

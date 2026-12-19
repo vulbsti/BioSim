@@ -7522,6 +7522,84 @@ try {
     assert.equal(await pose(), last);
     assert.equal(await beat.inputValue(), phase);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway&pose=0,0,0.757,0,0,0&angle=surface&phase=0.68&still=1",
+    );
+    await ready();
+    const seek = p.getByLabel("Scrub stomach contraction");
+    await seek.waitFor();
+    await click("The outlet opens");
+    await click("Past the outlet");
+    const view = p.getByLabel("Magnify duodenum"),
+      bar = p.getByLabel("Follow one portion"),
+      clock = p.getByLabel("Experiment time"),
+      cut = p.getByLabel("Open the duodenum"),
+      cv = p.locator('canvas[data-tissue="bend"][data-camera]');
+    await cv.waitFor();
+    await cut.fill("90");
+    await p.waitForTimeout(270);
+    const pose = () => cv.getAttribute("data-camera");
+    const full = await pose();
+    assert.equal(await seek.inputValue(), "68");
+    await click("Follow food");
+    await p.locator('canvas[data-extent="one-portion"]').waitFor();
+    await p.waitForTimeout(240);
+    assert.match((await bar.getAttribute("aria-valuetext"))!, /open pylorus/);
+    const first = await pose();
+    assert.notEqual(first, full);
+    await click("Reach the duct opening");
+    await p.waitForTimeout(290);
+    const nearDuct = await pose();
+    assert.notEqual(first, nearDuct);
+    await click("Papilla");
+    await p.locator('canvas[data-target="papilla"]').waitFor();
+    assert.equal(await pose(), nearDuct);
+    await click("Papilla");
+    await click("Link to this view");
+    const copied = await p.locator(".viewUrl input").inputValue();
+    await p.keyboard.press("Escape");
+    await click("Reach the downstream folds");
+    await p.waitForTimeout(260);
+    assert.equal(await bar.inputValue(), "1000");
+    assert.notEqual(await pose(), nearDuct);
+    await bar.fill("915");
+    await click("Play portion");
+    await p.getByRole("button", { name: "Pause portion", exact: true }).waitFor();
+    await p.getByRole("button", { name: "Play portion", exact: true }).waitFor();
+    assert.equal(await bar.inputValue(), "1000");
+    assert.equal(await clock.inputValue(), "48");
+    await click("Cross the pylorus");
+    await p.waitForTimeout(240);
+    assert.equal(await pose(), first);
+    await view.selectOption("duodenum");
+    await seek.waitFor();
+    await p.waitForTimeout(280);
+    assert.equal(await pose(), full);
+    assert.equal(await cut.inputValue(), "90");
+    assert.equal(await seek.inputValue(), "68");
+    await p.goto(copied);
+    await ready();
+    await bar.waitFor();
+    await p.waitForTimeout(360);
+    assert.match((await bar.getAttribute("aria-valuetext"))!, /duct opening/);
+    const resumed = (await pose())!.split(",").map(Number);
+    nearDuct!.split(",").forEach((n, i) => assert.ok(Math.abs(resumed[i] - Number(n)) < 0.01));
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=24&organ=gut&view=bend~cutaway&angle=one-portion&pose=-.196,-.059,.979,0,0,0&phase=.257&still=1&cut=100",
+    );
+    await ready();
+    await bar.waitFor();
+    await click("Cross the pylorus");
+    await p.waitForTimeout(185);
+    assert.equal(await p.locator(".gastricCycle .wavePlay").innerText(), "Water");
+    await clock.fill("0");
+    await ready();
+    await p.locator('canvas[data-extent="duodenum"]').waitFor();
+    assert.equal(await view.locator('option[value="one-portion"]').count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

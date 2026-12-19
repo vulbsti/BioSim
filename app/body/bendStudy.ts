@@ -31,7 +31,7 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
       color: water ? "#86dbfc" : "#ffc057",
       trace: rate,
       note: water
-        ? "Water passes the stomach outlet in pulses. You can follow it to the lining and then into the blood."
+        ? "Water passes the stomach outlet in pulses. Choose Follow water to ride one pulse toward the intestinal lining."
         : "The stomach delivers a mixture called chyme. Watch small fragments turn in it as squeezes mix the contents. The readings describe the whole transfer.",
     },
     {
@@ -80,9 +80,9 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
     note:
       site?.note ??
       (water
-        ? "Watch water slip through the ring at the top of the bend. Follow it around the pancreas and on toward the lining."
+        ? "Watch water slip through the ring at the top of the bend. Follow one pulse around the pancreas toward the lining."
         : meal
-          ? "Watch a portion leave the stomach at the top. Follow it down the bend to the small opening where digestive fluids join it."
+          ? "Choose Follow food to travel through the ring. Further down, look for the small opening where digestive fluids join the meal."
           : "The duodenum is the first bend of the small intestine. Select a duct or open the wall. Try a mixed meal for the meeting of the fluids."),
     metrics: water
       ? ["drinkOutflow", "water", "intestinalWater"]

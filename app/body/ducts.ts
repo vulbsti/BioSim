@@ -59,6 +59,10 @@ export function current(color: number, light: number, turns: number, roughness =
   };
   return {
     paint,
+    seek(seconds: number, strength: number, speed: number) {
+      time.value = seconds * speed;
+      amount.value = strength;
+    },
     update(seconds: number, strength: number, speed: number) {
       time.value += seconds * speed;
       amount.value = strength;
