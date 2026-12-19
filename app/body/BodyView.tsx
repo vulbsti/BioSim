@@ -74,6 +74,7 @@ import { pulmonaryRest } from "./pulmonaryFlow";
 import { HeadLabels, alignHead } from "./HeadLabels";
 import { archExits, toBrainArtery } from "./headSupplyStudy";
 import { alongside, enterAt } from "./insideArch";
+import { rootLook, mouths as coronaryMouths } from "./coronaryPaths";
 import { rootEye } from "./archPath";
 import { recoilPhase } from "./arterialCycle";
 import { ChamberControls, updateChamberControl } from "./ChamberControls";
@@ -471,15 +472,33 @@ export function BodyView(props: Props) {
   const branchMap = depth?.kind === "head-supply";
   const arch = depth?.kind === "aorta";
   const supplying = arch && archExits.some((p) => p.id === depth.target);
+  const [atOrigins, showOrigins] = useState(mark?.zone && rootLook(mark.zone) ? mark.zone : "");
+  const atStem = !!atOrigins && atOrigins !== "coronary-root";
+  const onCoronary = coronaryMouths.some((p) => p.id === depth?.target);
   const [atBulb, showBulb] = useState(mark?.zone === "aortic-root");
   const [archAt, travelArch] = useState<number | undefined>(
     mark?.zone === "in-aorta" ? (mark.moment ?? enterAt("")) : undefined,
   );
   const insideArch = arch && archAt !== undefined;
+  function showSupply() {
+    if (!arch || !depth) return;
+    showBulb(false);
+    travelArch(undefined);
+    if (
+      !atOrigins &&
+      depth.target &&
+      !onCoronary &&
+      depth.target !== "aortic" &&
+      depth.target !== "ascending"
+    )
+      study(address("aorta", depth.parent));
+    showOrigins(atOrigins ? "" : "coronary-root");
+  }
   function enterArch() {
+    showOrigins("");
     showBulb(false);
     const site = depth?.target ?? "";
-    if ((site === "lv" || site === "aortic") && depth) study(address("aorta", depth.parent));
+    if ((onCoronary || site === "lv" || site === "aortic") && depth) study(address("aorta", depth.parent));
     travelArch(atBulb ? 0 : enterAt(site));
   }
   function moveInArch(u: number) {
@@ -1097,11 +1116,13 @@ export function BodyView(props: Props) {
                             : branchMap
                               ? "head-supply"
                               : arch
-                                ? atBulb
-                                  ? "aortic-root"
-                                  : insideArch
-                                    ? "in-aorta"
-                                    : "aortic-arch"
+                                ? atOrigins
+                                  ? atOrigins
+                                  : atBulb
+                                    ? "aortic-root"
+                                    : insideArch
+                                      ? "in-aorta"
+                                      : "aortic-arch"
                                 : returning
                                   ? atCava
                                     ? "caval-inlet"
@@ -1217,6 +1238,7 @@ export function BodyView(props: Props) {
     seeAtrialWall(false);
     approachWall(0);
     showBulb(false);
+    showOrigins("");
     travelArch(undefined);
     turnChest(false);
     faceValve(false);
@@ -1629,9 +1651,7 @@ export function BodyView(props: Props) {
       const chamberEye =
         mode === "chambers"
           ? heartSeat(live.current.zone)
-          : live.current.zone === "aortic-root"
-            ? rootEye
-            : undefined;
+          : (rootLook(live.current.zone) ?? (live.current.zone === "aortic-root" ? rootEye : undefined));
       const inBend = mode === "bend" && live.current.zone === "in-bend";
       const inTube =
         inBend ||
@@ -3682,19 +3702,23 @@ export function BodyView(props: Props) {
               ? new T.Fog(0x380814, 9, 49)
               : atVeins(zone)
                 ? new T.Fog(0x390710, 4, 42)
-                : zone === "in-aorta"
-                  ? new T.Fog(0x3f0910, 7, 43)
-                  : zone === "with-bite"
-                    ? new T.Fog(0x380907, 16, 118)
-                    : zone === "under-folds"
-                      ? new T.Fog(0x46100e, 10, 29)
-                      : zone === "in-bend"
-                        ? new T.Fog(0x421417, 6, 44)
-                        : mode === "antrum"
-                          ? new T.Fog(0x391011, 48, 157)
-                          : mode === "tunnel"
-                            ? new T.Fog(0x2a0d0b, 23, 162)
-                            : null;
+                : rootLook(zone) && zone !== "coronary-root"
+                  ? new T.Fog(0x200409, 8, 20)
+                  : zone === "coronary-root"
+                    ? new T.Fog(0x330917, 25, 73)
+                    : zone === "in-aorta"
+                      ? new T.Fog(0x3f0910, 7, 43)
+                      : zone === "with-bite"
+                        ? new T.Fog(0x380907, 16, 118)
+                        : zone === "under-folds"
+                          ? new T.Fog(0x46100e, 10, 29)
+                          : zone === "in-bend"
+                            ? new T.Fog(0x421417, 6, 44)
+                            : mode === "antrum"
+                              ? new T.Fog(0x391011, 48, 157)
+                              : mode === "tunnel"
+                                ? new T.Fog(0x2a0d0b, 23, 162)
+                                : null;
         oldDepth = mode;
 
         oldStage = stage;
@@ -3729,6 +3753,7 @@ export function BodyView(props: Props) {
       orbit.update();
       if (
         mode === "chambers" ||
+        rootLook(zone) ||
         zone === "aortic-root" ||
         zone === "in-aorta" ||
         atVeins(zone) ||
@@ -3745,9 +3770,11 @@ export function BodyView(props: Props) {
           zone === "under-folds" ||
           zone === "with-bite"
             ? passageEye
-            : zone === "aortic-root"
-              ? rootEye
-              : heartSeat(zone);
+            : rootLook(zone)
+              ? rootLook(zone)
+              : zone === "aortic-root"
+                ? rootEye
+                : heartSeat(zone);
         if (seat) {
           // Vary magnification instead of pushing through a beating wall.
           const zoom = orbit.getDistance() / seat.radius;
@@ -4217,6 +4244,7 @@ export function BodyView(props: Props) {
                       pulse: beatCycle.current ?? undefined,
                       outletView: inTrunk(zone) ? { side: zone, position: live.current.trunkAt } : undefined,
                       atrialView: atVeins(zone) ? { side: zone, position: live.current.veinAt } : undefined,
+                      aboveCusps: rootLook(zone) ? zone : undefined,
                       archPosition: zone === "in-aorta" ? live.current.archAt : undefined,
                       inRoom:
                         zone === "aortic-root"
@@ -4525,7 +4553,7 @@ export function BodyView(props: Props) {
         );
       if (mode === "lung-loop")
         alignHead(board, canvas, camera, zone === "lung-veins" ? venousMarks : arteryMarks);
-      if (zone === "in-aorta" && oldCycle)
+      if ((zone === "in-aorta" || zone === "coronary-root") && oldCycle)
         alignArch(board, canvas, camera, details.get("aorta")!.group, oldCycle, oldBeat);
       if (mode === "chambers" && oldCycle)
         alignChambers(board, canvas, camera, oldCycle, oldBeat, live.current.opening);
@@ -7019,6 +7047,7 @@ export function BodyView(props: Props) {
                 <button
                   className="depthBack"
                   onClick={() => {
+                    showOrigins("");
                     if (!atBulb && depth.target && depth.target !== "lv" && depth.target !== "aortic")
                       study(address("aorta", depth.parent));
                     travelArch(undefined);
@@ -7026,6 +7055,9 @@ export function BodyView(props: Props) {
                   }}
                 >
                   {atBulb ? "Full arch" : "At valve"}
+                </button>
+                <button className="depthBack supplyLink" onClick={showSupply}>
+                  {atOrigins ? "Full arch" : "Coronaries"}
                 </button>
               </>
             ) : atrialWall ? (
@@ -8078,6 +8110,28 @@ export function BodyView(props: Props) {
               </button>
             </div>
           )}
+          {arch && atOrigins && (
+            <div className="opening cordAngle">
+              {atStem && (
+                <button className="depthBack" onClick={() => showOrigins("coronary-root")}>
+                  Both openings
+                </button>
+              )}
+              {onCoronary && (!atStem || (atOrigins === "left-mouth") !== (depth.target === "left-main")) ? (
+                <button
+                  className="depthBack"
+                  onClick={() => showOrigins(depth.target === "left-main" ? "left-mouth" : "right-mouth")}
+                >
+                  Look into opening
+                </button>
+              ) : (
+                !atStem && <span>Above the valve</span>
+              )}
+              <button className="depthBack" onClick={enterArch}>
+                Look ahead
+              </button>
+            </div>
+          )}
           {arch && atBulb && (
             <div className="opening cordAngle">
               <span>Facing the ventricle</span>
@@ -8140,6 +8194,7 @@ export function BodyView(props: Props) {
           )}
           {depth.opening &&
             !insideArch &&
+            !rootLook(zone) &&
             zone !== "aortic-root" &&
             zone !== "under-folds" &&
             zone !== "with-bite" &&
@@ -8252,7 +8307,9 @@ export function BodyView(props: Props) {
                                 ? supplying
                                   ? "Trace"
                                   : "Branches"
-                                : "Enter"
+                                : arch && onCoronary
+                                  ? "Origins"
+                                  : "Enter"
                 }
                 depth={
                   systemic
@@ -8263,12 +8320,27 @@ export function BodyView(props: Props) {
                         ),
                       }
                     : insideArch
-                      ? { ...depth, sites: depth.sites.filter((s) => s.id !== "lv" && s.id !== "aortic") }
-                      : arch && atBulb
-                        ? { ...depth, sites: depth.sites.filter((s) => s.id === "aortic" || s.id === "lv") }
-                        : heartVisit
-                          ? { ...depth, sites: depth.sites.filter((s) => inSight(heartVisit, s.id)) }
-                          : depth
+                      ? {
+                          ...depth,
+                          sites: depth.sites.filter(
+                            (s) =>
+                              s.id !== "lv" &&
+                              s.id !== "aortic" &&
+                              !coronaryMouths.some((p) => p.id === s.id),
+                          ),
+                        }
+                      : arch && atOrigins
+                        ? {
+                            ...depth,
+                            sites: depth.sites.filter((s) =>
+                              ["left-main", "right-coronary", "aortic", "ascending", "blood"].includes(s.id),
+                            ),
+                          }
+                        : arch && atBulb
+                          ? { ...depth, sites: depth.sites.filter((s) => s.id === "aortic" || s.id === "lv") }
+                          : heartVisit
+                            ? { ...depth, sites: depth.sites.filter((s) => inSight(heartVisit, s.id)) }
+                            : depth
                 }
                 change={study}
                 seek={setHeartTime}
@@ -8325,8 +8397,10 @@ export function BodyView(props: Props) {
                                 ? supplying
                                   ? () => study(address("head-supply", props.view, depth.target))
                                   : () => moveInArch(enterAt(""))
-                                : arch && !atBulb
-                                  ? enterArch
+                                : arch && !atBulb && !atOrigins
+                                  ? onCoronary
+                                    ? showSupply
+                                    : enterArch
                                   : !arch && !heartVisit
                                     ? () => goInHeart(seatFor(depth.target).zone)
                                     : undefined
@@ -9125,7 +9199,14 @@ export function BodyView(props: Props) {
           choose={(id) => study(targetAddress(depth, depth.target === id ? "" : id))}
         />
       )}
-      {insideArch && <ArchLabels selected={depth.target} choose={(id) => study(targetAddress(depth, id))} />}
+      {(insideArch || (arch && atOrigins && !atStem)) && (
+        <ArchLabels
+          key={zone}
+          roots={!!atOrigins}
+          selected={depth.target}
+          choose={(id) => study(targetAddress(depth, id))}
+        />
+      )}
       {depth?.kind === "chambers" && !heartVisit && (
         <ChamberLabels selected={depth.target} choose={(id) => study(targetAddress(depth, id))} />
       )}
@@ -9548,6 +9629,7 @@ export function BodyView(props: Props) {
                 zone === "under-folds" ||
                 zone === "with-bite" ||
                 heartVisit ||
+                rootLook(zone) ||
                 zone === "aortic-root" ||
                 insideArch ||
                 depth?.kind === "antrum" ||

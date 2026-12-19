@@ -356,6 +356,7 @@ export type Study = {
   arrival?: number;
   followBite?: number;
   archPosition?: number;
+  aboveCusps?: string;
   outletView?: { side: import("./trunkView").OutletView; position: number };
   atrialView?: { side: import("./atrialView").VeinSide; position: number };
   pocket?: number;

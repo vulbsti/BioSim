@@ -266,6 +266,20 @@ function support(k: FillingValve, i: number, point: (s: number, t: number) => T.
 // The outlet cusps have a crescent-shaped attachment and a free
 // edge on the arterial side. They share the central Y on closure.
 // The cusps bulge into pockets against the root as the opening grows.
+// Use the same hinge for the root lining and the three cusps.
+export function aorticHinge(degrees: number) {
+  const deg = ((degrees % 360) + 360) % 360;
+  const a = deg < roots.aortic.boundaries[0] ? deg + 360 : deg;
+  const bounds = roots.aortic.boundaries;
+  const i = bounds.findIndex((x) => x > a) - 1;
+  const u = (a - bounds[i]) / (bounds[i + 1] - bounds[i]);
+  const bell = Math.sin(Math.PI * u);
+  return {
+    r: lineAt(roots.aortic.radius, deg) + 0.5,
+    z: 3.4 - 11.5 * Math.pow(Math.max(0, bell), 0.73),
+    bell,
+  };
+}
 function pocket(k: "aortic" | "pulmonary", i: number, open: boolean) {
   const data = roots[k],
     a = data.boundaries[i],
@@ -287,20 +301,18 @@ function pocket(k: "aortic" | "pulmonary", i: number, open: boolean) {
     const free = open
       ? junction(angle).addScaledVector(dir, -bell * (0.22 * span + 0.4))
       : junction(s < 0.5 ? a : b).lerp(new V(k === "aortic" ? -2.1 : 0, -0.44, 1.1), u);
-    if (k === "pulmonary") {
-      // Both pockets use the same curve along a closed seam. Its
-      // end near the middle thickens slightly where the three tips meet.
-      if (!open) {
-        const arch = Math.sin(pi * u);
-        free.applyAxisAngle(new V(0, 0, 1), 0.16 * arch);
-        free.z += 0.91 * Math.pow(u, 8) - 1.4 * arch;
-      } else free.z += 0.46 * bell;
-    }
+    // Both pockets use the same curve along a closed seam. Its
+    // end near the middle thickens slightly where the three tips meet.
+    if (!open) {
+      const arch = Math.sin(pi * u);
+      free.applyAxisAngle(new V(0, 0, 1), (k === "pulmonary" ? 0.16 : 0.212) * arch);
+      free.z += (k === "pulmonary" ? 0.91 : 1.07) * Math.pow(u, 8) - (k === "pulmonary" ? 1.4 : 1.57) * arch;
+    } else free.z += 0.46 * bell;
     const p = base.lerp(free, t);
     const curve = Math.sin(pi * t) * bell;
     p.addScaledVector(dir, curve * span * (open ? 0.009 : 0.23));
     p.z += curve * span * (open ? -0.016 : -0.134);
-    if (k === "pulmonary") p.z += curve * (0.17 * Math.sin(29 * s + 2 * t) + 0.79 * Math.pow(t, 3));
+    p.z += curve * (0.17 * Math.sin(29 * s + 2 * t) + 0.79 * Math.pow(t, 3));
     return p;
   };
 }
