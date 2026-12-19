@@ -1117,11 +1117,15 @@ export function BodyView(props: Props) {
                                                                         ? "mineral-cell"
                                                                         : "mineral-duct"
                                                                       : locationView;
-  const zone = heartVisit
-    ? heartVisit.zone
-    : atSac && seat
-      ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
-      : viewpoint;
+  const [aboveJaw, viewJaw] = useState(mark?.zone === "above-jaw");
+  const zone =
+    depth?.kind === "chew" && aboveJaw
+      ? "above-jaw"
+      : heartVisit
+        ? heartVisit.zone
+        : atSac && seat
+          ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
+          : viewpoint;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -2147,8 +2151,13 @@ export function BodyView(props: Props) {
         center.set(0.014, 0.13, 0.36);
         camera.near = 0.015;
       } else if (mode === "chew") {
-        size = Math.max(61, 97 / camera.aspect);
-        center.set(0, 0, 0);
+        if (live.current.zone === "above-jaw") {
+          size = Math.max(66, 83 / camera.aspect);
+          center.set(-12, -2, 0);
+        } else {
+          size = Math.max(61, 97 / camera.aspect);
+          center.set(0, 0, 0);
+        }
         camera.near = 0.22;
       } else if (mode === "heme") {
         size = Math.max(32.2, 44 / camera.aspect);
@@ -2455,8 +2464,11 @@ export function BodyView(props: Props) {
       else if (mode === "brush") camera.position.set(0.051, 0.068, 1).setLength(distance).add(center);
       else if (mode === "amylase" || mode === "pan-amylase")
         camera.position.set(0.22, 0.55, 1).setLength(distance).add(center);
-      else if (mode === "chew") camera.position.set(1, 0.117, 0.44).setLength(distance).add(center);
-      else if (mode === "heme") camera.position.set(0.015, 0.112, 1).setLength(distance).add(center);
+      else if (mode === "chew") {
+        if (live.current.zone === "above-jaw")
+          camera.position.set(0.045, 1, 0.15).setLength(distance).add(center);
+        else camera.position.set(1, 0.117, 0.44).setLength(distance).add(center);
+      } else if (mode === "heme") camera.position.set(0.015, 0.112, 1).setLength(distance).add(center);
       else if (mode === "island") camera.position.set(0.024, 0.092, 1).setLength(distance).add(center);
       else if (mode === "remodel")
         camera.position
@@ -4104,21 +4116,23 @@ export function BodyView(props: Props) {
                     }
                   : mode === "swallow" && depth
                     ? { ...depth, lumen: zone === "under-folds", swallowView: zone }
-                    : mode === "bend" && depth
-                      ? { ...depth, followPortion: onPortion(zone), lumen: zone === "in-bend" }
-                      : mode === "acid-gate" && depth
-                        ? { ...depth, lumen: zone === "potassium-site" }
-                        : mode === "reflux" && depth
-                          ? { ...depth, lumen: zone === "down-inlet" }
-                          : mode === "alveoli" && depth
-                            ? {
-                                ...depth,
-                                lumen: zone === "down-duct",
-                                pocket: pocketId(zone.replace(/^at-rim-(?:end|side)-/, "pocket-")),
-                              }
-                            : mode === "bronchiole" && depth
-                              ? { ...depth, lumen: zone === "bore" }
-                              : (depth ?? undefined),
+                    : mode === "chew" && depth
+                      ? { ...depth, lumen: zone === "above-jaw" }
+                      : mode === "bend" && depth
+                        ? { ...depth, followPortion: onPortion(zone), lumen: zone === "in-bend" }
+                        : mode === "acid-gate" && depth
+                          ? { ...depth, lumen: zone === "potassium-site" }
+                          : mode === "reflux" && depth
+                            ? { ...depth, lumen: zone === "down-inlet" }
+                            : mode === "alveoli" && depth
+                              ? {
+                                  ...depth,
+                                  lumen: zone === "down-duct",
+                                  pocket: pocketId(zone.replace(/^at-rim-(?:end|side)-/, "pocket-")),
+                                }
+                              : mode === "bronchiole" && depth
+                                ? { ...depth, lumen: zone === "bore" }
+                                : (depth ?? undefined),
           cycle,
         );
         const follow =
@@ -4995,6 +5009,7 @@ export function BodyView(props: Props) {
           <div
             className={
               "depthTop" +
+              (depth.kind === "chew" ? " jawTools" : "") +
               (depth.turn
                 ? " turnTools"
                 : depth.kind === "thyroid" ||
@@ -6381,6 +6396,11 @@ export function BodyView(props: Props) {
                 </button>
               )}
             {depth.kind === "chew" && (
+              <button className="depthBack" onClick={() => viewJaw((x) => !x)}>
+                {aboveJaw ? "Side view" : "From above"}
+              </button>
+            )}
+            {depth.kind === "chew" && (
               <button
                 className="depthBack"
                 onClick={() => {
@@ -7346,6 +7366,14 @@ export function BodyView(props: Props) {
                 }}
               >
                 Show step
+              </button>
+            ) : depth.kind === "chew" && !maximized && passed ? (
+              <button
+                title="See the tongue gather the bite"
+                className="depthBack"
+                onClick={() => passed.seek(0.82)}
+              >
+                Gather
               </button>
             ) : depth.kind === "chew" ? (
               <button

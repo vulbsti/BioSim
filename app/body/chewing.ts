@@ -35,9 +35,9 @@ function fluid(s: Section, g: T.Group) {
   g.add(gloss.mesh);
   return (q: Chewing) => {
     const start = curve.getPoint(1);
-    const x = 29.24 + q.lateral - 0.4 * q.progress;
+    const x = 27.9 + q.lateral - 0.4 * q.progress;
     const y = 1539.4 - 28.3 * q.opening;
-    const z = 42.6 + 0.82 * sin(q.t * 26);
+    const z = 44.7 - 23 * q.opening + 0.82 * sin(q.t * 26);
     for (let i = 0; i <= stream.rows; i++) {
       const u = i / stream.rows;
       const radius =
@@ -82,7 +82,7 @@ export function chewingScene(meshes?: BodyMeshes): InteriorScene {
   s.group.add(group);
   group.position.set(-16, -1535, -43);
   const mouth = jaws(s, group, meshes),
-    fragments = bite(s, group, mouth.gap),
+    fragments = bite(s, group, mouth.gap, mouth.tongueAt),
     wet = fluid(s, group);
   let old = -1;
   return {
@@ -92,7 +92,7 @@ export function chewingScene(meshes?: BodyMeshes): InteriorScene {
         .intersectObject(group, true)
         .find((hit) => hit.object instanceof T.Mesh && hit.object.material.opacity > 0.08)?.object.name,
     dispose: s.dispose,
-    update(_f, _dt, _phase, target, _opening, at = 0.09) {
+    update(_f, _dt, _phase, target, _opening, at = 0.09, _beat, study) {
       if (at !== old) {
         const q = chewingAt(at);
         mouth.update(q);
@@ -101,7 +101,7 @@ export function chewingScene(meshes?: BodyMeshes): InteriorScene {
         old = at;
       }
       s.focus(target);
-      mouth.reveal(at, target);
+      mouth.reveal(at, target, study?.lumen);
     },
   };
 }

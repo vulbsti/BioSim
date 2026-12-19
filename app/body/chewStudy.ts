@@ -62,7 +62,7 @@ export function chewStudy(parent: string, target: string): Study {
             : "Back to stomach",
     note:
       site?.note ??
-      "The cheek is open on the left side of the jaw. Watch the food split between the back teeth, then follow the wet pieces onto the tongue.",
+      "Watch the back teeth crush the bite. Look from above to see how the tongue gathers the wet pieces. The upper teeth fade to reveal the transfer.",
     scope: "Before the meal",
     metrics: ["stomach", "emptying"],
     replay: {
