@@ -551,6 +551,7 @@ export function BodyView(props: Props) {
   );
   const [pitView, facePits] = useState(mark?.zone === "gastric-pits");
   const atPits = depth?.kind === "antrum" && pitView;
+  const nearestVillus = useRef<() => string | undefined>(() => undefined);
   const [atLining, seeLining] = useState(mark?.zone === "gut-lining");
   const [insideJunction, setInsideJunction] = useState(mark?.zone === "down-inlet");
   const [cellSpot, seeCellSpot] = useState(
@@ -2230,6 +2231,26 @@ export function BodyView(props: Props) {
     });
     const down = new T.Vector2(),
       ray = new T.Raycaster();
+    nearestVillus.current = () => {
+      const scene = details.get("tunnel");
+      if (!scene) return;
+      // Keyboard entry should reach tissue in the current field of view,
+      // even when the centre of the passage looks straight into the meal.
+      for (const [x, y] of [
+        [0, 0],
+        [0, 0.38],
+        [-0.45, 0.22],
+        [0.47, 0.3],
+        [0.8, 0.43],
+        [-0.82, 0.25],
+        [0, 0.88],
+        [0.66, -0.55],
+      ]) {
+        ray.setFromCamera(new T.Vector2(x, y), camera);
+        const key = scene.pick(ray);
+        if (key?.startsWith("villus-")) return key;
+      }
+    };
     let pointer = -1,
       dragged = false;
     canvas.addEventListener(
@@ -5630,7 +5651,11 @@ export function BodyView(props: Props) {
                   className="depthBack"
                   onClick={() =>
                     study(
-                      address(depth.kind === "passage" ? "tunnel" : "passage", depth.parent, depth.target),
+                      address(
+                        depth.kind === "passage" ? "tunnel" : "passage",
+                        depth.parent,
+                        depth.targetGroup ?? depth.target,
+                      ),
                     )
                   }
                 >
@@ -6343,7 +6368,16 @@ export function BodyView(props: Props) {
                       s.id === depth.targetGroup ||
                       (depth.kind === "liver-cut" && namedBranch(depth.target)?.[1] === s.id)
                     }
-                    onClick={() => study(targetAddress(depth, s.id))}
+                    onClick={() =>
+                      study(
+                        targetAddress(
+                          depth,
+                          depth.kind === "tunnel" && s.id === "villi" && !depth.targetGroup
+                            ? (nearestVillus.current() ?? s.id)
+                            : s.id,
+                        ),
+                      )
+                    }
                   >
                     {depth.outflow && passed && ["wall", "prostate", "sphincter"].includes(s.id) ? (
                       <OutletKey clock={passed} {...depth.outflow} site={s.id} />

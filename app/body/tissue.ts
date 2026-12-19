@@ -262,15 +262,17 @@ export function diorama() {
       m.needsUpdate = true;
     }
   }
-  function pick(ray: T.Raycaster) {
+  function firstHit(ray: T.Raycaster) {
     const visible = parts.filter((m) => m.visible && m.name);
-    const hits = ray.intersectObjects(visible, false);
-    return hits[0]?.object.name;
+    return ray.intersectObjects(visible, false)[0];
+  }
+  function pick(ray: T.Raycaster) {
+    return firstHit(ray)?.object.name;
   }
   function dispose() {
     for (const m of new Set(parts.map((p) => p.geometry))) m.dispose();
     for (const m of paints.keys()) m.dispose();
     for (const m of parts) if (m instanceof T.InstancedMesh) m.dispose();
   }
-  return { group, add, focus, pick, dispose };
+  return { group, add, focus, pick, firstHit, dispose };
 }

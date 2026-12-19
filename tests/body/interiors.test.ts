@@ -4505,3 +4505,50 @@ test("Gastric juice follows the moving fold and reaches the pool at a shared poi
   assert.ok(!v.group.children.some((m) => m.visible && m.userData.contact !== undefined));
   v.dispose();
 });
+import { wallIndex } from "../../app/body/villusSite";
+test("A ray selects one rooted villus and its detail stays with the contracting fold", () => {
+  assert.equal(wallIndex("villus-0"), 0);
+  assert.equal(wallIndex("villus-16631"), 16631);
+  for (const id of ["villus-01", "villus-16632", "villus--1", "villus-*", "villi", "villus-1.5"]) {
+    assert.equal(wallIndex(id), undefined);
+  }
+  const f = timeline("meal", 75, false, null, "mixed")[48],
+    v = intestineScene(true);
+  const mat = (m: T.InstancedMesh, i = 0) => {
+    const q = new T.Matrix4();
+    m.getMatrixAt(i, q);
+    return q;
+  };
+  const pile = v.group.getObjectByName("villi") as T.InstancedMesh,
+    selected = v.group.getObjectByName("selectedVillus") as T.InstancedMesh;
+  v.update(f, 0, 0, "", 1);
+  v.group.updateMatrixWorld(true);
+  assert.equal(selected.visible, false);
+  const camera = new T.PerspectiveCamera(52, 1, 0.05, 500);
+  camera.position.set(-6.647, 4.305, 41.896);
+  camera.lookAt(-21, -7.15, 34);
+  camera.updateMatrixWorld();
+  const ray = new T.Raycaster();
+  ray.setFromCamera(new T.Vector2(-0.34, 0.4), camera);
+  const id = v.pick(ray)!;
+  assert.match(id, /^villus-/);
+  const i = wallIndex(id)!;
+  const d = studyFor("gut", address("tunnel", "duodenum", id), "meal")!;
+  assert.equal(d.target, id);
+  assert.equal(d.targetGroup, "villi");
+  assert.equal(targetAddress(d, "villi"), address("tunnel", "duodenum"));
+  assert.equal(studyFor("gut", address("passage", "duodenum", id), "meal")!.target, "");
+  v.update(f, 0, 0, id, 1);
+  assert.ok(selected.visible);
+  const at = mat(selected);
+  assert.deepEqual(at, mat(pile, i));
+  assert.equal(v.pick(ray), id);
+  assert.ok((pile.material as T.Material).opacity < 0.2);
+  v.update(f, 0.34, 0, id, 1);
+  assert.notDeepEqual(mat(selected), at);
+  assert.deepEqual(mat(selected), mat(pile, i));
+  v.update(f, 0, 0, "", 1);
+  assert.equal(selected.visible, false);
+  assert.equal((pile.material as T.Material).opacity, 1);
+  v.dispose();
+});

@@ -1,3 +1,4 @@
+import { passageGrid } from "./villusSite";
 import * as T from "three";
 import { scatter, spot, type Section } from "./cells";
 import type { Frame } from "./model";
@@ -9,14 +10,17 @@ function projections() {
   // into a darker cleft between neighbours at the foot of each projection.
   const g = new T.LatheGeometry(
     [
-      [0.69, -0.24],
-      [0.52, 0.22],
+      [0.74, -0.24],
+      [0.565, 0.105],
+      [0.49, 0.27],
+      [0.45, 0.52],
       [0.43, 0.7],
-      [0.39, 0.89],
-      [0.29, 0.968],
+      [0.404, 0.825],
+      [0.335, 0.923],
+      [0.198, 0.98],
       [0, 1],
     ].map(([r, y]) => new T.Vector2(r, y)),
-    8,
+    10,
   );
   const n = g.getAttribute("normal"),
     p = g.getAttribute("position"),
@@ -26,13 +30,44 @@ function projections() {
       y = p.getY(i),
       z = p.getZ(i),
       tip = smooth(-0.2, 1, y);
-    p.setXYZ(i, x + 0.14 * y * y, y, z * (0.79 + 0.075 * sin(8 * x + 2 * y)));
+    p.setXYZ(
+      i,
+      x + 0.155 * y * y - 0.044 * sin(4.5 * y),
+      y,
+      z * (0.78 + 0.13 * sin(5 * x + 3 * y)) + 0.04 * sin(5 * y),
+    );
     n.setXYZ(i, n.getX(i), y > 0.99 ? 1 : n.getY(i), n.getZ(i) * 1.27);
     c.setXYZ(i, 0.43 + 0.57 * tip, 0.25 + 0.73 * tip, 0.29 + 0.67 * tip);
   }
   g.setAttribute("color", c);
   g.normalizeNormals();
   return g;
+}
+
+function wallMaterial() {
+  const m = tissue(0xffb698, "mucosa", 0.345, 7.15, 0.012);
+  m.side = T.FrontSide;
+  const compile = m.onBeforeCompile;
+  m.customProgramCacheKey = () => "intestinal-epithelium";
+  m.onBeforeCompile = (shader, renderer) => {
+    compile.call(m, shader, renderer);
+    // Sample a different part of the texture for each root, independent
+    // of shortening and of whether this projection is isolated.
+    shader.vertexShader = shader.vertexShader.replace(
+      "posLocal=position;",
+      "posLocal=position;posLocal.z+=fract(13.71*instanceMatrix[3].x)*7.;",
+    );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <roughnessmap_fragment>",
+      `
+    float ribbon=sin(6.28318*surfaceUV.x*3.+1.25*sin(posLocal.y*5.+medium)+.5*marbling);
+    float flush=(1.-smoothstep(.12,.55,abs(ribbon)))*smoothstep(.18,.57,medium)*(1.-smoothstep(.82,.99,posLocal.y));
+    diffuseColor.rgb*=vec3(1.,1.-.33*flush,1.-.21*flush);
+    diffuseColor.rgb+=vec3(.15,.084,.045)*smoothstep(.72,.99,posLocal.y);
+    #include <roughnessmap_fragment>`,
+    );
+  };
+  return m;
 }
 
 // Area and time are illustrative. The number of villi and number of
@@ -44,11 +79,16 @@ export function intestinalWall(
   contour: IntestinalRow[],
   inside: boolean,
 ) {
-  const across = inside ? 108 : 60,
-    along = inside ? 154 : 125;
-  const velvet = tissue(0xffb191, "fluid", 0.31, 5.7, 0.009);
-  velvet.vertexColors = true;
-  const pile = scene.add("villi", new T.InstancedMesh(projections(), velvet, across * along), body);
+  const { across, along } = inside ? passageGrid : { across: 60, along: 125 };
+  const pile = scene.add("villi", new T.InstancedMesh(projections(), wallMaterial(), across * along), body);
+  const selected = inside
+    ? scene.add("selectedVillus", new T.InstancedMesh(pile.geometry, wallMaterial(), 1), body)
+    : undefined;
+  if (selected) {
+    selected.material.emissive.setHex(0x642413);
+    selected.visible = false;
+    selected.raycast = () => {};
+  }
   pile.instanceMatrix.setUsage(T.DynamicDrawUsage);
   const sugar = scatter(scene, "uptake", new T.TorusGeometry(0.74, 0.22, 5, 6), spot(0xffda52, 0.63), 1024);
   const amino = scatter(scene, "uptake", new T.OctahedronGeometry(1, 0), spot(0xff9274, 0.55), 1024);
@@ -80,10 +120,11 @@ export function intestinalWall(
       l: 1 - max(x, y),
       q: Math.abs(x - y),
       r: min(x, y),
-      height: 1.48 + 1.19 * noise(i + 9.4),
-      width: 0.94 + 0.54 * noise(2 * i + 52.3),
-      depth: 1.36 + 0.61 * noise(i + 44.3),
-      lean: noise(i + 51) * 0.41 - 0.205,
+      height: 1.44 + 1.36 * noise(i + 9.4),
+      width: 0.84 + 0.77 * noise(2 * i + 52.3),
+      depth: 1.12 + 0.92 * noise(i + 44.3),
+      lean: noise(i + 51) * 0.48 - 0.24,
+      skew: 0.21 * (noise(i + 57) - 0.5),
       light: 0.67 + 0.33 * noise(i + 61),
       phase: noise(i + 113.3),
       select: noise(i + 3.27),
@@ -95,7 +136,7 @@ export function intestinalWall(
   let lastAngle = -1;
   const points = inner.points.array,
     stride = (inner.columns + 1) * 3;
-  return (f: Frame, state: ReturnType<typeof intestinalState>, time: number, open: number) => {
+  const update = (f: Frame, state: ReturnType<typeof intestinalState>, time: number, open: number) => {
     const sugarRate = sqrt(sat(f.absorption / 0.83)),
       aminoRate = sqrt(sat(f.proteinUptake / 0.36)),
       fatRate = sqrt(sat(f.fatUptake / 0.31));
@@ -126,11 +167,11 @@ export function intestinalWall(
         0,
         x,
         0,
-        -ca * height,
+        (-ca + site.skew * sa) * height,
         -sa * depth,
         y,
         0,
-        sa * height,
+        (sa + site.skew * ca) * height,
         -ca * depth,
         z,
         0,
@@ -145,8 +186,8 @@ export function intestinalWall(
       tint.setRGB(light, light * (0.78 + 0.22 * site.phase), light * (0.74 + 0.16 * site.kind));
       if (state.visible && signal && ca < 0.15 && site.select < 0.32 * signal) {
         const tx = x + height * tilt,
-          ty = y - ca * height,
-          tz = z + sa * height;
+          ty = y + (-ca + site.skew * sa) * height,
+          tz = z + (sa + site.skew * ca) * height;
         const h = s.y - s.r + 3.27 + s.pool;
         const wet = smooth(-2, 0.45, h - ty) * smooth(5, 0.9, h - ty);
         if (wet > 0) {
@@ -193,4 +234,15 @@ export function intestinalWall(
     lastAngle = open;
     for (const set of [sugar, amino, lipid, water]) set.end();
   };
+  function select(index?: number) {
+    if (!selected) return;
+    selected.visible = index !== undefined;
+    if (index === undefined) return;
+    pile.getMatrixAt(index, m);
+    selected.setMatrixAt(0, m);
+    selected.instanceMatrix.needsUpdate = true;
+    selected.boundingSphere = null;
+    selected.userData.site = index;
+  }
+  return { update, select };
 }
