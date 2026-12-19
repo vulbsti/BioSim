@@ -71,6 +71,7 @@ import { mixingStudy } from "./mixingStudy";
 import { biliaryStudy } from "./biliaryStudy";
 import { fatStudy } from "./lipids";
 import { capacityStudy } from "./capacityStudy";
+import { cellId } from "./oxygenCarrier";
 import { hemoglobinStudy, type BloodSample } from "./bloodStudy";
 import { display, type Metric, type Frame, type Case } from "./model";
 import { bladderStudy, kidneyStudy, nephronStudy, collectingStudy } from "./water";
@@ -324,6 +325,7 @@ export type Study = {
   branch?: import("../simulation/smallAirway").Airway;
   lumen?: boolean;
   pocket?: number;
+  carrier?: number;
   esophagus?: import("../simulation/reflux").EsophagealInput;
   ear?: import("../simulation/hearing").Hearing;
   optics?: import("../simulation/focus").Optics;
@@ -414,7 +416,11 @@ export function acidGateAddress(d: Study, occupied: boolean, target = d.target) 
 }
 export function targetAddress(d: Study, target: string) {
   if (
-    (d.kind === "capacity" || d.kind === "tunnel" || d.kind === "bronchiole" || d.kind === "alveoli") &&
+    (d.kind === "capacity" ||
+      d.kind === "tunnel" ||
+      d.kind === "bronchiole" ||
+      d.kind === "alveoli" ||
+      d.kind === "air-sac") &&
     target === d.targetGroup
   )
     target = d.target;
@@ -773,7 +779,7 @@ export function studyFor(
       name: "Red cells",
       note: muscle
         ? "Haemoglobin releases oxygen as blood passes the muscle. The cells leave with some oxygen still bound."
-        : "Oxygen binds to haemoglobin inside passing red blood cells. Blood leaves for the left side of the heart.",
+        : "Tap one passing cell or pick its number. Follow it to watch oxygen cross the wall and travel toward the left side of the heart.",
     },
     {
       id: "oxygen",
@@ -819,25 +825,37 @@ export function studyFor(
       color: "#ffca70",
       note: "Amber groups mark carbon dioxide moving from blood into the air space. Breathing out carries it away.",
     });
-  const site = sites.find((s) => s.id === target);
+  const chosen = muscle ? 0 : cellId(target),
+    carrier = !!chosen || target === "cells";
+  const site = sites.find((s) => s.id === (chosen ? "cells" : target));
   return {
     kind,
     parent,
-    target: site?.id ?? "",
+    target: chosen ? target : (site?.id ?? ""),
+    targetGroup: chosen ? "cells" : undefined,
     sites,
     opening: muscle ? "Open muscle fibre" : "Open air sac wall",
-    title: site?.name ?? (muscle ? "Oxygen at work" : "Inside an air sac"),
-    note:
-      site?.note ??
-      (muscle
-        ? "Watch oxygen leave red cells in blue pairs and reach the gold mitochondria. At the capillary, scrub O₂ crossing to slow the transfer."
-        : "The shared wall holds a capillary, enlarged here. Follow oxygen into a passing cell and carbon dioxide into the air. Scrub a breath to slow the exchange."),
-    scope: muscle ? "All skeletal muscles" : target === "cells" ? "Systemic arterial blood" : "Both lungs",
+    title: chosen ? "Red cell " + chosen : (site?.name ?? (muscle ? "Oxygen at work" : "Inside an air sac")),
+    note: chosen
+      ? "Follow this cell as it squeezes through the capillary. Blue pairs show the changing oxygen load of a blood sample. The passage repeats once per illustrated breath."
+      : (site?.note ??
+        (muscle
+          ? "Watch oxygen leave red cells in blue pairs and reach the gold mitochondria. At the capillary, scrub O₂ crossing to slow the transfer."
+          : "The shared wall holds a capillary, enlarged here. Follow oxygen into a passing cell and carbon dioxide into the air. Scrub a breath to slow the exchange.")),
+    scope: muscle
+      ? "All skeletal muscles"
+      : chosen
+        ? "Blood entering and leaving"
+        : carrier
+          ? "Systemic arterial blood"
+          : "Both lungs",
     metrics: muscle
       ? ["muscleUse", "delivery", "extraction"]
-      : target === "cells"
-        ? ["content", "saturation", "bound", "dissolved"]
-        : ["uptake", "clearance", "ventilation"],
+      : chosen
+        ? ["venousContent", "content", "capacity"]
+        : carrier
+          ? ["content", "saturation", "bound", "dissolved"]
+          : ["uptake", "clearance", "ventilation"],
     back: muscle
       ? "Back to muscles"
       : parent.split("~")[0] === "alveoli"
@@ -846,21 +864,28 @@ export function studyFor(
           ? "Back to airway"
           : "Back to lungs",
     reading: (f) =>
-      !muscle && target === "cells"
-        ? display(f, "bound") + " mL/L are bound to hemoglobin. A smaller amount travels dissolved in blood."
-        : muscle
-          ? "Each litre of blood arrives with " +
-            display(f, "content") +
-            " mL of oxygen and leaves with " +
-            display(f, "muscleOutlet") +
-            " mL. Smaller pairs carry a fraction of a load."
-          : f.time === 0
-            ? "Oxygen uptake starts at the resting estimate. CO₂ transfer appears after the first interval."
-            : "This interval, " +
-              display(f, "uptake") +
-              " mL/min of oxygen entered blood and " +
-              display(f, "clearance") +
-              " mL/min of CO₂ entered the air sacs.",
+      chosen
+        ? "Blood enters with " +
+          Math.round(f.venousContent) +
+          " and leaves with " +
+          Math.round(f.content) +
+          " mL of oxygen per litre. The moving reading interpolates between them."
+        : !muscle && carrier
+          ? display(f, "bound") +
+            " mL/L are bound to hemoglobin. A smaller amount travels dissolved in blood."
+          : muscle
+            ? "Each litre of blood arrives with " +
+              display(f, "content") +
+              " mL of oxygen and leaves with " +
+              display(f, "muscleOutlet") +
+              " mL. Smaller pairs carry a fraction of a load."
+            : f.time === 0
+              ? "Oxygen uptake starts at the resting estimate. CO₂ transfer appears after the first interval."
+              : "This interval, " +
+                display(f, "uptake") +
+                " mL/min of oxygen entered blood and " +
+                display(f, "clearance") +
+                " mL/min of CO₂ entered the air sacs.",
   };
 }
 function gastricStudy(id: Case, parent: string, target: string, mixed: boolean): Study {
