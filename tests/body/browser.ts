@@ -6186,6 +6186,84 @@ try {
     assert.equal(restored.length, origin.length);
     assert.ok(restored.every((value, i) => Math.abs(value - origin[i]) < 0.01));
   }
+  {
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      region = p.locator(".regionChoice"),
+      menu = region.locator("select");
+    const openArea = async (q: string) => {
+      await p.goto(url + "?" + q);
+      await ready();
+      await cv.waitFor();
+      await region.waitFor();
+      const btn = region.getByRole("button").first();
+      if ((await btn.innerText()).startsWith("Frame")) await btn.click();
+      await p.waitForTimeout(500);
+      return await cv.getAttribute("data-camera");
+    };
+    const selectOnBody = async (x: number, y: number, name: string) => {
+      const camera = await cv.getAttribute("data-camera");
+      const b = (await cv.boundingBox())!,
+        u = b.x + 0.5 * b.width + x * b.height,
+        v = b.y + y * b.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(u, v);
+      else await p.mouse.click(u, v);
+      await p.locator('canvas[data-part="surface~' + name + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      assert.equal(await menu.inputValue(), "surface~" + name);
+    };
+    const enterAndReturn = async (organ: string, label: string) => {
+      const id = await menu.inputValue(),
+        camera = await cv.getAttribute("data-camera");
+      await click("Enter " + organ);
+      const focused = p.locator(".outerPick").getByLabel(label);
+      await focused.waitFor();
+      assert.equal(await focused.inputValue(), id);
+      await click("Back to body");
+      await region.waitFor();
+      await p.locator('canvas[data-part="' + id + '"][data-preview]:not([data-preview=""])').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      assert.equal(await menu.inputValue(), id);
+    };
+    const abdomen = await openArea("case=meal&dose=75&food=mixed&t=48&organ=liver&scope=body");
+    await selectOnBody(-0.108, 0.263, "anterior");
+    await heading("Right anterior");
+    await selectOnBody(0.074, 0.215, "lateral");
+    await enterAndReturn("liver", "Liver regions");
+    await p.locator(".tag[aria-label=Pancreas]").click();
+    await heading("Pancreas");
+    assert.equal(await cv.getAttribute("data-camera"), abdomen);
+    await selectOnBody(-0.028, 0.418, "head");
+    await selectOnBody(0.103, 0.318, "tail");
+    await p.locator(".tag[aria-label=Intestine]").click();
+    await heading("Intestine");
+    await selectOnBody(0.095, 0.533, "jejunum~activity");
+    await selectOnBody(-0.101, 0.628, "ileum~activity");
+    await p.getByLabel("Open intestine in place").fill("62");
+    await enterAndReturn("intestine", "Bowel sections");
+    assert.equal(await p.getByLabel("Open intestine in place").inputValue(), "62");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await openArea("case=drink&dose=600&t=48&organ=kidneys&scope=body");
+    await selectOnBody(-0.113, 0.39, "kidney-right");
+    await selectOnBody(0.107, 0.397, "kidney-left");
+    await selectOnBody(0.044, 0.391, "renalV-left");
+    await heading("Left renal vein");
+    await openArea("case=run&dose=60&t=48&organ=thyroid&scope=body");
+    await selectOnBody(-0.11, 0.5, "FJ3672");
+    await selectOnBody(0.11, 0.5, "FJ3671");
+    await enterAndReturn("thyroid", "Lobes & isthmus");
+    await openArea("case=run&dose=60&t=48&organ=brain&scope=body");
+    assert.equal(await menu.locator("option").count(), 43);
+    await selectOnBody(-0.092, 0.354, "FJ1834");
+    await selectOnBody(0.158, 0.463, "FJ1837");
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(saved);
+    await ready();
+    await p.locator('canvas[data-part="surface~FJ1837"][data-extent="body-head"]').waitFor();
+    await heading("Left superior temporal");
+    await click("Step back");
+    await p.locator('canvas[data-part="surface~FJ1837"][data-extent="surface"]').waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

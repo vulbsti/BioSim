@@ -8655,3 +8655,22 @@
     font-size: 10px;
   }
 }
+.whole .regionChoice {
+  max-width: 96%;
+}
+.whole .bodyScene:has(.regionChoice) .tag i {
+  visibility: hidden;
+}
+.whole .bodyScene:has(.regionChoice) .tag {
+  background: #0f1c26bd;
+  border-radius: 8px;
+}
+@media (max-width: 710px) {
+  .whole .regionChoice button {
+    padding: 7px;
+  }
+  .whole .regionChoice select {
+    max-width: min(164px, 45vw);
+    padding-inline: 6px;
+  }
+}

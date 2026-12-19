@@ -343,13 +343,7 @@ export default function Body() {
     setStage(-1);
     select(r);
     pick(wholeMetric);
-    study(
-      locating &&
-        entered === r &&
-        (r === "skin" || r === "vessels" || r === "muscle" || r === "lungs" || r === "heart")
-        ? enteredPatch.current
-        : "",
-    );
+    study(locating && entered === r ? enteredPatch.current : "");
     previewAt(true);
     rememberEntry(null);
   }
@@ -1359,14 +1353,14 @@ export default function Body() {
     focus &&
     (!preview ||
       (focus === "muscle" && id === "run") ||
-      ((focus === "lungs" || focus === "heart") && !watch)) &&
+      ((focus === "lungs" || focus === "heart" || !!part?.site) && !watch)) &&
     part &&
     (part.id === displayView || part.pieces?.some((p) => p.id === displayView))
       ? part
       : null;
   const bodySelection =
     (focus === "skin" && aboutSkin(view)) ||
-    (focus === "muscle" && currentPart) ||
+    (currentPart && (focus === "muscle" || currentPart.site)) ||
     ((focus === "lungs" || focus === "heart") && !watch && (currentPart || view.split("~")[0] === "activity"))
       ? view
       : "";
