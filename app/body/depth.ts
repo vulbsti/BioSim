@@ -254,7 +254,7 @@ export type Study = {
   reflex?: import("../simulation/stretchReflex").Reflex;
   knee?: import("../simulation/knee").KneePose;
   colon?: import("../simulation/colon").ColonState;
-  reading: (f: Frame) => string;
+  reading: (f: Frame, metric?: Metric) => string;
 };
 /** Choose an existing scoped reading. Never invent a per-site measurement. */
 export function siteTrace(d: Study | null) {
@@ -917,26 +917,36 @@ function gutStudy(
               ? ["absorption", "proteinUptake", "fatUptake", "lymphFat"]
               : ["gut", "gutProtein", "gutFat", "fatUptake"]
             : ["emptying", "gut", "absorption"],
-    reading: (f) =>
+    reading: (f, metric) =>
       empty
         ? "There is no incoming meal in this run."
         : !f.time
           ? "The initial input is still in the stomach. Advance the timeline to see it arrive."
           : villus && site?.id === "lymph" && !mixed
             ? "No added fat. This route is quiet."
-            : mixed && (site?.id === "uptake" || site?.id === "blood")
-              ? display(f, "absorption") +
-                " g/min of carbohydrate and " +
-                display(f, "proteinUptake") +
-                " g/min of protein products are entering blood."
-              : mixed
-                ? display(f, "fatUptake") +
-                  " g of fat per minute is entering lymph. There are " +
-                  display(f, "lymphFat") +
-                  " g in this compartment now."
-                : (water ? display(f, "drinkOutflow") + " mL/min" : display(f, "emptying") + " g/min") +
-                  " arrived from the stomach. " +
-                  (water ? display(f, "waterUptake") + " mL/min" : display(f, "absorption") + " g/min") +
-                  " crossed the intestinal wall.",
+            : mixed && (metric === "gut" || metric === "absorption")
+              ? display(f, "gut") +
+                " g of carbohydrate remains in the intestine. " +
+                display(f, "absorption") +
+                " g/min is crossing into blood bound for the liver."
+              : mixed && (metric === "gutProtein" || metric === "proteinUptake")
+                ? display(f, "gutProtein") +
+                  " g of protein remains in the intestine. Products equivalent to " +
+                  display(f, "proteinUptake") +
+                  " g/min are entering blood."
+                : mixed && (site?.id === "uptake" || site?.id === "blood")
+                  ? display(f, "absorption") +
+                    " g/min of carbohydrate and " +
+                    display(f, "proteinUptake") +
+                    " g/min of protein products are entering blood."
+                  : mixed
+                    ? display(f, "fatUptake") +
+                      " g of fat per minute is entering lymph. There are " +
+                      display(f, "lymphFat") +
+                      " g in this compartment now."
+                    : (water ? display(f, "drinkOutflow") + " mL/min" : display(f, "emptying") + " g/min") +
+                      " arrived from the stomach. " +
+                      (water ? display(f, "waterUptake") + " mL/min" : display(f, "absorption") + " g/min") +
+                      " crossed the intestinal wall.",
   };
 }

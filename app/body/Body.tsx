@@ -70,7 +70,8 @@ import { isLandmark, locations, nearby } from "./landmarks";
 import { studyText, regions, organs, type Region, layers } from "./organs";
 import { regulationNote, waterTrace, oxygenNote, oxygenTrace, oxygenExplanation } from "./Insulin";
 import { intervalMetric } from "./paths";
-import { Paths } from "./Paths";
+import { Paths, PathBar } from "./Paths";
+import { readPath, pathAt, onPath, type PathPosition } from "./paths";
 import { BodyView } from "./BodyView";
 import { isLayer, type Detail } from "./explore";
 import {
@@ -256,10 +257,22 @@ export default function Body() {
       : "",
   );
   const [stage, setStage] = useState(initialStage);
+  const [pathTag, setPathTag] = useState<string | null>(() => params.get("path"));
+  const markedPath = stage < 0 ? readPath(config.id, config.recipe === "mixed", pathTag) : undefined;
   const [experiment, restart] = useState(0);
   const [part, setPart] = useState<Detail | null>(null);
   const [preview, previewAt] = useState(initialStage < 0 && !!initialFocus && params.get("scope") === "body");
   const [entered, rememberEntry] = useState(false);
+  const position = onPath(markedPath, focus, view, watch);
+  const lastStop = useRef(new Map<string, string>());
+  const currentTag = position ? pathAt(position) : null;
+  useEffect(() => {
+    if (!currentTag) lastStop.current.clear();
+    else if (!position?.detour && focus && !preview) {
+      lastStop.current.set(currentTag, view);
+      if (pathTag !== currentTag) setPathTag(currentTag);
+    }
+  }, [currentTag, position?.detour, view, focus, preview, pathTag]);
   // One temporary example, local to this tab. Capture the active controls
   // and inspection before switching. Angles and cuts remain in BodyView.
   const [original, saveOriginal] = useState<{
@@ -276,6 +289,7 @@ export default function Body() {
     view: string;
   }>();
   function inspect(r: Region, locating = false) {
+    setPathTag(null);
     if (preview && focus === r && !locating) {
       choose(null);
       return;
@@ -336,6 +350,7 @@ export default function Body() {
     return () => clearTimeout(t);
   }, [play, pending, i, focus, view, id]);
   function choose(r: Region | null) {
+    setPathTag(null);
     previewAt(false);
     rememberEntry(false);
     expand(false);
@@ -376,6 +391,7 @@ export default function Body() {
     run(false);
   }
   function visit(n: number) {
+    setPathTag(null);
     previewAt(false);
     rememberEntry(false);
     run(false);
@@ -439,6 +455,7 @@ export default function Body() {
     "&t=" +
     i +
     (watch ? (id === "run" ? "&watch=oxygen" : id === "meal" ? "&watch=insulin" : "&watch=adh") : "") +
+    (position ? "&path=" + encodeURIComponent(pathAt(position)) : "") +
     (emptyAt ? "&empty=" + emptyAt : "") +
     (trial !== null ? "&compare=" + trial : "") +
     (wholeMetric && Object.hasOwn(readings, wholeMetric) ? "&trace=" + wholeMetric : "") +
@@ -1091,6 +1108,42 @@ export default function Body() {
     else if (leg) knee.seek(knee.f.flexion);
     if (later) passage.seek(passage.minute);
   };
+  function takeStop(place: PathPosition, alreadyHere = false, resume = false) {
+    const { path, index } = place,
+      label = path.label;
+    const { region, view: destination, metric } = path.stops[index];
+    pauseClocks();
+    if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+    if (alreadyHere) {
+      setPathTag(pathAt(place));
+      return;
+    }
+    choose(region);
+    setPathTag(pathAt(place));
+    const response = label === "ADH" || label === "Insulin" || label === "Oxygen";
+    setWatch(response);
+    const record =
+      label === "Protein"
+        ? "proteinUptake"
+        : label === "Fat"
+          ? "fatUptake"
+          : response
+            ? label === "Oxygen"
+              ? "content"
+              : label === "Insulin"
+                ? "insulin"
+                : "adh"
+            : label === "Carbs"
+              ? "absorption"
+              : null;
+    saveMetric(record);
+    if (region) {
+      if (destination === "swallow~body") replay.start();
+      const prior = resume && lastStop.current.get(pathAt(place));
+      study(prior || destination);
+    }
+    pick(metric ?? record);
+  }
   const pulse = "/pulse/?" + query + (view ? "&view=" + encodeURIComponent(view) : "");
   const breathing = stage === 0 || (focus === "lungs" && view.split("~")[0] === "activity" && !preview);
   const circulation = focus === "vessels" && !step && !preview && !depth && view.split("~")[0] === "activity";
@@ -1380,6 +1433,20 @@ export default function Body() {
     !step &&
     !fatAction &&
     (!next || depth?.kind === "adipose");
+  const nextInPath =
+    position && !position.detour && !locateAction && !fatAction && !clip
+      ? position.path.stops[position.index + 1]
+      : null;
+  const pathAction =
+    nextInPath && position ? (
+      <button
+        className="launch"
+        disabled={pending}
+        onClick={() => takeStop({ path: position.path, index: position.index + 1 }, false, true)}
+      >
+        {nextInPath.name} <ChevronRight size={15} />
+      </button>
+    ) : null;
   return (
     <div
       className={"lab whole" + (step ? " journey" : "") + (clip ? " localScene" : "")}
@@ -1431,32 +1498,8 @@ export default function Body() {
             watch={watch}
             pause={pauseClocks}
             pending={pending}
-            open={({ region, view: destination, metric }, label) => {
-              if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
-              choose(region);
-              const response = label === "ADH" || label === "Insulin" || label === "Oxygen";
-              setWatch(response);
-              const record =
-                label === "Protein"
-                  ? "proteinUptake"
-                  : label === "Fat"
-                    ? "fatUptake"
-                    : response
-                      ? label === "Oxygen"
-                        ? "content"
-                        : label === "Insulin"
-                          ? "insulin"
-                          : "adh"
-                      : label === "Carbs"
-                        ? "absorption"
-                        : null;
-              saveMetric(record);
-              if (region) {
-                if (destination === "swallow~body") replay.start();
-                study(destination);
-              }
-              pick(metric ?? record);
-            }}
+            position={position}
+            open={takeStop}
           />
         </div>
         {step ? (
@@ -1467,6 +1510,14 @@ export default function Body() {
               </button>
             ))}
           </nav>
+        ) : position ? (
+          <PathBar
+            position={position}
+            pending={pending}
+            detour={position.detour}
+            open={(p) => takeStop(p, false, true)}
+            leave={() => setPathTag(null)}
+          />
         ) : (
           <nav aria-label="Body layers">
             {layers.map((l, j) => {
@@ -2006,6 +2057,8 @@ export default function Body() {
             <button onClick={() => seek(i <= 120 ? 123 : 48)}>
               {i <= 120 ? "Compare recovery" : "Compare exercise"}
             </button>
+          ) : pathAction ? (
+            pathAction
           ) : coronary ? (
             <a className="launch" href={pulse + "#artery"}>
               Open artery <ChevronRight size={14} />
@@ -2049,7 +2102,7 @@ export default function Body() {
             <ReplaySteps
               d={depth}
               clock={clip}
-              reading={depth.reading(frame)}
+              reading={depth.reading(frame, k)}
               next={locateAction}
               follow={() => {
                 expand(false);
@@ -2125,6 +2178,7 @@ export default function Body() {
                     aria-pressed={recipe === "mixed"}
                     onClick={() => {
                       const adding = recipe !== "mixed";
+                      if (!adding && position && !readPath("meal", false, pathTag)) setPathTag(null);
                       set({ ...config, recipe: adding ? "mixed" : "carbs" });
                       run(false);
                       if (!adding && nutrient !== "Carbs") {
@@ -2311,7 +2365,7 @@ export default function Body() {
                           : data.trial === "adrenaline" && !step && (!focus || adrenalTrial)
                             ? adrenalComparison(frame, ref)
                             : depth && !atStop
-                              ? depth.reading(frame)
+                              ? depth.reading(frame, k)
                               : step
                                 ? step.explain(frame, ref, labels[1])
                                 : oxygenOverview
@@ -2332,6 +2386,8 @@ export default function Body() {
                         Recovery
                       </button>
                     </div>
+                  ) : pathAction ? (
+                    pathAction
                   ) : coronary ? (
                     <a className="launch" href={pulse + "#artery"}>
                       Open artery <ChevronRight size={14} />

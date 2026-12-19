@@ -3180,3 +3180,28 @@ test("A single granule can empty through an open pore. The held comparison leave
     }
   s.dispose();
 });
+import { readPath, pathAt, onPath } from "../../app/body/paths";
+test("A path can be resumed or left. Unsupported food and out-of-range stops cannot start a path.", () => {
+  for (const id of ["run", "meal", "drink", "heat"] as const)
+    for (const path of pathsFor(id, true)) {
+      path.stops.forEach((s, index) => {
+        const saved = pathAt({ path, index });
+        const p = readPath(id, true, saved);
+        assert.equal(p?.path, path);
+        assert.equal(p?.index, index);
+        const on = onPath(p, s.region, s.view, !!s.view);
+        assert.equal(on?.index, index);
+        assert.equal(on?.detour, false);
+      });
+    }
+  assert.equal(readPath("meal", false, "Fat.1"), undefined);
+  assert.equal(readPath("meal", true, "Fat.88"), undefined);
+  const gut = readPath("meal", true, "Carbs.7");
+  assert.equal(onPath(gut, "gut", "brush~villus", false)?.detour, true);
+  assert.equal(onPath(gut, "liver", "liver-cut~~tissue", false)?.index, 7);
+  const lining = studyFor("gut", "villus~passage", "meal", true)!;
+  const f = timeline("meal", 75, false, null, "mixed")[48];
+  assert.match(lining.reading(f, "absorption"), /blood bound for the liver/);
+  assert.match(lining.reading(f, "proteinUptake"), /protein/);
+  assert.match(lining.reading(f, "lymphFat"), /lymph/);
+});
