@@ -6050,6 +6050,65 @@ try {
     await p.locator("canvas[data-extent=surface]").waitFor();
     await heading("Where does the blood go");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&beat=.68");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    await cv.waitFor();
+    await click("Inside");
+    const dial = p.locator(".chamberDial[data-stage]");
+    const bar = p.getByLabel("Scrub one heartbeat"),
+      open = p.getByLabel("Open the heart wall"),
+      menu = p.getByLabel("Inspect a heart structure");
+    await dial.waitFor();
+    await click("Filling");
+    await p.locator('canvas[data-extent="four-chambers"][data-beat="0.775"]').waitFor();
+    await p.waitForTimeout(230);
+    const camera = await cv.getAttribute("data-camera");
+    async function heartHit(dx: number, dy: number, id: string) {
+      const b = (await cv.boundingBox())!,
+        x = b.x + 0.5 * b.width + dx * b.height,
+        y = b.y + dy * b.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator('canvas[data-target="' + id + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      assert.equal(await menu.inputValue(), id);
+    }
+    await heartHit(0.095, 0.49, "mitral");
+    await heading("Mitral valve");
+    assert.equal(await dial.getAttribute("data-stage"), "Open");
+    await heartHit(0.08, 0.67, "lv");
+    await heading("Left ventricle");
+    const filled = parseFloat(await dial.locator("output").innerText());
+    await heartHit(-0.09, 0.525, "tricuspid");
+    await heartHit(-0.12, 0.64, "rv");
+    await heartHit(0.1, 0.36, "la");
+    await heartHit(0.07, 0.49, "mitral");
+    await click("Ejection");
+    await p.locator('.chamberDial[data-stage="Closed"]').waitFor();
+    assert.equal(await open.inputValue(), "77");
+    await menu.selectOption("lv");
+    await p.locator('.chamberDial[data-stage="Ejection"]').waitFor();
+    assert.ok(parseFloat(await dial.locator("output").innerText()) < filled);
+    await menu.selectOption("mitral");
+    await open.fill("89");
+    await bar.fill("300");
+    await p.locator('canvas[data-beat="0.3"]').waitFor();
+    await p.getByRole("link", { name: /Valve/ }).first().click();
+    await p.locator('canvas[data-valve="mitral"][data-swing="0.0000"]').waitFor();
+    await p.getByRole("link", { name: "Body", exact: true }).first().click();
+    await ready();
+    await dial.waitFor();
+    await heading("Mitral valve");
+    assert.equal(await open.inputValue(), "89");
+    assert.equal(await bar.inputValue(), "300");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await open.fill("0");
+    await heartHit(0.075, 0.56, "wall");
+    await click("Back to heart");
+    await p.getByRole("button", { name: "Inside", exact: true }).first().waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

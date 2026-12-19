@@ -1,3 +1,4 @@
+import { cardiacSection } from "./chamberSection";
 import { fingertipScene } from "./fingertip";
 import { touchScene } from "./touch";
 import { ureterScene } from "./ureter";
@@ -111,6 +112,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   ampulla: vestibularScene,
   chromaffin: chromaffinCell,
   rhythm: pacemakerScene,
+  chambers: cardiacSection,
   adrenal: (m, side) => adrenalScene(m, side === "right"),
   thyroid: thyroidScene,
   collector: collectorScene,
@@ -210,6 +212,7 @@ const anatomical = new Set<StudyKind>([
   "balance",
   "optic",
   "rhythm",
+  "chambers",
   "adrenal",
   "thyroid",
   "thyroid-axis",

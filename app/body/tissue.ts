@@ -17,6 +17,14 @@ export type InteriorScene = {
     cycle?: import("./breathing").Breath,
   ) => void;
   dispose: () => void;
+  // A moving section uses the same shader and cut plane for picking.
+  pickPixel?: (
+    renderer: T.WebGLRenderer,
+    scene: T.Scene,
+    camera: T.PerspectiveCamera,
+    x: number,
+    y: number,
+  ) => string | undefined;
   pick: (ray: T.Raycaster) => string | undefined;
 };
 

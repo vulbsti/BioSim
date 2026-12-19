@@ -30,6 +30,8 @@ import { ViewLinkButton } from "./ViewLinkButton";
 import type { SceneClock } from "./SceneReplay";
 import { passageSeconds, passageLabel } from "./fibreExchange";
 import { pullLabel, repeatSeconds } from "./contraction";
+import { sectionAt, chamberIn, valveIn } from "./chamberSection";
+import { ChamberControls, updateChamberControl } from "./ChamberControls";
 import { Heartbeat, readBeat, useCycle } from "./Heartbeat";
 import { heartHit, pumpLink } from "./heartSurface";
 import { heartReturn } from "./pump";
@@ -312,7 +314,12 @@ export function BodyView(props: Props) {
       depth.kind,
     );
   const [atInlets, seeInlets] = useState(mark?.zone === "inlet-view");
-  const startingDepth = depth?.kind === "hemoglobin" && depth.parent.startsWith("capacity~") ? 0 : 100;
+  const cardiac = depth?.kind === "chambers";
+  const startingDepth = cardiac
+    ? 93
+    : depth?.kind === "hemoglobin" && depth.parent.startsWith("capacity~")
+      ? 0
+      : 100;
   const opening = depth?.bladderView ? 0 : depth ? (openings[depth.kind] ?? startingDepth) : 100;
   const cut = (n: number) => {
     if (depth) {
@@ -367,10 +374,25 @@ export function BodyView(props: Props) {
   );
   const signalBar = useRef<HTMLDivElement>(null);
   const heartSurface = organ === "heart" && !depth && !pumping;
-  const beatCycle = useCycle(pumping || conduction || heartSurface, props.frame);
+  const beatCycle = useCycle(pumping || conduction || heartSurface || cardiac, props.frame);
+  const sectionBar = useRef<HTMLDivElement>(null);
   const beatPhase = useRef(props.resumeBeat ?? 0.72);
   const signalArrived = useRef(false);
   const pumpBar = useRef<HTMLDivElement>(null);
+  function setHeartTime(phase: number) {
+    beatPhase.current = phase;
+    live.current.moving = false;
+    props.freeze();
+  }
+  function inspectValve(fill: boolean) {
+    const c = beatCycle.current;
+    if (!c || !cardiac || !depth) return;
+    const part = sectionAt(c, chamberIn(depth.target), fill);
+    if (part) {
+      setHeartTime(part.phase);
+      cut(part.opening);
+    }
+  }
   const turn = useRef(() => {});
   const lungWindow = props.preview === "lungs" && !props.watch?.active;
   const [chest, frameChest] = useState(mark?.zone === "chest");
@@ -722,8 +744,9 @@ export function BodyView(props: Props) {
     mark?.zone === "calf-view" || props.depth?.kind === "calf-section",
   );
   const lastChannel = useRef("calf");
-  const zone =
-    chest && lungWindow
+  const zone = cardiac
+    ? "four-chambers"
+    : chest && lungWindow
       ? "chest"
       : fibreWall
         ? "fibre-wall"
@@ -981,7 +1004,7 @@ export function BodyView(props: Props) {
       ctl = new AbortController();
     let renderer: T.WebGLRenderer;
     try {
-      renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, stencil: true });
     } catch {
       setContext("error");
       return;
@@ -1040,9 +1063,11 @@ export function BodyView(props: Props) {
       return (
         "beat=" +
         beatPhase.current +
+        (live.current.depth?.kind === "chambers" ? "&cut=" + live.current.opening : "") +
         "&orbit=" +
         [...v.position, ...v.target].map((x) => Number(x.toFixed(7))).join(",") +
         (live.current.depth?.kind === "rhythm" ||
+        live.current.depth?.kind === "chambers" ||
         (live.current.focus === "heart" && !live.current.depth && live.current.lens === "Surface")
           ? "&angle=" + live.current.zone
           : "")
@@ -1225,6 +1250,10 @@ export function BodyView(props: Props) {
           center.set(0, -8.4, -1);
         }
         camera.near = 0.085;
+      } else if (mode === "chambers") {
+        size = Math.max(161, 154 / camera.aspect);
+        center.set(0, -12, 0);
+        camera.near = 0.16;
       } else if (mode === "rhythm") {
         if (live.current.zone === "sa-node") {
           size = Math.max(50, 70 / camera.aspect);
@@ -1894,6 +1923,7 @@ export function BodyView(props: Props) {
           .add(center);
       else if (mode === "distal") camera.position.set(0.024, 0.055, 1).setLength(distance).add(center);
       else if (mode === "collecting") camera.position.set(-0.13, 0.145, 1).setLength(distance).add(center);
+      else if (mode === "chambers") camera.position.set(0.37, 0.88, 0.39).setLength(distance).add(center);
       else if (mode === "rhythm") {
         const zone = live.current.zone;
         if (zone === "sa-node") camera.position.set(-1, 0.32, -0.71);
@@ -2215,7 +2245,16 @@ export function BodyView(props: Props) {
         }
         const d = live.current.depth;
         if (d) {
-          const target = details.get(d.kind)?.pick(ray);
+          const section = details.get(d.kind);
+          const target = section?.pickPixel
+            ? section.pickPixel(
+                renderer,
+                scene,
+                camera,
+                (e.clientX - b.left) / b.width,
+                (e.clientY - b.top) / b.height,
+              )
+            : section?.pick(ray);
           if (d.kind === "barrier" && target?.startsWith("gel-")) {
             setOpenings((prev) => ({ ...prev, barrier: Number(target.slice(4)) }));
             if (d.target !== "gel") study(targetAddress(d, "gel"));
@@ -2737,7 +2776,7 @@ export function BodyView(props: Props) {
         if (reframe || resized) frame(focus, !reframe || (carryLens && !back));
         if (back) restore(back);
         // Shared views take precedence over a locally remembered pose.
-        if (initialOrbit && (zone === "pump" || mode === "rhythm")) {
+        if (initialOrbit && (zone === "pump" || mode === "rhythm" || mode === "chambers")) {
           restore({
             position: new T.Vector3().fromArray(initialOrbit),
             target: new T.Vector3().fromArray(initialOrbit, 3),
@@ -2777,6 +2816,10 @@ export function BodyView(props: Props) {
         (zone !== "calf-view" || !!board.querySelector("[data-loupe=sinus][data-rect]")) &&
         (zone !== "delivery" || !!board.querySelector("[data-loupe=feed][data-rect]")) &&
         (!onHeart || (oldBeat === beatPhase.current && oldCycle === beatCycle.current)) &&
+        (mode !== "chambers" ||
+          (oldBeat === beatPhase.current &&
+            oldCycle === beatCycle.current &&
+            !!sectionBar.current?.dataset.phase)) &&
         (mode !== "rhythm" ||
           (oldBeat === beatPhase.current &&
             oldCycle === beatCycle.current &&
@@ -3031,7 +3074,13 @@ export function BodyView(props: Props) {
         const j = Math.min(c.samples - 1, Math.floor(t * c.samples));
         beat = (c.summary.endDiastolic.lv - c.volume.lv[j]) / Math.max(1, c.summary.strokeVolume);
       }
-      if (onHeart) {
+      if (mode === "chambers") {
+        if (moving) beatPhase.current = (beatPhase.current + dt / 4) % 1;
+        oldCycle = beatCycle.current;
+        oldBeat = beatPhase.current;
+        if (oldCycle) updateChamberControl(sectionBar.current, oldCycle, oldBeat, target);
+        canvas.dataset.beat = String(oldBeat);
+      } else if (onHeart) {
         const c = beatCycle.current;
         if (moving) beatPhase.current = (beatPhase.current + (dt * f.heartRate) / 60) % 1;
         const t = beatPhase.current;
@@ -3092,7 +3141,7 @@ export function BodyView(props: Props) {
               ? stepAt.current
               : mode === "heat-path"
                 ? oldNerve
-                : mode === "rhythm"
+                : mode === "rhythm" || mode === "chambers"
                   ? beatPhase.current
                   : replay || mode === "fibres" || mode === "sarcomere"
                     ? oldDrop
@@ -3110,7 +3159,7 @@ export function BodyView(props: Props) {
               ? { ...depth, calfLens: zone === "calf-view" }
               : mode === "ovarian" && depth
                 ? { ...depth, cycleView: zone }
-                : mode === "rhythm" && depth
+                : (mode === "rhythm" || mode === "chambers") && depth
                   ? { ...depth, pulse: beatCycle.current ?? undefined }
                   : mode === "acid-gate" && depth
                     ? { ...depth, lumen: zone === "potassium-site" }
@@ -3631,6 +3680,7 @@ export function BodyView(props: Props) {
         (depth?.kind === "calf-section" ? " inSinus" : "") +
         (depth?.duplex ? " duplexStudy" : "") +
         (tissueRoom ? " tissueRoom" : "") +
+        (cardiac ? " cardiacWindow" : "") +
         (depth?.kind === "fibres" ? " fibreRoom" : "") +
         (band
           ? " bands"
@@ -5346,6 +5396,18 @@ export function BodyView(props: Props) {
                   Open motor
                 </button>
               </>
+            ) : cardiac ? (
+              <>
+                <button className="depthBack" onClick={() => inspectValve(true)}>
+                  Filling
+                </button>
+                <button className="depthBack" onClick={() => inspectValve(false)}>
+                  Ejection
+                </button>
+                <a className="depthBack" href={props.pulse + "#" + (valveIn(depth.target) ?? "chambers")}>
+                  {valveIn(depth.target) ? "Valve ↗" : "Pulse ↗"}
+                </a>
+              </>
             ) : depth.kind === "air-sac" || depth.kind === "fibres" ? (
               <>
                 {depth.kind === "fibres" && (
@@ -6102,7 +6164,9 @@ export function BodyView(props: Props) {
             {depth.kind === "ovarian" && depth.target === "egg" && (
               <button onClick={() => passed?.seek(0.5)}>Find egg</button>
             )}
-            {depth.pace ? (
+            {cardiac ? (
+              <ChamberControls panel={sectionBar} depth={depth} change={study} seek={setHeartTime} />
+            ) : depth.pace ? (
               <Signals study={depth} open={study} active={props.frame.exercise > 0} />
             ) : depth.kind === "pelvis" ? (
               <>
@@ -6284,7 +6348,10 @@ export function BodyView(props: Props) {
                 ))
             )}
             {organ === "heart" ? (
-              <a href={props.pulse + "#chambers"}>Inside ↗</a>
+              <>
+                <button onClick={() => study(address("chambers", props.view))}>Inside</button>
+                <a href={props.pulse + "#chambers"}>Pulse ↗</a>
+              </>
             ) : (
               (layer || keys.length > 0) && (
                 <button aria-pressed={inside === true} onClick={() => study(branchId || "inside")}>
@@ -6937,7 +7004,7 @@ export function BodyView(props: Props) {
                 const local = new URLSearchParams(props.bookmark.current?.());
                 const pose = local.get("orbit")!.split(",").map(Number);
                 const url = new URL("/body/?" + props.share.query, location.origin);
-                if (pumping || conduction || heartSurface)
+                if (pumping || conduction || heartSurface || cardiac)
                   url.searchParams.set("beat", String(beatPhase.current));
                 const phase = heatRoute
                   ? nervePhase.current

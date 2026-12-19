@@ -12,6 +12,7 @@ import { gastricState, gastricMotion } from "./gastric";
 import { isLandmark, landmarks, landmark } from "./landmarks";
 import { deliveryIds } from "./trails";
 import { thoraxIds } from "./pump";
+import { papillary } from "../pulse/section";
 import { brainRanges, brainParts } from "./brainSurface";
 import { pancreaticRanges } from "./pancreasSites";
 import { liverParts, liverRanges } from "./liverSurface";
@@ -515,6 +516,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     "FJ3640",
     "FJ3641",
     ...thoraxIds,
+    ...Array.from(papillary.keys(), (id) => "FJ" + id),
     "FJ2428",
     "FJ2438",
     "FJ2439", // Ventricular and atrial walls

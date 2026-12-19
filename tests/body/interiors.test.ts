@@ -4439,3 +4439,33 @@ test("The enlarged capillary plays reversibly. The initial frame stays relaxed, 
   assert.equal(studyFor("muscle", "fibres~FJ1394~reticulum", "run")?.target, "reticulum");
   s.dispose();
 });
+import { sectionAt, localHeartReading } from "../../app/body/chamberSection";
+import { swing } from "../../app/pulse/valveTiming";
+test("The cut and the reading expose the same solved valve on either side of a beating heart", () => {
+  for (const heartRate of [72, 138]) {
+    const c = heartCycle({
+      heartRate,
+      strokeVolume: heartRate > 100 ? 90 : 70,
+      map: 92,
+      sympathetic: heartRate > 100 ? 0.8 : 0.15,
+    });
+    for (const side of ["lv", "rv"] as const) {
+      const filling = sectionAt(c, side, true)!,
+        out = sectionAt(c, side, false)!;
+      assert.ok(filling.opening > out.opening);
+      assert.equal(filling.valve, side === "lv" ? "mitral" : "tricuspid");
+      assert.equal(out.valve, side === "lv" ? "aortic" : "pulmonary");
+      for (const { valve, phase } of [filling, out]) {
+        assert.equal(swing(c, valve, phase), 1);
+        const state = localHeartReading(c, phase, valve);
+        assert.equal(state.stage, "Open");
+        assert.match(state.amount, /^\+\d+ mmHg$/);
+        const closed = localHeartReading(c, phase, valve === out.valve ? filling.valve : out.valve);
+        assert.equal(closed.stage, "Closed");
+        assert.ok(parseFloat(closed.amount) <= 0);
+        const chamber = localHeartReading(c, phase, side);
+        assert.match(chamber.amount, /\d+ mL/);
+      }
+    }
+  }
+});

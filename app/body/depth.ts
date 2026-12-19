@@ -1,3 +1,4 @@
+import { chamberStudy } from "./chamberSection";
 import { gravityStudy } from "./otolithStudy";
 import { asMotion, type MotionCue } from "../simulation/inertia";
 import { voidStudy } from "./voidingStudy";
@@ -82,6 +83,7 @@ import type { Region } from "./organs";
 export type StudyKind =
   | "pituitary"
   | "rhythm"
+  | "chambers"
   | "balance"
   | "otolith"
   | "canals"
@@ -540,6 +542,7 @@ export function studyFor(
   if (focus === "bones" && name === "heme") return hemeStudy(parent, target);
   if (focus === "bones" && name === "island") return islandStudy(parent, target);
   if (focus === "bones" && name === "marrow") return marrowStudy(parent, target);
+  if (focus === "heart" && name === "chambers") return chamberStudy(parent, target);
   if (focus === "heart" && name === "rhythm")
     return { ...rhythmStudy(parent, target), held: sample === "held" };
   if (focus === "pituitary" && name === "pituitary") return pituitaryStudy(parent, target);
