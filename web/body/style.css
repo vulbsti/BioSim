@@ -9217,3 +9217,103 @@
     min-width: 78px;
   }
 }
+.whole .chamberLabels {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+.whole .chamberLabels [data-room] {
+  --blood: #f79378;
+}
+.whole .chamberLabels [data-room^="r"] {
+  --blood: #df94af;
+}
+.whole .chamberLabels svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+}
+.whole .chamberLabels path {
+  stroke: #d4e0eb;
+  opacity: 0.51;
+  fill: none;
+  stroke-width: 1;
+}
+.whole .chamberLabels circle {
+  fill: #fff;
+  stroke: var(--blood);
+  stroke-width: 1.8;
+}
+.whole .chamberLabels button {
+  font: inherit;
+  text-align: left;
+  position: absolute;
+  transform: translateY(-50%);
+  cursor: pointer;
+  pointer-events: auto;
+  min-height: 41px;
+  padding: 6px 9px;
+  font-size: 13px;
+  line-height: 1.2;
+  color: #e5eff4;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.whole .chamberLabels button strong {
+  font-size: 15px;
+  color: var(--blood);
+  font-variant-numeric: tabular-nums;
+}
+.whole .chamberLabels [data-room^="r"] button {
+  text-align: right;
+  align-items: flex-end;
+}
+.whole .chamberLabels button i {
+  display: block;
+  position: relative;
+  width: 76px;
+  max-width: 100%;
+  background: #35414e;
+  height: 3px;
+  border-radius: 4px;
+}
+.whole .chamberLabels button i::before {
+  content: "";
+  background: var(--blood);
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  transform-origin: left;
+  transform: scaleX(var(--fill));
+}
+.whole .chamberLabels [data-room^="r"] button i::before {
+  transform-origin: right;
+}
+.whole .chamberLabels button:hover,
+.whole .chamberLabels button[aria-pressed="true"] {
+  background: #153037;
+  border-color: #547975;
+}
+.whole .chamberLabels [data-room]:has(button[aria-pressed="true"]) path {
+  opacity: 1;
+  stroke: #74ebd3;
+  stroke-width: 1.5;
+}
+.whole .chamberLabels[data-small="true"] button {
+  font-size: 11px;
+  padding: 5px 3px;
+  gap: 2px;
+}
+.whole .chamberLabels[data-small="true"] button strong {
+  font-size: 12px;
+}
+.whole .chamberLabels[data-small="true"] button i {
+  width: 45px;
+}

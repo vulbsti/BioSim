@@ -46,6 +46,7 @@ import type { SceneClock } from "./SceneReplay";
 import { passageSeconds, passageLabel } from "./fibreExchange";
 import { pullLabel, repeatSeconds } from "./contraction";
 import { sectionAt, chamberIn, valveIn, insideHeart } from "./chamberSection";
+import { ChamberLabels, alignChambers } from "./ChamberLabels";
 import { ChamberControls, updateChamberControl } from "./ChamberControls";
 import { Heartbeat, HeartInPlace, readBeat, useCycle } from "./Heartbeat";
 import { heartHit, pumpLink } from "./heartSurface";
@@ -3894,6 +3895,8 @@ export function BodyView(props: Props) {
       canvas.dataset.paired = String(showPair);
       canvas.dataset.highlight = showPair ? live.current.metric : "";
       if (!showPair) renderer.render(scene, camera);
+      if (mode === "chambers" && oldCycle)
+        alignChambers(board, canvas, camera, oldCycle, oldBeat, live.current.opening);
       if (mode === "capacity") alignSamples(board, canvas, camera);
       if (mode === "touch" && depth) alignTouch(board, canvas, camera, depth, zone, oldDrop);
       if (mode === "heat-path" && zone === "thermal") signalSites(board, canvas, camera, oldNerve);
@@ -7668,6 +7671,9 @@ export function BodyView(props: Props) {
         aria-label="Rotate and explore the body"
         style={state === "ready" ? undefined : { visibility: "hidden" }}
       />
+      {depth?.kind === "chambers" && (
+        <ChamberLabels selected={depth.target} choose={(id) => study(targetAddress(depth, id))} />
+      )}
       {depth?.kind === "capacity" && <CapacityLabels study={depth} frame={props.frame} change={study} />}
       {emptying && state === "ready" && (
         <OutletWindows
