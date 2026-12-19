@@ -76,6 +76,15 @@ export function surfaceParts(key: Piece, entries: Detail[]): Detail[] {
     });
   if (key === "renalA" || key === "renalV")
     return entries.map((p) => {
+      if (p.id === "FJ1932" || p.id === "FJ3659") {
+        const supply = p.id === "FJ1932",
+          id = "surface~" + (supply ? "renalAorta" : "renalIVC");
+        const name = supply ? "Abdominal aorta" : "Inferior vena cava";
+        const text = supply
+          ? "The two renal arteries branch from this large artery. Kidney flow combines their blood supply. Only part of the plasma passes into the kidney filters."
+          : "Both renal veins enter this large vein. Follow the returning blood past the liver to the right atrium.";
+        return { ...p, id, name, site: renalSite(id.split("~")[1], name, text) };
+      }
       const side = /right/i.test(p.name) ? "right" : "left";
       const name = (side === "right" ? "Right" : "Left") + " renal " + (key === "renalA" ? "artery" : "vein");
       const text =
@@ -98,9 +107,14 @@ function renalSite(id: string, name: string, text: string, parent = "surface~" +
     text,
     scope: "Both kidneys",
     organ: "kidneys",
-    action: id.startsWith("kidney-")
-      ? ["Urine outlet", address("kidney", parent, "ureter")]
-      : ["In section", address("kidney", parent, "blood")],
+    action:
+      id === "renalIVC"
+        ? ["To heart", address("caval-return", parent)]
+        : id === "renalAorta"
+          ? ["One filter", address("nephron", address("kidney", parent, "blood"), "filter")]
+          : id.startsWith("kidney-")
+            ? ["Urine outlet", address("kidney", parent, "ureter")]
+            : ["In section", address("kidney", parent, "blood")],
   };
 }
 export function kidneyRanges(g: BufferGeometry) {

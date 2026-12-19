@@ -4780,3 +4780,19 @@ test("A beat inside the heart keeps the exact route and selected vein", () => {
   assert.equal(inlet.metrics[0], "hepaticOut");
   assert.equal(studyFor("liver", "caval-return~~unknown", "run")!.target, "");
 });
+import { renalReadings, renalGroup } from "../../app/body/renalConnections";
+test("Kidney circulation keeps renal supply, filtration and whole-body output separate", () => {
+  const f = timeline("drink", 600)[48];
+  const source = "surface~renalIVC~activity";
+  assert.equal(renalGroup("FJ3659", "Inferior vena cava"), "renalV");
+  assert.deepEqual(renalReadings(source), ["kidneyFlow", "output", "gfr"]);
+  const chamber = studyFor("kidneys", address("caval-return", source, "left"), "drink")!;
+  assert.equal(chamber.back, "Back to kidneys");
+  assert.equal(chamber.title, "Left renal vein");
+  assert.equal(chamber.metrics[0], "kidneyFlow");
+  const hepatic = studyFor("liver", address("caval-return", "draining~activity", "left"), "drink")!;
+  assert.equal(hepatic.target, "");
+  assert.equal(hepatic.metrics[0], "hepaticOut");
+  assert.ok(f.kidneyFlow * 1000 > f.gfr && f.kidneyFlow + f.hepaticOut < f.output);
+  assert.ok(Math.abs(f.reclaimed + f.urine - f.gfr) < 1e-6);
+});

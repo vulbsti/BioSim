@@ -1,3 +1,4 @@
+import { renalReadings } from "./renalConnections";
 import { liverReadings } from "./liverConnections";
 import { pancreasReadings } from "./pancreasConnections";
 import { inTransit } from "./absorptionStudy";
@@ -131,7 +132,8 @@ const initialFocus = journey[initialStage]?.region ?? regions.find((k) => k === 
 const returnOrbit = beatOrbit(params);
 const markedView = readView(params);
 const resumeBeat =
-  (initialFocus === "liver" && params.get("view")?.split("~")[0] === "caval-return") ||
+  ((initialFocus === "liver" || initialFocus === "kidneys") &&
+    params.get("view")?.split("~")[0] === "caval-return") ||
   (initialFocus === "heart" &&
     (initialStage === 2 ||
       ["activity", "surface", "", "rhythm", "chambers"].includes(params.get("view")?.split("~")[0] ?? "")))
@@ -716,6 +718,7 @@ export default function Body() {
     transfer?.readings ??
     bowel?.metrics ??
     (brainBlood ? ["brainDelivery", "brainFlow", "content"] : undefined) ??
+    (focus === "kidneys" && !depth && !preview && !step ? renalReadings(view) : undefined) ??
     (focus === "liver" && !depth && !preview && !step ? liverReadings(view) : undefined) ??
     (focus === "pancreas" && !depth && !preview && !step && id === "meal"
       ? pancreasReadings(view)
@@ -798,7 +801,8 @@ export default function Body() {
     study(address("swallow", parent));
   }
   function backTo(next: string) {
-    if (depth?.kind === "chambers" && next.startsWith("caval-return")) select("liver");
+    if (depth?.kind === "chambers" && next.startsWith("caval-return"))
+      select(next.startsWith("caval-return~surface!renalIVC") ? "kidneys" : "liver");
     if (depth?.kind === "reservoir" && next.startsWith("ureter~kidney")) select("kidneys");
     if (depth?.kind === "thymus" && next.split("~")[0] === "node") select("vessels");
     if (depth?.kind === "node" && next.split("~")[0] === "thymus") select("thymus");
@@ -1566,7 +1570,7 @@ export default function Body() {
                   (id === "drink" && focus === "gut"
                     ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
                     : id === "drink" && focus === "kidneys"
-                      ? "Select either kidney or a blood vessel. Open Section to follow the fluid. The rates combine both kidneys."
+                      ? "Select a kidney or a branch. Activity shows blood entering in red, blood returning in blue and urine in gold. The readings combine both kidneys."
                       : focus
                         ? organs[focus][1]
                         : pending

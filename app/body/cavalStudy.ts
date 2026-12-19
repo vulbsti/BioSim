@@ -37,22 +37,46 @@ const sites: Site[] = [
     note: "Fade the tissue to find both chambers of the right heart. Open the heart to see how blood passes from one to the other.",
   },
 ];
-export function cavalStudy(parent: string, target: string): Study {
-  const s = sites.find((p) => p.id === target);
+const renalSites: Site[] = [
+  {
+    id: "left",
+    name: "Left renal vein",
+    note: "This longer vein crosses in front of the aorta to join the vena cava. As blood returns, most of the filtered water comes with it.",
+  },
+  {
+    id: "right",
+    name: "Right renal vein",
+    note: "The right kidney sits close to the vena cava. This short vein joins it below the liver.",
+  },
+  {
+    id: "kidneys",
+    name: "Kidneys",
+    note: "The renal arteries supply blood. After exchange in both kidneys, the two renal veins drain toward the heart. Urine takes a separate route to the bladder.",
+  },
+  ...sites,
+];
+export function cavalStudy(parent: string, target: string, renal = false): Study {
+  const options = renal ? renalSites : sites;
+  const s = options.find((p) => p.id === target);
   return {
     kind: "caval-return",
-    sites,
-    parent: parent || "draining~activity",
+    sites: options,
+    renalReturn: renal,
+    parent: parent || (renal ? "surface~renalIVC~activity" : "draining~activity"),
     target: s?.id ?? "",
-    title: s?.name ?? "From liver to heart",
+    title: s?.name ?? (renal ? "From kidneys to heart" : "From liver to heart"),
     note:
       s?.note ??
-      "Follow the blue branches behind the liver. They join one large vein that rises into the right atrium. Scrub a beat to watch the chamber collect and release blood.",
-    scope: "Whole liver and heart",
-    metrics: ["hepaticOut", "output", "heartRate"],
-    back: "Back to liver",
+      (renal
+        ? "Follow both veins from the kidneys to the vena cava. The liver adds its blood higher up. Watch the three streams reach the right atrium."
+        : "Follow the blue branches behind the liver. They join one large vein that rises into the right atrium. Scrub a beat to watch the chamber collect and release blood."),
+    scope: renal ? "Both kidneys, liver and heart" : "Whole liver and heart",
+    metrics: renal ? ["kidneyFlow", "hepaticOut", "output"] : ["hepaticOut", "output", "heartRate"],
+    back: renal ? "Back to kidneys" : "Back to liver",
     opening: "Fade surrounding tissue",
     reading: () =>
-      "Liver outflow is one part of the return to the heart. The moving light shows direction. The dial shows the blood in the chamber at this instant of one slowed beat.",
+      renal
+        ? "Kidney flow is the blood supply to both kidneys. Only a small volume leaves as urine. The lower vena cava also brings blood from the legs. The dial measures the volume inside the chamber."
+        : "Liver outflow is one part of the return to the heart. The moving light shows direction. The dial shows the blood in the chamber at this instant of one slowed beat.",
   };
 }

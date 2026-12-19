@@ -1,5 +1,5 @@
 import { cavalReturn } from "../../app/body/cavalReturn";
-import { traceLiver } from "../../app/body/liverConnections";
+import { traceOrganVessels } from "../../app/body/organVessels";
 import { sectionFromBody } from "../../app/pulse/anatomy";
 import { prepareTouch } from "../../app/body/touchPath";
 import { touchScene } from "../../app/body/touch";
@@ -1054,10 +1054,21 @@ test("the assembled body retains every selectable range, group and connection", 
       ["kidneys", "renalA", "renalV"].flatMap((key) => detailsFor(body.get(key as Piece)!.geometry)),
       "kidneys",
     );
-    assert.equal(renal.length, 6);
+    assert.equal(renal.length, 8);
     for (const entry of renal) {
       const g = body.get(entry.key)!.geometry;
       const d = studyFor("kidneys", entry.site!.action![1], "drink")!;
+      if (entry.id === "surface~renalAorta") {
+        assert.equal(d.target, "filter");
+        assert.equal(studyFor("kidneys", d.parent, "drink")!.parent, entry.id);
+        continue;
+      }
+      if (entry.id === "surface~renalIVC") {
+        assert.equal(d.kind, "caval-return");
+        assert.ok(d.renalReturn);
+        assert.equal(d.parent, entry.id);
+        continue;
+      }
       assert.equal(d.kidneySide, entry.id.endsWith("-right") ? "right" : "left");
       assert.equal(d.parent, entry.id);
       assert.equal(d.scope, "Both kidneys");
@@ -1265,8 +1276,25 @@ test("the assembled body retains every selectable range, group and connection", 
         true,
       );
       assert.equal(links.length, 14);
-      const traced = traceLiver(body, graph);
+      const traced = traceOrganVessels(body, graph);
       assert.ok(traced >= 38);
+      const mapped = new Set<string>();
+      for (const key of ["renalA", "renalV"] as const) {
+        const g = body.get(key)!.geometry;
+        const path = g.attributes.organPath;
+        for (const { id, start, end } of g.userData.vessels) {
+          assert.ok(!mapped.has(id));
+          mapped.add(id);
+          assert.equal(path.getY(start), key === "renalA" ? 10 : 11);
+          const list = Array.from({ length: end - start + 1 }, (_, i) => path.getX(i + start));
+          const hi = Math.max(...list),
+            lo = Math.min(...list);
+          assert.ok(hi - lo > 1);
+          assert.ok(key === "renalA" ? lo > 0 : hi < 0);
+        }
+      }
+      for (const id of [1932, 3476, 3576, 3477, 3478, 3577, 3578, 3659]) assert.ok(mapped.has("FJ" + id));
+      for (const id of [2038, 2046, 2042, 2043, 2045, 2054]) assert.ok(!mapped.has("FJ" + id));
       for (const key of ["portal", "mesenteric", "hepatic", "supply", "ducts"] as const) {
         const g = body.get(key)!.geometry;
         const options = links.filter((entry) => entry.key === key);
@@ -1279,19 +1307,19 @@ test("the assembled body retains every selectable range, group and connection", 
           assert.equal(selected.parent, p.id);
           assert.ok(selected.target);
           const piece = closeUp(g, p, false);
-          assert.ok(piece.getAttribute("liverPath").count > 0);
+          assert.ok(piece.getAttribute("organPath").count > 0);
           piece.dispose();
         }
         for (const [id, role] of hepaticBranches) {
           if (role === key)
-            assert.equal(g.userData.liver.filter((e: { id: string }) => e.id === id).length, 1);
+            assert.equal(g.userData.vessels.filter((e: { id: string }) => e.id === id).length, 1);
         }
       }
       const portal = body.get("portal")!.geometry;
       const take = (key: "portal" | "hepatic" | "mesenteric", id: string) => {
         const g = body.get(key)!.geometry;
-        const link = g.userData.liver.find((d: { id: string }) => d.id === id);
-        const path = g.getAttribute("liverPath"),
+        const link = g.userData.vessels.find((d: { id: string }) => d.id === id);
+        const path = g.getAttribute("organPath"),
           a = g.getAttribute("position");
         let from = link.start,
           to = link.start;
@@ -1301,7 +1329,7 @@ test("the assembled body retains every selectable range, group and connection", 
         }
         return a.getY(to) - a.getY(from);
       };
-      assert.ok(portal.getAttribute("liverPath").count > 0);
+      assert.ok(portal.getAttribute("organPath").count > 0);
       assert.ok(take("portal", "FJ1853") > 24);
       assert.ok(take("hepatic", "FJ3441") > 55);
       assert.ok(take("mesenteric", "FJ3647") > 45);

@@ -156,6 +156,10 @@ Each hormone's level is relative: 1 is resting arterial blood. Every blood compa
 
 ### Between kidney and bladder
 
+The [renal arteries](https://www.ncbi.nlm.nih.gov/books/NBK459158/) carry blood to both kidneys. The [filter and tubules](https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work) exchange water and solutes with the blood. In the fictional 600 mL drink at minute 24 the renal blood supply is about 1.03 L/min. The two kidneys filter 123.73 mL/min of fluid, recover 120.34 mL/min and produce 3.39 mL/min of urine. Supply includes blood cells. Filtration is a fluid rate, so the two readings describe different quantities. There is no separate left or right reading.
+
+The renal view uses the atlas trunks and their directed centerlines. It omits duplicate arterial trunks FJ2038 and FJ2046, branches extending beyond the display surface (FJ2042, FJ2043, FJ2045, FJ2053 and FJ2054) and three branches supplying the ureters (FJ3481, FJ3581 and FJ3582). The [full atlas](../public/ATTRIBUTION.md) remains unchanged. The nearest fine arterial branches and filter cutaway are separate scales. The model does not resolve individual capillary routes.
+
 The [ureter replay](../app/body/urineWave.ts) illustrates a traveling contraction behind a bolus, based on the [review of urinary drainage](https://pmc.ncbi.nlm.nih.gov/articles/pmid/24742475/) and [sections of the folded lining](https://histologylab.ctl.columbia.edu/lab12/ureter/). The current urine production of both kidneys sets an illustrative pocket size. The relative size grows with the square root of the rate up to a display ceiling of 12 mL/min. The gap narrows behind the pocket, opens around it and relaxes again. The same radii drive the inner wall, fluid boundary, cut faces and outer muscle.
 
 The 9.2 second replay straightens and enlarges one segment. Holding contraction leaves a pocket near the entrance, with gravity, other pressure gradients, reflux and merging waves omitted. Timing, local volumes, sided flow and wall pressures are unknown. Both sides show the same example. Replaying it never changes modeled urine output or bladder contents.

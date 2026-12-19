@@ -1,3 +1,4 @@
+import { renalVeins } from "./renalConnections";
 import * as T from "three";
 import type { BodyMeshes } from "./anatomy";
 import { smooth, type InteriorScene } from "./tissue";
@@ -69,7 +70,9 @@ export function cavalReturn(body?: BodyMeshes): InteriorScene {
   vein("FJ3659", "cava");
   vein("FJ3645", "upper");
   for (const [id, tree] of hepaticBranches) if (tree === "hepatic") vein(id, "hepatic");
-  const surround = (["liver", "heart"] as const).map((id) => {
+  for (const id of renalVeins) vein(id, id === "FJ3477" || id === "FJ3478" ? "left" : "right");
+  let bottom = 1115;
+  const surround = (["liver", "heart", "kidneys"] as const).map((id) => {
     const source = body.get(id)!;
     // Share texture volumes and geometry with the body. Isolate uniforms.
     const material = source.material.clone();
@@ -101,13 +104,18 @@ export function cavalReturn(body?: BodyMeshes): InteriorScene {
     pick(ray) {
       const hit = ray
         .intersectObjects(
-          [...inside, ...surround.filter((m) => m.material.uniforms.shell.value > 0.48)],
+          [
+            ...inside.filter((m) => m.visible),
+            ...surround.filter((m) => m.visible && m.material.uniforms.shell.value > 0.48),
+          ],
           false,
         )
-        .find((h) => h.point.y >= 1115);
+        .find((h) => h.point.y >= bottom);
       return hit?.object.name;
     },
     update(_f, _time, _breath, target, opening, phase = 0.72, _late, study) {
+      const extended = !!study?.renalReturn;
+      bottom = extended ? 1031 : 1115;
       const c = study?.pulse;
       const wave = c ? transport(c, "toRight", phase) : undefined;
       const speed = wave ? Math.min(1, Math.sqrt(Math.abs(wave.flux) / 240)) : 0;
@@ -126,21 +134,24 @@ export function cavalReturn(body?: BodyMeshes): InteriorScene {
       ra.updateWorldMatrix(true, false);
       for (const move of seams) move();
       for (const [key, m] of veins) {
+        m.visible = extended || !renalVeins.includes(key);
         const u = m.material.uniforms;
         u.speed.value = m.userData.mapped ? speed : 0;
         u.sweep.value = wave?.progress ?? 0;
         highlight(m.material, m.name === target, !!target && m.name !== target);
         if (key === "FJ3659") {
+          u.lower.value = bottom;
           m.material.transparent = true;
           m.material.depthWrite = false;
         }
         if (
-          (m.name === "cava" && ["hepatic", "ra"].includes(target)) ||
+          (m.name === "cava" && ["hepatic", "ra", "left", "right"].includes(target)) ||
           (m.name === "upper" && target === "ra")
         )
           u.alpha.value = 0.52;
       }
       for (const m of surround) {
+        m.visible = extended || m.name !== "kidneys";
         const alpha =
           m.name === target
             ? 1
