@@ -468,12 +468,13 @@ export default function Body() {
   const later =
     focus === "gut" && id === "meal" && ["colon", "flora"].includes(view.split("~")[0]) && !preview && !step;
   const passage = useColon(later, params, data?.frames);
-  const inTube = focus === "lungs" && !step && !preview && view.split("~")[0] === "bronchiole";
+  const inTube =
+    focus === "lungs" && !step && !preview && ["bronchiole", "alveoli"].includes(view.split("~")[0]);
   const fromTube =
     focus === "lungs" &&
     !step &&
     !preview &&
-    (view.startsWith("air-sac~bronchiole") || view.startsWith("hemoglobin~air-sac!bronchiole"));
+    /^(?:air-sac~|hemoglobin~air-sac!)(bronchiole|alveoli)/.test(view);
   const breathDot = useRef<SVGCircleElement>(null);
   const branch = useSmallAirway(inTube || fromTube, params, data?.frames[i]?.breaths ?? 12);
   const replay = useSwallow(swallowing, params, moving);
@@ -1695,7 +1696,9 @@ export default function Body() {
                   ? "Air sacs · branch example"
                   : "Air sacs · enlarged vessel"
                 : inTube
-                  ? "Bronchiole · local example"
+                  ? depth.kind === "alveoli"
+                    ? "Duct · branch example"
+                    : "Bronchiole · local example"
                   : hearing
                     ? sound.micro
                       ? "Organ of Corti · " + sound.f.siteHz + " Hz patch"

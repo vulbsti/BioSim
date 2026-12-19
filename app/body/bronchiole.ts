@@ -3,7 +3,7 @@ import { chamber, regionAt, diameterFraction } from "../simulation/smallAirway";
 import { v3, smooth, sin, cos, pi, sheet, tissue, diorama, type InteriorScene } from "./tissue";
 import { type Section, scatter, spot } from "./cells";
 import { air, lining, type Surface, type Inside } from "./clearance";
-import { pocketGeometry, web } from "./micro";
+import { sleeve } from "./airPockets";
 
 const point: Surface = (u, a, r, p) =>
   p.set(-72 + 111 * u, 1.5 * sin(6 * u) + r * sin(a), 1.3 * cos(5.2 * u) - r * cos(a));
@@ -173,43 +173,49 @@ function fork(scene: Section) {
     for (const t of tubes) t.visible = visible;
   };
 }
+// Compress the following divisions. The same alveolar mouths appear
+// in the enlarged passage. Keep both inlets joined as the sacs expand.
 function downstream(scene: Section) {
-  const bundle = new T.Group();
-  scene.group.add(bundle);
-  bundle.position.set(37, 0, 0);
-  const membrane = tissue(0xd2807a, "vessel", 0.48, 0.42, 0.34);
-  const vessels = spot(0x9a2d40, 0.03);
-  const webG = web(1.018, 2),
-    skin = pocketGeometry(1, 2);
-  // Small cluster stands in for the many branches between this segment
-  // and an exchange surface. The changing volume is enlarged for display.
-  const positions = [
-    [9, 13, -1],
-    [6, 0, -11],
-    [10, -13, 1],
-    [10, 2, 10],
-    [18, 12, 8],
-    [19, 9, -10],
-    [21, -8, -9],
-    [22, -9, 10],
-    [25, 1, 2],
-    [14, 1, -1],
-  ];
-  const sacs = positions.map(([x, y, z], i) => {
-    const g = new T.Group();
-    bundle.add(g);
-    scene.add("sacs", new T.Mesh(skin, membrane), g);
-    scene.add("sacs", new T.Mesh(webG, vessels), g);
-    g.rotation.set(i * 2.3, i, 1.35 * i);
-    return { g, x, y, z, r: 9.4 + 1.35 * sin(i * 3.67) };
+  const p = v3(),
+    q = v3();
+  const branches = [-1, 1].map((side) => {
+    const out = new T.Group();
+    scene.group.add(out);
+    const peek = sleeve(scene, out, true);
+    const g = sheet(22, 84),
+      m = scene.add("sacs", new T.Mesh(g.g, tissue(0xffffff, "mucosa", 0.44, 0.61)));
+    return { side, g, m, out, peek };
   });
   return (full: number, tidal: number, bore: boolean) => {
-    bundle.visible = !bore;
-    for (const { g } of sacs) for (const child of g.children) child.visible = !bore;
-    const scale = 0.88 + 0.35 * full * Math.min(1.24, tidal / 950);
-    for (const { g, x, y, z, r } of sacs) {
-      g.scale.setScalar(scale * r);
-      g.position.set(x * scale, y * scale, z * scale);
+    const scale = Math.cbrt(0.83 + 0.72 * full * Math.min(1.19, tidal / 930));
+    for (const { side, g, m, out, peek } of branches) {
+      peek(1, !bore);
+      m.visible = !bore;
+      if (bore) continue;
+      const radius = 7.45 * scale;
+      out.position.set(55.5, side * 13.75 * scale, 0.34);
+      out.scale.set(6.47 * scale, side * radius, radius);
+      for (let j = 0; j <= g.columns; j++) {
+        const a = ((j / g.columns) * 2 - 1) * pi * 0.536;
+        if (a >= 0) point(1, side * a, lumen(1, side * a, 0), p);
+        else {
+          point(1, pi, lumen(1, pi, 0), p);
+          p.lerp(point(1, 0, lumen(1, 0, 0), q), (1 + cos(a)) * 0.5);
+          p.x += 2.71 * sin(a) ** 2;
+        }
+        for (let i = 0; i <= g.rows; i++) {
+          const t = i / g.rows,
+            w = smooth(0, 1, t);
+          const k = i * (g.columns + 1) + j;
+          const r = radius + 0.52 * sin(9 * a + 6 * t) * sin(t * pi);
+          const y = out.position.y + side * r * sin(a),
+            z = out.position.z - r * cos(a);
+          g.points.setXYZ(k, p.x + (out.position.x - p.x) * t, p.y + (y - p.y) * w, p.z + (z - p.z) * w);
+          const shade = 0.71 + 0.065 * sin(12 * a - t * 2) + 0.12 * cos(t * pi);
+          g.color.setXYZ(k, shade, 0.296 * shade, 0.226 * shade);
+        }
+      }
+      g.finish();
     }
   };
 }
