@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Destination } from "./activities";
-import { sampleFor } from "./activities";
+import { destinations, sampleFor } from "./activities";
+import type { Stop } from "./paths";
+import type { Case } from "./model";
 import { Activity, ArrowUpRight, AudioLines, Droplet, Dna, Waves } from "lucide-react";
 import { SystemMark } from "./Systems";
 
@@ -138,4 +140,15 @@ export function Placeholder({ entry }: { entry: Destination }) {
 }
 export function previewId(d: Destination) {
   return pictureOf(d) ?? d.region + "-" + d.view.split("~")[0].replace(/[^a-z0-9-]/g, "-");
+}
+// Stops are addresses in the current experiment. A saved preview can
+// illustrate the location but must never supply the live reading or time.
+export function stopPicture(id: Case, stop: Stop) {
+  const [kind, , site] = stop.view.split("~");
+  const drink = id === "drink" && (stop.region === "stomach" || stop.region === "gut");
+  if (!site && !drink) {
+    const scene = destinations.find((d) => d.region === stop.region && d.view.split("~")[0] === kind);
+    if (scene) return previewId(scene);
+  }
+  return ["path", id, stop.region ?? "overview", kind || "body", site].filter(Boolean).join("-");
 }

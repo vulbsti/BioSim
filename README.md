@@ -56,7 +56,7 @@ npm run build:activities -- /tmp/biosim-activities.json
 BIOSIM_GALLERY=/tmp/biosim-activities.json npm run build
 ```
 
-Rerunning the first command with the same path resumes from its adjacent `.frames` directory. Choose a fresh filename to replace older views after changing the models. Use `BIOSIM_URL` for a different local server. The smaller `npm run build:previews -- /tmp/biosim-previews.json` still covers the first nine. Only the example canvases enter the gallery. Production builds split the generated WebP stills into individual files. The body can show two at a time without downloading the full gallery. Without generated stills, the same shortcuts work with illustrated symbols.
+Rerunning the first command with the same path resumes from its adjacent `.frames` directory. Choose a fresh filename to replace older views after changing the models. Use `BIOSIM_URL` for a different local server. The smaller `npm run build:previews -- /tmp/biosim-previews.json` still covers the first nine. Only the example canvases enter the gallery. The activity builder includes extra views for the steps in Paths. The numbers alongside them follow the current run. Production builds split the generated WebP stills into individual files. The body can show two at a time without downloading the full gallery. Without generated stills, the same shortcuts work with illustrated symbols.
 
 ## Check
 
