@@ -1,3 +1,4 @@
+import { cavalReturn } from "./cavalReturn";
 import { cardiacSection } from "./chamberSection";
 import { fingertipScene } from "./fingertip";
 import { touchScene } from "./touch";
@@ -114,6 +115,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   ampulla: vestibularScene,
   chromaffin: chromaffinCell,
   rhythm: pacemakerScene,
+  "caval-return": cavalReturn,
   chambers: cardiacSection,
   adrenal: (m, side) => adrenalScene(m, side === "right"),
   thyroid: thyroidScene,
@@ -216,6 +218,7 @@ const anatomical = new Set<StudyKind>([
   "balance",
   "optic",
   "rhythm",
+  "caval-return",
   "chambers",
   "adrenal",
   "thyroid",

@@ -1,3 +1,4 @@
+import { cavalStudy } from "./cavalStudy";
 import { withCrossing, type Crossing } from "./absorptionStudy";
 import { chamberStudy } from "./chamberSection";
 import { gravityStudy } from "./otolithStudy";
@@ -86,6 +87,7 @@ import type { Region } from "./organs";
 export type StudyKind =
   | "pituitary"
   | "rhythm"
+  | "caval-return"
   | "chambers"
   | "balance"
   | "otolith"
@@ -257,6 +259,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "acid-gate": "Gastric pump · 5YLU + 6JXH",
   "pancreas-cut": "Pancreas · curved section",
   acinus: "Pancreas · one acinus",
+  "caval-return": "Venous return · one beat",
   "liver-cut": "Liver · atlas section",
   sinusoids: "Liver · representative lobule",
   barrier: "Gastric mucus · local challenge",
@@ -487,6 +490,7 @@ export function studyFor(
   if (focus === "liver" && name === "sinusoids") return lobularStudy(parent, target, id);
   if (focus === "pancreas" && name === "acinus") return acinusStudy(parent, target, sample === "held");
   if (focus === "pancreas" && name === "pancreas-cut") return pancreasStudy(parent, target, id);
+  if (focus === "liver" && name === "caval-return") return cavalStudy(parent, target);
   if (focus === "liver" && name === "liver-cut") return hepaticStudy(parent, target, id);
   if (focus === "bones" && name === "remodel") {
     const prev = ["marrow", "parathyroid"].includes(parent.split("~")[0]) ? parent : "marrow~~struts";

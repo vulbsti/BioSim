@@ -16,6 +16,33 @@ const paths: Record<Current, string[]> = {
 const rooms: Record<Chamber, string> = { lv: "FJ2422", rv: "FJ2423", ra: "FJ2424", la: "FJ2425" };
 export const thoraxIds = [...Object.values(paths).flat(), ...Object.values(rooms)];
 
+export function chamberCasts(
+  structures: Map<string, T.BufferGeometry>,
+  group: T.Group,
+  keys = Object.keys(rooms) as Chamber[],
+) {
+  const cells = new Uint8Array(256 * 256);
+  let x = 47;
+  for (let i = 0; i < cells.length; i++) cells[i] = (x = (x * 16807) % 2147483647) % 256;
+  const grain = new T.DataTexture(cells, 256, 256, T.RedFormat);
+  grain.wrapS = grain.wrapT = T.RepeatWrapping;
+  grain.magFilter = grain.minFilter = T.LinearFilter;
+  grain.needsUpdate = true;
+  const chambers = new Map<Chamber, ReturnType<typeof cast>>();
+  const heart = new T.Group();
+  heart.position.set(20, 1332, 22);
+  group.add(heart);
+  for (const k of keys) {
+    const g = structures.get(rooms[k])?.clone().translate(-20, -1332, -22);
+    if (!g) continue;
+    const mesh = cast(g, k, grain);
+    g.dispose();
+    mesh.name = k;
+    chambers.set(k, mesh);
+    heart.add(mesh);
+  }
+  return { grain, chambers };
+}
 export function heartReturn(structures: Map<string, T.BufferGeometry>, graph: VesselGraph) {
   const registry = stations(graph);
   const group = new T.Group();
@@ -29,26 +56,7 @@ export function heartReturn(structures: Map<string, T.BufferGeometry>, graph: Ve
     vessels.set(k, mesh);
     group.add(mesh);
   }
-  const cells = new Uint8Array(256 * 256);
-  let x = 47;
-  for (let i = 0; i < cells.length; i++) cells[i] = (x = (x * 16807) % 2147483647) % 256;
-  const grain = new T.DataTexture(cells, 256, 256, T.RedFormat);
-  grain.wrapS = grain.wrapT = T.RepeatWrapping;
-  grain.magFilter = grain.minFilter = T.LinearFilter;
-  grain.needsUpdate = true;
-  const chambers = new Map<Chamber, ReturnType<typeof cast>>();
-  const heart = new T.Group();
-  heart.position.set(20, 1332, 22);
-  group.add(heart);
-  for (const k of Object.keys(rooms) as Chamber[]) {
-    const g = structures.get(rooms[k])?.clone().translate(-20, -1332, -22);
-    if (!g) continue;
-    const mesh = cast(g, k, grain);
-    g.dispose();
-    mesh.name = k;
-    chambers.set(k, mesh);
-    heart.add(mesh);
-  }
+  const { grain, chambers } = chamberCasts(structures, group);
   const targets = [...chambers.values(), ...vessels.values()];
   return {
     group,

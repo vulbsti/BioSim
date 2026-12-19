@@ -41,8 +41,8 @@ export function ChamberControls({
     <div className="chamberDial" ref={panel}>
       <select
         value={depth.target}
-        onChange={(e) => change(address("chambers", depth.parent, e.target.value))}
-        aria-label="Inspect a heart structure"
+        onChange={(e) => change(address(depth.kind, depth.parent, e.target.value))}
+        aria-label={depth.kind === "caval-return" ? "Inspect venous return" : "Inspect a heart structure"}
       >
         <option value="">All structures</option>
         {depth.sites.map((part) => (
@@ -52,7 +52,7 @@ export function ChamberControls({
         ))}
       </select>
       <label>
-        <small>Left ventricle</small>
+        <small>{depth.kind === "caval-return" ? "Right atrium" : "Left ventricle"}</small>
         <strong>One beat</strong>
         <input
           type="range"

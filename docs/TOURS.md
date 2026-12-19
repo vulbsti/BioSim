@@ -120,6 +120,8 @@ In the [mixed meal](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=1
 
 ## Pancreas and liver
 
+- [Follow blood out](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=liver&view=draining~activity) and choose **To heart**. Pick the large blue vein behind the liver. Under **At inlet**, select the right atrium and move the heartbeat slider. Compare its volume with the same instant in **Inside heart**. **Back to veins** returns to the inlet. Liver outflow is only part of all the blood returning to that chamber.
+
 - [Compare the two blood supplies](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=liver&view=activity). Select **Blood out** without moving the camera. Check the sum of the gut and artery readings against the amount leaving the liver. Choose **Hepatic veins → See outflow** or pick a blue branch. Return and try [Bile](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=liver&view=secreting~activity). Pick **Gallbladder → Watch release → At outlet** to follow the other direction to the bowel.
 
 - [Follow juice into the first bend](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=pancreas&view=activity). Move **Fade gland** to expose the teal duct, then tap the open bend. The bowel stays in motion. **Open outlet** takes you into the bend. Return and select **Bile passage → Follow bile → At outlet** to see the two colors leave the wall. The last short join is illustrated. Compare **Usual** and **Half lipase** at the same minute. In this fictional run at 24 minutes, about 1.09 g of fat has been split with usual activity and 0.58 g with half activity. The duct supplies slightly more enzyme in the latter case because more fat remains in the intestine.

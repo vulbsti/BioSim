@@ -4769,3 +4769,14 @@ test("The liver receives two inflows and sends their sum on in every experiment"
   assert.equal(liverMode("surface~caval~activity"), "draining");
   assert.equal(liverMode("surface~pancreaticPouch~activity"), "secreting");
 });
+test("A beat inside the heart keeps the exact route and selected vein", () => {
+  const source = "surface~caval~activity";
+  const route = address("caval-return", source, "cava");
+  const section = studyFor("heart", address("chambers", route, "ra"), "meal")!;
+  assert.equal(section.back, "Back to veins");
+  const inlet = studyFor("liver", section.parent, "meal")!;
+  assert.equal(inlet.target, "cava");
+  assert.equal(inlet.parent, source);
+  assert.equal(inlet.metrics[0], "hepaticOut");
+  assert.equal(studyFor("liver", "caval-return~~unknown", "run")!.target, "");
+});

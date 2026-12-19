@@ -34,6 +34,9 @@ export function cast(source: T.BufferGeometry, id: Chamber, grain: T.Texture) {
       turn: { value: 0 },
     },
     vertexShader: `
+ #ifdef INLET_CURRENT
+ varying vec3 atlas;
+ #endif
  uniform float turn;
  varying vec3 pos,norm,eye;
  void main(){
@@ -44,11 +47,18 @@ export function cast(source: T.BufferGeometry, id: Chamber, grain: T.Texture) {
  p.xy=rot*p.xy;
  n.z+=turn*(position.y*normal.x-position.x*normal.y);
  n.xy=rot*n.xy;
+ #ifdef INLET_CURRENT
+ atlas=(modelMatrix*vec4(p,1.)).xyz;
+ #endif
  vec4 mv=modelViewMatrix*vec4(p,1.);
  norm=normalMatrix*n;eye=-mv.xyz;
  gl_Position=projectionMatrix*mv;
  }`,
     fragmentShader: `
+ #ifdef INLET_CURRENT
+ varying vec3 atlas;
+ uniform vec2 current;
+ #endif
  uniform sampler2D grain;
  uniform float selected,sideTint,alpha;
  varying vec3 pos,norm,eye;
@@ -68,6 +78,18 @@ export function cast(source: T.BufferGeometry, id: Chamber, grain: T.Texture) {
  vec3 c=base*(.34+.63*d+.46*rough)+rim*(.03+.38*edge+.085*d*d);
  c*=.76+.24*selected;
  c+=rim*selected*(.065+.31*edge)+vec3(.9,.94,1.)*gloss*.32;
+ #ifdef INLET_CURRENT
+ // Continue the two vessel highlights onto the posterior atrium.
+ // This is directional shading, not a fluid velocity field.
+ float y=atlas.y-1269.;
+ float back=1.-smoothstep(13.,39.,atlas.z);
+ float crown=smoothstep(39.,69.,y);
+ float t=mix(y,84.-y,crown)/50.-current.x;
+ float stream=t+.027*sin(.29*atlas.x+.16*atlas.z)+.036*(coarse-.5);
+ float band=pow(.5+.5*sin(6.283185*stream),4.);
+ float fine=pow(.5+.5*cos(18.84956*stream+.19*atlas.z+.26*atlas.x),6.);
+ c+=vec3(.32,.83,1.)*current.y*(.064+.38*band+.13*fine)*max(back,1.-smoothstep(7.,41.,min(y,84.-y)));
+ #endif
  gl_FragColor=vec4(c,alpha);
  }`,
   });

@@ -1,3 +1,4 @@
+import { cavalReturn } from "../../app/body/cavalReturn";
 import { traceLiver } from "../../app/body/liverConnections";
 import { sectionFromBody } from "../../app/pulse/anatomy";
 import { prepareTouch } from "../../app/body/touchPath";
@@ -1710,6 +1711,45 @@ test("the assembled body retains every selectable range, group and connection", 
       model.update({ met: 1 }, a, 0.72, 0, false, true, "lv", 7, false, "mitral");
       model.dispose();
       assert.deepEqual([at(surface), at(lv)], before);
+    }
+    {
+      const veins = cavalReturn(body);
+      veins.connect!(graph);
+      const m = (key: string) =>
+        veins.group.getObjectByName(key) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
+      const tissue = studyFor("liver", "caval-return", "meal")!;
+      const f = snapshot(createBody());
+      assert.ok(veins.group.children.filter((o) => o.name === "hepatic" && o.userData.mapped).length >= 17);
+      const inlet = m("cava").geometry.attributes.position,
+        ra = m("ra");
+      const xyz = new T.Vector3(),
+        dir = new T.Vector3(-1, 0.4, 0.09).normalize();
+      const order = Array.from({ length: inlet.count }, (_, i) => i)
+        .sort((a, b) => inlet.getY(b) - inlet.getY(a))
+        .slice(0, 18);
+      ra.material.side = T.DoubleSide;
+      const at = (phase: number, key = "") => {
+        veins.update(f, 0, 0, key, 1, phase, false, { ...tissue, pulse: a });
+        veins.group.updateMatrixWorld(true);
+        // A point inside the right atrium intersects its wall an odd
+        // number of times. Check the end of the lower vein through a beat.
+        assert.ok(
+          order.some(
+            (i) =>
+              new T.Raycaster(xyz.fromBufferAttribute(inlet, i), dir).intersectObject(ra).length % 2 === 1,
+          ),
+        );
+        assert.ok(
+          Math.abs(m("cava").material.uniforms.sweep.value - ra.material.uniforms.current.value.x) < 1e-6,
+        );
+        return order.map((i) => inlet.getY(i));
+      };
+      const filled = at(0.4);
+      for (const phase of [0, 0.2, 0.6, 0.8, 0.975]) assert.notDeepEqual(at(phase, "cava"), filled);
+      assert.ok(ra.material.uniforms.alpha.value < 1);
+      assert.deepEqual(at(0.4), filled);
+      assert.equal(ra.material.uniforms.alpha.value, 1);
+      veins.dispose();
     }
     circuit.update(a, 0);
     const object = (name: string) =>
