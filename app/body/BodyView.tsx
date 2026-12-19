@@ -40,6 +40,7 @@ import type { VesselGraph } from "../physical/vessel-flow";
 import { Narrow, BreathStrip } from "./Airway";
 import { regionAt } from "../simulation/smallAirway";
 import { BreathControls, breathingView, updateBreath, LungsInPlace } from "./Breath";
+import { RegionalSurface, areaOf, regionFrames, type Area } from "./RegionalSurface";
 import { SurfacePicker } from "./SurfacePicker";
 import {
   activeExterior,
@@ -408,7 +409,16 @@ export function BodyView(props: Props) {
       frameChest(false);
   }, [props.focus, props.preview]);
   const airwayWindow = lungWindow && view.split("~")[0] === "activity";
-  const surfaceRegion = lungWindow ? "lungs" : heartWindow ? "heart" : organ;
+  const localArea =
+    !props.watch?.active && props.stage < 0 && props.preview ? areaOf(props.preview) : undefined;
+  const [framed, setFrame] = useState<Area | undefined>(() =>
+    localArea && mark?.zone === "body-" + localArea ? localArea : undefined,
+  );
+  const survey = localArea && framed === localArea ? localArea : undefined;
+  const surfaceRegion = lungWindow || heartWindow || localArea ? props.preview : organ;
+  useEffect(() => {
+    if (framed && areaOf(props.preview ?? props.focus) !== framed) setFrame(undefined);
+  }, [framed, props.preview, props.focus]);
   const airTarget = breathing || airwayWindow ? (view.split("~")[1] ?? "") : "";
   const active = organ ? activityKey(organ, props.id) : null;
   const keys = (Object.keys(interior) as Interior[]).filter(
@@ -430,7 +440,8 @@ export function BodyView(props: Props) {
   const bed = traceRegion(view);
   const nearRoute = tracingBlood && bed !== "all" && view.split("~")[3] === "near";
   const onActivity =
-    !!active && !depth && activeExterior(organ) && (view === "activity" || view.endsWith("~activity"));
+    (props.preview === "gut" && bowelOpen) ||
+    (!!active && !depth && activeExterior(organ) && (view === "activity" || view.endsWith("~activity")));
   const alone = isLandmark(organ) && isolatedGland(view);
   const surfaces = useMemo(() => {
     const list = exteriorList(parts, surfaceRegion, onActivity, props.id === "meal");
@@ -754,64 +765,66 @@ export function BodyView(props: Props) {
   const lastChannel = useRef("calf");
   const zone = cardiac
     ? "four-chambers"
-    : chest && (lungWindow || heartWindow)
-      ? "chest"
-      : fibreWall
-        ? "fibre-wall"
-        : depth?.kind === "reservoir" && atInlets && !depth.bladderView
-          ? "inlet-view"
-          : depth?.kind === "touch"
-            ? touchZone +
-              (["touch-hand", "touch-wrist", "touch-neck"].includes(touchZone) ? "~" + depth.hand : "")
-            : depth?.kind === "fingertip"
-              ? fingerView
-              : depth?.kind === "ureter"
-                ? atInlet
-                  ? "ureter-end"
-                  : "ureter-wall"
-                : depth?.patch
-                  ? nearPatch
-                    ? "patch-wall"
-                    : "patch-duct"
-                  : coilStudy
-                    ? nearCoil
-                      ? "one-clear-cell"
-                      : "coiled-gland"
-                    : heatRoute
-                      ? heatAngle
-                      : airDuct
-                        ? lookDuct
-                          ? "down-duct"
-                          : "air-pockets"
-                        : atSac && wallClose
-                          ? "gas-wall"
-                          : depth?.duplex
-                            ? depth.duplex === "a" || depth.duplex === "b"
-                              ? "one-valve"
-                              : "two-valves"
-                            : depth?.pace
-                              ? depth.kind === "calf-section"
-                                ? "calf-section"
-                                : depth.veins
-                                  ? calfLens
-                                    ? "calf-view"
-                                    : "walking"
-                                  : walkingLegs
-                                    ? "walking-legs"
-                                    : "walking"
-                              : emptying
-                                ? "emptying"
-                                : depth?.refill
-                                  ? closerBone
-                                    ? "bone-cell"
-                                    : "bone-plate"
-                                  : depth?.kind === "parathyroid"
-                                    ? parathyroid
-                                    : depth?.kind === "distal"
-                                      ? crossDistal
-                                        ? "mineral-cell"
-                                        : "mineral-duct"
-                                      : locationView;
+    : survey
+      ? "body-" + survey
+      : chest && (lungWindow || heartWindow)
+        ? "chest"
+        : fibreWall
+          ? "fibre-wall"
+          : depth?.kind === "reservoir" && atInlets && !depth.bladderView
+            ? "inlet-view"
+            : depth?.kind === "touch"
+              ? touchZone +
+                (["touch-hand", "touch-wrist", "touch-neck"].includes(touchZone) ? "~" + depth.hand : "")
+              : depth?.kind === "fingertip"
+                ? fingerView
+                : depth?.kind === "ureter"
+                  ? atInlet
+                    ? "ureter-end"
+                    : "ureter-wall"
+                  : depth?.patch
+                    ? nearPatch
+                      ? "patch-wall"
+                      : "patch-duct"
+                    : coilStudy
+                      ? nearCoil
+                        ? "one-clear-cell"
+                        : "coiled-gland"
+                      : heatRoute
+                        ? heatAngle
+                        : airDuct
+                          ? lookDuct
+                            ? "down-duct"
+                            : "air-pockets"
+                          : atSac && wallClose
+                            ? "gas-wall"
+                            : depth?.duplex
+                              ? depth.duplex === "a" || depth.duplex === "b"
+                                ? "one-valve"
+                                : "two-valves"
+                              : depth?.pace
+                                ? depth.kind === "calf-section"
+                                  ? "calf-section"
+                                  : depth.veins
+                                    ? calfLens
+                                      ? "calf-view"
+                                      : "walking"
+                                    : walkingLegs
+                                      ? "walking-legs"
+                                      : "walking"
+                                : emptying
+                                  ? "emptying"
+                                  : depth?.refill
+                                    ? closerBone
+                                      ? "bone-cell"
+                                      : "bone-plate"
+                                    : depth?.kind === "parathyroid"
+                                      ? parathyroid
+                                      : depth?.kind === "distal"
+                                        ? crossDistal
+                                          ? "mineral-cell"
+                                          : "mineral-duct"
+                                        : locationView;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -915,6 +928,8 @@ export function BodyView(props: Props) {
     zoom = useRef((n: number) => {}),
     live = useRef({
       ...props,
+      localArea,
+      survey,
       heartWindow,
       pumpWindow,
       slowWalk,
@@ -932,7 +947,7 @@ export function BodyView(props: Props) {
   const detail =
     !props.focus &&
     !monitoring &&
-    !isLandmark(props.preview) &&
+    (!isLandmark(props.preview) || localArea === "abdomen") &&
     props.preview !== "brain" &&
     props.preview !== "lungs" &&
     props.preview !== "heart" &&
@@ -941,6 +956,8 @@ export function BodyView(props: Props) {
     (props.id === "meal" || props.id === "drink");
   live.current = {
     ...props,
+    localArea,
+    survey,
     heartWindow,
     pumpWindow,
     slowWalk,
@@ -1871,6 +1888,11 @@ export function BodyView(props: Props) {
           center.set(0, y, 0);
           size = Math.max(h, w / camera.aspect);
         }
+        if (live.current.survey) {
+          const bounds = regionFrames[live.current.survey];
+          center.fromArray(bounds.center);
+          size = Math.max(bounds.height, bounds.width / camera.aspect);
+        }
         if (live.current.zone === "chest") {
           center.set(0, 1268, 0);
           size = Math.max(579, 464 / camera.aspect);
@@ -2283,6 +2305,21 @@ export function BodyView(props: Props) {
           if (target) study(targetAddress(d, target));
           else if (d.target) study(targetAddress(d, d.target));
           return;
+        }
+        if (live.current.localArea && live.current.preview) {
+          const r = live.current.preview;
+          // Test the selected organ before its translucent neighbors.
+          const candidates = [...meshes.values()].filter((m) => m.visible && region(m.name as Piece) === r);
+          for (const hit of ray.intersectObjects(candidates)) {
+            const item = picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1);
+            if (!item?.site || !exteriorMember(item, r)) continue;
+            const key = exteriorId(
+              item.id,
+              r === "gut" && (live.current.id === "meal" || live.current.id === "drink"),
+            );
+            study(key === selection?.id ? "" : key);
+            return;
+          }
         }
         if (live.current.heartWindow) {
           const heart = meshes.get("heart");
@@ -3635,6 +3672,7 @@ export function BodyView(props: Props) {
             zone === "adh" ||
             isLandmark(live.current.preview) ||
             zone === "chest" ||
+            !!live.current.survey ||
             y === undefined ||
             !!focus ||
             !mesh ||
@@ -6661,6 +6699,22 @@ export function BodyView(props: Props) {
           }}
         />
       )}
+      {localArea && props.preview && state === "ready" && (
+        <RegionalSurface
+          organ={props.preview}
+          area={localArea}
+          framed={!!survey || detail}
+          parts={surfaces}
+          value={outside?.id ?? ""}
+          choose={study}
+          changeFrame={() => {
+            if (localArea === "abdomen" && (props.id === "meal" || props.id === "drink"))
+              showAll(detail ? props.id : null);
+            else setFrame(survey ? undefined : localArea);
+          }}
+          clear={() => (outside ? study("") : props.inspect(props.preview!))}
+        />
+      )}
       {heartWindow && state === "ready" && (
         <HeartInPlace
           panel={pumpBar}
@@ -6718,9 +6772,12 @@ export function BodyView(props: Props) {
           }}
         />
       )}
-      {!lungWindow && ((selection && !selection.site) || isLandmark(props.preview)) && !depth && !close && (
-        <div ref={marker} className={props.preview ? "locator glandPin" : "locator"} aria-hidden="true" />
-      )}
+      {!lungWindow &&
+        ((selection && !selection.site) || (!survey && !selection && isLandmark(props.preview))) &&
+        !depth &&
+        !close && (
+          <div ref={marker} className={props.preview ? "locator glandPin" : "locator"} aria-hidden="true" />
+        )}
 
       <canvas
         ref={ref}
@@ -6804,7 +6861,7 @@ export function BodyView(props: Props) {
       )}
       {props.watch && !organ && state === "ready" && (
         <>
-          {!inspectingMuscle && !lungWindow && !heartWindow && (
+          {!inspectingMuscle && !lungWindow && !heartWindow && !localArea && (
             <div
               className="mealSwitch"
               role="group"

@@ -1,5 +1,53 @@
 import type { Detail } from "./explore";
 import type { Region } from "./organs";
+function title(organ: Region) {
+  return organ === "brain"
+    ? "Brain regions"
+    : organ === "pancreas"
+      ? "Pancreas regions"
+      : organ === "liver"
+        ? "Liver regions"
+        : organ === "heart"
+          ? "Heart structures"
+          : organ === "gut"
+            ? "Bowel sections"
+            : organ === "lungs"
+              ? "Lobes & windpipe"
+              : organ === "kidneys"
+                ? "Kidneys & vessels"
+                : organ === "thyroid"
+                  ? "Lobes & isthmus"
+                  : organ === "adrenals"
+                    ? "Adrenal glands"
+                    : organ === "thymus"
+                      ? "Thymus lobes"
+                      : organ === "parathyroids"
+                        ? "Four parathyroids"
+                        : "Surface structures";
+}
+export function SurfaceMenu({
+  organ,
+  parts,
+  value,
+  choose,
+}: {
+  organ: Region;
+  parts: Detail[];
+  value: string;
+  choose: (id: string) => void;
+}) {
+  const label = title(organ);
+  return (
+    <select value={value} aria-label={label} onChange={(e) => choose(e.target.value)}>
+      <option value="">{label}</option>
+      {parts.map((p) => (
+        <option key={p.id} value={p.id}>
+          {p.name}
+        </option>
+      ))}
+    </select>
+  );
+}
 export function SurfacePicker({
   organ,
   parts,
@@ -20,40 +68,9 @@ export function SurfacePicker({
   pulse: string;
 }) {
   const action = part?.site?.action;
-  const label =
-    organ === "brain"
-      ? "Brain regions"
-      : organ === "pancreas"
-        ? "Pancreas regions"
-        : organ === "liver"
-          ? "Liver regions"
-          : organ === "heart"
-            ? "Heart structures"
-            : organ === "gut"
-              ? "Bowel sections"
-              : organ === "lungs"
-                ? "Lobes & windpipe"
-                : organ === "kidneys"
-                  ? "Kidneys & vessels"
-                  : organ === "thyroid"
-                    ? "Lobes & isthmus"
-                    : organ === "adrenals"
-                      ? "Adrenal glands"
-                      : organ === "thymus"
-                        ? "Thymus lobes"
-                        : organ === "parathyroids"
-                          ? "Four parathyroids"
-                          : "Surface structures";
   return (
     <div className="partPick outerPick" role="group" aria-label="Inspect the surface">
-      <select value={part?.id ?? ""} aria-label={label} onChange={(e) => choose(e.target.value)}>
-        <option value="">{label}</option>
-        {parts.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name}
-          </option>
-        ))}
-      </select>
+      <SurfaceMenu organ={organ} value={part?.id ?? ""} parts={parts} choose={choose} />
       {!part && reading && <span className="tintKey outerTint">{reading}</span>}
       {action?.[1].startsWith("#") ? (
         <a className="near surfaceLink" href={pulse + action[1]}>

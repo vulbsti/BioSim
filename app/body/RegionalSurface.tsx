@@ -1,0 +1,64 @@
+import { organs, type Region } from "./organs";
+import type { Detail } from "./explore";
+import { SurfaceMenu } from "./SurfacePicker";
+
+// Atlas millimetres. A single frame covers a neighborhood. Selecting a
+// different part within it must never move the camera.
+export const regionFrames = {
+  head: { center: [0, 1615, -12], height: 325, width: 260 },
+  neck: { center: [0, 1475, 0], height: 155, width: 178 },
+  thymus: { center: [0, 1372, 24], height: 244, width: 291 },
+  abdomen: { center: [0, 1053, 10], height: 555, width: 490 },
+} as const;
+export type Area = keyof typeof regionFrames;
+const locations: Partial<Record<Region, Area>> = {
+  brain: "head",
+  pituitary: "head",
+  pineal: "head",
+  thyroid: "neck",
+  parathyroids: "neck",
+  thymus: "thymus",
+  kidneys: "abdomen",
+  adrenals: "abdomen",
+  bladder: "abdomen",
+  liver: "abdomen",
+  pancreas: "abdomen",
+  gallbladder: "abdomen",
+  stomach: "abdomen",
+  spleen: "abdomen",
+  gut: "abdomen",
+};
+export const areaOf = (organ?: Region | null) => (organ ? locations[organ] : undefined);
+export function RegionalSurface({
+  organ,
+  area,
+  framed,
+  parts,
+  value,
+  choose,
+  changeFrame,
+  clear,
+}: {
+  organ: Region;
+  area: Area;
+  framed: boolean;
+  parts: Detail[];
+  value: string;
+  choose: (id: string) => void;
+  changeFrame: () => void;
+  clear: () => void;
+}) {
+  return (
+    <div
+      className="mealSwitch muscleChoice regionChoice"
+      role="group"
+      aria-label={organs[organ][0] + " in the body"}
+    >
+      {parts.length > 0 && <SurfaceMenu organ={organ} value={value} parts={parts} choose={choose} />}
+      <button onClick={changeFrame}>
+        {framed ? "Step back" : area === "thymus" ? "Frame chest" : "Frame " + area}
+      </button>
+      <button onClick={clear}>Clear</button>
+    </div>
+  );
+}

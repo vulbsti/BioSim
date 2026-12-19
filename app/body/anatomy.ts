@@ -261,6 +261,13 @@ void main(){
  #endif
  if(context<0.){
   float l=clamp(dot(n, normalize(vec3(.25,.55,.85))),0.,1.);
+  // Tissue adjacent to a selected piece keeps a trace of its own
+  // material. Distant organs recede further into the body.
+  if(context>-.55){
+    vec3 shape=mix(vec3(.38,.49,.56),base,.64)*(.56+.57*l)+edge*vec3(.23,.29,.31);
+    gl_FragColor=vec4(shape,.145+.103*l+.25*edge);
+    return;
+  }
   float fade=(.043+.068*l+.205*edge)*(context< -1.5?.40:1.);
   // The heart is double sided with multiple nested vessel surfaces.
   #ifdef SURFACE
@@ -947,7 +954,9 @@ export function paint(
         k === "gastricA" ||
         k === "gastricV" ||
         (lens === "Activity" && (k === "pancreaticA" || k === "pancreaticV"));
-      obj.visible = active && stage < 0 && (inside || external);
+      obj.visible =
+        (active && stage < 0 && (inside || external)) ||
+        (preview === "kidneys" && !waterResponse && (k === "renalA" || k === "renalV"));
       ghost = 0;
       if (k === "diaphragm" && !isolate) {
         ghost = 1;
@@ -1320,15 +1329,19 @@ export function paint(
     u.air.value.set(breathing ? 1 : 0, breath, ventilation?.flow ?? 0);
     u.shell.value = shell;
     u.context.value = dim
-      ? preview === "heart"
-        ? r === "heart"
-          ? -0.8
+      ? selection?.site && preview && preview !== "lungs" && preview !== "heart"
+        ? r === preview
+          ? -0.45
           : -2
-        : lungWindow
-          ? r !== "lungs"
-            ? -2
-            : -0.8
-          : -1
+        : preview === "heart"
+          ? r === "heart"
+            ? -0.8
+            : -2
+          : lungWindow
+            ? r !== "lungs"
+              ? -2
+              : -0.8
+            : -1
       : lungWindow
         ? 0
         : preview === r || isolate === k
