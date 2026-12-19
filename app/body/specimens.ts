@@ -1,3 +1,4 @@
+import { otolithScene } from "./otolith";
 import { voidingScene } from "./voiding";
 import { ovarianScene } from "./ovarian";
 import { pelvisScene } from "./pelvis";
@@ -93,6 +94,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   bronchiole: bronchioleScene,
   pituitary: pituitaryScene,
   balance: balanceScene,
+  otolith: otolithScene,
   canals: canalScene,
   ampulla: vestibularScene,
   chromaffin: chromaffinCell,

@@ -3882,6 +3882,39 @@ try {
     assert.equal(parseFloat(await volume.innerText()), 304.7);
     assert.ok(!new URL(p.url()).searchParams.has("void"));
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=brain&view=otolith~canals!balance");
+    await ready();
+    const motion = p.getByLabel("Motion to compare"),
+      step = p.getByLabel("Move the head");
+    const canvas = p.locator("canvas[data-tissue=otolith]");
+    await canvas.waitFor();
+    await step.fill("21.5");
+    const pair = p.locator('.thyroidNow[aria-label="Motion and relative nerve activity"]');
+    await click("Compare slide");
+    await p.locator("canvas[data-motion-cue=slide]").waitFor();
+    assert.equal(await step.inputValue(), "21.5");
+    assert.match((await pair.textContent())!, /0\.28×/);
+    await step.fill("50");
+    assert.match((await pair.textContent())!, /1\.06 m\/s/);
+    assert.match((await pair.textContent())!, /1\.00×/);
+    await click("At the hairs");
+    await p.locator("canvas[data-extent=utricular-hairs]").waitFor();
+    const pose = await canvas.getAttribute("data-camera");
+    await click("Cell group B");
+    await heading("Cell group B");
+    assert.equal(await canvas.getAttribute("data-camera"), pose);
+    await motion.selectOption("lift");
+    await p.locator("canvas[data-extent=saccular-hairs][data-target=second]").waitFor();
+    await step.fill("78.5");
+    assert.match((await pair.textContent())!, /1\.72×/);
+    await click("Whole patch");
+    await p.locator("canvas[data-extent=saccule]").waitFor();
+    await click("Back to canals");
+    await p.locator("canvas[data-tissue=canals]").waitFor();
+    await click("Gravity");
+    await canvas.waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
