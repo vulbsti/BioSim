@@ -23,6 +23,8 @@ The eight display meshes in `models/surfaces` adapt the 4.0 atlas credited above
 
 [Liver surface labels](../app/body/liverRegions.json) group the 4.0 liver parts by proximity to the smoothed surface. The [region script](../scripts/surfaces/regions.py) combines adjacent lateral and anterior segments. FJ1858 and FJ2823 overlap, as do FJ2409 and FJ2822, so all four share the broad right posterior label. For a selected volume, the viewer subdivides the source parts once, retaining FJ2822 and FJ2823 from the two overlapping pairs. The amber surface suggests the area a named portal branch approaches. The label does not establish the precise boundary of its blood supply.
 
+The [left atrial interior](../app/body/atriumShell.json) uses BodyParts3D 4.0 FJ2425 with the proximal portions of FJ2925, FJ2933, FJ2944, FJ2950, FJ2955, FJ3020 and FJ3040 under the same CC BY 4.0 license. The [builder](../scripts/surfaces/atrium.py) unions their lumens with short fitted openings through the caps and smooths their common boundary. Lining, lighting, motion, enlarged blood cells and their paths are illustrative.
+
 [Heart surface labels](../app/body/heartRegions.json) map triangle ranges back to the 4.0 wall components and vessel groups. The [region script](../scripts/surfaces/regions.py) samples the closest source triangles and keeps disconnected wall components intact. The combined ventricular wall remains one part. Boundaries where remeshed great vessels touch are approximate. The anterior descending branch corresponds to FJ2631. The local artery cutaway illustrates its structure and an optional synthetic finding.
 
 ## Additive 4.3 reference geometry

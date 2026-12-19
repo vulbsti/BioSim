@@ -132,6 +132,14 @@ export const destinations: Destination[] = [
       "pulmonary trunk lung lungs heart right left atrium ventricle vein oxygen exchange air sac capillary",
   },
   {
+    subject: "Blood",
+    title: "How does the left atrium fill?",
+    region: "heart",
+    view: "vein-mouths~lung-loop!chambers",
+    preset: "arch",
+    words: "left heart lungs pulmonary veins atrial openings inlets ostia oxygen blood chambers mitral valve",
+  },
+  {
     subject: "Digestion",
     title: "Look down the stomach",
     region: "stomach",
