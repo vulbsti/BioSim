@@ -1,3 +1,4 @@
+import { ovarianScene } from "./ovarian";
 import { pelvisScene } from "./pelvis";
 import { acinusScene } from "./acinus";
 import { pancreasSection } from "./pancreasSection";
@@ -168,6 +169,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   distal: distalScene,
   remodel: remodelScene,
   nephron: nephronScene,
+  ovarian: ovarianScene,
   pelvis: pelvisScene,
   reservoir: bladderScene,
   sweat: sweatScene,

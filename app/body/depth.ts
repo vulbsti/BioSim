@@ -1,3 +1,4 @@
+import { ovarianStudy } from "./ovarianStudy";
 import { pelvisStudy } from "./pelvisStudy";
 import { acinusStudy } from "./acinusStudy";
 import { pancreasStudy } from "./pancreasStudy";
@@ -149,6 +150,7 @@ export type StudyKind =
   | "collecting"
   | "v2"
   | "pore"
+  | "ovarian"
   | "pelvis"
   | "reservoir"
   | "sweat";
@@ -176,6 +178,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   chew: "Mouth · before swallowing",
   reflux: "Lower esophagus · fictional",
   swallow: "Before minute zero · illustrative",
+  ovarian: "Ovary & uterus · illustrative cycle",
   pelvis: "Female pelvis · HRA reference",
   reservoir: "Bladder · illustrated section",
   heme: "Red cell precursor · enlarged",
@@ -243,6 +246,7 @@ export type Study = {
   calcium?: import("../simulation/mineral").CalciumMode;
   thyroid?: import("../simulation/thyroid").ThyroidCase;
   releaseDay?: number;
+  cycleView?: string;
   held?: boolean;
   blocked?: boolean;
   replay?: { name: string; start: number; span: number; label: (t: number) => string; moment?: number };
@@ -348,6 +352,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.calcium) return variant(d, d.calcium === "fixed" ? "fixed" : "", d.target === target ? "" : target);
   if (d.thyroid) return variant(d, d.thyroid === "steady" ? "steady" : "", d.target === target ? "" : target);
   if (d.turn) return turnAddress(d, d.turn, d.earLeft, d.target === target ? "" : target);
+  if (d.kind === "ovarian") return variant(d, d.blocked ? "absent" : "", d.target === target ? "" : target);
   if (d.kind === "acinus") return variant(d, d.blocked ? "held" : "", d.target === target ? "" : target);
   if (d.kind === "barrier") return variant(d, d.blocked ? "low" : "", d.target === target ? "" : target);
   if (d.kind === "parietal" || d.kind === "principal" || d.kind === "pept1" || d.kind === "chromaffin")
@@ -375,6 +380,8 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
 export function studyFor(focus: Region | null, view: string, id: Case, mixed = false): Study | null {
   const [name, encoded = "", target = "", sample] = view.split("~");
   const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  if (focus === "bladder" && name === "ovarian")
+    return ovarianStudy(parent.split("~")[0] === "pelvis" ? parent : "pelvis", target, sample === "absent");
   if (focus === "bladder" && name === "pelvis")
     return pelvisStudy(parent.split("~")[0] === "reservoir" ? parent : "", target);
   if (focus === "liver" && name === "sinusoids") return lobularStudy(parent, target, id);

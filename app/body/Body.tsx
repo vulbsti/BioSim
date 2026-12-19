@@ -1,3 +1,4 @@
+import { CycleTrace } from "./OvarianTrace";
 import { EveningTrace } from "./EveningTrace";
 import { RemodelTrace } from "./RemodelTrace";
 import { CalciumTrace } from "./CalciumTrace";
@@ -782,6 +783,12 @@ export default function Body() {
       expand(false);
       return;
     }
+    if (depth?.kind === "ovarian") {
+      clip?.pause();
+      study(variant(depth, depth.blocked ? "" : "absent", depth.target));
+      expand(false);
+      return;
+    }
     if (depth?.refill) {
       clip?.pause();
       study(variant(depth, depth.refill === "full" ? "limited" : "", depth.target));
@@ -1281,27 +1288,31 @@ export default function Body() {
                         : "Keep room dim"
                       : landmarkView && !preview && focus === "pineal"
                         ? "Day & night"
-                        : depth?.refill
-                          ? depth.refill === "full"
-                            ? "Partial refill"
-                            : "Full refill"
-                          : depth?.calcium
-                            ? depth.calcium === "responsive"
-                              ? "Hold PTH"
-                              : "Allow PTH"
-                            : landmarkView && !preview && focus === "parathyroids"
-                              ? "Calcium response"
-                              : depth?.kind === "thyrocyte"
-                                ? depth.blocked
-                                  ? "Allow cleavage"
-                                  : "Hold cleavage"
-                                : depth?.thyroid
-                                  ? depth.thyroid === "reduced"
-                                    ? "Usual capacity"
-                                    : "Half capacity"
-                                  : landmarkView && !preview && focus === "thyroid"
-                                    ? "Open thyroid"
-                                    : undefined;
+                        : depth?.kind === "ovarian"
+                          ? depth.blocked
+                            ? "Restore LH surge"
+                            : "Remove LH surge"
+                          : depth?.refill
+                            ? depth.refill === "full"
+                              ? "Partial refill"
+                              : "Full refill"
+                            : depth?.calcium
+                              ? depth.calcium === "responsive"
+                                ? "Hold PTH"
+                                : "Allow PTH"
+                              : landmarkView && !preview && focus === "parathyroids"
+                                ? "Calcium response"
+                                : depth?.kind === "thyrocyte"
+                                  ? depth.blocked
+                                    ? "Allow cleavage"
+                                    : "Hold cleavage"
+                                  : depth?.thyroid
+                                    ? depth.thyroid === "reduced"
+                                      ? "Usual capacity"
+                                      : "Half capacity"
+                                    : landmarkView && !preview && focus === "thyroid"
+                                      ? "Open thyroid"
+                                      : undefined;
   const surfaceAction =
     depth?.kind === "barrier"
       ? depth.blocked
@@ -1630,6 +1641,7 @@ export default function Body() {
             </button>
           )}
           {clip && restore}
+          {clip && depth?.kind === "ovarian" && <CycleTrace clock={clip} held={!!depth.blocked} />}
           {clip && depth?.refill && <RemodelTrace clock={clip} mode={depth.refill} />}
           {clip && depth?.evening && <EveningTrace clock={clip} mode={depth.evening} />}
           {clip && depth?.calcium && (

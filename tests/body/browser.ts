@@ -3809,6 +3809,36 @@ try {
     await p.locator("canvas[data-tissue=reservoir][data-target=wall]").waitFor();
     assert.equal(await bladderCut.inputValue(), "58");
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=120&organ=bladder&view=pelvis~~ovary-l");
+    await ready();
+    const surroundings = p.getByLabel("Fade pelvic surroundings");
+    await surroundings.fill("63");
+    await click("Cycle");
+    const clock = p.getByLabel("Ovarian and uterine cycle");
+    await clock.fill("74.1");
+    const select = p.getByLabel("Pituitary LH signal");
+    await p.getByLabel("View cycle tissue").selectOption("endometrium");
+    const canvas = p.locator("canvas[data-tissue=ovarian][data-extent=endometrium]");
+    await canvas.waitFor();
+    const pose = await canvas.getAttribute("data-camera");
+    await click("Glands");
+    await heading("Glands");
+    await select.selectOption("absent");
+    await p.locator("canvas[data-surge=absent][data-target=glands]").waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), pose);
+    assert.equal(await clock.inputValue(), "74.1");
+    await select.selectOption("surge");
+    await p.getByLabel("View cycle tissue").selectOption("ovary");
+    await click("Egg");
+    await click("Find egg");
+    assert.equal(await clock.inputValue(), "50");
+    await click("Back to pelvis");
+    await p.locator("canvas[data-tissue=pelvis][data-target=ovary-l]").waitFor();
+    assert.equal(await surroundings.inputValue(), "63");
+    await click("Cycle");
+    assert.equal(await clock.inputValue(), "50");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -128,6 +128,14 @@ Each hormone's level is relative: 1 is resting arterial blood. Every blood compa
 
 `createBody(params)` takes a `PersonalBaseline`, parameters relative to a typical adult: insulin sensitivity, beta-cell response, metabolic rate, kidney clearance, oxygen carrying, resting heart rate (bpm) and autonomic tone (-1 vagal to +1 sympathetic). All default to typical. These are model parameters. The current experiments use synthetic values. See the [experience principles](VISION.md) for how future observations may inform a simulation.
 
+### Ovarian and uterine changes
+
+[The cycle example](../app/simulation/ovarian.ts) is local to the paired tissue sections. It leaves the main timeline and the Human Reference Atlas specimen unchanged. Both tissues sample one clock. The diagram follows [Endotext on the normal menstrual cycle](https://www.ncbi.nlm.nih.gov/books/NBK279054/) and the [NCBI overview of ovarian and uterine changes](https://www.ncbi.nlm.nih.gov/books/NBK537132/).
+
+The leading follicle produces estradiol as it grows. Sustained high estradiol can elicit a pituitary LH surge. In the example, follicular rupture follows the surge, then the remaining cells form the corpus luteum. Rising progesterone accompanies a secretory change in the endometrium. Without a pregnancy the corpus luteum regresses. The fall in hormonal support precedes shedding of the upper lining at the next cycle boundary. The basal layer persists.
+
+The curves encode this sequence as timed ramps with a shared state for release, collapse, gland shape and secretion. Each hormone has a separate relative scale from 0 to 1. They are not concentrations, comparable doses or estimates of a person's hormone levels. The egg and glands are enlarged by different factors. The alternative suppresses the surge and assumes regression of this follicle without a luteal rise. Other patterns of bleeding, hormone production and timing are possible. The 28-day frame is illustrative and cannot locate a person's ovulation or predict fertility.
+
 ## Known gaps
 
 - A simulated 24-hour day takes tens of seconds to compute; day replay needs it to be a few seconds.
