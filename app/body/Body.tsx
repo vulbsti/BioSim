@@ -57,6 +57,7 @@ import { additions, recipeFor } from "./recipe";
 import { balance, tracing, routeReadings, intestinalBalance } from "./balance";
 import { journey, parseStage, guidedStudy } from "./oxygen";
 import { metricsFor, nextStop, observation, exampleHere } from "./routes";
+import { prepareKidneys, renalReady, renalIllustration } from "./kidneyAtlas";
 import { useState, useEffect, useRef, useMemo } from "react";
 import {
   Activity,
@@ -2033,52 +2034,66 @@ export default function Body() {
           )}
           {depth && (
             <div className="partOrigin">
-              {depth.kind === "air-sac"
-                ? fromTube
-                  ? "Air sacs · branch example"
-                  : "Air sacs · enlarged vessel"
-                : inTube
-                  ? depth.kind === "alveoli"
-                    ? "Duct · branch example"
-                    : "Bronchiole · local example"
-                  : hearing
-                    ? sound.micro
-                      ? "Organ of Corti · " + sound.f.siteHz + " Hz patch"
-                      : depth.kind === "cochlea"
-                        ? "Cochlea · enlarged response"
-                        : "Middle ear · slow vibration"
-                    : focusing
-                      ? "Right eye · optical section"
-                      : sight
-                        ? depth.kind === "optic"
-                          ? "Visual pathway · atlas and illustration"
-                          : "Pupils · light response"
-                        : involuntary
-                          ? depth.kind === "spinal"
-                            ? "Stretch reflex · enlarged circuit"
-                            : "Right leg · slow motion"
-                          : leg
-                            ? depth.kind === "sarcomere"
-                              ? "Quadriceps · sample geometry"
-                              : "Right knee · guided movement"
-                            : later
-                              ? depth.kind === "flora"
-                                ? "Colonic lining · magnified"
-                                : passage.f.passed > 0.9999
-                                  ? "Rectum · sample at exit"
-                                  : "Large intestine · later sample"
-                              : depth.kind === "ureter"
-                                ? (depth.kidneySide === "right" ? "Right" : "Left") +
-                                  " ureter · enlarged segment"
-                                : depth.kind === "thymus"
-                                  ? (depth.glandSide === "left" ? "Left" : "Right") +
-                                    " thymic lobe · one lineage"
-                                  : depth.kind === "adrenal" && depth.glandSide === "right"
-                                    ? "Right adrenal · illustrated layers"
-                                    : depth.kidneySide === "right"
-                                      ? "Right kidney · illustrated section"
-                                      : (locationCaptions[depth.kind] ??
-                                        (focus ? organs[focus][0] + " · " : "") + "Representative tissue")}
+              {depth.kind === "air-sac" ? (
+                fromTube ? (
+                  "Air sacs · branch example"
+                ) : (
+                  "Air sacs · enlarged vessel"
+                )
+              ) : inTube ? (
+                depth.kind === "alveoli" ? (
+                  "Duct · branch example"
+                ) : (
+                  "Bronchiole · local example"
+                )
+              ) : hearing ? (
+                sound.micro ? (
+                  "Organ of Corti · " + sound.f.siteHz + " Hz patch"
+                ) : depth.kind === "cochlea" ? (
+                  "Cochlea · enlarged response"
+                ) : (
+                  "Middle ear · slow vibration"
+                )
+              ) : focusing ? (
+                "Right eye · optical section"
+              ) : sight ? (
+                depth.kind === "optic" ? (
+                  "Visual pathway · atlas and illustration"
+                ) : (
+                  "Pupils · light response"
+                )
+              ) : involuntary ? (
+                depth.kind === "spinal" ? (
+                  "Stretch reflex · enlarged circuit"
+                ) : (
+                  "Right leg · slow motion"
+                )
+              ) : leg ? (
+                depth.kind === "sarcomere" ? (
+                  "Quadriceps · sample geometry"
+                ) : (
+                  "Right knee · guided movement"
+                )
+              ) : later ? (
+                depth.kind === "flora" ? (
+                  "Colonic lining · magnified"
+                ) : passage.f.passed > 0.9999 ? (
+                  "Rectum · sample at exit"
+                ) : (
+                  "Large intestine · later sample"
+                )
+              ) : depth.kind === "ureter" ? (
+                (depth.kidneySide === "right" ? "Right" : "Left") + " ureter · enlarged segment"
+              ) : depth.kind === "thymus" ? (
+                (depth.glandSide === "left" ? "Left" : "Right") + " thymic lobe · one lineage"
+              ) : depth.kind === "adrenal" && depth.glandSide === "right" ? (
+                "Right adrenal · illustrated layers"
+              ) : depth.kind === "kidney" ? (
+                <KidneyLabel right={depth.kidneySide === "right"} />
+              ) : (
+                (locationCaptions[depth.kind] ??
+                (focus ? organs[focus][0] + " · " : "") + "Representative tissue")
+              )}
             </div>
           )}
           {transfer && (
@@ -3294,10 +3309,12 @@ export default function Body() {
             .
           </p>
           <p>
-            In Kidneys choose Section → One nephron. The section follows the outline of the kidney you select.
-            It defaults to the left. Its internal structures and this unfolded tubule are illustrative. Bright
-            blue marks water moving across the lining. Rings on the gold duct show the effect of ADH on water
-            channels. The gold stream widens as more urine leaves. The rates cover both kidneys together. See{" "}
+            In Kidneys choose Section. The Human Reference Atlas (HRA) shows the selected side using a
+            different reference body. The left side opens by default. Choose a striped pyramid to see its tip,
+            cup and outlet. The gold wave indicates relative flow. If the atlas cannot load, a diagram shows
+            the groups instead. One nephron opens an enlarged illustration. Bright blue marks water moving
+            across the lining. Rings on the gold duct show the effect of ADH on water channels. The gold
+            stream widens as more urine leaves. The rates cover both kidneys together. See{" "}
             <a href="https://pubmed.ncbi.nlm.nih.gov/34238461/" target="_blank" rel="noreferrer">
               ADH and kidney water channels
             </a>
@@ -4039,5 +4056,17 @@ export default function Body() {
         </article>
       </dialog>
     </div>
+  );
+}
+function KidneyLabel({ right }: { right: boolean }) {
+  const [ready, setReady] = useState(renalReady);
+  useEffect(() => {
+    prepareKidneys().then(() => setReady(true));
+  }, []);
+  return (
+    <>
+      {right ? "Right" : "Left"} kidney ·{" "}
+      {ready ? (renalIllustration() ? "illustrated section" : "HRA section") : "section"}
+    </>
   );
 }

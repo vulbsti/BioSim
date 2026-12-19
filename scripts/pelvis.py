@@ -54,7 +54,7 @@ def packed(v, idx):
     return base64.b64encode(zlib.compress(raw, 9)).decode()
 
 
-def build():
+def build(indices=NODES, expected=MESH_SHA):
     header = read((20, JSON_END))
     if hashlib.sha256(header).hexdigest() != JSON_SHA:
         raise ValueError("Unexpected GLB directory")
@@ -69,7 +69,7 @@ def build():
         return start, start + count * dtype.itemsize, dtype, count
 
     parts = {}
-    for i in NODES:
+    for i in indices:
         node = atlas["nodes"][i]
         (p,) = atlas["meshes"][node["mesh"]]["primitives"]
         parts[i] = (layout(p["attributes"]["POSITION"]), layout(p["indices"]))
@@ -96,7 +96,7 @@ def build():
         digest.update(v.tobytes())
         digest.update(idx.tobytes())
         result[i] = packed(v, idx)
-    if digest.hexdigest() != MESH_SHA:
+    if digest.hexdigest() != expected:
         raise ValueError("Unexpected GLB geometry")
     return result
 

@@ -4820,3 +4820,65 @@ test("Ureter travel follows one stream and returns to the same side at the same 
   assert.equal(v.y, 1);
   assert.notEqual(v.z, v.w);
 });
+import { prepareKidneys, referenceKidney, renalIllustration } from "../../app/body/kidneyAtlas";
+import { kidneyBranch } from "../../app/body/water";
+test("HRA kidney sections preserve each papilla, collecting branch and real cut face", async () => {
+  await prepareKidneys();
+  assert.equal(renalIllustration(), false);
+  const frame = timeline("drink", 600)[120];
+  for (const right of [false, true]) {
+    const parent = right ? "surface~kidney-right" : "surface~kidney-left";
+    const section = referenceKidney(right);
+    try {
+      const n = right ? 10 : 11;
+      const meshes = section.group.children.filter(
+        (m): m is T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> => m instanceof T.Mesh,
+      );
+      const pyramids = meshes.filter((m) => m.userData.pyramid);
+      const cups = meshes.filter((m) => m.name === "cups");
+      assert.equal(cups.length, right ? 14 : 15);
+      assert.equal(pyramids.length, n);
+      const traces = cups[0].geometry.getAttribute("route");
+      assert.ok(traces.count > 9000 && traces.array.every((d) => isFinite(d) && d >= 0));
+      const picker = new T.Raycaster(new T.Vector3(right ? -16 : 12, 0, 120), new T.Vector3(0, 0, -1));
+      section.group.updateMatrixWorld();
+      section.update(frame, 0, 0, "", 0);
+      assert.equal(section.pick(picker), "cortex");
+      for (let i = 0; i < n; i++) {
+        const id = "pyramid-" + (i + 1);
+        const s = studyFor("kidneys", address("kidney", parent, id), "drink")!;
+        assert.equal(s.target, id);
+        assert.equal(s.scope, "Both kidneys");
+        const [minor, major] = kidneyBranch(right, i);
+        section.update(frame, 0.18, 0, id, 1);
+        const active = cups.map((m, k) => (m.material.opacity === 1 ? k : -1)).filter((k) => k !== -1);
+        assert.deepEqual(active, [minor, 10 + major, cups.length - 1]);
+        assert.deepEqual(
+          pyramids.filter((m) => m.material.opacity === 1).map((m) => m.name),
+          [id],
+        );
+        const distance = pyramids[i].userData.tip as T.Vector3;
+        const closest = cups.slice(0, 10).map((m) => {
+          let d = Infinity;
+          const v = new T.Vector3(),
+            p = m.geometry.getAttribute("position");
+          for (const j of m.geometry.index!.array)
+            d = Math.min(d, v.fromBufferAttribute(p, j).distanceTo(distance));
+          return d;
+        });
+        assert.equal(closest.indexOf(Math.min(...closest)), minor);
+      }
+      assert.equal(studyFor("kidneys", address("kidney", parent, "pyramid-" + (n + 1)), "drink")!.target, "");
+      section.update(frame, 0.1, 0, "medulla", 0.58);
+      assert.ok(pyramids.every((m) => m.material.opacity === 1));
+      section.update(frame, 0.1, 0, "", 1);
+      const ray = new T.Raycaster(
+        new T.Vector3(right ? -29 : 28, right ? -21 : -10, 120),
+        new T.Vector3(0, 0, -1),
+      );
+      assert.match(section.pick(ray) ?? "", /^pyramid-/);
+    } finally {
+      section.dispose();
+    }
+  }
+});

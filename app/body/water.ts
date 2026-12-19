@@ -27,7 +27,7 @@ const kidney: Site[] = [
     id: "medulla",
     trace: "reclaimed",
     name: "Medulla",
-    note: "These striped pyramids contain loops of tubule and collecting ducts. The ducts carry urine toward the pale tips.",
+    note: "Each striped pyramid contains loops of tubule and collecting ducts. Select a pyramid to see which cup collects its urine.",
   },
   {
     id: "cups",
@@ -46,25 +46,42 @@ const kidney: Site[] = [
     id: "blood",
     trace: "gfr",
     name: "Blood",
-    note: "The renal artery brings blood to the filters. Veins carry blood away, including water taken back along the tubules.",
+    note: "The red renal artery brings blood to the filters. Go back to the kidneys to see veins carrying blood away.",
   },
 ];
+// Indices follow the order of the HRA parts in scripts/kidneys.py.
+// Match papillae to the nearest calyx surface. Minor and major cups
+// share edges. Two left papillae face the same minor cup in this model.
+export function kidneyBranch(right: boolean, index: number) {
+  const minor = (right ? [1, 0, 3, 2, 5, 4, 6, 8, 7, 9] : [0, 1, 2, 2, 3, 5, 4, 6, 7, 8, 9])[index];
+  const major = (right ? [0, 0, 0, 0, 1, 1, 2, 2, 2, 2] : [0, 0, 0, 0, 1, 2, 2, 3, 3, 3])[minor];
+  return [minor, major];
+}
 export function kidneyStudy(parent: string, target: string): Study {
   const site = kidney.find((s) => s.id === target);
   const right = /^surface~(kidney|renalA|renalV)-right(?:~activity)?$/.test(parent);
+  const number = Number(target.match(/^pyramid-([1-9]|10|11)$/)?.[1]);
+  const pyramid = number > 0 && number <= (right ? 10 : 11);
   return {
     kind: "kidney",
     kidneySide: right ? "right" : "left",
     sites: kidney,
     parent,
-    target: site?.id ?? "",
-    title: site?.name ?? (right ? "Right kidney" : parent.startsWith("surface~") ? "Left kidney" : "Kidneys"),
+    target: pyramid ? target : (site?.id ?? ""),
+    title: pyramid
+      ? "Pyramid " + number
+      : (site?.name ?? (right ? "Right kidney" : parent.startsWith("surface~") ? "Left kidney" : "Kidneys")),
     scope: "Both kidneys",
     back: "Back to kidneys",
     opening: "Open kidney section",
-    note:
-      site?.note ??
-      "The outer rim filters blood. Trace the striped pyramids to the golden funnel or enter one nephron to see how most water returns to blood.",
+    note: pyramid
+      ? "The stripes converge at a tip called a papilla. " +
+        (!right && (number === 3 || number === 4)
+          ? "Here two tips share one cup. "
+          : "A small cup catches urine from this tip. ") +
+        "Follow the gold wave down to the ureter."
+      : (site?.note ??
+        "Follow urine from the striped pyramids to the pale cups and down the ureter. The section uses a separate reference. The gold wave illustrates flow."),
     metrics: ["gfr", "reclaimed", "urine", "adh"],
     reading: (f) =>
       display(f, "gfr") +

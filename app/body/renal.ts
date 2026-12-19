@@ -1,6 +1,7 @@
 import * as T from "three";
 import { diorama, tissue, sheet, smooth, bump, sin, cos, pi, noise, type InteriorScene } from "./tissue";
 import { type Point, conduit, current } from "./ducts";
+import { renalReady, renalIllustration, referenceKidney } from "./kidneyAtlas";
 import { waterState } from "./water";
 import { scatter, smallBall } from "./cells";
 
@@ -286,7 +287,7 @@ function kidneySection(right: boolean): InteriorScene {
     pick: scene.pick,
     update(f, dt, _, target, opening) {
       const state = waterState(f);
-      scene.focus(target);
+      scene.focus(target.startsWith("pyramid-") ? "medulla" : target);
       open(opening);
       const strength = state.outflow;
       medulla.update(dt, 0.13 + strength * 0.56, 1.43 * strength);
@@ -313,7 +314,7 @@ function kidneySection(right: boolean): InteriorScene {
   };
 }
 
-export function kidneyScene(): InteriorScene {
+export function kidneyScene(reference = false): InteriorScene {
   const group = new T.Group();
   const built = new Map<boolean, InteriorScene>();
   let active: InteriorScene | undefined;
@@ -323,7 +324,8 @@ export function kidneyScene(): InteriorScene {
       const right = study?.kidneySide === "right";
       let section = built.get(right);
       if (!section) {
-        section = kidneySection(right);
+        section =
+          reference && renalReady() && !renalIllustration() ? referenceKidney(right) : kidneySection(right);
         built.set(right, section);
         group.add(section.group);
       }
