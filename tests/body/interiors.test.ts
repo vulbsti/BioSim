@@ -4655,7 +4655,7 @@ test("A moving gastric sample separates suspended material, surface motion and a
 import { entryViews } from "../../app/body/EntryViews";
 test("Look inside opens working places in this experiment, including when running a comparison", () => {
   const extras = {
-    run: ["hemoglobin", "ferritin", "adrenaline"],
+    run: ["hemoglobin", "ferritin", "adrenaline", "ldl", "scan"],
     meal: ["sensitivity", "acidity", "lipase", "protease", "walk"],
     drink: ["filtration"],
     heat: ["runoff"],
@@ -6088,4 +6088,18 @@ test("Beat charts follow the selected chamber, vessel pressure or signed valve d
       assert.ok(!curve.line.includes("NaN"));
     }
   }
+});
+import { branchPair } from "../../app/body/arteryComparison";
+test("A coronary study shows a separate finding at matched output. LDL alone leaves the channel unknown", () => {
+  const record = timeline("run", 60, false, "scan");
+  const { open, finding } = branchPair(record[48], "scan"),
+    rest = branchPair(record[0], "scan");
+  assert.equal(branchPair(record[48], "ldl").finding, undefined);
+  assert.ok(finding && rest.finding);
+  assert.equal(finding.output, open.output);
+  assert.equal(finding.demand, open.demand);
+  assert.ok(Math.abs(finding.radius ** 2 - 0.16) < 1e-9);
+  assert.equal(finding.radius, rest.finding.radius);
+  assert.ok(finding.met < 0.7 && open.met === 1 && rest.finding.met === 1);
+  assert.equal(100 * finding.met, record[48].branchSupply);
 });

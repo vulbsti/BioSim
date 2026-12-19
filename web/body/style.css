@@ -9992,3 +9992,188 @@
     font-size: 10.5px;
   }
 }
+/* Four synchronized coronary views occupy the same canvas. */
+.whole .branchPair {
+  position: absolute;
+  inset: 46px 1.6% 89px;
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.branchRow {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 3px;
+}
+.branchTitle {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 3px 7px;
+  color: #b1c4d0;
+}
+.branchTitle b {
+  font-size: 14px;
+  color: #e7effb;
+  font-weight: 600;
+}
+.branchRow.branch-finding .branchTitle b {
+  color: #ffc498;
+}
+.branchTitle strong {
+  margin-left: auto;
+  color: #79e0ce;
+  font-weight: 600;
+}
+.branchRow.branch-finding .branchTitle strong {
+  color: #ffc990;
+}
+.branchWindows {
+  display: grid;
+  grid-template-columns: 3.1fr 1fr;
+  gap: 6px;
+}
+.whole .branchWindows button {
+  background: radial-gradient(ellipse, #8443360a, #050f1e33);
+  box-shadow: inset 0 0 0 1px #bac9dc25;
+  border-radius: 14px;
+  padding: 0;
+  touch-action: manipulation;
+}
+.whole .branchWindows button:hover {
+  box-shadow: inset 0 0 0 1px #8ee2ce9e;
+}
+.whole .branchTools {
+  position: absolute;
+  top: calc(100% + 4px);
+  width: 100%;
+  text-align: center;
+}
+.branchTools > div {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+.whole .branchTools button {
+  color: #c3d6e2;
+  border: 1px solid #425665;
+  background: #142534;
+  border-radius: 20px;
+  font-size: 12px;
+  padding: 6px 12px;
+}
+.whole .branchTools button[aria-pressed="true"] {
+  color: #101623;
+  background: #87e9d5;
+}
+.whole .branchTools button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.whole .branchTools p,
+.whole .unknownBranch p {
+  margin: 4px auto 0;
+  max-width: 55ch;
+  color: #c0cdd7;
+  font-size: 12px;
+  line-height: 1.32;
+}
+.whole .unknownBranch {
+  align-self: stretch;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  border-radius: 15px;
+  border: 1px dashed #abc7db4a;
+  background: #0f203666;
+  padding: 8px;
+}
+.unknownBranch span {
+  color: #fdc394;
+}
+.unknownBranch strong {
+  font-size: 17px;
+  font-weight: 500;
+  margin: 4px 0;
+}
+.whole .bodyScene.pairedInsulin.coronaryPair canvas {
+  height: calc(100% - 181px);
+}
+.whole .bodyScene.pairedInsulin.coronaryPair .camera {
+  bottom: 5px;
+}
+.whole .branchPair {
+  bottom: 135px;
+}
+@media (min-width: 961px) {
+  .whole .coronaryPair:not(.maximized) .branchPair {
+    inset-inline: max(18px, calc(var(--edge) - 2vw + 21px));
+  }
+}
+@media (max-width: 1060px) {
+  .whole .branchPair {
+    top: 38px;
+    gap: 7px;
+  }
+  .whole .bodyScene.pairedInsulin.coronaryPair canvas {
+    height: calc(100% - 173px);
+  }
+}
+@media (max-width: 710px) {
+  .whole .branchPair {
+    font-size: 11px;
+    inset-inline: 1%;
+  }
+  .branchTitle {
+    gap: 6px;
+    padding: 2px;
+  }
+  .branchTitle b {
+    font-size: 11.5px;
+  }
+  .branchWindows {
+    grid-template-columns: 2.5fr 1fr;
+  }
+  .whole .branchTools button {
+    font-size: 11px;
+    padding: 7px 6px;
+  }
+  .whole .branchTools p {
+    font-size: 11px;
+  }
+}
+@media (max-width: 370px) {
+  .whole .branchTools button {
+    font-size: 10.5px;
+    padding: 7px 3px;
+  }
+  .whole .branchPair {
+    font-size: 10px;
+  }
+}
+
+.whole .bodyScene.coronaryPair .camera button.scanToggle {
+  width: auto;
+  height: 31px;
+  color: #9eead7;
+  font-size: 12px;
+  border: 1px solid #49776d;
+  padding: 4px 12px;
+  border-radius: 18px;
+  background: #0a2e2d;
+}
+@media (max-width: 390px) {
+  .whole .bodyScene .mealSwitch.arteryMenu button {
+    font-size: 10.5px;
+    padding-inline: 4px;
+  }
+}
+@media (max-width: 335px) {
+  .whole .bodyScene .mealSwitch.arteryMenu button {
+    font-size: 10px;
+    padding-inline: 3px;
+  }
+}

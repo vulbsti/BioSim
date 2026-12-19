@@ -2545,6 +2545,7 @@ export default function Body() {
               : undefined
           }
           otherRun={labels[1]}
+          changeArtery={compare}
           changeBlood={(known) => compare(known ? "hemoglobin" : "ferritin")}
           experiment={experiment}
           visits={{

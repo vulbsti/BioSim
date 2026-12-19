@@ -103,6 +103,7 @@ function shell(layer: Layer, group: T.Group) {
   const xyz = new T.BufferAttribute(new Float32Array(3 * corners.length), 3).setUsage(T.DynamicDrawUsage);
   geo.setAttribute("position", xyz);
   geo.setIndex(indices);
+  const deposit = layer === "cap" || layer === "plaque" ? new Uint8Array(corners.length) : undefined;
   const mesh = new T.Mesh(geo, mural(layer));
   mesh.name = layer;
   group.add(mesh);
@@ -124,7 +125,31 @@ function shell(layer: Layer, group: T.Group) {
           edge === 1 || edge === 2 ? Math.min(0.00065, 0.06 * (cross[i][1].r - cross[i][0].r)) : 0.00065;
         const d = r + (edge + k === 5 ? relief : 0) + (k ? -rim : rim);
         xyz.setXYZ(m, x, y - d * Math.cos(a), -d * Math.sin(a));
+        if (deposit) {
+          // Together the cap and core taper in both directions. Omit
+          // unresolved thickness at the opposite wall and beyond the
+          // shoulders. Otherwise a coincident film fills the entire
+          // segment when the rest of the artery becomes transparent.
+          deposit[m] = (1 - radiusAt(x, radius)) * (1 + Math.cos(a)) > 0.022 * (1 - radius) ? 1 : 0;
+        }
       });
+      if (deposit) {
+        const index = geo.index!;
+        let count = 0;
+        for (let i = 0; i < indices.length; i += 3) {
+          const a = indices[i],
+            b = indices[i + 1],
+            c = indices[i + 2];
+          if (!(deposit[a] || deposit[b] || deposit[c])) continue;
+          index.setX(count++, a);
+          index.setX(count++, b);
+          index.setX(count++, c);
+        }
+        // Keep a fixed buffer. Exclude unused triangles from normals as well.
+        index.array.fill(0, count);
+        index.needsUpdate = true;
+        geo.setDrawRange(0, count);
+      }
       xyz.needsUpdate = true;
       geo.computeVertexNormals();
       geo.boundingSphere = null;

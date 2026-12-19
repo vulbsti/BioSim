@@ -14,6 +14,10 @@ import { opportunities, uptakeKinds, type Crossing } from "./absorptionStudy";
 import { BladderControls } from "./BladderControls";
 import { releaseAt, traceSeconds } from "../simulation/duplex";
 import { CapacityLabels, CapacityControl, alignSamples } from "./Capacity";
+import { branchPanels } from "./arteryComparison";
+import { ArteryComparisonPanel } from "./ArteryComparisonPanel";
+import { arteryInput } from "../simulation/prepared";
+import type { ArteryPart } from "../pulse/coronary";
 import { drawPairedMeal } from "./pairedMeal";
 import { CompareParts, TissueComparison } from "./TissueComparison";
 import { OutletKey } from "./VoidingTrace";
@@ -199,6 +203,7 @@ type Props = {
   enterInside: Ref<InsideView>;
   otherRun: string;
   changeBlood: (known: boolean) => void;
+  changeArtery: (key: "scan" | "ldl") => void;
   related?: { count: number; label: string; open: () => void };
   share: { mark?: ViewMark; query: string; pause: () => void };
   bookmark: { current: (() => string) | null };
@@ -722,11 +727,23 @@ export function BodyView(props: Props) {
   const swallowing = depth?.kind === "swallow";
   const replayReady = props.swallow?.setReady;
   const [neck, setNeck] = useState(mark?.zone === "junction");
-  const monitoring = !!props.watch?.active;
+  const arteryExample =
+    props.watch && !props.focus && props.id === "run" && arteryInput(props.series.trial)
+      ? props.series.trial
+      : null;
+  const branch = !props.watch?.active && wide !== props.id ? arteryExample : null;
+  const arteries = useRef<ReturnType<typeof branchPanels> | null>(null);
+  const [layerPick, chooseLayer] = useState<ArteryPart | null>(null);
+  const selectedLayer =
+    branch === "ldl" && (layerPick === "cap" || layerPick === "plaque") ? null : layerPick;
+  function markLayer(key: ArteryPart | null) {
+    chooseLayer(key === selectedLayer ? null : key);
+  }
+  const monitoring = !!props.watch?.active || !!branch;
   const paired = monitoring && !!props.sensitivity?.both;
   // The moving stomach and the paired tissue panels supply all their
   // geometry locally. Request the atlas when the visitor returns to the body.
-  const requiresAtlas = !paired && !stomachSurface && needsAtlas(depth?.kind);
+  const requiresAtlas = !branch && !paired && !stomachSurface && needsAtlas(depth?.kind);
   const oxygenResponse = props.watch?.signal === "oxygen";
   const waterResponse = props.watch?.signal === "adh";
   const [sampleZoom, setSampleZoom] = useState(
@@ -1118,8 +1135,9 @@ export function BodyView(props: Props) {
                                                                         : "mineral-duct"
                                                                       : locationView;
   const [aboveJaw, viewJaw] = useState(mark?.zone === "above-jaw");
-  const zone =
-    depth?.kind === "chew" && aboveJaw
+  const zone = branch
+    ? "artery-pair"
+    : depth?.kind === "chew" && aboveJaw
       ? "above-jaw"
       : heartVisit
         ? heartVisit.zone
@@ -1248,6 +1266,8 @@ export function BodyView(props: Props) {
     zoom = useRef((n: number) => {}),
     live = useRef({
       ...props,
+      branch,
+      selectedLayer,
       localArea,
       survey,
       heartWindow,
@@ -1279,6 +1299,8 @@ export function BodyView(props: Props) {
     (props.id === "meal" || props.id === "drink");
   live.current = {
     ...props,
+    branch,
+    selectedLayer,
     localArea,
     survey,
     heartWindow,
@@ -3380,7 +3402,8 @@ export function BodyView(props: Props) {
         boardState = board.dataset.state;
         dirty = true;
       }
-      const showPair = zone === "insulin" && !!live.current.sensitivity?.both;
+      const { branch, selectedLayer } = live.current;
+      const showPair = !!branch || (zone === "insulin" && !!live.current.sensitivity?.both);
       const routeInsulin = zone === "insulin" && !showPair && !live.current.preview;
       const swallow = live.current.swallow;
       const depth = live.current.depth;
@@ -3663,6 +3686,10 @@ export function BodyView(props: Props) {
         !dirty &&
         previous === f &&
         (canvas.dataset.paired === "true") === showPair &&
+        (!branch ||
+          (canvas.dataset.highlight === (selectedLayer ?? "") &&
+            board.querySelector("[data-branch-slot]") &&
+            canvas.dataset.example === branch)) &&
         (zone !== "insulin" || canvas.dataset.highlight === live.current.metric) &&
         oldResp === airPhase.current &&
         oldNerve === nervePhase.current &&
@@ -4382,7 +4409,12 @@ export function BodyView(props: Props) {
         mode === "splenic" ||
         mode === "iron-export";
       canvas.dataset.paired = String(showPair);
-      canvas.dataset.highlight = zone === "insulin" ? live.current.metric : "";
+      canvas.dataset.highlight = branch
+        ? (selectedLayer ?? "")
+        : zone === "insulin"
+          ? live.current.metric
+          : "";
+      canvas.dataset.example = branch || "";
       if (!showPair) renderer.render(scene, camera);
       if (zone === "head-supply") alignHead(board, canvas, camera);
       if (mode === "lung-outlet")
@@ -4602,7 +4634,10 @@ export function BodyView(props: Props) {
         loupes ??= mealWindows(renderer, canvas);
         loupes.draw(camera, board, f, 0, target || null, emptyingWindows, (kind) => details.get(kind)!);
       }
-      if (zone === "insulin" || zone === "adh" || zone === "oxygen") {
+      if (branch) {
+        arteries.current ??= branchPanels();
+        arteries.current.draw(renderer, canvas, board, f, branch, selectedLayer, moving ? dt : 0, phase);
+      } else if (zone === "insulin" || zone === "adh" || zone === "oxygen") {
         const obtain = (
           kind: "islet" | "sinusoids" | "reserve" | "pituitary" | "collecting" | "air-sac" | "fibres",
         ) => {
@@ -4680,6 +4715,7 @@ export function BodyView(props: Props) {
                     : undefined,
             mesh = meshes!.get(k);
           button.hidden =
+            !!branch ||
             zone === "oxygen" ||
             zone === "insulin" ||
             zone === "adh" ||
@@ -4743,6 +4779,8 @@ export function BodyView(props: Props) {
       effects?.dispose();
       mealField?.dispose();
       loupes?.dispose();
+      arteries.current?.dispose();
+      arteries.current = null;
       details.forEach((d) => d.dispose());
       meshes.releaseField();
       meshes?.structures.forEach((g) => g.dispose());
@@ -4866,7 +4904,7 @@ export function BodyView(props: Props) {
         (carrying ? " carrying" : "") +
         (breathing ? " breathView" : pumping ? " breathView pumpView" : "") +
         (monitoring ? " compareInsulin" : "") +
-        (paired ? " pairedInsulin" : "")
+        (branch ? " pairedInsulin coronaryPair" : paired ? " pairedInsulin" : "")
       }
       ref={root}
       data-state={state}
@@ -8969,10 +9007,22 @@ export function BodyView(props: Props) {
         <>
           {!inspectingMuscle && !lungWindow && !heartWindow && !localArea && (
             <div
-              className="mealSwitch"
+              className={arteryExample ? "mealSwitch arteryMenu" : "mealSwitch"}
               role="group"
               aria-label={oxygenResponse ? "Exercise view" : waterResponse ? "Water view" : "Meal view"}
             >
+              {arteryExample && (
+                <button
+                  onClick={() => {
+                    showAll(null);
+                    props.watch?.switch(false);
+                    props.trace("branchSupply");
+                  }}
+                  aria-pressed={!!branch}
+                >
+                  Artery
+                </button>
+              )}
               {props.id !== "heat" && !oxygenResponse && (
                 <button
                   onClick={() => {
@@ -8984,7 +9034,7 @@ export function BodyView(props: Props) {
                   {props.id === "drink" ? "Zoom to organs" : "Digestion"}
                 </button>
               )}
-              <button onClick={() => props.watch?.switch(true)} aria-pressed={monitoring}>
+              <button onClick={() => props.watch?.switch(true)} aria-pressed={monitoring && !branch}>
                 {oxygenResponse ? "Oxygen transfer" : waterResponse ? "ADH response" : "Insulin response"}
               </button>
               {props.id === "heat" && <button onClick={() => study("heat-path~body")}>Sweat signal</button>}
@@ -9001,7 +9051,25 @@ export function BodyView(props: Props) {
               </button>
             </div>
           )}
-          {monitoring && (
+          {branch && (
+            <ArteryComparisonPanel
+              frame={props.frame}
+              trial={branch}
+              part={selectedLayer}
+              choose={markLayer}
+              pick={(e) => {
+                const slot = e.currentTarget;
+                const key =
+                  e.detail === 0
+                    ? slot.dataset.branchSlot === "finding-cross"
+                      ? "plaque"
+                      : "blood"
+                    : arteries.current?.pick(slot, e.clientX, e.clientY);
+                markLayer(key ?? null);
+              }}
+            />
+          )}
+          {monitoring && !branch && (
             <>
               {paired ? (
                 <TissueComparison
@@ -9238,7 +9306,14 @@ export function BodyView(props: Props) {
               setClose("");
             }}
           />
-          {paired ? (
+          {branch ? (
+            <button
+              className="scanToggle"
+              onClick={() => props.changeArtery(branch === "ldl" ? "scan" : "ldl")}
+            >
+              {branch === "ldl" ? "Add example scan" : "Use LDL only"}
+            </button>
+          ) : paired ? (
             <CompareParts trace={props.trace} metric={props.metric} />
           ) : (
             <>
