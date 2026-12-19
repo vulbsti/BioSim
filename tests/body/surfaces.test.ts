@@ -1,3 +1,4 @@
+import { bladderJoin } from "../../app/body/urinaryTransit";
 import { cavalReturn } from "../../app/body/cavalReturn";
 import { traceOrganVessels } from "../../app/body/organVessels";
 import { sectionFromBody } from "../../app/pulse/anatomy";
@@ -1048,6 +1049,62 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.equal(outlet.kidneySide, "right");
       assert.equal(outlet.parent, right.id);
     }
+  }
+  {
+    const b = body.get("bladder")!.geometry,
+      g = body.get("ureters")!.geometry,
+      orig = b.attributes.position,
+      v = new T.Vector3(),
+      p = g.attributes.position,
+      ring = g.attributes.ring,
+      direction = new T.Vector3(0.315, -0.16, 1).normalize();
+    const a = b.clone(),
+      m = new T.Mesh(a, new T.MeshBasicMaterial({ side: T.DoubleSide }));
+    const ends = { left: [] as number[], right: [] as number[] };
+    for (let i = 0; i < p.count; i++)
+      if (ring.getW(i) > 0.988) ends[p.getX(i) > 0 ? "left" : "right"].push(i);
+    const list = exteriorList(detailsFor(g), "kidneys", true);
+    assert.equal(exteriorList(detailsFor(g), "kidneys").length, 0);
+    assert.equal(list.length, 2);
+    for (const d of list) {
+      const wave = studyFor("kidneys", d.site!.action![1], "drink")!;
+      assert.equal(wave.parent, d.id);
+      assert.equal(wave.kidneySide, d.id.includes("right") ? "right" : "left");
+      const path = g.userData.tubes[wave.kidneySide!] as T.CatmullRomCurve3;
+      assert.ok(path.getLength() > 185 && path.getLength() < 300);
+      const samples = path.getSpacedPoints(30);
+      for (let j = 1; j < samples.length; j++) assert.ok(samples[j - 1].y > samples[j].y);
+    }
+    // Test the actual terminal rings against the deformed bladder, including
+    // the empty state in which the atlas tips would be separated.
+    for (const ml of [0, 15, 90, 350, 600]) {
+      const f = 0.7 + Math.cbrt(ml / 600);
+      for (let i = 0; i < orig.count; i++) {
+        const x = orig.getX(i),
+          y = orig.getY(i),
+          z = orig.getZ(i);
+        const r = 1 + (f - 1) * T.MathUtils.smoothstep(y, 868, 901) * 0.63;
+        a.attributes.position.setXYZ(i, x * r, 868 + (y - 868) * (1 + (f - 1) * 1.45), -7 + (z + 7) * r);
+      }
+      a.computeBoundingBox();
+      a.computeBoundingSphere();
+      for (const side of ["left", "right"] as const) {
+        const offset = bladderJoin(side, f);
+        assert.ok(ends[side].length > 10);
+        assert.ok(
+          ends[side].every((i, j) => {
+            if (j % 25) return true;
+            v.fromBufferAttribute(p, i).addScaledVector(
+              offset,
+              T.MathUtils.smoothstep(ring.getW(i), 0.84, 1),
+            );
+            return new T.Raycaster(v, direction).intersectObject(m).length % 2 === 1;
+          }),
+        );
+      }
+    }
+    a.dispose();
+    m.material.dispose();
   }
   {
     const renal = exteriorList(

@@ -4796,3 +4796,27 @@ test("Kidney circulation keeps renal supply, filtration and whole-body output se
   assert.ok(f.kidneyFlow * 1000 > f.gfr && f.kidneyFlow + f.hepaticOut < f.output);
   assert.ok(Math.abs(f.reclaimed + f.urine - f.gfr) < 1e-6);
 });
+import { waveCenter, timeForWave, setTransit } from "../../app/body/urinaryTransit";
+test("Ureter travel follows one stream and returns to the same side at the same position", () => {
+  for (const side of ["left", "right"] as const) {
+    for (const f of [0, 0.16, 0.5, 0.81, 1]) {
+      assert.ok(Math.abs(waveCenter(timeForWave(f, side), side) - f) < 1e-6);
+    }
+    const from = "surface~ureter-" + side + "~activity";
+    const tube = studyFor("kidneys", address("ureter", from, "lining"), "drink")!;
+    assert.equal(tube.kidneySide, side);
+    assert.equal(tube.back, "Back to kidneys");
+    assert.equal(tube.parent, from);
+    const view = address(tube.kind, tube.parent, tube.target);
+    const arrival = studyFor("bladder", address("reservoir", view, side + "-inlet"), "drink")!;
+    assert.equal(arrival.target, side + "-inlet");
+    assert.equal(arrival.parent, view);
+    assert.equal(arrival.back, "Back to ureter");
+  }
+  const v = new T.Vector4();
+  setTransit(v, 0, 1);
+  assert.equal(v.y, 0);
+  setTransit(v, 12, 1);
+  assert.equal(v.y, 1);
+  assert.notEqual(v.z, v.w);
+});

@@ -71,6 +71,9 @@ export function transportDefines(k: Piece) {
   return {};
 }
 export const transportLight = `
+#ifdef URINARY_TUBE
+ varying vec3 surge,radial;
+#endif
 #ifdef BOWEL
 varying vec3 motility;
 #endif
@@ -160,11 +163,32 @@ vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha,vec3 no
     vec3 blood=gold*(.36+.4*front+.32*light)+c*.19+vec3(.23,.1,.025)*pow(light,12.);
     return mix(c*.69, blood,smoothstep(.003,.26,amount));
  }
+ #ifdef URINARY_TUBE
  if(role<7.5){
-    float u=cos(.116*p.y+travel*(1.42+1.88*amount)+sign(p.x)*1.7);
-    float pulse=pow(.5+.5*u,2.8);
-    return mix(c*.75,gold*(1.+.24*pulse),min(1.,.12+.8*sqrt(amount)+.53*pulse));
+    float wet=surge.x,pressed=surge.y,branch=1.-smoothstep(-.76,.04,surge.z);
+    vec3 key=normalize(vec3(-.67,.61,.49));
+    float lambert=.56+.44*dot(key,normal);
+    float grain=field(p*.72+field(.2*p)*.31);
+    float run=surge.z*212.;
+    float theta=atan(radial.z,radial.x+.00001);
+    float stem=sin(theta*2.+.11*run+.49*sin(.61*run+grain*1.3));
+    float vine=1.-smoothstep(.027,.089+fwidth(stem),abs(stem));
+    float twig=sin(theta*5.+.82*run+1.2*grain+.55*sin(.4*run+theta*4.));
+    float capillary=(1.-smoothstep(.018,.071+fwidth(twig),abs(twig)))*(1.-abs(stem));
+    float fibres=cos(theta*32.+.58*run+grain*5.);
+    float detail=(1.-branch)*(1.-smoothstep(.09,.7,fwidth(run)));
+    vec3 wall=mix(c*vec3(.99,.65,.44),vec3(.99,.52,.33)*(.22+.77*lambert),.57);
+    wall+=vec3(.14,.08,.033)*(grain-.48+.26*fibres*detail);
+    wall*=1.-.45*pressed;
+    vec3 amber=vec3(1.,.61,.085)*(.45+.66*lambert)+vec3(.18,.045,.016)*grain;
+    float tint=step(.00001,amount)*(.12+.27*sqrt(amount)+.31*branch);
+    wall=mix(wall,amber,min(.97,tint+.68*wet));
+    wall=mix(wall,vec3(.42,.073,.05),(.57*vine+.42*capillary)*detail*(1.-.35*wet));
+    vec3 h=normalize(key+vec3(0.,0.,1.));
+    float glint=pow(max(0.,dot(normalize(normal+vec3(grain-.5,.018,0.)*.12),h)),33.);
+    return wall+vec3(.13,.06,.017)*wet+vec3(.81,.91,.99)*glint*.57+edge*vec3(.16,.105,.071);
  }
+ #endif
  #endif
  #ifdef ABDOMINAL
  float line=870.+36.*sqrt(amount)+.68*sin(.18*p.x+travel);

@@ -6925,6 +6925,70 @@ try {
     assert.equal(await pose(), home);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=48&organ=kidneys&view=activity");
+    await ready();
+    const cv = p.locator("canvas[data-camera]"),
+      menu = p.getByLabel("Kidneys & vessels");
+    await p.locator("canvas[data-extent=urinary]").waitFor();
+    await menu.waitFor();
+    await p.waitForTimeout(420);
+    const pose = () => cv.getAttribute("data-camera"),
+      home = await pose();
+    const b = (await cv.boundingBox())!,
+      x = b.x + 0.5 * b.width + 0.05 * b.height,
+      y = b.y + 0.55 * b.height;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator('canvas[data-part="surface~ureter-left~activity"]').waitFor();
+    assert.equal(await pose(), home);
+    const slider = p.getByLabel("Travel down ureter");
+    for (const side of ["left", "right"] as const) {
+      await menu.selectOption("surface~ureter-" + side + "~activity");
+      await click("Ride wave");
+      await slider.fill("32");
+      await p.locator('input[data-position="32"]').waitFor();
+      const early = await pose();
+      await slider.fill("78");
+      await p.locator('input[data-position="78"]').waitFor();
+      const late = await pose();
+      assert.ok(+early!.split(",")[4] - +late!.split(",")[4] > 65);
+      await slider.fill("32");
+      await p.locator('input[data-position="32"]').waitFor();
+      assert.equal(await pose(), early);
+      await click("Open tube");
+      await p.locator("canvas[data-tissue=ureter]").waitFor();
+      await click("Lining");
+      await click("Follow into bladder");
+      await p.locator('canvas[data-tissue=reservoir][data-target="' + side + '-inlet"]').waitFor();
+      await click("Back to ureter");
+      await p.locator("canvas[data-tissue=ureter][data-target=lining]").waitFor();
+      await click("Back to kidneys");
+      await p.locator('input[data-position="32"]').waitFor();
+      assert.equal(await pose(), early);
+      await click("Full tract");
+      await p.locator("canvas[data-extent=urinary]").waitFor();
+      assert.equal(await pose(), home);
+      assert.equal(await menu.inputValue(), "surface~ureter-" + side + "~activity");
+    }
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&organ=kidneys&view=surface~ureter-left~activity&angle=urine-ride&pose=.425,-.055,.903,0,0,0&phase=.32&still=1",
+    );
+    await ready();
+    const bar = p.getByLabel("Travel down ureter");
+    await p.locator("canvas[data-extent=urine-ride]").waitFor();
+    await p.locator('input[data-position="32"]').waitFor();
+    assert.equal(await bar.inputValue(), "32");
+    await bar.fill("96");
+    await click("Play wave");
+    await p.locator('input[data-position="100"]').waitFor();
+    await p.getByRole("button", { name: "Play wave", exact: true }).waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

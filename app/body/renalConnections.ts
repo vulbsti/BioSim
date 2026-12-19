@@ -25,6 +25,7 @@ export function renalGroup(id: string, name: string) {
 }
 export function renalReadings(view: string): Metric[] | undefined {
   const key = view.split("~")[1] ?? "";
+  if (key.startsWith("ureter-")) return ["urine", "bladder", "reclaimed"];
   if (key === "renalIVC" || key === "renalAorta") return ["kidneyFlow", "output", "gfr"];
   if (/^renal[AV]-/.test(key)) return ["kidneyFlow", "gfr", "reclaimed"];
 }
