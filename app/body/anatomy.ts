@@ -1,3 +1,4 @@
+import type { chosenSkin } from "./skinSite";
 import { isMusclePart } from "./inspect";
 import { hepaticBranches } from "./hepaticBranches";
 import { gastricState, gastricMotion } from "./gastric";
@@ -195,12 +196,43 @@ varying vec3 detail;
  varying vec3 along;
 #endif
 uniform float coat;
+#ifdef EPIDERMIS
+uniform vec4 skinSpot;
+uniform vec2 skinHeat;
+#endif
 uniform vec3 base;
 uniform float ghost,signal,beat,shell,context;
 varying vec3 N,E,P;
 void main(){
  vec3 n=normalize(N),v=normalize(E);
  float edge=pow(1.-clamp(dot(n,v),0.,1.),2.);
+ #ifdef EPIDERMIS
+ if(skinHeat.x>=0.){
+   float spot=distance(P,skinSpot.xyz)/max(.1,skinSpot.w);
+   float fade=skinSpot.w>0.?smoothstep(.72,1.,spot):0.;
+   float rim=skinSpot.w>0.?1.-smoothstep(.006,.052,abs(spot-.837)):0.;
+   float d=clamp(dot(n,normalize(vec3(-.42,.52,.71))),0.,1.);
+   // Temperature is not a local measurement. The warm wash encodes
+   // whole-skin perfusion. Keep the same color scale across sites.
+   float surfaceBand=field(.044*P+.5*field(.117*P));
+   float grain=field(P*1.52+.524*field(.291*P));
+   vec3 paint=mix(vec3(.113,.573,.786),vec3(.954,.445,.265),smoothstep(.136,.623,skinHeat.x));
+   paint+=vec3(.012,.141,.224)*skinHeat.x;
+   paint*=.752+.321*surfaceBand+.162*grain;
+   paint*=.324+.652*d+.169*edge;
+   if(skinHeat.y>.5){
+     float pores=field(3.1*P+.222*field(.6*P));
+     paint*=.924+.179*pores-.23*smoothstep(.643,.791,pores);
+     paint+=vec3(.12,.07,.047)*smoothstep(.38,.89,surfaceBand);
+   }
+   paint+=vec3(.198,.244,.253)*edge+.089*pow(d,6.);
+   paint=mix(paint,vec3(.20,.359,.487)+.218*edge,fade);
+   bool seeInside=skinHeat.y<-.5;
+   float strength=skinHeat.y>.5?1.:(seeInside?.16+.31*edge+.127*d:.46+.41*edge+.138*d);
+   if(skinHeat.y<.5&&skinSpot.w>0.)strength=1.;
+   gl_FragColor=vec4(mix(paint,vec3(.55,.99,.951),rim),mix(strength,.126+.239*edge,fade));return;
+ }
+ #endif
  if(context<0.){
   float l=clamp(dot(n, normalize(vec3(.25,.55,.85))),0.,1.);
   gl_FragColor=vec4(mix(vec3(.28,.4,.5),vec3(.65,.78,.85),.15*l+.7*edge),.043+.068*l+.205*edge);
@@ -611,6 +643,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     const m = new T.ShaderMaterial({
       defines: {
         ...transportDefines(k),
+        ...(k === "skin" ? { EPIDERMIS: 1 } : {}),
         ...(special
           ? { SURFACE: 1, ...(k === "pancreas" ? { PANCREAS: 1 } : {}), ...(k === "gut" ? { BOWEL: 1 } : {}) }
           : {
@@ -628,6 +661,9 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
       fragmentShader: frag,
       uniforms: {
         tissueCells: { value: tissueCells },
+        ...(k === "skin"
+          ? { skinSpot: { value: new T.Vector4() }, skinHeat: { value: new T.Vector2(-1, 0) } }
+          : {}),
         air: { value: new T.Vector3() },
         coat: {
           value:
@@ -700,6 +736,7 @@ export function paint(
   oxygenResponse = false,
   gastricTime = travel,
   emptying?: string,
+  selectedSkin?: ReturnType<typeof chosenSkin>,
 ) {
   const breathing = oxygenResponse || stage === 0 || (focus === "lungs" && lens === "Activity" && stage < 0);
   const abdomen = stage < 0 && (id === "meal" || id === "drink") && lens === "Activity";
@@ -1026,6 +1063,17 @@ export function paint(
         shell = 0;
       }
     }
+    if (
+      focus === "skin" &&
+      !inside &&
+      !selectedSkin?.anchor &&
+      (k === "bones" || k === "vessels" || k === "veins")
+    ) {
+      obj.visible = true;
+      ghost = (selectedSkin?.point ? 0.18 : lens === "Activity" ? 1 : 0.54) * (k === "bones" ? 0.39 : 0.96);
+      shell = -1;
+      obj.renderOrder = -1;
+    }
     if (isLandmark(k) && (stage >= 0 || insulinView)) obj.visible = false;
     if (!obj.visible) continue;
     if (waterResponse && !dim) {
@@ -1036,11 +1084,29 @@ export function paint(
     } else if (!supply && abdomen && (!preview || r === preview) && !dim)
       abdominalSignal(u.transfer.value, k, id, f, insulinView && !preview);
     else u.transfer.value.set(0, 0, 0, 0);
+    if (k === "skin") {
+      const activeSkin = (focus === "skin" && lens !== "Inside") || preview === "skin";
+      const patch = activeSkin ? selectedSkin?.point : undefined;
+      u.skinHeat.value.set(
+        activeSkin ? Math.min(1, Math.max(0, (f.skinFlow / Math.max(0.001, rest.skinFlow) - 1) / 0.48)) : -1,
+        selectedSkin?.anchor ? 1 : lens === "Activity" && focus === "skin" ? -1 : 0,
+      );
+      u.skinSpot.value.set(
+        patch?.x ?? 0,
+        patch?.y ?? 0,
+        patch?.z ?? 0,
+        patch ? (selectedSkin?.anchor ? 48 : 68) : 0,
+      );
+      if (activeSkin) {
+        ghost = 1;
+        shell = 0.99;
+      }
+    }
     u.air.value.set(breathing ? 1 : 0, breath, ventilation?.flow ?? 0);
     u.shell.value = shell;
     u.context.value = dim ? -1 : preview === r || isolate === k ? 0.16 : 0;
     m.transparent = !!ghost;
-    m.depthWrite = !ghost;
+    m.depthWrite = !ghost || (k === "skin" && u.skinHeat.value.x >= 0);
     m.blending = ghost && shell < 0 && !dim ? T.AdditiveBlending : T.NormalBlending;
     u.ghost.value = ghost;
     u.signal.value =

@@ -196,6 +196,12 @@ The [existing output law](../app/simulation/thermal.ts) adds 0.30 mL/min at base
 
 Only the evaporated share provides modeled cooling. Multiply the evaporated mL/min by 2,426 J/mL and divide by 60. The remainder runs off. For [36 °C at minute 48](http://localhost:3016/body/?case=heat&dose=36&t=192&organ=skin&view=heat-path~body), changing the evaporated share from 75% to 25% raises output from 5.19 to 5.64 mL/min but drops cooling from 157 to 57 W. Both shares are assumed. No heat safety or individual response can be inferred.
 
+### Sweat on the reference skin
+
+A tap on the entered skin records a location on the reference surface. Region names are approximate. In Heat a tap on exposed skin can also start from the whole body. **Activity** reveals the underlying atlas vessels. Color encodes change in whole-skin perfusion relative to rest. The body and [the forearm](http://localhost:3016/body/?case=heat&dose=36&t=192&organ=skin&view=surface~230,1013,23) share the same sweat and evaporation inputs.
+
+The skin asset has separate outer and inner surfaces. The simulation samples the outer connected mesh by triangle area. In close-up, each drop starts on the surface, grows and either shrinks into an illustrative vapor cue or follows gravity projected along the nearby surface. The body-scale view uses shorter approximate paths. Sites, drop counts, time, scale and the colored patch are illustrative. There is no measured gland map or local temperature.
+
 ### The secretory coil
 
 [How sweat forms](http://localhost:3016/body/?case=heat&dose=36&t=192&organ=skin&view=sweat-coil~sweat!!coil) expands one cell in a curved section of an eccrine gland. [The secretory mechanism](https://pmc.ncbi.nlm.nih.gov/articles/PMC6773238/) and [the cell types](https://pmc.ncbi.nlm.nih.gov/articles/PMC5508982/) guide the illustration. A nerve releases acetylcholine. Activation of receptors on the outer face of a clear cell raises calcium inside. Chloride moves toward the cavity. Sodium can move between neighboring cells and water follows by osmosis.

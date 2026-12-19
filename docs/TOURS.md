@@ -201,6 +201,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Water, heat and salt
 
+[Sweat on the skin](http://localhost:3016/body/?case=heat&dose=36&t=192) Tap an exposed forearm or leg. Tap the other side. The patch moves without a camera jump. Choose **Enter skin**, or start on [the left forearm](http://localhost:3016/body/?case=heat&dose=36&t=192&organ=skin&view=surface~230,1013,23). Choose **Close-up**. Compare the beads at 75% and 25% evaporation, then open **Patch test** or **Gland**. Return to the same spot. The locations are approximate and the sweat rate is for all skin.
+
 [What starts sweating?](http://localhost:3016/body/?case=heat&dose=36&t=192&organ=skin&view=heat-path~body) Choose **Sweat signal** in Heat. Drag **Signal** from the upper back to the brain and back to the skin. Select **To brain**, **Core** or **To skin** to isolate a part. The viewpoint menu offers **Brain**, **At spine** and **At skin**. Choose **Gland** for a cut through the coil and duct. On a phone, open the temperature control below the model to see the [components of sweat production](PHYSIOLOGY_MODEL.md#sweat-production-and-cooling). Try **25% evaporation**. Can sweat production rise even as cooling falls?
 
 [How sweat forms](http://localhost:3016/body/?case=heat&dose=36&t=192&organ=skin&view=sweat-coil~sweat!!coil) opens a segment of the coiled gland. Choose **One cell**. Move from **Message crosses** to **Calcium rises**, then look for the two paths taken by salt. At **Water follows**, try **Hold response**. Scrub back to the nerve. Which changes still happen? Restore **Allow response** and choose **Follow sweat into duct**.

@@ -10,6 +10,7 @@ import { SodiumBalance } from "./SodiumBalance";
 import { RateComparison } from "./RateComparison";
 import { adrenalComparison } from "./explanation";
 import { readView, viewLink } from "./viewLink";
+import { aboutSkin } from "./skinSite";
 import { SweatPatchReading } from "./SweatPatchReading";
 import { DuplexTrace } from "./DuplexTrace";
 import { clockFor, ReplaySteps, ReplayPlayer, type SceneClock } from "./SceneReplay";
@@ -314,6 +315,7 @@ export default function Body() {
     entered: Region | null;
     view: string;
   }>();
+  const enteredPatch = useRef("");
   function inspect(r: Region, locating = false) {
     setPathTag(null);
     if (preview && focus === r && !locating) {
@@ -324,7 +326,7 @@ export default function Body() {
     setStage(-1);
     select(r);
     pick(wholeMetric);
-    study("");
+    study(r === "skin" && entered === "skin" && locating ? enteredPatch.current : "");
     previewAt(true);
     rememberEntry(null);
   }
@@ -332,6 +334,8 @@ export default function Body() {
     if (focus) {
       previewAt(false);
       rememberEntry(focus);
+      enteredPatch.current = focus === "skin" && aboutSkin(view) ? view : "";
+      if (enteredPatch.current) return;
       study(focus === "vessels" ? "activity" : isLayer(focus) ? "inside" : "");
     }
   }
@@ -1255,13 +1259,16 @@ export default function Body() {
     !depth &&
     view.split("~")[0] === "activity" &&
     (id === "meal" || id === "drink");
-  const localInfo = draining
-    ? emptyingNote(view, id === "drink")
-    : carrying
-      ? passageText(view.split("~")[1], frame)
-      : pumping
-        ? pumpName(view.split("~")[1])
-        : whatIsSelected(focus, displayView);
+  const skinSite = focus === "skin" && !depth ? aboutSkin(view) : undefined;
+  const localInfo =
+    skinSite ??
+    (draining
+      ? emptyingNote(view, id === "drink")
+      : carrying
+        ? passageText(view.split("~")[1], frame)
+        : pumping
+          ? pumpName(view.split("~")[1])
+          : whatIsSelected(focus, displayView));
   const activityCount =
     focus && preview ? destinations.filter((d) => nearOrgan(d, focus) && available(d, id)).length : 0;
   const inspecting = !!(depth?.target || currentPart || localInfo || preview || landmarkView);
@@ -1318,7 +1325,11 @@ export default function Body() {
                 ? "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
                 : circulation
                   ? flowNote(traceRegion(view))
-                  : studyText(focus, view)) ??
+                  : focus === "skin" &&
+                      !preview &&
+                      (!view || view.startsWith("surface") || view.startsWith("activity"))
+                    ? "Tap the skin to inspect this spot. Droplets show sweat leaving the surface. Warm color follows blood flow to the skin. Open Gland to see how sweat forms."
+                    : studyText(focus, view)) ??
               (id === "meal" && focus === "muscle"
                 ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
                 : undefined) ??
@@ -1333,6 +1344,7 @@ export default function Body() {
                       : (explain(data, i, k) ?? p.note)));
   const readingScope =
     depth?.scope ??
+    (skinSite ? "Whole skin and body" : undefined) ??
     (landmarkView ? "Entire experiment" : undefined) ??
     (focus === "muscle"
       ? "All skeletal muscles"
@@ -1741,9 +1753,15 @@ export default function Body() {
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
           <h1 aria-live="polite">{title}</h1>
           <p>{note}</p>
-          {!clip && !swallowing && !later && !leg && !sight && !hearing && (depth || currentPart) && (
-            <div className="readingScope">{readingScope} · current readings</div>
-          )}
+          {!clip &&
+            !swallowing &&
+            !later &&
+            !leg &&
+            !sight &&
+            !hearing &&
+            (depth || currentPart || skinSite) && (
+              <div className="readingScope">{readingScope} · current readings</div>
+            )}
           {landmarkView && <div className="readingScope">Anatomy · {locations[focus][1]}</div>}
           {preview && focus && (
             <div className="organActions">
@@ -2200,6 +2218,14 @@ export default function Body() {
           focus={preview ? null : focus}
           preview={preview ? focus : null}
           inspect={inspect}
+          skinPreview={(spot) => {
+            if (!spot) {
+              choose(null);
+              return;
+            }
+            inspect("skin", true);
+            study(spot);
+          }}
           enter={enter}
           onPart={setPart}
           select={choose}
