@@ -13,7 +13,43 @@ export function branchView(site?: Territory) {
 
 // These are readings at the same instant. The transport solver tracks
 // a meal separately from what was already in each compartment.
-export function mealRoute(portion: Portion, site?: Territory) {
+export type Intake = Portion | "Water";
+
+export function mealRoute(portion: Intake, site?: Territory) {
+  if (portion === "Water") {
+    const trace: Metric = "waterUptake";
+    const readings: Metric[] = [trace, "intestinalWater", "absorbed", "plasma"];
+    return {
+      fat: false,
+      protein: false,
+      trace,
+      readings,
+      pin: "Gut veins",
+      title: site ? sectionName[site] : "Gut veins",
+      action: "Enter one villus",
+      destination: "Into blood",
+      view: "",
+      note(f: Frame) {
+        const where =
+          site === "jejunum"
+            ? "In the middle stretch, "
+            : site === "ileum"
+              ? "In the last stretch, "
+              : "In the small intestine, ";
+        if (f.waterUptake < 0.05)
+          return f.absorbed < 0.05
+            ? "Water is still upstream. Move ahead to see it cross the lining and join the blood that flows toward the liver."
+            : "Almost all the drink has crossed the lining. Its water has mixed with body water. The kidneys continue to filter blood.";
+        return (
+          where +
+          "water crosses the lining into blood. The green branches converge on the portal vein to the liver. After mixing, a particular sip can’t be traced."
+        );
+      },
+      reading(f: Frame) {
+        return display(f, trace) + " mL/min across the whole intestine. The kidneys filter the mixed supply.";
+      },
+    };
+  }
   const fat = portion === "Fat",
     protein = portion === "Protein";
   const pin = fat ? "Lymph duct" : "Portal vein";

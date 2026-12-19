@@ -7159,6 +7159,50 @@ try {
     assert.equal(await cut.inputValue(), "88");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=48");
+    await ready();
+    const cv = p.locator('canvas[data-nutrient="Water"][data-camera]');
+    await cv.waitFor();
+    await p.waitForTimeout(500);
+    const pos = () => cv.getAttribute("data-camera"),
+      home = await pos();
+    const gut = p.getByRole("button", { name: "Gut veins", exact: true });
+    assert.match(await gut.innerText(), /13\.4 mL\/min/);
+    await gut.click();
+    await heading("Gut veins");
+    await p.locator('canvas[data-absorption="selected"]').waitFor();
+    await click("Ileum");
+    await heading("Ileum");
+    await p.locator('canvas[data-territory="ileum"]').waitFor();
+    assert.equal(await pos(), home);
+    await click("See uptake");
+    await heading("Water into blood");
+    const phase = p.getByLabel("Scrub absorption");
+    await phase.fill("88");
+    await click("See gut veins");
+    await heading("Ileum");
+    assert.equal(await pos(), home);
+    await click("Back to uptake");
+    await phase.waitFor();
+    assert.equal(await phase.inputValue(), "88");
+    await click("Back to branches");
+    await heading("Ileum");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Jejunum");
+    await heading("Jejunum");
+    await click("Enter one villus");
+    await heading("One villus");
+    await click("Back to branches");
+    await heading("Jejunum");
+    assert.equal(await pos(), home);
+    await p.goto(url + "?case=drink&dose=600&t=0");
+    await ready();
+    await gut.click();
+    await heading("Gut veins");
+    assert.match(await gut.innerText(), /0\.0 mL\/min/);
+    assert.equal(await p.getByRole("button", { name: "See uptake", exact: true }).count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -172,7 +172,13 @@ In the [engine](../app/simulation/engine.ts), filtration in mL/min is 120 times 
 
 After 600 mL of water, at minute 24, the two runs filter about 123.7 and 86.7 mL/min. Urine production is 3.39 and 2.41 mL/min. At minute 60, filtration remains lower in the example (84.9 versus 120.5 mL/min), yet modeled urine production is briefly higher (7.78 versus 6.90 mL/min). The two water balances have progressed differently. The lower ADH signal in that run reduces the fraction recovered, enough to offset the filtration difference at this instant. The model sets recovery to filtration minus urine production. These are results of the fictional feedback rules, with no individual prediction or localized lesion.
 
-### Across the unfolded nephron
+### From gut to mixed water
+
+Blue marks stomach and intestinal contents. The green current on gut veins represents the rate at which water from this drink is crossing the intestinal wall. It fades as uptake subsides. The absorbed reading accumulates. The large veins follow the atlas and the small collectors illustrated on the intestinal coils are shared with the meal route. Selecting a named stretch never allocates absorption to a branch. The portal route establishes orientation. The solver pools water on uptake without modelling hepatic transit of a labelled sip. See [NIDDK on intestinal absorption](https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works) and [portal venous anatomy](https://www.ncbi.nlm.nih.gov/books/NBK554589/).
+
+Red and blue vessels by the kidneys show supply and return. Gold marks urine draining toward the bladder. These are separate rates in the circulating model, with independent motion cues. The body-wide response to absorption includes a change in ADH. A difference between intake and urine volume does not locate the rest of that drink. See [NIDDK on filtration and drainage](https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work).
+
+## Across the unfolded nephron
 
 The [nephron section](../app/body/nephron.ts) opens Bowman’s capsule, the tubule and one collecting duct. The two ends of each capillary loop return to the vascular pole. The capsule continues into the proximal tubule at the opposite pole. A blue current follows the lumen through the two limbs and distal coil. The gold lumen represents final output in a shared collecting duct. The section rearranges the coils for readability. Its relative lengths, vessel branches, cells and diameters are illustrations. The collecting duct also receives fluid from other nephrons outside the sample.
 

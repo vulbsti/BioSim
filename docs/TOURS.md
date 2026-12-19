@@ -253,6 +253,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Water, heat and salt
 
+[Watch one 600 mL drink](http://localhost:3016/body/?case=drink&dose=600&t=48) at minute 24. Compare **Gut veins** (13.4 mL/min entering blood) and **Kidneys** (3.39 mL/min leaving as urine). Choose [Ileum](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=vessels&scope=body&view=absorption-route~ileum) and **See uptake**. Scrub across the wall. **See gut veins** returns to the same branches and **Back to uptake** keeps the local replay position. Try minute 105. The green current has almost disappeared. The bladder still holds urine from the mixed water supply.
+
 - [Inspect the two kidneys](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&view=activity). Choose **At kidneys** and fade the outer tissue. Pick the large red **Abdominal aorta → One filter** or the blue **Inferior vena cava → To heart**. Select **Left renal vein** to see where it crosses the abdomen. **Inside heart** keeps the same slowed beat. Use **Full tract** to see the separate gold path to the bladder.
 
 [Select a kidney or a renal vessel](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys). Choose **Right kidney → Section**, slide the wall back and select **Medulla**. Enter **One nephron**. **Back to section** restores the right side, cut and selection. On the pair, select **Left renal vein → In section**. The renal veins carry blood away from the kidneys, including water reclaimed by the tubules. The filtration and urine rates combine both kidneys. The outlines follow the two atlas organs. Their interiors illustrate [how the kidneys work](https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work).

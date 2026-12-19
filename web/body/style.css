@@ -8273,6 +8273,9 @@
 .mealPeek ~ .tag.marked i:after {
   box-shadow: 0 0 0 3px #72eddf42;
 }
+.tag .travelName.Water {
+  color: #6df3bf;
+}
 .tag .travelName.Carbs {
   color: #ffd376;
 }

@@ -6,11 +6,11 @@ import { regionsOfBowel, type Territory } from "./mealRoute";
 import { lymphScene } from "./lymph";
 import type { BodyMeshes } from "./anatomy";
 import type { VesselGraph } from "../physical/vessel-flow";
-import type { Portion } from "./balance";
+import type { Intake } from "./mealRoute";
 import type { Frame } from "./model";
 
 // Color travels along centerlines on named atlas veins. The marks are
-// whole-compartment concentrations. Flow speed and emphasis are illustrative.
+// whole-compartment rates or concentrations. Flow speed and emphasis are illustrative.
 // Use the same enlarged lymph collectors as the view inside the route.
 export function absorptionField(body: BodyMeshes) {
   const group = new T.Group();
@@ -20,6 +20,7 @@ export function absorptionField(body: BodyMeshes) {
       intake: { value: 0 },
       amount: { value: 0 },
       amino: { value: 0 },
+      water: { value: 0 },
       wide: { value: 0 },
       emphasis: { value: 0 },
       tintStrength: { value: 1 },
@@ -43,12 +44,13 @@ export function absorptionField(body: BodyMeshes) {
     fragmentShader: `
     varying float mm;
     varying vec3 N,E;
-    uniform float clock,intake,amount,amino,emphasis,tintStrength;
+    uniform float clock,intake,amount,amino,water,emphasis,tintStrength;
     void main(){
       float front=pow(.5+.5*cos(.149*mm-clock*4.3),2.);
       float h=clamp(dot(normalize(N),normalize(vec3(-.51,.62,.73))),0.,1.);
       float center=max(0.,dot(normalize(N),normalize(E)));
       vec3 color=mix(vec3(1.,.712,.117),vec3(1.,.41,.366),amino);
+      color=mix(color, vec3(.19,1.,.73),water);
       vec3 base=vec3(.141,.356,.4);
       float radiance=sqrt(amount);
       vec3 dyed=mix(base,color,smoothstep(0.,.19,radiance));
@@ -92,7 +94,7 @@ export function absorptionField(body: BodyMeshes) {
   }
   function update(
     f: Frame,
-    portion: Portion | undefined,
+    portion: Intake | undefined,
     emphasis: boolean,
     wide: boolean,
     time: number,
@@ -117,7 +119,7 @@ export function absorptionField(body: BodyMeshes) {
       }
     }
     function strength(key: Territory) {
-      if (!emphasis) return wide ? 0.21 : 0.41;
+      if (!emphasis) return wide ? 0.21 : portion === "Water" ? 0.54 : 0.41;
       return region ? (key === region ? 1 : 0.086) : 0.78;
     }
     for (const m of branches) {
@@ -125,12 +127,22 @@ export function absorptionField(body: BodyMeshes) {
       m.material.uniforms.tintStrength.value = strength(m.geometry.userData.territory);
     }
     if (portal) portal.visible = !fat;
+    lumen.uniforms.tintStrength.value = portion === "Water" && !emphasis ? 0.83 : 1;
     const u = lumen.uniforms;
     const protein = portion === "Protein";
+    const water = portion === "Water";
+    u.water.value = +water;
     u.amino.value = Number(protein);
     u.clock.value = time;
-    u.amount.value = Math.min(1, protein ? f.proteinPortal / 69 : f.taggedPortal / 130);
-    u.intake.value = Math.sqrt(Math.min(1, protein ? f.proteinUptake / 0.28 : f.absorption / 0.81));
+    // For Water the green current shows ongoing uptake, never a
+    // concentration of a tracked drink in portal blood.
+    u.amount.value = Math.min(
+      1,
+      water ? f.waterUptake / 20 : protein ? f.proteinPortal / 69 : f.taggedPortal / 130,
+    );
+    u.intake.value = Math.sqrt(
+      Math.min(1, water ? u.amount.value : protein ? f.proteinUptake / 0.28 : f.absorption / 0.81),
+    );
     u.wide.value = +wide;
     u.emphasis.value = +emphasis;
   }
