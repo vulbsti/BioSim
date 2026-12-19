@@ -430,7 +430,8 @@ function About({ dialog }: { dialog: RefObject<HTMLDialogElement | null> }) {
           the four blood spaces separately. In the cut, the red left side and burgundy right side stay filled
           even when the valves close. Watch for a brighter current through an open valve. Its brightness
           follows the pressure difference. The readout gives the model volume. Wall motion, local swirls,
-          paths and colors are illustrations. Use the magnifier beside a valve to see the original atlas
+          paths and colors are illustrations. The inner ridges, called trabeculae carneae, illustrate the
+          different textures of the two ventricles. Use the magnifier beside a valve to see the original atlas
           leaflets move between their source shape and a Blender opening pose. A short transition inside each
           flow interval illustrates motion. The pressure difference sets the valve state in this model.
           Pressures are rounded for display. See the{" "}
@@ -500,6 +501,10 @@ function AnatomyNote({ focus, room }: { focus: HeartPart; room: Chamber }) {
   if (focus === "wall") {
     label = "Muscle wall";
     note = "The wall thickens inward as the ventricles squeeze. The central wall separates the two pumps.";
+  } else if (focus === "ridges") {
+    label = "Muscle ridges";
+    note =
+      "Follow the ridges as the wall contracts. The right ventricle has thicker bands. The left has a finer mesh.";
   } else if (focus === "supports") {
     label = "Papillary muscles";
     note =
@@ -578,7 +583,7 @@ export default function Pulse() {
   }, [view, reset]);
   function select(id: HeartPart) {
     setFocus(id === focus ? null : id);
-    if (!id || id === "supports" || id === "wall") return;
+    if (!id || id === "supports" || id === "ridges" || id === "wall") return;
     if (id === "mitral" || id === "aortic") setRoom("lv");
     else if (id === "pulmonary" || id === "tricuspid") setRoom("rv");
     else setRoom(id);
@@ -790,9 +795,9 @@ export default function Pulse() {
               )}
               {view === "Chambers" && available && !volumes && (
                 <div className="heartParts" aria-label="Select heart structures">
-                  {(["wall", "supports", ...valveFor(room)] as const).map((key) => (
+                  {(["wall", "supports", "ridges", ...valveFor(room)] as const).map((key) => (
                     <button key={key} aria-pressed={focus === key} onClick={() => select(key)}>
-                      {key === "supports" ? "Supports" : key}
+                      {key === "supports" ? "Supports" : key === "ridges" ? "Ridges" : key}
                     </button>
                   ))}
                   {focus && (

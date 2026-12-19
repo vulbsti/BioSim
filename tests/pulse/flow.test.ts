@@ -175,3 +175,47 @@ test("blood remains in all four chambers between pressure-driven transfers", () 
     }
   }
 });
+import { anatomy } from "../../app/pulse/anatomy";
+import { readFileSync } from "node:fs";
+test("both ventricular linings retain closed muscle bundles in the clipped heart", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    assert.ok(url.startsWith("/models/"));
+    return new Response(new Uint8Array(readFileSync("public" + url)));
+  });
+  const body = await anatomy(new AbortController().signal);
+  try {
+    const model = circulation({ effort: 2, narrowing: 0 }),
+      cycle = heartCycle(model.point);
+    body.update(model, cycle, 0.325, 0, false, true, "lv", 4, false, "ridges");
+    const count: number[] = [];
+    for (const id of ["lv", "rv"]) {
+      const mesh = body.muscles.getObjectByName(id + " ridges") as THREE.Mesh<
+        THREE.BufferGeometry,
+        THREE.ShaderMaterial
+      >;
+      const g = mesh.geometry,
+        v = g.getAttribute("position"),
+        ends = g.getAttribute("attachment");
+      assert.ok(v.count > 1000 && v.array.every(Number.isFinite));
+      count.push(v.count);
+      assert.ok(ends.array.some((x) => x < 0.1) && ends.array.some((x) => x > 0.9));
+      assert.equal(mesh.material.uniforms.focus.value, partId("ridges"));
+      // A boundary edge would leave a hole in the stencil cap.
+      const index = g.getIndex()!.array,
+        edges = new Map<number, number>();
+      for (let i = 0; i < index.length; i += 3)
+        for (let j = 0; j < 3; j++) {
+          const a = index[i + j],
+            b = index[i + ((j + 1) % 3)],
+            key = Math.min(a, b) * v.count + Math.max(a, b);
+          edges.set(key, (edges.get(key) || 0) + 1);
+        }
+      assert.ok([...edges.values()].every((x) => x === 2));
+    }
+    assert.ok(count[0] > count[1]);
+    body.update(model, cycle, 0.325, 0, false, true, "lv", 4, true, null);
+    assert.equal(body.muscles.visible, false);
+  } finally {
+    body.dispose();
+  }
+});
