@@ -1,6 +1,7 @@
 import type { Angle, ArteryPart } from "./coronary";
 import { viewForValve, type HeartPart } from "./section";
-import { axes } from "./leaflets";
+import { valveOrigin, valveNormal } from "./valveSeat";
+import { swing } from "./valveTiming";
 
 import { Diagram } from "./Diagram";
 import { useEffect, useRef, useState } from "react";
@@ -129,28 +130,23 @@ export function Scene(props: Props) {
       }
       const valve = current.current.valve;
       if (valve && body?.valves) {
-        const set = body.valves.sets.get(valve)!;
-        // Fit the two endpoint poses in camera space. A world-aligned box
-        // would pad the thin, obliquely oriented mitral leaflets excessively.
-        home.fromArray(axes[valve]).normalize();
-        const basis = new T.Matrix4().lookAt(home, new T.Vector3(), camera.up);
-        const inverse = basis.clone().transpose();
-        const box = new T.Box3(),
-          point = new T.Vector3();
-        for (const m of set.children as T.Mesh[]) {
-          for (const name of ["position", "opened"]) {
-            const attr = m.geometry.attributes[name];
-            for (let i = 0; i < attr.count; i++)
-              box.expandByPoint(point.fromBufferAttribute(attr, i).applyMatrix4(inverse));
-          }
-        }
-        const size = box.getSize(new T.Vector3());
-        const distance =
-          Math.max(size.y, size.x / aspect) / (1.6 * Math.tan((camera.fov * Math.PI) / 360)) + size.z / 2;
-        home.setLength(distance);
-        orbit.minDistance = distance * 0.4;
-        orbit.maxDistance = distance * 1.6;
-        box.getCenter(orbit.target).applyMatrix4(basis);
+        const filling = valve === "mitral" || valve === "tricuspid";
+        const radius = filling ? 28 : valve === "pulmonary" ? 23.5 : 20.5;
+        camera.fov = 57;
+        camera.updateProjectionMatrix();
+        const distance = (radius * Math.max(1, 1 / aspect)) / Math.tan((camera.fov * Math.PI) / 360);
+        const normal = valveNormal(valve);
+        home.copy(normal).multiplyScalar(filling ? -distance : distance);
+        orbit.target.copy(valveOrigin(valve)).addScaledVector(normal, filling ? -4 : -1);
+        // Lean within the opening. A full orbit would put the viewer
+        // outside the cropped ring. Use the section for an exterior view.
+        const entry = new T.Spherical().setFromVector3(home);
+        orbit.minAzimuthAngle = entry.theta - 0.57;
+        orbit.maxAzimuthAngle = entry.theta + 0.57;
+        orbit.minPolarAngle = Math.max(0.035, entry.phi - 0.44);
+        orbit.maxPolarAngle = Math.min(Math.PI - 0.035, entry.phi + 0.44);
+        orbit.minDistance = distance * 0.61;
+        orbit.maxDistance = distance * 1.17;
         camera.position.copy(home).add(orbit.target);
         original = distance;
         orbit.update();
@@ -398,13 +394,27 @@ export function Scene(props: Props) {
       dirty = false;
       tube.group.visible = isTube;
       if (body) {
-        body.heart.visible = !isTube && !valve;
+        body.heart.visible = !isTube;
         body.cavities.visible = false;
         body.ribs.visible = isChest;
         if (body.valves) body.valves.group.visible = !!valve;
         el.dataset.valve = valve ?? "";
-        if (valve && body.valves) el.dataset.swing = body.valves.update(valve, cycle, clock.phase).toFixed(4);
-        else if (!isTube)
+        if (valve && body.valves) {
+          body.update(
+            model,
+            cycle,
+            clock.phase,
+            clock.breath,
+            false,
+            true,
+            current.current.room,
+            100,
+            false,
+            null,
+            valve,
+          );
+          el.dataset.swing = swing(cycle, valve, clock.phase).toFixed(4);
+        } else if (!isTube)
           body.update(
             model,
             cycle,

@@ -1,6 +1,7 @@
 import { loadSurface } from "../surfaces/data";
 import { lighting, motion } from "../surfaces/light";
-import { leaflets, rigData } from "./leaflets";
+import { leaflets } from "./leaflets";
+import { valveOrigin, valveNormal, leafletGroup } from "./valveSeat";
 import { trabeculae } from "./trabeculae";
 import { chamberContents } from "./chamberContents";
 import { bloodStreams } from "./streams";
@@ -24,7 +25,7 @@ import * as T from "three";
 import type { Atlas } from "../anatomy";
 import { decodeModelResponse } from "../model-download";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { HeartCycle } from "../simulation/heart";
+import type { HeartCycle, Valve } from "../simulation/heart";
 import { atPhase, type Chamber } from "../simulation/heart";
 import { pulse, stroke, type Circulation } from "./model";
 
@@ -78,7 +79,8 @@ float chamber(vec3 p){
 #ifdef TRABECULAE
  varying float rise;
 #endif
-uniform float deficit,highlight,chest,section,sideGlow;
+uniform float deficit,highlight,chest,section,sideGlow,lensOn;
+uniform vec3 seatCenter,seatNormal;
 uniform vec3 selectedCenter;
 void main(){
  vec3 n=normalize(norm);
@@ -92,6 +94,7 @@ void main(){
  return;
  }
  if(section>.5&&acrossCut(local)>0.)discard;
+ if(lensOn>.5&&(tissue>.5||dot(pos-seatCenter,seatNormal)>-4.))discard;
  // Modelled ends of great vessels behind the atria can be isolated
  // by the oblique plane. Omit distant stubs in the open chamber view.
  if(section>.5&&tissue>.5&&tissue<2.5&&plane<19.&&(pos.z< -43. || (pos.z< -24.&&length(pos.xz)>55.)))discard;
@@ -152,10 +155,9 @@ export async function anatomy(signal: AbortSignal) {
     if (!res.ok) throw Error(file);
     return res.json();
   };
-  const [atlas, lungs, rig, surface] = await Promise.all([
+  const [atlas, lungs, surface] = await Promise.all([
     catalogue("atlas"),
     catalogue("lung-surfaces"),
-    rigData(signal).catch(() => null),
     loadSurface("heart", signal),
   ]);
   const noise = new Uint8Array(256 * 256);
@@ -167,6 +169,9 @@ export async function anatomy(signal: AbortSignal) {
   grain.needsUpdate = true;
   const uniforms = {
     picking: { value: 0 },
+    lensOn: { value: 0 },
+    seatCenter: { value: new T.Vector3() },
+    seatNormal: { value: new T.Vector3() },
     focus: { value: 0 },
     squeeze: { value: 0 },
     shortening: { value: new T.Vector2() },
@@ -206,7 +211,7 @@ export async function anatomy(signal: AbortSignal) {
   const bundle = tissue.clone();
   bundle.uniforms = uniforms;
   bundle.defines = { TRABECULAE: 1 };
-  const valves = rig ? leaflets(rig, grain, uniforms) : null;
+  const valves = leaflets(grain, uniforms);
   const heart = new T.Group();
   const ribs = new T.Group();
   const cavities = new T.Group();
@@ -225,7 +230,7 @@ export async function anatomy(signal: AbortSignal) {
   const greatBlue = [2966, 3019, 2924, 3645, 3441];
   function type(id: string, name: string) {
     const i = Number(id.slice(2));
-    if (rig?.rig.parts[id]?.valve !== undefined) return 9;
+    if (leafletGroup(id)) return 9;
     if (papillary.has(i)) return 10;
     if (chambers[i]) return 8;
     if (/ rib$|thoracic vertebra$|clavicle$|sternum$|manubrium$/i.test(name)) return 6;
@@ -254,6 +259,10 @@ export async function anatomy(signal: AbortSignal) {
         );
         for (const p of selected) {
           const k = type(p.id, p.name);
+          if (k === 9) {
+            valves.add(p.id);
+            continue;
+          }
           const g = new T.BufferGeometry();
           const coords = new Float32Array(data, p.positions, p.vertexCount * 3).slice();
           for (let j = 0; j < coords.length; j += 3) {
@@ -278,9 +287,6 @@ export async function anatomy(signal: AbortSignal) {
             muscle.name = p.id;
             muscles.add(muscle);
             section.include(mg);
-            g.dispose();
-          } else if (k === 9) {
-            valves?.add(p.id, g);
             g.dispose();
           } else if (k === 8) {
             const id = chambers[Number(p.id.slice(2))];
@@ -324,9 +330,8 @@ export async function anatomy(signal: AbortSignal) {
     fade(section.material, id > 1);
     fade(pap, id > 0 && id !== partId("supports"));
     fade(bundle, id > 0 && id !== partId("ridges"));
-    if (valves)
-      for (const mesh of valves.surfaces)
-        fade(mesh.material, id > 0 && id !== mesh.material.uniforms.keyId.value);
+    for (const mesh of valves.surfaces)
+      fade(mesh.material, id > 0 && id !== mesh.material.uniforms.keyId.value);
   }
   // A one-pixel pass through the actual clipped, moving geometry. Raycasts
   // alone would pick through the cut or hit last frame's valve position.
@@ -379,7 +384,15 @@ export async function anatomy(signal: AbortSignal) {
       wall: number,
       volumes: boolean,
       focus: HeartPart,
+      lens: Valve | null = null,
     ) {
+      uniforms.lensOn.value = +!!lens;
+      if (lens) {
+        uniforms.seatCenter.value.copy(valveOrigin(lens));
+        uniforms.seatNormal.value
+          .copy(valveNormal(lens))
+          .multiplyScalar(lens === "mitral" || lens === "tricuspid" ? -1 : 1);
+      }
       const sectional = inside && !volumes;
       emphasize(sectional ? partId(focus) : 0);
       const planeHeight = sectional ? cutAt(wall) : 200;
@@ -408,26 +421,25 @@ export async function anatomy(signal: AbortSignal) {
       uniforms.atrium.value = 1 - atPhase(cycle.volume.la, phase) / cycle.summary.endDiastolic.la;
       contents.group.visible = sectional && planeHeight < 22;
       if (contents.group.visible) contents.update(cycle, phase, planeHeight);
-      if (valves) {
-        valves.group.visible = sectional;
-        if (sectional)
-          valves.inHeart(
-            cycle,
-            phase,
-            uniforms.squeeze.value,
-            uniforms.atrium.value,
-            planeHeight,
-            fourChamberNormal,
-            uniforms.shortening.value,
-          );
-      }
+      valves.group.visible = sectional;
+      if (sectional)
+        valves.inHeart(
+          cycle,
+          phase,
+          uniforms.squeeze.value,
+          uniforms.atrium.value,
+          planeHeight,
+          fourChamberNormal,
+          uniforms.shortening.value,
+          lens,
+        );
       uniforms.breath.value = (1 - Math.cos(breath * 2 * Math.PI)) * 0.5;
       uniforms.deficit.value = 1 - model.met;
       uniforms.highlight.value = hot ? 1 : 0.2 * pulse(phase, cycle);
     },
     dispose() {
       selectionTarget.dispose();
-      valves?.dispose();
+      valves.dispose();
       section.dispose();
       streams.dispose();
       contents.dispose();
