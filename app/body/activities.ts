@@ -206,6 +206,14 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Water & heat",
+    title: "How the duct recovers salt",
+    region: "skin",
+    view: "sweat-duct~sweat!!passage",
+    preset: "heat",
+    words: "eccrine gland sweat channel duct sodium chloride reabsorb patch salt ENaC CFTR",
+  },
+  {
+    subject: "Water & heat",
     title: "Follow a drop of sweat",
     region: "skin",
     view: "sweat",

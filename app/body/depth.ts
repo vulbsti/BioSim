@@ -67,6 +67,7 @@ import { bladderStudy, kidneyStudy, nephronStudy, collectingStudy } from "./wate
 import { swallowStudy } from "./swallow";
 import { glandStudy } from "./glandStudy";
 import { heatStudy } from "./heatControl";
+import { sweatDuctStudy } from "./sweatDuctStudy";
 import { coilStudy } from "./sweatCoilStudy";
 import { sweatStudy } from "./sweat";
 import { bandStudy, fromKnee } from "./contraction";
@@ -167,12 +168,14 @@ export type StudyKind =
   | "ovarian"
   | "pelvis"
   | "reservoir"
+  | "sweat-duct"
   | "sweat-coil"
   | "heat-path"
   | "sweat";
 // The caption above a study names the location and scale, independently
 // of which structure has been picked in the view.
 export const locationCaptions: Partial<Record<StudyKind, string>> = {
+  "sweat-duct": "Forearm · enlarged duct",
   "sweat-coil": "Sweat gland · enlarged coil",
   "heat-path": "Heat loss · illustrated nerve paths",
   uptake: "Muscle membrane · illustrated cycle",
@@ -264,6 +267,7 @@ export type Study = {
   earLeft?: boolean;
   refill?: import("../simulation/remodel").Refill;
   leak?: boolean;
+  patch?: import("./sweatPatch").PatchId;
   duplex?: import("../simulation/duplex").ValveView;
   patrol?: import("../simulation/patrol").Patrol;
   selection?: import("../simulation/thymocyte").SelectionCase;
@@ -379,6 +383,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.kind === "thyrocyte")
     return releaseAddress(d.parent, d.releaseDay!, !!d.blocked, d.target === target ? "" : target);
   if (d.refill) return variant(d, d.refill === "limited" ? "limited" : "", d.target === target ? "" : target);
+  if (d.patch) return variant(d, d.patch === "a" ? "" : d.patch, d.target === target ? "" : target);
   if (d.duplex) return variant(d, d.duplex === "paired" ? "" : d.duplex, d.target === target ? "" : target);
   if (d.kind === "collector") return variant(d, d.leak ? "leak" : "", d.target === target ? "" : target);
   if (d.patrol) return variant(d, d.patrol === "pass" ? "pass" : "", d.target === target ? "" : target);
@@ -549,6 +554,7 @@ export function studyFor(
   if (focus === "muscle" && name === "crista") return foldStudy(parent, target);
   if (focus === "muscle" && (name === "mitochondrion" || name === "synthase"))
     return energyStudy(name === "synthase", parent, target, name === "synthase" && sample === "flat");
+  if (focus === "skin" && name === "sweat-duct") return sweatDuctStudy(parent, target, sample);
   if (focus === "skin" && name === "sweat-coil") return coilStudy(parent, target, sample === "held");
   if (focus === "skin" && name === "heat-path") return heatStudy(parent, target);
   if (focus === "lungs" && name === "alveoli") return ductStudy(parent, target);

@@ -202,6 +202,14 @@ Only the evaporated share provides modeled cooling. Multiply the evaporated mL/m
 
 The seven local steps separate events that can overlap. The replay omits ion recycling and many steps in receptor signaling. It enlarges channels, packets and ions by different factors. Color identifies the components, including the contribution of one burst of water. **Hold response** suppresses the illustrated gland cell response while the nerve still sends the same message. Existing sweat keeps moving. The experiment sets background flow and stays at its current instant. This local comparison has no effect on total sweating, sodium or body temperature.
 
+### The sweat duct and a regional collection
+
+[Follow fluid through a duct](http://localhost:3016/body/?case=heat&dose=36&t=192&organ=skin&view=sweat-duct~sweat!!passage). In the two-layered lining, sodium enters via ENaC and sodium pumps on the tissue side support its recovery. Chloride can cross via CFTR. The duct returns salt more readily than water. The scene simplifies the [cell pathways in figure 2d](https://pmc.ncbi.nlm.nih.gov/articles/PMC6773238/) and the [two layers of cells](https://www.cysticfibrosisjournal.com/article/S1569-1993(22)00035-2/fulltext). Color and enlarged markers follow one volume of sweat. The time slider compares stages of transit. It supplies no measured velocity, channel count or diagnosis.
+
+Two fictional patches each cover 25 cm² of forearm for 15 minutes. A collects 0.10 mL at 25 mmol/L sodium and 20 mmol/L chloride. B collects 0.25 mL at 50 and 45 mmol/L. Each value is supplied separately. No curve predicts one from another. The illustration assumes no water or collection losses and starting concentrations of 140 mmol/L sodium and 120 mmol/L chloride.
+
+For each solute, mL times mmol/L gives µmol. The recovered amount is the drop in concentration times patch volume. In A the duct returns 11.50 µmol of sodium, about 82% of the inlet amount. In B it returns 22.50 µmol, about 64%. A larger amount can be a smaller fraction of what entered. When B lacks sodium, only chloride is calculated and tracked. Regional sweat composition [varies by site and collection method](https://pmc.ncbi.nlm.nih.gov/articles/PMC7399373/). A forearm patch cannot simply replace the whole-skin concentration in the heat model.
+
 ## The air and blood barrier
 
 The airway example represents one expanding region. Divide the airway into short lengths, add the relative resistances weighted by inverse diameter to the fourth power and multiply a reference 0.12 seconds by their sum with unit total length. Solve the first-order filling response over a repeating breath using the same pressure pattern for the reference and restricted cases. The reported percentage compares their changes in volume over a breath. The visual expansion is exaggerated. Distance and elapsed time between small branches are condensed.

@@ -4586,6 +4586,53 @@ try {
     await p.locator("canvas[data-tissue=sweat][data-target=coil]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "192");
   }
+  {
+    await p.goto(url + "?case=heat&dose=36&t=192&organ=skin&view=sweat-coil~sweat!!coil");
+    await ready();
+    const canvas = p.locator(".bodyScene canvas"),
+      sample = p.getByLabel("Forearm patch", { exact: true }),
+      t = p.getByLabel("Sweat duct transit"),
+      report = p.getByLabel("Forearm patch results"),
+      open = p.getByLabel("Open the sweat duct");
+    await p.getByLabel("Sweat formation").fill("92");
+    await click("Follow sweat into duct");
+    await p.locator('canvas[data-tissue="sweat-duct"][data-patch=a]').waitFor();
+    await t.fill("94");
+    assert.match(await report.innerText(), /11\.50/);
+    await open.fill("88");
+    const pose = await canvas.getAttribute("data-camera");
+    await sample.selectOption("b");
+    await p.locator("canvas[data-patch=b]").waitFor();
+    assert.match(await report.innerText(), /22\.50/);
+    assert.match(await report.innerText(), /18\.75/);
+    await click("Sodium");
+    await p.locator("canvas[data-target=sodium]").waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), pose);
+    await sample.selectOption("incomplete");
+    await p.locator("canvas[data-patch=incomplete]").waitFor();
+    assert.match(await report.innerText(), /Unknown/);
+    assert.match(await report.innerText(), /18\.75/);
+    assert.doesNotMatch(await report.innerText(), /22\.50/);
+    await click("At wall");
+    await p.locator('canvas[data-extent="patch-wall"]').waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await click("Follow to pore");
+    await p.locator('canvas[data-extent="sweat-pore"]').waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "192");
+    await click("Back to duct");
+    await p.locator('canvas[data-extent="patch-wall"][data-patch=incomplete]').waitFor();
+    assert.equal(await t.inputValue(), "94");
+    await click("Back to coil");
+    await p.locator('canvas[data-tissue="sweat-coil"]').waitFor();
+    assert.equal(await p.getByLabel("Sweat formation").inputValue(), "92");
+    await p.goto(link);
+    await ready();
+    await p.locator('canvas[data-extent="patch-wall"][data-patch=incomplete][data-target=sodium]').waitFor();
+    assert.equal(await open.inputValue(), "88");
+    assert.equal(await t.inputValue(), "94");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

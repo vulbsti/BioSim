@@ -3912,3 +3912,66 @@ test("The nerve can release a packet without stimulating new water entry in the 
     d.dispose();
   }
 });
+import { localSweat, patchId } from "../../app/body/sweatPatch";
+import { sweatDuct } from "../../app/body/sweatDuct";
+test("The same forearm area can recover more salt and a smaller fraction, with chloride and sodium independent", () => {
+  const a = localSweat("a"),
+    b = localSweat("b"),
+    gap = localSweat("incomplete");
+  assert.equal(a.minutes, b.minutes);
+  assert.equal(a.areaCm2, b.areaCm2);
+  assert.equal(patchId("unrecognized"), "a");
+  assert.equal(a.sodium!.returned, 11.5);
+  assert.equal(b.sodium!.returned, 22.5);
+  assert.equal(b.sodium!.exited, 12.5);
+  assert.equal(b.chloride!.returned, 18.75);
+  for (const ion of ["sodium", "chloride"] as const) {
+    assert.ok(a[ion]!.retained > b[ion]!.retained);
+    for (const p of [a, b]) {
+      const s = p[ion]!;
+      assert.equal(s.entered, s.exited + s.returned);
+      assert.equal(s.exited, s.concentration * p.ml);
+    }
+  }
+  assert.equal(gap.sodium, null);
+  assert.deepEqual(gap.chloride, b.chloride);
+  const d = sweatDuct();
+  try {
+    const q = "sweat-duct~sweat!!passage~sodium";
+    const now = (t: number, variant = "", open = 1) =>
+      d.update(
+        {} as import("../../app/body/model").Frame,
+        0,
+        0,
+        "",
+        open,
+        t,
+        false,
+        studyFor("skin", q + variant, "heat")!,
+      );
+    const batches = d.group.children.filter((o): o is T.InstancedMesh => o instanceof T.InstancedMesh);
+    const ions = (key: string) => batches.find((m) => m.name === key)!;
+    const xValues = (key: string) =>
+      Array.from({ length: ions(key).count }, (_, i) => ions(key).instanceMatrix.array[i * 16 + 12]);
+    now(0);
+    assert.ok(xValues("sodium").every((x) => x < -3.1));
+    now(1);
+    const left = xValues("sodium").filter((x) => x > 3.41).length;
+    assert.equal(left, 20);
+    now(1, "~b");
+    assert.equal(xValues("sodium").filter((x) => x > 3.41).length, 40);
+    for (const mesh of batches) assert.ok(mesh.count <= mesh.instanceMatrix.count);
+    now(0.471, "~b");
+    const cl = xValues("chloride");
+    now(0.471, "~incomplete");
+    assert.equal(ions("sodium").count, 0);
+    assert.deepEqual(xValues("chloride"), cl);
+    now(0.471, "~b", 0.03);
+    assert.equal(ions("sodium").count, 0);
+    now(0.471, "~b");
+    assert.deepEqual(xValues("chloride"), cl);
+    assert.ok(d.pick(new T.Raycaster(new T.Vector3(0, 0, 6), new T.Vector3(0, 0, -1))));
+  } finally {
+    d.dispose();
+  }
+});

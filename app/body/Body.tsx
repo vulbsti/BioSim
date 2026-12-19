@@ -10,6 +10,7 @@ import { SodiumBalance } from "./SodiumBalance";
 import { RateComparison } from "./RateComparison";
 import { adrenalComparison } from "./explanation";
 import { readView, viewLink } from "./viewLink";
+import { SweatPatchReading } from "./SweatPatchReading";
 import { DuplexTrace } from "./DuplexTrace";
 import { clockFor, ReplaySteps, ReplayPlayer, type SceneClock } from "./SceneReplay";
 import { traceRegion, flowNote, routeReadings as vesselReadings, routeMetric, splitReading } from "./flow";
@@ -761,11 +762,13 @@ export default function Body() {
         ? { label: "Follow the bile", view: address("biliary", view, "hepatic") }
         : { label: "See sugar storage", view: address("lobule", view) };
   }
-  const inGland =
-    depth?.kind === "sweat" && depth.target === "coil"
-      ? { label: "Enter secretory coil", view: address("sweat-coil", view) }
-      : depth?.kind === "sweat-coil"
-        ? { label: "Return to gland", view: depth.parent }
+  const inGland = depth?.patch
+    ? { label: "Follow to pore", view: address("sweat", view) }
+    : depth?.kind === "sweat-coil" ||
+        (depth?.kind === "sweat" && depth.target === "passage" && !depth.parent.startsWith("sweat-duct"))
+      ? { label: "Follow sweat into duct", view: address("sweat-duct", view) }
+      : depth?.kind === "sweat" && depth.target === "coil" && !depth.parent.startsWith("sweat-duct")
+        ? { label: "Enter secretory coil", view: address("sweat-coil", view) }
         : digestiveStep();
   const applyOutflow = !!(depth?.outflow?.volume && !emptyAt && i > 0 && !pending);
   function follow() {
@@ -1761,6 +1764,7 @@ export default function Body() {
             </div>
           )}
           {clip && restore}
+          {clip && depth?.patch && <SweatPatchReading mode={depth.patch} />}
           {clip && depth?.duplex && <DuplexTrace mode={depth.duplex} clock={clip} />}
           {clip && depth?.motion && <MotionTrace clock={clip} mode={depth.motion} />}
           {clip && depth?.outflow && <OutTrace clock={clip} {...depth.outflow} />}
