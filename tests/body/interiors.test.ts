@@ -3414,3 +3414,16 @@ test("An anatomical search matches the visible location even if the entry belong
   assert.ok(find("heat").includes("sweat") && !find("heat").includes("ovarian"));
   assert.equal(find("red cell")[0], "hemoglobin");
 });
+import { nearOrgan } from "../../app/body/activityAreas";
+import { regions } from "../../app/body/organs";
+test("Every organ has a relevant view on each clock. Shared activities stay accessible from each participant.", () => {
+  const near = (region: (typeof regions)[number], id: "run" | "meal" | "drink" | "heat") =>
+    destinations.filter((d) => nearOrgan(d, region) && available(d, id)).map(sceneKey);
+  for (const r of regions) for (const id of ids) assert.ok(near(r, id).length > 0, r + " " + id);
+  for (const r of ["pancreas", "gallbladder", "liver"] as const)
+    assert.ok(near(r, "meal").includes("biliary"));
+  assert.ok(near("stomach", "meal").includes("swallow"));
+  assert.ok(!near("stomach", "run").includes("swallow"));
+  assert.ok(near("thyroid", "run").includes("thyroid-axis"));
+  assert.ok(near("parathyroids", "drink").includes("distal"));
+});

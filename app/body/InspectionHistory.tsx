@@ -10,7 +10,8 @@ export type Inspection = {
   focus: Region | null;
   stage: number;
   preview: boolean;
-  entered: boolean;
+  // The selected body region can differ from the internal owner of a view.
+  entered: Region | null;
   view: string;
   watch: boolean;
   metric: Metric | null;

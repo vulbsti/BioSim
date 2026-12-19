@@ -1,16 +1,19 @@
 import { featured, pictureOf, usePreviews, PictureLink, previewId } from "./gallery";
-import { useEffect, useRef, useState } from "react";
+import { type Ref, useImperativeHandle, useEffect, useRef, useState } from "react";
 import { ChevronRight, Compass, Grid2x2, Search, X } from "lucide-react";
 import { subjects, sampleFor, findScenes, type Destination, type Subject } from "./activities";
 import type { Case } from "./model";
 import { experiments } from "./model";
-import { organs } from "./organs";
-import { areaOf, areas, anatomicalOrder } from "./activityAreas";
+import { organs, type Region } from "./organs";
+import { areaOf, areas, anatomicalOrder, nearOrgan } from "./activityAreas";
 import { AnatomyMap, LocationRow, findLocations } from "./Locations";
 import { type MapKey } from "./landmarks";
 import { SystemMark } from "./Systems";
 
+export type BrowseHere = { open: () => void };
 export function Explore({
+  ref,
+  selected,
   id,
   clock,
   pause,
@@ -18,10 +21,12 @@ export function Explore({
   locate,
   pulse,
 }: {
+  ref: Ref<BrowseHere>;
+  selected: Region | null;
   id: Case;
   clock: string;
   pause: () => void;
-  enter: (d: Destination) => void;
+  enter: (d: Destination, fromSelection: boolean) => void;
   locate: (site: MapKey) => void;
   pulse: string;
 }) {
@@ -38,19 +43,20 @@ export function Explore({
   const body = experiments[id].name + " · " + clock;
   const opener = useRef(open);
   opener.current = open;
-  function open(key = false) {
+  useImperativeHandle(ref, () => ({ open: () => open(false, true) }));
+  function open(key = false, near = false) {
     if (document.querySelector("dialog[open]")) return;
     search("");
     filter(null);
-    chooseArea("");
-    stay(false);
+    chooseArea(near ? "near" : "");
+    stay(near);
     map(false);
     highlight(undefined);
     pause();
     modal.current?.showModal();
     setShown(true);
     if (results.current) results.current.scrollTop = 0;
-    if (key || matchMedia("(pointer:fine)").matches) input.current?.focus();
+    if (key || (!near && matchMedia("(pointer:fine)").matches)) input.current?.focus();
   }
   useEffect(() => {
     const shortcut = (e: KeyboardEvent) => {
@@ -74,14 +80,23 @@ export function Explore({
   useEffect(() => {
     if (results.current) results.current.scrollTop = 0;
   }, [q, category, local, mapping, place]);
-  const found = mapping ? [] : findScenes(q, category, local ? id : undefined);
-  const visible = place ? found.filter((d) => areaOf(d)?.name === place) : found;
+  const scoped = place === "near" && !!selected;
+  const found = !shown || mapping ? [] : findScenes(q, category, local ? id : undefined);
+  const visible = scoped
+    ? found.filter((d) => nearOrgan(d, selected))
+    : place
+      ? found.filter((d) => areaOf(d)?.name === place)
+      : found;
   const count = visible.length + (visible.length === 1 ? " scene" : " scenes");
   const gallery = shown && !mapping && !local && !q.trim() && !place && !category;
   const pics = usePreviews(shown && !mapping);
   const highlights = gallery ? featured.flatMap((k) => visible.filter((d) => pictureOf(d) === k)) : [];
   const rest = visible.filter((d) => !highlights.includes(d));
   const others = q.trim() ? rest : anatomicalOrder(rest);
+  if (scoped) {
+    const home = (d: Destination) => Number(!areaOf(d)?.organs.includes(selected));
+    others.sort((a, b) => home(a) - home(b));
+  }
   const sites = mapping || (!place && !category && q.trim()) ? findLocations(q) : [];
   const ordered = areas.slice().sort((a, b) => a.name.localeCompare(b.name));
   const here = target && sites.includes(target) ? target : sites[0];
@@ -105,7 +120,7 @@ export function Explore({
       <dialog
         ref={modal}
         onClose={() => setShown(false)}
-        className="explorer"
+        className={scoped ? "explorer fromSelection" : "explorer"}
         aria-labelledby="explore-title"
         onClick={(e) => {
           if (e.target === modal.current) modal.current.close();
@@ -128,6 +143,7 @@ export function Explore({
                 }}
               >
                 <option value="">All areas</option>
+                {selected && <option value="near">{organs[selected][0]} &amp; connections</option>}
                 {ordered.map((a) => (
                   <option key={a.name}>{a.name}</option>
                 ))}
@@ -137,34 +153,36 @@ export function Explore({
               <X size={20} />
             </button>
           </div>
-          <label className="exploreQuery">
-            <Search size={18} />
-            <input
-              value={q}
-              type="search"
-              ref={input}
-              aria-label="Search activities"
-              placeholder="Search for an organ or process"
-              onChange={(e) => {
-                search(e.target.value);
-                highlight(undefined);
-                filter(null);
-                chooseArea("");
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape" && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  modal.current?.close();
-                }
-                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                  // Closing restores focus to the opener. Do not let this same
-                  // keystroke activate it while the selected tissue is loading.
-                  e.preventDefault();
-                  results.current?.querySelector<HTMLElement>(".destination")?.click();
-                }
-              }}
-            />
-          </label>
+          {!scoped && (
+            <label className="exploreQuery">
+              <Search size={18} />
+              <input
+                value={q}
+                type="search"
+                ref={input}
+                aria-label="Search activities"
+                placeholder="Search for an organ or process"
+                onChange={(e) => {
+                  search(e.target.value);
+                  highlight(undefined);
+                  filter(null);
+                  chooseArea("");
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape" && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    modal.current?.close();
+                  }
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                    // Closing restores focus to the opener. Do not let this same
+                    // keystroke activate it while the selected tissue is loading.
+                    e.preventDefault();
+                    results.current?.querySelector<HTMLElement>(".destination")?.click();
+                  }
+                }}
+              />
+            </label>
+          )}
           <div className="exploreMode">
             <div>
               <button
@@ -208,22 +226,24 @@ export function Explore({
             {mapping ? (
               <AnatomyMap highlight={here} />
             ) : (
-              <div className="systems" role="group" aria-label="Filter activities">
-                {([null, ...subjects] as const).map((s) => (
-                  <button
-                    key={s ?? "all"}
-                    aria-pressed={!place && s === category}
-                    onClick={() => {
-                      filter(s);
-                      chooseArea("");
-                      search("");
-                    }}
-                  >
-                    {s ? <SystemMark subject={s} /> : <Grid2x2 width={34} height={26} />}
-                    {s ?? "All scenes"}
-                  </button>
-                ))}
-              </div>
+              !scoped && (
+                <div className="systems" role="group" aria-label="Filter activities">
+                  {([null, ...subjects] as const).map((s) => (
+                    <button
+                      key={s ?? "all"}
+                      aria-pressed={!place && s === category}
+                      onClick={() => {
+                        filter(s);
+                        chooseArea("");
+                        search("");
+                      }}
+                    >
+                      {s ? <SystemMark subject={s} /> : <Grid2x2 width={34} height={26} />}
+                      {s ?? "All scenes"}
+                    </button>
+                  ))}
+                </div>
+              )
             )}
             <div className="discoveries" ref={results}>
               {highlights.length > 0 && (
@@ -272,7 +292,7 @@ export function Explore({
                             className="destination"
                             onClick={() => {
                               close();
-                              enter(d);
+                              enter(d, scoped);
                             }}
                           >
                             {content}

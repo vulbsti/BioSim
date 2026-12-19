@@ -3965,6 +3965,53 @@ try {
     assert.equal(new URL(p.url()).searchParams.get("t"), "48");
     assert.equal(new URL(p.url()).searchParams.get("food"), "mixed");
   }
+  {
+    for (const [start, organ, title, kind] of [
+      [
+        "case=meal&food=mixed&dose=75&t=48&organ=stomach&scope=body",
+        "Stomach",
+        /Look down the stomach/,
+        "antrum",
+      ],
+      [
+        "case=meal&food=mixed&dose=75&t=48&organ=gallbladder&scope=body",
+        "Gallbladder",
+        /Follow bile/,
+        "biliary",
+      ],
+    ] as const) {
+      await p.goto(url + "?" + start);
+      await ready();
+      const canvas = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+      await canvas.waitFor();
+      const pose = await canvas.getAttribute("data-camera");
+      await click("Explore " + organ + " activities");
+      const list = p.locator(".explorer.fromSelection");
+      await list.waitFor();
+      assert.equal(
+        await p.getByRole("button", { name: "This experiment" }).getAttribute("aria-pressed"),
+        "true",
+      );
+      assert.equal(await list.locator(".destination").count(), organ === "Stomach" ? 8 : 2);
+      await click("Close explorer");
+      assert.equal(await canvas.getAttribute("data-camera"), pose);
+      await click("Explore " + organ + " activities");
+      await list.getByRole("button", { name: title }).click();
+      await p.locator("canvas[data-tissue=" + kind + "]").waitFor();
+      await click("Back to body");
+      await heading(organ);
+      await p.getByRole("button", { name: "Enter " + organ.toLowerCase(), exact: true }).waitFor();
+      await p.waitForFunction(
+        (prev) => document.querySelector("canvas[data-camera]")?.getAttribute("data-camera") === prev,
+        pose,
+      );
+      const q = new URL(p.url()).searchParams;
+      assert.equal(q.get("t"), "48");
+      assert.equal(q.get("food"), "mixed");
+      assert.equal(q.get("organ"), organ.toLowerCase());
+      assert.equal(q.get("scope"), "body");
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

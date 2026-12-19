@@ -10,6 +10,8 @@ BioSim uses synthetic experiments today. A separate upstream system can eventual
 
 Run `npm ci` and `npm run dev`, then open [Body](http://localhost:3016/body/). The same view opens at `/`. The original atlas is at [Atlas](http://localhost:3016/atlas/). See [implementation progress, verification and gaps](docs/BUILD.md).
 
+**Explore a selection.** [Select the stomach](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&scope=body) 24 minutes after a mixed meal. Choose **8 views → Look down the stomach**. Move the clock to minute 60. **Back to body** restores the same stomach and keeps the new time. The number of views depends on the current experiment.
+
 **Start at any organ.** For example, [select the stomach during exercise](http://localhost:3016/body/?case=run&dose=70&t=37&compare=hemoglobin&organ=stomach&scope=body). Choose **Enter stomach** and open the wall. No meal was added to this run. Choose **Try a mixed meal** to see food 12 minutes into digestion. The arrow beside **Exercise** brings back the original time, settings and view. This temporary return lasts in the tab until you start a new experiment.
 
 Use **Link to this view** beside the camera buttons to save an angle, a partial cut or a pause in a local replay. Open the copied URL on another screen to resume at that structure. The angle adapts to its screen and continuous tissue motion may restart.

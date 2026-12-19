@@ -6412,3 +6412,130 @@
     font-size: 11.5px;
   }
 }
+.organActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.whole .organActions .enterOrgan {
+  margin: 0;
+  padding: 9px 13px;
+}
+.organActions .organScenes {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  background: #15252e;
+  color: #a6ece3;
+  border: 1px solid #43716f;
+  padding: 8px 11px;
+  border-radius: 24px;
+  font-size: 13px;
+  font-weight: 630;
+}
+.organScenes:hover,
+.organScenes:focus-visible {
+  background: #26414a;
+}
+.explorer.fromSelection {
+  width: min(904px, 96vw);
+}
+.explorer.fromSelection .exploreInner {
+  height: auto;
+  max-height: 91svh;
+}
+.explorer.fromSelection .browse:not(.mapBrowse) {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+}
+.explorer.fromSelection:has(.foundActivity:nth-child(2):last-child) {
+  width: min(720px, 96vw);
+}
+.explorer.fromSelection:has(.foundActivity:only-child) {
+  width: min(536px, 96vw);
+}
+.fromSelection .activityResults:has(.foundActivity:nth-child(2):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.fromSelection .activityResults:has(.foundActivity:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.fromSelection .discoveries {
+  padding-right: 3px;
+  min-height: 0;
+}
+.fromSelection .activityResults {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.fromSelection .foundActivity .destination {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  gap: 0;
+  align-items: stretch;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+.fromSelection .resultTitle {
+  padding: 10px 12px 12px;
+}
+.fromSelection .resultPicture {
+  aspect-ratio: 2.06;
+  border-radius: 0;
+}
+.fromSelection .destination > svg {
+  position: absolute;
+  right: 7px;
+  top: 6px;
+  background: #111f2dad;
+  color: #c8f9f9;
+  border-radius: 100%;
+}
+@media (max-width: 1000px), (max-height: 850px) {
+  .whole .organActions {
+    margin-top: 6px;
+    gap: 6px;
+  }
+  .whole .organActions .enterOrgan {
+    padding: 8px 10px;
+  }
+  .whole .organActions .organScenes {
+    font-size: 12px;
+    padding: 7px 9px;
+  }
+}
+@media (max-width: 710px) {
+  .whole:not(:has(.maximized)) .intro.selectedNote > .organActions {
+    order: 0;
+    align-self: flex-start;
+  }
+  .fromSelection .activityResults {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .fromSelection .foundActivity .destination {
+    gap: 0;
+  }
+  .fromSelection .resultTitle {
+    padding: 8px 9px;
+  }
+  .fromSelection .resultPicture {
+    aspect-ratio: 1.72;
+  }
+  .fromSelection .areaList {
+    max-width: 48vw;
+  }
+}
+@media (max-width: 365px) {
+  .fromSelection .resultTitle {
+    padding: 6px;
+  }
+  .fromSelection .foundActivity .destination {
+    font-size: 12px;
+  }
+}
