@@ -4,19 +4,19 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [At the split](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=lung-outlet~lung-loop!chambers!trunk&beat=.26&still=1&pose=0,0,1,0,0,0&angle=lung-split&phase=.5) · [PR 230](https://github.com/vulbsti/BioSim/pull/230). Watch the two branches, turn around to look back at the pulmonary valve, select one cusp and scrub across closure. Return from the ventricle or an air sac to the same moment.
+**Current work.** [Signal and muscle response](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&compare=sensitivity&pair=1&trace=action) · [PR 231](https://github.com/vulbsti/BioSim/pull/231). Keep a 75 g mixed meal at minute 60. Switch between usual, half sensitivity and both. Inspect the purple carriers and the gold stores. Choose Digestion with usual sensitivity to return to the comparison of foods.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the home view, the visible connections and the route to a living interior. Start with a meal and compare insulin action at the same instant. Make it easier to discover, investigate and return to the body without losing the thread.
+**Next visible work.** Open the paired tissue view directly without downloading the full atlas. Test returning to the whole body. Then make the link from pancreas through the liver to muscle easier to follow in place.
 
-**Verification so far.** PR 222 passed the complete Body, Pulse and oxygen browser walkthroughs and the Body, Pulse, anatomy and physiology suites. PR 223 passed 211 Body checks. At PR 228 the suites passed 217 Body, 40 anatomy, 11 Pulse and 18 physiology checks. At PR 229 all 115 previews decoded and 219 Body checks passed. Tests exercise the route from the arch through the brain to a capillary and back. The arch round trip waits for the rendered camera when changing views. Physical phones and independent comprehension still need review.
+**Verification so far.** PR 222 passed the complete Body, Pulse and oxygen browser walkthroughs and the Body, Pulse, anatomy and physiology suites. PR 223 passed 211 Body checks. At PR 228 the suites passed 217 Body, 40 anatomy, 11 Pulse and 18 physiology checks. At PR 230 all 116 previews decoded and 221 Body checks passed. Tests exercise the route from the arch through the brain to a capillary and back. The arch round trip waits for the rendered camera when changing views. Physical phones and independent comprehension still need review.
 
 ### Where the next effort goes
 
 | Question to answer in the app | Current evidence | Next visible result and test |
 |---|---|---|
-| Why does a meal leave more sugar in blood even though the signal is stronger? | The insulin overview and **Compare both** show a pancreas and muscle sample for each run at the same minute. The same illuminated branches grow from five fixed sites. | Check with a first-time visitor whether they can explain the difference after isolating release, transporters and fuel. The current illustration condenses the chemistry between entry and storage. |
+| Why does a meal leave more sugar in blood even though the signal is stronger? | The insulin overview and **Compare both** now hold meal composition and time constant across both series. A common scale shows arterial insulin and the modeled response. The same illuminated branches grow from five fixed sites. | Check with a first-time visitor whether they can explain the difference after isolating release, transporters and fuel. The current illustration condenses the chemistry between entry and storage. |
 | How does the whole body move work between organs? | Four experiment overviews and guided paths connect scales. Several still depend on highlights and overlays. Exercise now opens a walking atlas with a short stride replay and a separate recovery timeline. | The calf view now connects contraction with venous return. The local recording compares two durations of reverse flow. The vessel map compares rates and shares of pump output. The duct and air sac now share a local expansion example. Heat now separates secretion and evaporative cooling. The gland and duct open into local views. Skin now supports arbitrary patch selection and runoff on the exterior mesh. |
 | Can someone investigate an observation without drawing unsupported anatomy? | The Inputs panel connects five questions to observations, estimates, missing data, scan findings and examples. Apply here keeps the current organ and time. | Forearm collections and a venous recording now show local missing data. Blood samples now change visibly when hemoglobin is supplied. Test whether the difference between pressure, saturation and content is clear. Keep the analyser outside this product. |
 | How complete is the anatomy? | There are selectable regions, detailed local samples and separate reference anatomies. Small vessel endings, surface attachments, age and sex variation and organ interiors remain uneven. | Inspect connections in context. Fix a visible break with a sourced asset or labelled illustration. Check the surrounding geometry in a rotated view, then verify that the process crosses the boundary. |
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Compare the same meal throughout the insulin view · [PR 231](https://github.com/vulbsti/BioSim/pull/231)
+
+- **Usual**, **Half sensitivity** and **Compare both** now use the same two runs, including the dashed timeline. The inspection panel replaces repeated pictures with a common scale for arterial insulin and action. Choose a label to trace either one. The explanation compares the same two storage amounts and glucose levels at the scrubbed time.
+- Preserve the normal food comparison outside the insulin view. Tests check the calculation across both recipes, the switch back to Digestion, the contrasting 60-minute readings and their equality at the start. On narrow phones keep the heart toolbar on one row when selecting the aorta. The longer walkthrough at PR 229 exposed a 14 px jump on that selection. Rerun it after this correction.
 
 ### 19 December · The split from inside the pulmonary trunk · [PR 230](https://github.com/vulbsti/BioSim/pull/230)
 

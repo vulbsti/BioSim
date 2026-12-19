@@ -5729,3 +5729,26 @@ test("Pulmonary trunk cell offsets cross the valve and exit according to differe
     trunkFraction(closed, 0.8 - closed.valve.progress) < trunkFraction(next, 0.8 - closed.valve.progress),
   );
 });
+import { simulate as insulinExperiment } from "../../app/body/model";
+import { usualSensitivity, responseDifference } from "../../app/body/InsulinResponse";
+test("The two insulin views share one meal and compare changes above rest on a stable scale", () => {
+  for (const recipe of ["carbs", "mixed"] as const) {
+    const reduced = insulinExperiment({ id: "meal", dose: 120, trial: "sensitivity", recipe });
+    const typical = usualSensitivity(reduced);
+    assert.equal(reduced.trial, "sensitivity");
+    assert.equal(typical.trial, null);
+    assert.equal(typical.frames, reduced.reference);
+    assert.equal(typical.reference, reduced.frames);
+    assert.equal(typical.recipe, recipe);
+    assert.equal(usualSensitivity(typical), typical);
+    for (const [j, half] of reduced.frames.entries()) {
+      const normal = typical.frames[j];
+      assert.equal(normal.time, half.time);
+      assert.ok(Math.abs(half.action - 1 - (half.insulin - 1) * 0.5) < 1e-9);
+      assert.ok(Math.abs(normal.action - normal.insulin) < 1e-9);
+      assert.ok(Math.max(normal.insulin, half.insulin) < 5);
+    }
+    assert.match(responseDifference(typical.frames[0], reduced.frames[0], "action"), /At rest/);
+    assert.match(responseDifference(typical.frames[120], reduced.frames[120], "glucose"), /less sugar/);
+  }
+});

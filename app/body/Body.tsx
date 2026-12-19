@@ -98,6 +98,7 @@ import { glandTarget } from "./glandSurface";
 import { isLandmark, locations, nearby } from "./landmarks";
 import { studyText, regions, organs, type Region, layers } from "./organs";
 import { regulationNote, waterTrace, oxygenNote, oxygenTrace, oxygenExplanation } from "./Insulin";
+import { InsulinResponse, usualSensitivity, responseDifference, responseNote } from "./InsulinResponse";
 import { intervalMetric } from "./paths";
 import { Paths, PathBar } from "./Paths";
 import { readPath, pathAt, onPath, type PathPosition } from "./paths";
@@ -275,7 +276,7 @@ export default function Body() {
     [error, fail] = useState(false);
   const { index: emptyAt, mode: emptyMode } = event;
   const empty = (index: number, mode: OutletMode = "open") => setEvent({ index, mode });
-  const data = useMemo(
+  const calculated = useMemo(
     () => source && emptyBladder(source, emptyAt, emptyMode),
     [source, emptyAt, emptyMode],
   );
@@ -426,13 +427,19 @@ export default function Body() {
   const step = journey[stage];
   const [expanded, expand] = useState(false);
   const [origin, remember] = useState(start.index);
-  // The paired view needs both series even when opening the usual sample
-  // was the last explicit choice. In tissue, show only the selected trial.
-  const pairMode =
-    paired && watch && config.id === "meal" && (config.trial === "sensitivity" || config.trial === null);
+  const compareInsulin =
+    watch && config.id === "meal" && (config.trial === "sensitivity" || config.trial === null);
+  const pairMode = paired && compareInsulin;
   const shown = pairMode && !focus ? { ...config, trial: "sensitivity" as const } : config;
-  const latest = useRef(shown);
-  latest.current = shown;
+  const usual = compareInsulin && shown.trial === null;
+  const requested = usual ? { ...shown, trial: "sensitivity" as const } : shown;
+  const workerTrial = requested.trial;
+  const data = useMemo(
+    () => (usual && calculated ? usualSensitivity(calculated) : calculated),
+    [usual, calculated],
+  );
+  const latest = useRef(requested);
+  latest.current = requested;
   const worker = useRef<Worker | null>(null),
     dialog = useRef<HTMLDialogElement>(null);
   const { id, dose, trial, recipe } = shown,
@@ -453,12 +460,19 @@ export default function Body() {
     return () => w.terminate();
   }, []);
   const pending =
-    !data || data.id !== id || data.dose !== dose || data.trial !== trial || data.recipe !== recipe;
+    !calculated ||
+    calculated.id !== id ||
+    calculated.dose !== dose ||
+    calculated.trial !== workerTrial ||
+    calculated.recipe !== recipe;
   useEffect(() => {
     if (!pending) return;
-    const timer = setTimeout(() => worker.current?.postMessage({ id, dose, trial, recipe }), source ? 90 : 0);
+    const timer = setTimeout(
+      () => worker.current?.postMessage({ id, dose, trial: workerTrial, recipe }),
+      source ? 90 : 0,
+    );
     return () => clearTimeout(timer);
-  }, [id, dose, trial, recipe, pending]);
+  }, [id, dose, workerTrial, recipe, pending]);
   useEffect(() => {
     if (!play || pending) return;
     if (i === steps || studyFor(focus, view, id)?.replay) {
@@ -1443,7 +1457,7 @@ export default function Body() {
   }
   const shares = depth ? [] : balance(id, preview ? null : focus, data.frames[i], wholeMetric);
   const linked = !focus && (id !== "heat" || waterOverview);
-  const labels = comparison(data);
+  const labels = usual ? ["Usual sensitivity", "Half sensitivity"] : comparison(data);
   const k =
       metric && (keys.includes(metric) || (!waterOverview && shares.some(([key]) => metric === key)))
         ? metric
@@ -1456,6 +1470,8 @@ export default function Body() {
             : keys[0],
     frame = data.frames[i],
     ref = data.reference[i],
+    normal = usual ? frame : ref,
+    reduced = usual ? ref : frame,
     desc = readings[k];
   const readingName = (m: Metric) =>
     transfer && m === "mealLiver"
@@ -1597,19 +1613,13 @@ export default function Body() {
       : waterOverview
         ? regulationNote(frame, k)
         : hormoneOverview
-          ? pairMode && k !== "action"
-            ? frame.mealMuscle < ref.mealMuscle - 0.005 && frame.insulin > ref.insulin + 0.005
-              ? "The lower row has more insulin in blood. Muscle responds less and stores less. Try Carriers, then New stores, or enter either sample."
-              : "Each row shows the same meal and time. Compare pancreas release with the effect on muscle. Choose any sample to enter it."
+          ? compareInsulin
+            ? responseNote(normal, reduced, k, pairMode)
             : k === "action"
               ? "Insulin in blood and its effect can differ. Half sensitivity halves the change in action above baseline for a given signal. Blood insulin itself can change."
               : k === "portalInsulin"
                 ? "Insulin reaches the liver first. The liver removes some of it. Both blood readings use the same reference, the resting arterial level."
-                : data.trial === "sensitivity"
-                  ? frame.release > ref.release + 0.005 && frame.mealMuscle < ref.mealMuscle - 0.005
-                    ? "The pancreas releases more insulin, yet muscle stores less sugar from this meal. Compare the signal in blood with its effect on tissue."
-                    : "Teal marks insulin. Gold shows sugar. Scrub forward and compare the pancreas and muscle at the same time."
-                  : "Watch the pancreas release insulin into blood. Compare the signal with muscle’s response. Gold marks sugar. Tap either sample to locate it on the body."
+                : "Watch the pancreas release insulin into blood. Compare the signal with muscle’s response. Gold marks sugar. Tap either sample to locate it on the body."
           : depth
             ? depth.kind === "reservoir" && emptyAt && !depth.target
               ? (emptyMode === "open"
@@ -2131,7 +2141,12 @@ export default function Body() {
           ) : (
             <div className="eyebrow">
               <i />
-              Synthetic body · {phase(data.id, data.trial, frame)}
+              Synthetic body ·{" "}
+              {hormoneOverview && pairMode
+                ? "Same meal"
+                : usual && hormoneOverview
+                  ? "Usual"
+                  : phase(data.id, data.trial, frame)}
             </div>
           )}
           {step && (
@@ -2213,19 +2228,23 @@ export default function Body() {
           {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
           <h1 aria-live="polite">{title}</h1>
           <p>{note}</p>
-          {!focus && !step && (
-            <EntryViews
-              id={id}
-              trial={trial}
-              watch={watch}
-              enter={(d) => {
-                pauseClocks();
-                if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
-                choose(d.region);
-                study(d.view);
-              }}
-            />
-          )}
+          {!focus &&
+            !step &&
+            (compareInsulin ? (
+              !pending && <InsulinResponse usual={normal} half={reduced} metric={k} trace={trace} />
+            ) : (
+              <EntryViews
+                id={id}
+                trial={trial}
+                watch={watch}
+                enter={(d) => {
+                  pauseClocks();
+                  if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+                  choose(d.region);
+                  study(d.view);
+                }}
+              />
+            ))}
           {!clip &&
             !swallowing &&
             !later &&
@@ -3018,20 +3037,26 @@ export default function Body() {
                             </button>
                           )}
                           <button onClick={() => compare(null)}>
-                            Undo ·{" "}
-                            {trial === "adrenaline"
-                              ? "usual release"
-                              : trial === "protease"
-                                ? "usual protease"
-                                : trial === "lipase"
-                                  ? "usual lipase"
-                                  : arteryInput(trial) || bloodInput(trial) || trial === "filtration"
-                                    ? "reference inputs"
-                                    : typeof trial === "number"
-                                      ? "back to " + trial + " " + p.unit
-                                      : trial === "acidity"
-                                        ? "back to pH 2"
-                                        : "meal only"}
+                            {trial === "sensitivity" ? (
+                              "Restore usual sensitivity"
+                            ) : (
+                              <>
+                                Undo ·{" "}
+                                {trial === "adrenaline"
+                                  ? "usual release"
+                                  : trial === "protease"
+                                    ? "usual protease"
+                                    : trial === "lipase"
+                                      ? "usual lipase"
+                                      : arteryInput(trial) || bloodInput(trial) || trial === "filtration"
+                                        ? "reference inputs"
+                                        : typeof trial === "number"
+                                          ? "back to " + trial + " " + p.unit
+                                          : trial === "acidity"
+                                            ? "back to pH 2"
+                                            : "meal only"}
+                              </>
+                            )}
                           </button>
                         </>
                       ) : id === "meal" ? (
@@ -3195,18 +3220,20 @@ export default function Body() {
                                                     frame,
                                                     data.trial === "hemoglobin" ? ref : undefined,
                                                   )
-                                                : ((!focus ? insight(data, i, k) : undefined) ??
-                                                  (watch && preview && focus === "pituitary"
-                                                    ? regulationNote(frame, k)
-                                                    : landmarkView
-                                                      ? "The graph follows the current experiment. This surface shows anatomy."
-                                                      : observation(
-                                                          id,
-                                                          focus,
-                                                          frame,
-                                                          data.resting[i],
-                                                          dose,
-                                                        )))}
+                                                : hormoneOverview && compareInsulin
+                                                  ? responseDifference(normal, reduced, k)
+                                                  : ((!focus ? insight(data, i, k) : undefined) ??
+                                                    (watch && preview && focus === "pituitary"
+                                                      ? regulationNote(frame, k)
+                                                      : landmarkView
+                                                        ? "The graph follows the current experiment. This surface shows anatomy."
+                                                        : observation(
+                                                            id,
+                                                            focus,
+                                                            frame,
+                                                            data.resting[i],
+                                                            dose,
+                                                          )))}
                   </p>
                   {step ? (
                     <div className="during">
@@ -3629,7 +3656,9 @@ export default function Body() {
             both runs together. Select Release, Carriers or New stores to highlight that step in both rows.
             Choose the same step again to clear it. Select any sample to enter it. The pancreas releases
             insulin into blood. The level in blood also depends on transport and clearance. Half sensitivity
-            halves the change in the model’s insulin action above or below baseline.
+            halves the change in the model’s insulin action above or below baseline. In this view the dashed
+            trace compares the other sensitivity at the same dose and meal composition. Switch to Digestion
+            with usual sensitivity to compare a mixed meal with carbohydrate alone.
           </p>
           <p>
             Teal marks the signal. Purple marks extra glucose transporters on muscle. Gold in an islet shows
