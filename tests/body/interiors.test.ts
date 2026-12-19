@@ -267,7 +267,7 @@ test("The gastric gland returns through the same internal and wall selections", 
   g.dispose();
 });
 import { swallowAt } from "../../app/body/swallow";
-import { swallowScene } from "../../app/body/swallowScene";
+import { bolusEye, swallowScene } from "../../app/body/swallowScene";
 test("A delayed inlet affects one swallow without changing its origin or its destination", () => {
   const cut = address("cutaway", "esophagus", "entry");
   const route = address("swallow", cut, "inlet");
@@ -5404,12 +5404,17 @@ test("A villus keeps its real attachment when the near window scrolls or the res
 test("The closed lower ring stays beyond both the waiting bite and the longer sip", () => {
   const view = swallowScene();
   const [bite, sip] = view.group.getObjectsByProperty("name", "bolus") as T.Mesh[];
-  const inlet = (view.group.getObjectByName("inlet") as T.Mesh).geometry.attributes.position;
+  const { position: inlet, uv } = (view.group.getObjectByName("inlet") as T.Mesh).geometry.attributes;
+  // Measure a complete circumference regardless of angular resolution.
+  // The last vertex repeats the seam. The next row changes the first UV.
+  let stride = 1;
+  while (stride < uv.count && uv.getX(stride) === uv.getX(0)) stride++;
+  assert.ok(stride > 8 && stride * 9 <= inlet.count && uv.getY(stride - 1) === 1);
   function center(i: number) {
     const q = new T.Vector3(),
       p = new T.Vector3();
-    for (let j = 0; j < 32; j++) q.add(p.fromBufferAttribute(inlet, 33 * i + j));
-    return q.multiplyScalar(1 / 32);
+    for (let j = 0; j < stride - 1; j++) q.add(p.fromBufferAttribute(inlet, stride * i + j));
+    return q.multiplyScalar(1 / (stride - 1));
   }
   for (const drink of [false, true]) {
     const f = drink ? timeline("drink", 600)[0] : timeline("meal", 75)[0];
@@ -5887,4 +5892,33 @@ test("One illustrated swallow holds lung volume while the mouthful keeps moving"
   }
   assert.ok(swallowAt(1.8).place > swallowAt(1).place + 30);
   assert.equal(swallowAt(4.8).breathing.label, "Inhale");
+});
+test("Ride behind a mouthful, stop with it and carry the same gaze through the gate", () => {
+  for (const drink of [false, true]) {
+    const seat = (tick: number, late = false) => {
+      const q = swallowAt(tick / 30, late);
+      return bolusEye(q.place, drink, q.open);
+    };
+    assert.deepEqual(seat(221, true).eye, seat(248, true).eye);
+    assert.ok(seat(221).eye.distanceTo(seat(248).eye) > 32);
+    assert.deepEqual(seat(330, true).eye, seat(330).eye);
+    for (const late of [false, true]) {
+      let last = seat(0, late).eye,
+        dir: T.Vector3 | undefined;
+      for (let i = 0; i <= 330; i++) {
+        const { eye, frame } = seat(i, late);
+        assert.ok(
+          eye
+            .clone()
+            .applyMatrix4(frame)
+            .distanceTo(new T.Vector3(0, 0, 0.23)) < 1e-6,
+        );
+        assert.ok(eye.distanceTo(last) < 11);
+        const look = new T.Vector3(0, 0, -1).transformDirection(frame.clone().invert());
+        if (dir) assert.ok(dir.angleTo(look) < 0.31);
+        last = eye;
+        dir = look;
+      }
+    }
+  }
 });

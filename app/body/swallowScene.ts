@@ -5,6 +5,7 @@ import { refine } from "../pulse/refine";
 import type { BodyMeshes } from "./anatomy";
 import { swallowAt } from "./swallow";
 import { swallowingChest } from "./swallowChest";
+import { passageEye } from "./insideBend";
 import { voiceBox } from "./larynx";
 import { swallowBasin, coatRadius, mouthRadius } from "./swallowBasin";
 
@@ -72,11 +73,24 @@ function mouthful(place: number, drink: boolean, openness: number) {
 }
 const settlement = (water: boolean) => (water ? v3(27, 1129, 70) : v3(30, 1130.32, 70));
 
+// A straight fall to the dependent wall passes through the lesser
+// curvature. Turn toward the body of this stomach and back to its floor.
+function aroundCurve(p: T.Vector3) {
+  p.x += 11.6 * smooth(1206, 1180, p.y) * smooth(1139, 1166, p.y);
+  return p;
+}
+function landmark(s: number, water: boolean) {
+  const wet = smooth(281, 309, s),
+    end = smooth(285, 319, s);
+  const top = 1121.7 + 9.3 * Math.sqrt(smooth(298, 320, s)) - 0.37 + 5 * (1 - smooth(298, 320, s));
+  return aroundCurve(point(s).lerp(water ? v3(25, top, 71) : settlement(false), water ? wet : end));
+}
+
 // The two lenses see the same moving meshes. Use the centre of the mouthful,
 // including its descent in the stomach, for both the pin and the follow camera.
 export function followSwallow(place: number, water: boolean, open = 1) {
   const s = mouthful(place, water, open).center;
-  return inBody(point(s).lerp(settlement(water), smooth(285, 319, s)));
+  return inBody(landmark(s, water));
 }
 export function swallowWindows(place: number, water: boolean, open = 1) {
   const at = followSwallow(place, water, open);
@@ -101,6 +115,32 @@ export function swallowWindows(place: number, water: boolean, open = 1) {
     },
   ] as const;
 }
+// Stay behind the same trailing edge that deforms the wall. The turn
+// into the stomach ends just inside the collar, leaving a view down
+// toward the material on the folds. Dimensions share the atlas mm frame.
+export function bolusEye(place: number, water: boolean, open = 1) {
+  const { center: s, length } = mouthful(place, water, open);
+  const trail = s - length - (water ? 4.8 : 5.5) + 2.68 * bump((s + 56) / 16);
+  const u = trail;
+  const eye = aroundCurve(point(u));
+  const drop = smooth(294, 321, s);
+  eye.lerp(v3(47, 1153, 58), drop);
+  eye.x += 10 * sin(pi * drop);
+  if (u < -112) eye.addScaledVector(point(-112).sub(point(-109)), (-112 - u) / 3);
+  const end = smooth(265, 308, s);
+  const ahead = aroundCurve(point(u + 13)).lerp(landmark(s, water), end);
+  if (s < 0) ahead.lerp(point(s - 0.6 * length), 0.45 * bump((s + 55) / 24));
+  const back = eye.clone().sub(ahead).normalize();
+  const up = back
+    .clone()
+    .cross(v3(1, 0, 0))
+    .normalize();
+  const right = up.clone().cross(back);
+  const pivot = eye.clone().addScaledVector(back, -passageEye.radius);
+  const frame = new T.Matrix4().makeBasis(right, up, back).setPosition(pivot).invert();
+  return { eye, frame, u };
+}
+
 function swallowTurn(place: number) {
   return -0.934 * smooth(145, 253, place);
 }
@@ -216,7 +256,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
   }
   atlas(3375, "", 0xe7c5a0, 0.19);
   for (let i = 1268; i <= 1281; i++) atlas(i, "", 0xf7e7c6, 0.9);
-  for (const id of [2752, 2754, 2759]) atlas(id, "tube", 0xa5524d, 0.55);
+  const pharynx = [2752, 2754, 2759].map((id) => atlas(id, "tube", 0xa5524d, 0.55));
   // The hard palate arches over the tongue. Its near half is open.
   const palate = sheet(34, 42);
   for (let i = 0, k = 0; i <= 34; i++)
@@ -233,6 +273,25 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     }
   palate.finish();
   add("tongue", new T.Mesh(palate.g, tissue(0xdb927d, "mucosa")), root);
+  const nearCheek = Array.from({ length: 14 }, (_, i) => atlas(1254 + i, "", 0xf7e7c6, 0.94));
+  const roof = add("tongue", new T.Mesh(palate.g, tissue(0xdb927d, "mucosa")), root);
+  roof.scale.x = -1;
+  nearCheek.push(roof);
+  for (const cheekSide of [-1, 1]) {
+    const g = sheet(28, 34);
+    for (let i = 0; i <= g.rows; i++)
+      for (let j = 0; j <= g.columns; j++) {
+        const u = i / g.rows,
+          t = j / g.columns,
+          k = i * (g.columns + 1) + j;
+        const width = 13 + 19 * sin(0.28 + u * 2.52);
+        const x = (1 - 0.64 * Math.pow(Math.abs(2 * t - 1), 1.67)) * width;
+        g.points.setXYZ(k, cheekSide * x, 1517 + 40 * t, 12 + 64 * u);
+        g.color.setXYZ(k, 0.78 + 0.11 * cos(19 * t), 0.58, 0.61);
+      }
+    g.finish();
+    nearCheek.push(add("", new T.Mesh(g.g, tissue(0xdb7969, "mucosa", 0.35, 2.7, 0.12)), root));
+  }
   const protect = voiceBox(add, atlas, root);
   // Tissue from the throat through the lower sphincter. The cut edge,
   // mucosa and outer coat use the same cross sections at every time.
@@ -243,12 +302,12 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     [246, 268, "inlet"],
   ] as const;
   const layers = spans.map(([a, b, name]) => {
-    const n = Math.ceil((b - a) / 1.28);
+    const n = Math.ceil((b - a) / 1.05);
     const rings = Array.from({ length: n + 1 }, (_, i) => {
       const s = a + ((b - a) * i) / n;
       return { s, ...axes(s) };
     });
-    const make = (m: T.MeshStandardMaterial, segs = 32) => {
+    const make = (m: T.MeshStandardMaterial, segs = 56) => {
       const surface = sheet(n, segs);
       const mesh = add(name, new T.Mesh(surface.g, m), root);
       return { ...surface, mesh };
@@ -258,19 +317,33 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     const edges = [make(tissue(0xf6baa2, "edge", 0.39, 2), 5), make(tissue(0xf6baa2, "edge", 0.39, 2), 5)];
     return { rings, inside, outside, edges };
   });
+  const lights = group.children.filter((m): m is T.Light => m instanceof T.Light);
+  const normal = lights.map((m) => m.intensity);
+  const beam = new T.PointLight(0xffdcc6, 19, 57, 1.57);
+  beam.position.set(-0.23, 0.32, 0.22);
+  const bounce = new T.PointLight(0xffcfaa, 330, 88, 1.57);
+  bounce.position.set(45, 1154, 57);
+  root.add(bounce);
+  bounce.visible = false;
+  group.add(beam);
+  beam.visible = false;
   const body = sheet(42, 32);
   const food = add("bolus", new T.Mesh(body.g, tissue(0xeeaa48, "chyme", 0.38, 2, 0.14)), root);
   const water = tissue(0x65c3ed, "fluid", 0.18, 1, 0.05);
   const sip = add("bolus", new T.Mesh(body.g, water), root);
   const flecks = add(
     "bolus",
-    new T.InstancedMesh(new T.DodecahedronGeometry(1, 1), solid(0xfff8e4, "morsel"), 105),
+    new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), solid(0xfff8e4, "morsel"), 288),
     root,
   );
   const crust = new T.Color(0xffe19f),
     brown = new T.Color(0xb55f22),
     mix = new T.Color();
-  for (let i = 0; i < flecks.count; i++) flecks.setColorAt(i, mix.copy(brown).lerp(crust, noise(i * 7 + 3)));
+  for (let i = 0; i < flecks.count; i++)
+    flecks.setColorAt(
+      i,
+      mix.copy(i % 12 ? brown : new T.Color(0x874a11)).lerp(crust, noise(i * 7 + 3) ** 1.57),
+    );
   const horizontal = g?.clone().rotateX(Math.PI / 2);
   const glaze = solid(0x58b8ea, "fluid");
   glaze.emissive.setHex(0x144969);
@@ -300,6 +373,8 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     const drink = f.water + f.intestinalWater + f.absorbed > 0;
     const inside = !!study?.lumen;
     const view = study?.swallowView ?? (inside ? "under-folds" : "route");
+    const travelling = view === "with-bite";
+    if (travelling) opening = 0;
     const q = swallowAt(elapsed, late);
     chest.update(q.breathing, view, target, opening);
     protect(
@@ -309,7 +384,23 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       inside,
       view === "route" || view === "chest" ? q.breathing : undefined,
     );
+    const changed = travelling !== beam.visible;
+    beam.visible = bounce.visible = travelling;
+    for (const m of nearCheek) if (m) m.visible = travelling;
+    for (const m of pharynx) if (m) m.visible = !travelling;
+    if (changed) lights.forEach((m, i) => (m.intensity = normal[i] * (travelling ? 0.19 : 1)));
+    if (travelling) {
+      const { frame, u } = bolusEye(q.place, drink, q.open);
+      root.matrixAutoUpdate = false;
+      root.matrix.copy(frame);
+      root.matrixWorldNeedsUpdate = true;
+      beam.intensity = 11 + 63 * smooth(255, 291, u);
+    } else if (changed) {
+      root.matrixAutoUpdate = true;
+      root.updateMatrix();
+    }
     if (
+      !changed &&
       last === elapsed &&
       prevWater === drink &&
       prevLate === late &&
@@ -318,20 +409,44 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     )
       return;
     under = inside;
-    for (const m of shared) m.visible = !inside;
+    for (const m of shared) m.visible = !inside && !travelling;
     last = elapsed;
     prevWater = drink;
     prevLate = late;
     prevCut = opening;
     const { center: s, length, radius: extent } = mouthful(q.place, drink, q.open);
     if (tongue && relaxed && actual) {
+      // Let the contact wave rise around the mouthful. Constrain the top
+      // of the tongue under its lower surface and release the groove as
+      // the trailing edge passes. Both views share this deformation.
+      const floor: Array<{ p: T.Vector3; bottom: number }> = [];
+      if (s < 0) {
+        for (let u = -112; u <= -44; u += 2) {
+          const p = point(u);
+          const behind = s - u;
+          const r = Math.max(
+            1.06 * extent(-behind / length),
+            3.15 * (1 - smooth(length + 6, length + 15, behind)),
+          );
+          if (r > 0 && behind >= -length - 4) floor.push({ p, bottom: p.y - r - 0.5 });
+        }
+      }
       for (let i = 0; i < tongue.count; i++) {
         const x = relaxed.getX(i),
           y = relaxed.getY(i),
           z = relaxed.getZ(i);
         const u = (70 - z) / 60;
         const lift = (10 * bump((elapsed - 0.31 - 0.84 * u) / 0.42) + 3 * q.tongue) * smooth(1516, 1540, y);
-        tongue.setXYZ(i, x, y + lift - 0.85, z - q.tongue * 3.5 * smooth(0.3, 0.99, u));
+        const nextZ = z - q.tongue * 3.5 * smooth(0.3, 0.99, u);
+        const freeY = y + lift - 0.85;
+        let limit = Infinity;
+        if (Math.abs(x) < 17 && freeY > 1513)
+          for (const { p, bottom } of floor) {
+            limit = Math.min(limit, bottom + 0.057 * x * x + 0.092 * (nextZ - p.z) ** 2);
+          }
+        const d = freeY - limit;
+        const press = Number.isFinite(d) ? 0.5 * (d + Math.sqrt(d * d + 2.2)) : 0;
+        tongue.setXYZ(i, x, freeY - press * smooth(1513, 1529, y), nextZ);
       }
       tongue.needsUpdate = true;
       actual.geometry.computeVertexNormals();
@@ -365,7 +480,11 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
           (4.59 + 1.87 * squeeze + 2.43 * lower + 0.38 * lower * cos(u * 1.14)) * (1 - rise) +
           (coatRadius - mouthRadius) * rise;
         const pleat = (a: number) =>
-          (0.26 + 0.31 * (1 - around)) * (1 - rise) * cos(8 * a + 0.3 * sin(0.16 * u));
+          (0.24 + 0.35 * (1 - around)) *
+          (1 - rise) *
+          (0.71 * cos(8 * a + 0.36 * sin(0.16 * u) + 0.48 * sin(3 * a - 0.098 * u)) +
+            0.19 * cos(5 * a - 0.084 * u) +
+            0.1 * sin(14 * a + 0.31 * u));
         const insert = (surface: typeof inside, j: number, a: number, r: number, light: number) => {
           const k = i * (surface.columns + 1) + j;
           loc
@@ -416,7 +535,10 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
     const settled = v3(),
       base = settlement(drink);
     const restAtBottom = (v: T.Vector3, r: number, a: number, t: number) => {
-      if (!drink && !end) return;
+      if (!drink && !end) {
+        aroundCurve(v);
+        return;
+      }
       const wave = (1 - t * t) * sin(t * 9 + 3 * cos(a) - 15 * elapsed);
       if (drink) {
         // The leading end lands first. As the rest pours in, shorten
@@ -428,7 +550,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
           fillHeight - 0.37 + (1 - t) * (1 - pooled) * 5 + 0.6 * wave,
           71 + spread * cos(a),
         );
-        v.lerp(settled, fall);
+        aroundCurve(v.lerp(settled, fall));
         return;
       }
       settled.set(
@@ -436,7 +558,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
         -8.6 * t + 0.26 * (1 - end) * wave + 0.3 * sin(a * 3 + 4 * t) * (1 - t * t),
         0.97 * r * cos(a) + 1.1 * t,
       );
-      v.lerp(settled.add(base), end);
+      aroundCurve(v.lerp(settled.add(base), end));
     };
     function envelope(t: number, a: number) {
       const irregular = drink
@@ -448,7 +570,7 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       return extent(t) * irregular;
     }
     for (let i = 0, k = 0; i <= 42; i++) {
-      const t = i / 21 - 1,
+      const t = -cos((i * pi) / 42),
         u = s + t * length * (1 - 0.34 * end),
         { center, across, out } = axes(u);
       for (let j = 0; j <= 32; j++, k++) {
@@ -466,12 +588,22 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
       }
     }
     body.finish();
+    // Average around the collapsed rings of the two poles. The grid
+    // has no angular derivative there, particularly visible from behind.
+    const normalAtTip = body.g.getAttribute("normal");
+    for (const i of [0, 42]) {
+      const row = i ? 41 : 1;
+      const tip = v3();
+      for (let j = 0; j < 32; j++) tip.add(loc.fromBufferAttribute(normalAtTip, 33 * row + j));
+      tip.normalize();
+      for (let j = 0; j <= 32; j++) normalAtTip.setXYZ(33 * i + j, tip.x, tip.y, tip.z);
+    }
     if (!drink) {
       for (let i = 0; i < flecks.count; i++) {
         const t = noise(i * 137.5) * 1.87 - 0.94,
           a = noise(412 + i * 2) * pi * 2;
         const { center, across, out } = axes(s + t * length * (1 - 0.34 * end));
-        const r = envelope(t, a) * (1 + 0.3 * end) - 0.43;
+        const r = envelope(t, a) * (1 + 0.3 * end) - 0.155;
         dot.position
           .copy(center)
           .addScaledVector(across, r * sin(a))
@@ -479,8 +611,8 @@ export function swallowScene(meshes?: BodyMeshes): InteriorScene {
         flatten(dot.position, center, s + t * length);
         restAtBottom(dot.position, r, a, t);
         dot.rotation.set(i * 0.2, i * 2, i);
-        dot.scale.setScalar(0.41 + noise(i * 0.8) * 0.68);
-        dot.scale.x *= 1.4;
+        const scale = 0.13 + noise(i * 0.8) ** 2 * 0.65;
+        dot.scale.set(scale * (1 + noise(i + 9)), scale * (0.41 + 0.37 * noise(i)), scale * 0.67);
         dot.updateMatrix();
         flecks.setMatrixAt(i, dot.matrix);
       }

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [The breathing pause](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~body&swallow=42&pose=-.453,.069,.889,0,0,0&angle=chest&cut=88&still=1) · [PR 237](https://github.com/vulbsti/BioSim/pull/237). In Swallow, choose Chest and compare Before, During and After. Select the lungs or breathing muscle without changing the camera. Switch to Throat and look at the folds closing at that instant.
+**Current work.** [Ride behind one bite](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~body&swallow=148&angle=with-bite&pose=0,0,1,0,0,0&cut=87&still=1) · [PR 238](https://github.com/vulbsti/BioSim/pull/238). Open Route or Follow in Swallow and choose Ride inside. Look round at the contracting wall. Switch between the usual and delayed opening at 8.3 s, then go Outside to see why the material stopped.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Show the same mouthful from inside the food tube. Make the distended lining, contraction and arrival at the lower gate visible from one continuous vantage point. Preserve the location and time when returning to the cutaway.
+**Next visible work.** Replace the round blue sip with a surface that spreads around the upper gate, gathers in the food tube and runs into the stomach. Keep one sip separate from the whole drink. Then check how a visitor discovers a moving process from the whole body.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on a snapshot of PR 232. This includes the narrow-screen heart selection fix and the trip from arch to brain capillary and back. At PR 234 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 235 all 117 gallery previews decoded. At PR 236 all 225 Body checks passed and desktop and phone scenarios exercised receptor uptake, passage through a pore and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on a snapshot of PR 232. This includes the narrow-screen heart selection fix and the trip from arch to brain capillary and back. At PR 234 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 235 all 117 gallery previews decoded. At PR 238 all 227 Body checks passed. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Inside one swallow · [PR 238](https://github.com/vulbsti/BioSim/pull/238)
+
+- [Ride behind one bite](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=swallow~body&swallow=148&angle=with-bite&pose=0,0,1,0,0,0&cut=87&still=1). The mouth, food tube and stomach share one continuous route for the camera, material and moving cutaway. Selecting a structure keeps the pose. Outside returns to the previous section at the current time.
+- Looking from behind the bite exposed two collisions. The tongue now yields beneath the mouthful. Both food and water turn around the inner curve of the stomach. Sampling sections of the actual lining and raycasting the tongue cover those changes. The clearances and paths are illustrative.
+- On desktop and a narrow touch viewport, check selection, the delayed inlet, a saved sip, the cut and the previous camera on return. The blue sip still reads as a solid.
 
 ### 20 December · Breathing and swallowing · [PR 237](https://github.com/vulbsti/BioSim/pull/237)
 

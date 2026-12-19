@@ -702,6 +702,11 @@ export default function Body() {
     mixed,
     data.frames[i].bladder,
   );
+  if (depth?.kind === "swallow" && replay.zone === "with-bite" && !depth.target) {
+    depth.title = id === "meal" ? "Behind one bite" : "Behind one sip";
+    depth.note =
+      "You are travelling behind the mouthful. Turn to look back at the narrowing wall. At Entry, compare the timing of the lower gate.";
+  }
   if (depth?.kind === "swallow" && replay.zone === "chest" && !depth.target) {
     depth.title = "Why does breathing pause?";
     depth.note =
