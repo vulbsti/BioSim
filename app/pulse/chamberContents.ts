@@ -6,6 +6,16 @@ import { valveFlow } from "./streams";
 import { refine } from "./refine";
 import { chamberCenters, fourChamberNormal, partId, pickGLSL, cutGLSL, sectionMotion } from "./section";
 
+// The two shades are a teaching cue. Body supplies sample saturations
+// as percentages. The independent Pulse model has no gas transport
+// samples and uses a fixed dark / bright pair.
+export type OxygenSides = { venousSaturation: number; saturation: number };
+export function oxygenShades(pair: T.Vector2, sample?: OxygenSides) {
+  if (!sample) return pair.set(0.21, 0.946);
+  const shade = (pct: number) => 0.04 + 0.94 * T.MathUtils.smoothstep(pct, 31, 99);
+  return pair.set(shade(sample.venousSaturation), shade(sample.saturation));
+}
+
 // The four closed blood-space meshes are distinct from the wall and
 // from the independently scaled volume comparison. In section, use the
 // same local deformation as the surrounding tissue. Count intersections
@@ -26,7 +36,7 @@ const bloodSheet = `
 ${lighting}
 ${pickGLSL}
 uniform vec3 centre;
-uniform vec2 side;
+uniform vec2 side,oxygenShade;
 uniform vec4 through;
 uniform vec3 cycle;
 uniform float keyId;
@@ -57,32 +67,44 @@ void main(){
  vec2 uv=vec2(dot(delta,width),dot(delta,along));
  uv.x*=mix(-1.,1.,left);
  uv*=1.+(1.-cycle.y)*vec2(.44,.22);
- // Illustrate recirculation during inflow, then motion toward the
- // outflow tract. The pressure and opening come from the valve model,
- // the appearance is qualitative, with no estimate of local velocity.
- vec2 q=uv;
- float drive=sin(theta-.5)*.42+openIn*fill;
- float entering=exp(-uv.x*uv.x/76.)*openIn;
- float leaving=exp(-pow(abs(uv.x+9.)/9.,2.))*openOut;
- vec2 offset=vec2(0.,sin(theta)*2.);
- q.y+=openOut*outflow*26.*ventricle;
- q=roll(q,vec2(-7.,3.)+offset,14.,(1.24+2.83*drive)*ventricle);
- q=roll(q,vec2(9.,0.)+offset,9.,(-1.16-2.47*drive)*ventricle);
- q=roll(q,vec2(0.,0.),21.,(1.-ventricle)*(.98*cos(theta)+.84*drive));
- q.y-=openIn*fill*(16.+9.*entering);
+ // Map the oblique section onto the long axis of each chamber.
+ // A pair of curls skirts the inflow. A broad turn fills each atrium.
+ // Move these patterns continuously around the cycle. Gating only
+ // their contrast avoids a backward jet when the leaflets close.
+ vec2 primary=mix(vec2(1.,1.),vec2(mix(-1.,-6.,left),4.),ventricle);
+ vec2 secondary=vec2(10.,-.9);
+ vec2 offset=vec2(1.2*cos(theta),1.7*sin(theta));
+ vec2 q=roll(uv,primary+offset,mix(22.,14.,ventricle),1.17+(1.1*left+.3)*ventricle);
+ q=roll(q,secondary-offset*.7,9.,-1.92*ventricle*left);
  float layer=dot(delta,vec3(.259,.905,.338));
- float coarse=field(vec3(q*.159,layer*.21+.37*cos(theta)));
- vec3 st=vec3(q*vec2(.77,.183),layer*.13)+coarse*1.72;
- float filament=field(st);
- float fine=field(st*2.67+.56*filament);
- float sparkle=smoothstep(.66,.91,fine*.56+filament*.44);
- float light=.48+.32*coarse+.27*filament+.18*fine;
- float motion=.49*entering+.42*leaving;
- vec3 pigment=mix(vec3(.39,.014,.077),vec3(.64,.015,.031),left);
- vec3 gleam=mix(vec3(.91,.28,.31),vec3(1.,.46,.27),left);
- vec3 blood=pigment*light+gleam*(sparkle*.52+.55*motion*filament+.07*fine);
- float roots=ventricle*(1.-smoothstep(-6.,12.,uv.y));
- float strength=(.43+.146*filament+.061*motion)*(1.-.33*roots);
+ float large=field(vec3(q*.127,layer*.12+.57*cos(theta)));
+ vec2 coord=q+vec2(1.83,1.12)*(large-.5);
+ vec2 swirl=turn(theta*(2.*left-1.))*coord;
+ float churn=field(vec3(swirl*.276,layer*.11+large));
+ float curl=field(vec3(swirl*vec2(1.13,.76),layer*.15+churn*1.39));
+ // Anchored to the inflow and outflow tracts. Keep some transmitted
+ // light from the valve and its cords at the base of each ventricle.
+ float inlet=exp(-pow(abs(uv.x-.11*uv.y)/8.1,2.))*openIn;
+ float outlet=exp(-pow(abs(uv.x+9.+.18*uv.y)/8.,2.))*openOut*ventricle;
+ vec2 p=q;
+ p.y+=ventricle*(outflow*27.)-fill*30.;
+ vec3 st=vec3(p*vec2(.975,.131),layer*.145)+large*1.68;
+ float streak=field(st);
+ float spark=field(st*2.72+.88*streak);
+ float drive=clamp(inlet+outlet,0.,1.);
+ float drift=mix(curl,.72*streak+.28*spark,drive);
+ float tone=.39*large+.29*churn+.24*drift+.08*curl;
+ float velvet=smoothstep(.23,.82,tone);
+ float gloss=smoothstep(.64,.85,.56*drift+.44*churn);
+ float thread=smoothstep(.66,.89,.58*streak+.42*spark);
+ float tint=mix(oxygenShade.x,oxygenShade.y,left);
+ vec3 wine=mix(vec3(.135,.003,.049),vec3(.291,.006,.016),tint);
+ vec3 rose=mix(vec3(.443,.041,.117),vec3(.895,.049,.055),tint);
+ vec3 glint=mix(vec3(.93,.44,.57),vec3(1.,.68,.55),tint);
+ vec3 blood=mix(wine,rose,velvet);
+ blood+=glint*(.66*gloss+.052*curl+(.53*thread+.12*streak)*drive);
+ float roots=ventricle*(1.-smoothstep(-13.,10.,uv.y));
+ float strength=(.674+.095*drift+.043*drive)*(1.-.46*roots);
  gl_FragColor=vec4(blood,strength*emphasis(keyId));
 }
 `;

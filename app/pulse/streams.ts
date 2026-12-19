@@ -99,6 +99,7 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
    ${pickGLSL}
    uniform float keyId;
    uniform float elapsed,aperture,left,gradient;
+   uniform vec2 oxygenShade;
    varying vec2 st;
    varying vec3 local,eye,N;
    void main(){
@@ -110,8 +111,9 @@ export function bloodStreams(shared: Record<string, T.IUniform>) {
      float eddy=field(v*vec3(22.,22.,11.)+.62*ribbon);
      float light=pow(max(0.,dot(normalize(N),normalize(vec3(-.4,.4,.8)))),7.);
      float wave=smoothstep(.62,.91,eddy*.45+ribbon*.55);
-     vec3 c=mix(vec3(.47,.01,.12),vec3(.92,.021,.043),left)*(.74+.6*ribbon);
-     c+=mix(vec3(.7,.44,.51),vec3(1.,.56,.35),left)*(.69*wave+.22*light);
+     float dye=mix(oxygenShade.x,oxygenShade.y,left);
+     vec3 c=mix(vec3(.38,.016,.102),vec3(.78,.038,.036),dye)*(.58+.74*ribbon);
+     c+=mix(vec3(.7,.44,.51),vec3(1.,.56,.35),dye)*(.92*wave+.32*light);
      float plume=smoothstep(.01,.24,st.x)*(1.-smoothstep(.74,1.,st.x));
      float alpha=plume*aperture*(.63+.29*min(1.,gradient/4.))*(.73+.37*eddy);
      alpha*=emphasis(keyId)*(.45+.42*abs(dot(normalize(eye),normalize(N))));

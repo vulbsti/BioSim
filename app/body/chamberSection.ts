@@ -50,6 +50,8 @@ const sites: Site[] = [
 ];
 export function chamberStudy(parent: string, target: string): Study {
   const part = sites.find((s) => s.id === target);
+  const room = CHAMBERS.find((k) => k === target),
+    left = room?.startsWith("l");
   return {
     kind: "chambers",
     parent,
@@ -58,17 +60,24 @@ export function chamberStudy(parent: string, target: string): Study {
     title: part?.name ?? "Inside the heart",
     note:
       part?.note ??
-      "Drag through one beat. As each lower chamber fills, follow the valve that lets blood in. Switch to ejection to see blood leave through a different valve.",
-    scope: "Whole heart",
-    metrics: ["heartRate", "output", "strokeVolume"],
+      "Dark blood returns from the body on the right side of the heart. Brighter blood arrives from the lungs on the left. Scrub the beat to see which valves open.",
+    scope: room ? (left ? "Blood going to the body" : "Blood returning from the body") : "Whole heart",
+    metrics: room
+      ? [left ? "content" : "venousContent", left ? "saturation" : "venousSaturation", "hemoglobin"]
+      : ["heartRate", "output", "strokeVolume"],
     back: parent.startsWith("caval-return")
       ? "Back to veins"
       : parent.startsWith("activity")
         ? "Back to flow"
         : "Back to heart",
     opening: "Open the heart wall",
-    reading: () =>
-      "The smaller clock shows one slowed heartbeat. Filling and Ejection change the cut to expose the valves. The body clock below stays at the same instant.",
+    reading: room
+      ? (f) =>
+          "The shade follows oxygen saturation. This blood carries " +
+          Math.round(left ? f.content : f.venousContent) +
+          " mL of oxygen per litre. The beat slider tracks blood volume in the chamber."
+      : () =>
+          "The smaller clock shows one slowed heartbeat. Filling and Ejection change the cut to expose the valves. The body clock below stays at the same instant.",
   };
 }
 export const valveIn = (key: string) => VALVES.find((v) => v === key);
@@ -114,7 +123,7 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
       const id = model.pick(renderer, scene, camera, x, y);
       return parts[id] ?? undefined;
     },
-    update(_f, _dt, _breath, target, opening, phase = 0.7, _late, info) {
+    update(f, _dt, _breath, target, opening, phase = 0.7, _late, info) {
       if (!info?.pulse) {
         group.visible = false;
         return;
@@ -122,7 +131,7 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
       group.visible = true;
       const focus = parts.find((part) => part === target) ?? null;
       model.update(
-        { met: 1 },
+        { met: 1, gases: f },
         info.pulse,
         phase,
         0,
