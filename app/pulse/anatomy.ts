@@ -3,7 +3,7 @@ import { lighting, motion } from "../surfaces/light";
 import { leaflets } from "./leaflets";
 import { valveOrigin, valveNormal, leafletGroup, leafletIds } from "./valveSeat";
 import { trabeculae } from "./trabeculae";
-import { chamberContents } from "./chamberContents";
+import { chamberContents, oxygenShades, type OxygenSides } from "./chamberContents";
 import { bloodStreams } from "./streams";
 import {
   sectionMotion,
@@ -96,7 +96,10 @@ void main(){
  if(lensOn>.5&&(tissue>.5||dot(pos-seatCenter,seatNormal)>-4.))discard;
  // Modelled ends of great vessels behind the atria can be isolated
  // by the oblique plane. Omit distant stubs in the open chamber view.
- if(section>.5&&tissue>.5&&tissue<2.5&&plane<19.&&(pos.z< -43. || (pos.z< -24.&&length(pos.xz)>55.)))discard;
+ if(section>.5&&tissue>.5&&tissue<2.5&&plane<19.){
+    float neck=min(-pos.x-17.,min(-pos.z-14.,pos.y+1.));
+    if(neck>0.||pos.z< -43. || (pos.z< -24.&&length(pos.xz)>55.))discard;
+ }
   #ifndef SURFACE
  if(tissue>.5&&tissue<2.5&&(pos.y>76.||pos.y< -81.||pos.x>60.||pos.x< -62.))discard;
  vec2 baked=vec2(0.);
@@ -216,6 +219,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     planeNormal: { value: fourChamberNormal },
     section: { value: 0 },
     sideGlow: { value: 1 },
+    oxygenShade: { value: new T.Vector2() },
     selectedCenter: { value: new T.Vector3() },
   };
   const tissue = new T.ShaderMaterial({
@@ -422,7 +426,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     present,
     build,
     update(
-      model: Pick<Circulation, "met">,
+      model: Pick<Circulation, "met"> & { gases?: OxygenSides },
       cycle: HeartCycle,
       phase: number,
       breath: number,
@@ -449,6 +453,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       uniforms.section.value = +sectional;
       uniforms.selectedCenter.value.copy(chamberCenters[room]);
       uniforms.sideGlow.value = +(room[0] === "l");
+      oxygenShades(uniforms.oxygenShade.value, model.gases);
       section.group.visible = sectional && wall < 100;
       section.update(planeHeight);
       muscles.visible = sectional;

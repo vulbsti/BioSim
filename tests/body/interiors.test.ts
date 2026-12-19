@@ -5198,3 +5198,28 @@ test("Selecting a passing red cell keeps the wall active and a ride follows that
   assert.ok(gained > 0);
   s.dispose();
 });
+import { oxygenShades } from "../../app/pulse/chamberContents";
+test("Each side of a heart in Body receives the matching blood sample and the Pulse illustration stays independent", () => {
+  const f = timeline("run", 60)[48],
+    q = new T.Vector2();
+  oxygenShades(q, f);
+  const ref = q.clone();
+  assert.ok(q.x < q.y && q.x > 0 && q.y < 1);
+  for (const k of ["ra", "rv", "la", "lv"]) {
+    const d = studyFor("heart", "chambers~~" + k, "run")!;
+    const left = k[0] === "l";
+    assert.deepEqual(d.metrics, [
+      left ? "content" : "venousContent",
+      left ? "saturation" : "venousSaturation",
+      "hemoglobin",
+    ]);
+    assert.ok(d.reading(f).includes(String(Math.round(left ? f.content : f.venousContent)) + " mL"));
+  }
+  oxygenShades(q, { venousSaturation: f.venousSaturation / 2, saturation: f.saturation });
+  assert.ok(q.x < ref.x && q.y === ref.y);
+  oxygenShades(q, { venousSaturation: f.venousSaturation, saturation: f.venousSaturation });
+  assert.equal(q.x, q.y);
+  assert.equal(q.x, ref.x);
+  oxygenShades(q);
+  assert.deepEqual(q.toArray(), [0.21, 0.946]);
+});
