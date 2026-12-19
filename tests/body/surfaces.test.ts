@@ -930,6 +930,25 @@ test("the assembled body retains every selectable range, group and connection", 
     body.get("gut")!.geometry.index!.count,
   );
   {
+    const tree = body.get("cerebral")!,
+      available = detailsFor(tree.geometry);
+    const arteries = exteriorList(available, "brain", true);
+    assert.equal(available.length, 146);
+    assert.equal(arteries.length, 18);
+    assert.equal(new Set(arteries.map((d) => d.name)).size, 18);
+    for (const d of available) {
+      assert.equal(picked(tree.geometry, d.start / 3)?.id, d.id);
+      if (d.name.startsWith("Right")) assert.ok(d.bounds.min.x < 0, d.name);
+      if (d.name.startsWith("Left")) assert.ok(d.bounds.max.x > 0, d.name);
+    }
+    const f = snapshot(createBody());
+    paint(body, "brain", f, f, 0.5, 0.3, -1, "run", false, "Activity", 75);
+    assert.ok(tree.visible && body.get("brain")!.material.transparent);
+    assert.equal(tree.material.uniforms.transfer.value.y, Math.min(1.5, f.brainDelivery / 160));
+    paint(body, "brain", f, f, 0.5, 0.3, -1, "run", false, "Activity", 0);
+    assert.equal(body.get("brain")!.material.transparent, false);
+    paint(body, "brain", f, f, 0.5, 0.3, -1, "run", false, "Inside", 75);
+    assert.equal(tree.visible, false);
     const g = body.get("brain")!.geometry,
       parts = exteriorList(detailsFor(g), "brain");
     assert.equal(parts.length, 42);

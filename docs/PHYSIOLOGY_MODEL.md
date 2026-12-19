@@ -280,6 +280,12 @@ The five-step replay opens when the corresponding uptake rate is positive. Gluco
 
 The illustrative blood route crosses an absorptive cell, traverses tissue fluid and joins a capillary draining toward the portal vein. Water can also move between cells. In the fat example, digestion products are assembled into a chylomicron before entering the central lymphatic vessel. The shapes condense many molecular steps and the intervals have no physiological time scale. See [OpenStax on absorption](https://openstax.org/books/anatomy-and-physiology/pages/23-7-chemical-digestion-and-absorption-a-closer-look), [intestinal lymphatics](https://pmc.ncbi.nlm.nih.gov/articles/PMC7000543/) and [the brush border](https://histologyguide.com/EM-view/EM-303-microvilli/02-photo-1.html).
 
+## Cerebral arteries and oxygen supply
+
+Brain delivery in mL of oxygen per minute equals the flow through the simulated brain bed in L/min multiplied by arterial oxygen content in mL/L. The display uses the unrounded values. This calculation describes [delivery](https://pmc.ncbi.nlm.nih.gov/articles/PMC2542895/). It cannot resolve demand in a particular fold or how much oxygen leaves a single capillary.
+
+In the brain view, **Activity** reveals 146 BodyParts3D arterial meshes in 18 groups. FJ1672 represents the basilar trunk. FJ1844 overlaps this trunk and is omitted from the local view. Use [the supply anatomy](https://www.ncbi.nlm.nih.gov/books/NBK11042/) to interpret the paired carotid and vertebral systems. The rendering uses heartbeat phase, a small exaggerated radial change and an illustrative delay away from the base. Pulse brightness is scaled by whole-brain delivery relative to a display value of 160 mL/min and capped at 1.5. The display value has no diagnostic meaning. The arterial circle does not resolve individual pressure differences or flow direction through a connecting vessel.
+
 ## Known gaps
 
 - A simulated 24-hour day takes tens of seconds to compute; day replay needs it to be a few seconds.

@@ -4673,3 +4673,14 @@ test("Look inside opens working places in this experiment, including when runnin
         }
       }
 });
+test("The brain receives oxygen in arterial blood, with no allocation to individual folds", () => {
+  const baseline = timeline("run", 60),
+    limited = timeline("run", 60, false, "hemoglobin"),
+    iron = timeline("run", 60, false, "ferritin");
+  for (const i of [0, 48, 124, 197]) {
+    for (const f of [baseline[i], limited[i], iron[i]])
+      assert.equal(f.brainDelivery, f.content * f.brainFlow);
+    assert.ok(limited[i].brainDelivery < baseline[i].brainDelivery);
+    assert.equal(iron[i].brainDelivery, baseline[i].brainDelivery);
+  }
+});

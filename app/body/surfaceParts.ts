@@ -210,6 +210,7 @@ export function exteriorList(parts: Detail[], organ: Region | null, active = fal
     const id = exteriorId(p.id, active),
       code = p.id.split("~")[1];
     if (organ === "gut") return { ...p, id, site: bowelSite(id, code, meal) };
+    if (p.key === "cerebral") return { ...p, id };
     if (organ === "brain") return { ...p, id, site: brainSite(p.site!, code, id) };
     if (!active) return p;
     if (organ === "liver") return { ...p, id, site: liverSite(code, id) };

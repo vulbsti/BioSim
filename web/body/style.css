@@ -8895,3 +8895,25 @@
     padding-block: 9px;
   }
 }
+.whole .arteryReveal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  color: #bdece6;
+}
+.whole .arteryReveal input {
+  width: clamp(74px, 8.7vw, 124px);
+  height: 5px;
+  margin: 12px 0;
+  border-radius: 4px;
+  background: #526272;
+  cursor: pointer;
+}
+@media (max-width: 710px) {
+  .whole .arteryReveal {
+    font-size: 11px;
+    gap: 4px;
+  }
+}

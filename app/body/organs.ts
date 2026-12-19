@@ -42,7 +42,7 @@ export const organs = {
   ],
   brain: [
     "Brain",
-    "Tap a fold or choose a region to explore its role. The chart shows blood reaching the entire brain. Details of the folds are approximate.",
+    "Tap a fold or an artery. Choose Activity to see the vessels beneath the surface. The readings cover the whole brain.",
     ["brainFlow", "output", "map"],
   ],
   lungs: [

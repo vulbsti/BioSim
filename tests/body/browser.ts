@@ -4007,7 +4007,8 @@ try {
       q = p.getByLabel("Search activities");
     const entries = p.locator("dialog.explorer .destination");
     await area.selectOption("Stomach");
-    assert.equal(await entries.count(), 7);
+    assert.equal(await entries.count(), 8);
+    assert.equal(await entries.filter({ hasText: "Microbes in gastric juice" }).count(), 1);
     assert.match(await entries.first().innerText(), /Open the stomach wall/);
     await q.fill("ear");
     assert.equal(await area.inputValue(), "");
@@ -5155,7 +5156,7 @@ try {
     await cv.waitFor();
     const pose = () => cv.getAttribute("data-camera"),
       before = await pose();
-    assert.equal(await sel.locator("option").count(), 43);
+    assert.equal(await sel.locator("option").count(), 61);
     await cv.click();
     await p.locator('canvas[data-part^="surface~FJ"]').waitFor();
     assert.match(await sel.inputValue(), /^surface~FJ/);
@@ -6254,7 +6255,7 @@ try {
     await selectOnBody(0.11, 0.5, "FJ3671");
     await enterAndReturn("thyroid", "Lobes & isthmus");
     await openArea("case=run&dose=60&t=48&organ=brain&scope=body");
-    assert.equal(await menu.locator("option").count(), 43);
+    assert.equal(await menu.locator("option").count(), 61);
     await selectOnBody(-0.092, 0.354, "FJ1834");
     await selectOnBody(0.158, 0.463, "FJ1837");
     await click("Link to this view");
@@ -6628,6 +6629,39 @@ try {
     await p.locator("canvas[data-tissue=nephron]").waitFor();
     await click("Whole body");
     await links.waitFor();
+  }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=brain&view=activity&compare=hemoglobin");
+    await ready();
+    const sel = p.getByLabel("Brain regions"),
+      cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await sel.waitFor();
+    await cv.waitFor();
+    const original = await cv.getAttribute("data-camera");
+    const slide = p.getByRole("slider", { name: "Fade brain", exact: true });
+    assert.match(await p.locator(".measures").innerText(), /108\s*mL\/min/);
+    await slide.fill("100");
+    await p.waitForTimeout(180);
+    const box = (await cv.boundingBox())!;
+    await cv.click({ position: { x: box.width * 0.5 + box.height * 0.04, y: box.height * 0.53 } });
+    await p.locator('canvas[data-part="surface~middleLeft~activity"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), original);
+    await heading("Left middle cerebral artery");
+    await sel.selectOption({ label: "Basilar artery" });
+    await heading("Basilar artery");
+    assert.equal(await cv.getAttribute("data-camera"), original);
+    await click("Close-up");
+    await click("Back to position");
+    await click("Clear");
+    await slide.fill("62");
+    await click("Trace supply");
+    await p.getByLabel("Trace blood flow").waitFor();
+    assert.equal(await p.getByLabel("Trace blood flow").inputValue(), "brain");
+    await click("Brain arteries");
+    await slide.waitFor();
+    assert.equal(await slide.inputValue(), "62");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    assert.match(await p.locator(".measures").innerText(), /108\s*mL\/min/);
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
