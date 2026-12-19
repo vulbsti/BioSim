@@ -45,11 +45,30 @@ try {
   assert.equal(await p.locator(".bodyScene canvas").getAttribute("data-camera"), mainPose);
   await p.keyboard.press("/");
   await click("This experiment");
-  await look.fill("red cell");
-  await look.press("Enter");
-  await p.locator("canvas[data-tissue=hemoglobin]").waitFor();
-  assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
-  assert.ok(p.url().includes("compare=hemoglobin"));
+  {
+    // The browser queues dialog.close. A quick second open can precede the event.
+    await p.evaluate(() => {
+      const dialog = document.querySelector<HTMLDialogElement>("dialog.explorer")!;
+      dialog.addEventListener(
+        "close",
+        () => {
+          dialog.dataset.reopened = String(dialog.open);
+        },
+        { once: true },
+      );
+      dialog.close();
+      document.querySelector<HTMLButtonElement>("button.discover")!.click();
+    });
+    await p.locator('dialog.explorer[data-reopened="true"]').waitFor();
+    await click("This experiment");
+    const query = p.getByLabel("Search activities");
+    await query.fill("red cell");
+    await p.locator(".explorer .destination").first().filter({ hasText: "Step inside a red cell" }).waitFor();
+    await query.press("Enter");
+    await p.locator("canvas[data-tissue=hemoglobin]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    assert.ok(p.url().includes("compare=hemoglobin"));
+  }
   await click("Whole body");
   await p.locator("canvas[data-tissue=hemoglobin]").waitFor({ state: "hidden" });
   await p.waitForTimeout(600);
