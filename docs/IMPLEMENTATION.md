@@ -1,6 +1,104 @@
-# Implementation record through PR 165
+# Implementation record through PR 182
 
 The [build plan](BUILD.md) has the current priorities, coverage, and restart instructions. This record preserves earlier verification notes, model limits and decisions at the time of each change. Old next steps may have been completed or superseded. See the [tours](TOURS.md) to explore the current app.
+
+### 19 December · Equal blood volumes · [PR 182](https://github.com/vulbsti/BioSim/pull/182)
+
+- Exercise → Less hemoglobin → Compare blood. Ten and seven models represent the concentration ratio. At eight minutes the two arterial samples show 193 and 134 mL/L. Tap a protein and the readings follow its sample. Opening it preserves the illustrated occupancy. Scrub from the smoothed 2DN1 molecular surface to ribbons, heme and iron. You can still open hemoglobin from red cells in an air sac.
+- The mixed venous switch takes a different sample at the same instant. **Ferritin alone** leaves the amount of hemoglobin unknown and restores the same reference concentration in both rows. [Display assumptions](PHYSIOLOGY_MODEL.md) and [asset source](../public/ATTRIBUTION.md) are recorded.
+
+### 19 December · From an input to its effect · [PR 181](https://github.com/vulbsti/BioSim/pull/181)
+
+- Inputs can preview all five questions without applying a change. Pick which observation is available, inspect its role and see the current result beside the reference. A different experiment names its dose and time before navigation. At the whole body, a comparison opens its effect directly.
+- Checked the desktop and phone layouts, a click through to the paired insulin view and browser Back, changing filtration inside a selected bladder wall and going to the filter. Compared 134 and 193 mL/L in the oxygen example at 08:00. The values are simulated.
+- A result at the current time belongs only to the active example. Previewing another choice hides it. A missing imaging result stays unknown. The illustrated controls use the activity gallery when available and simple icons otherwise.
+
+### 19 December · The bladder fills around two openings · [PR 180](https://github.com/vulbsti/BioSim/pull/180)
+
+- Surface, Activity, Filling and the outlet replay share a distending wall. Its vessels, folds and two openings follow the same tissue. Each enlarged pocket opens the corresponding inlet, with a short jet and disturbance in the fluid. The two sides use one combined rate. [Scope and references](PHYSIOLOGY_MODEL.md#at-the-two-ureter-openings).
+- Enter either ureter and return to the same inlet, wall depth and experiment time. Opening a phone view initially squeezed the organ into a smaller area. The action bar now fits one row and all seven targets stay available.
+- Checked empty, partial, full and released states, direct picks through fluid, freeze, the unchanged kidney route and viewport stability at desktop and 360 px. The fallback menu test now includes Touch when optional brain geometry is unavailable.
+
+### 19 December · Which side did I open? · [PR 179](https://github.com/vulbsti/BioSim/pull/179)
+
+- Eleven atlas structures are selectable in place including the thyroid isthmus, both thyroid lobes, four parathyroids, both thymic lobes and both adrenals. Switching between **In context** and **Isolate** retains the part. Only **Close-up** reframes. Picking uses the smoothed mesh ranges.
+- The selected thyroid lobe keeps its own open follicles. The selected parathyroid stays active in the calcium replay. The T cell route and its contacts follow the selected thymic lobe. The right adrenal uses its own oblique section of FJ3130, right vein FJ3580 and arteries FJ3584 and FJ3586. The left keeps its original vessels.
+- The tissue patterns, small tributaries and cell routes are illustrated. Physiology stays shared. [Try either side](TOURS.md#hormones-and-feedback). Checks cover the two cuts, cortex and medulla visits, selections and repeated trips through the organs.
+
+### 19 December · Space for the organ · [PR 178](https://github.com/vulbsti/BioSim/pull/178)
+
+- On phones the brain, liver and pancreas reserved the toolbar height twice. The heart, bowel, kidneys and lungs had a fixed allowance. Give the shape the available space between actual control rows and reserve a separate row for filtration.
+- At 360 × 800 the first three now get 305 px of canvas height, up from 209. The kidney view increases from 165 to 263 px. Checked the seven views before and after a selection, including page width, overlap and change in canvas height. This addresses room for the organ. Some landmarks will still need deliberate magnification.
+
+### 19 December · A steady touch · [PR 177](https://github.com/vulbsti/BioSim/pull/177)
+
+- Under a rounded probe the fingerprint ridges, living layers, sensory endings and cut surface deform together. Drag the cut to hide and reveal them. Focus on either ending in place. Use the viewpoint menu for a closer look.
+- A representative stack with a winding terminal and a cluster of cells with branching terminals show two different responses to the same indentation. The impulse patterns show adaptation. The material response, size, duration and count of impulses are illustrative. See [references and route](TOURS.md#eyes-ears-and-balance).
+- Ordinary Back keeps the previous pathway selection and instant. **Follow touch** starts the route again, preserving hand and wrist condition. Browser review caught texture noise obscuring individual cells and a signal display overflowing the desktop player.
+
+### 19 December · Where does one touch travel? · [PR 176](https://github.com/vulbsti/BioSim/pull/176)
+
+- One finger, two hands, six viewpoints and seven inspectable steps. The selected median nerve leads from the hand to a plexus and an ascending sensory fibre. Switch sides at a saved phase or interrupt the route at the wrist. Follow the receiving fold from the replay and return from the surface.
+- Added 18 [BodyParts3D 4.3 structures](../public/ATTRIBUTION.md#touch-pathway--bodyparts3d-43). The right side mirrors the left arm nerves. The example widens fine branches and illustrates the crossing, relay and cortical patch. Whole-brain flow does not drive this local event.
+- Matched browser images caught a misleadingly bright destination with the wrist blocked. The active route now retains color only up to the point reached. Check the same moment on both sides. The fingertip contact needs a skin section.
+
+### 19 December · Can I pick the fold I see? · [PR 175](https://github.com/vulbsti/BioSim/pull/175)
+
+- The 118,100 triangles of the outer brain select 42 sites. Each opens the original atlas volume. The list includes less exposed tissue. The precentral and postcentral gyri remain neighbors in the same pose.
+- Follow related structures into eye optics, pupil control, hearing and balance. The links show relevant steps, with no inference of local firing from circulation. Surface boundaries are approximate after smoothing.
+- Verified correspondence and sidedness for all volumes, a click on the model, four return trips and a transfer from Activity to Surface. The phone review identified a second Back control that needed the name of the saved parent. Body tests, type check and 1366 and 360 px browser scenarios passed.
+
+### 19 December · Where does the pancreas send its products? · [PR 174](https://github.com/vulbsti/BioSim/pull/174)
+
+- Pick the head and neck, body or tail with the original framing. The duct, secreting tissue and one islet lead to different destinations on the same cut. Select a gold cluster individually, inspect its cells and return to the same depth and location.
+- Three closed volumes use two illustrative planes on the original surface. The fourteen enlarged islets are examples. Release and digestive supply are readings for the gland. The cell view is a representative sample.
+- The phone review caught a grouped highlight and the wrong reading for a selected islet. Check both a single cluster and the group, a transfer across the section and the return to the exterior.
+
+### 19 December · Portal inflow by region · [PR 173](https://github.com/vulbsti/BioSim/pull/173)
+
+- A surface patch alone disappeared at the back. The active shape now uses the internal partitions from the source meshes. Five broad regions avoid double counting overlaps and conflicting segment labels. See [source mapping](../public/ATTRIBUTION.md#display-surfaces-from-bodyparts3d-40) and the [liver route](TOURS.md#pancreas-and-liver).
+- The five starting branches have atlas paths. The cutaway outlines the approximate region and preserves the vessel on the return from a lobule. The outline is a location cue. The model cannot infer a vascular boundary or a regional fraction of the whole liver store.
+- Compared surface and dissection in each region. Tests check tissue depth, complete triangle coverage, named branches, desktop and touch round trips and lens and cut restoration.
+
+### 19 December · The beating surface · [PR 172](https://github.com/vulbsti/BioSim/pull/172)
+
+- Eleven selectable [heart regions](../public/ATTRIBUTION.md#display-surfaces-from-bodyparts3d-40) share the same beat. The tap ray follows the surface twist and lift. The selected part retains its shape and neighbors fade. Muscle inspection uses the combined ventricular wall in the atlas. Enter Chambers to distinguish left and right.
+- Select a great vessel, then **See flow**. The associated chamber remains legible. The artery example and chamber lab carry the experiment, beat and view back to Body. Boundaries near the superior vena cava are approximate. The animation uses relative left ventricular volume for the shared surface deformation. It cannot recover individual wall strain.
+- Compared desktop and phone captures, including a frozen round trip through the coronary artery. Tests cover the 108,271 display triangles, picks on the anterior descending branch across the beat and the return from the pump.
+
+### 19 December · Select a section of bowel · [PR 171](https://github.com/vulbsti/BioSim/pull/171)
+
+- All four existing source sections can be selected directly in **Surface** and **Activity**. One set of contraction coordinates drives the dim body and the selected loops. Use **Sections** for a color key. The [routes into the lining](TOURS.md#intestines-and-digestion) use representative tissue. The colon example still runs on its separate clock.
+- In Water the same selection pattern now works on either kidney and its vessels. The direct actions preserve side and lens. Tested the atlas labels, face counts, upper and lower loop taps, entry and return paths and stable viewpoint. Reviewed desktop and phone images.
+
+### 19 December · From kidney to bladder · [PR 170](https://github.com/vulbsti/BioSim/pull/170)
+
+- Follow a portion of urine while a muscle ring tightens behind it. The lining, cut faces, outer wall and fluid share a profile. **End view** looks through the folds. **Hold muscle** removes the squeeze in a [local example](PHYSIOLOGY_MODEL.md#between-kidney-and-bladder). The main simulation still transfers urine directly to storage.
+- Checked both camera positions and the bladder handoff, including a 375 px screen. Test the local hold at a fixed instant, the moving pocket under a pick ray, both wall cuts and the return to a right kidney. An earlier cold browser walk saw a different first stomach frame. The exact comparison now waits for the browser to paint after freezing and after closing.
+
+### 19 December · Paired organs and vessels · [PR 169](https://github.com/vulbsti/BioSim/pull/169)
+
+- Both kidneys, arteries and veins are selectable in place, including the split source meshes for a single vein. **Section** on the right uses its own 17 transverse profiles from FJ3147. The left continues to use FJ3145. The [internal anatomy](https://www.ncbi.nlm.nih.gov/books/NBK482385/) is representative on both sides. Lateral projections, the notch and the cut surface are simplified for inspection.
+- On a vessel, **In section** highlights the local blood supply. **Urine outlet** on the kidney selects the ureter. The nephron keeps the parent side and returns to the same cut. An isolated kidney cannot claim a fraction of the combined urine or filtration rate. Both the main reading and the balance bar name their scope.
+- Compared the sides in the browser at desktop and phone widths, including taps through a translucent neighbor. Tests check face ranges, the side reached from each vessel, switching an existing section between sides, and a round trip through the medulla and nephron.
+
+### 19 December · From a lobe to its airways · [PR 168](https://github.com/vulbsti/BioSim/pull/168)
+
+- Selecting the lung surface used to do nothing. The five lobe surfaces, windpipe and two main bronchi now have an in-place selection and optional close-up. Hit testing follows expansion. **Branches** isolates the supplying trees. A tap on a branch selects its named group. **Activity** carries that choice into the breathing controls, with direction encoded on the airway walls.
+- Verified grouping and face ranges against all 101 bronchial meshes. The 20 named segmental trees belong to five groups. The other three are the main bronchi and trachea. The grouping follows the [anatomy of the lungs](https://www.ncbi.nlm.nih.gov/books/NBK470197/) and the atlas labels. It does not assign measured or predicted airflow to any individual branch.
+- The walkthrough caught an obsolete expectation for the former skin tint key. Skin now has its own whole-skin sweat readout. The test checks its numeric value and units. The new exercise route checks taps on neighboring lobes, the unchanged camera, selecting the right middle airways and scrubbing a breath in both directions.
+
+### 19 December · Reduce the delay on first entry · [PR 167](https://github.com/vulbsti/BioSim/pull/167)
+
+- Cold Chromium traces on a graphics workstation showed long synchronous shader waits when opening the stomach. Its tissues now sample a shared 64³ volume with the existing smooth interpolation. Surface finish, scale and relief are material parameters. Atlas conversion to millimetres also leaves packed normals alone.
+- In one profiled development run the browser spent about 3.4 seconds waiting for shader and program information on first stomach entry. With the change this was about 1.1 seconds. The corresponding wait entering the antrum changed from about 3.5 to 1.6 seconds. Driver caches, device and concurrent work affect these observations. A cold whole-body entry still requests roughly 46 MB here.
+- Compared the open stomach, antrum and liver section visually. The fine mottling differs. All 101 gallery views rendered from scratch with the enhanced preview check for page and shader errors. The test only proves that the renderer produced content. The shared-volume test verifies independent finishes and cleanup. TypeScript, 169 Body tests and the 390px stomach and skin route passed.
+
+### 19 December · Explore from an open organ · [PR 166](https://github.com/vulbsti/BioSim/pull/166)
+
+- After entering a structure, the grid beside the camera opens the same local choices as the one on the body. The active card is first and labelled **You’re here** when it corresponds to a gallery entry. Tapping it simply closes the gallery. The dialog remains visible when panels are hidden.
+- The local gallery keeps the original body selection across visits. Previous view restores the inspection. **Back to body** restores the original entry point. The regression route opens the stomach wall to 72%, selects the outlet, zooms, visits the antrum and checks the cut, selection, time and both camera positions on return. The expanded player also switches from sweat duct to gland and back to the Heat clock. These checks use desktop and touch viewports.
+- Only the browser and navigation changed. Catalog pictures remain examples, and only compatible activities appear in the current experiment. [Earlier implementation notes](IMPLEMENTATION.md) have moved out of this active checklist.
 
 ### 19 December · Sweat at a chosen location · [PR 165](https://github.com/vulbsti/BioSim/pull/165)
 

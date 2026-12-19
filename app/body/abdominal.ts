@@ -111,23 +111,6 @@ vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha,vec3 no
  #ifdef MUSCLE
  return mix(c,gold,.6*sqrt(amount));
  #endif
- #ifdef ABDOMINAL
- if(role<1.5){
-    // Reveal the loaded part of the stomach. Preserve curvature and the outer rim.
-    float t=travel*(.67+rate*.58);
-    float wave=sin(.12*p.x+.084*p.z-2.3*t)+.53*sin(3.1*t+.24*p.z);
-    float ripple=field(.125*p+vec3(1.7*t,0.,0.));
-    float level=1117.+103.*sqrt(amount)+2.1*wave+3.*ripple;
-    float wet=(1.-smoothstep(level-2.,level+2.,p.y))*smoothstep(0.,.016,amount);
-    float foam=1.-smoothstep(.4,2.4,abs(level-p.y));
-    float outlet=(1.-smoothstep(-18.,44.,p.x))*min(1.,rate*2.2)*stomachWave.z;
-    float tint=max(wet,outlet);
-    float grain=field(.48*p+vec3(.5*t,.24*t,0.)+.69*sin(p*.27));
-    float island=smoothstep(.48,.77,ripple+.24*(grain-.5));
-    vec3 liquid=food*(.52+.23*ripple+(water?.12:.32)*island+.11*grain)*(.57+.64*c.r)+.039*wave;
-    return mix(c,liquid+c*.17+foam*.34, .84*tint*(1.-edge*.78))*(1.-1.47*squeeze);
- }
- #endif
  #ifdef BOWEL
  if(role<2.5){
     // Leave the surrounding colon quieter and translucent over the pancreas.

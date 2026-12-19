@@ -3144,11 +3144,17 @@ export default function Body() {
             In Stomach Activity, stop one wave on Open and Close. The circular views show an enlarged passage
             and a straightened view from inside the stomach. Select a circle to locate the organ or choose its
             name to go in. Amounts cover the whole stomach and small intestine. The experiment clock and
-            nutrient stay separate from this illustrative squeeze. At body scale the stomach level, intestinal
-            waves and glints in the liver represent the current amounts. Teal marks pancreatic release. Gold
-            pulses on the available intestinal and portal veins illustrate delivery of sugar to the liver.
-            Open Liver → Inside → Gut veins to see which branches the atlas includes. Some small branches are
-            absent. Direction is approximate and pulse speed is illustrative.
+            nutrient stay separate from this illustrative squeeze. Select Stomach in the body and drag from
+            Wall to Contents to look through the wall without moving the camera. Its shape comes from the
+            atlas. The amount remaining sets the level. The mixed pieces, currents and lining are an
+            illustration. There is no measurement of meal volume. See{" "}
+            <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8539055/" target="_blank" rel="noreferrer">
+              meal contents on MRI
+            </a>
+            . Intestinal waves and glints in the liver represent the current amounts. Teal marks pancreatic
+            release. Gold pulses on the available intestinal and portal veins illustrate delivery of sugar to
+            the liver. Open Liver → Inside → Gut veins to see which branches the atlas includes. Some small
+            branches are absent. Direction is approximate and pulse speed is illustrative.
           </p>
           <p>
             Knee → Tap tendon shows a slowed{" "}

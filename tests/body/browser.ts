@@ -5642,6 +5642,58 @@ try {
     await heading("Same effort");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48");
+    await ready();
+    await p.locator(".bodyScene[data-state=ready]").waitFor();
+    const cv = p.locator(".bodyScene canvas");
+    await click("Freeze motion");
+    await p.waitForTimeout(370);
+    const pose = await cv.getAttribute("data-camera");
+    await click("Stomach");
+    const peek = p.getByLabel("Open stomach in place");
+    assert.equal(await peek.inputValue(), "100");
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    await p.waitForTimeout(280);
+    const bounds = (await cv.boundingBox())!;
+    // Clip just the stomach. The slider itself and the readings must
+    // never make the change look as if it reached the organ.
+    const area = () =>
+      p.screenshot({
+        clip: {
+          x: bounds.x + bounds.width / 2 + bounds.height * 0.01,
+          y: bounds.y + bounds.height * 0.156,
+          width: bounds.height * 0.187,
+          height: bounds.height * 0.192,
+        },
+      });
+    const full = await area();
+    await peek.fill("0");
+    await p.waitForTimeout(270);
+    const closed = await area();
+    assert.ok(!full.equals(closed));
+    await peek.fill("45");
+    await p.waitForTimeout(270);
+    const half = await area();
+    assert.ok(!half.equals(full) && !half.equals(closed));
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("cut"), "45");
+    assert.ok(new URL(link).searchParams.has("phase"));
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    assert.equal(await peek.inputValue(), "45");
+    await click("Enter stomach");
+    await p.getByLabel("Open stomach wall").fill("72");
+    await p.locator("canvas[data-tissue=cutaway]").waitFor();
+    await click("Back to body");
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    assert.equal(await peek.inputValue(), "45");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

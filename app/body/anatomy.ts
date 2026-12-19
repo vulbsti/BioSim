@@ -1,3 +1,5 @@
+import { gastricVolume } from "./stomachVolume";
+import { mealInterior } from "./mealInterior";
 import { glandEntries } from "./glandSurface";
 import type { chosenSkin } from "./skinSite";
 import { isMusclePart } from "./inspect";
@@ -183,6 +185,7 @@ const frag = `
 ${atlasField}
 ${lightResponse}
 ${transportLight}
+${mealInterior}
 #ifdef CIRCULATION
 uniform vec4 transit;
 varying float onPath;
@@ -377,7 +380,11 @@ void main(){
  #ifdef SURFACE
  kind=detail.x;
  #endif
+ #ifdef STOMACH
+ if(transfer.x>.5)c=contents(P,normalize(v*mat3(viewMatrix)),c,edge);
+ #else
  c=paintTransfer(c,P,edge,kind,alpha,n);
+ #endif
  #ifdef LUNG
  if(air.x>0.){c=mix(c,vec3(.31,.65,.78),.29*air.y); alpha*=.78+.28*edge;}
  #endif
@@ -607,16 +614,14 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
             if (!sources.has(k)) sources.set(k, []);
             m.computeBoundingBox();
             const bb = m.boundingBox!;
-            sources
-              .get(k)!
-              .push({
-                ...p,
-                indexCount: m.index!.count,
-                bounds: [
-                  bb.min.clone().multiplyScalar(0.001).toArray(),
-                  bb.max.clone().multiplyScalar(0.001).toArray(),
-                ],
-              });
+            sources.get(k)!.push({
+              ...p,
+              indexCount: m.index!.count,
+              bounds: [
+                bb.min.clone().multiplyScalar(0.001).toArray(),
+                bb.max.clone().multiplyScalar(0.001).toArray(),
+              ],
+            });
           }
           if (!bins.has(k)) bins.set(k, []);
           bins.get(k)!.push(m);
@@ -682,6 +687,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     const m = new T.ShaderMaterial({
       defines: {
         ...transportDefines(k),
+        ...(k === "stomach" ? { STOMACH: 1 } : {}),
         ...(k === "skin" ? { EPIDERMIS: 1 } : {}),
         ...(special
           ? { SURFACE: 1, ...(k === "pancreas" ? { PANCREAS: 1 } : {}), ...(k === "gut" ? { BOWEL: 1 } : {}) }
@@ -700,6 +706,13 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
       fragmentShader: frag,
       uniforms: {
         tissueCells: { value: tissueCells },
+        ...(k === "stomach"
+          ? {
+              gastricMap: { value: gastricVolume(g) },
+              mealView: { value: new T.Vector4() },
+              mealCut: { value: 1 },
+            }
+          : {}),
         ...(k === "skin"
           ? { skinSpot: { value: new T.Vector4() }, skinHeat: { value: new T.Vector2(-1, 0) } }
           : {}),
@@ -747,7 +760,13 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     mesh.name = k;
     pieces.set(k, mesh);
   }
-  return Object.assign(pieces, { structures, releaseField: () => tissueCells.dispose() });
+  return Object.assign(pieces, {
+    structures,
+    releaseField: () => {
+      tissueCells.dispose();
+      pieces.get("stomach")?.material.uniforms.gastricMap.value.dispose();
+    },
+  });
 }
 export type BodyMeshes = Awaited<ReturnType<typeof loadBody>>;
 export function paint(
@@ -1159,6 +1178,14 @@ export function paint(
     u.beat.value = beat;
     u.breath.value = breath * Math.min(2, f.tidal / 500);
     u.fill.value = 0.7 + Math.min(1.1, Math.cbrt(f.bladder / 600));
+    if (k === "stomach") u.mealCut.value = preview === "stomach" ? reveal / 100 : 1;
+    if (k === "stomach")
+      u.mealView.value.set(
+        +reservoir.amountVisible,
+        reservoir.broken,
+        +(reservoir.protein > 0 || reservoir.fat > 0),
+        +(emptying !== undefined),
+      );
     if (r === "stomach") u.stomachWave.value.set(pump.wave, pump.strength, pump.gate, reservoir.fill);
     if (k === "gut") u.stomachWave.value.set(0, 0, reservoir.out, 0);
     u.travel.value = r === "stomach" || r === "gut" ? gastricTime : travel;
