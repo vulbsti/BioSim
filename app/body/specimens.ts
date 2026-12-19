@@ -1,3 +1,4 @@
+import { lymphReturnScene } from "./lymphReturn";
 import { lymphNodeScene } from "./lymphNode";
 import { thymusScene } from "./thymus";
 import { pinealScene } from "./pineal";
@@ -87,6 +88,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   rhythm: pacemakerScene,
   adrenal: adrenalScene,
   thyroid: thyroidScene,
+  drainage: lymphReturnScene,
   node: lymphNodeScene,
   thymus: thymusScene,
   night: circadianScene,
@@ -176,6 +178,7 @@ const anatomical = new Set<StudyKind>([
   "tap",
   "knee",
   "joint",
+  "drainage",
   "lymph",
   "chew",
   "swallow",

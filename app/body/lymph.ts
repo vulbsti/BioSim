@@ -26,7 +26,7 @@ export const thoracic = through([
   [31, 1426, 13],
   [24, 1421, 16],
 ]);
-const joined = through([
+export const joined = through([
   [24, 1421, 16],
   [18, 1413, 19],
   [9, 1406, 21],
@@ -39,8 +39,7 @@ const reservoir = through([
   [-7, 1115, 19],
   [-6, 1136, 13],
 ]);
-export function lymphScene(meshes?: BodyMeshes): InteriorScene {
-  const { add, group, focus, pick, dispose } = diorama();
+export function drainageContext(group: T.Group, meshes?: BodyMeshes, leg = false) {
   const background: T.Material[] = [];
   for (const [name, opacity] of [
     ["skin", 0.24],
@@ -50,6 +49,7 @@ export function lymphScene(meshes?: BodyMeshes): InteriorScene {
     ["heart", 0.21],
     ["stomach", 0.17],
   ] as const) {
+    if (leg && ["gut", "stomach"].includes(name)) continue;
     const geo = meshes?.get(name)?.geometry;
     if (!geo) continue;
     const mat = new T.ShaderMaterial({
@@ -63,16 +63,22 @@ export function lymphScene(meshes?: BodyMeshes): InteriorScene {
               ? v3(0.93, 0.46, 0.33)
               : v3(0.39, 0.68, 0.9),
         },
-        alpha: { value: opacity },
+        alpha: { value: opacity * (leg ? (name === "heart" ? 2.4 : 1.16) : 1) },
+        lower: { value: leg ? -160 : 864 },
       },
       vertexShader:
         "varying vec3 N,V;varying float y;void main(){vec4 c=modelViewMatrix*vec4(position,1.);N=normalMatrix*normal;V=-c.xyz;y=position.y;gl_Position=projectionMatrix*c;}",
       fragmentShader:
-        "varying vec3 N,V;varying float y;uniform vec3 tint;uniform float alpha;void main(){float n=max(dot(normalize(N),normalize(V)),0.);float rim=pow(1.-n,2.);gl_FragColor=vec4(tint,alpha*(.16+rim*1.8)*smoothstep(864.,960.,y)*(1.-smoothstep(1455.,1510.,y)));}",
+        "varying vec3 N,V;varying float y;uniform vec3 tint;uniform float alpha,lower;void main(){float n=max(dot(normalize(N),normalize(V)),0.);float rim=pow(1.-n,2.);gl_FragColor=vec4(tint,alpha*(.16+rim*1.8)*smoothstep(lower,lower+96.,y)*(1.-smoothstep(1455.,lower<0.?1820.:1510.,y)));}",
     });
     background.push(mat);
     group.add(new T.Mesh(geo, mat));
   }
+  return background;
+}
+export function lymphScene(meshes?: BodyMeshes): InteriorScene {
+  const { add, group, focus, pick, dispose } = diorama();
+  const background = drainageContext(group, meshes);
   for (const id of ["2217", "2269", "3585", "3482", "3485", "3486", "3583", "3587", "3645", "3416", "3427"]) {
     const geo = meshes?.structures.get("FJ" + id);
     if (!geo) continue;

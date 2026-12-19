@@ -1,3 +1,4 @@
+import { drainageStudy } from "./returnStudy";
 import { nodeStudy } from "./nodeStudy";
 import { thymusStudy } from "./thymusStudy";
 import { eveningStudy, pinealStudy } from "./eveningStudy";
@@ -67,6 +68,7 @@ export type StudyKind =
   | "follicle"
   | "thyrocyte"
   | "thyroid-axis"
+  | "drainage"
   | "node"
   | "thymus"
   | "night"
@@ -173,6 +175,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   follicle: "Follicle · 95 micrometres",
   "thyroid-axis": "Head and neck · 56 days",
   pineal: "Pineal · section",
+  drainage: "Left leg · return route",
   node: "Lymph node · one visit",
   thymus: "Thymus · one lineage",
   night: "Eye to pineal · one day",
@@ -345,6 +348,11 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
       id,
     )!;
     return distalStudy(variant(gland, mode === "fixed" ? "fixed" : "", gland.target), target, mode);
+  }
+  if (focus === "vessels" && name === "drainage") {
+    const mode = sample === "pass" ? "pass" : "enter";
+    const node = studyFor("vessels", parent.split("~")[0] === "node" ? parent : "node~activity", id)!;
+    return drainageStudy(variant(node, mode === "pass" ? "pass" : "", node.target), target, mode);
   }
   if (focus === "vessels" && name === "node") {
     const prior = parent.split("~")[0];

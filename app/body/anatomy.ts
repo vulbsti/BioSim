@@ -399,6 +399,13 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     "FJ2269",
     "FJ3585",
     "FJ3482",
+    // Left-leg venous return past the groin and up to the right atrium.
+    "FJ2102",
+    "FJ2103",
+    "FJ3484",
+    "FJ3465",
+    "FJ3659",
+    "FJ3441",
     "FJ3485",
     "FJ3486",
     "FJ3583",

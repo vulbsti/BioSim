@@ -20,6 +20,7 @@ const water = "case=drink&dose=600&t=120";
 const examples = {
   balance: ["One head turn", run],
   thyroid: ["56-day illustration", run],
+  drainage: ["Return to heart", run],
   node: ["One node visit", run],
   thymus: ["One T cell lineage", run],
   night: ["One fictional day", run],
@@ -240,6 +241,15 @@ export const destinations: Destination[] = [
     view: "distal~parathyroid",
     preset: "calcium",
     words: "kidney calcium channel TRPV5 PTH parathyroid tubule distal filtrate reabsorption calbindin urine",
+  },
+  {
+    subject: "Blood",
+    title: "Where lymph meets blood",
+    region: "vessels",
+    view: "drainage~node!activity",
+    preset: "drainage",
+    words:
+      "lower limb drainage lymphatic vessels lymph nodes groin inguinal veins thoracic duct left venous angle leg",
   },
   {
     subject: "Blood",
