@@ -541,7 +541,11 @@ export default function Body() {
   const tap = useReflex(involuntary, params, moving);
   const knee = useKnee(leg && !involuntary, params);
   const later =
-    focus === "gut" && id === "meal" && ["colon", "flora"].includes(view.split("~")[0]) && !preview && !step;
+    focus === "gut" &&
+    id === "meal" &&
+    ["colon", "colon-path", "flora"].includes(view.split("~")[0]) &&
+    !preview &&
+    !step;
   const passage = useColon(later, params, data?.frames);
   const inTube =
     focus === "lungs" && !step && !preview && ["bronchiole", "alveoli"].includes(view.split("~")[0]);
@@ -1318,9 +1322,18 @@ export default function Body() {
       return;
     }
     if (later && depth) {
-      study(
-        depth.kind === "flora" ? studyFor(focus, depth.parent, id, mixed)?.parent || "large" : depth.parent,
-      );
+      // Leave the later experiment from any scale. Back in the scene
+      // still moves one level at a time and retains the later clock.
+      let next = depth.parent;
+      while (
+        next.startsWith("colon~") ||
+        next.startsWith("colon-path~") ||
+        next === "colon" ||
+        next === "colon-path"
+      ) {
+        next = studyFor(focus, next, id, mixed)?.parent || "large";
+      }
+      study(next);
       expand(false);
       return;
     }
@@ -2095,7 +2108,9 @@ export default function Body() {
                   "Right knee · guided movement"
                 )
               ) : later ? (
-                depth.kind === "flora" ? (
+                depth.kind === "colon-path" ? (
+                  "Large intestine · illustrated transit"
+                ) : depth.kind === "flora" ? (
                   "Colonic lining · magnified"
                 ) : passage.f.passed > 0.9999 ? (
                   "Rectum · sample at exit"
@@ -2580,6 +2595,7 @@ export default function Body() {
                 "pan-amylase",
                 "uptake",
                 "colon",
+                "colon-path",
                 "flora",
                 "knee",
                 "joint",

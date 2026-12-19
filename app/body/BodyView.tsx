@@ -1723,6 +1723,10 @@ export function BodyView(props: Props) {
         size = Math.max(125, 206 / camera.aspect);
         center.set(0, 3, 0);
         camera.near = 0.1;
+      } else if (mode === "colon-path") {
+        size = Math.max(358, 369 / camera.aspect);
+        center.set(0, 990, 2);
+        camera.near = 0.5;
       } else if (mode === "colon") {
         size = Math.max(119, 248 / camera.aspect);
         center.set(0, 0, 0);
@@ -4224,8 +4228,10 @@ export function BodyView(props: Props) {
                 ? " spinalView"
                 : depth?.kind === "flora"
                   ? " floraView"
-                  : depth?.kind === "colon"
-                    ? " colView"
+                  : depth?.kind === "colon" || depth?.kind === "colon-path"
+                    ? depth.kind === "colon-path"
+                      ? " colView colonAtlas"
+                      : " colView"
                     : depth?.kind === "antrum"
                       ? " inPassage inStomach"
                       : depth?.kind === "tunnel"
@@ -5890,9 +5896,25 @@ export function BodyView(props: Props) {
                 </>
               ) : (
                 <>
-                  <button className="depthBack" onClick={() => study(address("flora", props.view))}>
-                    Microbes
-                  </button>
+                  {depth.kind === "colon-path" ? (
+                    <button className="depthBack" onClick={() => study(address("colon", props.view))}>
+                      Open sample
+                    </button>
+                  ) : (
+                    <>
+                      {!depth.parent.startsWith("colon-path") && (
+                        <button
+                          className="depthBack"
+                          onClick={() => study(address("colon-path", depth.parent))}
+                        >
+                          Whole colon
+                        </button>
+                      )}
+                      <button className="depthBack" onClick={() => study(address("flora", props.view))}>
+                        Microbes
+                      </button>
+                    </>
+                  )}
                   <div className="responseChoice" role="group" aria-label="Time in colon">
                     {[false, true].map((short) => (
                       <button
@@ -7133,7 +7155,7 @@ export function BodyView(props: Props) {
               </button>
             )}
             {organ === "gut" && props.id === "meal" && (
-              <button className="depthEntry" onClick={() => study(address("colon", view || "surface"))}>
+              <button className="depthEntry" onClick={() => study(address("colon-path", view || "surface"))}>
                 Colon
               </button>
             )}

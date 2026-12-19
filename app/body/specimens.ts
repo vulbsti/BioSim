@@ -55,6 +55,7 @@ import { sinusSection } from "./calfSection";
 import { walkingScene } from "./walkingAnatomy";
 import { legScene } from "./knee";
 import { floraScene } from "./mucus";
+import { largeIntestine } from "./largeIntestine";
 import { colonScene } from "./colon";
 import { bendScene } from "./bend";
 import { principalScene } from "./principal";
@@ -153,6 +154,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   joint: legScene,
   flora: floraScene,
   colon: colonScene,
+  "colon-path": largeIntestine,
   bend: bendScene,
   biliary: biliaryScene,
   mixing: mixingScene,
@@ -215,6 +217,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
 // study factories build their own geometry in local coordinates, so a
 // direct link to one of them can run before downloading the rest of the body.
 const anatomical = new Set<StudyKind>([
+  "colon-path",
   "voiding",
   "eyes",
   "balance",

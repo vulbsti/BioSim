@@ -54,6 +54,7 @@ const examples = {
   acid: ["Less acid · 24 min", meal + "&t=48&compare=acidity"],
   insulin: ["Weaker response · 1 h", meal + "&t=120&compare=sensitivity"],
   fibre: ["Fibre · 6 h", meal + "&t=120&later=360"],
+  transit: ["Transit · 12 h", meal + "&t=120&later=720"],
   colon: ["Transit · 26 h", meal + "&t=120&later=1560"],
   dilution: ["Water · 12 min", "case=drink&dose=600&t=24"],
   drink: ["Water · 1 h", water],
@@ -693,6 +694,15 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
+    title: "See the whole colon in motion",
+    region: "gut",
+    view: "colon-path~large",
+    preset: "transit",
+    words:
+      "colon bowel transit cecum caecum ascending transverse descending sigmoid rectum water fibre fiber stool",
+  },
+  {
+    subject: "Digestion",
     title: "Follow fibre to the rectum",
     region: "gut",
     view: "colon",
@@ -1002,7 +1012,7 @@ export function available(d: Destination, id: Case) {
   )
     return id === "meal";
   if (d.view.startsWith("uptake")) return id === "meal";
-  if (d.preset === "colon" || d.preset === "fibre") return id === "meal";
+  if (d.preset === "colon" || d.preset === "fibre" || d.preset === "transit") return id === "meal";
   if (d.preset === "swallow") return id === "meal" || id === "drink";
   // The scan is a separate input, never imported by a jump within the current body.
   return d.preset !== "artery";
