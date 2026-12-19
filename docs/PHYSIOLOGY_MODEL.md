@@ -170,6 +170,12 @@ The four traces follow surface electromyography envelopes for vastus lateralis, 
 
 The skeleton uses reference hip, knee and ankle flexion curves with foot roll and ground contact constraints. During stance the contact point follows a moving belt. The knee and hip are solved to reach the foot with fixed segment lengths. Arm swing, trunk motion, the kneecap, toe bending, muscle shape and shading are illustrative. The accent under the foot follows aggregate vertical loading. It cannot locate pressure within a foot. The atlas gives one anatomy, distinct from the recorded group.
 
+## Calf venous return
+
+In Walk, **Veins** follows the return path from the right calf. The small branches and single sinus inside the lateral gastrocnemius are illustrative. They drain into the atlas [popliteal vein behind the knee](https://pmc.ncbi.nlm.nih.gov/articles/PMC3036282/). Follow the femoral vein into the external and common iliac veins, then the inferior vena cava up to the right atrium. The label Chest includes the abdominal segment of that last route. Moving light indicates direction along this pathway. One band has no assigned transit time, blood volume or speed.
+
+The **Calf view** follows the shin. Enter the transverse slice for an enlarged view of the lumen, wall and nearby muscle. [A treadmill study of 12 legs in nine volunteers](https://pmc.ncbi.nlm.nih.gov/articles/PMC12433825/) found a much larger sinus when standing, a nearly collapsed passage in early stance, brief opening as the heel rose, then collapse with little filling in swing. The view illustrates that sequence in one passage. This is separate from the walking data. We align the two by gait phase. There is no pressure or area measurement for this atlas. The display widens the brief opening and scales red cells separately. The local illustration has no effect on exercise demand or total flow.
+
 ## Known gaps
 
 - A simulated 24-hour day takes tens of seconds to compute; day replay needs it to be a few seconds.

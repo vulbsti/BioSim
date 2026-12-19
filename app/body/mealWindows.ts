@@ -112,6 +112,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         fov?: number;
         axis?: T.Vector3;
         center?: T.Vector3;
+        posed?: boolean;
       }[],
       get: (key: Key) => InteriorScene,
       blood = false,
@@ -190,7 +191,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         } else {
           // Already posed by the central scene when the window shows
           // the outgoing or incoming side of a stomach contraction.
-          if (!emptying) detail.update(f, dt, breath, "", 1);
+          if (!emptying && !item.posed) detail.update(f, dt, breath, "", 1);
           const [x, y, z] = item.offset ?? [0, 0, 0];
           if (item.direction) {
             spot.set(x, y, z);

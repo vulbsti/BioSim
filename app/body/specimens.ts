@@ -44,6 +44,7 @@ import { opticalScene } from "./optics";
 import { eyeScene } from "./eyes";
 import { opticScene } from "./optic";
 import { spinalScene } from "./spinal";
+import { sinusSection } from "./calfSection";
 import { walkingScene } from "./walkingAnatomy";
 import { legScene } from "./knee";
 import { floraScene } from "./mucus";
@@ -128,6 +129,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   optic: opticScene,
   spinal: spinalScene,
   stride: walkingScene,
+  "calf-section": sinusSection,
   tap: legScene,
   knee: legScene,
   joint: legScene,

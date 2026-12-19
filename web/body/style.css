@@ -6938,3 +6938,52 @@
     min-width: 87px;
   }
 }
+.whole .legVeins .sites {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.whole .legVeins .sites button {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 6px;
+  color: #e8f8ff;
+}
+.whole .legVeins .sites button span {
+  font-size: 11px;
+  line-height: 17px;
+  font-weight: 700;
+  border-radius: 50%;
+  width: 17px;
+  color: #9ae4ff;
+  background: #2c5369;
+}
+.whole .legVeins .sites button[aria-pressed="true"] {
+  background: #12375b;
+  border-color: #6cceff;
+}
+.whole .legVeins .sites button[aria-pressed="true"] span {
+  background: #9ddfff;
+  color: #042238;
+}
+@media (max-width: 710px) {
+  .whole .walking .depthBack,
+  .whole .walking select.microscope {
+    padding: 5px 7px;
+    font-size: 11px;
+  }
+  .whole .walking .microscope > span,
+  .whole .walking .depthTools > span {
+    display: none;
+  }
+}
+
+.whole .inSinus .sites {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 325px;
+}
+.legVeins .liveTissue {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  color: #8eddf6;
+}

@@ -185,6 +185,39 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.ok(bones.some((x) => x.id === "FJ1405" && x.name === "Right calcaneal tendon"));
   }
   {
+    const scene = walkingScene(body),
+      f = { ...snapshot(createBody()), exercise: 0.6 };
+    const ref = studyFor("muscle", "stride~body~~veins-4", "run")!;
+    scene.update(f, 0, 0, "", 1, 0.42, false, ref);
+    const route = scene.group.children.find((m) => m instanceof T.Group)!.children as T.SkinnedMesh[];
+    const sites = ["sinus", "popliteal", "femoral", "iliac", "cava"];
+    const groups = sites.map((name) => route.filter((m) => m.name === name));
+    assert.deepEqual(
+      groups.slice(1).map((g) => g.length),
+      [1, 1, 2, 3],
+    );
+    const vertices = (m: T.SkinnedMesh) =>
+      Array.from({ length: m.geometry.getAttribute("position").count }, (_, i) =>
+        m.getVertexPosition(i, new T.Vector3()),
+      );
+    for (const phase of [0, 0.19, 0.46, 0.59, 0.71, 0.94]) {
+      scene.update(f, 0, 0, "", 1, phase, false, ref);
+      scene.group.updateMatrixWorld(true);
+      const parts = groups.map((g, i) => g.slice(0, i === 0 ? 1 : i === 4 ? 2 : g.length).flatMap(vertices));
+      for (let j = 1; j < parts.length; j++) {
+        const upper = Math.max(...parts[j - 1].map((v) => v.y));
+        const seam = parts[j - 1].filter((p) => p.y > upper - 42);
+        assert.ok(
+          parts[j].some((p) => seam.some((q) => q.distanceTo(p) < 1.5)),
+          sites[j],
+        );
+      }
+    }
+    scene.update(f, 0, 0, "", 1, 0.46, false, studyFor("muscle", "stride~body", "run")!);
+    assert.equal(route[0].parent!.visible, false);
+    scene.dispose();
+  }
+  {
     const scene = walkingScene(body);
     const f = { ...snapshot(createBody()), exercise: 0.6 };
     const ref = studyFor("muscle", "stride~body", "run")!;

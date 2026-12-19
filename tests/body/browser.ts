@@ -4200,6 +4200,61 @@ try {
     await c.waitFor({ state: "detached" });
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "121");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=muscle&view=stride~body");
+    await ready();
+    const phase = p.getByLabel("Scrub one stride");
+    await p.locator("canvas[data-walk=muscle]").waitFor();
+    await phase.fill("44");
+    await p.locator('.stepControl[data-phase="44"]').waitFor();
+    await click("Calf");
+    const c = p.locator(".bodyScene canvas");
+    const pose = await c.getAttribute("data-camera");
+    await click("Veins");
+    await p.locator("canvas[data-walk=veins]").waitFor();
+    await heading("Back to the heart");
+    const choose = (name: string) =>
+      p.locator(".legVeins .sites").getByRole("button", { name, exact: true }).click();
+    await choose("Knee");
+    await heading("Knee");
+    assert.equal(await c.getAttribute("data-camera"), pose);
+    await choose("Thigh");
+    await heading("Thigh");
+    assert.equal(await c.getAttribute("data-camera"), pose);
+    await choose("Calf");
+    await heading("In the calf");
+    await click("Calf view");
+    await p.locator("[data-loupe=sinus][data-rect]").waitFor();
+    const close = await c.getAttribute("data-camera");
+    assert.notEqual(close, pose);
+    await click("Enter calf section");
+    await p.locator("canvas[data-tissue=calf-section]").waitFor();
+    await heading("Inside a calf vein");
+    assert.equal(await phase.inputValue(), "44");
+    await choose("Wall");
+    await heading("Wall");
+    await phase.fill("75");
+    await p.locator('.stepControl[data-phase="75"]').waitFor();
+    assert.match(await p.locator(".stepControl output").innerText(), /Swing/);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-tissue=calf-section]").waitFor();
+    await heading("Wall");
+    await p.locator('.stepControl[data-phase="75"]').waitFor();
+    await click("Back to calf");
+    await p.locator("[data-loupe=sinus][data-rect]").waitFor();
+    await heading("In the calf");
+    assert.equal(await c.getAttribute("data-camera"), close);
+    await p.locator('.stepControl[data-phase="75"]').waitFor();
+    await p.getByLabel("Experiment time").fill("121");
+    await p.locator(".stepControl output").filter({ hasText: "Standing" }).waitFor();
+    await click("Route");
+    await click("Signals");
+    await p.locator("canvas[data-walk=muscle]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "121");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
