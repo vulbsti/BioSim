@@ -1,3 +1,12 @@
+import {
+  type LiverMode,
+  onTree,
+  hepaticTree,
+  underLiver,
+  liverPiece,
+  liverPaths,
+  liverLinks,
+} from "./liverConnections";
 import { pancreasConnection, glandRelief, juiceSignal } from "./pancreasConnections";
 import { workingMuscle } from "./perfusion";
 import { bowelVolume } from "./bowelVolume";
@@ -89,12 +98,7 @@ export function classify(p: Part, index: ReturnType<typeof createAnatomyIndex>):
   if (p.system === "skeletal" || p.system === "connective") return "bones";
 }
 function innerPart(p: Part, k: Piece): Interior | undefined {
-  if (k === "liver") {
-    if (/portal vein/i.test(p.name)) return "portal";
-    if (/hepatic vein/i.test(p.name)) return "hepatic";
-    if (/duct|biliary/i.test(p.name)) return "ducts";
-    if (/artery/i.test(p.name)) return "supply";
-  }
+  if (k === "liver") return; // Mapped once from hepaticBranches below.
   if (k === "brain") {
     if (/ventricle|cerebral aqueduct/i.test(p.name)) return "ventricles";
     if (/hippocampus/i.test(p.name)) return "hippocampi";
@@ -103,6 +107,10 @@ function innerPart(p: Part, k: Piece): Interior | undefined {
 }
 const vert = `
 ${motion}
+#ifdef LIVER_LINK
+ attribute vec2 liverPath;
+ varying vec2 bloodway;
+#endif
 #ifdef CIRCULATION
  attribute vec3 channel;
  attribute vec2 traffic;
@@ -142,6 +150,9 @@ void main(){
  #ifdef CIRCULATION
  circulation=vec4(channel,traffic.x);
  onPath=traffic.y;
+ #endif
+ #ifdef LIVER_LINK
+ bloodway=liverPath;
  #endif
  #ifdef BRONCHUS
  airwayTravel=airPath;
@@ -206,6 +217,10 @@ ${transportLight}
 ${mealInterior}
 ${bowelInterior}
 ${workingMuscle}
+#ifdef LIVER_LINK
+ varying vec2 bloodway;
+ uniform vec4 liverNow;
+#endif
 #ifdef CIRCULATION
 uniform vec4 transit;
 varying float onPath;
@@ -479,6 +494,24 @@ void main(){
   c+=mix(vec3(.19,.89,.75),vec3(.68,.73,.21),green)*(.11+.79*front)*transfer.y;
  }
  #endif
+ #ifdef LIVER_LINK
+ if(liverNow.x>0.&&bloodway.y>.5){
+   float bed=bloodway.y;
+   bool portal=bed<2.5;
+   bool artery=abs(bed-6.)<.5;
+   bool bile=bed>6.5;
+   float glucose=portal?liverNow.y:0.;
+   float pace=artery?liverNow.w*6.283185:travel*(bile?2.4:4.5);
+   float phase=bloodway.x*(bile?.34:.235)-pace;
+   float front=pow(max(0.,.54+.46*cos(phase)),4.);
+   float amount=bile?liverNow.z:1.;
+   if(bed>8.5)amount=0.;
+   vec3 hue=portal?vec3(.35,.94,.82):artery?vec3(1.,.49,.28):bile?vec3(.81,.95,.22):vec3(.36,.57,1.);
+   hue=mix(hue,vec3(1.,.51,.038),glucose);
+   c=mix(c,hue*(.29+.42*length(c)),.35+.65*glucose);
+   c+=hue*front*amount*.43;
+ }
+ #endif
  float activity=transfer.x>.5||air.x>0.?0.:abs(signal);
  c=mix(c,signal>0.?vec3(1.,.39,.18):vec3(.18,.46,.97),activity*(.2+.25*edge+.08*beat));
  float alpha=shell<0.?1.:clamp(shell*(.54+1.35*edge)+.43*shell*shell,0.,1.);
@@ -509,6 +542,9 @@ void main(){
    gl_FragColor=vec4(lit+vec3(.18,.19,.085)*edge,1.);
    return;
  }
+ #endif
+ #ifdef LIVER_LINK
+ if(liverNow.x<0.&&bloodway.y>1.5&&bloodway.y<2.5&&shell>0.)alpha*=smoothstep(1030.,1110.,P.y);
  #endif
  gl_FragColor=vec4(mix(c,vec3(.26,.94,.84)*(.65+.6*length(c)),context),alpha);
 }`;
@@ -655,7 +691,9 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
       /^(Right|Left) .*tooth$/.test(part.name)
     )
       chunks[part.chunk].parts.push([part, null]);
-    for (const extra of connections(part)) chunks[part.chunk].parts.push([part, extra]);
+    const link = liverPiece(part.id);
+    if (link) chunks[part.chunk].parts.push([part, link]);
+    for (const extra of connections(part)) if (extra !== link) chunks[part.chunk].parts.push([part, extra]);
     if (inBrain(part)) chunks[part.chunk].parts.push([part, "cerebral"]);
     let key = classify(part, index);
     // The liver inventory also owns artery and vein meshes. Keep a copy
@@ -727,6 +765,14 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
           bins.get(k)!.push(branch);
           continue;
         }
+        if (hepaticTree(k)) {
+          const m = refine(g, 1);
+          if (!sources.has(k)) sources.set(k, []);
+          sources.get(k)!.push({ ...p, indexCount: m.index!.count });
+          if (!bins.has(k)) bins.set(k, []);
+          bins.get(k)!.push(m);
+          continue;
+        }
         if (isLandmark(k) || pancreasConnection(k)) {
           const m = refine(
             g,
@@ -794,8 +840,10 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     const g = gs.length === 1 ? gs[0] : mergeGeometries(gs);
     if (sources.has(k)) {
       const groups = catalog(sources.get(k)!, k);
-      g.userData.details =
-        k === "cerebral"
+      if (hepaticTree(k)) liverPaths(g, groups);
+      g.userData.details = hepaticTree(k)
+        ? liverLinks(groups)
+        : k === "cerebral"
           ? arteryParts(groups)
           : isLandmark(k)
             ? glandEntries(k, groups)
@@ -829,6 +877,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         ...(k === "stomach" ? { STOMACH: 1 } : {}),
         ...(k === "skin" ? { EPIDERMIS: 1 } : {}),
         ...(k === "cerebral" ? { CEREBRAL: 1 } : {}),
+        ...(hepaticTree(k) ? { LIVER_LINK: 1 } : {}),
         ...(pancreasConnection(k)
           ? { GLAND_LINK: 1, ...(k === "pancreaticBend" || k === "pancreaticPouch" ? { ORGAN: 1 } : {}) }
           : {}),
@@ -881,6 +930,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         ghost: { value: 0 },
         shell: { value: -1 },
         context: { value: 0 },
+        liverNow: { value: new T.Vector4() },
         workload: { value: 0 },
         drained: { value: 0 },
         signal: { value: 0 },
@@ -949,6 +999,7 @@ export function paint(
   territory?: import("./mealRoute").Territory,
   showPump = false,
   pulsePhase = 0,
+  liverMode: LiverMode = "activity",
 ) {
   const lungWindow = preview === "lungs" && !oxygenResponse;
   const airways = lungWindow && (isolate === "bronchi" || isolate === "diaphragm");
@@ -1056,12 +1107,19 @@ export function paint(
         obj.renderOrder = k === "gut" ? 2 : 1;
       }
     }
-    if (lens === "Activity" && focus === "liver" && (k === "portal" || k === "mesenteric")) {
-      obj.visible = true;
-    }
-    if (lens === "Activity" && focus === "liver" && k === "liver") {
-      ghost = 1;
-      shell = id === "meal" ? 1 : 0.52;
+    if (focus === "liver" && stage < 0) {
+      if (hepaticTree(k)) obj.visible = true;
+      if (underLiver(k)) {
+        obj.visible = true;
+        ghost = 1;
+        shell = k === "pancreaticPouch" ? 0.82 : lens === "Surface" ? 0.43 : 0.23;
+        obj.renderOrder = 1;
+      }
+      if (lens === "Activity" && k === "liver" && reveal > 0) {
+        ghost = 1;
+        shell = 1 - (0.96 * reveal) / 100;
+        obj.renderOrder = 2;
+      }
     }
     if (waterResponse && !focus) {
       // The water response spans the head and abdomen. Keep the gland and
@@ -1193,7 +1251,11 @@ export function paint(
     }
     let dim = false;
     // Keep the venous inlet in the context of the bowel it drains.
-    if (focus === "liver" && lens !== "Surface" && ["duodenum", "jejunum", "ileum", "pancreas"].includes(k)) {
+    if (
+      focus === "liver" &&
+      stage < 0 &&
+      (k === "pancreas" || k === "spleen" || (lens !== "Surface" && ["jejunum", "ileum"].includes(k)))
+    ) {
       obj.visible = true;
       dim = true;
     }
@@ -1233,6 +1295,14 @@ export function paint(
       obj.visible = false;
     if (oxygenResponse && preview && k in interior && region(k) !== preview) dim = true;
     if (waterResponse && preview && k === "renalA" && preview !== "kidneys") dim = true;
+    if (focus === "liver" && stage < 0 && !selection) {
+      if (lens === "Activity" && (hepaticTree(k) || underLiver(k)) && !onTree(k, liverMode)) dim = true;
+      if (lens === "Surface" && k === "mesenteric") {
+        ghost = 1;
+        shell = 0.73;
+      }
+      if (inside && isolate && underLiver(k) && isolate !== "ducts") dim = true;
+    }
     if (inside && isolate && focus !== "skin" && k in interior && isolate !== k) dim = true;
     if (breathing && isolate === "diaphragm" && k !== "diaphragm") dim = true;
     if (airways && k === "lungs") shell = 0.238;
@@ -1402,6 +1472,17 @@ export function paint(
       if (k === "pancreaticDuct") u.transfer.value.set(1, juiceSignal(f), 0, 0);
       if (k === "pancreaticBile") u.transfer.value.set(2, Math.min(1, f.bileRelease / 1.45), 0, 0);
     }
+    if (hepaticTree(k)) {
+      const open = focus === "liver" && stage < 0;
+      u.liverNow.value.set(
+        open && lens === "Activity" && obj.geometry.userData.traced ? 1 : open && lens === "Surface" ? -1 : 0,
+        Math.sqrt(Math.min(1, f.taggedPortal / 157)),
+        Math.min(1, f.bileRelease / 1.45),
+        pulsePhase,
+      );
+      if (open) u.transfer.value.set(0, 0, 0, 0);
+    }
+    if (k === "liver" && focus === "liver" && stage < 0) u.transfer.value.set(0, 0, 0, 0);
     u.portion.value = nutrient === "Fat" ? 2 : nutrient === "Protein" ? 1 : 0;
     if (nutrient && nutrient !== "Carbs") {
       if (k === "liver")

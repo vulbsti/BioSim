@@ -5078,7 +5078,7 @@ try {
     await cv.waitFor();
     const pose = () => cv.getAttribute("data-camera"),
       before = await pose();
-    assert.equal(await area.locator("option").count(), 6);
+    assert.equal(await area.locator("option").count(), 15);
     for (const [key, branch] of [
       ["caudate", "FJ3124"],
       ["posterior", "FJ3113"],
@@ -6765,6 +6765,55 @@ try {
     await click("Back to pancreas");
     await p.locator('canvas[data-part="surface~pancreaticDuct~activity"]').waitFor();
     assert.equal(await canvas.getAttribute("data-camera"), initial);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
+  {
+    await p.goto(url + "?case=meal&dose=75&t=48&food=mixed&organ=liver&view=activity");
+    await ready();
+    const cv = p.locator("canvas[data-camera][data-liver]"),
+      menu = p.getByLabel("Liver regions");
+    await menu.waitFor();
+    await cv.waitFor();
+    await p.waitForTimeout(390);
+    const home = await cv.getAttribute("data-camera"),
+      inflow = await cv.screenshot();
+    await click("Blood out");
+    await p.locator("canvas[data-liver=draining]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), home);
+    const outgoing = await cv.screenshot();
+    assert.ok(!outgoing.equals(inflow));
+    await menu.selectOption({ label: "Hepatic veins" });
+    await p.locator('canvas[data-part="surface~hepatic~activity"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), home);
+    await click("See outflow");
+    await p.locator("canvas[data-tissue=liver-cut][data-target=hepatic]").waitFor();
+    await click("Back to liver");
+    await menu.waitFor();
+    assert.equal(await menu.inputValue(), "surface~hepatic~activity");
+    await click("Bile");
+    await p.locator("canvas[data-liver=secreting]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), home);
+    await p.waitForTimeout(360);
+    const bile = await cv.screenshot();
+    assert.ok(!bile.equals(inflow) && !bile.equals(outgoing));
+    await menu.selectOption({ label: "Gallbladder" });
+    await click("Watch release");
+    await p.locator("canvas[data-tissue=biliary][data-target=reservoir]").waitFor();
+    await click("At outlet");
+    await p.getByLabel("Open the duodenum").waitFor();
+    await click("Back to ducts");
+    await p.locator("canvas[data-tissue=biliary][data-target=reservoir]").waitFor();
+    await click("Back to liver");
+    await p.locator('canvas[data-part="surface~pancreaticPouch~activity"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), home);
+    await click("Clear");
+    await p.getByLabel("Fade liver").waitFor();
+    assert.equal(
+      await p.getByRole("button", { name: "Bile", exact: true }).getAttribute("aria-pressed"),
+      "true",
+    );
+    await click("Blood in");
+    await p.locator("canvas[data-liver=activity]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.

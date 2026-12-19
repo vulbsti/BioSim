@@ -134,6 +134,8 @@ export function snapshot(
     beds,
     peripheralFlow: 60000 * beds.peripheral,
     hepaticArtery: 60000 * beds.liver,
+    // Same two inflows as the liver-blood to venous edge in transport.
+    hepaticOut: 60000 * beds.hepatic,
     time: s.time,
     air: s.inputs.temperature,
     exercise: s.inputs.exercise,
@@ -456,6 +458,7 @@ export const readings = {
   heartFlow: ["Heart muscle flow", "L/min", 2],
   peripheralFlow: ["Peripheral flow", "L/min", 2],
   hepaticArtery: ["Liver artery", "L/min", 2],
+  hepaticOut: ["Leaving liver", "L/min", 2],
   glucose: ["Blood glucose", "mg/dL", 1],
   portal: ["Portal glucose", "mg/dL", 1],
   taggedPortal: ["Meal glucose", "mg/dL", 1],

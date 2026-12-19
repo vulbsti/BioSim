@@ -1,3 +1,4 @@
+import { liverReadings } from "./liverConnections";
 import { pancreasReadings } from "./pancreasConnections";
 import { inTransit } from "./absorptionStudy";
 import { mealRoute, branchView, territoryIn, type Territory } from "./mealRoute";
@@ -714,6 +715,7 @@ export default function Body() {
     transfer?.readings ??
     bowel?.metrics ??
     (brainBlood ? ["brainDelivery", "brainFlow", "content"] : undefined) ??
+    (focus === "liver" && !depth && !preview && !step ? liverReadings(view) : undefined) ??
     (focus === "pancreas" && !depth && !preview && !step && id === "meal"
       ? pancreasReadings(view)
       : undefined) ??
@@ -811,9 +813,12 @@ export default function Body() {
     if (depth?.kind === "rhythm" && next.startsWith("chromaffin")) select("adrenals");
     if (next.split("~")[0] === "bend" && focus === "stomach") select("gut");
     if (depth?.kind === "bend" && next.startsWith("surface~pancreaticBend")) select("pancreas");
-    if (depth?.kind === "bend" && next.startsWith("biliary") && next.endsWith("~pancreas")) {
-      select("pancreas");
-      next = next.slice(0, -"~pancreas".length);
+    if (depth?.kind === "bend" && next.startsWith("biliary")) {
+      const start = (["pancreas", "liver", "gallbladder"] as const).find((k) => next.endsWith("~" + k));
+      if (start) {
+        select(start);
+        next = next.slice(0, -start.length - 1);
+      }
     }
     if (depth?.kind === "bend" && ["cutaway", "antrum", "activity"].includes(next.split("~")[0]))
       select("stomach");
@@ -2383,7 +2388,11 @@ export default function Body() {
           follow={follow}
           view={guided ?? view}
           study={(next) => {
-            if (focus === "pancreas" && next.startsWith("bend~")) select("gut");
+            if (
+              (focus === "pancreas" || focus === "liver" || focus === "gallbladder") &&
+              next.startsWith("bend~")
+            )
+              select("gut");
             if (
               id === "meal" &&
               depth?.kind === "villus" &&
@@ -2957,42 +2966,64 @@ export default function Body() {
                   <p>
                     {pending
                       ? "Calculating both runs…"
-                      : brainBlood
-                        ? display(frame, "brainFlow") +
-                          " L/min × " +
-                          display(frame, "content") +
-                          " mL/L gives about " +
-                          display(frame, "brainDelivery") +
-                          " mL of oxygen reaching the brain each minute. Only part of it is used."
-                        : focus === "brain" && !depth
-                          ? "Brain flow is the blood reaching the whole brain. It cannot show which region is active."
-                          : bowel
-                            ? bowel.describe(frame, data.frames[i - 1])
-                            : transfer
-                              ? transfer.reading(frame)
-                              : split && k === routeMetric[traceRegion(view)]
-                                ? splitReading(traceRegion(view), frame, ref, labels[1])
-                                : offer
-                                  ? offer.why
-                                  : data.trial === "aldosterone" && saltControl
-                                    ? "Aldosterone can still rise or fall. Hold the kidney’s response to it at baseline and compare how much sodium reaches urine each minute."
-                                    : data.trial === "adrenaline" && !step && (!focus || adrenalTrial)
-                                      ? adrenalComparison(frame, ref)
-                                      : depth && !atStop
-                                        ? depth.reading(frame, k)
-                                        : step
-                                          ? step.explain(frame, ref, labels[1])
-                                          : oxygenOverview
-                                            ? oxygenExplanation(
-                                                frame,
-                                                data.trial === "hemoglobin" ? ref : undefined,
-                                              )
-                                            : ((!focus ? insight(data, i, k) : undefined) ??
-                                              (watch && preview && focus === "pituitary"
-                                                ? regulationNote(frame, k)
-                                                : landmarkView
-                                                  ? "The graph follows the current experiment. This surface shows anatomy."
-                                                  : observation(id, focus, frame, data.resting[i], dose)))}
+                      : focus === "liver" &&
+                          !depth &&
+                          (view === "secreting~activity" ||
+                            view.startsWith("surface~pancreaticPouch") ||
+                            view.startsWith("surface~ducts") ||
+                            view.startsWith("surface~pancreaticBend"))
+                        ? "The gallbladder has " +
+                          display(frame, "bileStore") +
+                          "% of its starting store. The release reading excludes bile arriving directly from the liver."
+                        : focus === "liver" && !depth && ["activity", "draining~activity"].includes(view)
+                          ? display(frame, "gutFlow") +
+                            " L/min from the gut plus " +
+                            display(frame, "hepaticArtery") +
+                            " L/min in the artery gives about " +
+                            display(frame, "hepaticOut") +
+                            " L/min leaving the liver."
+                          : brainBlood
+                            ? display(frame, "brainFlow") +
+                              " L/min × " +
+                              display(frame, "content") +
+                              " mL/L gives about " +
+                              display(frame, "brainDelivery") +
+                              " mL of oxygen reaching the brain each minute. Only part of it is used."
+                            : focus === "brain" && !depth
+                              ? "Brain flow is the blood reaching the whole brain. It cannot show which region is active."
+                              : bowel
+                                ? bowel.describe(frame, data.frames[i - 1])
+                                : transfer
+                                  ? transfer.reading(frame)
+                                  : split && k === routeMetric[traceRegion(view)]
+                                    ? splitReading(traceRegion(view), frame, ref, labels[1])
+                                    : offer
+                                      ? offer.why
+                                      : data.trial === "aldosterone" && saltControl
+                                        ? "Aldosterone can still rise or fall. Hold the kidney’s response to it at baseline and compare how much sodium reaches urine each minute."
+                                        : data.trial === "adrenaline" && !step && (!focus || adrenalTrial)
+                                          ? adrenalComparison(frame, ref)
+                                          : depth && !atStop
+                                            ? depth.reading(frame, k)
+                                            : step
+                                              ? step.explain(frame, ref, labels[1])
+                                              : oxygenOverview
+                                                ? oxygenExplanation(
+                                                    frame,
+                                                    data.trial === "hemoglobin" ? ref : undefined,
+                                                  )
+                                                : ((!focus ? insight(data, i, k) : undefined) ??
+                                                  (watch && preview && focus === "pituitary"
+                                                    ? regulationNote(frame, k)
+                                                    : landmarkView
+                                                      ? "The graph follows the current experiment. This surface shows anatomy."
+                                                      : observation(
+                                                          id,
+                                                          focus,
+                                                          frame,
+                                                          data.resting[i],
+                                                          dose,
+                                                        )))}
                   </p>
                   {step ? (
                     <div className="during">
