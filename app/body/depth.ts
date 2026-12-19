@@ -1,3 +1,4 @@
+import { lungStudy } from "./pulmonaryStudy";
 import { headSupplyStudy } from "./headSupplyStudy";
 import { aorticStudy } from "./aorticStudy";
 import { cavalStudy } from "./cavalStudy";
@@ -93,6 +94,7 @@ export type StudyKind =
   | "rhythm"
   | "aorta"
   | "head-supply"
+  | "lung-loop"
   | "caval-return"
   | "chambers"
   | "balance"
@@ -269,6 +271,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   acinus: "Pancreas · one acinus",
   aorta: "Aorta · one beat",
   "head-supply": "Head and arms · one beat",
+  "lung-loop": "Pulmonary circulation · one beat",
   "caval-return": "Venous return · one beat",
   "liver-cut": "Liver · atlas section",
   sinusoids: "Liver · representative lobule",
@@ -582,6 +585,7 @@ export function studyFor(
   if (focus === "bones" && name === "heme") return hemeStudy(parent, target);
   if (focus === "bones" && name === "island") return islandStudy(parent, target);
   if (focus === "bones" && name === "marrow") return marrowStudy(parent, target);
+  if (focus === "heart" && name === "lung-loop") return lungStudy(parent, target);
   if (focus === "heart" && name === "head-supply") return headSupplyStudy(parent, target);
   if (focus === "heart" && name === "aorta") return aorticStudy(parent, target);
   if (focus === "heart" && name === "chambers") return chamberStudy(parent, target);
@@ -870,11 +874,13 @@ export function studyFor(
           : ["uptake", "clearance", "ventilation"],
     back: muscle
       ? "Back to muscles"
-      : parent.split("~")[0] === "alveoli"
-        ? "Back to duct"
-        : parent.split("~")[0] === "bronchiole"
-          ? "Back to airway"
-          : "Back to lungs",
+      : parent.startsWith("lung-loop")
+        ? "Back to circulation"
+        : parent.split("~")[0] === "alveoli"
+          ? "Back to duct"
+          : parent.split("~")[0] === "bronchiole"
+            ? "Back to airway"
+            : "Back to lungs",
     reading: (f) =>
       chosen
         ? "Blood enters with " +

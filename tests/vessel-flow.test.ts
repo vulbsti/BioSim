@@ -77,3 +77,20 @@ test('both lungs drain to the atrium and receive blood from the pulmonary trunk,
  }
  assert.equal(covered.size,190);
 });
+test('only thoracic sources feed the lungs and the two ambiguous anterior branches trace to the right kidney',()=>{
+ const pulmonary=new Set<string>(),renal=new Set<string>();
+ for(const s of graph.segments){
+  if(s.circuit.startsWith('pulmonary'))pulmonary.add(s.part);
+  if(s.part!=='FJ2041'&&s.part!=='FJ2044')continue;
+  renal.add(s.part);
+  assert.deepEqual(Object.keys(s.share),['kidneys']);
+  const path=new Set<string>();
+  for(let r=s;;r=graph.segments[r.parent]){
+   assert.equal(r.circuit,'arterial');assert.ok(r.junction==='source'||r.junction==='contact');
+   path.add(r.part);if(r.parent===null)break;
+  }
+  assert.ok(path.has('FJ3562')&&path.has('FJ3576')&&path.has('FJ3413'));
+ }
+ assert.equal(renal.size,2);
+ assert.equal(pulmonary.size,190);
+});

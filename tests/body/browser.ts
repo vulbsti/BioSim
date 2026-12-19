@@ -8116,6 +8116,83 @@ try {
     await click("Back to arch routes");
     await heading("Left subclavian");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&view=activity~pulmonary&still=1&beat=.25");
+    await ready();
+    await heading("Pulmonary arteries");
+    await click("To lungs");
+    await heading("Through the lungs");
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      beat = p.getByLabel("Scrub one heartbeat"),
+      rates = p.locator(".lungRates b");
+    const camera = () => cv.getAttribute("data-camera");
+    await p.locator('.chamberDial[data-phase="0.25"]').waitFor();
+    await p.locator('canvas[data-extent="lung-arteries"]').waitFor();
+    const front = await camera();
+    await click("Eject");
+    await p.locator('.chamberDial[data-stage="Ejecting"]').waitFor();
+    assert.ok(+(await rates.first().innerText()) > +(await rates.nth(1).innerText()));
+    await click("Right artery");
+    await heading("Right pulmonary artery");
+    assert.equal(await camera(), front);
+    await click("Left artery");
+    await heading("Left pulmonary artery");
+    await click("Relax");
+    await p.locator('.chamberDial[data-stage="Closed"]').waitFor();
+    assert.equal(await rates.first().innerText(), "0");
+    assert.ok(+(await rates.nth(1).innerText()) > 0 && +(await rates.last().innerText()) > 0);
+    const t = await beat.inputValue();
+    await click("Air sac");
+    await heading("Inside an air sac");
+    await p.getByLabel("Open air sac wall").fill("81");
+    await click("Back to circulation");
+    await heading("Left pulmonary artery");
+    await p.locator('.chamberDial[data-stage="Closed"]').waitFor();
+    assert.equal(await camera(), front);
+    assert.equal(await beat.inputValue(), t);
+    await click("From behind");
+    await p.locator('canvas[data-extent="lung-veins"]').waitFor();
+    await heading("Through the lungs");
+    const back = await camera();
+    assert.notEqual(back, front);
+    for (const [key, part] of [
+      ["Left lower", "Left inferior"],
+      ["Right lower", "Right inferior"],
+      ["Right upper", "Right superior"],
+      ["Left upper", "Left superior"],
+    ]) {
+      await click(key);
+      await heading(part + " pulmonary vein");
+      assert.equal(await camera(), back);
+      assert.equal(await beat.inputValue(), t);
+    }
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    assert.equal(new URL(link).searchParams.get("angle"), "lung-veins");
+    await p.keyboard.press("Escape");
+    await click("To heart");
+    await p.locator('canvas[data-extent="in-la-mitral"]').waitFor();
+    await heading("Left atrium");
+    assert.equal(await beat.inputValue(), t);
+    await p.goto(link);
+    await ready();
+    await heading("Left superior pulmonary vein");
+    await p.locator('.chamberDial[data-stage="Closed"]').waitFor();
+    assert.equal(await camera(), back);
+    assert.equal(await beat.inputValue(), t);
+    await click("Front view");
+    await p.locator('canvas[data-extent="lung-arteries"]').waitFor();
+    await click("Ventricle");
+    await heading("Right ventricle");
+    await click("Enter");
+    await p.locator('canvas[data-extent="in-rv-pulmonary"]').waitFor();
+    await click("Follow the pulmonary circulation");
+    await heading("Through the lungs");
+    await p.locator('.chamberDial[data-stage="Closed"]').waitFor();
+    assert.equal(await beat.inputValue(), t);
+    await click("Back to chambers");
+    await p.locator('canvas[data-extent="in-rv-pulmonary"]').waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

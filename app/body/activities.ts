@@ -123,6 +123,15 @@ export const destinations: Destination[] = [
     words: "head neck arm brain carotid subclavian vertebral trunk supply cerebral arch right left",
   },
   {
+    subject: "Blood",
+    title: "How does blood reach both lungs?",
+    region: "heart",
+    view: "lung-loop~chambers",
+    preset: "arch",
+    words:
+      "pulmonary trunk lung lungs heart right left atrium ventricle vein oxygen exchange air sac capillary",
+  },
+  {
     subject: "Digestion",
     title: "Look down the stomach",
     region: "stomach",

@@ -238,7 +238,12 @@ def build(parts, step=STEP, sample=SAMPLE, contact=CONTACT, bridge=BRIDGE, log=l
     """parts: [{id, name, system, v, f}]. Returns the oriented vessel graph as plain data."""
     count = len(parts)
     surfaces = [resample(*weld(p["v"], p["f"]), h=sample) for p in parts]
-    circuit = np.array([classify(p["name"], p["system"]) for p in parts])
+    # The FMA8620 pair connects to the anterior division of the right renal artery (FJ3562).
+    # Their short label "Right anterior segmental artery" omits the
+    # organ, so a bare name search places them in the pulmonary tree.
+    labels = ["right renal segmental artery" if p.get("id") in {"FJ2041", "FJ2044"}
+              else p["name"] for p in parts]
+    circuit = np.array([classify(n, p["system"]) for n, p in zip(labels, parts)])
     P, R, owner, E = [np.zeros((0, 3))], [np.zeros(0)], [], []
     for index in range(count):
         p, r, links = prune(*skeleton(surfaces[index], step, sample))
@@ -438,7 +443,7 @@ def build(parts, step=STEP, sample=SAMPLE, contact=CONTACT, bridge=BRIDGE, log=l
                 # A chain that stops at an end already joined elsewhere is an overlap stub.
                 "nodes": [int(n) for n in chain], "leaf": not children[at] and not joined[at],
                 "radius": float(max(2e-4, np.median(R[chain[1:]]))),
-                "bed": bed_of(parts[part]["name"], name), "share": {},
+                "bed": bed_of(labels[part], name), "share": {},
             })
             stack.append((at, len(segments) - 1))
     # Flow shares: every end branch belongs to one simulated bed, weighted by radius cubed.

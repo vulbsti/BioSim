@@ -1,3 +1,4 @@
+import { lungCircuit } from "./pulmonaryCircuit";
 import { headSupply } from "./headSupply";
 import { aorticArch } from "./aorta";
 import { cavalReturn } from "./cavalReturn";
@@ -121,6 +122,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   rhythm: pacemakerScene,
   aorta: aorticArch,
   "head-supply": headSupply,
+  "lung-loop": lungCircuit,
   "caval-return": cavalReturn,
   chambers: cardiacSection,
   adrenal: (m, side) => adrenalScene(m, side === "right"),
@@ -229,6 +231,7 @@ const anatomical = new Set<StudyKind>([
   "rhythm",
   "aorta",
   "head-supply",
+  "lung-loop",
   "caval-return",
   "chambers",
   "adrenal",

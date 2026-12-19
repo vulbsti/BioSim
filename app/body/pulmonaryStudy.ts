@@ -1,0 +1,94 @@
+import type { Site, Study } from "./depth";
+import { display } from "./model";
+
+const sites: Site[] = [
+  {
+    id: "rv",
+    name: "Right ventricle",
+    note: "This chamber pumps blood toward both lungs. Choose Eject and watch the trunk light up as blood crosses the pulmonary valve. Enter to look at the valve from below.",
+  },
+  {
+    id: "trunk",
+    name: "Pulmonary trunk",
+    note: "Blood passes through the pulmonary valve into this short trunk. It splits toward both lungs. Choose Relax and compare flow across the valve with flow through the lungs.",
+  },
+  {
+    id: "rightA",
+    name: "Right pulmonary artery",
+    note: "This branch passes behind the ascending aorta to reach the right lung. Smaller branches take blood to the capillaries around air sacs.",
+  },
+  {
+    id: "leftA",
+    name: "Left pulmonary artery",
+    note: "This branch arches over the left main bronchus. Blood fans through both lobes toward capillaries around the air sacs.",
+  },
+  {
+    id: "right",
+    name: "Right lung",
+    note: "Follow the two sets of branches. Blood arrives with less oxygen and returns with more. Choose Air sac to see how the change happens.",
+  },
+  {
+    id: "left",
+    name: "Left lung",
+    note: "The heart fits into a hollow in this lung. Look inside an air sac to see oxygen cross into blood and carbon dioxide pass the other way.",
+  },
+  {
+    id: "rightUpper",
+    name: "Right superior pulmonary vein",
+    note: "This vein brings oxygenated blood to the upper right inlet on the back of the left atrium. Return combines the veins of both lungs.",
+  },
+  {
+    id: "rightLower",
+    name: "Right inferior pulmonary vein",
+    note: "Blood from the lower lobe of the right lung returns to the left atrium through this lower inlet.",
+  },
+  {
+    id: "leftUpper",
+    name: "Left superior pulmonary vein",
+    note: "This upper inlet receives blood from the upper lobe of the left lung, including the tongue-shaped lingula.",
+  },
+  {
+    id: "leftLower",
+    name: "Left inferior pulmonary vein",
+    note: "This vein collects blood from the lower lobe of the left lung and enters the back of the left atrium.",
+  },
+  {
+    id: "la",
+    name: "Left atrium",
+    note: "Blood arrives here through four pulmonary vein openings. Enter the chamber to see the mitral valve that controls the way into the left ventricle.",
+  },
+];
+export const lungTarget = (s: string) => s === "right" || s === "left";
+export const lungSide = (s: string) => (s.startsWith("left") ? "left" : s.startsWith("right") ? "right" : "");
+export function lungPath(target: string, key: string) {
+  if (!target || target === key) return true;
+  if (lungTarget(target)) return lungSide(key) === target || key === "trunk" || key === "rv" || key === "la";
+  const inlets = (id: string) => id.endsWith("Upper") || id.endsWith("Lower");
+  if (target === "la") return inlets(key);
+  if (inlets(target)) return key === "la";
+  if (target === "rv" || target === "trunk") return ["trunk", "rv", "rightA", "leftA"].includes(key);
+  return key === "trunk" || key === "rv";
+}
+export function lungStudy(parent: string, target: string): Study {
+  const site = sites.find((s) => s.id === target);
+  return {
+    kind: "lung-loop",
+    sites,
+    target: site?.id ?? "",
+    parent: parent || "chambers",
+    title: site?.name ?? "Through the lungs",
+    note:
+      site?.note ??
+      "Choose Relax. The valve shuts, yet blood keeps moving through the lungs. Look from behind to see the four veins returning oxygen-rich blood to the heart.",
+    metrics: ["venousContent", "content", "uptake"],
+    scope: "Blood and both lungs",
+    opening: "Reveal lung vessels",
+    back: parent.startsWith("activity") ? "Back to heart flow" : "Back to chambers",
+    reading: (f) =>
+      "Blood arrives with " +
+      display(f, "venousContent") +
+      " mL of oxygen per litre and returns with " +
+      display(f, "content") +
+      ". Rates cover both lungs. The bright bands show direction. Fine branches are illustrated.",
+  };
+}
