@@ -3422,6 +3422,47 @@ try {
     assert.equal(await map.getAttribute("data-camera"), whole);
     assert.equal(await p.getByLabel("Return route").inputValue(), "46");
   }
+  {
+    await p.goto(url + "?case=run&dose=70&compare=hemoglobin&t=37");
+    await ready();
+    const canvas = p.locator(".bodyScene canvas");
+    await p.locator(".bodyScene[data-state=ready]").waitFor();
+    const original = await canvas.getAttribute("data-camera");
+    await click("Stomach");
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), original);
+    assert.equal(await p.getByRole("button", { name: "Follow a breath" }).count(), 0);
+    await click("Enter stomach");
+    const cut = p.getByLabel("Open stomach wall");
+    await cut.fill("76");
+    await click("Outlet");
+    await p.locator("canvas[data-tissue=cutaway][data-target=gate]").waitFor();
+    const pose = await canvas.getAttribute("data-camera");
+    await click("Try a mixed meal");
+    await ready();
+    await p.locator("canvas[data-tissue=cutaway][data-target=gate]").waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), pose);
+    assert.equal(await cut.inputValue(), "76");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "24");
+    const meal = new URL(p.url()).searchParams;
+    assert.equal(meal.get("case"), "meal");
+    assert.equal(meal.get("food"), "mixed");
+    assert.equal(meal.has("compare"), false);
+    await p.getByRole("button", { name: "Contents", exact: true }).waitFor();
+    assert.match(await p.locator(".measures").innerText(), /65\.7/);
+    const undo = p.getByRole("button", { name: "Restore Exercise" });
+    assert.ok(await undo.isVisible());
+    await undo.click();
+    await ready();
+    await p.waitForURL((u) => u.searchParams.get("case") === "run");
+    assert.equal(await canvas.getAttribute("data-camera"), pose);
+    assert.equal(await canvas.getAttribute("data-target"), "gate");
+    assert.equal(await cut.inputValue(), "76");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "37");
+    assert.equal(new URL(p.url()).searchParams.get("compare"), "hemoglobin");
+    assert.equal(new URL(p.url()).searchParams.get("dose"), "70");
+    assert.equal(await p.getByRole("button", { name: "Contents", exact: true }).count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
