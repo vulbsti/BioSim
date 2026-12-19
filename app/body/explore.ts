@@ -28,7 +28,10 @@ export const interior = {
   gastricA: ["stomach", "#ff7760", "Arteries"],
   gastricV: ["stomach", "#76afff", "Veins"],
   exit: ["stomach", "#5bd9bf", "Duodenum"],
-  pancreaticDuct: ["pancreas", "#f8cb62", "Ducts"],
+  pancreaticDuct: ["pancreas", "#48cbb9", "Main & side ducts"],
+  pancreaticBile: ["pancreas", "#bfcd54", "Bile passage"],
+  pancreaticPouch: ["pancreas", "#99a841", "Gallbladder"],
+  pancreaticBend: ["pancreas", "#de8962", "Duodenum"],
   pancreaticA: ["pancreas", "#f66e54", "Arteries"],
   pancreaticV: ["pancreas", "#78a7ff", "Veins"],
   duodenum: ["gut", "#f4bc60", "Duodenum"],
@@ -80,10 +83,13 @@ export function connections(p: Part): Interior[] {
   if (/ ureter$/i.test(name)) return ["drainage", "inflow"];
   if (id === "FJ3148") return ["outlet"];
   if (id === "FJ2563") return ["esophagus"];
-  if (id === "FJ2573") return ["exit"];
+  if (id === "FJ2573") return ["exit", "pancreaticBend"];
   if (/\b(gastric|gastro-?epiploic) artery$/i.test(name)) return ["gastricA"];
   if (/\b(gastric|gastro-?epiploic) vein$/i.test(name)) return ["gastricV"];
-  if (id === "FJ2630") return ["pancreaticDuct"];
+  if (id === "FJ1896") return ["pancreaticDuct"];
+  if (id === "FJ3079" || id === "FJ3080") return ["pancreaticBile"];
+  if (id === "FJ2817") return ["pancreaticPouch"];
+  if (id === "FJ3432") return ["pancreaticA"];
   if (/pancreatic(oduodenal)? artery$/i.test(name)) return ["pancreaticA"];
   if (/pancreaticoduodenal vein$/i.test(name)) return ["pancreaticV"];
   return [];

@@ -1,7 +1,7 @@
 import * as T from "three";
 import { refine } from "../pulse/refine";
-import { tissue, sat, v3 } from "./tissue";
-import type { Frame } from "./model";
+import { tissue, v3 } from "./tissue";
+export { juiceSignal } from "./pancreasConnections";
 import type { Section } from "./cells";
 
 // FJ1896 has a branch to a second, higher opening in the duodenum.
@@ -67,7 +67,3 @@ export function pancreaticDuct(
   }
   g.dispose();
 }
-
-// Supply is the fictional enzyme input to fat digestion, before the
-// intestinal activity modifier. It is not a pancreatic fluid flow rate.
-export const juiceSignal = (f: Frame) => 0.12 + 0.88 * sat((f.lipaseSupply - 0.62) / 1.39);

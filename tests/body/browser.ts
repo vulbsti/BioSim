@@ -564,7 +564,7 @@ try {
   for (const [organ, mode, count] of [
     ["lungs", "Inside", 4],
     ["kidneys", "Inside", 3],
-    ["pancreas", "Connections", 3],
+    ["pancreas", "Connections", 6],
     ["stomach", "Connections", 4],
     ["bladder", "Connections", 2],
     ["gut", "Sections", 4],
@@ -5121,7 +5121,7 @@ try {
     await cv.waitFor();
     const pose = () => cv.getAttribute("data-camera"),
       before = await pose();
-    assert.equal(await sel.locator("option").count(), 4);
+    assert.equal(await sel.locator("option").count(), 10);
     await sel.selectOption("surface~tail");
     await p.locator('canvas[data-part="surface~tail"]').waitFor();
     assert.equal(await pose(), before);
@@ -6116,6 +6116,7 @@ try {
     assert.equal(await bar.inputValue(), "300");
     assert.equal(await cv.getAttribute("data-camera"), camera);
     await open.fill("0");
+    await p.locator('canvas[data-wall-opening="0"]').waitFor();
     await heartHit(0.075, 0.56, "wall");
     await click("Back to heart");
     await p.getByRole("button", { name: "Inside", exact: true }).first().waitFor();
@@ -6723,6 +6724,48 @@ try {
     await p.goto(url + "?case=run&dose=60&t=0&organ=brain&view=brain-barrier~activity");
     await clock.waitFor();
     assert.equal(await p.getByRole("button", { name: "Glucose", exact: true }).count(), 0);
+  }
+  {
+    await p.goto(url + "?case=meal&dose=75&t=48&food=mixed&organ=pancreas&view=activity");
+    await ready();
+    const canvas = p.locator('canvas[data-camera][data-lens="Activity"]');
+    const sel = p.getByLabel("Pancreas regions");
+    await sel.waitFor();
+    await canvas.waitFor();
+    await p.getByLabel("Fade gland").fill("79");
+    const initial = await canvas.getAttribute("data-camera");
+    await p.waitForTimeout(400);
+    const box = (await canvas.boundingBox())!;
+    const x = box.x + box.width * 0.5 - box.height * 0.2,
+      y = box.y + box.height * 0.76;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator('canvas[data-part="surface~pancreaticBend~activity"]').waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), initial);
+    await click("Open outlet");
+    await p.getByLabel("Open the duodenum").waitFor();
+    await click("Back to pancreas");
+    await p.locator('canvas[data-part="surface~pancreaticBend~activity"]').waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), initial);
+    await sel.selectOption({ label: "Bile passage" });
+    await click("Follow bile");
+    await p.locator("canvas[data-tissue=biliary][data-target=bile]").waitFor();
+    await click("At outlet");
+    const magnify = p.getByLabel("Magnify duodenum");
+    await magnify.waitFor();
+    assert.equal(await magnify.inputValue(), "papilla");
+    await click("Back to ducts");
+    await p.locator("canvas[data-tissue=biliary][data-target=bile]").waitFor();
+    await click("Back to pancreas");
+    await sel.waitFor();
+    assert.equal(await sel.inputValue(), "surface~pancreaticBile~activity");
+    await sel.selectOption({ label: "Pancreatic duct" });
+    await click("Open duct");
+    await p.locator("canvas[data-tissue=pancreas-cut][data-target=juice]").waitFor();
+    await click("Back to pancreas");
+    await p.locator('canvas[data-part="surface~pancreaticDuct~activity"]').waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), initial);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

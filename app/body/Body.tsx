@@ -1,3 +1,4 @@
+import { pancreasReadings } from "./pancreasConnections";
 import { inTransit } from "./absorptionStudy";
 import { mealRoute, branchView, territoryIn, type Territory } from "./mealRoute";
 import { setBloodExample } from "./capacityStudy";
@@ -713,6 +714,9 @@ export default function Body() {
     transfer?.readings ??
     bowel?.metrics ??
     (brainBlood ? ["brainDelivery", "brainFlow", "content"] : undefined) ??
+    (focus === "pancreas" && !depth && !preview && !step && id === "meal"
+      ? pancreasReadings(view)
+      : undefined) ??
     (depth?.metrics.length ? depth.metrics : undefined) ??
     step?.metrics ??
     (split ? vesselReadings(traceRegion(view)) : undefined) ??
@@ -806,6 +810,11 @@ export default function Body() {
     if (depth?.kind === "nephron" && next.startsWith("adrenal")) select("adrenals");
     if (depth?.kind === "rhythm" && next.startsWith("chromaffin")) select("adrenals");
     if (next.split("~")[0] === "bend" && focus === "stomach") select("gut");
+    if (depth?.kind === "bend" && next.startsWith("surface~pancreaticBend")) select("pancreas");
+    if (depth?.kind === "bend" && next.startsWith("biliary") && next.endsWith("~pancreas")) {
+      select("pancreas");
+      next = next.slice(0, -"~pancreas".length);
+    }
     if (depth?.kind === "bend" && ["cutaway", "antrum", "activity"].includes(next.split("~")[0]))
       select("stomach");
     if (
@@ -2374,6 +2383,7 @@ export default function Body() {
           follow={follow}
           view={guided ?? view}
           study={(next) => {
+            if (focus === "pancreas" && next.startsWith("bend~")) select("gut");
             if (
               id === "meal" &&
               depth?.kind === "villus" &&

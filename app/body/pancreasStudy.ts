@@ -20,7 +20,7 @@ export function pancreasStudy(parent: string, target: string, id: Case): Study {
       name: "Main duct",
       color: "#5fe1cc",
       trace: "lipaseSupply",
-      note: "Enzymes enter through small side branches. The main duct runs from the tail through the head and empties into the first part of the intestine near the bile duct.",
+      note: "Enzymes enter through small side branches. The main duct runs from the tail through the head. The short join at the bowel wall is illustrated. Open Secretions to follow it to the outlet.",
     },
     {
       id: "accessory",

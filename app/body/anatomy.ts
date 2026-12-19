@@ -1,3 +1,4 @@
+import { pancreasConnection, glandRelief, juiceSignal } from "./pancreasConnections";
 import { workingMuscle } from "./perfusion";
 import { bowelVolume } from "./bowelVolume";
 import { bowelInterior } from "./bowelInterior";
@@ -396,12 +397,15 @@ void main(){
    color*=.916+.106*smoothstep(.22,.76,grain);
  }
  #ifdef PANCREAS
- float coarse=field(.32*P+.55*field(.13*P));
+ float coarse=field(.42*P+.45*field(.13*P));
  float fine=field(.59*P+.47*field(.24*P));
  float seam=1.-smoothstep(.01,.089,abs(coarse+.14*(fine-.5)-.49));
  color=color*(.81+.32*fine-.17*seam)+.09*vec3(1.,.79,.64)*seam;
+ float strand=field(P*vec3(.12,.55,.45)+field(P*.24)*.57);
+ color=mix(color,vec3(1.,.80,.57),.24*smoothstep(.57,.86,strand));
+ color=mix(color,vec3(.68,.16,.11),.30*(1.-smoothstep(.0,.042,abs(strand-.51)))*smoothstep(.24,.73,coarse));
  vec3 dx=dFdx(P),dy=dFdy(P),qx=cross(dy,n),qy=cross(n,dx);
- float det=dot(dx,qx),height=.31*fine-.22*seam;
+ float det=dot(dx,qx),height=.23*fine-.09*seam;
  vec3 rind=normalize(max(1.e-7,abs(det))*n-sign(det)*(dFdx(height)*qx+dFdy(height)*qy));
  vec3 c=illuminate(P,E,rind,color,.35,detail.y,detail.z,detail.x);
  #else
@@ -462,6 +466,17 @@ void main(){
   float tendon=1.-smoothstep(26.,81.,length(P.xz));
   c=mix(c,vec3(.94,.69,.52)*length(c),.86*tendon);
   c+=vec3(.12,.05,.01)*air.y*(.52+t*.48);
+ }
+ #endif
+ #ifdef GLAND_LINK
+ if(transfer.x>.5){
+  float green=step(1.5,transfer.x);
+  float k=1.-smoothstep(-29.,-20.,P.x);
+  float side=k*smoothstep(1116.,1119.,P.y);
+  float path=mix(-P.x-(.32+.36*k)*(P.y-1112.)+side*(P.y-1118.),-P.y,green);
+  float front=pow(.5+.5*cos(path*.44-travel*4.4),3.5);
+  c*=.71+.3*transfer.y;
+  c+=mix(vec3(.19,.89,.75),vec3(.68,.73,.21),green)*(.11+.79*front)*transfer.y;
  }
  #endif
  float activity=transfer.x>.5||air.x>0.?0.:abs(signal);
@@ -712,9 +727,14 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
           bins.get(k)!.push(branch);
           continue;
         }
-        if (isLandmark(k)) {
-          const m = refine(g, 2);
-          if (landmarks[k].ids.length > 1) {
+        if (isLandmark(k) || pancreasConnection(k)) {
+          const m = refine(
+            g,
+            k === "pancreaticDuct" || k === "pancreaticBend" || k === "pancreaticPouch" || isLandmark(k)
+              ? 2
+              : 1,
+          );
+          if (pancreasConnection(k) || landmarks[k].ids.length > 1) {
             if (!sources.has(k)) sources.set(k, []);
             m.computeBoundingBox();
             const bb = m.boundingBox!;
@@ -785,7 +805,10 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     if (k === "gut") g.userData.details = bowelRanges(g);
     if (k === "heart") g.userData.details = heartRanges(g);
     if (k === "liver") g.userData.details = liverRanges(g);
-    if (k === "pancreas") g.userData.details = pancreaticRanges(g);
+    if (k === "pancreas") {
+      glandRelief(g);
+      g.userData.details = pancreaticRanges(g);
+    }
     if (k === "brain") g.userData.details = brainRanges(g, a.parts);
     if (k !== "lungs")
       g.setAttribute("lobe", new T.BufferAttribute(new Float32Array(g.getAttribute("position").count), 1));
@@ -806,6 +829,9 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         ...(k === "stomach" ? { STOMACH: 1 } : {}),
         ...(k === "skin" ? { EPIDERMIS: 1 } : {}),
         ...(k === "cerebral" ? { CEREBRAL: 1 } : {}),
+        ...(pancreasConnection(k)
+          ? { GLAND_LINK: 1, ...(k === "pancreaticBend" || k === "pancreaticPouch" ? { ORGAN: 1 } : {}) }
+          : {}),
         ...(special
           ? { SURFACE: 1, ...(k === "pancreas" ? { PANCREAS: 1 } : {}), ...(k === "gut" ? { BOWEL: 1 } : {}) }
           : {
@@ -991,11 +1017,7 @@ export function paint(
     let shell = -1;
     if (k in interior) {
       const external =
-        k === "renalA" ||
-        k === "renalV" ||
-        k === "gastricA" ||
-        k === "gastricV" ||
-        (lens === "Activity" && (k === "pancreaticA" || k === "pancreaticV"));
+        k === "renalA" || k === "renalV" || k === "gastricA" || k === "gastricV" || pancreasConnection(k);
       obj.visible =
         (active && stage < 0 && (inside || external)) ||
         (preview === "kidneys" && !waterResponse && (k === "renalA" || k === "renalV"));
@@ -1219,6 +1241,19 @@ export function paint(
       shell = 0.54;
       obj.renderOrder = 1;
     }
+    if (focus === "pancreas" && stage < 0 && !selection) {
+      if (k === "pancreaticPouch" || k === "pancreaticBend") {
+        if (!inside || !isolate) {
+          ghost = 1;
+          shell = inside ? 0.27 : lens === "Activity" ? 0.43 : k === "pancreaticPouch" ? 0.58 : 0.78;
+          obj.renderOrder = 1;
+        }
+      } else if (k === "pancreas" && lens === "Activity" && reveal > 0) {
+        ghost = 1;
+        shell = 1 - (0.96 * reveal) / 100;
+        obj.renderOrder = 2;
+      }
+    }
     if (k === "cerebral") {
       obj.visible =
         (focus === "brain" && !inside && stage < 0) ||
@@ -1332,6 +1367,11 @@ export function paint(
     m.depthTest = !(exercising && !preview && (k === "vessels" || k === "veins"));
     u.workload.value = exercising && !selection ? f.muscleFlow : 0;
     if (!obj.visible && !selectedSurface) continue;
+    if (k === "pancreaticPouch") {
+      const scale = Math.cbrt(0.18 + (0.82 * f.bileStore) / 100);
+      obj.scale.setScalar(scale);
+      obj.position.set(-29, 1168, 37).multiplyScalar(1 - scale);
+    }
     if (k === "gut")
       u.drained.value =
         preview === "vessels" && nutrient
@@ -1355,6 +1395,13 @@ export function paint(
     else u.transfer.value.set(0, 0, 0, 0);
     if (k === "cerebral")
       u.transfer.value.set(lens === "Activity" ? 1 : 0, Math.min(1.5, f.brainDelivery / 160), pulsePhase, 0);
+    // The full-body comparison still shows the hormone signal. In
+    // the organ, keep the tissue visible around the two real outlets.
+    if (focus === "pancreas" && k === "pancreas" && stage < 0) u.transfer.value.set(0, 0, 0, 0);
+    if (focus === "pancreas" && pancreasConnection(k) && lens === "Activity" && stage < 0) {
+      if (k === "pancreaticDuct") u.transfer.value.set(1, juiceSignal(f), 0, 0);
+      if (k === "pancreaticBile") u.transfer.value.set(2, Math.min(1, f.bileRelease / 1.45), 0, 0);
+    }
     u.portion.value = nutrient === "Fat" ? 2 : nutrient === "Protein" ? 1 : 0;
     if (nutrient && nutrient !== "Carbs") {
       if (k === "liver")
@@ -1408,7 +1455,9 @@ export function paint(
     m.blending = ghost && shell < 0 && !dim ? T.AdditiveBlending : T.NormalBlending;
     u.ghost.value = ghost;
     u.signal.value =
-      lens !== "Activity" || k in interior ? 0 : Math.max(-1, Math.min(1, activity(r, id, f, rest)));
+      lens !== "Activity" || k in interior || (focus === "pancreas" && k === "pancreas")
+        ? 0
+        : Math.max(-1, Math.min(1, activity(r, id, f, rest)));
     u.beat.value = beat;
     u.breath.value = breath * Math.min(2, f.tidal / 500);
     u.fill.value = 0.7 + Math.min(1.1, Math.cbrt(f.bladder / 600));
