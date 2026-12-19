@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Walk from exercise to recovery](https://github.com/vulbsti/BioSim/pull/155). Try [the calf during heel rise](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=stride~body~calf&phase=0.46&angle=walking-legs&still=1). Scrub from push-off to swing, select Shin without moving the camera, switch pace, then move the long timeline past minute 20.
+**Current work.** [Search stays open across quick return visits](https://github.com/vulbsti/BioSim/pull/156). Open Explore, close it with Escape, press `/` and search for red cell in This experiment. Enter should open the cell at the same minute. Also try the [walking view](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=stride~body).
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Trace how activity in a calf and return through a deep vein relate. Follow the vein as the leg bends. Test a heel rise against swing and standing. Keep recorded gait, a representative vessel action and any local ultrasound comparison distinct.
+**Next visible work.** Connect the calf to the popliteal and femoral veins, iliac veins, inferior vena cava and heart in the moving figure. Check a short opening around heel rise against swing and standing. Keep the gait recordings separate from the illustrated passage.
 
 **Verification so far.** The isolated walkthrough of PR 149 passed Body, Pulse and the oxygen journey at desktop and phone sizes, including the Body fallback without WebGL. PR 150 added in-context entry and return tests. PR 155 covers the moving muscle and bone layers. Targeted walkthroughs cover exercise and insulin at 1366 and 390 pixels. There has been no independent comprehension study.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Reopening the activity finder · [PR 156](https://github.com/vulbsti/BioSim/pull/156)
+
+- The full walkthrough after PR 155 stopped at a red cell search. Reproduced it with a close and an immediate reopen. A delayed close event from the previous visit could clear the results in the new one. Ignore it when the dialog has reopened.
+- The browser test forces that ordering, verifies that a red cell is first, presses Enter and checks the displayed tissue, time and hemoglobin comparison. The earlier walk-specific checks passed at both sizes, including 95 decoded previews and 160 Body tests.
 
 ### 19 December · Walking in the atlas · [PR 155](https://github.com/vulbsti/BioSim/pull/155)
 

@@ -119,7 +119,10 @@ export function Explore({
       </button>
       <dialog
         ref={modal}
-        onClose={() => setShown(false)}
+        onClose={(e) => {
+          // A queued close event can arrive after the next showModal().
+          if (!e.currentTarget.open) setShown(false);
+        }}
         className={scoped ? "explorer fromSelection" : "explorer"}
         aria-labelledby="explore-title"
         onClick={(e) => {
