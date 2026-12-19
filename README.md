@@ -37,7 +37,7 @@ Use the arrows near the zoom controls to retrace your steps. Earlier angles and 
 
 The current experiments use synthetic inputs. The [body model](docs/PHYSIOLOGY_MODEL.md) computes quantities shared across organs. Anatomical surfaces come from several reference datasets. Small structures, colors, movements and many local replays are illustrative. See [anatomy and animation](docs/PHYSICAL_ANATOMY.md) and the [known gaps](docs/BUILD.md#coverage-and-work-to-build).
 
-An observation carries only the detail it supports. For example, compare **Inputs → LDL alone** with **Add scan**. A localized change in the artery requires separate information about that artery. These examples are educational and cannot establish a person's anatomy, diagnosis or treatment.
+An observation carries only the detail it supports. For example, choose **Inputs → Artery → LDL alone**. Switch to **With a scan** and select **Open artery**. A localized change in the artery requires separate information about that artery. These examples are educational and cannot establish a person's anatomy, diagnosis or treatment.
 
 ## Work on BioSim
 

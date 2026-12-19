@@ -2021,31 +2021,51 @@
   background: currentColor;
 }
 .whole .inputsPanel {
-  width: min(540px, 94vw);
+  width: min(763px, 95vw);
+  margin: max(4svh, (100svh - 722px)/2) auto auto;
   background: #101923;
   border-radius: 20px;
   color: #e4edf3;
   text-align: left;
+  max-height: 92svh;
+  overscroll-behavior: contain;
+}
+.whole .inputsPanel article {
+  padding: 24px;
+}
+.whole .inputsPanel .heading {
+  gap: 12px;
+}
+.whole .inputsPanel .heading button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: #d0dbe7;
+  border: 1px solid var(--rule);
+  justify-content: center;
 }
 .whole .inputsPanel h2 {
-  margin-top: 8px;
+  margin: 3px 0 0;
   font-size: 25px;
   letter-spacing: -0.04em;
 }
 .whole .inputsPanel p {
-  color: #bccbd9;
-  line-height: 1.5;
+  color: #becfdf;
+  line-height: 1.52;
   font-size: 13px;
+  margin: 10px 0;
 }
 .whole .inputsPanel small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--green);
   font-weight: 600;
 }
 .whole .inputsPanel h3 {
-  font-size: 16px;
-  margin: 0;
+  font-size: 19px;
+  letter-spacing: -0.035em;
+  margin: 5px 0 12px;
   color: white;
+  line-height: 1.26;
 }
 .whole .inputsPanel section {
   border: 1px solid var(--rule);
@@ -2054,19 +2074,17 @@
   margin-top: 14px;
   background: #192430;
 }
-.whole .inputsPanel section[data-active="true"] {
-  border-color: #8ce8cd88;
-}
 .whole .inputsPanel dl {
-  margin: 9px 0;
+  margin: 8px 0;
 }
 .whole .inputsPanel dl > div {
-  padding: 6px 0;
+  padding: 9px 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
   border-top: 1px solid var(--rule);
   font-size: 14px;
+  gap: 12px;
 }
 .whole .inputsPanel dt small {
   display: block;
@@ -2077,39 +2095,304 @@
 .whole .inputsPanel dd {
   margin: 0;
   color: #ffb59b;
+  text-align: right;
   font-size: 16px;
   font-weight: 700;
 }
-.whole .inputsPanel .inputLimit {
-  margin-top: 18px;
-  font-size: 12px;
-  color: #96a9bb;
+.whole .inputsPanel dd[data-missing] {
+  color: #b5c3d3;
 }
-.inputActions {
-  margin-top: 12px;
+.whole .inputsPanel .inputLimit {
+  margin: 18px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #95a8bb;
+}
+.inputLayout {
+  display: grid;
+  grid-template-columns: 29% minmax(0, 1fr);
+  margin-top: 16px;
+  gap: 16px;
+}
+.inputChoices {
   display: flex;
+  flex-direction: column;
+  gap: 7px;
+  justify-content: flex-start;
+}
+.whole .inputChoices button {
+  position: relative;
+  padding: 7px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  text-align: left;
+  color: #d8e3ef;
+  gap: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+.whole .inputChoices button > span {
+  width: min(8vw, 78px);
+  height: 61px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #0b1119;
+  color: #83cbcb;
+  border-radius: 7px;
+}
+.inputChoices img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.inputChoices img[data-source="Blood"] {
+  object-position: 0 50%;
+  transform-origin: 0 39%;
+  transform: scale(1.85);
+}
+.inputChoices img[data-source="Artery"] {
+  transform: scale(1.71);
+}
+.inputChoices img[data-source="Kidneys"] {
+  transform-origin: 0 40%;
+  object-position: 0 50%;
+  transform: scale(1.47);
+}
+.inputChoices b {
+  font-weight: 670;
+  font-size: 14px;
+}
+.whole .inputChoices b small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 480;
+  color: #aabbcb;
+}
+.whole .inputChoices button:hover,
+.whole .inputsPanel button:hover {
+  background-color: #233242;
+}
+.whole .inputChoices button,
+.whole .inputOptions button {
+  transition: color 100ms;
+}
+.whole .inputChoices button[aria-pressed="true"] {
+  background: #172d32;
+  border-color: #5edccb8c;
+  color: #9cf1df;
+}
+.inputChoices .inUse {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  color: #82e6ca;
+}
+.inputFocus {
+  background: #18232f;
+  padding: 20px;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+}
+.inputMoment {
+  color: #8de0cb;
+  font-size: 12px;
+  font-weight: 620;
+}
+.inputOptions {
+  background: #0e1822;
+  border-radius: 24px;
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  margin-bottom: 6px;
+}
+.whole .inputOptions button {
+  border-radius: 22px;
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  font-size: 13px;
+  min-height: 34px;
+  color: #b9c9d9;
+  border: 0;
+  font-weight: 600;
+}
+.whole .inputOptions button[aria-pressed="true"] {
+  background: #2c4151;
+  color: white;
+}
+.caseEvidence {
+  flex: 1;
+  margin-bottom: 16px;
+}
+.whole .inputSource {
+  display: inline-flex;
+  align-items: center;
+  color: #c4ebf2;
+  font-size: 12px;
+  gap: 4px;
+}
+.whole .inputSource:hover {
+  text-decoration: underline;
+}
+.inputApply {
+  display: flex;
+  align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+.whole .inputApply :is(a, button) {
+  border: 1px solid #83e5d455;
+  border-radius: 22px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 7px 15px;
+  color: #b7ebde;
+  font-weight: 640;
+  font-size: 13px;
+  flex: 1 auto;
+}
+.whole .inputApply .inputGo {
+  background: #85e0d1;
+  color: #0c2428;
+}
+.whole .inputApply .inputGo:hover {
+  background: #bcf6eb;
+}
+.whole .inputsPanel .inputHint {
+  display: block;
+  color: #99adbf;
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.4;
+  margin-top: 9px;
+}
+.inputResult {
+  display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--rule);
+  padding-top: 10px;
+  margin-top: 13px;
+  color: #c4d4e5;
+  font-size: 13px;
 }
-.whole .inputActions a {
-  font-size: 12px;
-  color: #c5d7e8;
+.inputResult span:first-child {
+  display: flex;
+  justify-content: space-between;
+  flex-basis: 100%;
+  color: #c8d9e5;
+  font-weight: 630;
 }
-.whole .inputActions button,
-.whole .inputAction {
-  background: #92e5d4;
-  color: #13202b;
-  padding: 8px 12px;
-  font-size: 12px;
-  font-weight: 700;
+.inputResult b {
+  font-size: 11px;
+  color: #8ddccc;
 }
-.whole .inputAction {
-  margin-top: 15px;
+.inputResult strong {
+  font-size: 18px;
+  color: white;
 }
-.whole .inputsPanel .heading button {
-  padding: 5px;
+@media (max-width: 710px) {
+  .whole .inputsPanel article {
+    padding: 14px;
+  }
+  .whole .inputsPanel section {
+    padding: 12px;
+  }
+  .whole .inputsPanel h2 {
+    font-size: 21px;
+  }
+  .inputLayout {
+    margin-top: 12px;
+    grid-template-columns: 100%;
+    gap: 10px;
+  }
+  .inputChoices {
+    flex-direction: row;
+    gap: 4px;
+  }
+  .whole .inputChoices button {
+    padding: 3px 3px 5px;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    border-radius: 10px;
+  }
+  .whole .inputChoices button > span {
+    width: 100%;
+    height: clamp(32px, 11vw, 62px);
+    border-radius: 6px;
+  }
+  .whole .inputChoices b {
+    font-size: clamp(10px, 3.05vw, 13px);
+  }
+  .whole .inputChoices b small {
+    display: none;
+  }
+  .inputChoices .inUse {
+    background: #103e33;
+    border-radius: 8px;
+    top: 4px;
+    right: 3px;
+  }
+  .inputFocus {
+    padding: 14px;
+    border-radius: 12px;
+  }
+  .whole .inputsPanel h3 {
+    font-size: 17px;
+    margin-bottom: 10px;
+  }
+  .whole .inputsPanel dt {
+    font-size: 13px;
+  }
+  .whole .inputsPanel dd {
+    font-size: 14px;
+  }
+  .whole .inputsPanel dt small,
+  .whole .inputsPanel .inputHint {
+    font-size: 11px;
+  }
+  .whole .inputApply :is(button, a),
+  .whole .inputOptions button {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  .whole .inputApply .inputGo {
+    gap: 4px;
+  }
+  .whole .inputsPanel .inputHere {
+    font-size: 11.5px;
+  }
+  .whole .inputFocus .inputApply {
+    gap: 5px;
+  }
+  .caseEvidence {
+    margin-bottom: 12px;
+  }
+  .whole .inputsPanel .inputLimit {
+    margin-top: 11px;
+    font-size: 11px;
+  }
+  .inputResult b {
+    font-size: 10px;
+  }
+  .inputResult span:first-child {
+    font-size: 12px;
+    gap: 6px;
+  }
 }
 .bindingKey {
   display: grid;
@@ -2161,32 +2444,6 @@
   .whole .tools .inputButton {
     padding: 7px;
   }
-}
-@media (max-width: 540px) {
-  .whole .inputsPanel article {
-    padding: 16px;
-  }
-  .whole .inputsPanel section {
-    padding: 12px;
-  }
-  .whole .inputsPanel .heading button {
-    padding: 6px;
-  }
-  .whole .inputsPanel h2 {
-    font-size: 21px;
-  }
-  .whole .inputsPanel dt {
-    font-size: 13px;
-  }
-  .whole .inputsPanel dd {
-    font-size: 14px;
-  }
-  .whole .inputsPanel .inputActions button {
-    margin-left: auto;
-  }
-}
-.whole .inputsPanel .heading small {
-  white-space: nowrap;
 }
 /* Put the selected part beside its picture on a small screen. The picture
    and clock stay put when a longer name or note takes another line. */
