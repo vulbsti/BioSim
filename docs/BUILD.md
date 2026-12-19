@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 19 December 2026
 
-**Current work.** [Follow uptake](https://github.com/vulbsti/BioSim/pull/195). [Travel with glucose](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=villus~tunnel~~glucose&phase=.35&angle=with-nutrient&pose=.3665,.1649,.9164,0,0,0&still=1). Drag the replay from the brush border to the vessel. Choose **Food fat** at the same point. Look for a package forming inside the cell, then watch where it goes in **Whole villus**.
+**Current work.** [Keep tissue behind liver branches](https://github.com/vulbsti/BioSim/pull/196). [Open the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&organ=liver&view=liver-cut). Drag from closed to fully dissected. Look along the thinner end, tap the tissue and select a branch. **One lobule → Back to section** restores the original cut.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Restore a sense of depth in the liver dissection. Keep a bed of tissue around the vessels while opening the wall, show where the small branches reach the tissue and preserve every selectable branch.
+**Next visible work.** Connect the end of a crossing to the whole route. A visitor who follows glucose or amino acids should be able to see the portal vessels on the way to the liver. The fat example should lead to lymph. Preserve the chosen time, site and replay position for the way back.
 
-**Verification so far.** PR 192 passed the full Body, Pulse and oxygen walkthroughs, including phone widths and fallbacks. PR 194 passed 184 Body tests and selection checks on desktop and phone layouts. Physical phones and independent comprehension still need review.
+**Verification so far.** PR 192 passed the full Body, Pulse and oxygen walkthroughs, including phone widths and fallbacks. PR 195 passed 186 Body tests and the absorption replay on desktop and phone layouts. Physical phones and independent comprehension still need review.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 19 December · Tissue behind the branches · [PR 196](https://github.com/vulbsti/BioSim/pull/196)
+
+- The cut used to erase the entire depth of the thinner lobe. Where the plane has passed through, a translucent impression of the far surface now preserves the reference contour. Direct branch selection takes precedence through this layer.
+- Shade tissue close to the 67 vessel and duct meshes. Near the 48 smaller terminal portal branches in the reference graph, a warm flush illustrates transfer into tissue when a cut passes close by. It uses the incoming meal signal and the phase of the adjacent branch. The number and spread of these illustrations are display choices. [Liver microcirculation](https://pmc.ncbi.nlm.nih.gov/articles/PMC3036477/) gives the background.
+- Review six cut depths. Verify tissue and vessel hits on the thin side, exact endpoint positions, returning from a lobule and switching the target without reframing.
 
 ### 19 December · Travel with a nutrient · [PR 195](https://github.com/vulbsti/BioSim/pull/195)
 

@@ -1,3 +1,4 @@
+import { hepaticBed } from "./hepaticBed";
 import * as T from "three";
 import { diorama, tissue, sat, v3, type InteriorScene } from "./tissue";
 import { type BodyMeshes } from "./anatomy";
@@ -8,20 +9,47 @@ import { contour, section } from "./incision";
 
 // A frontal dissection in atlas mm. Parenchyma is removed from the
 // front while intact vessels and ducts remain in their original places.
-function liverFace(stored: { value: number }) {
-  const m = tissue(0x8e342e, "vessel", 0.405, 1.52, 0.19);
+function liverFace(stored: { value: number }, surface: ReturnType<typeof hepaticBed>, bed = false) {
+  const m = tissue(0x752d2b, "vessel", 0.51, 1.12, 0.089);
   const base = m.onBeforeCompile;
-  m.customProgramCacheKey = () => "liver-section";
+  m.customProgramCacheKey = () => (bed ? "hepatic-bed" : "liver-section");
+  if (bed) {
+    m.transparent = true;
+    m.opacity = 0.76;
+    m.depthWrite = false;
+  }
   m.onBeforeCompile = (shader, renderer) => {
     base.call(m, shader, renderer);
     shader.uniforms.stored = stored;
+    Object.assign(shader.uniforms, surface.uniforms);
+    if (bed) {
+      shader.vertexShader =
+        "varying float backFacing;\n" +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          `
+        #include <begin_vertex>
+        backFacing=dot(normal,vec3(.3048,0.,-.9524));
+     `,
+        );
+      shader.fragmentShader =
+        "varying float backFacing;\n" +
+        shader.fragmentShader.replace(
+          "#include <color_fragment>",
+          `
+        #include <color_fragment>
+        if(backFacing<-.048)discard;
+        diffuseColor.a*=smoothstep(-.048,.24,backFacing)*.88;
+      `,
+        );
+    }
     shader.fragmentShader =
-      "uniform float stored;\n" +
+      "uniform float stored,delivery,deliverTime;uniform vec3 bedMin,bedSize,deliverTint;uniform highp sampler3D bedField;\n" +
       shader.fragmentShader.replace(
         "#include <roughnessmap_fragment>",
         `
     #include <roughnessmap_fragment>
-    vec2 loc=posLocal.xy*.41+.32*medium;
+    vec2 loc=(posLocal.xy+posLocal.z*vec2(.24,.22))*.44+.26*medium;
     float d1=3.,d2=3.;
     for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
       vec2 q=floor(loc)+vec2(i,j);
@@ -31,7 +59,33 @@ function liverFace(stored: { value: number }) {
     }
     float edge=1.-smoothstep(.0,.095,d2-d1);
     float pit=1.-smoothstep(.011,.14,d1);
-    diffuseColor.rgb*=.97+.23*edge-.41*pit;
+    float arc=1.-smoothstep(.018,.22,abs(sin(loc.x*.8+loc.y*.4+medium*1.6+sin(loc.y*.28))));
+    float cords=smoothstep(.22,.51,d1)*smoothstep(.28,.7,pores);
+    diffuseColor.rgb*=.83+.24*edge-.41*pit+.22*cords;
+    diffuseColor.rgb*=.71+.52*marbling+.15*medium;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.14,.023,.022),.25*arc);
+    bumpHeight+=.23*edge-.6*pit+.21*cords;
+    vec3 uvw=(posLocal-bedMin)/bedSize;
+    vec3 lightStep=vec3(-.285,.19,1.)/bedSize;
+    vec4 signal=texture(bedField,uvw);
+    float contact=signal.r;
+    contact=max(contact,.84*texture(bedField,uvw+lightStep*3.8).r);
+    contact=max(contact,.67*texture(bedField,uvw+lightStep*7.6).r);
+    contact=max(contact,.47*texture(bedField,uvw+lightStep*11.4).r);
+    contact=max(contact,.36*texture(bedField,uvw+lightStep*15.2).r);
+    diffuseColor.rgb*=1.-.81*contact;
+    ${
+      bed
+        ? `
+    float covered=signal.r;
+    for(int j=1;j<=8;j++)covered=max(covered,texture(bedField,uvw-lightStep*(float(j)*4.)).r);
+    diffuseColor.a*=1.-.59*smoothstep(.06,.72,covered);`
+        : ""
+    }
+    float t=deliverTime*4.6;
+    float pulse=max(0.,dot(2.*signal.ba-signal.gg,vec2(cos(t),sin(t))));
+    diffuseColor.rgb+=deliverTint*(.20*signal.g+1.25*pulse*pulse)*delivery*(.42+.91*medium)*(.31+.69*pores);
+
     diffuseColor.rgb+=vec3(.168,.060,.014)*stored*(.21+.79*pores)*smoothstep(.06,.42,d1);
     `,
       );
@@ -72,8 +126,16 @@ export function liverSection(body?: BodyMeshes): InteriorScene {
   const envelope = d.add("capsule", new T.Mesh(copy, edge));
   envelope.raycast = () => {};
   const stored = { value: 0 };
-  const cap = d.add("tissue", new T.Mesh(new T.BufferGeometry(), liverFace(stored)));
   const trees = hepaticFlow(d, body!);
+  const surface = hepaticBed(trees, copy);
+  const cap = d.add("tissue", new T.Mesh(new T.BufferGeometry(), liverFace(stored, surface)));
+  // A plane can remove the entire depth of a thin lobe. Keep a
+  // translucent impression of the atlas surface behind those vessels.
+  // Only the part facing away from the direction of the cut is retained.
+  const bed = d.add("tissue", new T.Mesh(copy, liverFace(stored, surface, true)));
+  bed.material.clippingPlanes = [removed];
+  bed.userData.bed = true;
+  bed.renderOrder = -2;
   const mapped = regionOverlay(copy, body!.structures);
   d.group.add(mapped.shell);
   const materials = new Map<string, Set<T.Material>>();
@@ -91,7 +153,7 @@ export function liverSection(body?: BodyMeshes): InteriorScene {
     const z = (114.407 - 83 * t) * Math.cos(tilt);
     plane.constant = z;
     removed.constant = -z;
-    envelope.visible = t > 0;
+    bed.visible = envelope.visible = t > 0;
     const loops = t ? contour(sectionFrame, "z", z) : [];
     cap.visible = loops.length !== 0;
     if (cap.visible) {
@@ -102,20 +164,38 @@ export function liverSection(body?: BodyMeshes): InteriorScene {
   let picked = "";
   return {
     ...d,
-    connect: trees.connect,
+    connect(graph) {
+      trees.connect(graph);
+      bed.userData.tips = surface.connect(graph);
+    },
     dispose() {
       mapped.dispose();
+      surface.dispose();
       sectionFrame.dispose();
       d.dispose();
     },
     pick(ray) {
       const through = materials.has(picked) || !!namedBranch(picked);
-      return ray.intersectObjects(d.group.children, false).find(({ object, point: p }) => {
+      const hits = ray.intersectObjects(d.group.children, false);
+      let under = false;
+      const foreground = hits.find(({ object, point: p, face }) => {
+        if (object === bed) {
+          if (
+            bed.visible &&
+            !through &&
+            face &&
+            plane.distanceToPoint(p) < 0 &&
+            face.normal.dot(plane.normal) > 0.06
+          )
+            under = true;
+          return false;
+        }
         if (!(object instanceof T.Mesh) || !object.visible) return false;
         if (object === shell) return !through && plane.distanceToPoint(p) >= 0;
         if (object === cap) return !through;
         return object.name !== "FJ3079" || p.y >= 1133;
       })?.object.name;
+      return foreground ?? (under ? "tissue" : undefined);
     },
     update(frame, dt, _breath, target, opening, _elapsed, _late, study) {
       const protein = study?.parent === "protein-body";

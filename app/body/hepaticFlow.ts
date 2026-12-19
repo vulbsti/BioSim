@@ -91,5 +91,5 @@ export function hepaticFlow(s: Section, body: BodyMeshes) {
     tint.value.set(1, protein ? 0.193 : 0.528, protein ? 0.136 : 0.036);
     sugar.value = Math.sqrt(sat(protein ? f.proteinPortal / 69 : f.taggedPortal / 157));
   }
-  return { routes, connect, update };
+  return { routes, connect, update, sugar, tint, elapsed };
 }

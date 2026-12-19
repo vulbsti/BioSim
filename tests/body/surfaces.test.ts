@@ -1411,6 +1411,37 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.equal(hit(-65, 1175), "FJ3074");
       assert.equal(hit(-18, 1186), "FJ3096");
       assert.equal(hit(-13, 1158), "FJ3078");
+      // Thin parts have already passed through the entire plane. The
+      // translucent far surface remains selectable behind visible branches.
+      const bed = liver.group.children.find((m) => m.userData.bed) as T.Mesh<
+        T.BufferGeometry,
+        T.MeshStandardMaterial
+      >;
+      assert.ok(bed.material.transparent && !bed.material.depthWrite);
+      assert.equal(bed.geometry, (liver.group.getObjectByName("capsule") as T.Mesh).geometry);
+      assert.equal(hit(66, 1226), "tissue");
+      assert.equal(bed.userData.tips.length, 48);
+      const parents = new Set(graph.segments.map((seg) => seg.parent));
+      for (const { id, at } of bed.userData.tips) {
+        assert.ok(
+          graph.segments.some(
+            (seg, j) =>
+              !parents.has(j) &&
+              seg.part === id &&
+              seg.circuit === "portal" &&
+              seg.away &&
+              new T.Vector3()
+                .fromArray(seg.points, seg.points.length - 3)
+                .multiplyScalar(0.1)
+                .distanceTo(at) < 1e-5,
+          ),
+        );
+      }
+      inspect(0);
+      assert.equal(bed.visible, false);
+      inspect(0.6);
+      assert.ok(bed.visible);
+      inspect(1);
       const alpha = (id: string) =>
         (liver.group.getObjectByName(id) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>).material
           .opacity;
