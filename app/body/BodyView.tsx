@@ -74,7 +74,7 @@ import { chosenSkin, pickSkin } from "./skinSite";
 import { transfers } from "./transfers";
 import { tracing, type Share } from "./balance";
 import { needsAtlas, specimens } from "./specimens";
-import type { InteriorScene } from "./tissue";
+import { releasePigment, type InteriorScene } from "./tissue";
 import { legBlood, stationKey } from "./trails";
 import { bloodSample, bloodWindows } from "./bloodSample";
 import { Samples } from "./Delivery";
@@ -3140,6 +3140,7 @@ export function BodyView(props: Props) {
         m.geometry.dispose();
         m.material.dispose();
       });
+      releasePigment(renderer);
       renderer.dispose();
     };
   }, []);
