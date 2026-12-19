@@ -1866,7 +1866,13 @@ try {
     assert.equal(requests, 0, "Independent tissue downloaded the atlas");
     await click("Back to stomach");
     await p.locator('.bodyScene[data-state=ready] canvas[data-tissue=""]').waitFor();
-    assert.ok(requests > 0, "Back did not load the body");
+    assert.equal(requests, 0, "The outside of the same stomach should not fetch the atlas");
+    await click("Connections");
+    await p
+      .locator(".bodyScene[data-state=ready] button[aria-pressed=true]")
+      .filter({ hasText: "Connections" })
+      .waitFor();
+    assert.ok(requests > 0, "Connections should use the atlas");
     await click("Whole body");
     await ready();
     await heading("Where does each nutrient go");

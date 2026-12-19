@@ -45,12 +45,21 @@ export function locate(p: T.Vector3, route: Link[]) {
   let near = Infinity,
     segment = -1,
     best = 0;
-  const v = new T.Vector3();
-  for (const { from, dir, span, base, sign, segment: id } of route) {
-    v.copy(p).sub(from);
-    const t = Math.min(span, Math.max(0, v.dot(dir)));
-    v.addScaledVector(dir, -t);
-    const d = v.lengthSq();
+  // This projection runs for every mapped wall vertex on first display.
+  // Use the same dot product and squared residual without temporary vectors.
+  const x = p.x,
+    y = p.y,
+    z = p.z;
+  for (let j = 0; j < route.length; j++) {
+    const { from, dir, span, base, sign, segment: id } = route[j];
+    const dx = x - from.x,
+      dy = y - from.y,
+      dz = z - from.z;
+    const t = Math.min(span, Math.max(0, dx * dir.x + dy * dir.y + dz * dir.z));
+    const rx = dx - dir.x * t,
+      ry = dy - dir.y * t,
+      rz = dz - dir.z * t;
+    const d = rx * rx + ry * ry + rz * rz;
     if (d < near) {
       near = d;
       segment = id;

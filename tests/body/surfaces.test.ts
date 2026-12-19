@@ -1,3 +1,4 @@
+import { abdominalSignal } from "../../app/body/abdominal";
 import { lymphReturnScene } from "../../app/body/lymphReturn";
 import { thymusScene } from "../../app/body/thymus";
 import { pinealScene } from "../../app/body/pineal";
@@ -928,6 +929,31 @@ test("the assembled body retains every selectable range, group and connection", 
     null,
     true,
   );
+  // Every transfer dispatched by the model must have a compatible shader.
+  for (const [key, mesh] of body) {
+    for (const mode of ["meal", "insulin", "drink"] as const) {
+      const v = new T.Vector4();
+      abdominalSignal(v, key, mode === "drink" ? "drink" : "meal", stimulated, mode === "insulin");
+      const defines = mesh.material.defines;
+      const roles: Record<number, string> = {
+        1: "ABDOMINAL",
+        2: "BOWEL",
+        3: "ABDOMINAL",
+        4: "ABDOMINAL",
+        5: "CARRIER",
+        6: "MUSCLE",
+        7: "CARRIER",
+        8: "ABDOMINAL",
+        9: "CARRIER",
+        10: "CARRIER",
+        11: "CARRIER",
+        12: "MUSCLE",
+      };
+      if (v.x) assert.equal(defines[roles[v.x]], 1, key + " " + mode);
+    }
+  }
+  assert.equal(body.get("pituitary")!.material.defines.PITUITARY, 1);
+  assert.equal(body.get("renalA")!.material.defines.CARRIER, 1);
   const effect = (key: "vessels" | "veins" | "portal" | "muscle") =>
     body.get(key)!.material.uniforms.transfer.value;
   assert.ok(body.get("vessels")!.visible && body.get("muscle")!.visible);
@@ -942,10 +968,19 @@ test("the assembled body retains every selectable range, group and connection", 
   paint(body, "liver", loaded, rest, 0, 0, -1, "meal", false, "Surface");
   assert.equal(body.get("liver")!.material.uniforms.transfer.value.y, 0);
   assert.equal(portal.visible, false);
+  const shared = body.get("skin")!.material.uniforms.tissueCells.value;
+  assert.ok(shared instanceof T.Data3DTexture);
   for (const mesh of body.values()) {
+    assert.equal(mesh.material.uniforms.tissueCells.value, shared);
     mesh.geometry.dispose();
     mesh.material.dispose();
   }
+  let released = false;
+  shared.addEventListener("dispose", () => {
+    released = true;
+  });
+  body.releaseField();
+  assert.equal(released, true);
 });
 test("A prescribed bend keeps the ligament span, while cuff torque depends on the lever arm", () => {
   for (let bend = 0; bend <= flexionLimit; bend++) {

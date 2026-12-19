@@ -184,6 +184,11 @@ function extent(r: Region | null, lens: Lens) {
   return "surface";
 }
 
+// The moving stomach exterior and its interior share the same self-contained
+// mesh. Only request the atlas on travel to a view that needs its anatomy.
+function requiresBody(kind: StudyKind | undefined, surface: boolean) {
+  return !surface && needsAtlas(kind);
+}
 export function BodyView(props: Props) {
   const mark = props.share.mark;
   const resumePhase = (kind: StudyKind, fallback: number) =>
@@ -285,7 +290,9 @@ export function BodyView(props: Props) {
   const airTarget = breathing ? (view.split("~")[1] ?? "") : "";
   const active = organ ? activityKey(organ, props.id) : null;
   const keys = (Object.keys(interior) as Interior[]).filter(
-    (k) => interior[k][0] === organ && (available.has(k) || organ === "skin"),
+    (k) =>
+      interior[k][0] === organ &&
+      (available.has(k) || organ === "skin" || (!available.size && organ === "stomach")),
   );
   const options = useMemo(
     () =>
@@ -653,7 +660,7 @@ export function BodyView(props: Props) {
   const [atlasState, setAtlasState] = useState("loading"),
     [context, setContext] = useState("loading"),
     [percent, progress] = useState(0);
-  const state = context === "ready" && needsAtlas(depth?.kind) ? atlasState : context;
+  const state = context === "ready" && requiresBody(depth?.kind, stomachSurface) ? atlasState : context;
   useEffect(() => {
     replayReady?.(state === "ready");
     if (!swallowing) lookAt("route");
@@ -697,6 +704,7 @@ export function BodyView(props: Props) {
       wasDetail = false;
     let meshes: BodyMeshes = Object.assign(new Map<Piece, T.Mesh<T.BufferGeometry, T.ShaderMaterial>>(), {
         structures: new Map<string, T.BufferGeometry>(),
+        releaseField: () => {},
       }),
       requested = false,
       was: Region | null | undefined,
@@ -1595,7 +1603,7 @@ export function BodyView(props: Props) {
       (e) => {
         const { focus, stage, lens, zone, selection, study, isolated } = live.current;
         if (
-          (!meshes.size && needsAtlas(live.current.depth?.kind)) ||
+          (!meshes.size && requiresBody(live.current.depth?.kind, live.current.stomachSurface)) ||
           dragged ||
           pointer !== e.pointerId ||
           (stage > 0 && zone !== "pump" && zone !== "delivery" && !live.current.depth) ||
@@ -1760,6 +1768,7 @@ export function BodyView(props: Props) {
       loadBody(ctl.signal, progress)
         .then((data) => {
           if (ctl.signal.aborted) {
+            data.releaseField();
             data.structures.forEach((g) => g.dispose());
             data.forEach((m) => {
               m.geometry.dispose();
@@ -1784,7 +1793,7 @@ export function BodyView(props: Props) {
           if (!ctl.signal.aborted) setAtlasState("error");
         });
     }
-    if (needsAtlas(live.current.depth?.kind)) requestAtlas();
+    if (requiresBody(live.current.depth?.kind, live.current.stomachSurface)) requestAtlas();
     setContext("ready");
     let previous: Frame | undefined,
       oldLens: Lens | undefined,
@@ -1831,7 +1840,7 @@ export function BodyView(props: Props) {
       } = live.current;
       const dt = last ? Math.min(0.1, (now - last) * 0.001) : 0;
       last = now;
-      if (!meshes.size && needsAtlas(live.current.depth?.kind)) {
+      if (!meshes.size && requiresBody(live.current.depth?.kind, live.current.stomachSurface)) {
         if (!requested) requestAtlas();
         return;
       }
@@ -1910,6 +1919,7 @@ export function BodyView(props: Props) {
           if (selection) {
             const source = meshes.get(selection.key)!;
             const material = source.material.clone();
+            material.uniforms.tissueCells = source.material.uniforms.tissueCells;
             delete material.defines.CIRCULATION;
             material.blending = T.NormalBlending;
             material.transparent = false;
@@ -2608,6 +2618,7 @@ export function BodyView(props: Props) {
       effects?.dispose();
       loupes?.dispose();
       details.forEach((d) => d.dispose());
+      meshes.releaseField();
       meshes?.structures.forEach((g) => g.dispose());
       meshes?.forEach((m) => {
         m.geometry.dispose();

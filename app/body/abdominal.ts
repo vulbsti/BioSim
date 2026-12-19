@@ -49,6 +49,27 @@ export function abdominalSignal(v: Vector4, k: Piece, id: Case, f: Frame, watch 
   if (k === "muscle") v.set(6, sat(f.mealMuscle / 21), sat((f.action - 1) / 2.4), 0);
 }
 
+// These families are used solely to avoid compiling every switching
+// experiment for every tissue. Group related organs to share programs.
+// Keep the original atlas fallback in the same family as a display surface.
+export function transportDefines(k: Piece) {
+  if (k === "stomach" || k === "liver" || k === "bladder" || k === "pancreas") return { ABDOMINAL: 1 };
+  if (k === "pituitary") return { PITUITARY: 1 };
+  if (
+    k === "ureters" ||
+    k === "drainage" ||
+    k === "inflow" ||
+    k === "portal" ||
+    k === "mesenteric" ||
+    k === "pancreaticV" ||
+    k === "vessels" ||
+    k === "veins" ||
+    k === "hepatic" ||
+    k === "renalA"
+  )
+    return { CARRIER: 1 };
+  return {};
+}
 export const transportLight = `
 #ifdef BOWEL
 varying vec3 motility;
@@ -56,13 +77,12 @@ varying vec3 motility;
 uniform vec4 transfer, stomachWave;
 varying float squeeze;
 uniform float travel;
-vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha, vec3 normal){
+// The response view is shaded once. Its two translucent layers do not
+// need the stomach, bowel, bladder or liver programs.
+vec3 hormoneLayer(vec3 c,vec3 p,float edge,inout float alpha){
  float role=transfer.x,amount=transfer.y,rate=transfer.z;
- bool water=transfer.w>.5;
  vec3 gold=vec3(1.,.66,.16),aqua=vec3(.27,.97,.89);
- vec3 food=water?vec3(.23,.78,.97):gold;
- if (role<.5) return c;
- if(role>11.5){
+ #ifdef MUSCLE
    float limb=1.-smoothstep(774.,970.,p.y);
    float arms=smoothstep(183.,264.,abs(p.x));
    float show=max(arms,limb);
@@ -72,8 +92,7 @@ vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha, vec3 n
    float activation=rate*smoothstep(.85-.56*rate,.96-.47*rate,field(.063*p+vec3(0.,.33*travel,0.)));
    alpha=(.105+.51*edge)*show+.008;
    return mix(mix(c*.83,aqua,.38*activation),gold,storage*.88);
- }
- if(role>8.5){
+ #else
    float vessel=role<9.5?1.:0.;
    float venous=role>10.5?1.:0.;
    float phase=role<9.5?distance(p,vec3(-16.,1186.,42.)):p.y*(venous>.5?-1.:1.);
@@ -81,7 +100,18 @@ vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha, vec3 n
    float glow=amount*(.75+.36*crest);
    alpha=min(.92,.02+glow*.55+vessel*.46+edge*.14)*mix(1.,.26,venous);
    return mix(c*.48,aqua,.26+.72*glow)+gold*(rate*.21*(1.-crest));
- }
+ #endif
+}
+vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha,vec3 normal){
+ float role=transfer.x,amount=transfer.y,rate=transfer.z;
+ bool water=transfer.w>.5;
+ vec3 gold=vec3(1.,.66,.16),aqua=vec3(.27,.97,.89);
+ vec3 food=water?vec3(.23,.78,.97):gold;
+ if (role<.5) return c;
+ #ifdef MUSCLE
+ return mix(c,gold,.6*sqrt(amount));
+ #endif
+ #ifdef ABDOMINAL
  if(role<1.5){
     // Reveal the loaded part of the stomach. Preserve curvature and the outer rim.
     float t=travel*(.67+rate*.58);
@@ -97,6 +127,8 @@ vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha, vec3 n
     vec3 liquid=food*(.52+.23*ripple+(water?.12:.32)*island+.11*grain)*(.57+.64*c.r)+.039*wave;
     return mix(c,liquid+c*.17+foam*.34, .84*tint*(1.-edge*.78))*(1.-1.47*squeeze);
  }
+ #endif
+ #ifdef BOWEL
  if(role<2.5){
     // Leave the surrounding colon quieter and translucent over the pancreas.
     if(kind>16.5){
@@ -104,7 +136,6 @@ vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha, vec3 n
        alpha=(.74+.25*edge)*(1.-.86*over)*(water?.32:1.);
        return c*.82;
     }
-    #ifdef BOWEL
     float pulse=motility.x;
     float pinch=motility.y;
     float amountHere=motility.z*sqrt(amount);
@@ -117,21 +148,24 @@ vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha, vec3 n
     vec3 surface=c*(1.-.39*pinch)+.12*sheen;
     alpha=water?.27+.55*wet:.83+.15*edge;
     return mix(surface,core,wet*(.88-.52*edge))*(1.-.36*pinch);
-    #else
-    return c;
-    #endif
  }
+ #endif
+ #if defined(ABDOMINAL) || defined(PITUITARY)
  if(role<3.5){
     float granules=field(.122*p);
     float pulse=smoothstep(.18,.91,granules+.23*cos(18.*granules+travel*3.3));
     return mix(c,aqua*(.72+.51*pulse),(.12+.7*sqrt(rate)+.11*amount)*(.74+.22*pulse));
  }
+ #endif
+ #ifdef ABDOMINAL
  if(role<4.5){
     float pool=field(.084*p+.36*field(p*.31));
     float glow=smoothstep(.89-.48*sqrt(amount),.97-.44*sqrt(amount),pool);
     alpha=.58+edge*.41;
     return mix(c,gold*(.77+.23*field(.56*p)),min(.84,1.4*sqrt(amount))*glow)+gold*(rate*.086);
  }
+ #endif
+ #ifdef CARRIER
  if(role<5.5){
     float d=distance(p,vec3(-16.,1186.,42.));
     float path=p.y<1184.&&abs(p.x+15.)<10.?p.y-1186.:p.y<1142.?p.y-1186.:d;
@@ -141,13 +175,17 @@ vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha, vec3 n
     vec3 blood=gold*(.36+.4*front+.32*light)+c*.19+vec3(.23,.1,.025)*pow(light,12.);
     return mix(c*.69, blood,smoothstep(.003,.26,amount));
  }
- if(role<6.5) return mix(c,gold,.6*sqrt(amount));
  if(role<7.5){
     float u=cos(.116*p.y+travel*(1.42+1.88*amount)+sign(p.x)*1.7);
     float pulse=pow(.5+.5*u,2.8);
     return mix(c*.75,gold*(1.+.24*pulse),min(1.,.12+.8*sqrt(amount)+.53*pulse));
  }
+ #endif
+ #ifdef ABDOMINAL
  float line=870.+36.*sqrt(amount)+.68*sin(.18*p.x+travel);
  return mix(c,gold*(.8+.35*field(p*.22)),smoothstep(0.,.08,amount)*(1.-smoothstep(line-1.,line+1.,p.y))*(1.-.6*edge)*.84);
+ #else
+ return c;
+ #endif
 }
 `;
