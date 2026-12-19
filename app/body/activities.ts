@@ -91,6 +91,15 @@ export const destinations: Destination[] = [
     words: "pylorus food outlet churn mixing inside waves gastric folds",
   },
   {
+    subject: "Blood",
+    title: "Cross the blood–brain barrier",
+    region: "brain",
+    view: "brain-barrier~activity",
+    preset: "blood",
+    words:
+      "cerebral capillary oxygen glucose GLUT1 red blood cells pericyte glia astrocyte endothelial tight junction",
+  },
+  {
     subject: "Digestion",
     title: "Microbes in gastric juice",
     region: "stomach",

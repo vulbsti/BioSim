@@ -1,6 +1,107 @@
-# Implementation record through PR 182
+# Implementation record through PR 200
 
 The [build plan](BUILD.md) has the current priorities, coverage, and restart instructions. This record preserves earlier verification notes, model limits and decisions at the time of each change. Old next steps may have been completed or superseded. See the [tours](TOURS.md) to explore the current app.
+
+### 19 December · The arteries under the folds · [PR 200](https://github.com/vulbsti/BioSim/pull/200)
+
+- Reviewed all 21 organ and layer entries at their working distance. The cortex, liver and pancreatic surfaces were especially isolated from their vessels. Several visible renal stems and the urinary inlet were cut off. A body-scale view and the organ need to agree on what is attached.
+- Restored 146 bundled BodyParts3D arterial pieces in 18 selectable groups. The surface occludes deep branches. **Activity** fades it, picks the illuminated branch first and offers **Trace supply**. The arterial circle is an anatomical reference. The pulse is enlarged and offset for legibility. Brightness follows total delivery. Neither local velocity nor activation is inferred.
+- Checked directly picking a branch, switching to the basilar artery, changing scale, moving through the wider supply and returning with the same minute and fade. Added a test comparing reduced hemoglobin with isolated low ferritin. The preceding full walkthrough also exposed a stale count for the anatomical Stomach filter.
+
+### 19 December · Look inside · [PR 199](https://github.com/vulbsti/BioSim/pull/199)
+
+- Show two related tissue views directly below the question. The pair changes with the experiment, selected signal or mechanism under comparison. Both open the same run and pause the clock. Selecting anatomy on the body still isolates it in place.
+- The preview is an example. The gallery build can emit each still separately. A cold first view fetched two WebP images. No generated gallery is required for interaction.
+- Tested entry, Previous view, preserved camera, time, food, dose and comparison, then a change to water at desktop and phone widths. Fixed overflow of the blood comparison panel onto the header and timeline on short laptops. The gastric fluid view is now the ninth stomach entry in the mixed meal example.
+
+### 19 December · In the gastric current · [PR 198](https://github.com/vulbsti/BioSim/pull/198)
+
+- Look at a moving sample from inside the stomach or from the mucus probe. The current moves a drifting example and a pair beside the gel over different distances. A fragment loosens as the stomach mixes. Its presence, size and breakup read from the meal. The water and no-meal views omit it.
+- The microbes illustrate transient passengers. No identity, population, survival, colonisation or disease is inferred. See [the oral and gastric microbiota review](https://pmc.ncbi.nlm.nih.gov/articles/PMC11696714/). Fermentation in the colon is a separate scene with a separate time course.
+- Test mouse and touch picks, tracking, play, rewind, reopening a link, returning to the same contraction and the same mucus probe. Check separation from the fluid and the visible food at seven phases. Refresh the gallery.
+
+### 19 December · Reverse the journey · [PR 197](https://github.com/vulbsti/BioSim/pull/197)
+
+- Both a glucose crossing and an amino acid crossing now open the body's portal vessels with their own readings. Food fat opens the intestinal lymph route. The whole-body step uses the selected experiment minute. There is no attempt to identify a particular molecule in the circulation.
+- **Back to uptake** restores the paused local replay. **See uptake** opens a representative crossing if the visitor began in the body. The glucose route now identifies the two glycogen stores explicitly.
+- Verify each material at 92% of a crossing, through its next organ and back to the same camera, material, replay phase, tissue selection and meal time. Also enter from the route itself.
+
+### 19 December · Tissue behind the branches · [PR 196](https://github.com/vulbsti/BioSim/pull/196)
+
+- The cut used to erase the entire depth of the thinner lobe. Where the plane has passed through, a translucent impression of the far surface now preserves the reference contour. Direct branch selection takes precedence through this layer.
+- Shade tissue close to the 67 vessel and duct meshes. Near the 48 smaller terminal portal branches in the reference graph, a warm flush illustrates transfer into tissue when a cut passes close by. It uses the incoming meal signal and the phase of the adjacent branch. The number and spread of these illustrations are display choices. [Liver microcirculation](https://pmc.ncbi.nlm.nih.gov/articles/PMC3036477/) gives the background.
+- Review six cut depths. Verify tissue and vessel hits on the thin side, exact endpoint positions, returning from a lobule and switching the target without reframing.
+
+### 19 December · Travel with a nutrient · [PR 195](https://github.com/vulbsti/BioSim/pull/195)
+
+- From one projection or **Uptake** in the passage, choose **Follow uptake**. This opens a representative villus. Scrub a single example in five steps. **Travel with it** moves with the material. **Whole villus** restores the previous angle. The same controls work from **One villus**.
+- Current uptake gates the available materials. The replay anchors the example to a lining cell and the displayed vessel curves. Whole-organ flow remains separate. See [model limits](PHYSIOLOGY_MODEL.md#crossing-the-intestinal-lining).
+- Verify the camera on the same cell when rewinding, the divergence of blood and lymph, switching a paused replay, return to the selected villus, reopening a link, water and an empty intestine.
+
+### 19 December · Stay with one villus · [PR 194](https://github.com/vulbsti/BioSim/pull/194)
+
+- The full passage gives each villus its own stable address. The isolated projection uses the same placement as the moving wall. Keyboard selection looks for tissue in the current view. The shorter cutaway has a different sample, so it returns to the group.
+- Varied the shape, rounded the tips and broke up the repeated surface detail. Compare [jejunum histology](https://www.histologyguide.com/slideview/MHS-248-jejunum/14-slide-1.html) and the [anatomy of villi](https://openstax.org/books/anatomy-and-physiology-2e/pages/23-5-the-small-and-large-intestines). The projection count is a rendering choice. The deeper section is representative.
+- Test an actual ray hit before and during contraction, two different selections, opening and returning, reloading and selecting by name on desktop and phone layouts.
+
+### 19 December · Trace gastric juice to the meal · [PR 193](https://github.com/vulbsti/BioSim/pull/193)
+
+- Registered enlarged pit mouths and a changing translucent film on the moving stomach wall. Each trace meets the surface of the current meal or drink before spreading. With no contents the lining can still be wet. The picture makes a route visible. Acidity and secretion volume cannot be read from its color.
+- Checked the common endpoint at different fill levels, empty lumen, rewind, direct taps on juice, lining and meal, the return from a gland, and a saved view. See the [tour](TOURS.md#mouth-and-stomach) and [scope of the illustration](PHYSIOLOGY_MODEL.md#following-the-same-meal).
+
+### 19 December · In-place selection across the body · [PR 192](https://github.com/vulbsti/BioSim/pull/192)
+
+- Reused the same named parts on the main body and inside organs. Added explicit frames for the abdomen, head, neck and thymus. Named liver, pancreas, kidney, bowel, brain, thyroid, parathyroid, adrenal and thymus selections retain their surrounding tissue. The approximations on the original regional boundaries still apply.
+- Checked real picks across the liver, bowel, pancreas, renal vessels, thyroid and brain at 1366 and 360 px. The test follows selected parts into their organ, preserves the cut and meal time and reopens a saved head view.
+
+### 19 December · Both pumps in the chest · [PR 191](https://github.com/vulbsti/BioSim/pull/191)
+
+- A single chest framing now covers selectable moving exterior regions, four chamber volumes, inflow and outflow vessels, lungs, lobes, and airways. Enter a selected vessel and open the section at the receiving atrium or outlet valve. The exterior and blood-space atlases differ at their ends. The branch display shows combined flow for a route.
+- The heart and breath sliders are separate replays at the current body instant. Switching between the organs preserves the camera. A selected route, beat and pose can be shared. Verify exact in-session poses and allow for URL direction rounding after a reload.
+
+### 19 December · A moving heart section in Body · [PR 190](https://github.com/vulbsti/BioSim/pull/190)
+
+- Shared the original Pulse chamber geometry and clipped surface picking with Body. Reused the decoded atlas without translating the exterior in place. The beat controls show the selected chamber volume or valve state and pressure difference.
+- Added touch and mouse checks for both ventricles, inflow valves, left atrium and muscle wall. The [walkthrough](TOURS.md#heart-and-blood-vessels) and [model limits](PHYSIOLOGY_MODEL.md#inside-one-heartbeat) explain the two clocks.
+
+### 19 December · Follow one breath from a lobe · [PR 189](https://github.com/vulbsti/BioSim/pull/189)
+
+- The five lobes, windpipe and main bronchi are directly inspectable on the full body. Selecting a branch keeps the body in place. Framing the chest is separate. The selected lobe points to its own set of segmental trees. A tap between branches on a lobe returns to the corresponding group.
+- Reuse air direction, lung and diaphragm motion and the end-expiratory reference. Keep the volume for both lungs. No measured segment flow is assigned. Preserve the slowed breath and framed view in a link.
+- Inspect right and left lobe picks by mouse and touch, individual branch hits, the direction change and the return through **Enter lungs**, **Show lobe** and **Step back** at 1366 and 360 px.
+
+### 19 December · A fibre supplied by blood · [PR 188](https://github.com/vulbsti/BioSim/pull/188)
+
+- Keep the selected muscle on the way into representative tissue. Open the capillary window, follow a release, rewind, switch the experiment moment and keep the local phase. The initial body frame is relaxed. The amount released in early recovery remains visible.
+- Cut back the mitochondria to reveal folds. Wrap the superficial myofibrils in a selectable network of calcium stores next to transverse tubes. Keep blood, membrane and fibre attached during illustrative shortening. The markings indicate portions of oxygen. See [assumptions and anatomy](PHYSIOLOGY_MODEL.md#oxygen-crossing-into-a-fibre).
+- Check inlet and outlet balance, cell motion, transfer to the central fold, reticulum selection, link restoration and return. Inspect the rendered crossing with room for all the controls at 320, 360, 414 and 1366 px.
+
+### 19 December · Exercise visible from outside · [PR 187](https://github.com/vulbsti/BioSim/pull/187)
+
+- The arms and legs now show the tissue receiving blood at the same time as its supply and return. Effort, the starting state and early recovery share a scale. Keep the walking recording, blood split and oxygen route available.
+- A thigh or arm can be selected directly. Keep the selected atlas entry through close-up and return. The searchable native menu also reaches the deep structures. The latest implementation keeps the selector above the feet on small screens.
+- Compare the model reading with the same patch of rendered muscle before and during effort. Check both sides by pointer or touch, the calf by name, stable framing and the oxygen route at desktop and phone widths. See [the physiological limits](PHYSIOLOGY_MODEL.md#exercise-on-the-whole-body).
+
+### 19 December · Open the small intestine in place · [PR 186](https://github.com/vulbsti/BioSim/pull/186)
+
+- The atlas surface bounds a volume, with inferred partitions where its neighboring coils touch. The moving mixture, folds and water pockets are illustrations. Wall opening is independent of the clock and saved separately from the stomach cut. Activity, selected regions and Close-up use the same cavity.
+- Compare the content with the rate entering and the rate crossing the lining. The difference explains the change over the last interval. These are whole-organ values. See the [balance and references](PHYSIOLOGY_MODEL.md#following-the-same-meal).
+- Checked the first and later frames, a mixed meal, water, a rotated view, changes of nutrient, and selection of a section. The first opening builds a texture once. Fine partitions and local timing are inferred from a smoothed surface. The display does not track individual bites through specific bends.
+
+### 19 December · Trace uptake back to the bowel · [PR 185](https://github.com/vulbsti/BioSim/pull/185)
+
+- Veins and lymph collectors reach the jejunum and ileum. Pick a branch or either name. The same region stays selected across changes of nutrient. The corresponding vessel in a representative villus opens on request. The route retains its pose and experiment time.
+- The [model notes](PHYSIOLOGY_MODEL.md#following-the-same-meal) explain the source of the large vessels and the limits of the illustrations. The tests check actual attachment to both bowel meshes and the superior mesenteric centerline, fading, the projected hit, link, return, and a different route for fat. Reviewed rotated and magnified views and refreshed the duct preview.
+
+### 19 December · Portal blood and intestinal lymph · [PR 184](https://github.com/vulbsti/BioSim/pull/184)
+
+- [One mixed meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120). The three buttons now change the body as well as the inventory. Gold and peach follow the glucose and amino acid labels on the available portal walls. Pale branches follow long-chain meal fat into lymph. Select the vessel or its name, then enter the liver branches or the duct. The clock, nutrient and camera return together. Switching between Digestion and Full body preserves the nutrient.
+- [Reading definitions](PHYSIOLOGY_MODEL.md#following-the-same-meal). The blood view uses the existing model's marked amounts. The whole-body veins follow available centerlines. They are sparse near the gut. The enlarged duct reuses the illustrated anatomy of the close-up. Transport speed and regional shares are unknown.
+
+### 19 December · A window in the stomach · [PR 183](https://github.com/vulbsti/BioSim/pull/183)
+
+- [Select the stomach in place](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&scope=body). The same wall appears around changing contents, with neighboring organs still in context. The body view, Stomach Activity and its still links use the same contraction, level and meal breakup state as the larger cutaway. Compare the beginning, minute 24 and two hours, then water. Turn the body and check the far wall. Use **Enter stomach** to open the separate detailed section, then **Back to body**.
+- [The atlas surface](../app/body/stomachVolume.ts) supplies the cavity. The [lining and mixed contents](../app/body/mealInterior.ts) are illustrations. Mass controls the visible fill and the mixing model controls breakup. The app has no measured volume, local currents or individual food positions. The [MRI reference](https://pmc.ncbi.nlm.nih.gov/articles/PMC8539055/) informed the appearance. The registered outlet still joins a separately fitted section.
 
 ### 19 December · Equal blood volumes · [PR 182](https://github.com/vulbsti/BioSim/pull/182)
 

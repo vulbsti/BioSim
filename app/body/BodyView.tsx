@@ -563,6 +563,11 @@ export function BodyView(props: Props) {
   const [vasZoom, seeVas] = useState(
     mark?.zone === "v2-pocket" || mark?.zone === "fusion" ? mark.zone : "two-sides",
   );
+  const [capillary, setCapillary] = useState(
+    mark?.zone === "red-cell-ride" || mark?.zone === "brain-entry" ? mark.zone : "",
+  );
+  const rideCell = capillary === "red-cell-ride",
+    carrierSite = capillary === "brain-entry";
   const [inCurrent, withCurrent] = useState(mark?.zone === "with-current");
   const [ride, trackNutrient] = useState(mark?.zone === "with-nutrient");
   const [pitView, facePits] = useState(mark?.zone === "gastric-pits");
@@ -783,76 +788,78 @@ export function BodyView(props: Props) {
   );
   const lastChannel = useRef("calf");
   const zone =
-    depth?.kind === "gastric-fluid" && inCurrent
-      ? "with-current"
-      : depth?.transfer && ride
-        ? "with-nutrient"
-        : atPits
-          ? "gastric-pits"
-          : cardiac
-            ? "four-chambers"
-            : survey
-              ? "body-" + survey
-              : chest && (lungWindow || heartWindow)
-                ? "chest"
-                : fibreWall
-                  ? "fibre-wall"
-                  : depth?.kind === "reservoir" && atInlets && !depth.bladderView
-                    ? "inlet-view"
-                    : depth?.kind === "touch"
-                      ? touchZone +
-                        (["touch-hand", "touch-wrist", "touch-neck"].includes(touchZone)
-                          ? "~" + depth.hand
-                          : "")
-                      : depth?.kind === "fingertip"
-                        ? fingerView
-                        : depth?.kind === "ureter"
-                          ? atInlet
-                            ? "ureter-end"
-                            : "ureter-wall"
-                          : depth?.patch
-                            ? nearPatch
-                              ? "patch-wall"
-                              : "patch-duct"
-                            : coilStudy
-                              ? nearCoil
-                                ? "one-clear-cell"
-                                : "coiled-gland"
-                              : heatRoute
-                                ? heatAngle
-                                : airDuct
-                                  ? lookDuct
-                                    ? "down-duct"
-                                    : "air-pockets"
-                                  : atSac && wallClose
-                                    ? "gas-wall"
-                                    : depth?.duplex
-                                      ? depth.duplex === "a" || depth.duplex === "b"
-                                        ? "one-valve"
-                                        : "two-valves"
-                                      : depth?.pace
-                                        ? depth.kind === "calf-section"
-                                          ? "calf-section"
-                                          : depth.veins
-                                            ? calfLens
-                                              ? "calf-view"
-                                              : "walking"
-                                            : walkingLegs
-                                              ? "walking-legs"
-                                              : "walking"
-                                        : emptying
-                                          ? "emptying"
-                                          : depth?.refill
-                                            ? closerBone
-                                              ? "bone-cell"
-                                              : "bone-plate"
-                                            : depth?.kind === "parathyroid"
-                                              ? parathyroid
-                                              : depth?.kind === "distal"
-                                                ? crossDistal
-                                                  ? "mineral-cell"
-                                                  : "mineral-duct"
-                                                : locationView;
+    depth?.kind === "brain-barrier" && capillary
+      ? capillary
+      : depth?.kind === "gastric-fluid" && inCurrent
+        ? "with-current"
+        : depth?.transfer && ride
+          ? "with-nutrient"
+          : atPits
+            ? "gastric-pits"
+            : cardiac
+              ? "four-chambers"
+              : survey
+                ? "body-" + survey
+                : chest && (lungWindow || heartWindow)
+                  ? "chest"
+                  : fibreWall
+                    ? "fibre-wall"
+                    : depth?.kind === "reservoir" && atInlets && !depth.bladderView
+                      ? "inlet-view"
+                      : depth?.kind === "touch"
+                        ? touchZone +
+                          (["touch-hand", "touch-wrist", "touch-neck"].includes(touchZone)
+                            ? "~" + depth.hand
+                            : "")
+                        : depth?.kind === "fingertip"
+                          ? fingerView
+                          : depth?.kind === "ureter"
+                            ? atInlet
+                              ? "ureter-end"
+                              : "ureter-wall"
+                            : depth?.patch
+                              ? nearPatch
+                                ? "patch-wall"
+                                : "patch-duct"
+                              : coilStudy
+                                ? nearCoil
+                                  ? "one-clear-cell"
+                                  : "coiled-gland"
+                                : heatRoute
+                                  ? heatAngle
+                                  : airDuct
+                                    ? lookDuct
+                                      ? "down-duct"
+                                      : "air-pockets"
+                                    : atSac && wallClose
+                                      ? "gas-wall"
+                                      : depth?.duplex
+                                        ? depth.duplex === "a" || depth.duplex === "b"
+                                          ? "one-valve"
+                                          : "two-valves"
+                                        : depth?.pace
+                                          ? depth.kind === "calf-section"
+                                            ? "calf-section"
+                                            : depth.veins
+                                              ? calfLens
+                                                ? "calf-view"
+                                                : "walking"
+                                              : walkingLegs
+                                                ? "walking-legs"
+                                                : "walking"
+                                          : emptying
+                                            ? "emptying"
+                                            : depth?.refill
+                                              ? closerBone
+                                                ? "bone-cell"
+                                                : "bone-plate"
+                                              : depth?.kind === "parathyroid"
+                                                ? parathyroid
+                                                : depth?.kind === "distal"
+                                                  ? crossDistal
+                                                    ? "mineral-cell"
+                                                    : "mineral-duct"
+                                                  : locationView;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -912,6 +919,7 @@ export function BodyView(props: Props) {
     seeFibre(false);
     trackNutrient(false);
     withCurrent(false);
+    setCapillary("");
     frameChest(false);
     passage.current = 0.512;
   }, [props.experiment]);
@@ -1412,6 +1420,16 @@ export function BodyView(props: Props) {
         size = close ? Math.max(2.89, 3.58 / camera.aspect) : Math.max(20.65, 21.1 / camera.aspect);
         center.set(close ? 0 : -0.96, close ? 0.43 : -1.26, 0.16);
         camera.near = 0.017;
+      } else if (mode === "brain-barrier") {
+        size =
+          live.current.zone === "brain-entry"
+            ? Math.max(19.6, 26 / camera.aspect)
+            : live.current.zone === "red-cell-ride"
+              ? Math.max(36, 46 / camera.aspect)
+              : Math.max(90, 113 / camera.aspect);
+        if (live.current.zone === "brain-entry") center.set(1.15, -10.16, 2.1);
+        else center.set(0, 0, 0);
+        camera.near = 0.13;
       } else if (mode === "gastric-fluid") {
         size =
           live.current.zone === "with-current"
@@ -2035,6 +2053,15 @@ export function BodyView(props: Props) {
       } else if (mode === "sweat" && live.current.zone === "sweat-pore")
         camera.position.set(0.12, 1.03, 1).setLength(distance).add(center);
       else if (mode === "acid-gate") camera.position.set(0.02, 0.011, 1).setLength(distance).add(center);
+      else if (mode === "brain-barrier")
+        camera.position
+          .set(
+            live.current.zone === "red-cell-ride" ? -0.29 : 0.068,
+            live.current.zone === "brain-entry" ? 0.024 : 0.13,
+            1,
+          )
+          .setLength(distance)
+          .add(center);
       else if (mode === "gastric-fluid") camera.position.set(0, 0.17, 1).setLength(distance).add(center);
       else if (mode === "barrier") camera.position.set(0.131, 0.104, 1).setLength(distance).add(center);
       else if (mode === "sinusoids") camera.position.set(0.074, -0.16, 1).setLength(distance).add(center);
@@ -3324,7 +3351,9 @@ export function BodyView(props: Props) {
             moving ? dt : 0,
             local?.fill ?? breath,
             target,
-            zone === "fibre-wall" ? 1 : live.current.opening / 100,
+            zone === "fibre-wall" || zone === "red-cell-ride" || zone === "brain-entry"
+              ? 1
+              : live.current.opening / 100,
             depth?.pace
               ? stepAt.current
               : mode === "heat-path"
@@ -3361,7 +3390,9 @@ export function BodyView(props: Props) {
             cycle,
           );
         const follow =
-          zone === "with-nutrient" || zone === "with-current" ? details.get(mode)?.follow : undefined;
+          zone === "red-cell-ride" || zone === "with-nutrient" || zone === "with-current"
+            ? details.get(mode)?.follow
+            : undefined;
         if (follow) {
           anchor.copy(follow).sub(center);
           center.copy(follow);
@@ -5013,6 +5044,16 @@ export function BodyView(props: Props) {
                 In the juice
               </button>
             )}
+            {depth.kind === "brain-barrier" && (
+              <>
+                <button className="depthBack" onClick={() => setCapillary(rideCell ? "" : "red-cell-ride")}>
+                  {rideCell ? "Whole vessel" : "Ride with cell"}
+                </button>
+                <button className="depthBack" onClick={() => setCapillary(carrierSite ? "" : "brain-entry")}>
+                  {carrierSite ? "Whole vessel" : "At GLUT1"}
+                </button>
+              </>
+            )}
             {depth.kind === "gastric-fluid" && (
               <button className="depthBack" onClick={() => withCurrent(!inCurrent)}>
                 {inCurrent ? "Whole sample" : "Follow drifter"}
@@ -6403,6 +6444,7 @@ export function BodyView(props: Props) {
             </label>
           )}
           {depth.opening &&
+            !(depth.kind === "brain-barrier" && capillary) &&
             !fibreWall &&
             !(airDuct && lookDuct) &&
             depth.kind !== "cutaway" &&
@@ -6770,6 +6812,9 @@ export function BodyView(props: Props) {
           </div>
           {showSurface && (
             <SurfacePicker
+              sample={
+                organ === "brain" && onActivity ? ["Capillary", address("brain-barrier", view)] : undefined
+              }
               organ={organ}
               pulse={props.pulse}
               parts={surfaces}

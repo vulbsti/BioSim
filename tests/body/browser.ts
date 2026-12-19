@@ -824,7 +824,15 @@ try {
     assert.equal(await p.locator('.xray button[aria-pressed="true"]').count(), 0);
     await click("Activity");
     await p.locator('canvas[data-lens="Activity"]').waitFor();
-    assert.match(await p.locator(".tintKey").innerText(), /\d+\.\d+× rest/);
+    if (organ === "brain") {
+      const fade = p.getByRole("slider", { name: "Fade brain", exact: true });
+      await fade.fill("0");
+      const opaque = await canvas.screenshot();
+      await fade.fill("100");
+      const arteries = await canvas.screenshot();
+      assert.ok(!opaque.equals(arteries));
+      assert.match(await p.locator(".measures").innerText(), /O₂ to brain/);
+    } else assert.match(await p.locator(".tintKey").innerText(), /\d+\.\d+× rest/);
     await click("Surface");
     await p.locator('canvas[data-lens="Surface"]').waitFor();
     await click("Whole body");
@@ -6662,6 +6670,59 @@ try {
     assert.equal(await slide.inputValue(), "62");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     assert.match(await p.locator(".measures").innerText(), /108\s*mL\/min/);
+  }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=48&organ=brain&view=surface~middleLeft~activity");
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await p.locator('canvas[data-part="surface~middleLeft~activity"]').waitFor();
+    await p.waitForTimeout(290);
+    const home = await cv.getAttribute("data-camera");
+    await click("Capillary");
+    const clock = p.getByLabel("Scrub capillary passage"),
+      cut = p.getByLabel("Open capillary");
+    await clock.fill("49");
+    await cut.fill("0");
+    await p.waitForTimeout(160);
+    const wall = await cv.screenshot();
+    await cut.fill("87");
+    await p.waitForTimeout(190);
+    assert.ok(!wall.equals(await cv.screenshot()));
+    const pose = await cv.getAttribute("data-camera");
+    await click("At GLUT1");
+    await p.locator("canvas[data-extent=brain-entry]").waitFor();
+    await cv.click();
+    await p.locator("canvas[data-target=carrier]").waitFor();
+    await click("GLUT1");
+    await click("Ride with cell");
+    await p.locator("canvas[data-extent=red-cell-ride]").waitFor();
+    assert.equal(await clock.inputValue(), "49");
+    const pos = await cv.getAttribute("data-camera");
+    await clock.fill("69");
+    await p.waitForTimeout(220);
+    assert.notEqual(await cv.getAttribute("data-camera"), pos);
+    await clock.fill("49");
+    await p.waitForTimeout(220);
+    assert.equal(await cv.getAttribute("data-camera"), pos);
+    await click("Whole vessel");
+    await cut.waitFor();
+    await p.waitForTimeout(430);
+    assert.equal(await cut.inputValue(), "87");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Back to brain");
+    await p.locator('canvas[data-part="surface~middleLeft~activity"]').waitFor();
+    await p.waitForTimeout(425);
+    assert.equal(await cv.getAttribute("data-camera"), home);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=brain&view=brain-barrier~surface!middleLeft!activity&phase=.49&still=1&angle=brain-entry&pose=.0678,.024,.9974,0,0,0",
+    );
+    await p.locator("canvas[data-extent=brain-entry]").waitFor();
+    assert.equal(await clock.inputValue(), "49");
+    await p.goto(url + "?case=run&dose=60&t=0&organ=brain&view=brain-barrier~activity");
+    await clock.waitFor();
+    assert.equal(await p.getByRole("button", { name: "Glucose", exact: true }).count(), 0);
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

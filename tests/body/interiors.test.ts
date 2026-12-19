@@ -4684,3 +4684,46 @@ test("The brain receives oxygen in arterial blood, with no allocation to individ
     assert.equal(iron[i].brainDelivery, baseline[i].brainDelivery);
   }
 });
+import { brainBarrierScene, crossingAt as brainCrossingAt, redAt } from "../../app/body/brainBarrier";
+import { axisY, axisZ, lumen as capillaryRadius } from "../../app/body/cerebralWall";
+test("The visible red cell stays inside the vessel and sugar passes through both membranes", () => {
+  const scene = brainBarrierScene(),
+    frames = timeline("meal", 75, false, null, "mixed"),
+    f = frames[48];
+  const g = scene.group.getObjectByName("lining") as T.Mesh;
+  const first = frames[0];
+  scene.update(first, 0, 0, "", 0, 0.36);
+  assert.equal(first.brainUptake, 0);
+  assert.equal(scene.group.getObjectByName("glucose")?.visible, false);
+  const closed = (g.geometry.getAttribute("position").array as Float32Array).slice();
+  const v = new T.Vector3();
+  const distance = (p: T.Vector3) => Math.hypot(p.y - axisY(p.x), p.z - axisZ(p.x)) - capillaryRadius(p.x);
+  for (let i = 0; i <= 32; i++) {
+    const t = i / 32;
+    scene.update(f, 0, 0, "", 1, t);
+    scene.group.updateMatrixWorld(true);
+    assert.equal(scene.follow!.x, redAt(f, t));
+    const cell = scene.group.children.find(
+      (m) => m.name === "cells" && m.position.x === redAt(f, t),
+    ) as T.Mesh;
+    const p = cell.geometry.getAttribute("position");
+    for (let j = 0; j < p.count; j += 3) {
+      v.fromBufferAttribute(p, j).applyMatrix4(cell.matrixWorld);
+      assert.ok(distance(v) < -0.13, "stay inside, including at the constriction");
+    }
+  }
+  assert.notDeepEqual(g.geometry.getAttribute("position").array, closed);
+  assert.ok(distance(brainCrossingAt(f, 0.1)) < 0);
+  assert.ok(Math.abs(distance(brainCrossingAt(f, 0.36))) < 0.25);
+  assert.ok(Math.abs(distance(brainCrossingAt(f, 0.63)) - 2.45) < 0.15);
+  assert.ok(distance(brainCrossingAt(f, 0.83)) > 3);
+  assert.ok(brainCrossingAt({ ...f, brainUptake: -1 }, 0.1).distanceTo(brainCrossingAt(f, 0.9)) < 0.001);
+  assert.ok(f.brainLabel > 0 && frames[120].brainLabel > f.brainLabel);
+  assert.ok(f.brainUptake > 0 && f.brainUptake < 150);
+  const fasted = timeline("run", 60)[48];
+  assert.equal(fasted.brainLabel, 0);
+  assert.ok(fasted.brainUptake > 0 && fasted.brainOutlet < fasted.content);
+  scene.update(f, 0, 0, "", 0, 0.48);
+  assert.deepEqual(g.geometry.getAttribute("position").array, closed);
+  scene.dispose();
+});

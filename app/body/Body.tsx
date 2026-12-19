@@ -644,6 +644,15 @@ export default function Body() {
     mixed,
     data.frames[i].bladder,
   );
+  if (depth?.kind === "brain-barrier" && !data.frames[i].brainUptake) {
+    depth.sites = depth.sites.filter((s) => s.id !== "glucose");
+    if (depth.target === "glucose") depth.target = "";
+    if (!depth.target) {
+      depth.title = "What enters the brain?";
+      depth.note =
+        "Watch the red cells pass. Advance the experiment clock to see glucose moving through the purple carriers.";
+    }
+  }
   if (depth?.transfer && !inTransit(data.frames[i], depth.transfer)) {
     depth.transfer = undefined;
     depth.replay = undefined;

@@ -1,3 +1,4 @@
+import { brainSteps } from "./brainBarrierStudy";
 import { juiceSteps } from "./juiceStudy";
 import { crossingSteps } from "./absorptionStudy";
 import { fingerSteps } from "./fingerStudy";
@@ -36,6 +37,29 @@ import type { Study } from "./depth";
 // replay. The experiment clock and the scale of a particular clip differ.
 export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
+  if (d.kind === "brain-barrier")
+    return d.sites.some((s) => s.id === "glucose")
+      ? brainSteps
+      : [
+          {
+            start: 0,
+            at: 0.12,
+            name: "In the vessel",
+            what: "No glucose transfer interval has elapsed. Red cells carry oxygen in blood.",
+          },
+          {
+            start: 0.38,
+            at: 0.53,
+            name: "Across the wall",
+            what: "Oxygen can diffuse out of the capillary. Red cells stay inside.",
+          },
+          {
+            start: 0.74,
+            at: 0.88,
+            name: "Into tissue",
+            what: "Move the experiment forward to follow a glucose molecule too.",
+          },
+        ];
   if (d.kind === "gastric-fluid") return juiceSteps;
   if (d.transfer) return crossingSteps(d.transfer);
   if (d.kind === "fingertip") return fingerSteps;

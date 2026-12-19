@@ -10,6 +10,7 @@ import { acinusStudy } from "./acinusStudy";
 import { pancreasStudy } from "./pancreasStudy";
 import { lobularStudy } from "./lobuleStudy";
 import { hepaticStudy } from "./hepaticStudy";
+import { brainBarrierStudy } from "./brainBarrierStudy";
 import { juiceStudy } from "./juiceStudy";
 import { barrierStudy } from "./barrierStudy";
 import { gastricPumpStudy } from "./gastricPumpStudy";
@@ -153,6 +154,7 @@ export type StudyKind =
   | "chew"
   | "cutaway"
   | "bend"
+  | "brain-barrier"
   | "gastric-fluid"
   | "antrum"
   | "acid-gate"
@@ -260,6 +262,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   barrier: "Gastric mucus · local challenge",
   parietal: "Parietal cell · enlarged section",
   gland: "Stomach body · representative gland",
+  "brain-barrier": "Brain · representative capillary",
   "gastric-fluid": "Stomach · enlarged illustration",
   antrum: "Stomach · looking toward the outlet",
   cutaway: "Stomach · Cutaway",
@@ -555,6 +558,7 @@ export function studyFor(
   if (focus === "spleen" && name === "iron-export") return exportStudy(parent, target, sample === "blocked");
   if (focus === "spleen" && name === "clearance") return clearanceStudy(parent, target);
   if (focus === "spleen" && name === "slit") return slitStudy(parent, target, sample === "held");
+  if (focus === "brain" && name === "brain-barrier") return brainBarrierStudy(id, parent, target);
   if (focus === "brain" && name === "fingertip") return fingerStudy(parent, target);
   if (focus === "brain" && name === "touch") return touchStudy(parent, target, sample);
   if (focus === "brain" && name === "ampulla") {
