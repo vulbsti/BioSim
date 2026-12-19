@@ -1,3 +1,4 @@
+import { lymphNodeScene } from "./lymphNode";
 import { thymusScene } from "./thymus";
 import { pinealScene } from "./pineal";
 import { circadianScene } from "./circadian";
@@ -86,6 +87,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes) => InteriorScene
   rhythm: pacemakerScene,
   adrenal: adrenalScene,
   thyroid: thyroidScene,
+  node: lymphNodeScene,
   thymus: thymusScene,
   night: circadianScene,
   pineal: pinealScene,

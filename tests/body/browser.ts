@@ -3305,6 +3305,49 @@ try {
     await click("Track a T cell");
     await section.waitFor();
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=thymus&view=thymus");
+    await ready();
+    const thymus = p.locator("canvas[data-tissue=thymus]");
+    await thymus.waitFor();
+    await p.getByLabel("T cell development").fill("95");
+    await click("One lobule");
+    await p.locator("canvas[data-extent=t-lobule]").waitFor();
+    const cam = await thymus.getAttribute("data-camera");
+    await click("Follow to lymph node");
+    const node = p.locator("canvas[data-tissue=node]");
+    await node.waitFor();
+    const time = p.getByLabel("T cell visit"),
+      zone = p.getByLabel("Node view");
+    await time.fill("27");
+    await zone.selectOption("node-wall");
+    await p.locator("canvas[data-extent=node-wall]").waitFor();
+    assert.equal(await time.getAttribute("aria-valuetext"), "Crossing wall");
+    const wall = await node.getAttribute("data-camera");
+    await click("Blood");
+    await p.locator("canvas[data-tissue=node][data-target=hev]").waitFor();
+    assert.equal(await node.getAttribute("data-camera"), wall);
+    await click("Blood");
+    await time.fill("91");
+    await zone.selectOption("node-exit");
+    await p.locator("canvas[data-extent=node-exit]").waitFor();
+    await node.evaluate(async (el) => {
+      await Promise.all(el.getAnimations().map((a) => a.finished));
+    });
+    const exit = await node.getAttribute("data-camera"),
+      a = await node.screenshot();
+    assert.equal(await time.getAttribute("aria-valuetext"), "In lymph");
+    await click("Let it pass");
+    await p.locator("canvas[data-patrol=pass]").waitFor();
+    assert.equal(await time.inputValue(), "91");
+    assert.equal(await time.getAttribute("aria-valuetext"), "In blood");
+    assert.equal(await node.getAttribute("data-camera"), exit);
+    assert.ok(!a.equals(await node.screenshot()));
+    await click("Back to Thymus");
+    await thymus.waitFor();
+    assert.equal(await thymus.getAttribute("data-camera"), cam);
+    assert.equal(await p.getByLabel("T cell development").inputValue(), "95");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

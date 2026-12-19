@@ -1,3 +1,4 @@
+import { nodeStudy } from "./nodeStudy";
 import { thymusStudy } from "./thymusStudy";
 import { eveningStudy, pinealStudy } from "./eveningStudy";
 import { remodelStudy } from "./remodelStudy";
@@ -66,6 +67,7 @@ export type StudyKind =
   | "follicle"
   | "thyrocyte"
   | "thyroid-axis"
+  | "node"
   | "thymus"
   | "night"
   | "pineal"
@@ -171,6 +173,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   follicle: "Follicle · 95 micrometres",
   "thyroid-axis": "Head and neck · 56 days",
   pineal: "Pineal · section",
+  node: "Lymph node · one visit",
   thymus: "Thymus · one lineage",
   night: "Eye to pineal · one day",
   parathyroid: "Behind the thyroid · 60 min",
@@ -203,6 +206,7 @@ export type Study = {
   turn?: Turn;
   earLeft?: boolean;
   refill?: import("../simulation/remodel").Refill;
+  patrol?: import("../simulation/patrol").Patrol;
   selection?: import("../simulation/thymocyte").SelectionCase;
   evening?: import("../simulation/evening").Evening;
   calcium?: import("../simulation/mineral").CalciumMode;
@@ -296,6 +300,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.kind === "thyrocyte")
     return releaseAddress(d.parent, d.releaseDay!, !!d.blocked, d.target === target ? "" : target);
   if (d.refill) return variant(d, d.refill === "limited" ? "limited" : "", d.target === target ? "" : target);
+  if (d.patrol) return variant(d, d.patrol === "pass" ? "pass" : "", d.target === target ? "" : target);
   if (d.selection)
     return variant(d, d.selection === "survives" ? "" : d.selection, d.target === target ? "" : target);
   if (d.evening) return variant(d, d.evening === "room" ? "room" : "", d.target === target ? "" : target);
@@ -340,6 +345,14 @@ export function studyFor(focus: Region | null, view: string, id: Case, mixed = f
       id,
     )!;
     return distalStudy(variant(gland, mode === "fixed" ? "fixed" : "", gland.target), target, mode);
+  }
+  if (focus === "vessels" && name === "node") {
+    const prior = parent.split("~")[0];
+    return nodeStudy(
+      prior === "thymus" && studyFor("thymus", parent, id)?.selection === "survives" ? parent : "activity",
+      target,
+      sample === "pass" ? "pass" : "enter",
+    );
   }
   if (focus === "thymus" && name === "thymus")
     return thymusStudy(parent, target, sample === "miss" || sample === "strong" ? sample : "survives");

@@ -20,6 +20,7 @@ const water = "case=drink&dose=600&t=120";
 const examples = {
   balance: ["One head turn", run],
   thyroid: ["56-day illustration", run],
+  node: ["One node visit", run],
   thymus: ["One T cell lineage", run],
   night: ["One fictional day", run],
   calcium: ["60-minute illustration", run],
@@ -239,6 +240,15 @@ export const destinations: Destination[] = [
     view: "distal~parathyroid",
     preset: "calcium",
     words: "kidney calcium channel TRPV5 PTH parathyroid tubule distal filtrate reabsorption calbindin urine",
+  },
+  {
+    subject: "Blood",
+    title: "Inside a lymph node",
+    region: "vessels",
+    view: "node~activity",
+    preset: "node",
+    words:
+      "lymphoid lymphatic circulation blood T cell venule high endothelium follicles patrol HEV lymphocytes immune",
   },
   {
     subject: "Blood",
