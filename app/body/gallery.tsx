@@ -18,7 +18,7 @@ export const featured = [
   "island",
 ] as const;
 export type Picture = (typeof featured)[number];
-type Pics = Partial<Record<Picture, string>>;
+type Pics = Partial<Record<string, string>>;
 export function pictureOf(d: Destination) {
   return featured.find((k) => k === d.view.split("~")[0]);
 }
@@ -28,7 +28,7 @@ export function usePreviews(active: boolean) {
   const [pics, show] = useState<Pics>({});
   useEffect(
     () => () => {
-      for (const url of Object.values(urls.current)) if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+      for (const url of Object.values(urls.current)) if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
       urls.current = {};
     },
     [],
@@ -119,4 +119,7 @@ function Placeholder({ entry }: { entry: Destination }) {
       cutaway: null,
     }[key];
   return Mark ? <Mark strokeWidth={1.18} /> : <SystemMark subject={entry.subject} />;
+}
+export function previewId(d: Destination) {
+  return pictureOf(d) ?? d.region + "-" + d.view.split("~")[0].replace(/[^a-z0-9-]/g, "-");
 }

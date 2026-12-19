@@ -4428,10 +4428,130 @@
   border-color: #64cbbb;
   background: #23343f;
 }
-.shelfNext {
-  font-size: 15px;
-  font-weight: 680;
-  margin: 23px 0 4px 10px;
+.exploreTop .areaList {
+  margin-left: auto;
+  margin-right: 15px;
+  max-width: min(227px, 42vw);
+  min-width: 134px;
+  min-height: 35px;
+  padding: 5px 10px;
+  border: 1px solid #49646a;
+  border-radius: 18px;
+  background-color: #162831;
+  color: #a1ece2;
+  font: inherit;
+  font-size: 13px;
+}
+.activityResults {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.foundActivity {
+  display: contents;
+}
+.foundActivity h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  grid-column: 1/-1;
+  margin: 10px 0 1px;
+  font-size: 14px;
+  font-weight: 670;
+  letter-spacing: -0.012em;
+  color: #c4d8e3;
+}
+.foundActivity h3:after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--rule);
+}
+.sceneShelf + .activityResults {
+  margin-top: 12px;
+}
+.explorer .foundActivity .destination {
+  text-decoration: none;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 34% minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid #93b6d022;
+  border-radius: 12px;
+  background-color: #192530;
+  color: #f1f7fc;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.explorer .foundActivity .destination:hover,
+.explorer .foundActivity .destination:focus-visible {
+  border-color: #64cbbb;
+  background-color: #23343f;
+}
+.resultPicture {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  padding: 0;
+  aspect-ratio: 1.65;
+  display: grid;
+  place-items: center;
+  min-height: 61px;
+  background: radial-gradient(ellipse at 50% 50%, #203647, #0e1821 86%);
+}
+.resultPicture img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: absolute;
+}
+.resultPicture svg {
+  width: 62%;
+  height: 69%;
+}
+.resultTitle {
+  min-width: 0;
+  overflow-wrap: break-word;
+  padding: 4px 0;
+}
+.explorer .resultTitle span {
+  font-size: 11.5px;
+}
+.explorer .sceneStill img {
+  object-fit: contain;
+}
+@media (max-width: 940px) {
+  .activityResults {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .explorer .foundActivity .destination {
+    grid-template-columns: min(32%, 140px) minmax(0, 1fr) auto;
+  }
+}
+@media (max-width: 650px) {
+  .exploreTop .areaList {
+    margin-right: 9px;
+    padding: 4px 8px;
+    font-size: 12px;
+    min-width: 0;
+    max-width: 43vw;
+  }
+  .exploreTop h2 span {
+    display: none;
+  }
+  .explorer .foundActivity .destination {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .explorer .resultTitle span {
+    font-size: 11px;
+  }
+  .resultPicture {
+    min-height: 55px;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .sceneStill img {

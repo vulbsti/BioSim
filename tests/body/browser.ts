@@ -3944,6 +3944,27 @@ try {
     await click("All canals");
     await p.locator("canvas[data-extent=labyrinth]").waitFor();
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=48&organ=stomach&scope=body");
+    await ready();
+    await click("Explore");
+    const area = p.getByLabel("Browse by area"),
+      q = p.getByLabel("Search activities");
+    const entries = p.locator("dialog.explorer .destination");
+    await area.selectOption("Stomach");
+    assert.equal(await entries.count(), 7);
+    assert.match(await entries.first().innerText(), /Open the stomach wall/);
+    await q.fill("ear");
+    assert.equal(await area.inputValue(), "");
+    assert.equal(await p.locator("dialog.explorer [data-scene=heart-rhythm]").count(), 0);
+    await p.locator("dialog.explorer [data-scene=brain-canals]").waitFor();
+    await click("This experiment");
+    await area.selectOption("Balance");
+    await p.getByRole("button", { name: /Feel tilt, speed/ }).click();
+    await p.locator("canvas[data-tissue=otolith]").waitFor();
+    assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+    assert.equal(new URL(p.url()).searchParams.get("food"), "mixed");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

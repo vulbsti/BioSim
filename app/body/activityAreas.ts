@@ -1,0 +1,80 @@
+import type { Destination } from "./activities";
+import type { Region } from "./organs";
+
+// A route can begin at a nearby organ (e.g. the mouth opens through
+// the meal controls). Visitors should find the structure they will see.
+// The order within each area runs from context into smaller structures.
+export type Area = { name: string; organs: Region[]; views: string[]; terms: string };
+function area(name: string, organs: Region[], views: string, terms = ""): Area {
+  return { name, organs, views: views.split(" "), terms };
+}
+export const areas = [
+  area("Mouth & throat", [], "chew amylase swallow", "saliva oesophagus esophagus"),
+  area("Stomach", ["stomach"], "cutaway antrum reflux gland parietal acid-gate barrier", "gastric"),
+  area(
+    "Small intestine",
+    ["gut"],
+    "passage bend tunnel proteolysis pan-amylase villus brush pept1",
+    "gut bowel",
+  ),
+  area("Colon", ["gut"], "colon flora", "gut large intestine bowel"),
+  area("Pancreas", ["pancreas"], "pancreas-cut islet acinus", "pancreatic"),
+  area("Gallbladder & ducts", ["gallbladder", "pancreas", "liver"], "biliary mixing", "gall bladder bile"),
+  area("Liver", ["liver"], "liver-cut sinusoids lobule", "hepatic"),
+  area("Lungs", ["lungs"], "bronchi bronchiole air-sac", "lung pulmonary breathing"),
+  area("Heart", ["heart"], "heart-activity #chambers rhythm", "heartbeat cardiac pulse"),
+  area(
+    "Blood vessels",
+    ["vessels"],
+    "inside vessels-activity #artery/60/cross delivery",
+    "artery vein circulation",
+  ),
+  area("Red cells", [], "hemoglobin island heme", "red blood cell iron haemoglobin hemoglobin"),
+  area("Spleen", ["spleen"], "splenic slit clearance iron-export", "splenic"),
+  area("Lymph & fat", ["vessels", "gut"], "lymph adipose", "lacteal"),
+  area("Lymph nodes & ducts", ["vessels"], "drainage collector node", "lymphatic"),
+  area("Thymus", ["thymus"], "thymus", "immune"),
+  area("Muscle", ["muscle"], "fibres sarcomere mitochondrion crista synthase reserve uptake", "muscles"),
+  area("Knee & reflexes", ["bones", "muscle"], "knee joint tap spinal", "leg"),
+  area("Bone & marrow", ["bones"], "marrow remodel", "bones"),
+  area("Skin", ["skin"], "sweat", "sweating"),
+  area("Kidneys", ["kidneys"], "kidney nephron collecting v2 pore distal", "renal water"),
+  area("Bladder", ["bladder"], "reservoir voiding", "urinary"),
+  area("Female pelvis", ["bladder"], "pelvis ovarian", "uterus ovary reproductive"),
+  area("Eyes", ["brain"], "eyes optic focus", "eye sight vision"),
+  area("Hearing", ["brain"], "ear cochlea hair", "ears sound ear"),
+  area("Balance", ["brain"], "balance canals otolith", "ear ears vestibular"),
+  area("Pineal gland", ["pineal"], "night pineal", "melatonin"),
+  area("Pituitary gland", ["pituitary"], "pituitary thyroid-axis", "brain"),
+  area("Thyroid", ["thyroid"], "thyroid follicle thyrocyte", "thyroid gland"),
+  area("Parathyroids", ["parathyroids"], "parathyroid", "parathyroid gland"),
+  area("Adrenal glands", ["adrenals"], "adrenal chromaffin", "adrenaline"),
+];
+export function sceneKey(d: Destination) {
+  const kind = d.view.split("~")[0];
+  return kind === "activity" ? d.region + "-" + kind : kind;
+}
+export function areaOf(d: Destination) {
+  const key = sceneKey(d);
+  return areas.find((a) => a.views.includes(key));
+}
+// Some scenes are useful from more than one organ. Keep a single entry
+// in the catalog even when it appears in more than one local shortlist.
+const related: Partial<Record<Region, string[]>> = {
+  thyroid: ["thyroid-axis"],
+  parathyroids: ["distal"],
+  pancreas: ["pan-amylase"],
+  stomach: ["swallow"],
+  spleen: ["heme"],
+  bones: ["island", "heme"],
+  lungs: ["hemoglobin"],
+  heart: ["#artery/60/cross"],
+};
+export function nearOrgan(d: Destination, organ: Region) {
+  return related[organ]?.includes(sceneKey(d)) || (areaOf(d)?.organs.includes(organ) ?? d.region === organ);
+}
+export function anatomicalOrder(rows: Destination[]) {
+  return areas
+    .flatMap((a) => a.views.flatMap((k) => rows.filter((d) => sceneKey(d) === k)))
+    .concat(rows.filter((d) => !areaOf(d)));
+}

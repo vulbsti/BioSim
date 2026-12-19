@@ -1,10 +1,11 @@
-import { featured, pictureOf, usePreviews, PictureLink } from "./gallery";
+import { featured, pictureOf, usePreviews, PictureLink, previewId } from "./gallery";
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, Compass, Grid2x2, Search, X } from "lucide-react";
 import { subjects, sampleFor, findScenes, type Destination, type Subject } from "./activities";
 import type { Case } from "./model";
 import { experiments } from "./model";
 import { organs } from "./organs";
+import { areaOf, areas, anatomicalOrder } from "./activityAreas";
 import { AnatomyMap, LocationRow, findLocations } from "./Locations";
 import { type MapKey } from "./landmarks";
 import { SystemMark } from "./Systems";
@@ -30,6 +31,7 @@ export function Explore({
   const [shown, setShown] = useState(false);
   const [q, search] = useState("");
   const [category, filter] = useState<Subject | null>(null);
+  const [place, chooseArea] = useState("");
   const [local, stay] = useState(false);
   const [mapping, map] = useState(false),
     [target, highlight] = useState<MapKey>();
@@ -40,6 +42,7 @@ export function Explore({
     if (document.querySelector("dialog[open]")) return;
     search("");
     filter(null);
+    chooseArea("");
     stay(false);
     map(false);
     highlight(undefined);
@@ -70,13 +73,17 @@ export function Explore({
   }, []);
   useEffect(() => {
     if (results.current) results.current.scrollTop = 0;
-  }, [q, category, local, mapping]);
-  const visible = mapping ? [] : findScenes(q, category, local ? id : undefined);
-  const gallery = shown && !mapping && !local && !q.trim();
-  const pics = usePreviews(gallery);
+  }, [q, category, local, mapping, place]);
+  const found = mapping ? [] : findScenes(q, category, local ? id : undefined);
+  const visible = place ? found.filter((d) => areaOf(d)?.name === place) : found;
+  const count = visible.length + (visible.length === 1 ? " scene" : " scenes");
+  const gallery = shown && !mapping && !local && !q.trim() && !place && !category;
+  const pics = usePreviews(shown && !mapping);
   const highlights = gallery ? featured.flatMap((k) => visible.filter((d) => pictureOf(d) === k)) : [];
-  const others = visible.filter((d) => !highlights.includes(d));
-  const sites = mapping || (!category && q.trim()) ? findLocations(q) : [];
+  const rest = visible.filter((d) => !highlights.includes(d));
+  const others = q.trim() ? rest : anatomicalOrder(rest);
+  const sites = mapping || (!place && !category && q.trim()) ? findLocations(q) : [];
+  const ordered = areas.slice().sort((a, b) => a.name.localeCompare(b.name));
   const here = target && sites.includes(target) ? target : sites[0];
   const selectSite = (key: MapKey) => {
     modal.current?.close();
@@ -106,7 +113,26 @@ export function Explore({
       >
         <div className="exploreInner">
           <div className="exploreTop">
-            <h2 id="explore-title">Explore the body</h2>
+            <h2 id="explore-title">
+              Explore<span> the body</span>
+            </h2>
+            {!mapping && (
+              <select
+                className="areaList"
+                aria-label="Browse by area"
+                value={place}
+                onChange={(e) => {
+                  chooseArea(e.target.value);
+                  filter(null);
+                  search("");
+                }}
+              >
+                <option value="">All areas</option>
+                {ordered.map((a) => (
+                  <option key={a.name}>{a.name}</option>
+                ))}
+              </select>
+            )}
             <button aria-label="Close explorer" onClick={() => modal.current?.close()}>
               <X size={20} />
             </button>
@@ -123,6 +149,7 @@ export function Explore({
                 search(e.target.value);
                 highlight(undefined);
                 filter(null);
+                chooseArea("");
               }}
               onKeyDown={(e) => {
                 if (e.key === "Escape" && !e.nativeEvent.isComposing) {
@@ -163,6 +190,7 @@ export function Explore({
                 onClick={() => {
                   map(true);
                   filter(null);
+                  chooseArea("");
                 }}
               >
                 Locate
@@ -172,8 +200,8 @@ export function Explore({
               {mapping
                 ? "Select in place · " + clock
                 : local
-                  ? "Keep " + body
-                  : "Open a scene with example inputs"}
+                  ? "Sample images · Keep " + body
+                  : count + " · Example inputs"}
             </span>
           </div>
           <div className={mapping ? "browse mapBrowse" : "browse"}>
@@ -184,9 +212,10 @@ export function Explore({
                 {([null, ...subjects] as const).map((s) => (
                   <button
                     key={s ?? "all"}
-                    aria-pressed={s === category}
+                    aria-pressed={!place && s === category}
                     onClick={() => {
                       filter(s);
+                      chooseArea("");
                       search("");
                     }}
                   >
@@ -209,51 +238,51 @@ export function Explore({
                       />
                     ))}
                   </div>
-                  {others.length > 0 && (
-                    <div className="shelfNext">
-                      More {category ? category.toLowerCase() + " " : ""}activities
-                    </div>
-                  )}
                 </>
               )}
-              {others.map((d) => {
-                const { label, href } = sampleFor(d);
-                const content = (
-                  <>
-                    <div>
-                      <strong>{d.title}</strong>
-                      <span>
-                        {organs[d.region][0]}
-                        {local ? "" : " · " + label}
-                      </span>
-                    </div>
-                    <ChevronRight size={16} />
-                  </>
-                );
-                if (!local || d.view.startsWith("#"))
-                  return (
-                    <a
-                      className="destination"
-                      key={d.title}
-                      href={local ? pulse + d.view : href}
-                      onClick={() => modal.current?.close()}
-                    >
-                      {content}
-                    </a>
-                  );
-                return (
-                  <button
-                    key={d.title}
-                    className="destination"
-                    onClick={() => {
-                      modal.current?.close();
-                      enter(d);
-                    }}
-                  >
-                    {content}
-                  </button>
-                );
-              })}
+              {others.length > 0 && (
+                <div className="activityResults">
+                  {others.map((d, i) => {
+                    const area = areaOf(d)?.name ?? organs[d.region][0];
+                    const section = !place && !q.trim() && (!i || areaOf(others[i - 1]) !== areaOf(d));
+                    const src = pics[previewId(d)];
+                    const { label, href } = sampleFor(d);
+                    const content = (
+                      <>
+                        <div className="resultPicture" data-scene={previewId(d)} aria-hidden="true">
+                          {src ? <img src={src} alt="" loading="lazy" /> : <SystemMark subject={d.subject} />}
+                        </div>
+                        <div className="resultTitle">
+                          <strong>{d.title}</strong>
+                          <span>{local ? area : q.trim() ? area + " · " + label : label}</span>
+                        </div>
+                        <ChevronRight size={16} />
+                      </>
+                    );
+                    const close = () => modal.current?.close();
+                    return (
+                      <div className="foundActivity" key={d.title}>
+                        {section && <h3>{area}</h3>}
+                        {!local || d.view.startsWith("#") ? (
+                          <a className="destination" href={local ? pulse + d.view : href} onClick={close}>
+                            {content}
+                          </a>
+                        ) : (
+                          <button
+                            className="destination"
+                            onClick={() => {
+                              close();
+                              enter(d);
+                            }}
+                          >
+                            {content}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
               {!!sites.length && !mapping && <div className="mapHeading">Locate on this body</div>}
               {sites.map((site) => (
                 <LocationRow key={site} site={site} locate={selectSite} highlight={highlight} />
@@ -272,6 +301,7 @@ export function Explore({
                     onClick={() => {
                       search("");
                       filter(null);
+                      chooseArea("");
                       stay(false);
                     }}
                   >
