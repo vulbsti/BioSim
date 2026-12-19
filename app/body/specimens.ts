@@ -98,6 +98,7 @@ import { thermalPath } from "./thermalPath";
 import { sweatDuct } from "./sweatDuct";
 import { sweatCoil } from "./sweatCoil";
 import { sweatScene } from "./skin";
+import { filterScene } from "./filterWall";
 import { kidneyScene } from "./renal";
 
 // Share one scene constructor per mode. BodyView allocates them on first
@@ -174,6 +175,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   chew: chewingScene,
   antrum: gastricVista,
   "acid-gate": gastricPumpScene,
+  "filter-wall": filterScene,
   "brain-barrier": brainBarrierScene,
   "gastric-fluid": juiceScene,
   barrier: barrierScene,

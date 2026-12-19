@@ -1,3 +1,4 @@
+import { filtrationStages } from "./filterStudy";
 import { brainSteps } from "./brainBarrierStudy";
 import { juiceSteps } from "./juiceStudy";
 import { crossingSteps } from "./absorptionStudy";
@@ -37,6 +38,7 @@ import type { Study } from "./depth";
 // replay. The experiment clock and the scale of a particular clip differ.
 export type Moment = { start: number; at: number; name: string; what: string };
 export function stepsOf(d: Study): Moment[] {
+  if (d.kind === "filter-wall") return filtrationStages;
   if (d.kind === "brain-barrier")
     return d.sites.some((s) => s.id === "glucose")
       ? brainSteps

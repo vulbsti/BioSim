@@ -48,7 +48,7 @@ export const areas = [
   area("Knee & reflexes", ["bones", "muscle"], "knee joint tap spinal", "leg"),
   area("Bone & marrow", ["bones"], "marrow remodel", "bones"),
   area("Skin", ["skin"], "heat-path sweat sweat-coil sweat-duct", "sweating"),
-  area("Kidneys", ["kidneys"], "kidney ureter nephron collecting v2 pore distal", "renal water"),
+  area("Kidneys", ["kidneys"], "kidney ureter nephron filter-wall collecting v2 pore distal", "renal water"),
   area("Bladder", ["bladder"], "reservoir voiding", "urinary"),
   area("Female pelvis", ["bladder"], "pelvis ovarian", "uterus ovary reproductive"),
   area("Brain", ["brain"], "brain-barrier", "cortex cerebral blood"),

@@ -587,6 +587,7 @@ export function BodyView(props: Props) {
   const [vasZoom, seeVas] = useState(
     mark?.zone === "v2-pocket" || mark?.zone === "fusion" ? mark.zone : "two-sides",
   );
+  const [atSlit, seeSlit] = useState(mark?.zone === "renal-slit");
   const [capillary, setCapillary] = useState(
     mark?.zone === "red-cell-ride" || mark?.zone === "brain-entry" ? mark.zone : "",
   );
@@ -815,84 +816,86 @@ export function BodyView(props: Props) {
     ? "urine-ride"
     : renalPair && onActivity && organ === "kidneys" && !close
       ? "renal-pair"
-      : depth?.kind === "brain-barrier" && capillary
-        ? capillary
-        : depth?.kind === "gastric-fluid" && inCurrent
-          ? "with-current"
-          : depth?.transfer && ride
-            ? "with-nutrient"
-            : atPits
-              ? "gastric-pits"
-              : returning
-                ? atCava
-                  ? "caval-inlet"
-                  : depth.renalReturn
-                    ? "renal-cava"
-                    : "caval"
-                : cardiac
-                  ? "four-chambers"
-                  : survey
-                    ? "body-" + survey
-                    : chest && (lungWindow || heartWindow)
-                      ? "chest"
-                      : fibreWall
-                        ? "fibre-wall"
-                        : depth?.kind === "reservoir" && atInlets && !depth.bladderView
-                          ? "inlet-view"
-                          : depth?.kind === "touch"
-                            ? touchZone +
-                              (["touch-hand", "touch-wrist", "touch-neck"].includes(touchZone)
-                                ? "~" + depth.hand
-                                : "")
-                            : depth?.kind === "fingertip"
-                              ? fingerView
-                              : depth?.kind === "ureter"
-                                ? atInlet
-                                  ? "ureter-end"
-                                  : "ureter-wall"
-                                : depth?.patch
-                                  ? nearPatch
-                                    ? "patch-wall"
-                                    : "patch-duct"
-                                  : coilStudy
-                                    ? nearCoil
-                                      ? "one-clear-cell"
-                                      : "coiled-gland"
-                                    : heatRoute
-                                      ? heatAngle
-                                      : airDuct
-                                        ? lookDuct
-                                          ? "down-duct"
-                                          : "air-pockets"
-                                        : atSac && wallClose
-                                          ? "gas-wall"
-                                          : depth?.duplex
-                                            ? depth.duplex === "a" || depth.duplex === "b"
-                                              ? "one-valve"
-                                              : "two-valves"
-                                            : depth?.pace
-                                              ? depth.kind === "calf-section"
-                                                ? "calf-section"
-                                                : depth.veins
-                                                  ? calfLens
-                                                    ? "calf-view"
-                                                    : "walking"
-                                                  : walkingLegs
-                                                    ? "walking-legs"
-                                                    : "walking"
-                                              : emptying
-                                                ? "emptying"
-                                                : depth?.refill
-                                                  ? closerBone
-                                                    ? "bone-cell"
-                                                    : "bone-plate"
-                                                  : depth?.kind === "parathyroid"
-                                                    ? parathyroid
-                                                    : depth?.kind === "distal"
-                                                      ? crossDistal
-                                                        ? "mineral-cell"
-                                                        : "mineral-duct"
-                                                      : locationView;
+      : depth?.kind === "filter-wall" && atSlit
+        ? "renal-slit"
+        : depth?.kind === "brain-barrier" && capillary
+          ? capillary
+          : depth?.kind === "gastric-fluid" && inCurrent
+            ? "with-current"
+            : depth?.transfer && ride
+              ? "with-nutrient"
+              : atPits
+                ? "gastric-pits"
+                : returning
+                  ? atCava
+                    ? "caval-inlet"
+                    : depth.renalReturn
+                      ? "renal-cava"
+                      : "caval"
+                  : cardiac
+                    ? "four-chambers"
+                    : survey
+                      ? "body-" + survey
+                      : chest && (lungWindow || heartWindow)
+                        ? "chest"
+                        : fibreWall
+                          ? "fibre-wall"
+                          : depth?.kind === "reservoir" && atInlets && !depth.bladderView
+                            ? "inlet-view"
+                            : depth?.kind === "touch"
+                              ? touchZone +
+                                (["touch-hand", "touch-wrist", "touch-neck"].includes(touchZone)
+                                  ? "~" + depth.hand
+                                  : "")
+                              : depth?.kind === "fingertip"
+                                ? fingerView
+                                : depth?.kind === "ureter"
+                                  ? atInlet
+                                    ? "ureter-end"
+                                    : "ureter-wall"
+                                  : depth?.patch
+                                    ? nearPatch
+                                      ? "patch-wall"
+                                      : "patch-duct"
+                                    : coilStudy
+                                      ? nearCoil
+                                        ? "one-clear-cell"
+                                        : "coiled-gland"
+                                      : heatRoute
+                                        ? heatAngle
+                                        : airDuct
+                                          ? lookDuct
+                                            ? "down-duct"
+                                            : "air-pockets"
+                                          : atSac && wallClose
+                                            ? "gas-wall"
+                                            : depth?.duplex
+                                              ? depth.duplex === "a" || depth.duplex === "b"
+                                                ? "one-valve"
+                                                : "two-valves"
+                                              : depth?.pace
+                                                ? depth.kind === "calf-section"
+                                                  ? "calf-section"
+                                                  : depth.veins
+                                                    ? calfLens
+                                                      ? "calf-view"
+                                                      : "walking"
+                                                    : walkingLegs
+                                                      ? "walking-legs"
+                                                      : "walking"
+                                                : emptying
+                                                  ? "emptying"
+                                                  : depth?.refill
+                                                    ? closerBone
+                                                      ? "bone-cell"
+                                                      : "bone-plate"
+                                                    : depth?.kind === "parathyroid"
+                                                      ? parathyroid
+                                                      : depth?.kind === "distal"
+                                                        ? crossDistal
+                                                          ? "mineral-cell"
+                                                          : "mineral-duct"
+                                                        : locationView;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -956,6 +959,7 @@ export function BodyView(props: Props) {
     trackNutrient(false);
     withCurrent(false);
     setCapillary("");
+    seeSlit(false);
     frameChest(false);
     passage.current = 0.512;
   }, [props.experiment]);
@@ -1487,6 +1491,11 @@ export function BodyView(props: Props) {
         size = close ? Math.max(2.89, 3.58 / camera.aspect) : Math.max(20.65, 21.1 / camera.aspect);
         center.set(close ? 0 : -0.96, close ? 0.43 : -1.26, 0.16);
         camera.near = 0.017;
+      } else if (mode === "filter-wall") {
+        const near = live.current.zone === "renal-slit";
+        size = near ? Math.max(22, 32 / camera.aspect) : Math.max(67, 109 / camera.aspect);
+        center.set(0, near ? -12 : 5, near ? -2.3 : 0);
+        camera.near = 0.066;
       } else if (mode === "brain-barrier") {
         size =
           live.current.zone === "brain-entry"
@@ -2134,6 +2143,11 @@ export function BodyView(props: Props) {
       } else if (mode === "sweat" && live.current.zone === "sweat-pore")
         camera.position.set(0.12, 1.03, 1).setLength(distance).add(center);
       else if (mode === "acid-gate") camera.position.set(0.02, 0.011, 1).setLength(distance).add(center);
+      else if (mode === "filter-wall")
+        camera.position
+          .set(0.043, live.current.zone === "renal-slit" ? 0.066 : 0.1, 1)
+          .setLength(distance)
+          .add(center);
       else if (mode === "brain-barrier")
         camera.position
           .set(
@@ -3516,7 +3530,10 @@ export function BodyView(props: Props) {
             moving ? dt : 0,
             local?.fill ?? breath,
             target,
-            zone === "fibre-wall" || zone === "red-cell-ride" || zone === "brain-entry"
+            zone === "renal-slit" ||
+              zone === "fibre-wall" ||
+              zone === "red-cell-ride" ||
+              zone === "brain-entry"
               ? 1
               : live.current.opening / 100,
             depth?.pace
@@ -3756,6 +3773,7 @@ export function BodyView(props: Props) {
         );
       }
       renderer.localClippingEnabled =
+        mode === "filter-wall" ||
         mode === "kidney" ||
         mode === "voiding" ||
         zone === "adh" ||
@@ -5277,6 +5295,11 @@ export function BodyView(props: Props) {
                 In the juice
               </button>
             )}
+            {depth.kind === "filter-wall" && (
+              <button className="depthBack" onClick={() => seeSlit(!atSlit)}>
+                {atSlit ? "Whole vessel" : "At the slit"}
+              </button>
+            )}
             {depth.kind === "brain-barrier" && (
               <>
                 <button className="depthBack" onClick={() => setCapillary(rideCell ? "" : "red-cell-ride")}>
@@ -6388,9 +6411,14 @@ export function BodyView(props: Props) {
                 </button>
               </>
             ) : depth.kind === "nephron" ? (
-              <button className="depthBack" onClick={() => study(address("collecting", props.view))}>
-                Open collecting duct
-              </button>
+              <>
+                <button className="depthBack" onClick={() => study(address("filter-wall", props.view))}>
+                  Filter wall
+                </button>
+                <button className="depthBack" onClick={() => study(address("collecting", props.view))}>
+                  Open collecting duct
+                </button>
+              </>
             ) : depth.kind === "kidney" ? (
               <>
                 {!renalIllustration() &&
@@ -6718,6 +6746,7 @@ export function BodyView(props: Props) {
             </label>
           )}
           {depth.opening &&
+            !(depth.kind === "filter-wall" && atSlit) &&
             !(depth.kind === "brain-barrier" && capillary) &&
             !fibreWall &&
             !(airDuct && lookDuct) &&

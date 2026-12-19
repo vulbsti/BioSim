@@ -7043,6 +7043,74 @@ try {
     await heading("Pyramid 9");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=120&organ=kidneys&view=nephron~kidney~filter");
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await p.locator('canvas[data-tissue="nephron"][data-target="filter"]').waitFor();
+    const pose = () => cv.getAttribute("data-camera");
+    await cv.waitFor();
+    await p.waitForTimeout(390);
+    const nephron = await pose();
+    await click("Filter wall");
+    const clock = p.getByLabel("Scrub filtration"),
+      cut = p.getByLabel("Open filter vessel");
+    await clock.fill("46");
+    await cut.fill("0");
+    await p.waitForTimeout(260);
+    const closed = await cv.screenshot();
+    await cut.fill("88");
+    await p.waitForTimeout(330);
+    assert.ok(!closed.equals(await cv.screenshot()));
+    const wide = await pose();
+    await click("At the slit");
+    await p.locator("canvas[data-extent=renal-slit]").waitFor();
+    await p.waitForTimeout(390);
+    const near = await pose();
+    assert.notEqual(near, wide);
+    const normal = await cv.screenshot();
+    await clock.fill("74");
+    await p.waitForTimeout(220);
+    assert.ok(!normal.equals(await cv.screenshot()));
+    await clock.fill("46");
+    await p.waitForTimeout(240);
+    await cv.click();
+    await heading("Filtrate");
+    assert.equal(await pose(), near);
+    await click("Filtrate");
+    await click("Less filtration");
+    await ready();
+    await p.getByRole("button", { name: "Restore filtration", exact: true }).waitFor();
+    await p.waitForTimeout(240);
+    assert.equal(await clock.inputValue(), "46");
+    assert.equal(await pose(), near);
+    const hint = p.locator(".renalRate");
+    assert.match(await hint.innerText(), /84\.9 filtered/);
+    assert.match(await hint.innerText(), /from 120\.5/);
+    assert.ok(!normal.equals(await cv.screenshot()));
+    const note = (await hint.locator(".renalHint").boundingBox())!;
+    const restore = (await hint.locator("button").boundingBox())!;
+    assert.ok(restore.y + restore.height <= note.y + 1);
+    await click("Restore filtration");
+    await ready();
+    await p.getByRole("button", { name: "Less filtration", exact: true }).waitFor();
+    await click("Whole vessel");
+    await cut.waitFor();
+    assert.equal(await cut.inputValue(), "88");
+    await p.waitForTimeout(360);
+    assert.equal(await pose(), wide);
+    await click("Back to nephron");
+    await p.locator("canvas[data-tissue=nephron][data-target=filter]").waitFor();
+    await p.waitForTimeout(320);
+    assert.equal(await pose(), nephron);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=120&organ=kidneys&view=filter-wall~nephron!kidney!filter&angle=renal-slit&pose=.043,.066,.997,0,0,0&phase=.46&still=1",
+    );
+    await p.locator('canvas[data-extent="renal-slit"]').waitFor();
+    assert.equal(await clock.inputValue(), "46");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

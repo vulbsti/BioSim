@@ -11,6 +11,7 @@ import { acinusStudy } from "./acinusStudy";
 import { pancreasStudy } from "./pancreasStudy";
 import { lobularStudy } from "./lobuleStudy";
 import { hepaticStudy } from "./hepaticStudy";
+import { filterStudy } from "./filterStudy";
 import { brainBarrierStudy } from "./brainBarrierStudy";
 import { juiceStudy } from "./juiceStudy";
 import { barrierStudy } from "./barrierStudy";
@@ -156,6 +157,7 @@ export type StudyKind =
   | "chew"
   | "cutaway"
   | "bend"
+  | "filter-wall"
   | "brain-barrier"
   | "gastric-fluid"
   | "antrum"
@@ -265,6 +267,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   barrier: "Gastric mucus · local challenge",
   parietal: "Parietal cell · enlarged section",
   gland: "Stomach body · representative gland",
+  "filter-wall": "Glomerulus · enlarged vessel wall",
   "brain-barrier": "Brain · representative capillary",
   "gastric-fluid": "Stomach · enlarged illustration",
   antrum: "Stomach · looking toward the outlet",
@@ -725,6 +728,7 @@ export function studyFor(
   if (focus === "kidneys" && name === "principal") return principalStudy(parent, target, sample === "locked");
   if (focus === "kidneys" && name === "pore") return poreStudy(parent, target, sample === "flat");
   if (focus === "kidneys" && name === "collecting") return collectingStudy(parent, target);
+  if (focus === "kidneys" && name === "filter-wall") return filterStudy(parent, target);
   if (focus === "kidneys" && name === "nephron") return nephronStudy(parent, target);
   const option = entry(focus);
   if (!option || name !== option[0]) return null;
