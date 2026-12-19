@@ -5868,6 +5868,67 @@ try {
     assert.match(await p.locator(".measures").first().innerText(), /mL\/min/);
     assert.match(await p.locator(".intro p").first().innerText(), /Blue pockets/);
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    await cv.waitFor();
+    await click("Freeze motion");
+    const clock = p.getByLabel("Experiment time");
+    const pose = await cv.getAttribute("data-camera"),
+      bounds = (await cv.boundingBox())!;
+    const thigh = async () => {
+      await p.waitForTimeout(350);
+      return p.screenshot({
+        clip: {
+          x: bounds.x + 0.5 * bounds.width - 0.072 * bounds.height,
+          y: bounds.y + 0.59 * bounds.height,
+          width: 0.04 * bounds.height,
+          height: 0.1 * bounds.height,
+        },
+      });
+    };
+    await click("Rest before exercise");
+    assert.equal(await clock.inputValue(), "0");
+    const atRest = await thigh();
+    await click("Exercise at 8:00");
+    assert.equal(await clock.inputValue(), "48");
+    assert.ok(!atRest.equals(await thigh()), "Muscle itself responds to the effort");
+    await click("See recovery · 20:30");
+    assert.equal(await clock.inputValue(), "123");
+    await click("Exercise at 8:00");
+    await p.waitForTimeout(250);
+    const pickThigh = async (dx: number) => {
+      const x = bounds.x + 0.5 * bounds.width + dx * bounds.height,
+        y = bounds.y + 0.617 * bounds.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    await pickThigh(-0.048);
+    await heading("Right vastus medialis");
+    const menu = p.getByLabel("Choose a muscle");
+    assert.equal(await menu.inputValue(), "FJ1443");
+    await pickThigh(0.048);
+    await heading("Left vastus medialis");
+    assert.equal(await menu.inputValue(), "FJ1443M");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await menu.selectOption("FJ1394");
+    await heading("Lateral head of right gastrocnemius");
+    await click("Enter muscles");
+    await click("Close-up");
+    await p.locator("canvas[data-part=FJ1394][data-extent=close]").waitFor();
+    await click("Back to body");
+    await menu.waitFor();
+    assert.equal(await menu.inputValue(), "FJ1394");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await clock.inputValue(), "48");
+    await click("Show all");
+    await heading("Muscles");
+    await p.locator(".muscleChoice").getByRole("button", { name: "Full body", exact: true }).click();
+    await heading("Where does the blood go");
+    await click("Oxygen transfer");
+    await p.locator("canvas[data-extent=oxygen]").waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -108,7 +108,7 @@ export function explain(data: Series, i: number, k: Metric) {
     return "Keep the same drink and reduce the model’s filtering capacity. Follow the change from the kidneys to the bladder.";
   if (data.id === "run") {
     if (f.time === 0)
-      return "Start both runs together. Working muscles will need oxygen. Watch how the heart and lungs respond.";
+      return "The muscles are at rest. Press play to see blood flow rise as work begins. Watch the arms and legs.";
     if (f.time > 1200 && f.time <= 1320)
       return (
         "Effort stopped at 20 min. Muscle vessels stay open for a while. They still receive " +
@@ -134,7 +134,7 @@ export function explain(data: Series, i: number, k: Metric) {
     if (k === "muscleUse")
       return "Working muscles use oxygen to release energy from fuel. Follow oxygen into a muscle fibre to see the exchange.";
     return (
-      "Working muscles need oxygen. The heart pumps blood to supply them. Muscles get " +
+      "Arm and leg color shows the total blood flow to muscle. Tap a thigh to explore. Muscles get " +
       share(f) +
       " here versus " +
       share(r) +

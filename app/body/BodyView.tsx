@@ -160,6 +160,7 @@ type Props = {
   territory?: Territory;
   inspectRoute: (site?: Territory) => void;
   skinPreview: (value: string) => void;
+  musclePreview: (value: string) => void;
   onPart: (part: Detail | null) => void;
   enter: () => void;
   follow: () => void;
@@ -377,14 +378,15 @@ export function BodyView(props: Props) {
       interior[k][0] === organ &&
       (available.has(k) || organ === "skin" || (!available.size && organ === "stomach")),
   );
+  const inspectingMuscle = props.preview === "muscle" && props.id === "run" && !props.watch?.active;
   const options = useMemo(
     () =>
-      layer
-        ? parts.filter((p) => region(p.key) === organ)
+      layer || inspectingMuscle
+        ? parts.filter((p) => region(p.key) === (inspectingMuscle ? "muscle" : organ))
         : organ === "lungs" || breathing
           ? groupBranches(parts.filter((p) => p.key === "bronchi"))
           : [],
-    [parts, layer, organ, breathing],
+    [parts, layer, organ, breathing, inspectingMuscle],
   );
   const tracingBlood = organ === "vessels" && !depth && view.split("~")[0] === "activity";
   const bed = traceRegion(view);
@@ -788,6 +790,7 @@ export function BodyView(props: Props) {
     gastricTime.current = 0;
     setFades({});
     setMealCut(100);
+    setBowelCut(100);
     setNeck(false);
     setClose("");
     showAll(null);
@@ -2240,11 +2243,17 @@ export function BodyView(props: Props) {
           live.current.inspectRoute(collecting === true ? undefined : collecting);
           return;
         }
+        const working =
+          !focus &&
+          live.current.id === "run" &&
+          stage < 0 &&
+          zone !== "oxygen" &&
+          (!live.current.preview || live.current.preview === "muscle");
         const candidates = [...meshes.values()].filter((m) => {
           if (!m.visible) return false;
           const key = m.name as Piece;
           if (isLayer(focus)) return region(key) === focus;
-          if ((zone === "insulin" || zone === "oxygen") && key === "muscle") return true;
+          if ((working || zone === "insulin" || zone === "oxygen") && key === "muscle") return true;
           if (focus) return key in interior && region(key) === focus;
           return (
             !["bones", "muscle", "skin", "veins", "vessels", "airway", "ureters"].includes(key) &&
@@ -2268,7 +2277,7 @@ export function BodyView(props: Props) {
           lens === "Activity"
             ? hits.find((h) => {
                 if (zone === "adh") return ["pituitary", "kidneys", "bladder"].includes(h.object.name);
-                if ((zone === "insulin" || zone === "oxygen") && h.object.name === "muscle")
+                if ((working || zone === "insulin" || zone === "oxygen") && h.object.name === "muscle")
                   return h.point.y < 887 || Math.abs(h.point.x) > 183;
                 if (h.object.name !== "gut") return true;
                 if (zone === "insulin" && h.object.name === "gut") return false;
@@ -2316,6 +2325,13 @@ export function BodyView(props: Props) {
         }
         if (!hit) return;
         const key = hit.object.name as Piece;
+        if (working && key === "muscle") {
+          const part = picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1);
+          if (part) {
+            live.current.musclePreview(selection?.id === part.id ? "" : part.id);
+            return;
+          }
+        }
         if (!focus) {
           live.current.inspect(region(key));
           return;
@@ -2561,11 +2577,13 @@ export function BodyView(props: Props) {
             material.blending = T.NormalBlending;
             material.transparent = false;
             material.depthWrite = true;
+            material.depthTest = true;
             material.uniforms.ghost.value = 0;
             material.uniforms.shell.value = -1;
             material.uniforms.context.value =
               zone === "close" ? 0 : selection.site || zone === "breath" ? 0.06 : 0.48;
             material.uniforms.signal.value = 0;
+            material.uniforms.workload.value = 0;
             const volume =
               selection.key === "brain"
                 ? brainBlock(meshes.structures, selection.id.split("~")[1])
@@ -3409,7 +3427,7 @@ export function BodyView(props: Props) {
       const where = live.current.preview;
       const reference = where ? meshes.get(where) : undefined;
       if (marker.current && (selection || reference) && zone !== "close") {
-        if (reference && where) {
+        if (reference && where && !selection) {
           p.copy(reference.geometry.boundingSphere!.center);
           if (where === "adrenals") p.set(51, 1165, -26);
           if (where === "parathyroids") p.set(16, 1486, 2);
@@ -3662,6 +3680,24 @@ export function BodyView(props: Props) {
               </b>
             </span>
           )}
+        </div>
+      )}
+      {state === "ready" && inspectingMuscle && (
+        <div className="mealSwitch muscleChoice" role="group" aria-label="Inspect a muscle in place">
+          <select
+            aria-label="Choose a muscle"
+            value={selection?.id ?? ""}
+            onChange={(e) => props.musclePreview(e.target.value)}
+          >
+            <option value="">All muscles</option>
+            {options.map((part) => (
+              <option key={part.id} value={part.id}>
+                {part.name}
+              </option>
+            ))}
+          </select>
+          {selection && <button onClick={() => props.musclePreview("")}>Show all</button>}
+          <button onClick={() => props.inspect("muscle")}>Full body</button>
         </div>
       )}
       {state === "ready" && props.routeActive && (
@@ -6479,38 +6515,40 @@ export function BodyView(props: Props) {
       )}
       {props.watch && !organ && state === "ready" && (
         <>
-          <div
-            className="mealSwitch"
-            role="group"
-            aria-label={oxygenResponse ? "Exercise view" : waterResponse ? "Water view" : "Meal view"}
-          >
-            {props.id !== "heat" && !oxygenResponse && (
+          {!inspectingMuscle && (
+            <div
+              className="mealSwitch"
+              role="group"
+              aria-label={oxygenResponse ? "Exercise view" : waterResponse ? "Water view" : "Meal view"}
+            >
+              {props.id !== "heat" && !oxygenResponse && (
+                <button
+                  onClick={() => {
+                    showAll(null);
+                    props.watch?.switch(false);
+                  }}
+                  aria-pressed={detail}
+                >
+                  {props.id === "drink" ? "Zoom to organs" : "Digestion"}
+                </button>
+              )}
+              <button onClick={() => props.watch?.switch(true)} aria-pressed={monitoring}>
+                {oxygenResponse ? "Oxygen transfer" : waterResponse ? "ADH response" : "Insulin response"}
+              </button>
+              {props.id === "heat" && <button onClick={() => study("heat-path~body")}>Sweat signal</button>}
+              {oxygenResponse && <button onClick={() => props.select("vessels")}>Blood split</button>}
+              {oxygenResponse && <button onClick={() => study("stride~body")}>Walk</button>}
               <button
                 onClick={() => {
-                  showAll(null);
+                  showAll(props.id);
                   props.watch?.switch(false);
                 }}
-                aria-pressed={detail}
+                aria-pressed={!detail && !monitoring}
               >
-                {props.id === "drink" ? "Zoom to organs" : "Digestion"}
+                {props.id === "heat" ? "Cooling" : "Full body"}
               </button>
-            )}
-            <button onClick={() => props.watch?.switch(true)} aria-pressed={monitoring}>
-              {oxygenResponse ? "Oxygen transfer" : waterResponse ? "ADH response" : "Insulin response"}
-            </button>
-            {props.id === "heat" && <button onClick={() => study("heat-path~body")}>Sweat signal</button>}
-            {oxygenResponse && <button onClick={() => props.select("vessels")}>Blood split</button>}
-            {oxygenResponse && <button onClick={() => study("stride~body")}>Walk</button>}
-            <button
-              onClick={() => {
-                showAll(props.id);
-                props.watch?.switch(false);
-              }}
-              aria-pressed={!detail && !monitoring}
-            >
-              {props.id === "heat" ? "Cooling" : "Full body"}
-            </button>
-          </div>
+            </div>
+          )}
           {monitoring && (
             <>
               {paired ? (

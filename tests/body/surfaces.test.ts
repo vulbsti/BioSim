@@ -1649,8 +1649,22 @@ test("the assembled body retains every selectable range, group and connection", 
   assert.equal(effect("veins").y, stimulated.venousInsulin / 4.7);
   assert.equal(effect("muscle").y, stimulated.mealMuscle / 14);
   assert.equal(effect("muscle").z, (stimulated.action - 1) / 2.65);
+  const activeLeg = body.get("muscle")!.material;
+  const activeArtery = body.get("vessels")!.material;
+  paint(body, null, { ...rest, muscleFlow: 7.68 }, rest, 0, 0, -1, "run", false);
+  assert.equal(activeLeg.uniforms.workload.value, 7.68);
+  assert.equal(activeLeg.depthWrite, true);
+  assert.equal(activeArtery.depthTest, false);
+  paint(body, null, { ...rest, muscleFlow: 0.96 }, stimulated, 0, 0, -1, "run", false);
+  assert.equal(
+    activeLeg.uniforms.workload.value,
+    0.96,
+    "Keep the same flow scale when the reference changes",
+  );
   paint(body, null, { ...rest, urine: 4 }, rest, 0, 0, -1, "drink", true);
   assert.equal(portal.visible, false);
+  assert.equal(activeArtery.depthTest, true);
+  assert.equal(activeLeg.uniforms.workload.value, 0);
   assert.ok(body.get("ureters")!.material.uniforms.transfer.value.y > 0);
   paint(body, "liver", loaded, rest, 0, 0, -1, "meal", false, "Surface");
   assert.equal(body.get("liver")!.material.uniforms.transfer.value.y, 0);

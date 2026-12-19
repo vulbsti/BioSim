@@ -202,12 +202,23 @@ function Plot({
           onChange={(e) => seek(+e.target.value)}
         />
       </div>
-      <div className="ends">
-        <span>0 min</span>
+      <div className={"ends" + (data.id === "run" ? " runTimes" : "")}>
         {data.id === "run" ? (
-          <button onClick={() => seek(i <= 120 ? 123 : 48)}>
-            {i <= 120 ? "See recovery · 20:30" : "Back to exercise · 8:00"}
+          <button aria-label="Rest before exercise" aria-current={i === 0} onClick={() => seek(0)}>
+            Rest<span> · 0 min</span>
           </button>
+        ) : (
+          <span>0 min</span>
+        )}
+        {data.id === "run" ? (
+          <>
+            <button aria-label="Exercise at 8:00" aria-current={i === 48} onClick={() => seek(48)}>
+              Effort<span> · 8:00</span>
+            </button>
+            <button aria-label="See recovery · 20:30" aria-current={i === 123} onClick={() => seek(123)}>
+              Recovery<span> · 20:30</span>
+            </button>
+          </>
         ) : mouthful ? (
           <button onClick={() => seek(i < 24 ? 24 : i < 90 ? 90 : 2)}>
             {i < 24 ? "Mixing · 12 min" : i < 90 ? "Later · 45 min" : "Early · 1 min"}
@@ -332,7 +343,11 @@ export default function Body() {
     setStage(-1);
     select(r);
     pick(wholeMetric);
-    study(locating && entered === r && (r === "skin" || r === "vessels") ? enteredPatch.current : "");
+    study(
+      locating && entered === r && (r === "skin" || r === "vessels" || r === "muscle")
+        ? enteredPatch.current
+        : "",
+    );
     previewAt(true);
     rememberEntry(null);
   }
@@ -363,7 +378,8 @@ export default function Body() {
         pick(transfer.trace);
         return;
       }
-      enteredPatch.current = focus === "skin" && aboutSkin(view) ? view : "";
+      enteredPatch.current =
+        (focus === "skin" && aboutSkin(view)) || (focus === "muscle" && currentPart) ? view : "";
       if (enteredPatch.current) return;
       study(
         focus === "vessels" || (focus === "gut" && (id === "drink" || id === "meal"))
@@ -1339,7 +1355,7 @@ export default function Body() {
   const currentPart =
     (!step || breathing) &&
     focus &&
-    !preview &&
+    (!preview || (focus === "muscle" && id === "run")) &&
     part &&
     (part.id === displayView || part.pieces?.some((p) => p.id === displayView))
       ? part
@@ -2435,6 +2451,13 @@ export default function Body() {
           routeActive={!!transfer}
           territory={transfer ? territory : undefined}
           inspectRoute={inspectRoute}
+          musclePreview={(muscle) => {
+            if (preview && focus === "muscle") study(muscle);
+            else {
+              inspect("muscle", true);
+              study(muscle);
+            }
+          }}
           skinPreview={(spot) => {
             if (!spot) {
               choose(null);

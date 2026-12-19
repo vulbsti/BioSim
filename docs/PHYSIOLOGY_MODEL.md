@@ -192,6 +192,12 @@ Choose **Exercise → Blood split** or open **Vessels → Activity** during any 
 
 The [lung loop and the body circuit](https://www.ncbi.nlm.nih.gov/books/NBK607442/) each receive the same total in this model. Adding lung flow to the regional flows would count the output twice. The [liver has two inflows](https://pmc.ncbi.nlm.nih.gov/articles/PMC3012579/). Here the gut bed returns through the portal vein, which is added to direct hepatic artery flow only when calculating liver inflow. The model omits other portal sources and individual branch transit measurements. Moving bands indicate direction on atlas vessels with a connected source path. The representative point at the thigh refers to the combined peripheral circulation. No local muscle reading is inferred from that amount.
 
+### Exercise on the whole body
+
+Compare the same body at rest, eight minutes into the effort and 30 seconds after stopping. The limb color uses the **absolute combined skeletal muscle flow** in litres per minute, with a common nonlinear scale across runs. The reading and the percentage answer different questions. Both the total output and the share reaching muscle change. At 60% effort the example moves from roughly 0.96 to 7.68 L/min and back through 4.69 L/min in early recovery. The oxygen use reading drops more quickly in this model.
+
+The illustration draws on [exercise and red cell flux](https://pmc.ncbi.nlm.nih.gov/articles/PMC7867635/) and [oxygen transport between capillaries and muscle](https://pmc.ncbi.nlm.nih.gov/articles/PMC10165549/). Vessels show the route. The color within the surface follows fascicle shading and depth to make the muscle form visible. No local flow, temperature or motor unit activity is inferred for an individual muscle. The selected muscle keeps its atlas color. The example walking recordings below come from separate observations.
+
 ## Walking and muscle activity
 
 **Walk** illustrates a stride during the exercise experiment. The short slider runs from right heel contact to the next right heel contact. The lower experiment timeline covers 40 minutes. Step timing comes from the selected reference speed. The effort control drives the existing workload and oxygen calculations. The replay stops at rest. Blood flow, muscle oxygen use and heart rate continue to follow the whole-body experiment.
