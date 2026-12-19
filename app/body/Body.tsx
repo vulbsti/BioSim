@@ -893,7 +893,7 @@ export default function Body() {
       : depth.transfer === "amino"
         ? "Protein"
         : "Carbs"
-    : mixed && depth?.kind === "gland"
+    : mixed && (depth?.kind === "gland" || depth?.kind === "pepsin")
       ? "Protein"
       : mixed
         ? nutrient
@@ -2780,6 +2780,7 @@ export default function Body() {
                 "thyrocyte",
                 "thyroid-axis",
                 "acid-gate",
+                "pepsin",
                 "barrier",
                 "parietal",
                 "collector",
@@ -2861,6 +2862,7 @@ export default function Body() {
             id === "meal"
               ? {
                   higher: trial === "acidity",
+                  time: (minute: number) => seek(Math.round((steps * minute) / experiments.meal.minutes)),
                   change: (higher: boolean) => compare(higher ? "acidity" : null),
                   pending,
                 }

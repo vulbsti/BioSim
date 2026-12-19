@@ -10271,3 +10271,42 @@
     padding: 5px 7px;
   }
 }
+
+.opening.pepsinBar {
+  width: min(95%, 445px);
+  gap: 10px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.pepsinBar b {
+  color: #ffb7ce;
+  font-weight: 600;
+}
+.pepsinBar span:last-child b {
+  color: #ffd45e;
+}
+.pepsinBar > div {
+  height: 8px;
+  display: flex;
+  flex: 1;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.pepsinBar i {
+  background: #ffb7ce;
+  transition: flex-grow 0.35s;
+}
+.pepsinBar i + i {
+  background: #ffd45e;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pepsinBar i {
+    transition: none;
+  }
+}
+@media (max-width: 480px) {
+  .pepsinBar span b {
+    display: block;
+  }
+}

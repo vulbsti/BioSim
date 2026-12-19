@@ -9319,6 +9319,54 @@ try {
     await p.locator("canvas[data-tissue=cutaway][data-target=bite-1]").waitFor();
     assert.equal(await clock.inputValue(), "24");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=2&organ=stomach&view=antrum~cutaway!!bite-1~bite-1&phase=.52&still=1&angle=at-bite-1&pose=0,.605,.796,0,0,0",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      cut = p.getByLabel("One pepsin cut"),
+      minute = p.getByLabel("Meal minute");
+    const bar = p.getByLabel("Protein remaining in the stomach");
+    await p.locator("canvas[data-extent=at-bite-1]").waitFor();
+    await click("One protein cut");
+    await cut.fill("42");
+    await minute.selectOption("24");
+    await click("See the link");
+    await p.locator("canvas[data-extent=peptide-bond]").waitFor();
+    await p.waitForTimeout(570);
+    assert.match(await bar.innerText(), /9\.18 g/);
+    const camera = await cv.getAttribute("data-camera");
+    await p.locator(".sites").getByRole("button", { name: "Link", exact: true }).click();
+    await p.locator("canvas[data-target=bond]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("pH 4");
+    await ready();
+    await bar.getByText("4.63 g", { exact: true }).waitFor();
+    assert.equal(await cut.inputValue(), "42");
+    assert.equal(await minute.inputValue(), "24");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    const bounds = await bar.boundingBox(),
+      parts = await p.locator(".sites").boundingBox();
+    assert.ok(bounds && parts && bounds.y >= parts.y + parts.height - 1);
+    await cut.fill("62");
+    await p.waitForTimeout(240);
+    assert.match(await bar.innerText(), /4\.63 g/);
+    await click("Back inside");
+    await p.locator("canvas[data-extent=at-bite-1][data-target=bite-1]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=pepsin~gland!cutaway!protein&phase=.4&angle=peptide-bond&pose=0,-.521,.854,0,0,0&still=1",
+    );
+    await ready();
+    await p.locator("canvas[data-extent=peptide-bond]").waitFor();
+    await click("Back to gland");
+    await p.locator("canvas[data-tissue=gland][data-target=protein]").waitFor();
+    await click("One protein cut");
+    await cut.waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

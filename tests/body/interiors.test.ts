@@ -6311,3 +6311,52 @@ test("A picked bite stays on its original surfaces and follows the same squeeze 
     g.dispose();
   }
 });
+import { pepsinScene } from "../../app/body/pepsin";
+import pepsin from "../../app/body/pepsin.json" with { type: "json" };
+test("One successful pepsin encounter is separate from the amount of protein cut across a meal", () => {
+  const mixed = timeline("meal", 75, false, null, "mixed")[48];
+  const less = timeline("meal", 75, false, "acidity", "mixed")[48];
+  const d = studyFor("stomach", "pepsin~gland!cutaway!protein~bond", "meal", true)!;
+  assert.equal(d.parent, "gland~cutaway~protein");
+  assert.equal(d.target, "bond");
+  assert.equal(stepsOf(d).length, 4);
+  assert.equal(studyFor("stomach", "pepsin", "meal", false), null);
+  assert.equal(studyFor("stomach", "pepsin", "drink", true), null);
+  assert.equal(
+    pepsin.enzyme.reduce((n, run) => n + run.trace.length, 0),
+    326,
+  );
+  const room = pepsinScene();
+  const render = (t: number, f = mixed, active = "") => {
+    room.update(f, 0, 0, active, 1, t);
+    room.group.updateMatrixWorld(true);
+    const parts: T.Mesh[] = [];
+    room.group.traverseVisible((o) => {
+      if (o instanceof T.Mesh) parts.push(o);
+    });
+    const ends = parts.filter((m) => m.name === "bond");
+    const centers = ends.map((m) => new T.Box3().setFromObject(m).getCenter(new T.Vector3()));
+    return {
+      ends: centers.map((v) => v.toArray()),
+      waters: parts.filter((m) => m.name === "water").map((m) => m.position.toArray()),
+    };
+  };
+  const meet = render(0.41);
+  assert.equal(meet.ends.length, 3);
+  assert.equal(meet.waters.length, 3);
+  assert.deepEqual(render(0.41, mixed, "water"), meet);
+  assert.deepEqual(render(0.41, less, "bond"), meet);
+  assert.equal(render(0.53).ends.length, 2);
+  const release = render(0.94);
+  assert.equal(release.ends.length, 2);
+  assert.ok(release.ends[1][0] - release.ends[0][0] > 1.3);
+  assert.equal(release.waters.length, 3);
+  assert.ok(release.waters[0][0] < -0.7 && release.waters[2][0] > 0.7);
+  assert.equal(render(0.42, timeline("meal", 75)[48]).ends.length, 0);
+  assert.deepEqual(render(0.41), meet);
+  room.dispose();
+  assert.ok(less.intactProtein > mixed.intactProtein);
+  assert.ok(mixed.stomachPeptides > less.stomachPeptides);
+  for (const f of [less, mixed])
+    assert.ok(Math.abs(f.intactProtein + f.stomachPeptides - f.stomachProtein) < 1e-8);
+});

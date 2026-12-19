@@ -1,0 +1,103 @@
+import type { Study, Site } from "./depth";
+import { display, type Frame } from "./model";
+import type { Moment } from "./replaySteps";
+
+export const pepsinSteps: Moment[] = [
+  {
+    start: 0,
+    at: 0.04,
+    name: "Approach",
+    what: "A section of food protein drifts toward the cleft in pepsin. The pink units are still linked.",
+  },
+  {
+    start: 0.24,
+    at: 0.41,
+    name: "Meet",
+    what: "One link in the chain settles between the lobes. The gold pair helps water react with this link.",
+  },
+  {
+    start: 0.5,
+    at: 0.57,
+    name: "Split",
+    what: "The red link breaks. Parts of the water molecule become part of the two new ends.",
+  },
+  {
+    start: 0.66,
+    at: 0.91,
+    name: "Release",
+    what: "Two shorter chains move away. The enzyme can act again. All of this protein is still in the stomach.",
+  },
+];
+
+export function pepsinStudy(parent: string, target: string): Study {
+  const sites: Site[] = [
+    {
+      id: "enzyme",
+      name: "Pepsin",
+      color: "#6abaca",
+      trace: "activePepsin",
+      note: "Cells in the lining release a precursor into the stomach. Acid helps make active pepsin. Both lobes of this enzyme form the cleft that holds a chain.",
+    },
+    {
+      id: "chain",
+      name: "Protein",
+      color: "#ffadce",
+      trace: "intactProtein",
+      note: "This is one short stretch of a food protein. After the cut, two shorter chains move apart. The squeeze you saw in the stomach moves much larger pieces.",
+    },
+    {
+      id: "site",
+      name: "Active site",
+      color: "#ffc466",
+      trace: "activePepsin",
+      note: "Two parts of pepsin, called aspartates, help water react with the chain. The same enzyme can make more cuts after the products leave.",
+    },
+    {
+      id: "water",
+      name: "Water",
+      color: "#83ddff",
+      note: "Water takes part in the cut. Its atoms end up on the two new ends. The brief steps that move hydrogen are simplified.",
+    },
+    {
+      id: "bond",
+      name: "Link",
+      color: "#ff5143",
+      trace: "stomachPeptides",
+      note: "A peptide bond links two amino acids inside the chain. Red marks its position, then the two ends left by the cut. Nutrients still have to pass into the intestine.",
+    },
+  ];
+  const chosen = sites.find((s) => s.id === target);
+  const from = parent.split("~")[0];
+  const valid = ["gland", "antrum", "cutaway"].includes(from);
+  return {
+    kind: "pepsin",
+    parent: valid ? parent : "gland~cutaway~protein",
+    back: from === "antrum" ? "Back inside" : from === "cutaway" ? "Back to cutaway" : "Back to gland",
+    target: chosen?.id ?? "",
+    sites,
+    title: chosen?.name ?? "One protein cut",
+    note:
+      chosen?.note ??
+      "Watch the red link break. Change the fixed pH and compare the shorter chains in the whole stomach. The close-up replays one successful cut at either pH.",
+    scope: "Model · whole stomach",
+    metrics: ["stomachPeptides", "intactProtein", "activePepsin", "stomachProtein"],
+    reading: (f: Frame) =>
+      "At " +
+      (f.time / 60).toFixed(f.time % 60 ? 1 : 0) +
+      " min, " +
+      display(f, "stomachPeptides") +
+      " g of the " +
+      display(f, "stomachProtein") +
+      " g still here is in shorter chains. " +
+      (f.time === 0
+        ? "Move the meal clock forward to see the difference."
+        : "Pepsin works more slowly at pH 4 in this example."),
+    replay: {
+      name: "One pepsin cut",
+      start: 0.4,
+      span: 9,
+      label: (t) =>
+        t < 0.24 ? "Protein arriving" : t < 0.5 ? "Link in place" : t < 0.66 ? "New ends" : "Chains leaving",
+    },
+  };
+}
