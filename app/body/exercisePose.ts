@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { BodyMeshes } from "./anatomy";
-import type { Piece } from "./explore";
+import type { Detail, Piece } from "./explore";
 import { head, left, right, pelvis, trunk, strideRig } from "./strideRig";
 import { strideWeights, strideFloor } from "./walkingAnatomy";
 import { smooth } from "./walking";
@@ -44,10 +44,10 @@ function outer(x: number, y: number, z: number, link: T.Vector3) {
   if (y > 80) return link.set(k.foot, k.tibia, smooth(80, 155, y));
   return link.set(k.foot, k.toes, smooth(62, 107, z));
 }
-function linksFor(key: Piece, g: T.BufferGeometry) {
+function linksFor(key: Piece, g: T.BufferGeometry, refined?: Detail) {
   const p = g.getAttribute("position"),
     links = new T.BufferAttribute(new Uint8Array(3 * p.count), 3);
-  const segments = key === "muscle" || key === "bones" ? strideWeights(g) : undefined;
+  const segments = key === "muscle" || key === "bones" ? strideWeights(g, refined) : undefined;
   const link = new T.Vector3();
   for (let i = 0; i < p.count; i++) {
     if (segments && (segments.skinWeight.getX(i) || segments.skinWeight.getY(i))) {
@@ -112,7 +112,24 @@ export function exercisePose(body: BodyMeshes, scene: T.Scene) {
     if (enabled.value) mesh.matrix.premultiply(joint[j]);
     mesh.matrixWorldNeedsUpdate = true;
   }
-  function show(active: boolean, t: number, selection?: Surface, key?: Piece) {
+  function fitMuscle(part: Detail, t: number, box: T.Box3) {
+    const g = body.get(part.key)!.geometry;
+    const points = g.getAttribute("position"),
+      indices = g.index!,
+      links = g.getAttribute("strideLink");
+    const vertex = new T.Vector3();
+    pose(4, t);
+    box.makeEmpty();
+    for (const piece of part.pieces ?? [part]) {
+      for (let j = piece.start; j < piece.start + piece.count; j++) {
+        const i = indices.getX(j);
+        vertex.fromBufferAttribute(points, i);
+        box.expandByPoint(bend(vertex, links.getX(i), links.getY(i), links.getZ(i) / 255));
+      }
+    }
+  }
+
+  function show(active: boolean, t: number, selection?: Surface, key?: Piece, detail?: Detail) {
     if (active || enabled.value) {
       enabled.value = active;
       floor.belt.visible = active;
@@ -126,6 +143,14 @@ export function exercisePose(body: BodyMeshes, scene: T.Scene) {
     if (selection && key) {
       if (flexible.has(key)) {
         // The highlighted copy uses the same attributes and palette.
+        if (active && detail && key === "muscle") {
+          if (!selection.geometry.hasAttribute("strideLink"))
+            selection.geometry.setAttribute("strideLink", linksFor(key, selection.geometry, detail));
+          if (!selection.material.defines.STEP) {
+            selection.material.defines.STEP = 1;
+            selection.material.needsUpdate = true;
+          }
+        }
         if (selection.material.defines.STEP) {
           selection.material.uniforms.walkingJoints = palette;
           selection.material.uniforms.takingStep = enabled;
@@ -148,6 +173,7 @@ export function exercisePose(body: BodyMeshes, scene: T.Scene) {
   }
   return {
     show,
+    fitMuscle,
     project,
     get active() {
       return enabled.value;

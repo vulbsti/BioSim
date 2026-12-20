@@ -682,6 +682,30 @@ test("the assembled body retains every selectable range, group and connection", 
       walk.project(pin, "heart");
       assert.ok(point.applyMatrix4(heart.matrix).distanceTo(pin) < 0.001);
     }
+    const vastus = detailsFor(muscles.geometry).find((part) => part.id === "FJ1443")!;
+    const enlarged = new T.Mesh(closeUp(muscles.geometry, vastus, true), muscles.material.clone());
+    const point = new T.Vector3(),
+      box = new T.Box3();
+    for (const phase of [0.12, 0.74972]) {
+      walk.fitMuscle(vastus, phase, box);
+      walk.show(true, phase, enlarged, "muscle", vastus);
+      assert.equal(enlarged.material.uniforms.takingStep.value, true);
+      assert.equal(enlarged.material.defines.STEP, 1);
+      assert.ok(enlarged.geometry.hasAttribute("strideLink"));
+      const positions = enlarged.geometry.getAttribute("position");
+      const shown = new T.Box3();
+      for (let i = 0; i < positions.count; i++) {
+        point.fromBufferAttribute(positions, i);
+        walk.project(point, "muscle", enlarged, i);
+        shown.expandByPoint(point);
+      }
+      assert.ok(
+        shown.min.distanceTo(box.min) < 5 && shown.max.distanceTo(box.max) < 5,
+        "Framing follows the posed thigh after refinement",
+      );
+    }
+    enlarged.geometry.dispose();
+    enlarged.material.dispose();
     assert.ok(traveled > 135);
     walk.show(false, 0);
     for (const part of group) assert.ok(part.position().equals(part.rest));
