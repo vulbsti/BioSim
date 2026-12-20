@@ -31,7 +31,7 @@ function segment(p: Detail, k: Limb) {
   if (c.y > 1470) return head;
   return -1;
 }
-export function strideWeights(g: T.BufferGeometry) {
+export function strideWeights(g: T.BufferGeometry, refined?: Detail) {
   const index = g.index!,
     p = g.getAttribute("position");
   const joints = new Uint8Array(p.count * 4),
@@ -43,7 +43,10 @@ export function strideWeights(g: T.BufferGeometry) {
     weights[j + 1] = Math.round(u * 255);
     weights[j] = 255 - weights[j + 1];
   };
-  for (const part of detailsFor(g)) {
+  // A close-up has its own vertex indices, but the joint and side
+  // still depend on the name and bounds of the selected atlas part.
+  const segments = refined ? [{ ...refined, start: 0, count: index.count }] : detailsFor(g);
+  for (const part of segments) {
     const centre = part.bounds.getCenter(v3()),
       k = centre.x < 0 ? right : left;
     const fixed = segment(part, k);

@@ -1358,7 +1358,11 @@ export function BodyView(props: Props) {
                                                                                                           organ,
                                                                                                           lens,
                                                                                                         );
-  const strideAt = useRef(mark?.zone === "surface" && !props.focus ? (mark.moment ?? 0.08) : 0.08);
+  const fromWalk = props.focus === "muscle" && !depth && mark?.moment !== undefined;
+  const [heldStride, holdStride] = useState(fromWalk);
+  const strideAt = useRef(
+    (mark?.zone === "surface" && !props.focus) || fromWalk ? (mark?.moment ?? 0.08) : 0.08,
+  );
   const [standing, stand] = useState(!!mark?.stand);
   const stepAt = useRef(props.depth?.pace ? (mark?.moment ?? (props.depth.veins ? 0.44 : 0.08)) : 0.08);
   const stepBar = useRef<HTMLDivElement>(null);
@@ -1574,15 +1578,19 @@ export function BodyView(props: Props) {
                       : atSac && seat
                         ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
                         : viewpoint;
+  const inStep = heldStride && props.focus === "muscle" && !depth;
   const treadmill =
     props.id === "run" &&
-    !props.focus &&
+    (inStep || !props.focus) &&
     props.stage < 0 &&
     !depth &&
     !branch &&
     !survey &&
-    zone === "surface" &&
+    (inStep || zone === "surface") &&
     props.frame.exercise > 0;
+  useLayoutEffect(() => {
+    if (!props.focus) holdStride(props.preview === "muscle" && treadmill);
+  }, [props.focus, props.preview, treadmill]);
   const stepping = treadmill && !standing;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
@@ -1630,6 +1638,7 @@ export function BodyView(props: Props) {
     seeSignal("conduction");
     stepAt.current = 0.08;
     strideAt.current = 0.08;
+    holdStride(false);
     stand(false);
     seeLegs(false);
     setSlowWalk(true);
@@ -2021,7 +2030,9 @@ export function BodyView(props: Props) {
         const box = new T.Box3();
         const { selection, zone } = live.current;
         if (selection && zone === "close") {
-          box.copy(selection.bounds);
+          if (selection.key === "muscle" && live.current.stepping && walker)
+            walker.fitMuscle(selection, strideAt.current, box);
+          else box.copy(selection.bounds);
           // Leave room for both daughters of the short left main.
           if (selection.id === "surface~left-main") box.expandByScalar(10);
         } else {
@@ -2053,7 +2064,9 @@ export function BodyView(props: Props) {
         size =
           Math.max(v.y, v.x / camera.aspect, v.z, 12) *
           (zone === "close"
-            ? 1.27
+            ? selection?.key === "muscle"
+              ? 1.62
+              : 1.27
             : isLayer(focus)
               ? 1.09
               : focus === "lungs"
@@ -4349,6 +4362,7 @@ export function BodyView(props: Props) {
         detail !== wasDetail ||
         oldSelection !== selection ||
         oldZone !== zone ||
+        (zone === "close" && stepping !== !!walker?.active) ||
         oldDepth !== mode ||
         (canvas.dataset.tissue ?? "") !== (depth?.kind ?? "");
       const resized = (resizeNeeded || changed) && measure();
@@ -4361,7 +4375,11 @@ export function BodyView(props: Props) {
           mode ?? "outside",
           depth?.glandSide ?? "",
           zone,
-          zone === "close" ? selection?.id : zone === "skin-near" ? skin?.anchor?.toArray().join(",") : "",
+          zone === "close"
+            ? (stepping ? "stride:" : "") + (selection?.id ?? "")
+            : zone === "skin-near"
+              ? skin?.anchor?.toArray().join(",")
+              : "",
         ].join("/");
         if (restart) {
           poses.clear();
@@ -5429,9 +5447,9 @@ export function BodyView(props: Props) {
       canvas.dataset.example = branch || "";
       canvas.dataset.cellInterval = cellClock ? String(cellClock.value) : "";
       if (walker) {
-        if (stepping && moving && !pressing && !selection && !live.current.preview)
+        if (stepping && moving && !pressing && !selection && !live.current.preview && !focus)
           strideAt.current = wrap(strideAt.current + dt / strideProfile(4).duration);
-        walker.show(stepping, strideAt.current, enlarged, selection?.key);
+        walker.show(stepping, strideAt.current, enlarged, selection?.key, selection ?? undefined);
         if (stepping) canvas.dataset.stride = String(strideAt.current);
         else if (canvas.dataset.stride) delete canvas.dataset.stride;
       }
@@ -11680,7 +11698,7 @@ export function BodyView(props: Props) {
                   onClick={() => stand(!standing)}
                 >
                   <Footprints size={14} />
-                  {standing ? "Stand" : props.preview ? "Step held" : "4 km/h demo"}
+                  {standing ? "Stand" : props.preview || inStep ? "Step held" : "4 km/h demo"}
                 </button>
               )}
               <button title="Zoom out" onClick={() => zoom.current(1.2)}>

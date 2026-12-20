@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Go straight from a meal to the moving pool](http://localhost:3016/body/?case=meal&food=mixed&dose=90&t=34&still=1&pose=0,.015,1,0,0,0&angle=surface) · [PR 340](https://github.com/vulbsti/BioSim/pull/340). Select **Inside stomach → Under surface** or search **pale flake**. The example opens a 24-minute sample. The local route keeps the current meal and returns to the original depth.
+**Current work.** [Turn the bent knee](http://localhost:3016/body/?case=run&dose=60&t=48&angle=close&pose=.274,.014,.961,0,0,0&phase=.74972&still=1&organ=muscle&view=FJ1443) · [PR 341](https://github.com/vulbsti/BioSim/pull/341). Look along the thigh, switch to standing, then switch back. **Enter muscles → Close-up** keeps the held step, the adjacent bones and a faint layer of other muscles.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Preserve the walking pose through Enter muscles and Close-up. Show enough of the adjacent bones and muscles to orient the selected part. Inspect the same leg from the front, side and back, including a phone, a saved view and return.
+**Next visible work.** Let the visitor move through this stride while holding the same selection. Preserve their angle, check that the selected muscle stays on screen and keep the controls reachable on small phones with history arrows.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 332 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 340 all 141 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 339 all 313 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 332 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 340 all 141 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 341 all 313 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Keep the bent knee through inspection · [PR 341](https://github.com/vulbsti/BioSim/pull/341)
+
+- Selecting a thigh in motion already stopped that step. Entering the muscle layer and enlarging it used to restore the standing mesh. The selected mesh now uses its own atlas joint weights through refinement, with the bones, neighbouring muscle and camera fitted to the same pose.
+- Compared the moving atlas to the refined muscle at two points in the cycle. Rotated the local view, checked a shared link, toggled standing and returned to the same step and camera on desktop and phone. This remains a 4 km/h illustration. It cannot tell us how an individual walks.
 
 ### 20 December · A shorter route from the body to the meal · [PR 340](https://github.com/vulbsti/BioSim/pull/340)
 

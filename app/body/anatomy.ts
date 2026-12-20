@@ -397,6 +397,10 @@ if(context<0.){
      shade*=1.-.58*ao;
    #endif
    vec3 shape=mix(vec3(.27,.44,.54),tissue,.77)*shade+edge*vec3(.122,.175,.18);
+   #ifdef MUSCLE
+    shape=mix(vec3(.18,.25,.32),vec3(.50,.61,.66),.57*l+.48*edge);
+    shape*=1.-.36*ao;
+   #endif
    gl_FragColor=vec4(shape,nearby*(.54+.32*l+.59*edge));
    return;
  }
@@ -1620,7 +1624,13 @@ export function paint(
       obj.renderOrder = 1;
     }
     if (selection) {
-      if (close && !(k === "heart" && selection.key === "heart" && selection.id === "surface~left-main"))
+      if (close && selection.key === "muscle" && (k === "muscle" || k === "bones")) {
+        obj.visible = true;
+        dim = true;
+      } else if (
+        close &&
+        !(k === "heart" && selection.key === "heart" && selection.id === "surface~left-main")
+      )
         obj.visible = false;
       else if (obj.visible) dim = true;
     }
@@ -1666,6 +1676,10 @@ export function paint(
                 ? 0.14
                 : 0.23;
       }
+    }
+    if (close && selection?.key === "muscle") {
+      if (k === "bones") u.nearby.value = 0.41;
+      if (k === "muscle") u.nearby.value = 0.13;
     }
     if (dim) {
       ghost = 1;
