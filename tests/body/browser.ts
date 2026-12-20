@@ -1008,6 +1008,7 @@ try {
   assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   await click("Follow the fat");
   await p.locator("canvas[data-tissue=cutaway]").waitFor();
+  await click("Leave path");
   assert.match(await p.locator(".measures").innerText(), /Stomach fat/);
   await click("Step inside");
   await p.locator("canvas[data-tissue=antrum]").waitFor();
@@ -1236,6 +1237,8 @@ try {
     await p.locator(".follow").click();
     await heading(title === "Pancreas" ? "Pancreatic islet" : title);
     if (title === "Stomach") {
+      // Continue the unguided organ shortcuts after leaving the meal guide.
+      await click("Leave path");
       await p.locator('canvas[data-tissue="cutaway"]').waitFor();
       await p.waitForTimeout(550);
       const clock = p.getByLabel("Experiment time"),
@@ -9284,7 +9287,7 @@ try {
     await click("Next stop");
     await p.locator("canvas[data-tissue=antrum]").waitFor();
     await click("Paths");
-    await board.locator("[aria-current=step]").getByText("Pass the outlet").waitFor();
+    await board.locator("[aria-current=step]").getByText("Watch the outlet").waitFor();
     await click("Close paths");
   }
   {
@@ -12653,6 +12656,52 @@ try {
     await heading("Air pocket 17");
     await p.locator('canvas[data-extent="air-pockets"]').waitFor();
     assert.equal(await sample.count(), 0);
+  }
+  {
+    const trail = p.getByRole("navigation", { name: "Following a path" }),
+      clock = p.getByLabel("Experiment time");
+    const at = async (tissue: string, name: string) => {
+      await p.locator('canvas[data-tissue="' + tissue + '"]').waitFor();
+      await trail.getByText(name, { exact: true }).first().waitFor();
+      assert.equal(await clock.inputValue(), "48");
+    };
+    await p.goto(url + "?case=meal&dose=75&t=48&food=mixed");
+    await ready();
+    await click("Follow this meal");
+    await at("cutaway", "Mix the meal");
+    assert.match(await trail.innerText(), /Carbs/);
+    await click("Next stop");
+    await at("antrum", "Watch the outlet");
+    await click("Next stop");
+    await at("bend", "Round the bend");
+    await click("Next stop");
+    await at("tunnel", "Enter the intestine");
+    await click("Next stop");
+    await p.locator("canvas[data-tissue=tunnel][data-target=uptake]").waitFor();
+    await heading("Glucose at the lining");
+    await click("Previous stop");
+    await at("tunnel", "Enter the intestine");
+    await click("Leave path");
+    assert.equal(await trail.count(), 0);
+    await p.goto(url + "?case=meal&dose=75&t=48&food=mixed");
+    await ready();
+    await click("Protein");
+    await click("Follow the protein");
+    await at("cutaway", "Mix the meal");
+    await click("Next stop");
+    await at("gland", "Release acid and enzyme");
+    await p.goto(url + "?case=meal&dose=75&t=48&food=mixed");
+    await ready();
+    await click("Fat");
+    await click("Follow the fat");
+    await at("cutaway", "Mix the meal");
+    await click("Next stop");
+    await at("bend", "Meet the ducts");
+    await p.goto(url + "?case=meal&dose=75&t=48");
+    await ready();
+    await click("Go inside · Inside stomach");
+    await p.locator("canvas[data-extent=gastric-cavity]").waitFor();
+    assert.equal(await trail.count(), 0, "the direct interior still allows free exploration");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

@@ -111,7 +111,7 @@ const sugar: Path = {
     {
       region: "stomach",
       view: "antrum~cutaway",
-      name: "Pass the outlet",
+      name: "Watch the outlet",
       measure: "Carbs leaving",
       metric: "emptying",
     },
@@ -198,7 +198,7 @@ const protein: Path = {
     {
       region: "stomach",
       view: "antrum~cutaway",
-      name: "Pass the outlet",
+      name: "Watch the outlet",
       measure: "Protein leaving",
       metric: "proteinOutflow",
     },
