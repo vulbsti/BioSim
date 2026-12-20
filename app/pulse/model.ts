@@ -39,11 +39,11 @@ export function radiusAt(x: number, radius: number) {
 // movement through volume gives the same flux across each section.
 export const start = -5,
   end = 4;
-export function passage(radius: number) {
+export function passage(radius: number, from = start, to = end) {
   const table = [0],
     n = 400,
-    dx = (end - start) / n;
-  for (let i = 1; i <= n; i++) table.push(table[i - 1] + dx * radiusAt(start + (i - 0.5) * dx, radius) ** 2);
+    dx = (to - from) / n;
+  for (let i = 1; i <= n; i++) table.push(table[i - 1] + dx * radiusAt(from + (i - 0.5) * dx, radius) ** 2);
   const total = table[n];
   return {
     total,
@@ -56,7 +56,7 @@ export function passage(radius: number) {
         if (table[m] > v) b = m;
         else a = m;
       }
-      return start + dx * (a + (v - table[a]) / (table[b] - table[a]));
+      return from + dx * (a + (v - table[a]) / (table[b] - table[a]));
     },
   };
 }

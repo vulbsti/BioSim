@@ -1,8 +1,9 @@
 import type { Study, Site } from "./depth";
 import { supplyMap } from "./coronarySurface";
+import { reach } from "./coronaryProfile";
 import { display } from "./model";
 
-export function coronaryStudy(parent: string, target: string): Study {
+export function coronaryStudy(parent: string, target: string, narrow = false): Study {
   const branch =
     supplyMap.find((b) => "surface~" + b.id === parent) ?? supplyMap.find((b) => b.id === "lad")!;
   const right = branch.id === "right-coronary";
@@ -34,26 +35,51 @@ export function coronaryStudy(parent: string, target: string): Study {
       note: "The tough outer layer supports the artery in the tissue around it. Close the wall to see its outside.",
     },
   ];
+  if (narrow)
+    sites.splice(
+      2,
+      0,
+      {
+        id: "cap",
+        name: "Cap",
+        color: "#ffcca0",
+        note: "A thin fibrous cap covers the fatty material. The cap is intact in this example. Open the wall and look for a pale band under the lining.",
+      },
+      {
+        id: "plaque",
+        name: "Plaque",
+        color: "#f6bb48",
+        note: "Here a deposit pushes the lining inward. A 60% loss of diameter leaves 40% across, or 16% of the original area. The location and shape are hypothetical.",
+      },
+    );
   const site = sites.find((s) => s.id === target);
   const name = branch.id === "lad" ? "Front artery" : branch.name;
   return {
     kind: "coronary-slice",
+    coronaryExample: narrow,
     parent: "surface~" + branch.id,
     target: site?.id ?? "",
     sites,
     opening: "Open the coronary artery",
     back: "On heart",
-    scope: name + " · enlarged model",
+    scope: name + (narrow ? " · what if" : " · enlarged model"),
     title: site?.name ?? "Inside the " + name.toLowerCase(),
     note:
       site?.note ??
-      "This bend comes from the selected artery. Flow starts on the left of this view. " +
-        (right
-          ? "Watch the stream during ejection."
-          : "Watch the stream slow during ejection and pick up during filling."),
+      (narrow
+        ? "Suppose plaque narrowed this branch by 60% across. Watch the cells speed up in the gap. How much blood can reach the muscle during effort?"
+        : "This bend comes from the selected artery. Flow starts on the left of this view. " +
+          (right
+            ? "Watch the stream during ejection."
+            : "Watch the stream slow during ejection and pick up during filling.")),
     metrics: ["heartRate", "output"],
     reading: (f) =>
-      display(f, "heartRate") +
-      " bpm in the body. One replay takes four seconds. The layers and cell size are illustrative.",
+      narrow
+        ? (reach(f.output, true).met < 0.9999
+            ? "Here the branch cannot supply all the modeled demand. Try rest at 0:00."
+            : "Here the model can still meet demand. Compare with hard exercise.") +
+          " This local example is independent of any LDL test or scan."
+        : display(f, "heartRate") +
+          " bpm in the body. One replay takes four seconds. The layers and cell size are illustrative.",
   };
 }

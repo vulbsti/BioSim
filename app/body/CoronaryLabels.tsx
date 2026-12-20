@@ -11,7 +11,9 @@ export function CoronaryLabels({
   close,
   moving,
   toggle,
+  children,
 }: {
+  children?: import("react").ReactNode;
   selected: string;
   choose: (id: string) => void;
   seek: (phase: number) => void;
@@ -51,6 +53,7 @@ export function CoronaryLabels({
         />
         <output />
       </div>
+      {children}
     </div>
   );
 }
