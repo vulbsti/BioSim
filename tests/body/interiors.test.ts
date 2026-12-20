@@ -112,7 +112,8 @@ test("Meal tracer and insulin distinguish delivery, release and tissue response"
 import { waterState } from "../../app/body/water";
 import { kidneyScene } from "../../app/body/renal";
 import { nephronScene } from "../../app/body/nephron";
-test("one water balance controls filtration, return channels and urine at both scales", () => {
+test("one water balance controls filtration, return channels and urine at both scales", async () => {
+  await prepareGlomerulus();
   const small = timeline("drink", 100),
     large = timeline("drink", 600);
   for (const series of [small, large])
@@ -4959,7 +4960,8 @@ test("water passes through the filter while moving red cells clear each other an
     s.dispose();
   }
 });
-test("the cut travels along the tubule, and the loop can transfer focus without resetting the cut", () => {
+test("the cut travels along the tubule, and the loop can transfer focus without resetting the cut", async () => {
+  await prepareGlomerulus();
   const view = nephronScene(),
     f = timeline("drink", 600)[48];
   const wall = (id: string) =>
@@ -8034,5 +8036,38 @@ test("vessel windows reveal opposite currents and each red cell stays inside its
     assert.deepEqual(probes[0].at(3), still);
   } finally {
     scene.dispose();
+  }
+});
+test("the nephron shares the filter’s capillary bed and the proximal rim through the cut", async () => {
+  await prepareGlomerulus();
+  const f = timeline("drink", 600)[48],
+    view = nephronScene();
+  try {
+    const parts: T.Mesh<T.BufferGeometry, T.Material>[] = [];
+    view.group.traverse((o) => {
+      if (o instanceof T.Mesh && o.userData.filterPart) parts.push(o);
+    });
+    const bed = parts.filter((m) => m.userData.filterPart.startsWith("loop-"));
+    assert.equal(bed.length, 15);
+    const cup = parts.find((m) => m.userData.filterPart === "cup")!;
+    const coil = view.group.getObjectByName("proximal") as T.Mesh;
+    const pos = (m: T.Mesh, i: number) =>
+      new T.Vector3().fromBufferAttribute(m.geometry.getAttribute("position"), i).applyMatrix4(m.matrixWorld);
+    for (const opening of [0, 0.076, 0.28, 0.7, 1]) {
+      view.update(f, 0.04, 0, "blood", opening);
+      view.group.updateMatrixWorld(true);
+      assert.ok(bed.every((m) => m.material.opacity === 1));
+      const start = cup.geometry.getAttribute("position").count - 105;
+      for (let j = 0; j <= 26; j++)
+        assert.ok(
+          pos(cup, start + 4 * j).distanceTo(pos(coil, 55 - j)) < 0.001,
+          "rim at " + j + " opening " + opening,
+        );
+    }
+    view.update(f, 0, 0, "proximal", 1);
+    assert.ok(parts.find((m) => m.userData.filterPart === "fluid")!.material.opacity > 0.5);
+    assert.ok(bed.every((m) => m.material.opacity < 0.1));
+  } finally {
+    view.dispose();
   }
 });

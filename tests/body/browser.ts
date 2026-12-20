@@ -12308,6 +12308,33 @@ try {
     await cv.waitFor({ state: "detached" });
     await p.locator('canvas[data-tissue="glomerulus"][data-target="exit"]').waitFor();
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=48&organ=kidneys&view=nephron~kidney");
+    await ready();
+    const n = p.locator('canvas[data-tissue="nephron"]'),
+      cut = p.getByLabel("Open nephron");
+    await n.waitFor();
+    await cut.fill("78");
+    const pose = await n.getAttribute("data-camera");
+    await click("Glomerulus");
+    await click("Filtrate");
+    await click("To tubule");
+    await p.locator('canvas[data-target="proximal"]').waitFor();
+    assert.equal(await cut.inputValue(), "78");
+    assert.equal(await n.getAttribute("data-camera"), pose);
+    await click("Glomerulus");
+    await p.locator('canvas[data-tissue="glomerulus"][data-target="fluid"]').waitFor();
+    await click("Blood out");
+    await click("See blood");
+    await click("To vessels");
+    await p.locator('canvas[data-tissue="nephron"][data-target="blood"]').waitFor();
+    assert.equal(await n.getAttribute("data-camera"), pose);
+    await click("Glomerulus");
+    await p.locator('canvas[data-tissue="glomerulus"][data-target="exit"]').waitFor();
+    await click("Back to nephron");
+    await p.locator('canvas[data-tissue="nephron"][data-target="blood"]').waitFor();
+    assert.equal(await cut.inputValue(), "78");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

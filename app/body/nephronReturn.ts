@@ -8,8 +8,8 @@ import type { waterState } from "./water";
 // peritubular sample and a hairpin beside the thin limb. All marked
 // recovery routes terminate on these illustrated vascular paths.
 const tail: Point[] = [
-  [-71, 19, 3],
-  [-82, 17, 2],
+  [-77.09, 18.92, 8.95],
+  [-82.55, 15.2, 11.04],
   [-90, 4, 1],
   [-76, -8, 0],
   [-52, -8, 0.6],

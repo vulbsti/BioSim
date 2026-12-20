@@ -28,7 +28,7 @@ const sites: Site[] = [
     name: "Blood out",
     trace: "gfr",
     color: "#e36a6b",
-    note: "The efferent arteriole carries the remaining blood away. Watch red cells move up. This blood supplies vessels around the tubule.",
+    note: "The efferent arteriole carries the remaining blood away. Red cells travel up. Choose To vessels to follow blood around the tubule.",
   },
   {
     id: "cup",
@@ -41,7 +41,7 @@ const sites: Site[] = [
     name: "Filtrate",
     trace: "gfr",
     color: "#73dbf0",
-    note: "The pale blue layer drains into a tubule. The tubule can return much of this water to blood before any urine leaves the kidney.",
+    note: "The pale blue layer drains into a tubule. Choose To tubule to follow it to the first coil, where much of the water returns to blood.",
   },
 ];
 
