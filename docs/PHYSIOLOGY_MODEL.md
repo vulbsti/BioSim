@@ -424,6 +424,12 @@ The [facial expression table](https://www.ncbi.nlm.nih.gov/books/NBK603755/table
 
 The added [facial atlas](../public/ATTRIBUTION.md#muscles-of-the-face-jaw-and-scalp) includes both sides of the face in a common fit to the skull. The two heads of the lateral pterygoid and two parts of the masseter have separate entries. The ring shown around the eye is its outer orbital portion. Only the inner eyelid plates in the standing atlas move with the example blink. Beneath hides the extra tissues to expose the original eye, mouth and throat structures. The face and muscle layer use identical triangles for each new muscle.
 
+### One bite from cheek to teeth
+
+The working side is the subject’s left. Both sides of the three muscle groups are shown. Each masseter and temporalis uses a fixed upper region and follows the mandible at its lower end. A moving middle region suggests shortening. The buccinator bends inward alongside the bite. These are deformations of the same standing reference, driven by the existing jaw angle, translation and illustrative pressure in `chewingAt`. They cannot give bite force, individual muscle activation or pain. Other muscles shown in the full head, including the pterygoids, are omitted here.
+
+The blue path follows the 49 ring centres of the left parotid duct in the same atlas. The opening at the upper molars and the other end at the gland stay fixed. The middle passes across the contracting muscle. The tube is enlarged and a travelling colour change indicates direction only. The liquid in the cutaway begins at that same outlet. Choosing At teeth leaves the teeth, tongue and bite at the same time and position.
+
 ### One blink and a route to the nose
 
 The [National Eye Institute](https://www.nei.nih.gov/eye-health-information/healthy-vision/how-eyes-work/how-tears-work) describes the tear film and its spread by blinking. The [American Academy of Ophthalmology](https://aao.org/eye-health/diseases/what-is-blocked-tear-duct) describes drainage and pooling when drainage fails. The gland, tear passages, inferior nasal concha and supporting orbit use BodyParts3D surfaces on the chosen side. The globe comes from the light study. The curved lids, lashes, margin, layer of water, small supply branches and visible liquid in the drainage route are constructed illustrations.

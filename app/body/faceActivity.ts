@@ -74,11 +74,15 @@ export function faceActivity(view: string, id: Case, preview = false) {
     case "masseter":
     case "deep-masseter":
     case "temporalis":
+    case "buccinator": {
+      const target = site === "temporalis" ? "fan" : site === "buccinator" ? "cheek" : "masseter";
+      const action = visit("Watch chewing", "stomach", "chew", target);
+      return { ...action, view: action.view + "~cheek" };
+    }
     case "lip-ring":
     case "medial-pterygoid":
     case "lower-pterygoid":
     case "upper-pterygoid":
-    case "buccinator":
     case "gums":
       return visit("Watch chewing", "stomach", "chew", "jaw");
   }

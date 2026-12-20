@@ -1335,13 +1335,15 @@ export function BodyView(props: Props) {
         ? "cell-pair"
         : "muscle-pair"
       : "artery-pair"
-    : depth?.kind === "chew" && aboveJaw
-      ? "above-jaw"
-      : heartVisit
-        ? heartVisit.zone
-        : atSac && seat
-          ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
-          : viewpoint;
+    : depth?.kind === "chew" && depth.cheek
+      ? "cheek"
+      : depth?.kind === "chew" && aboveJaw
+        ? "above-jaw"
+        : heartVisit
+          ? heartVisit.zone
+          : atSac && seat
+            ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
+            : viewpoint;
   const treadmill =
     props.id === "run" &&
     !props.focus &&
@@ -2502,7 +2504,10 @@ export function BodyView(props: Props) {
         center.set(0, -4, -6);
         camera.near = 0.18;
       } else if (mode === "chew") {
-        if (live.current.zone === "above-jaw") {
+        if (live.current.zone === "cheek") {
+          size = Math.max(234, 238 / camera.aspect);
+          center.set(7, 54, -28);
+        } else if (live.current.zone === "above-jaw") {
           size = Math.max(66, 83 / camera.aspect);
           center.set(-12, -2, 0);
         } else {
@@ -2855,7 +2860,9 @@ export function BodyView(props: Props) {
           .add(center);
       else if (mode === "flavor") camera.position.set(1, 0.078, 0.098).setLength(distance).add(center);
       else if (mode === "chew") {
-        if (live.current.zone === "above-jaw")
+        if (live.current.zone === "cheek")
+          camera.position.set(1, -0.09, 0.253).setLength(distance).add(center);
+        else if (live.current.zone === "above-jaw")
           camera.position.set(0.045, 1, 0.15).setLength(distance).add(center);
         else camera.position.set(1, 0.117, 0.44).setLength(distance).add(center);
       } else if (mode === "heme") camera.position.set(0.015, 0.112, 1).setLength(distance).add(center);
@@ -7125,6 +7132,19 @@ export function BodyView(props: Props) {
               </button>
             )}
             {depth.kind === "chew" && (
+              <button
+                className="depthBack"
+                onClick={() => {
+                  viewJaw(false);
+                  study(
+                    variant(depth, depth.cheek ? "" : "cheek", depth.target === "saliva" ? "saliva" : ""),
+                  );
+                }}
+              >
+                {depth.cheek ? "At teeth" : "Jaw muscles"}
+              </button>
+            )}
+            {depth.kind === "chew" && !depth.cheek && (
               <button className="depthBack" onClick={() => viewJaw((x) => !x)}>
                 {aboveJaw ? "Side view" : "From above"}
               </button>
@@ -8221,6 +8241,14 @@ export function BodyView(props: Props) {
                 }}
               >
                 Show step
+              </button>
+            ) : depth.kind === "chew" && depth.cheek && passed && !maximized ? (
+              <button
+                className="depthBack"
+                onClick={() => passed.seek(0.2)}
+                title="Compare the muscle and the teeth as they close"
+              >
+                Bite down
               </button>
             ) : depth.kind === "chew" && !maximized && passed ? (
               <button

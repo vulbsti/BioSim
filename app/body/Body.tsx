@@ -4185,8 +4185,9 @@ export default function Body() {
             <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9942923/" target="_blank" rel="noreferrer">
               tongue movements
             </a>
-            . The model illustrates a few cycles with a cheek removed. The muscles that drive the jaw are
-            omitted. Timing, fracture, contact and fluid paths are schematic.
+            . Choose Jaw muscles to see the masseter and temporalis work with the moving teeth. At teeth opens
+            the cheek at the same instant. The timing, muscle deformation, food breakup and saliva are
+            illustrative.
           </p>
           <p>
             <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8565842/" target="_blank" rel="noreferrer">

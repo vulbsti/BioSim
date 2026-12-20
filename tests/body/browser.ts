@@ -10591,6 +10591,56 @@ try {
     assert.equal(await cv.getAttribute("data-camera"), whole);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=face&angle=surface&pose=.8179,-.008,.5753,0,0,0&view=surface~face-left-masseter",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    await p.locator("canvas[data-part='surface~face-left-masseter'][data-camera]").waitFor();
+    const face = await cv.getAttribute("data-camera");
+    await click("Watch chewing");
+    await p.locator("canvas[data-extent=cheek][data-target=masseter]").waitFor();
+    const bar = p.getByLabel("Scrub chewing");
+    await bar.fill("8");
+    const jaw = await cv.getAttribute("data-camera");
+    await click("Show step");
+    assert.equal(await bar.inputValue(), "20");
+    await click("Temporalis");
+    await heading("Temporalis");
+    assert.equal(await cv.getAttribute("data-camera"), jaw);
+    await click("At teeth");
+    await p.locator("canvas[data-tissue=chew]:not([data-extent=cheek])").waitFor();
+    assert.equal(await bar.inputValue(), "20");
+    await click("Saliva");
+    await bar.fill("56");
+    await click("Jaw muscles");
+    await heading("Saliva");
+    await p.locator("canvas[data-extent=cheek][data-target=saliva]").waitFor();
+    assert.equal(await bar.inputValue(), "56");
+    await click("Back to face");
+    await p.locator("canvas[data-part='surface~face-left-masseter']").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), face);
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=chew~body~~cheek&phase=.2&angle=cheek&pose=.966,-.0869,.2444,0,0,0&still=1",
+    );
+    await ready();
+    await heading("What closes the jaw?");
+    await p.locator("canvas[data-extent=cheek]").waitFor();
+    await click("Buccinator");
+    await heading("Buccinator");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-extent=cheek][data-target=cheek]").waitFor();
+    assert.equal(await bar.inputValue(), "20");
+    assert.equal(new URL(link).searchParams.get("t"), "48");
+    await click("Back to body");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

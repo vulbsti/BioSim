@@ -1,3 +1,4 @@
+import { chewHit, jawMuscles, salivaPath } from "./cheek";
 import * as T from "three";
 import type { BodyMeshes } from "./anatomy";
 import { chewingAt, jaws, type Chewing } from "./jaw";
@@ -5,18 +6,19 @@ import { bite } from "./bite";
 import { diorama, tissue, noise, sheet, pi, sin, cos, smooth, bump, v3, type InteriorScene } from "./tissue";
 import { scatter, type Section } from "./cells";
 
-// The cheek is omitted to see the working side. Show the terminal
-// parotid duct as it opens beside the left upper second molar.
-function fluid(s: Section, g: T.Group) {
-  const curve = new T.CatmullRomCurve3([
-    v3(55, 1549.1, 1),
-    v3(49.3, 1550, 15),
-    v3(43.6, 1549.22, 29.3),
-    v3(40, 1546.8, 36),
-    v3(35.3, 1543.5, 39),
-  ]);
-  const duct = tissue(0xd78b6a, "vessel", 0.35, 3, 0.027);
-  s.add("saliva", new T.Mesh(new T.TubeGeometry(curve, 45, 1.54, 19), duct), g);
+// Keep the outlet at one point on the cheek and in the cutaway. The
+// colored wave reads from gland to mouth. The lumen is enlarged to see it.
+function fluid(s: Section, g: T.Group, meshes?: BodyMeshes) {
+  const curve = salivaPath(meshes);
+  const duct = tissue(0xffffff, "vessel", 0.32, 2.6, 0.038);
+  duct.vertexColors = true;
+  const pipe = new T.TubeGeometry(curve, 84, 1.25, 17);
+  const positions = pipe.getAttribute("position") as T.BufferAttribute;
+  const bind = positions.clone();
+  const light = new T.BufferAttribute(new Float32Array(3 * pipe.attributes.position.count), 3);
+  pipe.setAttribute("color", light);
+  const vessel = s.add("saliva", new T.Mesh(pipe, duct), g);
+  vessel.userData.reference = "left-parotid-duct";
   // A fold around the duct opening remains when the cheek is cut away.
   const lip = tissue(0xdb7e75, "mucosa", 0.32, 3.54, 0.064);
   lip.vertexColors = false;
@@ -34,6 +36,21 @@ function fluid(s: Section, g: T.Group) {
   const gloss = scatter(s, "saliva", new T.SphereGeometry(1, 14, 10), paint, 110);
   g.add(gloss.mesh);
   return (q: Chewing) => {
+    for (let i = 0; i <= 84; i++) {
+      const u = i / 84;
+      const flow = Math.pow(0.5 + 0.5 * cos((u - q.t * 5.4) * 2 * pi), 5) * (1 - smooth(0.71, 0.86, q.t));
+      // The duct lies on the moving cheek. Both ends stay fixed at
+      // their gland and outlet, with room for the contracting muscle.
+      const arc = smooth(0, 0.27, u) * (1 - smooth(0.66, 0.97, u));
+      for (let j = i * 18; j < i * 18 + 18; j++) {
+        positions.setX(j, bind.getX(j) + arc * (0.96 + 4.18 * q.pressure + 0.44 * q.lateral));
+        light.setXYZ(j, 0.137 + 0.243 * flow, 0.47 + 0.53 * flow, 0.454 + 0.603 * flow);
+      }
+    }
+    light.needsUpdate = true;
+    positions.needsUpdate = true;
+    pipe.computeBoundingSphere();
+    pipe.computeVertexNormals();
     const start = curve.getPoint(1);
     const x = 27.9 + q.lateral - 0.4 * q.progress;
     const y = 1539.4 - 28.3 * q.opening;
@@ -83,25 +100,24 @@ export function chewingScene(meshes?: BodyMeshes): InteriorScene {
   group.position.set(-16, -1535, -43);
   const mouth = jaws(s, group, meshes),
     fragments = bite(s, group, mouth.gap, mouth.tongueAt),
-    wet = fluid(s, group);
+    wet = fluid(s, group, meshes),
+    muscles = jawMuscles(s, group, meshes);
   let old = -1;
   return {
     group: s.group,
-    pick: (ray) =>
-      ray
-        .intersectObject(group, true)
-        .find((hit) => hit.object instanceof T.Mesh && hit.object.material.opacity > 0.08)?.object.name,
+    pick: (ray) => chewHit(ray, group),
     dispose: s.dispose,
     update(_f, _dt, _phase, target, _opening, at = 0.09, _beat, study) {
+      const q = chewingAt(at);
+      muscles(q, !!study?.cheek);
       if (at !== old) {
-        const q = chewingAt(at);
         mouth.update(q);
         fragments(q);
         wet(q);
         old = at;
       }
       s.focus(target);
-      mouth.reveal(at, target, study?.lumen);
+      mouth.reveal(study?.cheek ? 0 : at, target, study?.lumen);
     },
   };
 }
