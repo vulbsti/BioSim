@@ -91,6 +91,7 @@ import { pullLabel, repeatSeconds } from "./contraction";
 import { isHead, heads } from "../pulse/supports";
 import { inSight, heartSeat, seatFor, viewsInHeart } from "./heartVisit";
 import { sectionAt, chamberIn, valveIn, insideHeart, localHeartReading } from "./chamberSection";
+import { CoronaryExample } from "./CoronaryExample";
 import { CoronaryLabels, alignSupply } from "./CoronaryLabels";
 import { connectSupply, forkView, supplySelected, type BranchMark } from "./coronarySurface";
 import { coronaryMotion } from "./coronaryTiming";
@@ -9693,7 +9694,9 @@ export function BodyView(props: Props) {
             className={
               depth.kind === "nephron" || depth.kind === "glomerulus" || depth.kind === "proximal"
                 ? "sites nephronSites"
-                : "sites"
+                : onSection
+                  ? "sites coronaryParts"
+                  : "sites"
             }
             role="group"
             aria-label="Inspect the tissue"
@@ -10838,7 +10841,9 @@ export function BodyView(props: Props) {
           seek={setHeartTime}
           moving={props.moving}
           toggle={props.moving ? props.freeze : props.toggleMotion}
-        />
+        >
+          <CoronaryExample d={depth} output={props.frame.output} change={study} />
+        </CoronaryLabels>
       )}
       {showSurface && heartSurface && selection && supplySelected(selection.id) && (
         <CoronaryLabels

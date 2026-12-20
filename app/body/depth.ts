@@ -388,6 +388,7 @@ export type Study = {
   referenceReadings?: boolean;
   renalReturn?: boolean;
   pulse?: import("../simulation/heart").HeartCycle;
+  coronaryExample?: boolean;
   inRoom?: import("../simulation/heart").Chamber;
   followPortion?: boolean;
   atTip?: boolean;
@@ -522,6 +523,8 @@ export function acidGateAddress(d: Study, occupied: boolean, target = d.target) 
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.kind === "coronary-slice")
+    return variant(d, d.coronaryExample ? "narrow" : "", d.target === target ? "" : target);
   if (d.kind === "glomerulus" && target === d.targetGroup) return address(d.kind, d.parent);
   if ((d.kind === "cutaway" || d.kind === "colon-path") && d.lumen)
     return variant(d, "inside", d.target === target ? "" : target);
@@ -702,7 +705,8 @@ export function studyFor(
   if (focus === "heart" && name === "vein-mouths") return inletStudy(parent, target);
   if (focus === "heart" && name === "lung-loop") return lungStudy(parent, target);
   if (focus === "heart" && name === "head-supply") return headSupplyStudy(parent, target);
-  if (focus === "heart" && name === "coronary-slice") return coronaryStudy(parent, target);
+  if (focus === "heart" && name === "coronary-slice")
+    return coronaryStudy(parent, target, sample === "narrow");
   if (focus === "heart" && name === "aorta") return aorticStudy(parent, target);
   if (focus === "heart" && name === "chambers") return chamberStudy(parent, target);
   if (focus === "heart" && name === "rhythm")

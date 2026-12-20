@@ -12569,6 +12569,60 @@ try {
     await p.waitForTimeout(240);
     assert.equal(await beat.inputValue(), paused);
   }
+  {
+    await p.goto(
+      url + "?case=run&dose=60&t=48&organ=heart&view=coronary-slice~surface!lad&beat=.64&still=1&compare=ldl",
+    );
+    await ready();
+    const c = p.locator("canvas[data-extent=coronary-bend]");
+    await c.waitFor();
+    await p.waitForTimeout(510);
+    const frame = () => c.getAttribute("data-camera");
+    const home = await frame(),
+      pose = await c.boundingBox();
+    const fast = p.getByRole("group", { name: "Local narrowing example" }),
+      toggle = fast.locator("button");
+    const numbers = async () => fast.locator("b").allInnerTexts();
+    const time = p.getByLabel("Experiment time");
+    assert.equal(await toggle.getAttribute("aria-pressed"), "false");
+    assert.deepEqual(await numbers(), ["100%", "100%"]);
+    assert.equal(await p.getByRole("button", { name: "Plaque", exact: true }).count(), 0);
+    const before = await c.screenshot();
+    await toggle.click();
+    await p.getByRole("button", { name: "Plaque", exact: true }).waitFor();
+    assert.deepEqual(await numbers(), ["16%", "64%"]);
+    await p.waitForTimeout(380);
+    assert.equal(await frame(), home);
+    assert.deepEqual(await c.boundingBox(), pose);
+    assert.ok(!before.equals(await c.screenshot()));
+    assert.equal(new URL(p.url()).searchParams.get("compare"), "ldl");
+    const x = pose!.x + pose!.width * 0.488,
+      y = pose!.y + pose!.height * 0.562;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.waitForTimeout(260);
+    assert.equal(await c.getAttribute("data-target"), "plaque");
+    assert.equal(await frame(), home);
+    await click("Cap");
+    await c.and(p.locator("canvas[data-target=cap]")).waitFor();
+    await time.fill("0");
+    await p.waitForTimeout(210);
+    assert.deepEqual(await numbers(), ["16%", "100%"]);
+    assert.equal(await p.getByLabel("Scrub one heartbeat").inputValue(), "640");
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(href).searchParams.get("view"), "coronary-slice~surface!lad~cap~narrow");
+    await p.goto(href);
+    await ready();
+    await c.waitFor();
+    assert.deepEqual(await numbers(), ["16%", "100%"]);
+    await toggle.click();
+    await p.locator("canvas[data-target='']").waitFor();
+    assert.deepEqual(await numbers(), ["100%", "100%"]);
+    await click("On heart");
+    await p.locator('canvas[data-part="surface~lad"]').waitFor();
+    assert.equal(await time.inputValue(), "0");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -8244,3 +8244,76 @@ test("A coronary section keeps its labelled station and all cells within the fit
     s.dispose();
   }
 });
+import { sectionProfile, reach } from "../../app/body/coronaryProfile";
+test("Only a local what-if narrows the selected bend and creates a pickable eccentric plaque", () => {
+  const graph = JSON.parse(readCoronaryGraph("public/models/vessel-graph.json", "utf8"));
+  const s = coronarySection(),
+    [rest, ...exercise] = timeline("run", 60, false, "ldl");
+  const hard = exercise[47],
+    mat = new T.Matrix4(),
+    point = new T.Vector3(),
+    size = new T.Vector3();
+  s.connect!(graph);
+  assert.equal(reach(rest.output, true).met, 1);
+  assert.equal(reach(hard.output, false).met, 1);
+  assert.equal(Math.round(reach(hard.output, true).met * 100), 64);
+  const blood = s.group.children.find(
+    (m) => m.name === "blood" && m instanceof T.InstancedMesh,
+  ) as T.InstancedMesh;
+  try {
+    for (const { id } of supplyMap) {
+      const parent = address("coronary-slice", "surface~" + id),
+        q = parent + "~~narrow";
+      const ref = studyFor("heart", parent, "run")!,
+        d = studyFor("heart", q, "run")!;
+      assert.ok(d.coronaryExample && !ref.coronaryExample);
+      assert.equal(targetAddress(d, "plaque"), parent + "~plaque~narrow");
+      assert.equal(studyFor("heart", parent + "~plaque~scan", "run")!.target, "");
+      const bend = coronaryBend(graph, id)!,
+        profile = sectionProfile(bend, true);
+      assert.equal(Math.round(100 * profile.radius(bend.station) ** 2), 16);
+      assert.ok(profile.volume < 1 && profile.volume > 0.5);
+      assert.ok(Math.abs(profile.position(0)) < 1e-6 && Math.abs(profile.position(1) - 1) < 1e-6);
+      // Equal increments in cumulative volume cover more distance at the throat.
+      let move = 0;
+      for (let i = 0; i < 1000; i++) {
+        const a = profile.position(i / 1000),
+          b = profile.position((i + 1) / 1000);
+        assert.ok(b > a);
+        move = Math.max(move, b - a);
+      }
+      const initial = profile.position(0.001);
+      assert.ok(move / initial > 6.1 && move / initial < 6.3);
+      const along = Array.from({ length: 241 }, (_, j) => {
+        const t = j / 240,
+          { p, up } = bend.at(t),
+          w = profile.radius(t);
+        return { p: p.addScaledVector(up, (1 - w) * bend.radius), w };
+      });
+      for (const phase of [0, 0.19, 0.6, 0.89]) {
+        s.update(hard, 0, 0, "", 1, phase, false, d);
+        for (let i = 0; i < blood.count; i++) {
+          blood.getMatrixAt(i, mat);
+          point.setFromMatrixPosition(mat);
+          size.setFromMatrixScale(mat);
+          const dist = Math.min(
+            ...along.map(({ p, w }) => (point.distanceTo(p) + size.x) / (w * bend.radius)),
+          );
+          assert.ok(dist < 1, id + " cell " + i + " extends into plaque " + dist);
+        }
+      }
+      for (const node of s.group.children) {
+        if (!(node instanceof T.Mesh) || !["cap", "plaque"].includes(node.name) || !node.visible) continue;
+        const g = node.geometry as T.BufferGeometry;
+        for (let j = 0; j < g.drawRange.count; j += 7) {
+          const index = g.index!.getX(j);
+          assert.ok(Math.abs(g.getAttribute("uv").getX(index) - bend.station) < 0.277);
+        }
+      }
+      s.update(hard, 0, 0, "", 1, 0.6, false, ref);
+      assert.ok(!s.group.children.some((m) => m.visible && ["cap", "plaque"].includes(m.name)));
+    }
+  } finally {
+    s.dispose();
+  }
+});

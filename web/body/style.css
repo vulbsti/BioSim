@@ -11872,3 +11872,56 @@ body:has(.whereAtlas[open]) {
     font-size: 11px;
   }
 }
+.whole .supplyMarks .branchExample {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 3px 11px 3px 3px;
+  border: 1px solid #354552;
+  background: #0e1924eb;
+  color: #c5cfda;
+  border-radius: 20px;
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.whole .supplyMarks .branchExample button {
+  position: static;
+  border-radius: 16px;
+}
+.whole .branchExample button span {
+  font-weight: 600;
+}
+.whole .branchExample b {
+  color: #f8d697;
+}
+.whole .branchExample > div:last-child b {
+  color: #a9ebda;
+}
+@media (max-width: 620px) {
+  .whole .supplyMarks .branchExample {
+    font-size: 11px;
+    padding-right: 8px;
+    gap: 8px;
+    bottom: 0;
+  }
+  .whole .supplyMarks .branchExample button {
+    padding: 6px 8px;
+  }
+  .whole .branchExample > div b {
+    display: block;
+    text-align: center;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 495px) {
+  .whole .bodyScene .coronaryParts {
+    min-height: 60px;
+    align-content: center;
+  }
+}

@@ -2,6 +2,7 @@ import * as T from "three";
 import { coronaryBend, type Bend } from "./coronaryBend";
 import { coronaryMotion } from "./coronaryTiming";
 import { diorama, sheet, tissue, cos, sin, pi, noise, sat, type InteriorScene } from "./tissue";
+import { sectionProfile, reach, type Profile } from "./coronaryProfile";
 import { disc, scatter } from "./cells";
 import type { VesselGraph } from "../physical/vessel-flow";
 
@@ -11,7 +12,34 @@ const layers = [
   { id: "lining", inner: 1, outer: 1.064, color: 0xb35a55, edge: 0xffc4a1 },
   { id: "muscle", inner: 1.064, outer: 1.306, color: 0xac373a, edge: 0xbd514c },
   { id: "outer", inner: 1.306, outer: 1.425, color: 0xd5735a, edge: 0xffb888 },
+  { id: "cap", inner: 1.064, outer: 1.064, color: 0xffd7a1, edge: 0xffdeb9 },
+  { id: "plaque", inner: 1.064, outer: 1.064, color: 0xde922c, edge: 0xf9bb47 },
 ] as const;
+// A Gaussian profile never quite reaches zero. Omit vanishing wedges
+// from picking and rendering, especially when isolating the cap. Keeping
+// a coincident shell here would light up the entire artery on selection.
+function trimDeposit(p: ReturnType<typeof sheet>, profile: Profile, angle: (t: number) => number) {
+  const index = p.g.index!;
+  let count = 0;
+  const stride = p.columns + 1;
+  for (let row = 0; row < p.rows; row++) {
+    const loss = 1 - profile.radius((row + 0.5) / p.rows);
+    if (loss < 0.018) continue;
+    for (let j = 0; j < p.columns; j++) {
+      if (loss * (1 - sin(angle((j + 0.5) / p.columns))) < 0.037) continue;
+      const k = row * stride + j;
+      index.array[count] = k;
+      index.array[count + 1] = k + stride;
+      index.array[count + 2] = k + stride + 1;
+      index.array[count + 3] = k + stride + 1;
+      index.array[count + 4] = k + 1;
+      index.array[count + 5] = k;
+      count += 6;
+    }
+  }
+  p.g.setDrawRange(0, count);
+  index.needsUpdate = true;
+}
 function coats(d: ReturnType<typeof diorama>) {
   const n = 128,
     k = 52;
@@ -35,9 +63,13 @@ function coats(d: ReturnType<typeof diorama>) {
     return { inner, outer, i, lips, ends, back, front };
   });
   const tmp = new T.Vector3();
-  return (bend: Bend, gap: number) => {
+  return (bend: Bend, gap: number, profile: Profile) => {
     for (const { inner, outer, i, lips, ends, back, front } of faces) {
+      const visible = i < 3 || profile.narrow;
+      for (const a of [front, back, ...ends, ...lips]) a.obj.visible = visible;
+      if (!visible) continue;
       for (let row = 0; row <= n; row++) {
+        const lost = 1 - profile.radius(row / n);
         const { p, up, front: z } = bend.at(row / n);
         for (let col = 0; col <= k; col++) {
           const a = gap + ((2 * pi - 2 * gap) * col) / k;
@@ -46,18 +78,23 @@ function coats(d: ReturnType<typeof diorama>) {
           const radius = bend.radius * (1 + 0.008 * wave + 0.004 * hoop);
           const r = sin(a) * radius,
             s = cos(a) * radius;
-          const set = (g: typeof back, index: number, f: number, tint: number) => {
+          const set = (g: typeof back, index: number, f: number, tint: number, across = 0) => {
+            // Eccentric plaque displaces the lumen and its lining together.
+            // The opposite wall stays fixed. Each cut lip shares the exact
+            // contours of the adjoining layer, even at a partial opening.
+            const shift =
+              lost * (i === 0 ? 1 : i === 3 ? 1 - 0.15 * across : i === 4 ? 0.85 * (1 - across) : 0);
             tmp
               .copy(p)
-              .addScaledVector(up, r * f)
-              .addScaledVector(z, s * f);
+              .addScaledVector(up, r * (f - shift) + radius * shift)
+              .addScaledVector(z, s * (f - shift));
             g.points.setXYZ(index, tmp.x, tmp.y, tmp.z);
             g.color.setXYZ(index, tint, tint, tint);
           };
           const pattern = 0.81 + 0.16 * hoop + 0.07 * wave + 0.12 * noise(row * 65 + col);
           const idx = row * (k + 1) + col;
           set(back, idx, inner, i ? pattern : 1 + 0.08 * wave);
-          set(front, idx, outer, i === 1 ? pattern : 1 + 0.08 * wave);
+          set(front, idx, outer, i === 1 ? pattern : 1 + 0.08 * wave, 1);
           if (col === 0 || col === k) {
             const g = lips[col === 0 ? 0 : 1];
             g.obj.visible = gap > 0.0001;
@@ -66,7 +103,8 @@ function coats(d: ReturnType<typeof diorama>) {
                 g,
                 row * 5 + j,
                 inner + ((outer - inner) * j) / 4,
-                (j === 0 ? 0.76 : 1) * (i === 1 ? pattern : 1),
+                (j === 0 ? 0.76 : 1) * (i === 1 ? pattern : i === 4 ? 0.75 + 0.35 * noise(row * 7 + j) : 1),
+                j / 4,
               );
           }
           if (row === 0 || row === n) {
@@ -76,9 +114,16 @@ function coats(d: ReturnType<typeof diorama>) {
                 col * 5 + j,
                 inner + ((outer - inner) * j) / 4,
                 i === 1 ? 0.84 + 0.12 * sin(j * 4 + col * 0.2) : 1,
+                j / 4,
               );
           }
         }
+      }
+      if (i >= 3) {
+        for (const a of ends) a.obj.visible = false;
+        for (const a of [front, back]) trimDeposit(a, profile, (t) => gap + (2 * pi - 2 * gap) * t);
+        trimDeposit(lips[0], profile, () => gap);
+        trimDeposit(lips[1], profile, () => 2 * pi - gap);
       }
       for (const patch of [front, back, ...lips, ...ends]) patch.finish();
     }
@@ -92,7 +137,7 @@ function innerWall(d: ReturnType<typeof diorama>) {
     tissue(0x812e42, "vessel", 0.3, 0.55),
     1250,
   );
-  return (bend: Bend, gap: number) => {
+  return (bend: Bend, gap: number, profile: Profile) => {
     for (let i = 0; i < 36; i++) {
       const a = ((i + 0.2 * noise(i)) * 2 * pi) / 36;
       if (a < gap + 0.042 || a > 2 * pi - gap - 0.042) continue;
@@ -100,9 +145,10 @@ function innerWall(d: ReturnType<typeof diorama>) {
         const t = (j + 0.32 + 0.35 * (i % 2) + 0.2 * noise(i * 40 + j)) / 32;
         const { p, up, front } = bend.at(t);
         const q = a + 0.024 * cos(10 * t + i);
-        p.addScaledVector(front, 0.992 * bend.radius * cos(q)).addScaledVector(
+        const width = profile.radius(t);
+        p.addScaledVector(front, 0.992 * bend.radius * width * cos(q)).addScaledVector(
           up,
-          0.992 * bend.radius * sin(q),
+          bend.radius * (1 - width + 0.992 * width * sin(q)),
         );
         nuclei.put(p.x, p.y, p.z, 0.91 + 0.35 * noise(j * 33 + i), 0.265, 0.265, Math.atan2(-up.x, up.y));
       }
@@ -125,12 +171,14 @@ function column(d: ReturnType<typeof diorama>) {
   ends.opacity = 0.52;
   d.add("blood", new T.Mesh(a.g, paint)).renderOrder = 2;
   for (const c of cap) d.add("blood", new T.Mesh(c.g, ends)).renderOrder = 1;
-  return (b: Bend) => {
+  return (b: Bend, profile: Profile) => {
     for (let i = 0; i <= a.rows; i++) {
       const { p, up, front } = b.at(i / a.rows);
+      const width = profile.radius(i / a.rows);
+      p.addScaledVector(up, b.radius * (1 - width));
       for (let j = 0; j <= a.columns; j++) {
         const rad = (j * 2 * pi) / a.columns;
-        const r = b.radius * 0.969;
+        const r = b.radius * 0.969 * width;
         const q = p
           .clone()
           .addScaledVector(up, r * sin(rad))
@@ -152,7 +200,7 @@ function column(d: ReturnType<typeof diorama>) {
 // Each lane repeats an integral number of spacings in one cardiac cycle.
 // The faster central stream and red cell size are visual conventions.
 // There is no jump at the beat seam, even when the clock is scrubbed.
-export function arterialTracks(bend: Bend) {
+export function arterialTracks(bend: Bend, volume = 1) {
   const list: {
     u: number;
     count: number;
@@ -162,7 +210,7 @@ export function arterialTracks(bend: Bend) {
     size: number;
     key: number;
   }[] = [];
-  const n = Math.round(172 / bend.radius);
+  const n = Math.round((172 * volume) / bend.radius);
   for (let r = 0; r < 3; r++) {
     const count = r ? r * 6 : 1;
     for (let j = 0; j < count; j++) {
@@ -194,6 +242,7 @@ export function coronarySection(): InteriorScene {
   const red = scatter(d, "blood", disc(22), tissue(0xc7202a, "vessel", 0.26, 0.48, 0.07), 410);
   let graph: VesselGraph | undefined,
     curve: Bend | undefined,
+    profile: Profile | undefined,
     tracks: ReturnType<typeof arterialTracks> = [],
     gap = -1;
   const color = new T.Color();
@@ -207,13 +256,14 @@ export function coronarySection(): InteriorScene {
     },
     update(_f, _seconds, _breath, target, opening, phase = 0, _late, study) {
       const id = study?.parent.split("~")[1] ?? "lad";
-      if (!curve || curve.id !== id) {
+      if (!curve || curve.id !== id || !profile || profile.narrow !== !!study?.coronaryExample) {
         curve = graph && coronaryBend(graph, id);
         d.group.visible = !!curve;
         if (!curve) return;
         d.group.userData.branch = curve.id;
-        fluid(curve);
-        tracks = arterialTracks(curve);
+        profile = sectionProfile(curve, !!study?.coronaryExample);
+        fluid(curve, profile);
+        tracks = arterialTracks(curve, profile.volume);
         for (let i = 0; i < tracks.length; i++) {
           const key = tracks[i].key;
           red.mesh.setColorAt(
@@ -227,22 +277,27 @@ export function coronarySection(): InteriorScene {
       const angle = pi * 0.49 * sat(opening);
       if (gap !== angle) {
         gap = angle;
-        wall(curve, gap);
-        nuclei(curve, gap);
+        wall(curve, gap, profile);
+        nuclei(curve, gap, profile);
       }
       const c = study?.pulse;
       const advance = c ? coronaryMotion(c, curve.right ? 1 : 0, phase) : phase;
+      const met = reach(_f.output, profile.narrow).met;
       const r = curve.radius;
       for (const { u, count, side, rise, drift, size, key } of tracks) {
         const margin = (r * 0.17) / 104;
-        const t = margin + (1 - 2 * margin) * ((u + (advance * drift) / count) % 1);
+        // Keep the cell loop seamless. The readout uses the continuous model.
+        const step = Math.round(drift * met);
+        const t = profile.position(margin + (1 - 2 * margin) * ((u + (advance * step) / count) % 1));
+        const width = profile.radius(t);
+        const padding = width * (0.55 + 0.45 * width);
         const { p, up, front } = curve.at(t);
         const arc = 2 * pi * advance + key + t * 19;
-        p.addScaledVector(up, r * (rise + 0.028 * sin(arc))).addScaledVector(
+        p.addScaledVector(up, r * (1 - width + padding * (rise + 0.028 * sin(arc)))).addScaledVector(
           front,
-          r * (side + 0.031 * cos(arc)),
+          r * padding * (side + 0.031 * cos(arc)),
         );
-        const a = r * size * (1 + 0.076 * sin(arc + 1));
+        const a = r * size * (1 + 0.076 * sin(arc + 1)) * (0.55 + 0.45 * width);
         red.put(
           p.x,
           p.y,
