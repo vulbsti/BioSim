@@ -1,6 +1,8 @@
 import { organs, type Region } from "./organs";
 import type { Detail } from "./explore";
 import { SurfaceMenu } from "./SurfacePicker";
+import { SectionPicker } from "./BodySection";
+import type { Study } from "./depth";
 
 // Atlas millimetres. A single frame covers a neighborhood. Selecting a
 // different part within it must never move the camera.
@@ -35,6 +37,7 @@ export function RegionalSurface({
   area,
   framed,
   parts,
+  section,
   value,
   choose,
   changeFrame,
@@ -44,6 +47,7 @@ export function RegionalSurface({
   area: Area;
   framed: boolean;
   parts: Detail[];
+  section?: Study;
   value: string;
   choose: (id: string) => void;
   changeFrame: () => void;
@@ -55,7 +59,11 @@ export function RegionalSurface({
       role="group"
       aria-label={organs[organ][0] + " in the body"}
     >
-      {parts.length > 0 && <SurfaceMenu organ={organ} value={value} parts={parts} choose={choose} />}
+      {section ? (
+        <SectionPicker section={section} choose={choose} />
+      ) : (
+        parts.length > 0 && <SurfaceMenu organ={organ} value={value} parts={parts} choose={choose} />
+      )}
       <button onClick={changeFrame}>
         {framed ? "Step back" : area === "thymus" ? "Frame chest" : "Frame " + area}
       </button>

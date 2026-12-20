@@ -125,6 +125,7 @@ import { regionAt } from "../simulation/smallAirway";
 import { BreathControls, breathingView, updateBreath, LungsInPlace } from "./Breath";
 import { RegionalSurface, areaOf, regionFrames, type Area } from "./RegionalSurface";
 import { SurfacePicker } from "./SurfacePicker";
+import { sectionFor, sectionLens } from "./BodySection";
 import {
   activeExterior,
   exteriorId,
@@ -275,6 +276,7 @@ type Props = {
   breathDot: { current: SVGCircleElement | null };
   constrict: (value: number) => void;
   depth: Study | null;
+  bodySection?: Study;
   selectionInfo?: { title: string; note: string; scope?: string };
   watch?: WatchResponse;
   sound?: import("./Sound").Ear;
@@ -459,6 +461,9 @@ export function BodyView(props: Props) {
     props.stage < 0 &&
     wide !== props.id &&
     (props.id === "meal" || props.id === "drink");
+  const { bodySection } = props;
+  const sectionKind = props.stage < 0 && !props.watch?.active ? sectionFor(props.preview) : undefined;
+  const [bodyCut, setBodyCut] = useState(bodySection ? Math.max(1, mark?.cut ?? 100) : 100);
   const [tractCut, setTractCut] = useState(tractOpen ? (mark?.cut ?? 100) : 100);
   const openInPlace =
     !props.focus &&
@@ -484,7 +489,14 @@ export function BodyView(props: Props) {
         : props.focus
           ? (fades[props.focus] ?? 75)
           : 75;
+  const wallAmount = sectionKind ? (bodySection ? bodyCut : 0) : reveal;
   const openDigestiveWall = (amount: number) => {
+    if (sectionKind) {
+      setBodyCut(amount);
+      if (amount > 0 && !bodySection) props.study(address(sectionKind, props.view || "surface"));
+      if (!amount && bodySection) props.study(bodySection.parent);
+      return;
+    }
     // Selecting either organ inherits the overview cut. Subsequent edits
     // inside a single organ stay local when the visitor steps back.
     if (tractOpen) setTractCut(amount);
@@ -1144,6 +1156,10 @@ export function BodyView(props: Props) {
     // Enter at the opening the visitor was looking through. Edits in
     // the close section stay local when they return to the body.
     fromPreview() {
+      if (bodySection) {
+        setOpenings((prev) => ({ ...prev, [bodySection.kind]: bodyCut }));
+        return props.view;
+      }
       if (!openInPlace || mealCut === 0) return "";
       setOpenings((prev) => ({ ...prev, cutaway: mealCut }));
       return "cutaway";
@@ -1836,7 +1852,13 @@ export function BodyView(props: Props) {
     archAt,
     veinAt,
     trunkAt,
-    opening: stomachSurface ? 0 : swallowing && !props.swallow?.filling ? swallowCut : opening,
+    opening: bodySection
+      ? bodyCut
+      : stomachSurface
+        ? 0
+        : swallowing && !props.swallow?.filling
+          ? swallowCut
+          : opening,
     stomachSurface,
     requiresAtlas,
     enterWall,
@@ -3786,6 +3808,12 @@ export function BodyView(props: Props) {
           new T.Vector2(((e.clientX - b.left) * 2) / b.width - 1, 1 - ((e.clientY - b.top) * 2) / b.height),
           camera,
         );
+        const section = live.current.bodySection;
+        if (section && loupes?.hitSection(e.clientX - b.left, e.clientY - b.top, ray)) {
+          const hit = details.get(section.kind)?.pick(ray);
+          if (hit || section.target) study(targetAddress(section, hit || section.target));
+          return;
+        }
         if (zone === "delivery") {
           const key = tracks?.pick(ray);
           study(key && key !== live.current.view.split("~")[1] ? "delivery~" + key : "delivery");
@@ -3888,6 +3916,14 @@ export function BodyView(props: Props) {
           if (live.current.openInPlace) live.current.inspect("gut", "surface~duodenum~activity");
           else study("");
           return;
+        }
+        const slice = live.current.bodySection;
+        if (slice) {
+          const site = details.get(slice.kind)?.pick(ray);
+          if (site) {
+            study(targetAddress(slice, site));
+            return;
+          }
         }
         if (live.current.localArea && live.current.preview) {
           const r = live.current.preview;
@@ -4422,7 +4458,8 @@ export function BodyView(props: Props) {
           ? signalBeat(beatCycle.current, routeClock.index, routeClock.clock.current)
           : undefined;
       const swallow = live.current.swallow;
-      const depth = live.current.depth;
+      const { depth, bodySection: slice } = live.current;
+      const specimenKind = slice?.kind;
       // Looking back through the outlet uses the very same moving
       // cusps, lining and ventricular chamber as the view from below.
       const mode =
@@ -4490,6 +4527,7 @@ export function BodyView(props: Props) {
         oldSelection !== selection ||
         oldZone !== zone ||
         (zone === "close" && stepping !== !!walker?.active) ||
+        (canvas.dataset.section ?? "") !== (specimenKind ?? "") ||
         oldDepth !== mode ||
         (canvas.dataset.tissue ?? "") !== (depth?.kind ?? "");
       const resized = (resizeNeeded || changed) && measure();
@@ -4646,14 +4684,15 @@ export function BodyView(props: Props) {
             details.delete(mode);
           }
         }
-        if (mode && !details.has(mode)) {
-          const specimen = specimens[mode](meshes, depth?.glandSide);
+        const kind = mode ?? specimenKind;
+        if (kind && !details.has(kind)) {
+          const specimen = specimens[kind](meshes, depth?.glandSide);
           specimen.group.userData.side = depth?.glandSide;
           if (vessels) specimen.connect?.(vessels);
           scene.add(specimen.group);
-          details.set(mode, specimen);
+          details.set(kind, specimen);
         }
-        for (const [n, d] of details) d.group.visible = n === mode;
+        for (const [n, d] of details) d.group.visible = n === kind;
         scene.fog =
           mode === "flora"
             ? new T.Fog(0x281319, 0, 120)
@@ -4788,6 +4827,7 @@ export function BodyView(props: Props) {
           !!board.querySelector("[data-loupe=travelling][data-rect]")) &&
         (zone !== "calf-view" || !!board.querySelector("[data-loupe=sinus][data-rect]")) &&
         (zone !== "delivery" || !!board.querySelector("[data-loupe=feed][data-rect]")) &&
+        (!slice || !!board.querySelector("[data-loupe=section][data-rect]")) &&
         (!onHeart || (oldBeat === beatPhase.current && oldCycle === beatCycle.current)) &&
         (!usesHeartbeat(mode) ||
           (oldBeat === beatPhase.current &&
@@ -4932,10 +4972,15 @@ export function BodyView(props: Props) {
         canvas.dataset.liver = liverMode(live.current.view);
       else if (canvas.dataset.liver) delete canvas.dataset.liver;
       canvas.dataset.lens = lens;
+      if (specimenKind) canvas.dataset.section = specimenKind;
+      else delete canvas.dataset.section;
       if (mode === "ovarian") canvas.dataset.surge = depth?.blocked ? "absent" : "surge";
       else delete canvas.dataset.surge;
       canvas.dataset.part =
-        (live.current.preview === "lungs" ? ribTarget(live.current.view) : undefined) ?? selection?.id ?? "";
+        slice?.target ??
+        (live.current.preview === "lungs" ? ribTarget(live.current.view) : undefined) ??
+        selection?.id ??
+        "";
       canvas.dataset.extent = zone;
       if (inTrunk(zone)) {
         canvas.dataset.trunkPosition = String(live.current.trunkAt);
@@ -5448,6 +5493,12 @@ export function BodyView(props: Props) {
         delete canvas.dataset.nutrient;
         delete canvas.dataset.absorption;
       }
+      if (slice && live.current.preview) {
+        // The section shares atlas coordinates with the body. Keep the
+        // surrounding anatomy and replace only its opaque outer organ.
+        meshes.get("pancreas")!.visible = false;
+        details.get(slice.kind)!.update(f, moving ? dt : 0, breath, slice.target, live.current.opening / 100);
+      }
       if (pancreaticOutlet) pancreaticOutlet.group.visible = false;
       const connecting =
         (focus === "pancreas" || (focus === "liver" && liverMode(live.current.view) === "secreting")) &&
@@ -5541,6 +5592,7 @@ export function BodyView(props: Props) {
         );
       }
       renderer.localClippingEnabled =
+        !!slice ||
         mode === "gland" ||
         mode === "taste-path" ||
         mode === "swallow" ||
@@ -5593,6 +5645,10 @@ export function BodyView(props: Props) {
         else if (canvas.dataset.stride) delete canvas.dataset.stride;
       }
       if (!showPair) renderer.render(scene, camera);
+      if (slice) {
+        loupes ??= mealWindows(renderer, canvas);
+        loupes.draw(camera, board, f, 0, null, [sectionLens(slice)], (kind) => details.get(kind)!);
+      }
       if (zone === "head-supply") alignHead(board, canvas, camera);
       if (mode === "lung-outlet")
         alignHead(
@@ -5979,6 +6035,7 @@ export function BodyView(props: Props) {
                     : undefined,
             mesh = meshes!.get(k);
           button.hidden =
+            (!!slice && dir > 0) ||
             (selection?.key === "muscle" && k === "muscle") ||
             !!branch ||
             zone === "oxygen" ||
@@ -6319,7 +6376,7 @@ export function BodyView(props: Props) {
         </div>
       )}
       {state === "ready" &&
-        (tractOpen || openInPlace || bowelOpen) &&
+        (tractOpen || openInPlace || bowelOpen || sectionKind) &&
         (!bowelOpen || !selection?.id.includes("~large")) && (
           <div
             role="group"
@@ -6329,33 +6386,37 @@ export function BodyView(props: Props) {
             <button
               type="button"
               aria-label="Show outer wall"
-              aria-pressed={reveal === 0}
+              aria-pressed={wallAmount === 0}
               onClick={() => openDigestiveWall(0)}
             >
-              {tractOpen ? "Walls" : "Wall"}
+              {sectionKind ? "Surface" : tractOpen ? "Walls" : "Wall"}
             </button>
             <input
               type="range"
               min="0"
               max="100"
-              value={reveal}
+              value={wallAmount}
               aria-label={
-                tractOpen
-                  ? "Open stomach and intestine together"
-                  : bowelOpen
-                    ? "Open intestine in place"
-                    : "Open stomach in place"
+                sectionKind
+                  ? "Open pancreas in place"
+                  : tractOpen
+                    ? "Open stomach and intestine together"
+                    : bowelOpen
+                      ? "Open intestine in place"
+                      : "Open stomach in place"
               }
-              aria-valuetext={reveal === 0 ? "Closed" : reveal === 100 ? "Fully open" : reveal + "% open"}
+              aria-valuetext={
+                wallAmount === 0 ? "Closed" : wallAmount === 100 ? "Fully open" : wallAmount + "% open"
+              }
               onChange={(e) => openDigestiveWall(+e.target.value)}
             />
             <button
               type="button"
-              aria-label="Show contents"
-              aria-pressed={reveal === 100}
+              aria-label={sectionKind ? "Open pancreas section" : "Show contents"}
+              aria-pressed={wallAmount === 100}
               onClick={() => openDigestiveWall(100)}
             >
-              Contents
+              {sectionKind ? "Section" : "Contents"}
             </button>
           </div>
         )}
@@ -11334,6 +11395,7 @@ export function BodyView(props: Props) {
         <RegionalSurface
           organ={props.preview}
           area={localArea}
+          section={bodySection}
           framed={!!survey || (localArea === "abdomen" && detail)}
           parts={surfaces}
           value={outside?.id ?? ""}
@@ -11343,7 +11405,13 @@ export function BodyView(props: Props) {
               showAll(detail ? props.id : null);
             else setFrame(survey ? undefined : localArea);
           }}
-          clear={() => (outside ? study("") : props.inspect(props.preview!))}
+          clear={() =>
+            bodySection
+              ? study(bodySection.target ? address(bodySection.kind, bodySection.parent) : bodySection.parent)
+              : outside
+                ? study("")
+                : props.inspect(props.preview!)
+          }
         />
       )}
       {heartWindow && state === "ready" && (
@@ -11559,6 +11627,17 @@ export function BodyView(props: Props) {
             </div>
           );
         })}
+      {bodySection && state === "ready" && (
+        <div className="liveTissue" data-loupe="section" aria-hidden="true">
+          <i />
+          {bodySection.target.startsWith("cluster-") && <span data-crosshair="" />}
+          <span className="sectionHint">
+            {bodySection.target.startsWith("cluster-")
+              ? bodySection.title.split(" · ")[0]
+              : (bodySection.sites.find((s) => s.id === bodySection.target)?.name ?? "Tap inside")}
+          </span>
+        </div>
+      )}
       {depth?.gastricPit && !atFood && state === "ready" && (
         <div className="liveTissue" data-loupe="pit">
           <i aria-hidden="true" />
@@ -12129,13 +12208,14 @@ export function BodyView(props: Props) {
                 return viewLink(url.href, {
                   pose,
                   zone,
-                  cut:
-                    tractOpen || openInPlace || bowelOpen
+                  cut: bodySection
+                    ? bodyCut
+                    : tractOpen || openInPlace || bowelOpen
                       ? reveal
                       : depth?.opening || onTip
                         ? live.current.opening
                         : undefined,
-                  fade: tractOpen || openInPlace || bowelOpen ? undefined : reveal,
+                  fade: bodySection || tractOpen || openInPlace || bowelOpen ? undefined : reveal,
                   moment,
                   wide: wide === props.id,
                   stand: standing,

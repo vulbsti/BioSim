@@ -20,7 +20,7 @@ export function pancreasStudy(parent: string, target: string, id: Case): Study {
       name: "Main duct",
       color: "#5fe1cc",
       trace: "lipaseSupply",
-      note: "Enzymes enter through small side branches. The main duct runs from the tail through the head. The short join at the bowel wall is illustrated. Open Secretions to follow it to the outlet.",
+      note: "Enzymes enter through small side branches. The main duct runs from the tail through the head. The short join at the bowel wall is illustrated. Follow the duct to see where the juices meet food.",
     },
     {
       id: "accessory",
@@ -58,7 +58,7 @@ export function pancreasStudy(parent: string, target: string, id: Case): Study {
       id: "outlet",
       name: "Duodenum",
       color: "#eda98d",
-      note: "The first bend of the small intestine receives food from the stomach and fluids from the ducts. Follow Secretions to see the fluids meet food.",
+      note: "The first bend of the small intestine receives food from the stomach and fluids from the ducts. The two streams meet food here.",
     },
   ];
   const sample = isletAt(target);
@@ -72,9 +72,9 @@ export function pancreasStudy(parent: string, target: string, id: Case): Study {
     targetGroup: sample ? site?.id : undefined,
     title: sample?.label ?? site?.name ?? "One gland, two routes",
     note: sample
-      ? "This gold cluster is an enlarged example. Its beta cells release insulin into tiny blood vessels. Digestive enzymes nearby travel through a different route, the ducts. Choose Islet to look inside."
+      ? "This gold cluster is an enlarged example. Its beta cells release insulin into tiny blood vessels. Digestive enzymes nearby travel through a different route, the ducts. Open the islet to see where insulin enters blood."
       : (site?.note ??
-        "Open the gland. Digestive enzymes leave in teal ducts. Gold clusters release hormones into the blood. Enter an Acinus to see enzymes leave or an Islet for hormones."),
+        "Tap a teal duct to follow digestive enzymes to the intestine, or a gold cluster to see insulin enter the blood. The enlarged gold clusters are examples."),
     scope: "Pancreas and blood",
     opening: "Dissect the pancreas",
     metrics: ["lipaseSupply", "release", "insulin"],

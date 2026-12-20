@@ -11906,6 +11906,64 @@ try {
     await height.waitFor();
     assert.equal(await height.inputValue(), "73");
   }
+  {
+    // The magnified drawing is itself pickable. The body remains in
+    // place, including while changing the tissue depth.
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=pancreas&scope=body&view=surface~tail&pose=0,.015,1,0,0,0&angle=surface&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-preview=pancreas][data-camera]");
+    const wall = p.getByLabel("Open pancreas in place");
+    const lens = p.locator("[data-loupe=section][data-rect]");
+    const menu = p.getByLabel("Inspect open pancreas");
+    await cv.waitFor();
+    const eye = await cv.getAttribute("data-camera");
+    await click("Open pancreas section");
+    await lens.waitFor();
+    const rect = (await lens.boundingBox())!;
+    const x = rect.x + 0.7793 * rect.width,
+      y = rect.y + 0.31865 * rect.height;
+    if (p.viewportSize()!.width < 600) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await heading("Islet 12 · tail");
+    await lens.locator("[data-crosshair]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.equal(await menu.inputValue(), "cluster-12");
+    await wall.fill("82");
+    await click("Enter pancreas");
+    await p.locator("canvas[data-tissue=pancreas-cut][data-target=cluster-12]").waitFor();
+    assert.equal(await p.getByLabel("Dissect the pancreas").inputValue(), "82");
+    await p.getByLabel("Dissect the pancreas").fill("58");
+    await click("Back to body");
+    await lens.waitFor();
+    assert.equal(await wall.inputValue(), "82");
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    await click("Open islet");
+    await p.locator("canvas[data-tissue=islet]").waitFor();
+    await click("Back to body");
+    await lens.waitFor();
+    assert.equal(await menu.inputValue(), "cluster-12");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("cut"), "82");
+    await p.goto(link);
+    await ready();
+    await lens.waitFor();
+    assert.equal(await menu.inputValue(), "cluster-12");
+    assert.equal(await wall.inputValue(), "82");
+    await menu.selectOption("juice");
+    await click("Follow ducts");
+    await p.locator("canvas[data-tissue=biliary][data-target=juice]").waitFor();
+    await click("Back to body");
+    await lens.waitFor();
+    assert.equal(await menu.inputValue(), "juice");
+    await click("Show outer wall");
+    await p.locator('canvas[data-part="surface~tail"]').waitFor();
+    assert.equal(await p.getByLabel("Pancreas regions").inputValue(), "surface~tail");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
