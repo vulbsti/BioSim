@@ -10,7 +10,12 @@ function area(name: string, organs: Region[], views: string, terms = ""): Area {
 }
 export const areas = [
   area("Mouth & throat", ["face"], "chew amylase swallow", "saliva oesophagus esophagus"),
-  area("Taste & smell", ["brain", "face"], "flavor taste-bud smell-cells", "flavour flavor senses"),
+  area(
+    "Taste & smell",
+    ["brain", "face"],
+    "flavor taste-bud taste-path smell-cells smell-bulb smell-relay smell-contact",
+    "flavour flavor senses",
+  ),
   area(
     "Stomach",
     ["stomach"],
@@ -108,14 +113,29 @@ const related: Partial<Record<Region, string[]>> = {
 };
 // Some inspections share a simulation region but sit in a different
 // place on the body. Keep the menus oriented to what is on screen.
-const biteViews = ["chew", "swallow", "amylase", "flavor", "taste-bud", "smell-cells"];
+const biteViews = [
+  "chew",
+  "swallow",
+  "amylase",
+  "flavor",
+  "taste-bud",
+  "taste-path",
+  "smell-cells",
+  "smell-bulb",
+  "smell-relay",
+  "smell-contact",
+];
 const at: Record<string, string> = {
   chew: "Mouth",
   amylase: "Mouth",
   swallow: "Throat",
   flavor: "Mouth & nose",
   "taste-bud": "Tongue",
+  "taste-path": "Taste nerve",
   "smell-cells": "Nose",
+  "smell-bulb": "Olfactory bulb",
+  "smell-relay": "Olfactory bulb",
+  "smell-contact": "Smell synapse",
   ear: "Ear",
   cochlea: "Inner ear",
   hair: "Inner ear",

@@ -1,3 +1,4 @@
+import { viewedAt } from "./activityAreas";
 import { beneathFace, beneathView, outerFace, showFaceLayer } from "./expressionAtlas";
 import { headBlink, moveLids } from "./bodyBlink";
 import { faceActivity, fromFace } from "./faceActivity";
@@ -494,6 +495,7 @@ export function BodyView(props: Props) {
   const organ = props.stage < 0 ? props.focus : null;
   const layer = isLayer(organ);
   const { depth, study, sensitivity } = props;
+  const actualPlace = !props.preview ? viewedAt(depth?.kind) : undefined;
   const nutrients =
     depth?.kind === "villus" || depth?.kind === "tunnel" || depth?.kind === "bend"
       ? opportunities(props.frame)
@@ -5969,7 +5971,7 @@ export function BodyView(props: Props) {
           {props.stage < 0 && (
             <select
               aria-label="Change anatomy"
-              value={props.preview ?? props.focus ?? ""}
+              value={actualPlace ? "location" : (props.preview ?? props.focus ?? "")}
               onChange={(e) => {
                 const next = (e.target.value as Region) || null;
                 if (!next || (isLayer(next) && !(next === "muscle" && props.id === "run")))
@@ -5978,6 +5980,11 @@ export function BodyView(props: Props) {
               }}
             >
               <option value="">Whole body</option>
+              {actualPlace && (
+                <option value="location" disabled>
+                  {actualPlace}
+                </option>
+              )}
               {regions.map((r) => (
                 <option key={r} value={r}>
                   {organs[r][0]}

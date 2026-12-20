@@ -8770,3 +8770,38 @@ test("the taste fiber follows the registered chorda, shares the bud ATP switch a
   assert.ok(route.facial[0].x < -45 && route.facial[0].y < 1580);
   assert.ok(route.facial.at(-1)!.distanceTo(relaySite) < 20);
 });
+test("taste and smell investigations use the actual place, support local entry and keep independent interventions", () => {
+  for (const [query, kind, place] of [
+    ["chorda", "taste-path", "Taste nerve"],
+    ["olfactory bulb", "smell-bulb", "Olfactory bulb"],
+    ["mitral cell", "smell-relay", "Olfactory bulb"],
+    ["glutamate", "smell-contact", "Smell synapse"],
+  ]) {
+    const scene = findScenes(query, null, "meal", true).find((d) => sceneKey(d) === kind);
+    assert.ok(scene, kind);
+    const link = new URL(sampleFor(scene).href, "http://localhost");
+    assert.equal(link.searchParams.get("view"), scene.view);
+    assert.equal(viewedAt(kind), place);
+    assert.ok(nearOrgan(scene, "stomach", "flavor") && nearOrgan(scene, "face") && nearOrgan(scene, "brain"));
+    assert.ok(!nearOrgan(scene, "stomach", "cutaway"));
+    assert.ok(available(scene, "meal", false) && !available(scene, "drink", false));
+    assert.equal(studyFor("stomach", scene.view, "meal")!.kind, kind);
+  }
+  const origin = studyFor("stomach", "flavor~chew!body~tongue~pinched", "meal")!;
+  const held = studyFor(
+    "stomach",
+    toggleTaste(studyFor("stomach", sameBite(origin, "taste-bud"), "meal")!),
+    "meal",
+  )!;
+  const nerve = studyFor("stomach", sameBite(held, "taste-path~taste-bud"), "meal")!;
+  assert.ok(nerve.blocked);
+  const returned = studyFor("stomach", sameBite(nerve, "taste-bud"), "meal")!;
+  assert.ok(returned.blocked);
+  const contact = studyFor(
+    "stomach",
+    sameBite(nerve, "smell-contact~smell-relay!smell-bulb%21smell-cells"),
+    "meal",
+  )!;
+  assert.ok(contact.blocked && !contact.held);
+  assert.equal(studyFor("stomach", sameBite(contact, "flavor"), "meal")?.blocked, true);
+});
