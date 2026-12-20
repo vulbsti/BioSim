@@ -1103,6 +1103,7 @@ export default function Body() {
   // Follow the highlighted route even when the experiment's next organ
   // lies along a different nutrient path.
   function digestiveStep() {
+    if (depth?.kind === "beta-release" && id === "meal") return { label: "See route to liver", view: "body" };
     if (depth?.kind === "acinus")
       return { label: "Follow to ducts", view: address("biliary", view, "juice") };
     if (depth?.kind === "pancreas-cut") {
@@ -1221,6 +1222,15 @@ export default function Body() {
       return;
     }
     if (inGland) {
+      if (depth?.kind === "beta-release") {
+        pauseClocks();
+        choose(null);
+        setWatch(true);
+        saveMetric("portalInsulin");
+        pick("portalInsulin");
+        if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+        return;
+      }
       if (depth?.kind === "ureter") {
         select("bladder");
         pick("bladder");

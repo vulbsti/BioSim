@@ -84,6 +84,7 @@ import type { BodyMeshes } from "./anatomy";
 import { junctionScene } from "./junction";
 import { swallowScene } from "./swallowScene";
 import { intestineScene } from "./intestine";
+import { betaReleaseScene } from "./betaRelease";
 import { isletScene } from "./islet";
 import { storageScene } from "./storage";
 import { villusScene } from "./villus";
@@ -214,6 +215,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   tunnel: () => intestineScene(true),
   villus: villusScene,
   islet: isletScene,
+  "beta-release": betaReleaseScene,
   reserve: () => storageScene(true),
   acinus: acinusScene,
   "pancreas-cut": pancreasSection,
