@@ -19,7 +19,7 @@ export const areas = [
   area(
     "Stomach",
     ["stomach"],
-    "cutaway cavity filling antrum gastric-fluid reflux reflux-wall gland parietal acid-gate barrier pepsin",
+    "cutaway cavity submerged filling antrum gastric-fluid reflux reflux-wall gland parietal acid-gate barrier pepsin",
     "gastric",
   ),
   area(
@@ -86,7 +86,8 @@ export const areas = [
 ];
 export function sceneKey(d: Destination) {
   if (d.preset === "coating") return "reflux-wall";
-  if (d.preset === "filling" || d.preset === "cavity" || d.preset === "ride") return d.preset;
+  if (d.preset === "submerged" || d.preset === "filling" || d.preset === "cavity" || d.preset === "ride")
+    return d.preset;
   const kind = d.view.split("~")[0];
   return kind === "activity" ? d.region + "-" + kind : kind;
 }

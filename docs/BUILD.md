@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Follow a pale flake out of the stomach](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~antrum!cutaway~~below&phase=.08&still=1&angle=meal-current&pose=0,0,1,0,0,0&cut=72) · [PR 339](https://github.com/vulbsti/BioSim/pull/339). Tap the pale piece left of the orange one and choose **Ride flake**. Stop at the outlet or ducts. Go back inside the stomach at the same phase.
+**Current work.** [Go straight from a meal to the moving pool](http://localhost:3016/body/?case=meal&food=mixed&dose=90&t=34&still=1&pose=0,.015,1,0,0,0&angle=surface) · [PR 340](https://github.com/vulbsti/BioSim/pull/340). Select **Inside stomach → Under surface** or search **pale flake**. The example opens a 24-minute sample. The local route keeps the current meal and returns to the original depth.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Shorten the route from the whole body to the submerged meal. Add a direct action from the pool and a picture in Explore. Keep the visitor's dose, time and return view.
+**Next visible work.** Preserve the walking pose through Enter muscles and Close-up. Show enough of the adjacent bones and muscles to orient the selected part. Inspect the same leg from the front, side and back, including a phone, a saved view and return.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 332 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 335 all 140 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 339 all 313 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 332 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 340 all 141 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 339 all 313 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · A shorter route from the body to the meal · [PR 340](https://github.com/vulbsti/BioSim/pull/340)
+
+- Added a way down from the pool, plus an illustrated stop in Explore. The local choice follows the current dose, contraction and previous camera.
+- Tested the direct button, local and sample navigation, and return at 320 and 1366 pixels. All 182 gallery images decoded, including 141 illustrated activities.
 
 ### 20 December · Carry a flake into the first bend · [PR 339](https://github.com/vulbsti/BioSim/pull/339)
 
