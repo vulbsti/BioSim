@@ -125,7 +125,7 @@ import { regionAt } from "../simulation/smallAirway";
 import { BreathControls, breathingView, updateBreath, LungsInPlace } from "./Breath";
 import { RegionalSurface, areaOf, regionFrames, type Area } from "./RegionalSurface";
 import { SurfacePicker } from "./SurfacePicker";
-import { sectionFor, sectionLens, sectionHint, BranchChoices } from "./BodySection";
+import { sectionFor, sectionLens, sectionHint, BranchChoices, inAtlas } from "./BodySection";
 import {
   activeExterior,
   exteriorId,
@@ -464,6 +464,7 @@ export function BodyView(props: Props) {
   const { bodySection } = props;
   const sectionKind = props.stage < 0 && !props.watch?.active ? sectionFor(props.preview) : undefined;
   const renalSection = bodySection?.kind === "kidney";
+  const bladderSection = bodySection?.kind === "reservoir";
   const [bodyCut, setBodyCut] = useState(bodySection ? Math.max(1, mark?.cut ?? 100) : 100);
   const [tractCut, setTractCut] = useState(tractOpen ? (mark?.cut ?? 100) : 100);
   const openInPlace =
@@ -1874,8 +1875,9 @@ export function BodyView(props: Props) {
   const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
   const showBar = onTube || (props.shares.length > 0 && !inside && !monitoring);
   const renalSplit = props.id === "drink" && renalSection;
-  const heading =
-    props.focus || renalSplit
+  const heading = bladderSection
+    ? "Urine made"
+    : props.focus || renalSplit
       ? "Both kidneys filter"
       : props.id === "meal"
         ? "This meal"
@@ -3929,7 +3931,7 @@ export function BodyView(props: Props) {
           return;
         }
         const slice = live.current.bodySection;
-        if (slice && slice.kind !== "kidney") {
+        if (slice && inAtlas(slice.kind)) {
           const site = details.get(slice.kind)?.pick(ray);
           if (site) {
             study(targetAddress(slice, site));
@@ -4709,7 +4711,8 @@ export function BodyView(props: Props) {
           scene.add(specimen.group);
           details.set(kind, specimen);
         }
-        for (const [n, d] of details) d.group.visible = n === kind && specimenKind !== "kidney";
+        for (const [n, d] of details)
+          d.group.visible = n === kind && (!specimenKind || !!inAtlas(specimenKind));
         scene.fog =
           mode === "flora"
             ? new T.Fog(0x281319, 0, 120)
@@ -5511,10 +5514,10 @@ export function BodyView(props: Props) {
         delete canvas.dataset.absorption;
       }
       if (slice && live.current.preview) {
-        // The section shares atlas coordinates with the body. Keep the
-        // surrounding anatomy and replace only its opaque outer organ.
-        if (slice.kind !== "kidney")
-          meshes.get(slice.kind === "liver-cut" ? "liver" : "pancreas")!.visible = false;
+        // Only registered sections replace the outer organ. A teaching
+        // example is shown in the adjacent lens, in its own coordinates.
+        const covered = inAtlas(slice.kind);
+        if (covered) meshes.get(covered)!.visible = false;
         details
           .get(slice.kind)!
           .update(
@@ -6417,7 +6420,13 @@ export function BodyView(props: Props) {
         (!bowelOpen || !selection?.id.includes("~large")) && (
           <div
             role="group"
-            aria-label={sectionKind === "kidney" ? "Separate kidney reference" : "Digestive wall"}
+            aria-label={
+              sectionKind === "reservoir"
+                ? "Illustrated bladder wall"
+                : sectionKind === "kidney"
+                  ? "Separate kidney reference"
+                  : "Digestive wall"
+            }
             className={"mealPeek digestivePeek" + (bowelOpen && showSurface ? " deeperPeek" : "")}
           >
             <button
@@ -6435,9 +6444,11 @@ export function BodyView(props: Props) {
               value={wallAmount}
               aria-label={
                 sectionKind
-                  ? sectionKind === "kidney"
-                    ? "Open kidney reference"
-                    : "Open " + props.preview + " in place"
+                  ? sectionKind === "reservoir"
+                    ? "Open illustrated bladder"
+                    : sectionKind === "kidney"
+                      ? "Open kidney reference"
+                      : "Open " + props.preview + " in place"
                   : tractOpen
                     ? "Open stomach and intestine together"
                     : bowelOpen
@@ -6461,7 +6472,13 @@ export function BodyView(props: Props) {
               aria-pressed={wallAmount === 100}
               onClick={() => openDigestiveWall(100)}
             >
-              {sectionKind === "kidney" ? "Reference" : sectionKind ? "Section" : "Contents"}
+              {sectionKind === "kidney"
+                ? "Reference"
+                : sectionKind === "reservoir"
+                  ? "Inside"
+                  : sectionKind
+                    ? "Section"
+                    : "Contents"}
             </button>
           </div>
         )}
@@ -11957,7 +11974,7 @@ export function BodyView(props: Props) {
       {state !== "loading" && showBar && !onTube && (
         <div className="balance">
           <div className="sum">
-            {props.id === "meal" && props.frame.fatIn > 0 ? (
+            {!bladderSection && props.id === "meal" && props.frame.fatIn > 0 ? (
               <div className="portions" role="group" aria-label="Trace one nutrient">
                 {(["Carbs", "Protein", "Fat"] as const).map((n) => (
                   <button
@@ -11974,7 +11991,7 @@ export function BodyView(props: Props) {
               </div>
             ) : (
               <b>
-                {heading} · {total.toFixed(props.focus || renalSplit ? 1 : 0)}{" "}
+                {heading} · {total.toFixed(props.focus || renalSplit || bladderSection ? 1 : 0)}{" "}
                 {readings[props.shares[0][0]][1]}
               </b>
             )}
@@ -11992,7 +12009,16 @@ export function BodyView(props: Props) {
                     " W"}
               </b>
             )}
-            {state === "ready" && !props.focus && props.id === "meal" && (
+            {bladderSection && (
+              <button
+                className="replayBite"
+                onClick={props.bladderAction.trigger}
+                disabled={props.bladderAction.disabled}
+              >
+                {props.bladderAction.title}
+              </button>
+            )}
+            {state === "ready" && !props.focus && !bladderSection && props.id === "meal" && (
               <button className="replayBite" onClick={() => study(address("chew", "body"))}>
                 Chew
               </button>
@@ -12000,6 +12026,7 @@ export function BodyView(props: Props) {
             {state === "ready" &&
               !props.focus &&
               !renalSplit &&
+              !bladderSection &&
               (props.id === "meal" || props.id === "drink") && (
                 <button className="replayBite" onClick={() => props.startSwallow("body")}>
                   Swallow
@@ -12008,6 +12035,7 @@ export function BodyView(props: Props) {
             {state === "ready" &&
               !props.focus &&
               !renalSplit &&
+              !bladderSection &&
               (props.id === "meal" || props.id === "drink") && (
                 <button className="replayBite" onClick={props.seeEmptying}>
                   Emptying

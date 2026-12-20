@@ -45,6 +45,11 @@ const heat: Share[] = [
   ["otherVapor", "Other vapor", "#b49feb"],
   ["urineTotal", "Urine", "#ffd07b"],
 ];
+// One running total. Emptying changes the split, not production.
+export const bladderAmounts: Share[] = [
+  ["bladder", "Stored", "#ffc85e"],
+  ["voided", "Emptied", "#83d9e8"],
+];
 const filtered: Share[] = [
   ["reclaimed", "Reabsorbed", "#67dcff"],
   ["urine", "Urine", "#ffd07b"],
