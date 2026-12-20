@@ -12299,3 +12299,39 @@ body:has(.whereAtlas[open]) {
 .whole .gastricPanel .gastricCut {
   bottom: 84px;
 }
+.whole .gastricCut.samples > span {
+  min-width: 78px;
+  text-align: center;
+  color: #ffd08c;
+}
+@media (max-width: 425px) {
+  .whole .gastricCut {
+    width: 100%;
+    gap: 5px;
+  }
+  .whole .gastricCut button {
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+}
+
+.liveTissue.coilGlass {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  color: #87f3d7;
+}
+
+.liveTissue.coilGlass[data-loupe="coil4"] {
+  color: #ffbe86;
+}
+.liveTissue.coilGlass .insideGlass {
+  padding: 4px 7px;
+  border-radius: 16px;
+  background: #0a1322ed;
+  margin-top: 2px;
+}
+.liveTissue.coilGlass .insideGlass span {
+  color: inherit;
+  font-size: 12px;
+}

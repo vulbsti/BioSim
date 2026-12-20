@@ -9074,3 +9074,64 @@ test("A gland section uncovers the upper channel, fork and chief cells in order 
     s.dispose();
   }
 });
+import { cutShare, splitAt, portionNumber } from "../../app/body/glandStudy";
+import { isolatedCoil, sampleLens } from "../../app/body/foodProtein";
+test("Protein examples split in proportion to the stomach pools and the same selected strand fills both lenses", () => {
+  const high = timeline("meal", 75, false, "acidity", "mixed"),
+    low = timeline("meal", 75, false, null, "mixed");
+  const id = "coil-5";
+  const parent = address("antrum", "cutaway", "pit-1");
+  const view = address("gland", parent, id);
+  const sample = studyFor("stomach", view, "meal", true)!;
+  assert.equal(sample.targetGroup, "protein");
+  assert.equal(sample.target, id);
+  assert.equal(studyFor("stomach", view, "meal")!.target, "");
+  for (const invalid of ["coil-11", "coil-01", "coil-0", "food-10", "coil-4.7"])
+    assert.equal(portionNumber(invalid), 0);
+  const both = glandScene(),
+    lens = isolatedCoil();
+  const part = (scene: typeof both, shape: string) =>
+    scene.group.children.find(
+      (o) => o.name === "one-coil" && o instanceof T.InstancedMesh && o.geometry.type === shape,
+    ) as T.InstancedMesh;
+  const round = part(both, "SphereGeometry"),
+    large = part(lens, "SphereGeometry");
+  const bonds = part(lens, "CylinderGeometry");
+  const tests = [0, 24, 48, 90, 240];
+  try {
+    for (const series of [high, low])
+      for (const i of tests) {
+        const f = series[i];
+        const u = cutShare(f);
+        const count = Array.from({ length: 10 }, (_, j) => splitAt(u, j + 1)).filter(Boolean).length;
+        assert.ok(Math.abs(count - (10 * f.stomachPeptides) / f.stomachProtein) <= 0.5);
+        both.update(f, 0, 0, id, 0.59, 0.53);
+        lens.update(f, 0, 0, id, 0.59, 0.53);
+        both.group.updateMatrixWorld(true);
+        const [a, b] = sampleLens(0.53, 5, both.group, true);
+        assert.deepEqual(a.point, b.point);
+        assert.ok(
+          a.center
+            .clone()
+            .applyMatrix4(both.group.matrixWorld)
+            .distanceTo(new T.Vector3().fromArray(a.point)) < 1e-6,
+        );
+        assert.equal(round.count, large.count);
+        assert.equal(large.count - bonds.count, splitAt(u, 5) ? 2 : 1);
+        for (let k = 0; k < round.count; k++) {
+          const x = new T.Matrix4(),
+            y = x.clone();
+          round.getMatrixAt(k, x);
+          large.getMatrixAt(k, y);
+          assert.ok(x.equals(y));
+          const pos = new T.Vector3().setFromMatrixPosition(y);
+          assert.ok(pos.distanceTo(a.center) < a.scale * 0.5);
+        }
+      }
+    assert.equal(splitAt(cutShare(high[48]), 5), false);
+    assert.equal(splitAt(cutShare(low[48]), 5), true);
+  } finally {
+    both.dispose();
+    lens.dispose();
+  }
+});
