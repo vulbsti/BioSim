@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Compare the water peaks](http://localhost:3016/body/?case=drink&dose=600&t=27&still=1) · [PR 383](https://github.com/vulbsti/BioSim/pull/383). Put uptake and urine production on the same scale. Select **Peak urine** and compare the two organ labels at both times. The delay comes from this run.
+**Current work.** [See the skin respond to heat](http://localhost:3016/body/?case=heat&dose=36&t=192&still=1&angle=surface&pose=0,.03,1,0,0,0) · [PR 384](https://github.com/vulbsti/BioSim/pull/384). Compare blood supply, secretion and cooling at the same instant. The mist illustrates invisible vapor.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Keep Heat’s visible evaporation and runoff. Make changing skin blood flow legible across exposures.
+**Next visible work.** Let a visitor select a single moving valve leaflet in the heart, follow it through a beat and identify the adjacent attachments without moving the camera.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed at PR 365, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 370 all 141 gallery previews, 40 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 383 all 340 Body checks passed. At PR 366 the Pulse browser walkthrough and all 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 377, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 384 all 340 Body checks passed. Pulse passed 15 checks at PR 366. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 370 all 186 previews decoded. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Blood supply and sweat on the same surface · [PR 384](https://github.com/vulbsti/BioSim/pull/384)
+
+- Use the same scale for skin blood flow at every site, with highlights driven separately by sweat. Preserve the visible mist on warm surfaces. Show both rates on the same pin. The color is an illustration of whole-skin flow relative to rest. It cannot locate a hot spot.
+- Measured the hue change in the rendered chest at 24 and 36 °C with the same time and pose at 1366 and 360 pixels. The example at 36 °C and minute 48 shows less cooling despite more sweating when evaporation falls from 75% to 25%.
+- The longer walkthrough through PR 377 passed, including the fallbacks and both oxygen journey widths.
 
 ### 21 December · Two rates on one clock · [PR 383](https://github.com/vulbsti/BioSim/pull/383)
 

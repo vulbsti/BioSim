@@ -12277,6 +12277,13 @@ export function BodyView(props: Props) {
         const m = k === "vessels" ? undefined : k === marked ? props.metric : markers[k];
         const share = runningLabels && showOutput && k === "muscle";
         const rate = runningLabels && showOutput && k === "heart";
+        const thermal =
+          props.id === "heat" &&
+          k === "skin" &&
+          !props.preview &&
+          !props.focus &&
+          !monitoring &&
+          (m === "sweat" || m === "skinFlow");
         return (
           <button
             key={k}
@@ -12322,38 +12329,46 @@ export function BodyView(props: Props) {
             ) : (
               organs[k][0]
             )}
-            {m && (
-              <>
-                <small>
-                  {m === "glucose"
-                    ? "Senses sugar"
-                    : m === "adh"
-                      ? "ADH " + display(props.frame, m) + "×"
-                      : display(props.frame, m) + " " + (m === "insulin" ? "×" : readings[m][1])}
-                </small>
-                {rate ? (
-                  <b className="pumpRate">{props.frame.output.toFixed(2)} L/min</b>
-                ) : (
-                  <>
-                    {share && <b className="pumpRate">{Math.round(muscleShare(props.frame))}% of output</b>}
-                    <span className="level" aria-hidden="true">
-                      <span
-                        style={{
-                          width:
-                            (share ? muscleShare(props.frame) : (100 * props.frame[m]) / levels[m]!) + "%",
-                        }}
-                      />
-                      <b
-                        style={{
-                          left:
-                            (share ? muscleShare(props.reference) : (100 * props.reference[m]) / levels[m]!) +
-                            "%",
-                        }}
-                      />
-                    </span>
-                  </>
-                )}
-              </>
+            {thermal ? (
+              <span className="skinRates">
+                <small>Blood {display(props.frame, "skinFlow")} L/min</small>
+                <small>Sweat {display(props.frame, "sweat")} mL/min</small>
+              </span>
+            ) : (
+              m && (
+                <>
+                  <small>
+                    {m === "glucose"
+                      ? "Senses sugar"
+                      : m === "adh"
+                        ? "ADH " + display(props.frame, m) + "×"
+                        : display(props.frame, m) + " " + (m === "insulin" ? "×" : readings[m][1])}
+                  </small>
+                  {rate ? (
+                    <b className="pumpRate">{props.frame.output.toFixed(2)} L/min</b>
+                  ) : (
+                    <>
+                      {share && <b className="pumpRate">{Math.round(muscleShare(props.frame))}% of output</b>}
+                      <span className="level" aria-hidden="true">
+                        <span
+                          style={{
+                            width:
+                              (share ? muscleShare(props.frame) : (100 * props.frame[m]) / levels[m]!) + "%",
+                          }}
+                        />
+                        <b
+                          style={{
+                            left:
+                              (share
+                                ? muscleShare(props.reference)
+                                : (100 * props.reference[m]) / levels[m]!) + "%",
+                          }}
+                        />
+                      </span>
+                    </>
+                  )}
+                </>
+              )
             )}
           </button>
         );
