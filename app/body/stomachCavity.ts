@@ -25,10 +25,10 @@ export function stomachEye(u: number, fill: number) {
     [12, 26, 4],
     [25, 18, 5],
     [26, 9, 1],
-    [21, Math.max(2, level + 17), -4],
-    [17, level + 16, 0],
-    [13, level + 12, 8],
-    [8, level + 9, 8],
+    [27, Math.max(7, level + 25), -4],
+    [26, level + 25, 7],
+    [24, level + 25, 17],
+    [17, level + 17, 15],
   ]);
   const aim = curve([
     [-27, 51, -4],
@@ -38,10 +38,10 @@ export function stomachEye(u: number, fill: number) {
     [35, 11, -24],
     [26, 5, -24],
     [14, -1, -26],
-    [6, level + 3, -18],
-    [0, level, -8],
-    [-12, level - 4, -4],
-    [-25, level - 6, 0],
+    [16, level + 5, -21],
+    [12, level + 1, -9],
+    [12, level, -4],
+    [4, level - 1, -3],
   ]);
   return viewFrom(eye, aim);
 }
@@ -74,6 +74,9 @@ export function cavity(s: Section) {
       new T.MeshBasicMaterial({ side: T.BackSide, color: 0x290b0b }),
     ),
   );
+  // Selecting tissue can make even the backdrop transparent. It must
+  // still draw behind the wall on each subsequent scrub.
+  dark.renderOrder = -50;
   dark.raycast = () => {};
   lamp.visible = dark.visible = false;
   s.group.add(lamp);
@@ -95,12 +98,108 @@ export function cavity(s: Section) {
     dark.material.opacity = 1;
     lamp.position.copy(eye);
     lamp.intensity = arriving
-      ? 410
+      ? 397 - 218 * smooth(0.59, 1, progress) * smooth(0.6, 1, load.fill)
       : 17 +
         368 * smooth(0.16, 0.29, progress) -
         125 * smooth(0.4, 0.57, progress) -
         158 * smooth(0.69, 1, progress);
   };
+}
+
+// The same sheet feeds every view. Before clipping the near half of
+// the liquid for the outer slice, use its complete surface to seat
+// the floating ends of the mouthfuls.
+export function mealSurface(top: Grid) {
+  const step = top.columns + 1;
+  const corner = v3();
+  function sample(u: number, v: number, out: T.Vector3) {
+    const x = u * top.columns,
+      y = v * top.rows;
+    const j = Math.min(top.columns - 1, Math.floor(x)),
+      i = Math.min(top.rows - 1, Math.floor(y));
+    const a = x - j,
+      b = y - i,
+      k = i * step + j;
+    out.copy(corner.fromBufferAttribute(top.points, k)).multiplyScalar(1 - Math.max(a, b));
+    out.addScaledVector(corner.fromBufferAttribute(top.points, k + (a > b ? 1 : step)), Math.abs(b - a));
+    return out.addScaledVector(corner.fromBufferAttribute(top.points, k + step + 1), Math.min(a, b));
+  }
+  // Lookup by x,z after a flake parts from the cluster. Individual creases
+  // can double back near the edge, so choose a local bracket rather than
+  // extrapolating the plane of the centre through the whole piece.
+  const bracket = v3();
+  function height(p: T.Vector3) {
+    const row = Math.floor(top.rows / 2) * step;
+    let j = 0;
+    while (j < top.columns - 1 && top.points.getX(row + j + 1) < p.x) j++;
+    const x = top.points.getX(row + j);
+    const t = T.MathUtils.clamp((p.x - x) / Math.max(0.001, top.points.getX(row + j + 1) - x), 0, 1);
+    const z = (k: number) => top.points.getZ(k) * (1 - t) + top.points.getZ(k + 1) * t;
+    const front = z(j),
+      back = z(j + top.rows * step);
+    const v = T.MathUtils.clamp((front - p.z) / Math.max(0.001, front - back), 0, 1);
+    return sample((j + t) / top.columns, v, bracket).y;
+  }
+  function floats(i: number) {
+    return i === 3 || i >= 6;
+  }
+  // Keep the stratification illustrative. The lower end is submerged
+  // toward the outlet, while the groups nearer the inlet turn at the top.
+  function seat(b: import("./bolus").Mouthful, i: number, out: T.Vector3) {
+    const u = T.MathUtils.clamp(0.16 + 0.009 * (b.z - 47) + 0.036 * sin(i + b.spin), 0.12, 0.86);
+    const v = i === 6 ? 0.413 + 0.018 * sin(b.spin) : 0.504 + 0.31 * b.u + 0.035 * cos(b.spin - i);
+    sample(u, v, out);
+    const r = 0.81 - 0.077 * Math.abs(b.u);
+    out.y += b.scale * (-0.056 + 0.098 * sin(b.spin + 0.73 * i) - 0.095 * b.spread);
+    return r;
+  }
+  // Darken the creases at contact, including the spreading fragments.
+  // Sample the footprint of each piece while the sheet is still whole.
+  function touch(p: T.Vector3, r: number) {
+    if (r < 0.08) return;
+    const rr = r * r;
+    const limit = rr * 5;
+    for (let j = 0; j <= top.columns; j++) {
+      const dx = top.points.getX(j) - p.x;
+      if (dx * dx > limit) continue;
+      const a = top.points.getZ(j),
+        b = top.points.getZ(j + step * top.rows);
+      const rows = top.rows / Math.max(0.001, a - b);
+      const end = Math.min(top.rows, Math.ceil((a - p.z + 2.3 * r) * rows));
+      for (let i = Math.max(0, Math.floor((a - p.z - 2.3 * r) * rows)); i <= end; i++) {
+        const k = i * step + j;
+        const dy = top.points.getY(k) - p.y,
+          dz = top.points.getZ(k) - p.z;
+        const d = (dx * dx + dy * dy + dz * dz) / rr;
+        if (d > 5) continue;
+        const shade = Math.min(top.color.getX(k), 0.29 + 0.71 * smooth(0.05, 4.6, d));
+        top.color.setXYZ(k, shade, shade, shade);
+      }
+    }
+  }
+  return { sample, seat, height, floats, touch };
+}
+
+// The outside cut follows a smoothed contour. Seen from the inlet,
+// individual folds recede behind that contour and can expose the edge
+// of the liquid. Continue the rim under the ridges on the closed wall.
+export function underFolds(top: Grid) {
+  for (let i = 0, k = 0; i <= top.rows; i++) {
+    const v = i / top.rows;
+    for (let j = 0; j <= top.columns; j++, k++) {
+      const u = j / top.columns;
+      const near = smooth(0.132, 0, u),
+        far = smooth(0.887, 1, u);
+      const side = near + far,
+        t = 2 * v - 1;
+      const rim = smooth(0.795, 1, Math.abs(t));
+      if (side === 0 && rim === 0) continue;
+      top.points.setX(k, top.points.getX(k) - 33 * near + 13 * far);
+      top.points.setZ(k, top.points.getZ(k) - (15 * rim + 21 * side) * t);
+      const shade = top.color.getX(k) * (1 - 0.52 * Math.max(side, rim));
+      top.color.setXYZ(k, shade, shade, shade);
+    }
+  }
 }
 
 // A few illustrative pieces at the liquid surface, including streaks of
@@ -118,22 +217,7 @@ export function onPool(s: Section, top: Grid) {
   const tmp = new T.Object3D(),
     scratch = v3(),
     color = new T.Color();
-  function place(u: number, v: number) {
-    const x = u * top.columns,
-      y = v * top.rows,
-      i = Math.floor(y),
-      j = Math.floor(x);
-    const a = x - j,
-      b = y - i,
-      k = i * (top.columns + 1) + j;
-    tmp.position.setScalar(0);
-    for (const [index, w] of [
-      [k, 1 - Math.max(a, b)],
-      [k + (a > b ? 1 : top.columns + 1), Math.abs(b - a)],
-      [k + top.columns + 2, Math.min(a, b)],
-    ])
-      tmp.position.addScaledVector(scratch.fromBufferAttribute(top.points, index), w);
-  }
+  const { sample } = mealSurface(top);
   function show(m: T.InstancedMesh, n: number) {
     m.visible = n > 0;
     m.count = n;
@@ -152,32 +236,33 @@ export function onPool(s: Section, top: Grid) {
       for (let i = 0; i < n; i++) {
         const seed = noise(39 * i + 0.53);
         const r = Math.sqrt(noise(12 * i + 41));
-        const angle = noise(8 * i + 91) * 2 * pi + q;
+        const start = noise(8 * i + 91) * 2 * pi;
+        const angle = start + 0.28 * sin(q + start * 2) + 0.084 * cos(2 * q + start);
         const u = 0.51 + 0.41 * r * sin(angle) + 0.025 * sin(5 * angle + seed);
         const v = 0.49 + 0.404 * r * cos(angle) + 0.029 * cos(4 * angle + q);
-        place(u, v);
+        sample(u, v, tmp.position);
         const chip = !load.water && seed < 0.39;
         const fat = load.fat > 0 && seed > 0.82;
         const size =
           (0.25 + 0.86 * noise(i + 13)) *
           smooth(0, 0.31, load.fill) *
-          (chip ? 1.49 - 0.88 * load.broken : fat ? 1.52 : 0.61);
+          (chip ? 1.22 - 0.73 * load.broken : fat ? 1.06 : 0.58);
         tmp.position.y -= size * 0.065;
         tmp.rotation.set(chip ? 0.32 * cos(angle * 2) : 0, angle + i, chip ? 0.27 * sin(angle) : 0);
-        tmp.scale.set(size * 1.39, size * (chip ? 0.57 : fat ? 0.181 : 0.63), size);
+        tmp.scale.set(size * (chip ? 1.43 : fat ? 1.34 : 1), size * (chip ? 0.51 : fat ? 0.125 : 0.72), size);
         tmp.updateMatrix();
         const mesh = chip ? clumps : shine;
         const index = chip ? grains++ : bubbles++;
         mesh.setMatrixAt(index, tmp.matrix);
         color.setHex(
           load.water
-            ? 0x88f7ff
+            ? 0xc3fbff
             : chip
               ? load.protein && seed < 0.097
-                ? 0xff857e
+                ? 0xdd8267
                 : 0xe6b778
               : fat
-                ? 0xffb33e
+                ? 0xe79f37
                 : 0xffdfa7,
         );
         mesh.setColorAt(index, color);

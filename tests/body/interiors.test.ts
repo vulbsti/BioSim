@@ -7797,3 +7797,55 @@ test("Filling from inside keeps the incoming bite, liquid impact and wall in the
   assert.deepEqual(mark(165, 0.58), pose);
   s.dispose();
 });
+test("Selectable mouthfuls intersect the surface in both views and soften on the meal clock", () => {
+  const meal = timeline("meal", 75, false, null, "mixed"),
+    s = stomachScene();
+  const target = studyFor("stomach", "cutaway~~bite-7", "meal", true)!;
+  const all = s.group.children.filter((m) => m.name === "chosen-bite") as T.InstancedMesh[];
+  const [front, top] = s.group.children.filter(
+    (m) => m.name === "meal" && !(m instanceof T.InstancedMesh) && !m.userData.intake,
+  ) as T.Mesh[];
+  const sample = (n: number, inside = true, phase = 0.61) => {
+    const f = meal[n];
+    s.update(f, 0, 0, "bite-7", inside ? 0.95 : 1, squeezeSeconds * phase, false, {
+      ...target,
+      lumen: inside,
+    });
+    assert.equal(front.visible, !inside);
+    assert.ok(all.length === 19 && all.every((o) => o.visible) && top.visible);
+    const liquid = -63 + 52 * gastricState(f).fill;
+    let low = Infinity,
+      high = -Infinity,
+      volumeScale = 0;
+    const positions = all.map((m) => {
+      const x = new T.Matrix4();
+      m.getMatrixAt(0, x);
+      const p = m.geometry.getAttribute("position"),
+        q = new T.Vector3();
+      for (let i = 0; i < p.count; i += 3) {
+        q.fromBufferAttribute(p, i).applyMatrix4(x);
+        low = Math.min(low, q.y - liquid);
+        high = Math.max(high, q.y - liquid);
+      }
+      volumeScale += Math.abs(x.determinant());
+      return x.toArray();
+    });
+    assert.ok(low < 0.5 && high > -0.5);
+    const shadow = top.geometry.getAttribute("color");
+    assert.ok(shadow.array.some((x) => x < 0.6));
+    return { positions, volumeScale };
+  };
+  const first = sample(0);
+  assert.deepEqual(sample(0, false), first);
+  const mixed = sample(24);
+  assert.deepEqual(sample(24, false), mixed);
+  const separated = sample(48);
+  assert.equal(meal[48].time, 24 * 60);
+  assert.ok(separated.volumeScale < mixed.volumeScale && mixed.volumeScale < first.volumeScale);
+  assert.notDeepEqual(sample(48, true, 0.14).positions, separated.positions);
+  assert.deepEqual(sample(0), first);
+  const sip = timeline("drink", 600)[0];
+  s.update(sip, 0, 0, "", 0.95, 0, false, { ...target, lumen: true });
+  assert.ok(all.every((o) => !o.visible));
+  s.dispose();
+});

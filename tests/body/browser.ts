@@ -11757,6 +11757,53 @@ try {
     await click("‹ One swallow");
     assert.equal(await p.getByLabel("Swallow time").inputValue(), "330");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=0&organ=stomach&view=cutaway~cutaway~~inside&angle=gastric-cavity&pose=0,0,1,0,0,0&phase=.61&still=1&cut=95",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      tilt = p.getByLabel("Travel inside stomach"),
+      time = p.getByLabel("Experiment time");
+    await cv.waitFor();
+    await p.waitForTimeout(530);
+    const pose = await cv.getAttribute("data-camera"),
+      box = (await cv.boundingBox())!;
+    await p.mouse.click(box.x + 0.5 * box.width - 0.154 * box.height, box.y + 0.5 * box.height);
+    await heading("Bite 7");
+    await p.waitForTimeout(490);
+    assert.deepEqual(await cv.boundingBox(), box);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    const pick = p.getByLabel("Track a bite");
+    assert.equal(await pick.inputValue(), "bite-7");
+    const at = async (n: number) => {
+      await time.fill(String(n));
+      await p.waitForTimeout(650);
+      await ready();
+      await p.waitForTimeout(210);
+      assert.equal(await pick.inputValue(), "bite-7");
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      return cv.screenshot();
+    };
+    const start = await at(0),
+      half = await at(24),
+      spread = await at(48);
+    assert.match((await time.getAttribute("aria-valuetext"))!, /^24:00/);
+    assert.ok(!spread.equals(half) && !half.equals(start));
+    const end = await at(240);
+    assert.ok(!spread.equals(end));
+    const rewind = await at(24);
+    assert.ok(rewind.equals(half), "At twelve minutes the same wet pieces return");
+    await click("Follow this bite");
+    await p.locator("canvas[data-extent=at-bite-7]").waitFor();
+    await click("Face outlet");
+    await click("Back inside");
+    await tilt.waitFor();
+    assert.equal(await tilt.inputValue(), "95");
+    assert.equal(await time.inputValue(), "24");
+    await heading("Bite 7");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
