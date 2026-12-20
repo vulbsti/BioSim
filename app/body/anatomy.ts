@@ -339,7 +339,12 @@ void main(){
    paint=mix(paint,vec3(.20,.359,.487)+.218*edge,fade);
    bool seeInside=skinHeat.y<-.5;
    float strength=skinHeat.y>.5?1.:(seeInside?.16+.31*edge+.127*d:.46+.41*edge+.138*d);
-   if(skinHeat.y<.5&&skinSpot.w>0.)strength=1.;
+   if(skinHeat.y< -1.5){
+            paint=mix(paint,vec3(.154,.297,.4),.14)+.156*vec3(.71,.32,.18)*d;
+            paint+=.165*vec3(.61,.89,.98)*pow(edge,2.);
+            strength=.43+.30*edge+.10*d;
+          }
+          if(skinHeat.y<.5&&skinSpot.w>0.)strength=1.;
    gl_FragColor=vec4(mix(paint,vec3(.55,.99,.951),rim),mix(strength,.126+.239*edge,fade));return;
  }
  #endif
@@ -1180,6 +1185,7 @@ export function paint(
   liverMode: LiverMode = "activity",
   signalMetric?: import("./model").Metric,
 ) {
+  const heatMap = lens === "Activity" && id === "heat" && !focus && !preview && !waterResponse && stage < 0;
   const lungWindow = preview === "lungs" && !oxygenResponse;
   const airways = lungWindow && (isolate === "bronchi" || isolate === "diaphragm");
   const breathing =
@@ -1227,7 +1233,18 @@ export function paint(
         ghost = 0.93;
         const t = Math.min(1, Math.max(0, (f.skinFlow / Math.max(0.001, rest.skinFlow) - 1) / 0.48));
         u.base.value.setRGB(0.29 + 0.71 * t, 0.64 - 0.38 * t, 0.93 - 0.82 * t);
-      } else if (obj.visible) ghost = r === "bones" ? 0.22 : r === "vessels" ? 0.34 : 0.23;
+      } else if (obj.visible)
+        ghost = heatMap
+          ? r === "bones"
+            ? 0.045
+            : r === "vessels"
+              ? 0.14
+              : 0.105
+          : r === "bones"
+            ? 0.22
+            : r === "vessels"
+              ? 0.34
+              : 0.23;
     } else if (r === "skin") u.base.value.set(colors.skin).convertLinearToSRGB();
     if (k === "esophagus") u.base.value.set(interior.esophagus[1]).convertLinearToSRGB();
     const inside = lens === "Inside";
@@ -1730,8 +1747,10 @@ export function paint(
       const activeSkin = (focus === "skin" && lens !== "Inside") || preview === "skin";
       const patch = activeSkin ? selectedSkin?.point : undefined;
       u.skinHeat.value.set(
-        activeSkin ? Math.min(1, Math.max(0, (f.skinFlow / Math.max(0.001, rest.skinFlow) - 1) / 0.48)) : -1,
-        selectedSkin?.anchor ? 1 : lens === "Activity" && focus === "skin" ? -1 : 0,
+        activeSkin || heatMap
+          ? Math.min(1, Math.max(0, (f.skinFlow / Math.max(0.001, rest.skinFlow) - 1) / 0.48))
+          : -1,
+        heatMap ? -2 : selectedSkin?.anchor ? 1 : lens === "Activity" && focus === "skin" ? -1 : 0,
       );
       u.skinSpot.value.set(
         patch?.x ?? 0,
@@ -1739,7 +1758,7 @@ export function paint(
         patch?.z ?? 0,
         patch ? (selectedSkin?.anchor ? 48 : 68) : 0,
       );
-      if (activeSkin) {
+      if (activeSkin || heatMap) {
         ghost = 1;
         shell = 0.99;
       }
