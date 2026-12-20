@@ -2,7 +2,6 @@ import * as T from "three";
 import { cos, sin, pi, noise, sheet, tissue, v3, diorama } from "./tissue";
 import { scatter, spot, disc } from "./cells";
 import { downstreamOpening } from "../simulation/coronary";
-import type { Circulation } from "../pulse/model";
 
 export const bedParts = {
   arteriole: [
@@ -46,7 +45,12 @@ export function arteriole() {
   const nuclei = scatter(s, "arteriole", new T.SphereGeometry(1, 14, 9), spot(0x773043, 0.059), 65);
   const edge = scatter(s, "arteriole", new T.SphereGeometry(1, 12, 8), spot(0xffb483, 0.022), 52);
   let previous = -1;
-  function update(model: Circulation, travel: number, _phase: number, target: string) {
+  function update(
+    model: Parameters<typeof downstreamOpening>[0],
+    travel: number,
+    _phase: number,
+    target: string,
+  ) {
     s.focus(target === "arteriole" || target === "erythrocyte" ? target : "");
     const radius = downstreamOpening(model);
     for (let j = 0; j < 36; j++) {
