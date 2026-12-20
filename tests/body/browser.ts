@@ -11353,6 +11353,52 @@ try {
     }
   }
   await inspectWorkingStructures(p, click, ready, heading);
+  await followThroughTissues(p, click, ready, heading);
+  // Simulate a proxy returning HTML instead of the compressed brain.
+  await p.route("**/models/surfaces/brain.bin.gz", (route) =>
+    route.fulfill({ status: 200, body: "<html/>" }),
+  );
+  await p.goto(new URL("?case=run&organ=brain", url).href);
+  await p.locator(".bodyScene[data-state=ready]").waitFor();
+  await heading("Brain");
+  assert.deepEqual(await p.locator(".lenses button").allTextContents(), [
+    "Surface",
+    "Activity",
+    "Touch",
+    "Balance",
+    "Hearing",
+    "Pupils",
+  ]);
+  await click("Activity");
+  await p.locator('canvas[data-lens="Activity"]').waitFor();
+  await click("Touch");
+  await p.locator("canvas[data-tissue=touch]").waitFor();
+  await p.getByLabel("Touch signal", { exact: true }).fill("96");
+  await p.locator("canvas[data-touch=right]").waitFor();
+  assert.deepEqual(errors, []);
+  console.log(
+    "Body scenarios, surface modes, interiors, asset fallback, all regions, flow, heart handoff, valves, time, and responsive layout passed.",
+  );
+} finally {
+  await browser.close();
+}
+const fallback = await chromium.launch({ args: ["--disable-webgl"] });
+try {
+  const p = await fallback.newPage();
+  await p.goto(url);
+  await p.locator(".listOnly").getByText("Brain").click();
+  await p.getByText("Brain flow", { exact: true }).first().waitFor();
+  console.log("Organ readings available without WebGL.");
+} finally {
+  await fallback.close();
+}
+
+async function followThroughTissues(
+  p: import("@playwright/test").Page,
+  click: (name: string) => Promise<void>,
+  ready: () => Promise<unknown>,
+  heading: (name: string) => Promise<void>,
+) {
   {
     await p.goto(
       url +
@@ -14021,43 +14067,55 @@ try {
     await click("Back to body");
     await p.locator('canvas[data-part=FJ1479][data-stride="0.4"]').waitFor();
   }
-  // Simulate a proxy returning HTML instead of the compressed brain.
-  await p.route("**/models/surfaces/brain.bin.gz", (route) =>
-    route.fulfill({ status: 200, body: "<html/>" }),
-  );
-  await p.goto(new URL("?case=run&organ=brain", url).href);
-  await p.locator(".bodyScene[data-state=ready]").waitFor();
-  await heading("Brain");
-  assert.deepEqual(await p.locator(".lenses button").allTextContents(), [
-    "Surface",
-    "Activity",
-    "Touch",
-    "Balance",
-    "Hearing",
-    "Pupils",
-  ]);
-  await click("Activity");
-  await p.locator('canvas[data-lens="Activity"]').waitFor();
-  await click("Touch");
-  await p.locator("canvas[data-tissue=touch]").waitFor();
-  await p.getByLabel("Touch signal", { exact: true }).fill("96");
-  await p.locator("canvas[data-touch=right]").waitFor();
-  assert.deepEqual(errors, []);
-  console.log(
-    "Body scenarios, surface modes, interiors, asset fallback, all regions, flow, heart handoff, valves, time, and responsive layout passed.",
-  );
-} finally {
-  await browser.close();
-}
-const fallback = await chromium.launch({ args: ["--disable-webgl"] });
-try {
-  const p = await fallback.newPage();
-  await p.goto(url);
-  await p.locator(".listOnly").getByText("Brain").click();
-  await p.getByText("Brain flow", { exact: true }).first().waitFor();
-  console.log("Organ readings available without WebGL.");
-} finally {
-  await fallback.close();
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&scope=body&view=FJ1478M&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1",
+    );
+    await ready();
+    await p.locator("canvas[data-part=FJ1478M]").waitFor();
+    await click("Bend elbow");
+    await p.locator("canvas[data-tissue=elbow][data-target=biceps]").waitFor();
+    const flex = p.getByLabel("Elbow flexion", { exact: true });
+    await flex.fill("96");
+    await click("Elbow joint");
+    await p.waitForTimeout(650);
+    const cv = p.locator("canvas[data-tissue=elbow]"),
+      start = await cv.getAttribute("data-camera");
+    await click("Turn palm");
+    const angle = p.getByLabel("Turn from starting pose"),
+      menu = p.getByLabel("Inspect arm structure");
+    await angle.fill("0");
+    await p.waitForTimeout(440);
+    const pose = await cv.getAttribute("data-camera");
+    assert.notEqual(pose, start);
+    await click("Thumb");
+    await p.locator("canvas[data-target=thumb]").waitFor();
+    const image = await cv.screenshot();
+    await angle.fill("148");
+    await p.waitForTimeout(280);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(image.equals(await cv.screenshot()), false);
+    await menu.selectOption("quadratus");
+    await p.locator("canvas[data-target=quadratus]").waitFor();
+    await p.getByLabel("Fade forearm tissues").fill("94");
+    await click("Radius");
+    await p.locator("canvas[data-target=radius]").waitFor();
+    await click("Ulna");
+    await p.locator("canvas[data-target=ulna]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    const q = new URL(p.url()).searchParams;
+    assert.equal(q.get("curl"), "96");
+    assert.equal(q.get("palm"), "148");
+    assert.ok(q.get("view")?.endsWith("~ulna~turn"));
+    await click("Back to elbow");
+    await p.locator("canvas[data-target=biceps]").waitFor();
+    await p.waitForTimeout(360);
+    assert.equal(await flex.inputValue(), "96");
+    assert.equal(await cv.getAttribute("data-camera"), start);
+    await click("Back to body");
+    await p.locator('canvas[data-part=FJ1478M][data-stride="0.4"]').waitFor();
+  }
 }
 
 // These scenarios use the same page and worker. A separate function keeps

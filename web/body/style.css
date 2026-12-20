@@ -13014,3 +13014,8 @@ body:has(.whereAtlas[open]) {
     padding-inline: 2px;
   }
 }
+@media (max-width: 710px) {
+  .bodyScene .armQuick {
+    display: none;
+  }
+}

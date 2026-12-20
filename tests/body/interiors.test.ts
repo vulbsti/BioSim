@@ -9968,3 +9968,22 @@ test("Selecting either arm preserves the source, joint view and chosen side", ()
   assert.deepEqual(clear.elbow, d.elbow);
   assert.equal(studyFor("bones", targetAddress(clear, "triceps"), "meal", true)?.target, "triceps");
 });
+test("Forearm turn keeps the arm selection and the two independent angles distinct", () => {
+  for (const id of ["FJ1478", "FJ1478M"]) {
+    const root = address("elbow", id + "~body", "biceps") + "~joint";
+    const q = address("elbow", root, "thumb") + "~turn";
+    const study = studyFor("muscle", q, "run")!;
+    assert.equal(study.elbow?.left, id.endsWith("M"));
+    assert.equal(study.parent, root);
+    assert.equal(study.back, "Back to elbow");
+    assert.equal(study.target, "thumb");
+    const after = studyFor("muscle", targetAddress(study, "membrane"), "run")!;
+    assert.equal(after.target, "membrane");
+    assert.equal(after.elbow?.turn, 0);
+    const original = studyFor("muscle", after.parent, "run")!;
+    assert.equal(original.target, "biceps");
+    assert.equal(original.elbow?.zoom, true);
+    assert.equal(original.elbow?.turn, undefined);
+    assert.equal(original.parent, id + "~body");
+  }
+});

@@ -1,7 +1,8 @@
 import * as T from "three";
 import type { BodyMeshes } from "./anatomy";
 import { refine } from "../pulse/refine";
-import { upperLimb, limbSource } from "./elbowStudy";
+import { turningTissue, rotateRadius } from "./forearm";
+import { upperLimb, limbSource, turnParts } from "./elbowStudy";
 import { movementFocus } from "./legMuscles";
 import { bump, cos, sin, smooth, noise, pi, v3, diorama, tissue, type InteriorScene } from "./tissue";
 
@@ -18,15 +19,19 @@ function frame(left: boolean) {
   return new T.Matrix4().makeScale(front, 1, 1).multiply(axes).multiply(local);
 }
 
-function arm(parts: BodyMeshes | undefined, left: boolean) {
+function arm(parts: BodyMeshes | undefined, left: boolean, turning: boolean) {
   const d = diorama(),
+    upper = new T.Group(),
     lower = new T.Group(),
     axes = frame(left);
-  d.group.add(lower);
+  d.group.add(upper);
+  upper.add(lower);
   const sign = left ? -1 : 1;
+  if (turning) upper.rotation.set(0, -sign * (pi * 0.5 - 0.17), -sign * (pi * 0.5 - 0.266), "ZYX");
+  const blend = turning ? turningTissue(parts, axes, left) : undefined;
   const movers: ((rad: number) => void)[] = [];
   const layers: { mesh: T.Mesh; mat: T.MeshStandardMaterial; muscle: boolean }[] = [];
-  for (const site of upperLimb)
+  for (const site of turning ? turnParts : upperLimb)
     for (const source of site.ids) {
       const id = limbSource(source, left);
       const g = parts?.structures.get(id);
@@ -62,9 +67,17 @@ function arm(parts: BodyMeshes | undefined, left: boolean) {
         colors.setXYZ(i, streak + 0.31 * tendon, streak + 5.32 * tendon, streak + 7.6 * tendon);
       }
       geo.setAttribute("color", colors);
-      const mesh = d.add(site.id, new T.Mesh(geo, mat), span === "hand" ? lower : d.group);
+      const mesh = d.add(
+        site.id,
+        new T.Mesh(geo, mat),
+        span === "hand" && (!turning || site.id !== "ulna") ? lower : upper,
+      );
       layers.push({ mesh, mat, muscle });
       if (!moving) continue;
+      if (blend) {
+        movers.push(blend(geo, site.id));
+        continue;
+      }
       const base = pos.clone(),
         w = v3();
       movers.push((rad) => {
@@ -154,8 +167,9 @@ function arm(parts: BodyMeshes | undefined, left: boolean) {
     },
     pose(bend: number, target: string, amount: number) {
       if (last !== bend) {
-        const rad = (pi * (bend - 14)) / 180;
-        lower.rotation.z = sign * rad;
+        const rad = (pi * (bend - (turning ? 0 : 14))) / 180;
+        if (turning) rotateRadius(lower, sign, rad);
+        else lower.rotation.z = sign * rad;
         for (const move of movers) move(rad);
         last = bend;
       }
@@ -185,23 +199,26 @@ function arm(parts: BodyMeshes | undefined, left: boolean) {
 
 export function elbowScene(parts?: BodyMeshes): InteriorScene {
   const group = new T.Group();
-  let current: ReturnType<typeof arm> | undefined, side: boolean | undefined;
+  let current: ReturnType<typeof arm> | undefined,
+    side: boolean | undefined,
+    turning = false;
   return {
     group,
     pick: (ray) => current?.pick(ray),
     update(_f, _dt, _breath, target, opening, _elapsed, _late, study) {
       const k = study?.elbow;
       if (!k) return;
-      if (!current || k.left !== side) {
+      if (!current || k.left !== side || turning !== (k.turn !== undefined)) {
         if (current) {
           group.remove(current.group);
           current.dispose();
         }
         side = k.left;
-        current = arm(parts, side);
+        turning = k.turn !== undefined;
+        current = arm(parts, side, turning);
         group.add(current.group);
       }
-      current.pose(k.bend, target, opening);
+      current.pose(k.turn ?? k.bend, target, opening);
     },
     dispose() {
       current?.dispose();

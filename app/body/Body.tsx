@@ -785,7 +785,7 @@ export default function Body() {
   const tap = useReflex(involuntary, params, moving);
   const bending =
     (focus === "muscle" || focus === "bones") && view.split("~")[0] === "elbow" && !preview && !step;
-  const armCurl = useElbow(bending, params);
+  const armCurl = useElbow(bending, params, view.split("~")[3] === "turn");
   const knee = useKnee(leg && !involuntary, params);
   const later =
     focus === "gut" &&
@@ -1051,7 +1051,10 @@ export default function Body() {
   if (hearing && depth) depth.ear = sound.f;
   if (focusing && depth) depth.optics = lens.f;
   else if (sight && depth) setLight(depth, light.f);
-  if (bending && depth?.elbow) depth.elbow.bend = armCurl.bend;
+  if (bending && depth?.elbow) {
+    if (armCurl.turning) depth.elbow.turn = armCurl.bend;
+    else depth.elbow.bend = armCurl.bend;
+  }
   if (leg && depth) {
     depth.knee = involuntary ? tap.f.knee : knee.f;
     if (involuntary) depth.reflex = tap.f;
@@ -3134,7 +3137,8 @@ export default function Body() {
                   "Right leg · slow motion"
                 )
               ) : bending ? (
-                (depth?.elbow?.left ? "Left" : "Right") + " elbow · guided movement"
+                (depth?.elbow?.left ? "Left" : "Right") +
+                (armCurl.turning ? " forearm · guided turn" : " elbow · guided movement")
               ) : leg ? (
                 depth.kind === "sarcomere" ? (
                   "Quadriceps · sample geometry"
