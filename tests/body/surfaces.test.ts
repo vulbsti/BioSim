@@ -1,3 +1,5 @@
+import { nasalBreath } from "../../app/body/nasalBreath";
+import { inspiredPath } from "../../app/body/airCurrent";
 import { salivaPath } from "../../app/body/cheek";
 import { expressions, showFaceLayer } from "../../app/body/expressionAtlas";
 import { headBlink, moveLids } from "../../app/body/bodyBlink";
@@ -331,6 +333,78 @@ test("the assembled body retains every selectable range, group and connection", 
         assert.notEqual(scene.pick(ray), "masseter");
       }
       scene.dispose();
+    },
+  );
+  await t.test(
+    "A nasal breath clears the lining, turns through a continuous throat and reverses in place",
+    async () => {
+      await prepareNose();
+      const f = snapshot(createBody());
+      const view = nasalBreath(body);
+      const set = (phase: number, chest = false) => {
+        const b = breathAt(f, phase);
+        view.update(
+          f,
+          0,
+          b.full,
+          "",
+          1,
+          0,
+          false,
+          studyFor("lungs", "air-entry~activity" + (chest ? "~~chest" : ""), "run")!,
+          b,
+        );
+        view.group.updateMatrixWorld(true);
+        return b;
+      };
+      set(0.21);
+      const walls = view.group.getObjectsByProperty("name", "throat") as T.Mesh[];
+      const a = walls.find((m) => m.userData.rim)!,
+        b = walls.find((m) => m.userData.junction)!;
+      const p = a.geometry.getAttribute("position"),
+        q = b.geometry.getAttribute("position");
+      for (let i = 0; i < 33; i++)
+        assert.ok(
+          a
+            .localToWorld(new T.Vector3().fromBufferAttribute(p, p.count - 33 + i))
+            .distanceTo(b.localToWorld(new T.Vector3().fromBufferAttribute(q, i))) < 0.001,
+        );
+      for (const high of [false, true]) {
+        const c = inspiredPath(high);
+        let last = c.getPoint(0);
+        for (let i = 1; i <= 60; i++) {
+          const next = c.getPoint(i / 60);
+          const hit = view.pick(
+            new T.Raycaster(last, next.clone().sub(last).normalize(), 0.001, next.distanceTo(last)),
+          );
+          assert.ok(!hit, "Stream crosses " + hit + " at step " + i);
+          last = next;
+        }
+      }
+      for (const path of ["main", "roof"]) {
+        let flow: T.Mesh<T.BufferGeometry, T.ShaderMaterial> | undefined;
+        view.group.traverse((m) => {
+          if (m instanceof T.Mesh && m.userData.current === path) flow = m;
+        });
+        assert.ok(flow);
+        const uniform = flow.material.uniforms.state.value as T.Vector4;
+        for (const phase of [0, 0.21, 0.42, 0.71, 1]) {
+          const breath = set(phase);
+          assert.equal(uniform.x, breath.full);
+          assert.equal(flow.visible, [0.21, 0.71].includes(phase));
+          if (flow.visible) assert.equal(uniform.y, phase === 0.71 ? 1 : 0);
+        }
+      }
+      set(0.2, true);
+      const from = new T.Vector3(607, 1392, 1152);
+      for (const [x, y, z, name] of [
+        [36, 1343, -20, "bronchi"],
+        [55, 1320, 0, "lungs"],
+        [46, 1180, 56, "diaphragm"],
+      ] as const) {
+        assert.equal(view.pick(new T.Raycaster(from, new T.Vector3(x, y, z).sub(from).normalize())), name);
+      }
+      view.dispose();
     },
   );
   await t.test("Whole-body steps keep skin, vessels, bones and muscle together under a pick", () => {

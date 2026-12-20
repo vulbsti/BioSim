@@ -10620,3 +10620,80 @@
     width: 13px;
   }
 }
+/* Keep the airflow control and the wall control distinct at phone widths. */
+.whole .study.nasalView .sites {
+  width: min(100%, 680px);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+.whole .study.nasalView .sites button {
+  padding-inline: 9px;
+}
+.whole .study.nasalView .airwayFlow output {
+  min-width: 61px;
+}
+@media (max-width: 1060px) {
+  .whole .study.nasalView .sites {
+    max-width: 415px;
+  }
+  .whole .study.nasalView .sites button {
+    font-size: 11px;
+    padding: 6px;
+    white-space: nowrap;
+  }
+  .whole .study.nasalView canvas {
+    height: calc(100% - 216px);
+  }
+}
+@media (max-width: 710px) {
+  .whole .study.nasalView .depthTop.jawTools {
+    gap: 3px;
+  }
+  .whole .study.nasalView .depthTop.jawTools .depthBack {
+    padding-inline: 5px;
+    font-size: 11px;
+  }
+  .whole .study.nasalView .sites {
+    width: 100%;
+    max-width: 395px;
+    gap: 3px;
+  }
+  .whole .study.nasalView:not(.maximized) {
+    min-height: 417px;
+  }
+  .whole .study.nasalView canvas {
+    top: 42px;
+    height: calc(100% - 210px);
+  }
+}
+@media (max-width: 363px) {
+  .whole .study.nasalView .depthTop.jawTools .depthBack {
+    padding-inline: 4px;
+    font-size: 10.5px;
+  }
+}
+@media (max-width: 520px) {
+  .whole .bodyScene.study > .lungTabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: min(330px, 100%);
+    border-radius: 20px;
+  }
+  .whole .bodyScene.study > .lungTabs button {
+    min-height: 32px;
+    justify-content: center;
+    padding: 5px;
+    font-size: 11.5px;
+  }
+  .whole .bodyScene.study:not(.fittedRows):has(> .lungTabs) > canvas {
+    top: 83px;
+    height: calc(100% - 225px);
+  }
+  .whole .bodyScene.study.breathView:has(> .lungTabs) > canvas {
+    height: calc(100% - 179px);
+  }
+  .whole .bodyScene.study:has(> .lungTabs):not(.maximized) {
+    min-height: 392px;
+  }
+}

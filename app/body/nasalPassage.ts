@@ -15,7 +15,7 @@ export const prepareNose = () =>
 export const panelZ = (open: number) => 57 - 113 * open;
 // Inward-facing wall from a standardized air space. Open the medial
 // side of that space from the nostril back toward the throat.
-export function nasalPassage(s: Section, g: T.Group) {
+export function nasalPassage(s: Section, g: T.Group, ending?: T.Vector3[]) {
   const ref = source!;
   const wall = packedSurface(ref.airway, 0);
   const pos = wall.getAttribute("position"),
@@ -34,7 +34,14 @@ export function nasalPassage(s: Section, g: T.Group) {
     color.setXYZ(i, shade + light, shade + 0.96 * light, shade + 0.29 * light);
   }
   wall.setAttribute("color", color);
-  pharynx(s, g, pos);
+  const wallEnd = pharynx(s, g, pos);
+  if (ending)
+    for (let i = wallEnd.columns + 1; i > 0; i--)
+      ending.push(
+        v3()
+          .fromBufferAttribute(wallEnd.points, wallEnd.points.count - i)
+          .add(g.position),
+      );
   const tissues = [[] as number[], [] as number[]];
   for (let i = 0; i < idx.count; i += 3) {
     const a = idx.getX(i),
@@ -80,7 +87,7 @@ export function nasalPassage(s: Section, g: T.Group) {
     bundle.userData.reference = "FJ" + (4012 + i);
     return m;
   });
-  return (f: FlavorState, open: number) => {
+  return (f: Pick<FlavorState, "t" | "roof" | "smell">, open: number) => {
     cut.value = panelZ(open);
     septum.visible = open < 0.999;
     patch.emissive.set(0xffae33);
@@ -119,4 +126,5 @@ function pharynx(s: Section, root: T.Group, p: T.BufferAttribute | T.Interleaved
   wall.finish();
   const mesh = s.add("throat", new T.Mesh(wall.g, tissue(0xc97468, "mucosa", 0.36, 1.1, 0.14)), root);
   mesh.userData.rim = rim.length;
+  return wall;
 }

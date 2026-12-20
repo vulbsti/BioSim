@@ -51,6 +51,10 @@ const main = [
   [-6.5, -27, 46],
   [-7.7, -30.8, 47],
 ];
+// The same two paths serve inspired air and retronasal aroma.
+export function nasalStations(high: boolean) {
+  return (high ? upper : main).map(([x, y, z]) => v3(x, y, z)).reverse();
+}
 const release = [
   [-0.8, -37, -10],
   [-1, -36, -17],

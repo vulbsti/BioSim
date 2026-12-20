@@ -963,6 +963,7 @@ export function BodyView(props: Props) {
     mark?.zone === "lining" || mark?.zone === "bore" ? mark.zone : "section",
   );
   const strip = useRef<HTMLDivElement>(null);
+  const nasal = depth?.kind === "air-entry";
   const airway = depth?.kind === "bronchiole";
   const atSac = depth?.kind === "air-sac";
   const [byFibre, seeFibre] = useState(mark?.zone === "fibre-wall");
@@ -1335,15 +1336,17 @@ export function BodyView(props: Props) {
         ? "cell-pair"
         : "muscle-pair"
       : "artery-pair"
-    : depth?.kind === "chew" && depth.cheek
-      ? "cheek"
-      : depth?.kind === "chew" && aboveJaw
-        ? "above-jaw"
-        : heartVisit
-          ? heartVisit.zone
-          : atSac && seat
-            ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
-            : viewpoint;
+    : nasal
+      ? "air-" + depth.airwayView
+      : depth?.kind === "chew" && depth.cheek
+        ? "cheek"
+        : depth?.kind === "chew" && aboveJaw
+          ? "above-jaw"
+          : heartVisit
+            ? heartVisit.zone
+            : atSac && seat
+              ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
+              : viewpoint;
   const treadmill =
     props.id === "run" &&
     !props.focus &&
@@ -1469,7 +1472,7 @@ export function BodyView(props: Props) {
     travelTo = useRef((percent: number) => {});
   const respiratoryBar = useRef<HTMLDivElement>(null),
     airPhase = useRef(
-      lungWindow || breathing || airway || airDuct || atSac || (monitoring && oxygenResponse)
+      nasal || lungWindow || breathing || airway || airDuct || atSac || (monitoring && oxygenResponse)
         ? (mark?.moment ?? 0.16)
         : 0.16,
     );
@@ -1552,7 +1555,7 @@ export function BodyView(props: Props) {
     [percent, progress] = useState(0);
   const [nasalState, setNasalState] = useState(noseReady() ? "ready" : "loading");
   useEffect(() => {
-    if (depth?.kind !== "flavor") return;
+    if (depth?.kind !== "flavor" && depth?.kind !== "air-entry") return;
     let here = true;
     prepareNose().then(
       () => {
@@ -1619,7 +1622,7 @@ export function BodyView(props: Props) {
     };
   }, [depth?.kind]);
   const state =
-    context === "ready" && depth?.kind === "flavor" && nasalState !== "ready"
+    context === "ready" && (depth?.kind === "flavor" || nasal) && nasalState !== "ready"
       ? nasalState
       : context === "ready" && depth?.kind === "nerves" && nerveState !== "ready"
         ? nerveState
@@ -2499,6 +2502,22 @@ export function BodyView(props: Props) {
         else if (duct) center.set(-14.2 * side, -16, 7);
         else center.set(-2.7 * side, -7.55, 6.5);
         camera.near = 0.09;
+      } else if (mode === "air-entry") {
+        const angle = live.current.depth?.airwayView;
+        if (angle === "nose") {
+          size = Math.max(119, 155 / camera.aspect);
+          center.set(-4, 1567, 42);
+        } else if (angle === "throat") {
+          size = Math.max(97, 91 / camera.aspect);
+          center.set(1, 1493, 4);
+        } else if (angle === "chest") {
+          size = Math.max(627, 365 / camera.aspect);
+          center.set(0, 1348, 13);
+        } else {
+          size = Math.max(213, 173 / camera.aspect);
+          center.set(-1, 1525, 40);
+        }
+        camera.near = 0.13;
       } else if (mode === "flavor") {
         size = Math.max(146, 156 / camera.aspect);
         center.set(0, -4, -6);
@@ -2858,7 +2877,13 @@ export function BodyView(props: Props) {
           )
           .setLength(distance)
           .add(center);
-      else if (mode === "flavor") camera.position.set(1, 0.078, 0.098).setLength(distance).add(center);
+      else if (mode === "air-entry") {
+        if (live.current.depth?.airwayView === "chest")
+          camera.position.set(0.526, 0.038, 1).setLength(distance).add(center);
+        else if (live.current.depth?.airwayView === "throat")
+          camera.position.set(1, 0.19, -0.23).setLength(distance).add(center);
+        else camera.position.set(1, 0.033, 0.064).setLength(distance).add(center);
+      } else if (mode === "flavor") camera.position.set(1, 0.078, 0.098).setLength(distance).add(center);
       else if (mode === "chew") {
         if (live.current.zone === "cheek")
           camera.position.set(1, -0.09, 0.253).setLength(distance).add(center);
@@ -3814,7 +3839,8 @@ export function BodyView(props: Props) {
       last = now;
       if (live.current.depth?.kind === "pelvis" && !pelvicReady()) return;
       if (live.current.depth?.kind === "kidney" && !renalReady()) return;
-      if (live.current.depth?.kind === "flavor" && !noseReady()) return;
+      if ((live.current.depth?.kind === "flavor" || live.current.depth?.kind === "air-entry") && !noseReady())
+        return;
       if (live.current.depth?.kind === "nerves" && !nervesReady()) return;
       if (live.current.depth?.kind === "touch" && !touchReady()) return;
       if (!meshes.size && live.current.requiresAtlas) {
@@ -4426,7 +4452,13 @@ export function BodyView(props: Props) {
       const cycle = breathAt(f, oldResp),
         breath = cycle.full;
       const local = depth?.branch ? regionAt(depth.branch, oldResp) : undefined;
-      if (((local && mode === "bronchiole") || mode === "air-sac" || mode === "alveoli") && strip.current) {
+      if (
+        (mode === "air-entry" ||
+          (local && mode === "bronchiole") ||
+          mode === "air-sac" ||
+          mode === "alveoli") &&
+        strip.current
+      ) {
         const el = strip.current;
         const inward = (local?.flow ?? cycle.flow) >= 0;
         const label = local ? (inward ? "Air in" : "Air out") : cycle.label;
@@ -4442,7 +4474,7 @@ export function BodyView(props: Props) {
         range.setAttribute("aria-valuetext", label + " · " + Math.round(oldResp * 100) + "% of breath");
         el.dataset.flow = inward ? "in" : "out";
         el.dataset.phase = String(oldResp);
-        el.querySelector("output")!.textContent = fill;
+        el.querySelector("output")!.textContent = mode === "air-entry" ? Math.round(cycle.air) + " mL" : fill;
         if (mode === "air-sac" && cellBar.current) {
           const id = rider || cellId(target);
           if (id) showCarrier(cellBar.current, id, oldResp, f);
@@ -5411,8 +5443,8 @@ export function BodyView(props: Props) {
         (depth?.patch ? " saltPatch cellular" : "") +
         (depth?.kind === "sweat" ? " sweatTools" : "") +
         (heatRoute ? " heatSteps cellular cavity" : "") +
-        (airway || atSac || airDuct ? " airwayPatch cellular" : "") +
-        (atSac || airDuct ? " airSpace" : "") +
+        (nasal || airway || atSac || airDuct ? " airwayPatch cellular" : "") +
+        (nasal ? " nasalView" : atSac || airDuct ? " airSpace" : "") +
         (airway || airDuct ? " ductBranch" : "") +
         (carrying ? " carrying" : "") +
         (breathing ? " breathView" : pumping ? " breathView pumpView" : "") +
@@ -5561,7 +5593,8 @@ export function BodyView(props: Props) {
           <div
             className={
               "depthTop" +
-              (depth.kind === "chew" ||
+              (nasal ||
+              depth.kind === "chew" ||
               depth.kind === "smell-cells" ||
               depth.kind === "taste-bud" ||
               depth.kind === "flavor"
@@ -5702,6 +5735,7 @@ export function BodyView(props: Props) {
                                               depth.kind === "brush" ||
                                               depth.kind === "smell-cells" ||
                                               depth.kind === "taste-bud" ||
+                                              nasal ||
                                               depth.kind === "tears" ||
                                               depth.kind === "flavor" ||
                                               depth.kind === "v2" ||
@@ -7061,6 +7095,27 @@ export function BodyView(props: Props) {
                 >
                   {depth.blocked ? "Restore ATP" : "Hold ATP"}
                 </button>
+              </>
+            )}
+            {depth.kind === "air-entry" && (
+              <>
+                {(
+                  [
+                    ["profile", "Head"],
+                    ["nose", "At nose"],
+                    ["throat", "Voice box"],
+                    ["chest", "Whole breath"],
+                  ] as const
+                ).map(([key, name]) => (
+                  <button
+                    key={key}
+                    className="depthBack"
+                    aria-pressed={depth.airwayView === key}
+                    onClick={() => study(variant(depth, key === "profile" ? "" : key, ""))}
+                  >
+                    {name}
+                  </button>
+                ))}
               </>
             )}
             {depth.kind === "tears" && passed && (
@@ -8430,6 +8485,7 @@ export function BodyView(props: Props) {
               depth.kind === "smell-cells" ||
               depth.kind === "taste-bud" ||
               depth.kind === "flavor" ||
+              nasal ||
               depth.kind === "thyrocyte" ? null : (
               <span>
                 {depth.pace
@@ -8589,20 +8645,22 @@ export function BodyView(props: Props) {
               )}
             </div>
           )}
-          {((airway && depth.branch) || atSac || airDuct) && (
+          {(nasal || (airway && depth.branch) || atSac || airDuct) && (
             <>
               {(airway || (airDuct && (lookDuct || mouth > 0))) && depth.branch && (
                 <Narrow unit={depth.branch} change={props.constrict} />
               )}
               <BreathStrip
                 label={
-                  atSac
-                    ? seat
-                      ? "Red cell passage"
-                      : "Air sac breath phase"
-                    : airDuct
-                      ? "Duct breath phase"
-                      : undefined
+                  nasal
+                    ? "Upper airway breath phase"
+                    : atSac
+                      ? seat
+                        ? "Red cell passage"
+                        : "Air sac breath phase"
+                      : airDuct
+                        ? "Duct breath phase"
+                        : undefined
                 }
                 control={strip}
                 seek={(phase) => {
@@ -8885,9 +8943,9 @@ export function BodyView(props: Props) {
             depth.kind !== "cutaway" &&
             !(depth.kind === "thyroid-axis" && axisAngle === "head-neck") &&
             !(depth.esophagus && insideJunction) && (
-              <label className={atSac || airDuct ? "opening pinching" : "opening"}>
+              <label className={nasal || atSac || airDuct ? "opening pinching" : "opening"}>
                 <span>
-                  {depth.kind === "flavor"
+                  {nasal || depth.kind === "flavor"
                     ? "Wall"
                     : depth.kind === "hemoglobin"
                       ? "Surface"
@@ -8912,7 +8970,7 @@ export function BodyView(props: Props) {
                   }}
                 />
                 <span>
-                  {depth.kind === "flavor"
+                  {nasal || depth.kind === "flavor"
                     ? "Section"
                     : depth.kind === "hemoglobin"
                       ? "Ribbons"
@@ -9556,6 +9614,11 @@ export function BodyView(props: Props) {
             {organ === "brain" && (
               <button className="depthEntry" onClick={() => study(address("ear", view))}>
                 Hearing
+              </button>
+            )}
+            {organ === "lungs" && (
+              <button className="depthEntry" onClick={() => study(address("air-entry", view || "surface"))}>
+                Follow air
               </button>
             )}
             {organ === "lungs" && (
@@ -10437,7 +10500,8 @@ export function BodyView(props: Props) {
                                     ? peptideAt.current
                                     : depth?.kind === "mixing"
                                       ? dropAt.current
-                                      : lungWindow ||
+                                      : nasal ||
+                                          lungWindow ||
                                           breathing ||
                                           airway ||
                                           airDuct ||

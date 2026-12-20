@@ -1,3 +1,4 @@
+import { nasalBreath } from "./nasalBreath";
 import { tearScene } from "./tears";
 import { pulmonaryOutlet } from "./pulmonaryOutlet";
 import { fromAtrium } from "./leftAtrium";
@@ -122,6 +123,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   amylase: () => amylaseScene(),
   "pan-amylase": () => amylaseScene(true),
   brush: brushScene,
+  "air-entry": nasalBreath,
   bronchiole: bronchioleScene,
   alveoli: alveolarScene,
   pituitary: pituitaryScene,
@@ -248,6 +250,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
 const anatomical = new Set<StudyKind>([
   "colon-path",
   "voiding",
+  "air-entry",
   "tears",
   "eyes",
   "balance",
