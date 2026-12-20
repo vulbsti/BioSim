@@ -1,3 +1,4 @@
+import { plateOffsets } from "./bodyBlink";
 import * as T from "three";
 import { refine } from "../pulse/refine";
 import type { Detail } from "./explore";
@@ -213,10 +214,13 @@ export function faceMeshes(id: string, raw: T.BufferGeometry) {
     const detail = g.index!.count;
     // Spend the extra geometry on contours visible from the whole head.
     const geo = refine(g, tissue === 9 || detail < 850 ? 2 : detail > 8200 ? 0 : 1);
-    geo.setAttribute(
-      "faceTissue",
-      new T.BufferAttribute(new Float32Array(geo.getAttribute("position").count).fill(tissue), 1),
-    );
+    const p = geo.getAttribute("position");
+    const bind = new T.BufferAttribute(new Float32Array(4 * p.count), 4);
+    const moves = members.get(source)!.code.endsWith("-lid");
+    const offset = moves ? plateOffsets(geo, source === "FJ1324" || source === "FJ1375") : null;
+    for (let i = 0; i < p.count; i++)
+      bind.setXYZW(i, tissue, moves ? p.getY(i) : 0, moves ? p.getZ(i) : 0, offset?.[i] ?? 0);
+    geo.setAttribute("faceTissue", bind);
     geo.computeBoundingBox();
     return { source, geo };
   });

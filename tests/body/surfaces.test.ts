@@ -1,3 +1,4 @@
+import { headBlink, moveLids } from "../../app/body/bodyBlink";
 import { colonAt } from "../../app/simulation/colon";
 import { largeIntestine } from "../../app/body/largeIntestine";
 import { bladderJoin } from "../../app/body/urinaryTransit";
@@ -184,6 +185,35 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  await t.test(
+    "A ray through either pupil lands on its lid during closure and returns to the same eye",
+    () => {
+      const face = body.get("face")!,
+        g = face.geometry;
+      const ray = new T.Raycaster();
+      const id = (x: number) => {
+        ray.set(new T.Vector3(x, 1595.7, 131), new T.Vector3(0, 0, -1));
+        const h = ray.intersectObject(face)[0];
+        return picked(g, h.faceIndex!)?.id;
+      };
+      for (const [seconds, hit] of [
+        [0, "eye"],
+        [1.69, "lid"],
+        [2.9, "eye"],
+      ] as const) {
+        moveLids(g, headBlink(seconds));
+        assert.equal(id(-31), "surface~face-right-" + hit);
+        assert.equal(id(29.75), "surface~face-left-" + hit);
+      }
+      const part = exteriorList(detailsFor(g), "face").find((a) => a.id === "surface~face-left-lid")!;
+      const copy = closeUp(g, part, false);
+      moveLids(copy, 0.8);
+      moveLids(g, 0.8);
+      const expected = closeUp(g, part, false);
+      assert.deepEqual(copy.getAttribute("position").array, expected.getAttribute("position").array);
+      moveLids(g, 0);
+    },
+  );
   await t.test("Both sides of the face resolve in place, including the two pinnae from a single mesh", () => {
     const g = body.get("face")!.geometry,
       ranges = detailsFor(g),

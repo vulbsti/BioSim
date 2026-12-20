@@ -10521,6 +10521,34 @@ try {
     await click("Open drains");
     await heading("Where tears go");
   }
+  {
+    if (p.viewportSize()!.width > 1000) {
+      await p.goto(url + "?case=run&dose=60&t=48");
+      await ready();
+      const tag = p.locator('.tag[aria-label="Face & throat"]');
+      await tag.click();
+      await p.getByLabel("Face & throat structures").waitFor();
+      await heading("Face & throat");
+    }
+    await p.goto(
+      url + "?case=meal&food=mixed&dose=75&t=48&organ=face&angle=surface&pose=0,.0149983,.9998875,0,0,0",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    await p.locator('canvas[data-extent="surface"][data-camera]').waitFor();
+    const start = await cv.getAttribute("data-camera");
+    await p.locator(".outerPick select").selectOption("surface~face-right-lid");
+    await heading("Right eyelids");
+    await p.locator('canvas[data-part="surface~face-right-lid"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), start);
+    await click("Follow tears");
+    await heading("Where tears go");
+    await click("Back to face");
+    await p.locator('canvas[data-part="surface~face-right-lid"]').waitFor();
+    await heading("Right eyelids");
+    assert.equal(await cv.getAttribute("data-camera"), start);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
