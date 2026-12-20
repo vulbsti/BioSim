@@ -140,7 +140,7 @@ uniform vec3 deform;
 uniform vec4 stomachWave;
 varying float squeeze;
 #ifdef FACIAL
-attribute float faceTissue;
+attribute vec4 faceTissue;
 varying float facial;
 #endif
 attribute float lobe;
@@ -164,7 +164,7 @@ void main(){
  p+=normal*(.088*beat+.021);
  #endif
  #ifdef FACIAL
- facial=faceTissue;
+ facial=faceTissue.x;
  #endif
  squeeze=0.;
  #ifdef CIRCULATION
@@ -839,17 +839,15 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
           if (!sources.has(k)) sources.set(k, []);
           for (const { source, geo } of faceMeshes(p.id, g)) {
             const { min, max } = geo.boundingBox!;
-            sources
-              .get(k)!
-              .push({
-                ...p,
-                id: source,
-                indexCount: geo.index!.count,
-                bounds: [
-                  min.clone().multiplyScalar(0.001).toArray(),
-                  max.clone().multiplyScalar(0.001).toArray(),
-                ],
-              });
+            sources.get(k)!.push({
+              ...p,
+              id: source,
+              indexCount: geo.index!.count,
+              bounds: [
+                min.clone().multiplyScalar(0.001).toArray(),
+                max.clone().multiplyScalar(0.001).toArray(),
+              ],
+            });
             bins.get(k)!.push(geo);
           }
           continue;

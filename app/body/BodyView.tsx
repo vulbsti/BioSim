@@ -1,3 +1,4 @@
+import { headBlink, moveLids } from "./bodyBlink";
 import { faceActivity, fromFace } from "./faceActivity";
 import { villusPart } from "./villusSite";
 function inspectVessel(key: string, part?: string) {
@@ -299,11 +300,13 @@ const pins: [Region, number, number][] = [
   ["pancreas", -1, 45],
   ["skin", 1, 63],
   ["vessels", -1, 0],
+  ["face", -1, 7],
 ];
 // A full-body view has less room between organs than a torso view.
 const mealPins: Partial<Record<Region, number>> = {
   brain: 7,
-  lungs: 9,
+  face: 7,
+  lungs: 17,
   heart: 20,
   liver: 25,
   stomach: 36,
@@ -316,8 +319,8 @@ const mealPins: Partial<Record<Region, number>> = {
 };
 const lymphPins: Partial<Record<Region, number>> = {
   ...mealPins,
-  vessels: 9,
-  lungs: 26,
+  vessels: 16,
+  lungs: 29,
   liver: 41,
   pancreas: 56,
   kidneys: 71,
@@ -326,7 +329,7 @@ const lymphPins: Partial<Record<Region, number>> = {
 const placement: Partial<Record<Case, Partial<Record<Region, number>>>> = {
   meal: { liver: 17, stomach: 24, pancreas: 40, gut: 59, vessels: 65 },
   drink: { stomach: 16, vessels: 17, kidneys: 36, gut: 48, bladder: 68 },
-  heat: { heart: 22, kidneys: 37, skin: 53 },
+  heat: { face: 7, heart: 22, kidneys: 37, skin: 53 },
 };
 function extent(r: Region | null, lens: Lens) {
   if (r === "liver" && lens !== "Surface") return "portal";
@@ -4672,6 +4675,13 @@ export function BodyView(props: Props) {
           focus === "liver" ? liverMode(live.current.view) : "activity",
           live.current.metric,
         );
+      const face = meshes.get("face");
+      if (face && !mode && !showPair && (face.visible || selection?.key === "face")) {
+        const amount = headBlink(travel);
+        moveLids(face.geometry, amount);
+        if (selection?.key === "face" && enlarged && selection.id.includes("-lid"))
+          moveLids(enlarged.geometry, amount);
+      }
       const pathTime = meshes.get("heart")?.material.uniforms.vesselNow.value;
       if (pathTime) {
         if (coronary && oldCycle)
@@ -5191,7 +5201,7 @@ export function BodyView(props: Props) {
                 ? placement[id]?.[k]
                 : id === "meal"
                   ? (live.current.nutrient === "Fat" ? lymphPins : mealPins)[k]
-                  : i < 9
+                  : i < 9 || k === "face"
                     ? baseY
                     : undefined,
             mesh = meshes!.get(k);
@@ -5219,6 +5229,7 @@ export function BodyView(props: Props) {
             if (live.current.nutrient === "Fat") detail ? p.set(-7, 1105, 19) : p.set(24, 1421, 16);
             else p.set(-10, 1144, 24);
           }
+          if (k === "face") p.set(-27, 1580, 65);
           if (k === "pancreas") p.set(-25, 1111, 22);
           if (k === "stomach" && detail) p.set(96, 1186, 43);
           if (k === "lungs") p.x = -70;

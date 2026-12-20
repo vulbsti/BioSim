@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Watch a blink](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=face&view=tears~surface!face-left-gland&phase=.735&cut=100&still=1&angle=tear-path&pose=-.129,.0406,.9908,0,0,0) · [PR 277](https://github.com/vulbsti/BioSim/pull/277). Choose At eye to see the wet edge spread. At duct follows drainage to the nose. Return to Full path, pause late and choose Close drains. The same input now spills over the lid.
+**Current work.** [Watch both eyes blink](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=face&angle=surface&pose=0,.0149983,.9998875,0,0,0) · [PR 278](https://github.com/vulbsti/BioSim/pull/278). Select the lid without moving the camera. Choose Follow tears for the slower comparison and Back to face to see both eyes moving again. In the full-body view the Face & throat label now points to the head.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Bring the blink back to the head itself. The part under the pointer must remain the same tissue while it moves. Then review how a visitor can trace an inhalation from the nose to a lung.
+**Next visible work.** Fit the facial and chewing muscles against the skull. Make them selectable in the muscle layer and let a visitor get from the face to chewing and saliva without losing the eyes, lips or throat behind the outer tissue. Then connect the entrance to the nose with an inhalation in the lung.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 273 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 272 all 124 gallery previews and the additional 36 path illustrations decoded on the production build, with every route checked at 340 pixels. At PR 276 all 263 Body checks passed. The Pulse browser scenario passed at PR 274. The full walk included the chest framing and zero inventory checks. Repeat it after the new sensory and breathing routes. The 11 Pulse unit checks passed at PR 254. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 273 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 272 all 124 gallery previews and the additional 36 path illustrations decoded on the production build, with every route checked at 340 pixels. At PR 277 all 264 Body checks passed. The Pulse browser scenario passed at PR 274. The full walk included the chest framing and zero inventory checks. Repeat it after the new sensory and breathing routes. The 11 Pulse unit checks passed at PR 254. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Blinking in place · [PR 278](https://github.com/vulbsti/BioSim/pull/278)
+
+- Moved the four eyelid plates over the eye surfaces using the shape of the blink from the tear replay. The motion is an example with a quiet interval. It does not estimate blink rate. Use Freeze motion to hold a frame.
+- Added a face label at full height. Checked Exercise, Meal and Heat. At a fixed ray through each pupil the eye, lid and eye again take the same hit through a cycle. A lid extracted while moving follows the same vertices. The tear replay and return keep the selected side, time and framing.
 
 ### 20 December · A blink and a visible route into the nose · [PR 277](https://github.com/vulbsti/BioSim/pull/277)
 
