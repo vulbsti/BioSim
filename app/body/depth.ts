@@ -6,6 +6,7 @@ import { biteId } from "./receiving";
 import { outletStudy } from "./pulmonaryOutletStudy";
 import { lungStudy, inletStudy } from "./pulmonaryStudy";
 import { headSupplyStudy } from "./headSupplyStudy";
+import { coronaryStudy } from "./coronaryStudy";
 import { aorticStudy } from "./aorticStudy";
 import { cavalStudy, insideCavae } from "./cavalStudy";
 import { withCrossing, type Crossing } from "./absorptionStudy";
@@ -111,6 +112,7 @@ export type StudyKind =
   | "pituitary"
   | "rhythm"
   | "aorta"
+  | "coronary-slice"
   | "head-supply"
   | "lung-loop"
   | "vein-mouths"
@@ -314,6 +316,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "branch-tip": "Glycogen · one enlarged end",
   "beta-release": "Islet · one enlarged granule",
   aorta: "Aorta · one beat",
+  "coronary-slice": "Coronary artery · one beat",
   "head-supply": "Head and arms · one beat",
   "lung-loop": "Pulmonary circulation · one beat",
   "lung-outlet": "Pulmonary trunk · one beat",
@@ -699,6 +702,7 @@ export function studyFor(
   if (focus === "heart" && name === "vein-mouths") return inletStudy(parent, target);
   if (focus === "heart" && name === "lung-loop") return lungStudy(parent, target);
   if (focus === "heart" && name === "head-supply") return headSupplyStudy(parent, target);
+  if (focus === "heart" && name === "coronary-slice") return coronaryStudy(parent, target);
   if (focus === "heart" && name === "aorta") return aorticStudy(parent, target);
   if (focus === "heart" && name === "chambers") return chamberStudy(parent, target);
   if (focus === "heart" && name === "rhythm")

@@ -4,6 +4,7 @@ import { pulmonaryOutlet } from "./pulmonaryOutlet";
 import { fromAtrium } from "./leftAtrium";
 import { lungCircuit } from "./pulmonaryCircuit";
 import { headSupply } from "./headSupply";
+import { coronarySection } from "./coronarySection";
 import { aorticArch } from "./aorta";
 import { cavalReturn } from "./cavalReturn";
 import { cardiacSection } from "./chamberSection";
@@ -138,6 +139,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   chromaffin: chromaffinCell,
   rhythm: pacemakerScene,
   aorta: aorticArch,
+  "coronary-slice": coronarySection,
   "head-supply": headSupply,
   "lung-loop": lungCircuit,
   "vein-mouths": () => fromAtrium(),
@@ -265,6 +267,7 @@ const anatomical = new Set<StudyKind>([
   "optic",
   "rhythm",
   "aorta",
+  "coronary-slice",
   "head-supply",
   "lung-loop",
   "caval-return",
