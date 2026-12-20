@@ -7578,6 +7578,11 @@ try {
     const fromInside = await pose(),
       box = (await cv.boundingBox())!;
     await cv.click({ position: { x: box.width * 0.5, y: box.height * 0.45 } });
+    await p.locator('canvas[data-target="FJ2420"]').waitFor();
+    assert.equal(await menu.inputValue(), "FJ2420");
+    await heading("Anterior mitral leaflet");
+    assert.equal(await pose(), fromInside);
+    await menu.selectOption("mitral");
     await p.locator('canvas[data-target="mitral"]').waitFor();
     assert.equal(await menu.inputValue(), "mitral");
     assert.equal(await pose(), fromInside);
@@ -13634,6 +13639,47 @@ try {
     await click("Step out to Nephron");
     await p.locator("canvas[data-tissue=nephron][data-target=filter]").waitFor();
     assert.equal(new URL(p.url()).searchParams.get("t"), "120");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon&later=360&still=1&cut=94&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const clock = p.getByLabel("Time after meal"),
+      scene = p.locator(".bodyScene[data-state=ready] canvas[data-tissue=colon]"),
+      numbers = p.getByLabel("Colon sample");
+    await scene.waitFor();
+    await p.waitForTimeout(400);
+    const pose = await scene.getAttribute("data-camera");
+    await click("Fluid");
+    await p.locator("canvas[data-target=water]").waitFor();
+    assert.match(await p.locator(".intro p").first().innerText(), /14.4 mL per hour/);
+    const menu = p.getByRole("button", { name: "Fibre & transit ▾" }),
+      phone = await menu.isVisible();
+    if (phone) await menu.click();
+    await click("Remove fibre");
+    if (phone) await click("Hide controls");
+    await p.waitForTimeout(200);
+    assert.match(await numbers.innerText(), /129.9 mL/);
+    const wet = await scene.screenshot();
+    await clock.fill("1560");
+    await p.waitForTimeout(300);
+    assert.match(await p.locator(".intro p").first().innerText(), /16.3 mL/);
+    const late = await scene.screenshot();
+    await click("8 hours");
+    await p.waitForTimeout(330);
+    assert.match(await p.locator(".intro p").first().innerText(), /61.7 mL/);
+    assert.ok(!wet.equals(late) && !late.equals(await scene.screenshot()));
+    assert.equal(await scene.getAttribute("data-camera"), pose);
+    await clock.fill("240");
+    await p.locator(".intro p").filter({ hasText: "yet to arrive" }).waitFor();
+    await click("20 hours");
+    await clock.fill("360");
+    await p.waitForTimeout(400);
+    assert.equal(await clock.inputValue(), "360");
+    assert.equal(await scene.getAttribute("data-camera"), pose);
+    assert.match(await p.locator(".intro p").first().innerText(), /14.4 mL per hour/);
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

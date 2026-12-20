@@ -17,7 +17,7 @@ const sites: Site[] = [
     id: "water",
     name: "Fluid",
     color: "#94deec",
-    note: "Water follows absorbed salts across the lining. Watch the liquid level fall. A shorter stay leaves more fluid in the material that reaches the rectum.",
+    note: "Water follows absorbed salts through the lining. Blue marks the fluid. The pulse through the cut edge shows uptake while the sample is in contact.",
   },
   {
     id: "fibre",
@@ -48,7 +48,7 @@ export function colonStudy(parent: string, target: string): Study {
     title: s?.name ?? "After the small intestine",
     note:
       s?.note ??
-      "Follow a sample through the colon. The gold fibres get shorter and the liquid recedes. Compare how much water leaves the sample during a short or long stay.",
+      "Blue shows water in the sample. Watch it recede as the lining absorbs water. The gold strands shorten as microbes break down fibre.",
     scope: "Tagged sample",
     metrics: ["gut"],
     reading: () => "",
@@ -149,6 +149,15 @@ export function atSample(d: Study, f: ColonState) {
         (f.fast ? "more" : "less") +
         " time for absorption.";
     }
+  }
+  if (d.target === "water" && f.filled) {
+    d.note =
+      f.uptake > 0
+        ? "The blue layer follows the fluid in this sample. Its contact with the lining pulses as water leaves at " +
+          f.uptake.toFixed(1) +
+          " mL per hour. The color is a guide."
+        : f.retained.toFixed(1) +
+          " mL of fluid reached the rectum. The model stops tracking uptake here. Try the other transit time.";
   }
   if (!f.filled) d.note = "The sample has yet to arrive. Move to hour 6 to see it enter the colon.";
   else if (!f.withFibre && ["fibre", "gas", ""].includes(d.target))

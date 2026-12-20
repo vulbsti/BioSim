@@ -512,7 +512,9 @@ test("Colon moves the sample into storage and suppresses gas when there is no su
   assert.equal(studyFor("gut", "colon", "drink"), null);
   const pool = s.group.getObjectByName("water") as T.Mesh;
   const gas = s.group.getObjectByName("gas") as T.InstancedMesh;
-  const strands = s.group.getObjectByName("fibre") as T.InstancedMesh;
+  const strands = s.group.children.find(
+    (m) => m.name === "fibre" && m instanceof T.InstancedMesh,
+  ) as T.InstancedMesh;
   function draw(hour: number, fast = false, fibre = true) {
     d.colon = colonAt(pulses, hour, fast, fibre);
     s.update(run[48], 0, 0, "", 1, 2, false, d);
@@ -9782,4 +9784,47 @@ test("Step out uses the selected parent addresses even for a shared deep link wi
   assert.equal(pit.name, "Pit 5");
   assert.equal(pit.address, "antrum~cutaway~pit-5");
   assert.deepEqual(outerLevels({ depth: acid, id: "run", focus: "lungs", mixed: false }), []);
+});
+test("Colon water rests in the pouches without fibre. Uptake colour stops at the end of the tagged sample", () => {
+  const frames = timeline("meal", 75),
+    pulses = arrivals(frames),
+    scene = colonScene();
+  const water = scene.group.getObjectByName("water") as T.Mesh;
+  const solid = scene.group.getObjectByName("fibre") as T.Mesh;
+  const gas = scene.group.getObjectByName("gas") as T.InstancedMesh;
+  const edges = scene.group.children.filter((m) => m.name === "pouch") as T.Mesh[];
+  function frame(hour: number, fast = false, fibre = true, motion = 2, opening = 1) {
+    const d = studyFor("gut", "colon~~water", "meal")!;
+    atSample(d, colonAt(pulses, hour, fast, fibre));
+    scene.update(frames[48], 0, 0, "water", opening, motion, false, d);
+    const wet = water.geometry.getAttribute("position").array;
+    const edge = edges.flatMap((m) => Array.from(m.geometry.getAttribute("color").array));
+    const uptake = edge.some((value, i) => i % 3 === 2 && value - edge[i - 2] > 0.2);
+    return {
+      water: water.visible,
+      solid: solid.visible,
+      gas: gas.visible,
+      uptake,
+      note: d.note,
+      shape: wet.slice(),
+      color: edge.slice(),
+    };
+  }
+  const start = frame(4);
+  assert.ok(!start.water && !start.solid && !start.gas && !start.uptake);
+  const wet = frame(6);
+  assert.ok(wet.water && wet.solid && wet.gas && wet.uptake);
+  assert.match(wet.note, /mL per hour/);
+  const plain = frame(6, false, false);
+  assert.ok(plain.water && !plain.solid && !plain.gas && plain.uptake);
+  assert.deepEqual(wet.shape, plain.shape);
+  assert.notDeepEqual(wet.color, frame(6, false, false, 2.43).color);
+  assert.notDeepEqual(wet.shape, frame(6, false, true, 2, 0.1).shape);
+  const stored = frame(26);
+  assert.ok(stored.water && stored.solid && !stored.uptake && !stored.gas);
+  assert.match(stored.note, /reached the rectum/);
+  assert.notDeepEqual(frame(26, true).shape, stored.shape);
+  assert.ok(!frame(16, true).uptake && frame(16, false).uptake);
+  assert.deepEqual(frame(6), wet);
+  scene.dispose();
 });

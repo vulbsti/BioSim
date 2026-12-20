@@ -3859,6 +3859,8 @@ export default function Body() {
                 )
               ) : expanded ? (
                 "Hide controls"
+              ) : later ? (
+                "Fibre & transit ▾"
               ) : (
                 (mixed ? "Mixed · " + dose + " g carbs" : p.name + " · " + dose + " " + p.unit) + " ▾"
               )}
