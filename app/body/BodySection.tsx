@@ -3,17 +3,59 @@ import type { Region } from "./organs";
 import type { Case } from "./model";
 import { samples, isletAt } from "./pancreasSites";
 import { depthAt } from "./pancreaticSlice";
+import { hepaticBranches, namedBranch } from "./hepaticBranches";
+import type { InteriorScene } from "./tissue";
+import { liverReadings } from "./liverConnections";
+import { pancreasReadings } from "./pancreasConnections";
 
 // Only atlas-space sections can replace the organ in the whole body.
 // Use the close view's address and pick IDs. Scope determines the camera.
-export const sectionFor = (organ?: Region | null) => (organ === "pancreas" ? "pancreas-cut" : undefined);
+export const sectionFor = (organ?: Region | null) =>
+  organ === "pancreas" ? "pancreas-cut" : organ === "liver" ? "liver-cut" : undefined;
 export function bodySection(organ: Region | null, view: string, id: Case) {
   const kind = sectionFor(organ);
   if (!kind || view.split("~")[0] !== kind) return;
   const scene = studyFor(organ, view, id);
-  return scene?.kind === kind ? scene : undefined;
+  if (scene?.kind !== kind) return;
+  const role = scene.targetGroup ?? scene.target;
+  if (id === "meal") {
+    if (kind === "liver-cut") {
+      scene.metrics = liverReadings(role) ?? scene.metrics;
+      if (role === "ducts") scene.scope = "Gallbladder and intestine";
+    } else {
+      const area: Record<string, string> = {
+        juice: "pancreaticDuct",
+        accessory: "pancreaticDuct",
+        tissue: "body",
+        hormone: "tail",
+        bile: "pancreaticBile",
+        outlet: "pancreaticBend",
+        vein: "pancreaticV",
+        artery: "pancreaticA",
+      };
+      scene.metrics = pancreasReadings(area[role] ?? "head") ?? scene.metrics;
+      if (role === "bile") scene.scope = "Gallbladder and intestine";
+    }
+  }
+  return scene;
 }
 export function fromSection(scene: Study, view: string) {
+  if (scene.kind === "liver-cut") {
+    const tree = scene.targetGroup ?? scene.target;
+    if (tree === "ducts")
+      return { label: "Follow the bile", short: "Follow bile", view: address("biliary", view, "bile") };
+    const target =
+      tree === "portal"
+        ? "portal"
+        : tree === "supply"
+          ? "artery"
+          : tree === "hepatic"
+            ? "central"
+            : tree === "tissue"
+              ? "tissue"
+              : "";
+    return { label: "Explore a lobule", short: "One lobule", view: address("sinusoids", view, target) };
+  }
   if (scene.kind === "pancreas-cut") {
     if (["hormone", "vein", "artery"].includes(scene.targetGroup ?? scene.target))
       return { label: "See insulin release", short: "Open islet", view: address("islet", view) };
@@ -27,7 +69,21 @@ export function fromSection(scene: Study, view: string) {
   }
 }
 
-export function sectionLens(section: Study) {
+export function sectionLens(section: Study, drawing?: InteriorScene) {
+  if (section.kind === "liver-cut") {
+    const offset = [-12, 1187, 32];
+    const mark = drawing?.follow?.toArray();
+    return {
+      key: "section",
+      kind: section.kind,
+      posed: true,
+      scale: 259,
+      point: mark ?? offset,
+      mark,
+      offset,
+      direction: [-0.17, 0.15, 1],
+    };
+  }
   const example = isletAt(section.target);
   const mark = example ? [example.x, example.y, depthAt(example.x) - 0.93] : undefined;
   const offset = [9, 1120, 19];
@@ -42,26 +98,55 @@ export function sectionLens(section: Study) {
     direction: [0.11, 0.13, 1],
   };
 }
+export function sectionHint(section: Study) {
+  if (section.target.startsWith("cluster-")) return section.title.split(" · ")[0];
+  const name = namedBranch(section.target);
+  return section.sites.find((s) => s.id === (name?.[1] ?? section.target))?.name ?? "Tap inside";
+}
+
+export function BranchChoices({ section, compact }: { section: Study; compact?: boolean }) {
+  return (
+    <>
+      {section.sites.slice(2).map((s) => (
+        <optgroup key={s.id} label={s.name}>
+          {hepaticBranches
+            .filter((x) => x[1] === s.id)
+            .map(([key, , name]) => (
+              <option key={key} value={key}>
+                {compact ? key.slice(2) + " · " + name : name + " · " + key.slice(2)}
+              </option>
+            ))}
+        </optgroup>
+      ))}
+    </>
+  );
+}
 export function SectionPicker({ section, choose }: { section: Study; choose: (id: string) => void }) {
+  const liver = section.kind === "liver-cut";
+  const title = liver ? "Open liver" : "Open pancreas";
   return (
     <select
-      aria-label="Inspect open pancreas"
+      aria-label={"Inspect " + title.toLowerCase()}
       value={section.target}
       onChange={(e) => choose(address(section.kind, section.parent, e.target.value))}
     >
-      <option value="">Open pancreas</option>
+      <option value="">{title}</option>
       {section.sites.map((s) => (
         <option key={s.id} value={s.id}>
           {s.name}
         </option>
       ))}
-      <optgroup label="Illustrative islets">
-        {samples.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.label}
-          </option>
-        ))}
-      </optgroup>
+      {liver ? (
+        <BranchChoices section={section} compact />
+      ) : (
+        <optgroup label="Illustrative islets">
+          {samples.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label}
+            </option>
+          ))}
+        </optgroup>
+      )}
     </select>
   );
 }

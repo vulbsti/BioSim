@@ -161,9 +161,36 @@ export function liverSection(body?: BodyMeshes): InteriorScene {
       cap.geometry = section(loops).translate(0, 0, z).rotateY(-tilt);
     }
   }
+  // Keep the body's locator on the actual wall, including curved
+  // branches whose bounding-box center can sit in a different tree.
+  function wallPoint(id: string) {
+    const path = trees.routes.find((row) => row.id === id);
+    if (!path) return;
+    const { position, branch } = path;
+    const g = branch.geometry;
+    if (!g.boundingBox) g.computeBoundingBox();
+    const center = g.boundingBox!.getCenter(new T.Vector3());
+    const p = new T.Vector3(),
+      point = new T.Vector3();
+    let nearest = Infinity;
+    for (let i = 0; i < position.count; i++) {
+      p.fromBufferAttribute(position, i);
+      if (id === "FJ3079" && p.y < 1133) continue;
+      const distance = p.distanceToSquared(center);
+      if (distance < nearest) {
+        point.copy(p);
+        nearest = distance;
+      }
+    }
+    return nearest === Infinity ? undefined : point;
+  }
+  let anchor: T.Vector3 | undefined;
   let picked = "";
   return {
     ...d,
+    get follow() {
+      return anchor;
+    },
     connect(graph) {
       trees.connect(graph);
       bed.userData.tips = surface.connect(graph);
@@ -206,6 +233,7 @@ export function liverSection(body?: BodyMeshes): InteriorScene {
       stored.value = protein ? 0 : sat(frame.mealLiver / 15);
       d.focus(target, materials.get(target));
       if (changed) {
+        anchor = wallPoint(target);
         mapped.show(target);
         for (const { branch, id, role } of trees.routes) {
           const mat = branch.material;

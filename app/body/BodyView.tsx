@@ -48,7 +48,7 @@ import { preparePelvis, pelvicReady } from "./pelvis";
 import { pancreaticBlock, samples as isletSamples } from "./pancreasSites";
 import { brainBlock } from "./brainSurface";
 import { tissueBlock } from "./liverSurface";
-import { hepaticBranches, namedBranch } from "./hepaticBranches";
+import { namedBranch } from "./hepaticBranches";
 import { BarrierProbe } from "./BarrierProbe";
 import { TractLabels, trackTract, trackInsulin } from "./TractLabels";
 import { PumpLabels, trackIons } from "./PumpLabels";
@@ -125,7 +125,7 @@ import { regionAt } from "../simulation/smallAirway";
 import { BreathControls, breathingView, updateBreath, LungsInPlace } from "./Breath";
 import { RegionalSurface, areaOf, regionFrames, type Area } from "./RegionalSurface";
 import { SurfacePicker } from "./SurfacePicker";
-import { sectionFor, sectionLens } from "./BodySection";
+import { sectionFor, sectionLens, sectionHint, BranchChoices } from "./BodySection";
 import {
   activeExterior,
   exteriorId,
@@ -5496,7 +5496,7 @@ export function BodyView(props: Props) {
       if (slice && live.current.preview) {
         // The section shares atlas coordinates with the body. Keep the
         // surrounding anatomy and replace only its opaque outer organ.
-        meshes.get("pancreas")!.visible = false;
+        meshes.get(slice.kind === "liver-cut" ? "liver" : "pancreas")!.visible = false;
         details.get(slice.kind)!.update(f, moving ? dt : 0, breath, slice.target, live.current.opening / 100);
       }
       if (pancreaticOutlet) pancreaticOutlet.group.visible = false;
@@ -5647,7 +5647,9 @@ export function BodyView(props: Props) {
       if (!showPair) renderer.render(scene, camera);
       if (slice) {
         loupes ??= mealWindows(renderer, canvas);
-        loupes.draw(camera, board, f, 0, null, [sectionLens(slice)], (kind) => details.get(kind)!);
+        loupes.draw(camera, board, f, 0, null, [sectionLens(slice, details.get(slice.kind))], (kind) =>
+          details.get(kind)!,
+        );
       }
       if (zone === "head-supply") alignHead(board, canvas, camera);
       if (mode === "lung-outlet")
@@ -6398,7 +6400,7 @@ export function BodyView(props: Props) {
               value={wallAmount}
               aria-label={
                 sectionKind
-                  ? "Open pancreas in place"
+                  ? "Open " + props.preview + " in place"
                   : tractOpen
                     ? "Open stomach and intestine together"
                     : bowelOpen
@@ -6412,7 +6414,7 @@ export function BodyView(props: Props) {
             />
             <button
               type="button"
-              aria-label={sectionKind ? "Open pancreas section" : "Show contents"}
+              aria-label={sectionKind ? "Open " + props.preview + " section" : "Show contents"}
               aria-pressed={wallAmount === 100}
               onClick={() => openDigestiveWall(100)}
             >
@@ -7815,17 +7817,7 @@ export function BodyView(props: Props) {
                   onChange={(e) => study(address("liver-cut", depth.parent, e.target.value))}
                 >
                   <option value="">All branches</option>
-                  {depth.sites.slice(2).map((s) => (
-                    <optgroup key={s.id} label={s.name}>
-                      {hepaticBranches
-                        .filter((x) => x[1] === s.id)
-                        .map(([key, , name]) => (
-                          <option key={key} value={key}>
-                            {name} · {key.slice(2)}
-                          </option>
-                        ))}
-                    </optgroup>
-                  ))}
+                  <BranchChoices section={depth} />
                 </select>
                 <button className="depthBack" onClick={() => study(address("sinusoids", props.view))}>
                   One lobule
@@ -11630,12 +11622,10 @@ export function BodyView(props: Props) {
       {bodySection && state === "ready" && (
         <div className="liveTissue" data-loupe="section" aria-hidden="true">
           <i />
-          {bodySection.target.startsWith("cluster-") && <span data-crosshair="" />}
-          <span className="sectionHint">
-            {bodySection.target.startsWith("cluster-")
-              ? bodySection.title.split(" · ")[0]
-              : (bodySection.sites.find((s) => s.id === bodySection.target)?.name ?? "Tap inside")}
-          </span>
+          {(bodySection.target.startsWith("cluster-") || namedBranch(bodySection.target)) && (
+            <span data-crosshair="" />
+          )}
+          <span className="sectionHint">{sectionHint(bodySection)}</span>
         </div>
       )}
       {depth?.gastricPit && !atFood && state === "ready" && (

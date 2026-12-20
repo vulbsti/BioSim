@@ -1003,6 +1003,7 @@ export default function Body() {
   const keys: Metric[] =
     transfer?.readings ??
     bowel?.metrics ??
+    (id === "meal" && inPlace ? inPlace.metrics : undefined) ??
     (brainBlood ? ["brainDelivery", "brainFlow", "content"] : undefined) ??
     (focus === "kidneys" && !depth && !preview && !step ? renalReadings(view) : undefined) ??
     (focus === "liver" && !depth && !preview && !step ? liverReadings(view) : undefined) ??
@@ -1376,10 +1377,9 @@ export default function Body() {
     if (depth?.kind === "beta-release" && id === "meal") return { label: "See route to liver", view: "body" };
     if (depth?.kind === "acinus")
       return { label: "Follow to ducts", view: address("biliary", view, "juice") };
-    if (depth?.kind === "pancreas-cut") return fromSection(depth, view);
+    if (depth?.kind === "pancreas-cut" || depth?.kind === "liver-cut") return fromSection(depth, view);
     if (depth?.kind === "sinusoids" && id === "meal" && ["portal", "artery", "blood"].includes(depth.target))
       return { label: "Open blood channel", view: address("sinusoid-wall", view) };
-    if (depth?.kind === "liver-cut") return { label: "Explore a lobule", view: address("sinusoids", view) };
     if (
       depth?.kind === "sinusoids" &&
       id === "meal" &&

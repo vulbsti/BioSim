@@ -9174,3 +9174,23 @@ test("The pancreas section in the body carries the selected islet and surface to
     assert.equal(next.parent, path);
   }
 });
+test("A liver route in the body opens the corresponding lobule port or common duct with whole-organ readings", () => {
+  for (const [id, role, metric, destination] of [
+    ["FJ3126", "portal", "portal", "portal"],
+    ["FJ3117", "supply", "hepaticArtery", "artery"],
+    ["FJ3119", "hepatic", "hepaticOut", "central"],
+    ["FJ3123", "ducts", "bileStore", "bile"],
+  ]) {
+    const path = address("liver-cut", "surface~lateral", id);
+    const branch = bodySection("liver", path, "meal")!;
+    assert.equal(branch.target, id);
+    assert.equal(branch.targetGroup, role);
+    assert.equal(branch.metrics[0], metric);
+    const next = studyFor("liver", fromSection(branch, path)!.view, "meal", true)!;
+    assert.equal(next.kind, role === "ducts" ? "biliary" : "sinusoids");
+    assert.equal(next.target, destination);
+    assert.equal(next.parent, path);
+  }
+  assert.equal(bodySection("pancreas", "pancreas-cut~surface~cluster-8", "meal")!.metrics[0], "release");
+  assert.equal(bodySection("pancreas", "pancreas-cut~surface~juice", "meal")!.metrics[0], "lipaseSupply");
+});

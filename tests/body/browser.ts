@@ -11964,6 +11964,66 @@ try {
     assert.equal(await p.getByLabel("Pancreas regions").inputValue(), "surface~tail");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=liver&scope=body&view=liver-cut~surface!lateral~FJ3126&pose=0,.015,1,0,0,0&angle=surface&still=1&cut=100",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-section=liver-cut]");
+    const menu = p.getByLabel("Inspect open liver");
+    const lens = p.locator("[data-loupe=section][data-rect]");
+    const wall = p.getByLabel("Open liver in place");
+    await lens.waitFor();
+    const eye = await cv.getAttribute("data-camera");
+    assert.equal(await menu.inputValue(), "FJ3126");
+    await click("Clear");
+    await p.locator('canvas[data-section=liver-cut][data-part=""]').waitFor();
+    const r = (await lens.boundingBox())!;
+    const x = r.x + 0.505 * r.width,
+      y = r.y + 0.47 * r.height;
+    if (p.viewportSize()!.width < 600) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await heading("Portal vein");
+    assert.equal(await menu.inputValue(), "FJ2404");
+    await lens.locator("[data-crosshair]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    await click("One lobule");
+    await p.locator("canvas[data-tissue=sinusoids][data-target=portal]").waitFor();
+    await click("Back to body");
+    await lens.waitFor();
+    assert.equal(await menu.inputValue(), "FJ2404");
+    await wall.fill("78");
+    for (const [branch, title, slot] of [
+      ["FJ3117", "Artery", "artery"],
+      ["FJ3119", "Outflow", "central"],
+      ["FJ3123", "Bile ducts", "bile"],
+    ]) {
+      await menu.selectOption(branch);
+      await heading(title);
+      await p.locator("canvas[data-part=" + branch + "]").waitFor();
+      const duct = slot === "bile";
+      if (duct)
+        await p
+          .locator(".readingScope")
+          .filter({ hasText: "Gallbladder and intestine" })
+          .first()
+          .waitFor({ state: "attached" });
+      await click(duct ? "Follow bile" : "One lobule");
+      await p
+        .locator("canvas[data-tissue=" + (duct ? "biliary" : "sinusoids") + "][data-target=" + slot + "]")
+        .waitFor();
+      await click("Back to body");
+      await lens.waitFor();
+      assert.equal(await menu.inputValue(), branch);
+      assert.equal(await cv.getAttribute("data-camera"), eye);
+      assert.equal(await wall.inputValue(), "78");
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    }
+    await click("Show outer wall");
+    await p.locator('canvas[data-part="surface~lateral"]').waitFor();
+    assert.equal(await p.getByLabel("Liver regions").inputValue(), "surface~lateral");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
