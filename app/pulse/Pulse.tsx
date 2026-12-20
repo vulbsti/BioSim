@@ -601,6 +601,7 @@ export default function Pulse() {
         : "lv",
   );
   const [direction, changeDirection] = useState<Angle>(startVessel.angle);
+  const [position, moveInside] = useState(startVessel.position ?? 0);
   const [arteryFocus, mark] = useState<ArteryPart | null>(startVessel.part);
   const loss = compare ? 0 : settings.narrowing;
   const vesselPart = loss === 0 && (arteryFocus === "plaque" || arteryFocus === "cap") ? null : arteryFocus;
@@ -646,11 +647,16 @@ export default function Pulse() {
     if (!available) return;
     const hash =
       view === "Artery"
-        ? "artery/" + loss + "/" + direction + (vesselPart ? "/" + vesselPart : "")
+        ? "artery/" +
+          loss +
+          "/" +
+          direction +
+          (vesselPart ? "/" + vesselPart : "") +
+          (direction === "inside" && position ? "/at" + position : "")
         : (valve ?? (view === "Chambers" ? "chambers" : ""));
     if (location.hash.slice(1) !== hash)
       history.replaceState(null, "", location.pathname + location.search + (hash ? "#" + hash : ""));
-  }, [valve, view, available, loss, direction, vesselPart]);
+  }, [valve, view, available, loss, direction, vesselPart, position]);
   function inspectValve(k: Valve) {
     setPaused(true);
     enlarge(k);
@@ -662,6 +668,7 @@ export default function Pulse() {
   function explore(n: number) {
     setStep(n);
     changeDirection("length");
+    moveInside(0);
     mark(null);
     toggle(false);
     setPaused(matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -735,6 +742,7 @@ export default function Pulse() {
     if (step) setView("Heart");
     setRoom("lv");
     changeDirection("length");
+    moveInside(0);
     mark(null);
     setFocus(null);
     enlarge(null);
@@ -801,6 +809,7 @@ export default function Pulse() {
             <>
               {view === "Artery" ? (
                 <ArteryPanel
+                  position={position}
                   branch={local?.name}
                   part={vesselPart}
                   select={selectVessel}
@@ -910,7 +919,7 @@ export default function Pulse() {
         </section>
         {cycle ? (
           <Scene
-            {...{ direction, changeDirection, vesselPart, selectVessel }}
+            {...{ direction, changeDirection, position, moveInside, vesselPart, selectVessel }}
             valve={valve}
             detail={detail}
             selectDetail={selectDetail}

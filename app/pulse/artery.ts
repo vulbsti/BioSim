@@ -1,6 +1,8 @@
 import * as T from "three";
+import { endothelium, coronaryDisc, bloodPaint } from "../body/arteryLining";
+import { tissue } from "../body/tissue";
 import { passage, radiusAt, start, end, type Circulation } from "./model";
-import { contour, shells, type Layer, type Angle, type ArteryPart } from "./coronary";
+import { contour, lumenView, shells, type Layer, type Angle, type ArteryPart } from "./coronary";
 
 const grain = `
 varying vec3 samplePoint;
@@ -11,22 +13,15 @@ float n(vec3 x){
    mix(mix(h(p+vec3(0,0,1)),h(p+vec3(1,0,1)),f.x),mix(h(p+vec3(0,1,1)),h(p+1.),f.x),f.y),f.z);
 }
 `;
-function mural(name: Layer) {
+function mural(name: Exclude<Layer, "lining">) {
   const materials = { lining: 0xd66a60, cap: 0xffc09b, plaque: 0xf4af49, muscle: 0xb4464a, outer: 0xd9816d };
   const paint = new T.MeshStandardMaterial({
     color: materials[name],
     side: T.DoubleSide,
-    roughness: name === "lining" ? 0.31 : name === "cap" ? 0.37 : 0.49,
+    roughness: name === "cap" ? 0.37 : 0.49,
   });
   paint.customProgramCacheKey = () => "coronary-" + name;
   const detail = {
-    lining: `
-    vec3 c=p*vec3(2.7,8.,8.);
-    float edge=1.-smoothstep(0.,.13,abs(n(c)-.52)),center=smoothstep(.68,.9,n(c+.35));
-    diffuseColor.rgb*=1.-edge*.24;
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.25,.04,.054),center*.7);
-    diffuseColor.rgb+=.062*pow(large,2.);
-   `,
     muscle: `
     float fibres=.5+.5*cos(124.*p.x+sin(24.*p.y+.54*medium)+22.*large);
     diffuseColor.rgb*=.72+.46*fibres;
@@ -104,27 +99,40 @@ function shell(layer: Layer, group: T.Group) {
   geo.setAttribute("position", xyz);
   geo.setIndex(indices);
   const deposit = layer === "cap" || layer === "plaque" ? new Uint8Array(corners.length) : undefined;
-  const mesh = new T.Mesh(geo, mural(layer));
+  const uv =
+    layer === "lining"
+      ? new T.BufferAttribute(new Float32Array(2 * corners.length), 2).setUsage(T.DynamicDrawUsage)
+      : null;
+  const mat = layer === "lining" ? tissue(0xb14a42, "vessel", 0.41, 6.8, 0.014) : mural(layer);
+  if (uv) {
+    geo.setAttribute("uv", uv);
+    endothelium(mat);
+  }
+  const mesh = new T.Mesh(geo, mat);
   mesh.name = layer;
   group.add(mesh);
   return {
     mesh,
-    shape(radius: number, arc: number, until: number) {
+    shape(radius: number, arc: number, until: number, inside: boolean) {
       mesh.visible = radius < 1 || (layer !== "cap" && layer !== "plaque");
       if (!mesh.visible) return;
+      // Stretch the last few rings into the haze past the visible exit.
+      const along = (i: number) =>
+        start + (i / nx) * (until - start) + (inside && i > nx - 9 ? 9 * ((i - (nx - 9)) / 9) ** 3 : 0);
       const cross = Array.from({ length: nx + 1 }, (_, i) => {
-        const x = start + (i / nx) * (until - start);
+        const x = along(i);
         return [contour(x, radius, edge), contour(x, radius, edge + 1)];
       });
       corners.forEach(([i, j, k], m) => {
         const a = -arc + ((Math.PI + arc * 2) * j) / nt,
           { r, y } = cross[i][k];
-        const x = start + (i / nx) * (until - start);
+        const x = along(i);
         const relief = (0.005 + (0.012 * edge) / 5) * Math.sin(9 * x + 6 * a) * Math.sin(13 * x - 4 * a);
         const rim =
           edge === 1 || edge === 2 ? Math.min(0.00065, 0.06 * (cross[i][1].r - cross[i][0].r)) : 0.00065;
         const d = r + (edge + k === 5 ? relief : 0) + (k ? -rim : rim);
         xyz.setXYZ(m, x, y - d * Math.cos(a), -d * Math.sin(a));
+        uv?.setXY(m, (x - start) / (end - start), a / (2 * Math.PI));
         if (deposit) {
           // Together the cap and core taper in both directions. Omit
           // unresolved thickness at the opposite wall and beyond the
@@ -150,27 +158,19 @@ function shell(layer: Layer, group: T.Group) {
         index.needsUpdate = true;
         geo.setDrawRange(0, count);
       }
+      if (uv) uv.needsUpdate = true;
       xyz.needsUpdate = true;
       geo.computeVertexNormals();
       geo.boundingSphere = null;
     },
   };
 }
+
 export function artery() {
   const group = new T.Group();
   const layers = shells.map((name) => shell(name, group));
-  const path: T.Vector2[] = [];
-  for (let i = 0; i <= 20; i++) {
-    const t = (Math.PI * i) / 20;
-    path.push(new T.Vector2(0.105 * Math.sin(t), -0.105 * Math.cos(t) * (0.23 + 0.7 * Math.sin(t) ** 2)));
-  }
-  const geo = new T.LatheGeometry(path, 16);
-  const material = new T.MeshStandardMaterial({
-    color: 0xb01f1d,
-    roughness: 0.32,
-    emissive: 0x370306,
-    side: T.DoubleSide,
-  });
+  const geo = coronaryDisc().scale(0.105, 0.105, 0.105),
+    material = bloodPaint();
   const cells = new T.InstancedMesh(geo, material, 505);
   cells.frustumCulled = false;
   cells.name = "blood";
@@ -215,7 +215,7 @@ export function artery() {
       mode: Angle = "length",
       opening = 100,
       part: ArteryPart | null = null,
-      eye = -3.24,
+      position = 0,
     ) {
       const { radius } = model;
       const arc = 0.5 * Math.PI * (mode === "length" ? 1 - opening / 100 : 1);
@@ -223,11 +223,20 @@ export function artery() {
       const profile = [radius, arc, mode].join("/");
       if (profile !== previous) {
         previous = profile;
-        for (const layer of layers) layer.shape(radius, arc, until);
+        for (const layer of layers) layer.shape(radius, arc, until, mode === "inside");
         group.rotation.z = mode === "length" ? -0.18 : 0;
-        lamp.intensity = mode === "inside" ? 1.46 : 0;
+        if (mode !== "inside") lamp.intensity = 0;
         tube = passage(radius);
       }
+      const inside = mode === "inside",
+        seat = lumenView(position, radius);
+      const { x: eye, y: center } = seat;
+      if (inside) {
+        group.rotation.z = -seat.angle;
+        group.position.set(-eye, -center, 0).applyQuaternion(group.quaternion);
+        lamp.position.set(eye + 0.17 * seat.width, center + 0.04 * seat.width, 0);
+        lamp.intensity = (0.36 + 0.78 * seat.width) * seat.width;
+      } else group.position.set(0, 0, 0);
       if (chosen !== part) {
         chosen = part;
         for (const o of all) {
@@ -250,15 +259,17 @@ export function artery() {
         const z = off * Math.sin(c.angle);
         if (mode === "length" && arc < 1.567 && z > off * Math.sin(arc) - 0.085 * c.size * Math.cos(arc))
           continue;
-        // In the lumen, fade cells next to the lens rather than clipping them.
-        const near =
-          mode === "inside"
-            ? T.MathUtils.smoothstep(x - eye, 0.47, 1.86) *
-              (0.78 -
-                0.53 *
-                  (1 - T.MathUtils.smoothstep(c.r, 0.26, 0.7)) *
-                  (1 - T.MathUtils.smoothstep(x, -1.4, 0)))
-            : 1;
+        // Keep the camera clear and avoid stacking distant cells in
+        // front of the exit. These enlarged tracers represent flow.
+        const near = inside
+          ? T.MathUtils.smoothstep(
+              Math.hypot(x - eye, 1 - r + off * Math.cos(c.angle) - center, z),
+              0.2,
+              0.84,
+            ) *
+            (0.39 + 0.17 * r) *
+            (1 - 0.7 * T.MathUtils.smoothstep(x - eye, 1.5, 3.3))
+          : 1;
         if (near === 0) continue;
         m.position.set(x, 1 - r + off * Math.cos(c.angle), z);
         m.rotation.set(c.turn + c.spin * travel, c.angle, c.turn + 0.23 * travel);

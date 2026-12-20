@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Vary narrowing in the same exercise example](http://localhost:3016/body/?case=run&dose=60&t=48&compare=ldl&organ=heart&view=coronary-slice~surface!right-coronary~~through-narrow&beat=.64&still=1&angle=coronary-stream&pose=0,0,1,0,0,0&cut=28) · [PR 329](https://github.com/vulbsti/BioSim/pull/329). Start inside the right artery, test a range of diameters and return inside the same bend.
+**Current work.** [Follow the blood through the opening](http://localhost:3016/pulse/?case=run&dose=60&t=48&beat=.64&still=1#artery/60/inside/at30) · [PR 330](https://github.com/vulbsti/BioSim/pull/330). Move the camera, select the lining or blood, and compare the local speed ratio with total supply.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check that the passage remains legible in the adjustable section. Make it possible to look through the narrowest part and recognize the lining and moving blood before and after the change.
+**Next visible work.** Continue the aroma signal through the bone into the olfactory bulb. Link the existing nasal anatomy to a representative site of communication between neurons and keep the same comparison and return path.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 319 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 327 all 136 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 329 all 306 Body checks and 14 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 324 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 327 all 136 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 329 all 306 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Where in the passage? · [PR 330](https://github.com/vulbsti/BioSim/pull/330)
+
+- The straight section now uses the cell shapes and lining from the bent artery. Move from inlet through the narrowest point to the far side. The camera follows the displaced fluid center and the downstream wall continues into haze. Position, diameter loss and selected layer can share a link.
+- The speed ratio at the current position compares mean speeds at the same flow. Gap readings stay fixed while moving. A 60% diameter loss leaves 16% of the area, so the mean speed there is 6.25 times the inlet speed even though modeled delivery can fall. Tracers are enlarged and sparse. This model does not solve turbulence or predict patient flow.
+- Checked camera clearance through 101 positions from 0% to 80% loss, a saved inside view, switching layers and comparing the fully open vessel at the same site.
 
 ### 20 December · Follow a branch across viewers · [PR 329](https://github.com/vulbsti/BioSim/pull/329)
 

@@ -10,12 +10,15 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Crosshair, Minus, Plus, ChevronRight, Rotate3D } from "lucide-react";
 import { anatomy } from "./anatomy";
 import { artery } from "./artery";
+import { releasePigment } from "../body/tissue";
 import { type Circulation, type View } from "./model";
 import type { HeartCycle, Chamber, Valve } from "../simulation/heart";
 
 export type Clock = { phase: number; travel: number; breath: number; listeners: Set<() => void> };
 type Props = {
   direction: Angle;
+  position: number;
+  moveInside: (v: number) => void;
   changeDirection: (mode: Angle) => void;
   vesselPart: ArteryPart | null;
   selectVessel: (part: ArteryPart | null) => void;
@@ -91,6 +94,7 @@ export function Scene(props: Props) {
     orbit.rotateSpeed = 0.68;
     orbit.zoomSpeed = 0.67;
     const tube = artery();
+    const haze = new T.FogExp2(0x410810, 0.335);
     scene.add(tube.group);
     const gl = renderer.getContext(),
       ext = gl.getExtension("WEBGL_debug_renderer_info");
@@ -111,20 +115,24 @@ export function Scene(props: Props) {
     function frame(view: View) {
       const aspect = camera.aspect;
       const angle = view === "Artery" ? current.current.direction : null;
-      camera.fov = angle === "inside" ? 54 : 29;
-      camera.near = angle === "inside" ? 0.032 : 0.1;
+      scene.fog = angle === "inside" ? haze : null;
+      scene.background = angle === "inside" ? haze.color : null;
+      camera.fov = angle === "inside" ? 64 : 29;
+      camera.near = angle === "inside" ? 0.009 : 0.1;
       camera.updateProjectionMatrix();
-      orbit.minPolarAngle = angle === "inside" ? 1.43 : 0;
-      orbit.maxPolarAngle = angle === "inside" ? 1.71 : Math.PI;
-      orbit.minAzimuthAngle = angle === "inside" ? -1.71 : -Infinity;
-      orbit.maxAzimuthAngle = angle === "inside" ? -1.43 : Infinity;
+      // Move the tissue around a small orbit inside the artery. The full
+      // orbit fits even the 80% diameter loss example.
+      orbit.minPolarAngle = angle === "inside" ? 0.46 : 0;
+      orbit.maxPolarAngle = angle === "inside" ? Math.PI - 0.46 : Math.PI;
+      orbit.minAzimuthAngle = angle === "inside" ? -2.89 : -Infinity;
+      orbit.maxAzimuthAngle = angle === "inside" ? -0.25 : Infinity;
       if (angle === "cross" || angle === "inside") {
         const inside = angle === "inside";
-        const distance = inside ? 3.24 : Math.max(6.7, 6.9 / aspect);
-        home.set(inside ? -distance : distance, inside ? 0.21 : 0, 0);
-        orbit.target.set(0, inside ? 0.53 : 0, 0);
-        orbit.minDistance = inside ? 1.74 : distance * 0.45;
-        orbit.maxDistance = inside ? 4.62 : distance * 1.7;
+        const distance = inside ? 0.07 : Math.max(6.7, 6.9 / aspect);
+        home.set(inside ? -distance : distance, 0, 0);
+        orbit.target.set(0, 0, 0);
+        orbit.minDistance = inside ? 0.036 : distance * 0.45;
+        orbit.maxDistance = inside ? 0.101 : distance * 1.7;
         camera.position.copy(home);
         original = distance;
         orbit.update();
@@ -370,7 +378,8 @@ export function Scene(props: Props) {
         last === clock.phase &&
         (!isTube ||
           (el.dataset.structure === (current.current.vesselPart ?? "") &&
-            el.dataset.aperture === String(vesselOpening.current))) &&
+            el.dataset.aperture === String(vesselOpening.current) &&
+            el.dataset.tunnel === String(current.current.position))) &&
         lastWall === wall.current &&
         el.dataset.mode === (showCasts.current ? "volumes" : "cut") &&
         el.dataset.detail === String(current.current.detail) &&
@@ -437,13 +446,18 @@ export function Scene(props: Props) {
         el.dataset.structure = current.current.vesselPart ?? "";
         el.dataset.aperture = String(vesselOpening.current);
         el.dataset.direction = angle;
+        el.dataset.tunnel = String(current.current.position);
+        if (angle === "inside") {
+          camera.fov = (64 * distance) / 0.07;
+          camera.updateProjectionMatrix();
+        }
         tube.update(
           model,
           clock.travel,
           angle,
           vesselOpening.current,
           current.current.vesselPart,
-          camera.position.x,
+          current.current.position,
         );
       }
       camera.updateMatrixWorld();
@@ -472,6 +486,7 @@ export function Scene(props: Props) {
       orbit.dispose();
       body?.dispose();
       tube.dispose();
+      releasePigment(renderer);
       renderer.dispose();
     };
   }, [retry, error]);
@@ -536,6 +551,23 @@ export function Scene(props: Props) {
               </button>
             ))}
           </div>
+          {props.direction === "inside" && (
+            <div className="arteryWall pulseRide">
+              <button onClick={() => props.moveInside(0)}>Inlet</button>
+              <input
+                type="range"
+                aria-label="Move through the artery"
+                min="0"
+                max="100"
+                value={props.position}
+                onChange={(e) => props.moveInside(Number(e.target.value))}
+              />
+              <button onClick={() => props.moveInside(100)}>Outlet</button>
+              <button aria-pressed={props.position === 60} onClick={() => props.moveInside(60)}>
+                {props.model.radius === 1 ? "Middle" : "At gap"}
+              </button>
+            </div>
+          )}
           {props.direction === "length" && (
             <label className="arteryWall">
               Outside

@@ -1734,3 +1734,57 @@ dialog a {
     min-height: 4.5em;
   }
 }
+.pulseRide.arteryWall {
+  padding: 3px 5px 3px 8px;
+  gap: 7px;
+}
+.pulseRide.arteryWall button {
+  padding: 6px 3px;
+  color: #f2bdad;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.pulseRide.arteryWall button:last-child {
+  padding: 6px 10px;
+  border-radius: 24px;
+  background: #65342e;
+  color: #ffdfca;
+}
+.pulseRide.arteryWall input[type="range"] {
+  width: clamp(87px, 35vw, 178px);
+  height: 21px;
+}
+.pulseRide.arteryWall button:is(:hover, [aria-pressed="true"]) {
+  color: #243033;
+  background: #fbb08f;
+  border-radius: 17px;
+}
+
+.stationSpeed {
+  display: block;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #ffd2bf;
+}
+@media (max-width: 960px) {
+  .pulseLab .intro.coronary p {
+    min-height: 3lh;
+  }
+}
+@media (max-width: 385px) {
+  .pulseLab .coronary h1 {
+    font-size: 21px;
+  }
+  .pulseLab .intro.coronary p {
+    font-size: 13px;
+    line-height: 1.38;
+  }
+  .pulseLab .coronary .speedNote {
+    font-size: 10px;
+  }
+}
+@media (max-width: 390px) {
+  .stationSpeed {
+    font-size: clamp(11px, 3.3vw, 13px);
+  }
+}
