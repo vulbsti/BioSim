@@ -7651,3 +7651,36 @@ test("The moving wall and the cells on its cut keep their site through magnifica
   assert.equal(step("villus-16632-goblet", false).tipCell, undefined);
   model.dispose();
 });
+test("The tracer enters a visible absorptive cell and reaches the correct side of its membrane", () => {
+  const passage = intestineScene(true);
+  const mixed = timeline("meal", 75, false, null, "mixed")[48],
+    drink = timeline("drink", 600)[48];
+  const root = passage.group.getObjectByName("villus-core")!;
+  const patch = passage.group.getObjectByName("lining-contact")!;
+  let start: T.Matrix4 | undefined;
+  for (const material of ["glucose", "amino", "fat", "water"] as const) {
+    const water = material === "water";
+    const d = studyFor("gut", "tunnel~tunnel~uptake~" + material, water ? "drink" : "meal", true)!;
+    for (const [phase, y] of [
+      [0.21, 1],
+      [0.33, 0],
+      [0.45, -1],
+      [0.21, 1],
+    ]) {
+      passage.update(water ? drink : mixed, 0, 0, d.target, 0.29, phase, false, d);
+      passage.group.updateMatrixWorld(true);
+      const cell = patch.getObjectByName("absorbing-cell")!;
+      assert.ok(patch.visible && cell.visible);
+      const local = patch.userData.position.clone().applyMatrix4(cell.matrix.clone().invert());
+      assert.ok(local.distanceTo(new T.Vector3(0, y, 0)) < 1e-6);
+      assert.ok(passage.follow!.distanceTo(patch.localToWorld(patch.userData.position.clone())) < 1e-6);
+      if (!water) {
+        start ??= root.matrix.clone();
+        assert.deepEqual(root.matrix, start);
+      }
+    }
+  }
+  passage.update(mixed, 0, 0, "", 1);
+  assert.ok(!patch.visible);
+  passage.dispose();
+});

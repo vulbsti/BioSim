@@ -321,5 +321,5 @@ export function intestineScene(tunnel = false): InteriorScene {
     light.position.set(2, 6, 42);
     group.add(light);
   } else body.rotation.set(0.22, -0.13, -0.12);
-  return { group, update, pick, dispose };
+  return { group, update, pick, dispose, follow: lining.follow };
 }

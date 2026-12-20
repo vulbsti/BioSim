@@ -11555,6 +11555,58 @@ try {
     await heading("Selected villus");
     await p.locator("canvas[data-extent=gut-lining][data-target=villus-5673]").waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel~uptake~glucose&angle=gut-contact&phase=0.33&pose=.21,.2,.957,0,0,0&still=1",
+    );
+    await ready();
+    await heading("Glucose at the lining");
+    const wide = p.locator('canvas[data-extent="gut-contact"]'),
+      ride = p.locator('canvas[data-extent="gut-contact-track"]');
+    const phase = p.getByLabel("Scrub contact"),
+      food = p.getByLabel("Follow at the lining");
+    const where = async () => ride.getAttribute("data-camera");
+    await wide.waitFor();
+    await click("Travel with it");
+    await ride.waitFor();
+    await p.waitForTimeout(420);
+    assert.equal(await phase.inputValue(), "33");
+    const cell = await where();
+    await phase.fill("71");
+    await p.waitForTimeout(520);
+    const inBlood = await where();
+    assert.notEqual(inBlood, cell);
+    await food.selectOption("fat");
+    await heading("Food fat at the lining");
+    await p.waitForTimeout(500);
+    assert.equal(await phase.inputValue(), "71");
+    assert.notEqual(inBlood, await where());
+    await phase.fill("33");
+    await p.waitForTimeout(510);
+    assert.equal(await where(), cell);
+    await click("At cell scale");
+    await heading("Food fat into lymph");
+    await click("Back inside");
+    await ride.waitFor();
+    await heading("Food fat at the lining");
+    assert.equal(await phase.inputValue(), "33");
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(href).searchParams.get("angle"), "gut-contact-track");
+    await p.goto(href);
+    await ready();
+    await ride.waitFor();
+    await heading("Food fat at the lining");
+    await p.waitForTimeout(365);
+    assert.equal(await phase.inputValue(), "33");
+    await click("See whole fold");
+    await wide.waitFor();
+    assert.equal(await phase.inputValue(), "33");
+    await click("Back to folds");
+    await p.locator("canvas[data-extent=gut-passage]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -63,6 +63,22 @@ export function ringFace(u: T.Vector3[]) {
     .setFromRotationMatrix(new T.Matrix4().makeBasis(x, v3().crossVectors(z, x), z))
     .invert();
 }
+// Reuse the same ring and two visible oxygen sites at the two
+// tissue scales. As on the chain, some side groups are omitted.
+export function glucoseShapes(scale: number) {
+  const u = units[2],
+    face = ringFace(u);
+  const centroid = u
+    .slice(0, 6)
+    .reduce((sum, p) => sum.add(p), v3())
+    .multiplyScalar(-1 / 6);
+  const orient = (g: T.BufferGeometry) =>
+    g.translate(centroid.x, centroid.y, centroid.z).applyQuaternion(face).scale(scale, scale, scale);
+  return {
+    skeleton: orient(ring(u)),
+    oxygen: orient(combined([5, 6].map((i) => sphereAt(u[i], i === 5 ? 0.069 : 0.057)))),
+  };
+}
 export function poseRings(free: number) {
   const rot = units.map((u) => new T.Quaternion().slerp(ringFace(u), free));
   const delta = units.map(() => v3());

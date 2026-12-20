@@ -2,6 +2,7 @@ import * as T from "three";
 import { sheet, pi, cos, sin, smooth, noise, tissue } from "./tissue";
 import { column } from "./villusWall";
 import type { Section } from "./cells";
+import { villusSurface } from "./selectedVillus";
 import { passageGrid, type TipCell } from "./villusSite";
 import { instancedEnd } from "./intestine";
 
@@ -136,8 +137,25 @@ function rowCells(surface: CoatPoint) {
   return marks;
 }
 
-export function surfaceCells(s: Section, body: T.Group, surface: CoatPoint) {
-  const marks = rowCells(surface);
+let layout: ReturnType<typeof rowCells> | undefined;
+export function liningLayout() {
+  return (layout ??= rowCells(villusSurface));
+}
+// The edge nearest the open face must be absorptive, at the surface of
+// the villus and still present when the whole front is cut away.
+let contactCell: ReturnType<typeof rowCells>[number] | undefined;
+export function entryCell() {
+  if (!contactCell) {
+    const target = new T.Vector3(-0.36, 0.71, -0.065);
+    const left = liningLayout().filter((m) => !m.goblet && m.cap.x < 0 && m.a + 0.3 * m.scale >= 1.73);
+    contactCell = left.reduce((best, x) =>
+      x.cap.distanceToSquared(target) < best.cap.distanceToSquared(target) ? x : best,
+    );
+  }
+  return contactCell;
+}
+export function surfaceCells(s: Section, body: T.Group) {
+  const marks = liningLayout();
   const shell = new T.Group();
   shell.matrixAutoUpdate = false;
   shell.visible = false;
@@ -167,17 +185,20 @@ export function surfaceCells(s: Section, body: T.Group, surface: CoatPoint) {
   const color = new T.Color(),
     sample = new T.Object3D(),
     axis = new T.Vector3(0, 1, 0);
-  let last = -1;
-  function refresh(open: number) {
-    if (open === last) return;
+  let last = -1,
+    exposed = false;
+  function refresh(open: number, exchange: boolean) {
+    if (open === last && exposed === exchange) return;
     last = open;
+    exposed = exchange;
+    const skip = exchange ? entryCell().k : -1;
     let count = 0,
       n = 0,
       drops = 0,
       bases = 0;
     for (const { pose, a, scale, goblet, k, y, cap, out, around, down } of marks) {
       const cut = 1.73 * open * smooth(-0.02, 0.205, y);
-      if (y < 0.032 || a + 0.3 * scale < cut) continue;
+      if (k === skip || y < 0.032 || a + 0.3 * scale < cut) continue;
       const dest = goblet ? gobs : cells;
       const index = goblet ? n++ : count++;
       dest.setMatrixAt(index, pose);
@@ -218,22 +239,61 @@ export function surfaceCells(s: Section, body: T.Group, surface: CoatPoint) {
     if (cells.instanceColor) cells.instanceColor.needsUpdate = true;
     if (gobs.instanceColor) gobs.instanceColor.needsUpdate = true;
   }
+  // Only build the brush along the edge facing the pool. This is
+  // the patch resolved by the tracking camera in the contact replay.
+  let border: T.InstancedMesh | undefined;
+  function brush() {
+    const row = marks.filter(
+      (p) =>
+        p.cap.x < 0 &&
+        !p.goblet &&
+        p.y > 0.26 &&
+        p.y < 0.91 &&
+        p.a + 0.3 * p.scale >= 1.73 &&
+        p.a - 2 * p.scale <= 1.73 &&
+        p.k !== entryCell().k,
+    );
+    const tips = make(
+      new T.CapsuleGeometry(0.041, 0.247, 2, 5),
+      tissue(0xf9b689, "vessel", 0.28, 1.5, 0.008),
+      row.length * 31,
+      "epithelium",
+    );
+    const mat = new T.Matrix4();
+    let n = 0;
+    for (const cell of row) {
+      for (let i = 0; i < 31; i++) {
+        const k = i + cell.k,
+          angle = 2.39996 * i,
+          r = 0.14 * Math.sqrt(i);
+        sample.position.set(r * cos(angle), 1.069 + 0.03 * noise(k), r * sin(angle));
+        sample.rotation.set(0.18 * sin(k), 0.09, 0.185 * cos(1.4 * k));
+        sample.scale.set(1, 0.77 + 0.48 * noise(k + 12), 1);
+        sample.updateMatrix();
+        tips.setMatrixAt(n++, mat.multiplyMatrices(cell.pose, sample.matrix));
+      }
+    }
+    instancedEnd(tips, n);
+    return tips;
+  }
   const meshes = [cells, gobs, mucus, bulb];
   const tints = meshes.map((m) => m.material.color.clone());
   return {
     shell,
     meshes,
-    draw(m: T.Matrix4, opening: number, cell?: TipCell) {
+    draw(m: T.Matrix4, opening: number, cell?: TipCell, exchange = false) {
       for (const [i, part] of meshes.entries()) {
         const active = cell && cell === part.userData.lining;
         part.material.emissive.setHex(active ? (cell === "goblet" ? 0xffbe58 : 0xffaa78) : 0);
         part.material.emissiveIntensity = cell === "goblet" ? 0.59 : 0.19;
         part.material.color.setScalar(cell && !active ? 0.49 : 1).multiply(tints[i]);
       }
+      if (exchange) border ??= brush();
+      if (border) border.visible = exchange;
       shell.visible = true;
       shell.matrix.copy(m);
       shell.matrixWorldNeedsUpdate = true;
-      refresh(opening);
+      refresh(opening, exchange);
     },
   };
 }

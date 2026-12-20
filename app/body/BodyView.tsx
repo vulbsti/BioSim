@@ -953,12 +953,16 @@ export function BodyView(props: Props) {
   const underPit = pit ? gastricState(props.frame) : undefined;
   const nearestVillus = useRef<() => string | undefined>(() => undefined);
   const [atLining, seeLining] = useState(
-    mark?.zone === "gut-lining" || mark?.zone === "gut-tip-wall" || mark?.zone === "gut-contact-wall",
+    mark?.zone === "gut-lining" ||
+      mark?.zone === "gut-tip-wall" ||
+      mark?.zone === "gut-contact-wall" ||
+      mark?.zone === "gut-contact-track-wall",
   );
   const [tipLens, lookInTip] = useState(
     !!depth?.tipFlow || !!depth?.tipCell || !!mark?.zone?.startsWith("gut-tip-"),
   );
   const atContact = depth?.kind === "tunnel" && !!depth.transfer;
+  const [carry, followContact] = useState(!!mark?.zone?.startsWith("gut-contact-track"));
   const onTip = depth?.kind === "tunnel" && depth.targetGroup === "villi" && tipLens;
   const tipNutrients =
     onTip && depth.tipCell === "goblet"
@@ -1172,9 +1176,13 @@ export function BodyView(props: Props) {
                                                   : "head-turn"
                                                 : depth?.kind === "tunnel"
                                                   ? atContact
-                                                    ? atLining
-                                                      ? "gut-contact-wall"
-                                                      : "gut-contact"
+                                                    ? carry
+                                                      ? atLining
+                                                        ? "gut-contact-track-wall"
+                                                        : "gut-contact-track"
+                                                      : atLining
+                                                        ? "gut-contact-wall"
+                                                        : "gut-contact"
                                                     : onTip
                                                       ? atLining
                                                         ? "gut-tip-wall"
@@ -1946,6 +1954,7 @@ export function BodyView(props: Props) {
       const downAirway = mode === "bronchiole" && live.current.zone === "bore";
       const insideInlet = mode === "reflux" && live.current.zone === "down-inlet";
       const atContact = mode === "tunnel" && live.current.zone.startsWith("gut-contact");
+      const contactLens = atContact && live.current.zone.startsWith("gut-contact-track");
       const atTip = atContact || (mode === "tunnel" && live.current.zone.startsWith("gut-tip-"));
       const inBowel = mode === "tunnel" && !atTip,
         atWall = inBowel && live.current.zone === "gut-lining";
@@ -2519,7 +2528,9 @@ export function BodyView(props: Props) {
                 : 117
               : Math.max(132, 154 / camera.aspect);
         if (atTip) {
-          size = Math.max(3.54, (atContact ? 4.11 : 3.03) / camera.aspect);
+          size = contactLens
+            ? Math.max(0.83, 0.96 / camera.aspect)
+            : Math.max(3.54, (atContact ? 4.11 : 3.03) / camera.aspect);
           center.set(0, 0, 0);
         } else if (mode === "villus" && live.current.zone === "with-nutrient") {
           size = Math.max(27, 36 / camera.aspect);
@@ -2948,6 +2959,7 @@ export function BodyView(props: Props) {
           .add(center);
       else if (live.current.zone === "with-nutrient")
         camera.position.set(0.4, 0.18, 1).setLength(distance).add(center);
+      else if (contactLens) camera.position.set(-0.11, 0.123, 1).setLength(distance).add(center);
       else if (atTip) camera.position.set(0.22, 0.21, 1).setLength(distance).add(center);
       else if (atWall) camera.position.set(0.89, 0.71, 0.49).setLength(distance).add(center);
       else if (inBowel) camera.position.set(0, 0.05, 1).setLength(distance).add(center);
@@ -4846,6 +4858,7 @@ export function BodyView(props: Props) {
           zone === "one-portion" ||
           zone === "red-cell-ride" ||
           zone === "with-nutrient" ||
+          zone.startsWith("gut-contact-track") ||
           zone.startsWith("at-bite-") ||
           zone === "with-current" ||
           zone === "with-insulin" ||
@@ -9534,9 +9547,12 @@ export function BodyView(props: Props) {
             ) : depth.pace ? (
               <Signals study={depth} open={study} active={props.frame.exercise > 0} />
             ) : atContact ? (
-              <span className="depthHint">
-                {"Liquid → Lining → " + (depth.transfer === "fat" ? "Lymph" : "Blood")}
-              </span>
+              <>
+                <button aria-pressed={carry} onClick={() => followContact(!carry)}>
+                  {carry ? "See whole fold" : "Travel with it"}
+                </button>
+                <span className="depthHint">{depth.transfer === "fat" ? "Into lymph" : "Into blood"}</span>
+              </>
             ) : onTip ? (
               <>
                 {(

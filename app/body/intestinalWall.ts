@@ -1,4 +1,4 @@
-import { nearbyVilli, surfaceCells } from "./villusPatch";
+import { nearbyVilli, surfaceCells, entryCell } from "./villusPatch";
 import { washContact, closestWash } from "./villusContact";
 import type { Crossing } from "./absorptionStudy";
 import { inVillus, villusCore, villusSleeve, nearbyTissue } from "./selectedVillus";
@@ -48,6 +48,8 @@ function wallMaterial(detail = false) {
   const m = tissue(0xffb698, "mucosa", detail ? 0.29 : 0.345, 7.15, detail ? 0.004 : 0.012);
   m.side = detail ? T.DoubleSide : T.FrontSide;
   const compile = m.onBeforeCompile;
+  m.userData.exchange = { value: 0 };
+  m.userData.cutCell = { value: new T.Matrix4() };
   m.customProgramCacheKey = () => (detail ? "local-epithelium" : "intestinal-epithelium");
   m.onBeforeCompile = (shader, renderer) => {
     compile.call(m, shader, renderer);
@@ -58,15 +60,21 @@ function wallMaterial(detail = false) {
       "posLocal=position;posLocal.z+=fract(13.71*instanceMatrix[3].x)*7.;",
     );
     if (detail) {
+      shader.uniforms.exchange = m.userData.exchange;
+      shader.uniforms.cutCell = m.userData.cutCell;
       shader.vertexShader =
         "varying vec3 surfaceVillus;\n" +
         shader.vertexShader.replace("posLocal=position;", "posLocal=position;surfaceVillus=position;");
       shader.fragmentShader =
-        "varying vec3 surfaceVillus;\n" +
+        "varying vec3 surfaceVillus;uniform float exchange;uniform mat4 cutCell;\n" +
         shader.fragmentShader.replace(
           "#include <roughnessmap_fragment>",
           `
        if(surfaceVillus.y < .02 && opacity>.96)discard;
+       if(exchange>.5){
+         vec3 cellSpace=(cutCell*vec4(surfaceVillus,1.)).xyz;
+         if(cellSpace.x>-.55 && abs(cellSpace.y)<1.05 && abs(cellSpace.z)<.956) discard;
+       }
        vec3 locus=surfaceVillus*vec3(27.,43.,32.);
        float band=tissueField(locus+pores*.54);
        float cell=1.-smoothstep(.04,.23,abs(band-.41));
@@ -264,6 +272,7 @@ export function intestinalWall(
   fill.visible = false;
   if (inside) scene.group.add(fill);
   const nearby = inside ? nearbyTissue(body) : undefined;
+  const follow = new T.Vector3();
   const contact = core ? washContact(scene, body, surface, contour, core.paths) : undefined;
   function select(
     index: number | undefined,
@@ -289,6 +298,9 @@ export function intestinalWall(
     body.rotation.set(0, pi / 2, 0);
     if (index === undefined) return;
     pile.getMatrixAt(index, m);
+    if (material) opening = 1;
+    selected.material.userData.exchange.value = Number(!!material);
+    if (material) selected.material.userData.cutCell.value.copy(entryCell().pose).invert();
     sleeve!.cut(close ? opening : 0);
     if (selected.material.transparent === close) {
       selected.material.transparent = !close;
@@ -300,8 +312,8 @@ export function intestinalWall(
     core.move(m, f, material ? 3.2 * phase : time, flow, !!cell);
     if (material) contact!.draw(m, material, phase);
     if (close) {
-      layer ??= surfaceCells(scene, body, sleeve!.surface);
-      layer.draw(m, opening, cell);
+      layer ??= surfaceCells(scene, body);
+      layer.draw(m, opening, cell, !!material);
       // Turn this one patch towards the lens. Rotate its neighbours
       // with it so the root remains embedded in the same moving fold.
       const e = m.elements;
@@ -314,6 +326,8 @@ export function intestinalWall(
         .applyMatrix4(m)
         .applyQuaternion(body.quaternion)
         .multiplyScalar(-mag);
+      if (material && contact?.active.visible)
+        body.localToWorld(follow.copy(contact.active.userData.position));
     }
     selected.setMatrixAt(0, m);
     selected.instanceMatrix.needsUpdate = true;
@@ -323,6 +337,7 @@ export function intestinalWall(
   return {
     update,
     select,
+    follow,
     nearestWash: () => closestWash(surface, contour, pile),
     pick: (ray: T.Raycaster) =>
       core && selected

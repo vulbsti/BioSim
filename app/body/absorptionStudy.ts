@@ -26,7 +26,7 @@ export function crossingSteps(k: Crossing, edge = false): Moment[] {
       what: edge
         ? "Find the " +
           uptakeKinds[k].cue +
-          " in the liquid to the left. The camera holds a fold where the contents touch the lining."
+          " beside this fold. The replay holds the lining still while liquid moves past."
         : fat
           ? "The cream fragments represent products of long-chain fat digestion arriving at the brush border."
           : water
@@ -101,7 +101,7 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
     note: edge
       ? "Track the " +
         cue +
-        " from the liquid into the side of a villus. The replay holds one fold still at the edge of the pool."
+        " from the liquid through the highlighted cell. Travel with it for a closer look. The symbol changes size to fit the view."
       : d.target && d.target !== "uptake"
         ? d.note
         : "Follow the " +
