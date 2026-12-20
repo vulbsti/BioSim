@@ -44,7 +44,7 @@ import { FocusCompare, FocusStatus, LensPlayer, useLens } from "./FocusPanel";
 import { usePupils, PupilPlayer, PupilStatus, PupilCompare } from "./PupilPlayer";
 import { setLight } from "./visualStudy";
 import { Explore, type BrowseHere } from "./ActivityFinder";
-import { destinations, available } from "./activities";
+import { destinations, available, type Destination } from "./activities";
 import { EntryViews } from "./EntryViews";
 import { nearOrgan, viewedAt } from "./activityAreas";
 import { useReflex, ReflexPlayer, ReflexStatus, ReflexCompare } from "./ReflexPlayer";
@@ -1679,6 +1679,21 @@ export default function Body() {
     else if (leg) knee.seek(knee.f.flexion);
     if (later) passage.seek(passage.minute);
   };
+  function visitScene(d: Destination, here: boolean) {
+    if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+    choose(d.region);
+    if (here) {
+      rememberEntry(entered ?? focus);
+      if (preview) enteredPatch.current = bodySelection;
+    }
+    const next = nerveVisit(depth, sameBite(depth, d.view));
+    study(next);
+    enterInside.current?.(next);
+    if (d.view === "swallow") {
+      replay.lookAt("throat");
+      if (!swallowing) replay.seek(42);
+    }
+  }
   function takeStop(place: PathPosition, alreadyHere = false, resume = false) {
     const { path, index } = place,
       label = path.label;
@@ -2238,21 +2253,7 @@ export default function Body() {
               if (watch) setWatch(false);
               inspect(r, true);
             }}
-            enter={(d, here) => {
-              if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
-              choose(d.region);
-              if (here) {
-                rememberEntry(entered ?? focus);
-                if (preview) enteredPatch.current = bodySelection;
-              }
-              const next = nerveVisit(depth, sameBite(depth, d.view));
-              study(next);
-              enterInside.current?.(next);
-              if (d.view === "swallow") {
-                replay.lookAt("throat");
-                if (!swallowing) replay.seek(42);
-              }
-            }}
+            enter={visitScene}
           />
           <Paths
             data={data}
@@ -2530,6 +2531,21 @@ export default function Body() {
                 </button>
               )}
             </div>
+          )}
+          {preview && focus && !currentPart && !skinSite && !transfer && !position && !step && (
+            <EntryViews
+              selected={focus}
+              frame={frame}
+              nutrient={nutrient}
+              mixed={mixed}
+              id={id}
+              trial={trial}
+              watch={watch}
+              enter={(d) => {
+                pauseClocks();
+                visitScene(d, true);
+              }}
+            />
           )}
           {clip && restore}
           {clip && depth?.kind === "filter-wall" && (

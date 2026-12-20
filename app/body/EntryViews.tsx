@@ -1,5 +1,7 @@
 import { ChevronRight } from "lucide-react";
-import { destinations, type Destination } from "./activities";
+import type { Region } from "./organs";
+import { sceneKey } from "./activityAreas";
+import { destinations, available, type Destination } from "./activities";
 import { previewId, usePreviews, Placeholder, stopPicture } from "./gallery";
 import type { Case, Trial, Frame } from "./model";
 import { atLining } from "./paths";
@@ -60,6 +62,174 @@ export function entryViews(
   }
   return pairs[id];
 }
+type Choice = ReturnType<typeof inside>;
+type Doors = readonly (readonly [string, string])[];
+
+// These are contexts for a whole organ. A selection within it has
+// its own actions (e.g. the masseter, a skin site or a named bronchus).
+const local = {
+  pineal: [
+    ["night", "Night signal"],
+    ["pineal", "Pineal gland"],
+  ],
+  pituitary: [
+    ["pituitary", "ADH release"],
+    ["thyroid-axis", "TSH signal"],
+  ],
+  thyroid: [
+    ["follicle", "Follicle"],
+    ["thyrocyte", "Iodide uptake"],
+  ],
+  parathyroids: [
+    ["parathyroid", "Calcium sensor"],
+    ["distal", "Kidney tubule"],
+  ],
+  thymus: [["thymus", "T cell selection"]],
+  gallbladder: [
+    ["biliary", "Bile ducts"],
+    ["mixing", "Fat droplet"],
+  ],
+  spleen: [
+    ["splenic", "Red pulp"],
+    ["slit", "Red cell slit"],
+  ],
+  adrenals: [
+    ["adrenal", "Gland layers"],
+    ["chromaffin", "Release site"],
+  ],
+  face: [
+    ["air-entry", "Air passage"],
+    ["tears", "Tear drainage"],
+  ],
+  brain: [
+    ["brain-barrier", "Blood barrier"],
+    ["touch", "Touch signal"],
+  ],
+  lungs: [
+    ["air-entry", "Air passage"],
+    ["air-sac", "Air sac wall"],
+  ],
+  heart: [
+    ["chambers", "Mitral valve"],
+    ["aorta", "Aortic root"],
+  ],
+  liver: [
+    ["liver-cut", "Liver vessels"],
+    ["sinusoids", "Blood channels"],
+  ],
+  stomach: [
+    ["cutaway", "Open wall"],
+    ["gland", "Acid release"],
+  ],
+  pancreas: [
+    ["pancreas-cut", "Ducts"],
+    ["islet", "Insulin release"],
+  ],
+  gut: [
+    ["tunnel", "Between folds"],
+    ["villus", "Villus"],
+  ],
+  kidneys: [
+    ["nephron", "Kidney tubule"],
+    ["filter-wall", "Filter wall"],
+  ],
+  bladder: [
+    ["reservoir", "Open bladder"],
+    ["voiding", "Outlet"],
+  ],
+  muscle: [
+    ["fibres", "Muscle fibres"],
+    ["sarcomere", "Shortening"],
+  ],
+  skin: [
+    ["sweat", "Sweat gland"],
+    ["touch", "Fingertip"],
+  ],
+  vessels: [
+    ["vessels-activity", "Blood split"],
+    ["node", "Lymph node"],
+  ],
+  bones: [
+    ["joint", "Knee joint"],
+    ["marrow", "Bone marrow"],
+  ],
+} as const satisfies Record<Region, Doors>;
+
+const scenes = new Map(destinations.map((d) => [sceneKey(d), d]));
+function localChoices(region: Region, id: Case, mixed: boolean, frame: Frame): Doors {
+  if (region === "face") {
+    if (id === "meal")
+      return [
+        ["chew", "Chewing"],
+        ["swallow", "Swallow"],
+      ];
+    if (id === "drink")
+      return [
+        ["swallow", "Swallow"],
+        ["air-entry", "Air passage"],
+      ];
+  }
+  if (region === "stomach" && id === "meal" && frame.stomach > 0.05) {
+    return [
+      ["cutaway", "Mixing"],
+      ["antrum", "Stomach exit"],
+    ];
+  }
+  if (region === "muscle") {
+    if (id === "run")
+      return [
+        ["fibres", "O₂ in muscle"],
+        ["calf-section", "Calf pump"],
+      ];
+    if (id === "meal")
+      return [
+        ["uptake", "Sugar uptake"],
+        ["reserve", "Fuel storage"],
+      ];
+  }
+  if (region === "kidneys" && (id === "heat" || id === "drink"))
+    return [
+      ["filter-wall", "Blood filter"],
+      ["collecting", "Water return"],
+    ];
+  if (region === "vessels" && id === "run")
+    return [
+      ["vessels-activity", "Blood split"],
+      ["delivery", "O₂ delivery"],
+    ];
+  if (region === "skin" && id === "heat")
+    return [
+      ["sweat", "Sweat gland"],
+      ["sweat-duct", "Sweat duct"],
+    ];
+  if (region === "pancreas" && id === "meal")
+    return [
+      ["islet", "Insulin release"],
+      ["acinus", "Enzyme release"],
+    ];
+  if (region === "liver" && id === "meal")
+    return [
+      ["sinusoids", "Blood channels"],
+      ["insulin-capture", "Insulin capture"],
+    ];
+  if (region === "gallbladder" && !mixed) return [["biliary", "Bile ducts"]];
+  return local[region];
+}
+export function organEntries(
+  region: Region,
+  id: Case,
+  mixed: boolean,
+  frame: Frame,
+  nutrient: Portion,
+): Choice[] {
+  return localChoices(region, id, mixed, frame).flatMap(([name, label]) => {
+    const place = scenes.get(name);
+    if (!place || !available(place, id, mixed)) return [];
+    if (name === "villus" && id === "meal") return [entryViews(id, false, null, frame, nutrient)[1]];
+    return [{ label, place, key: previewId(place) }];
+  });
+}
+
 export function EntryViews({
   id,
   watch,
@@ -67,7 +237,11 @@ export function EntryViews({
   frame,
   nutrient,
   enter,
+  selected,
+  mixed = false,
 }: {
+  selected?: Region;
+  mixed?: boolean;
   id: Case;
   watch: boolean;
   trial: Trial;
@@ -76,10 +250,14 @@ export function EntryViews({
   enter: (d: Destination) => void;
 }) {
   const pics = usePreviews(true, false);
+  const cards = selected
+    ? organEntries(selected, id, mixed, frame, nutrient)
+    : entryViews(id, watch, trial, frame, nutrient);
+  if (!cards.length) return null;
   return (
-    <div className="entryViews" role="group" aria-label="Look inside">
-      <div>Look inside</div>
-      {entryViews(id, watch, trial, frame, nutrient).map(({ key, label, place }) => (
+    <div className={"entryViews" + (selected ? " organEntries" : "")} role="group" aria-label="Look inside">
+      {!selected && <div>Look inside</div>}
+      {cards.map(({ key, label, place }) => (
         <button
           type="button"
           key={key}

@@ -32,7 +32,7 @@ export const areas = [
     "liver-cut sinusoid-wall insulin-capture sinusoids lobule caval-return",
     "hepatic",
   ),
-  area("Lungs", ["lungs"], "bronchi bronchiole alveoli air-sac", "lung pulmonary breathing"),
+  area("Lungs", ["lungs"], "air-entry bronchi bronchiole alveoli air-sac", "lung pulmonary breathing"),
   area(
     "Heart",
     ["heart"],
@@ -85,6 +85,7 @@ export function areaOf(d: Destination) {
 // Some scenes are useful from more than one organ. Keep a single entry
 // in the catalog even when it appears in more than one local shortlist.
 const related: Partial<Record<Region, string[]>> = {
+  face: ["air-entry"],
   brain: ["heat-path"],
   skin: ["touch", "fingertip", "nerves"],
   muscle: ["nerves", "axon"],
@@ -115,6 +116,7 @@ const at: Record<string, string> = {
   canals: "Inner ear",
   otolith: "Inner ear",
   tears: "Eye & nose",
+  "air-entry": "Airway",
   eyes: "Eyes",
   focus: "Eye",
   optic: "Eyes",
