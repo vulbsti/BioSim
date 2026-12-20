@@ -17,6 +17,7 @@ export function readView(params: URLSearchParams) {
     cut: bounded(params, "cut", 100),
     fade: bounded(params, "fade", 100),
     moment: bounded(params, "phase", 1),
+    ...(bounded(params, "stride", 1) !== undefined ? { stride: bounded(params, "stride", 1) } : {}),
     wide: params.get("wide") === "1",
     expanded: params.get("full") === "1",
     frozen: params.get("still") === "1",
@@ -32,6 +33,7 @@ export function viewLink(url: string, mark: ViewMark) {
   if (mark.cut !== undefined) q.set("cut", String(mark.cut));
   if (mark.fade !== undefined && mark.fade !== 75) q.set("fade", String(mark.fade));
   if (mark.moment !== undefined) q.set("phase", String(Number(mark.moment.toFixed(6))));
+  if (mark.stride !== undefined) q.set("stride", String(Number(mark.stride.toFixed(6))));
   if (mark.wide) q.set("wide", "1");
   if (mark.stand) q.set("stance", "stand");
   if (mark.expanded) q.set("full", "1");

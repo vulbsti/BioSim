@@ -1,3 +1,4 @@
+import { ribView } from "./chestWall";
 import { type RefObject } from "react";
 import type { Detail } from "./explore";
 import type { Breath } from "./breathing";
@@ -70,6 +71,8 @@ function BreathRange({ onInput }: { onInput: (phase: number) => void }) {
 export function LungsInPlace({
   panel,
   branches,
+  wall,
+  ribs,
   target,
   parts,
   other,
@@ -79,6 +82,8 @@ export function LungsInPlace({
 }: {
   panel: RefObject<HTMLDivElement | null>;
   branches: boolean;
+  wall?: string;
+  ribs: Detail[];
   target: string;
   parts: Detail[];
   other: string;
@@ -90,18 +95,37 @@ export function LungsInPlace({
     <div className="lungWindow" role="group" aria-label="Lungs in the body">
       <div className="mealSwitch muscleChoice">
         <select
-          aria-label={branches ? "Choose an airway" : "Lobes & windpipe"}
-          value={target}
-          onChange={(e) => choose(branches ? breathingView(e.target.value) : e.target.value)}
+          aria-label={
+            wall !== undefined
+              ? "Choose a chest structure"
+              : branches
+                ? "Choose an airway"
+                : "Lobes & windpipe"
+          }
+          value={wall ?? target}
+          onChange={(e) =>
+            choose(
+              wall !== undefined
+                ? ribView(e.target.value)
+                : branches
+                  ? breathingView(e.target.value)
+                  : e.target.value,
+            )
+          }
         >
-          <option value="">{branches ? "All airways" : "Lobes & windpipe"}</option>
+          <option value="">
+            {wall !== undefined ? "Ribs & cartilage" : branches ? "All airways" : "Lobes & windpipe"}
+          </option>
           {branches && <option value="diaphragm">Diaphragm</option>}
-          {parts.map((part) => (
+          {(wall !== undefined ? ribs : parts).map((part) => (
             <option key={part.id} value={part.id}>
               {part.name}
             </option>
           ))}
         </select>
+        <button onClick={() => choose(wall !== undefined ? "" : ribView(""))}>
+          {wall !== undefined ? "Lobes" : "Ribs"}
+        </button>
         <button onClick={() => choose(other)}>
           {branches ? (other ? "Show lobe" : "Surface") : "Branches"}
         </button>

@@ -69,6 +69,7 @@ import { heartReturn, thoraxIds } from "../../app/body/pump";
 import { stations, alongRoute } from "../../app/body/vascular";
 import { heartCycle } from "../../app/simulation/heart";
 import type { VesselGraph } from "../../app/physical/vessel-flow";
+import { inWall, ribIndex, chestMotion } from "../../app/body/chestWall";
 import { breathAt, respiratoryHits, respiratoryPose } from "../../app/body/breathing";
 import * as T from "three";
 import { refine } from "../../app/pulse/refine";
@@ -193,6 +194,42 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  await t.test("The moving chest shares a breath and hit positions with both lungs", () => {
+    const bones = body.get("bones")!,
+      skin = body.get("skin")!;
+    const parts = detailsFor(bones.geometry).filter(inWall);
+    assert.equal(parts.length, 41);
+    assert.equal(parts.filter((p) => /rib$/i.test(p.name)).length, 24);
+    const f = { ...snapshot(createBody()), tidal: 900 };
+    function draw(phase: number) {
+      paint(body, null, f, f, 0, phase, -1, "run", false, "Activity", 75, null, null, 0, false, "lungs");
+    }
+    const spine = bones.geometry.getAttribute("position"),
+      ids = bones.geometry.index!;
+    const sternum = parts.find((p) => p.id === "FJ3178")!;
+    const index = ids.getX(sternum.start);
+    const shift = bones.geometry.getAttribute("chestShift");
+    assert.equal(shift.getW(index), ribIndex(bones.geometry, sternum.id));
+    const read = () => bones.getVertexPosition(index, new T.Vector3());
+    draw(0);
+    const resting = read();
+    assert.ok(resting.equals(new T.Vector3().fromBufferAttribute(spine, index)));
+    draw(1);
+    const lifted = read();
+    assert.ok(lifted.y > resting.y + 3 && lifted.z > resting.z + 3, "the sternum rises and advances");
+    const uniform = bones.material.uniforms.chestMotion.value.x;
+    assert.equal(uniform, body.get("lungs")!.material.uniforms.breath.value);
+    assert.equal(uniform, skin.material.uniforms.chestMotion.value.x);
+    const onScreen = resting
+      .clone()
+      .addScaledVector(new T.Vector3().fromBufferAttribute(shift, index), uniform / 16);
+    assert.ok(lifted.distanceTo(onScreen) < 1e-6);
+    const n = (x: number, z: number) => chestMotion(x, 1260, z, false, new T.Vector3());
+    assert.ok(n(125, 5).x > 2 && n(-125, 5).x < -2);
+    assert.ok(n(0, -65).length() < 0.01);
+    draw(0);
+    assert.ok(resting.equals(read()));
+  });
   await t.test(
     "A ray through either pupil lands on its lid during closure and returns to the same eye",
     () => {

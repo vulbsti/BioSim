@@ -11481,6 +11481,63 @@ try {
       /Heel rises · Left knee/,
     );
   }
+  {
+    await p.goto(
+      url + "?case=run&dose=60&t=48&organ=lungs&scope=body&still=1&angle=chest&pose=0,0,1,0,0,0&phase=.42",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    const bar = p.getByLabel("Scrub one breath");
+    await p.locator("canvas[data-extent=chest]").waitFor();
+    const camera = await cv.getAttribute("data-camera");
+    await click("Ribs");
+    await heading("Chest wall");
+    const parts = p.getByLabel("Choose a chest structure");
+    assert.equal(await parts.locator("option").count(), 42);
+    const touchPart = async (x: number, y: number) => {
+      const b = (await cv.boundingBox())!;
+      const u = b.x + 0.5 * b.width + x * b.height,
+        v = b.y + (0.5 + y) * b.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(u, v);
+      else await p.mouse.click(u, v);
+    };
+    await touchPart(-0.176, -0.023);
+    await heading("Right fifth rib");
+    await touchPart(-0.176, -0.09);
+    await heading("Right fourth rib");
+    await touchPart(0.063, -0.015);
+    await heading("Left fifth costal cartilage");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await touchPart(0.13, 0.023);
+    await heading("Left upper lobe");
+    await click("Ribs");
+    await parts.selectOption("FJ3251");
+    await heading("Left fifth costal cartilage");
+    await bar.fill("71");
+    await click("Enter lungs");
+    await heading("Diaphragm");
+    await click("Back to body");
+    await heading("Left fifth costal cartilage");
+    await p.locator("canvas[data-extent=chest]").waitFor();
+    assert.equal(await bar.inputValue(), "71");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    assert.ok((await parts.boundingBox())!.y >= 0);
+    await click("Step back");
+    await p.locator("canvas[data-extent=surface][data-stride]").waitFor();
+    const step = await cv.getAttribute("data-stride");
+    await click("Link to this view");
+    const link = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
+    assert.equal(link.searchParams.get("phase"), "0.71");
+    assert.equal(link.searchParams.get("stride"), step);
+    await p.goto(link.href);
+    await ready();
+    await heading("Left fifth costal cartilage");
+    assert.equal(await bar.inputValue(), "71");
+    assert.equal(await cv.getAttribute("data-stride"), step);
+    await click("Branches");
+    await p.getByLabel("Choose an airway").waitFor();
+    assert.equal(await bar.inputValue(), "71");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -628,6 +628,14 @@ npm run test:anatomy   # includes the hormone view gates: rest quiet, meal loud
 npm run test:browser
 ```
 
+### Chest wall motion
+
+The [rib and cartilage anatomy](https://www.ncbi.nlm.nih.gov/books/NBK538328/) and [chest wall movements](https://www.ncbi.nlm.nih.gov/books/NBK526023/) inform this illustration. [Measured rib movement during breathing in supine participants](https://journals.physiology.org/doi/10.1152/japplphysiol.01046.2020) varies with position, level and volume. We use qualitative directions only. No excursion or chest circumference is inferred for a person.
+
+The BodyParts3D meshes contain 24 ribs, 14 named strips of costal cartilage and three parts of the sternum. Some lower cartilage connections are missing. The lungs, diaphragm, ribs, muscle surface and skin use the same fraction of the illustrative breath. Motion scales with the volume of one breath up to twice the 500 mL reference. The front and sides rise, the rib arc widens and the dome descends. Frame motion is approximate and the rib joints do not solve forces. The tissue displacements do not determine the volume readout.
+
+In **Ribs** the unadjusted upper lung overlaps the first cartilage at rest. To keep the insertions visible, the rendering and picking surfaces of the lungs and diaphragm are inset within the cage in that view. This local visual adjustment changes neither the airway tree nor simulated ventilation. The blue on the chest wall marks cartilage.
+
 ### A breath from the nose to the chest
 
 The [NHLBI respiratory system overview](https://www.nhlbi.nih.gov/health/lungs/respiratory-system) and [description of breathing](https://www.nhlbi.nih.gov/health/lungs/breathing-benefits), [review of nasal air conditioning](https://pmc.ncbi.nlm.nih.gov/articles/PMC3199825/) and [NIDCD description of the vocal folds](https://www.nidcd.nih.gov/health/taking-care-your-voice) inform this view.

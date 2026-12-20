@@ -130,6 +130,7 @@ import {
   exteriorList,
   lobeView,
 } from "./surfaceParts";
+import { inWall, ribTarget, ribView } from "./chestWall";
 import { breathAt, respiratoryHits, respiratoryPose } from "./breathing";
 import { deliverySeconds, deliveryStage, recruitment } from "./recruitment";
 import { turnMode } from "../simulation/headTurn";
@@ -805,6 +806,11 @@ export function BodyView(props: Props) {
     )
       frameChest(false);
   }, [props.focus, props.preview]);
+  const wallPart = lungWindow ? ribTarget(view) : undefined;
+  const ribs = useMemo(
+    () => (wallPart === undefined ? [] : parts.filter(inWall)),
+    [parts, wallPart === undefined],
+  );
   const airwayWindow = lungWindow && view.split("~")[0] === "activity";
   const localArea =
     !props.watch?.active && props.stage < 0 && props.preview ? areaOf(props.preview) : undefined;
@@ -881,7 +887,8 @@ export function BodyView(props: Props) {
   // to the isolated layer and must never override the body camera.
   const close = !inspectingMuscle && !!selection && (savedClose.current || closeId === selection.id);
   const partPicker = layer || isolated === "bronchi";
-  useEffect(() => props.onPart(selection), [props.onPart, selection]);
+  const displayedPart = wallPart === undefined ? selection : (ribs.find((s) => s.id === wallPart) ?? null);
+  useEffect(() => props.onPart(displayedPart), [props.onPart, displayedPart]);
   const inside =
     !breathing && !outside && !!(selection || isolated || (view === "inside" && (layer || keys.length > 0)));
   const emptying =
@@ -1363,7 +1370,11 @@ export function BodyView(props: Props) {
   const fromWalk = props.focus === "muscle" && !depth && mark?.moment !== undefined;
   const [heldStride, holdStride] = useState(fromWalk);
   const strideAt = useRef(
-    (mark?.zone === "surface" && !props.focus) || fromWalk ? (mark?.moment ?? 0.08) : 0.08,
+    lungWindow
+      ? (mark?.stride ?? 0.08)
+      : (mark?.zone === "surface" && !props.focus) || fromWalk
+        ? (mark?.moment ?? 0.08)
+        : 0.08,
   );
   const [standing, stand] = useState(!!mark?.stand);
   const stepAt = useRef(props.depth?.pace ? (mark?.moment ?? (props.depth.veins ? 0.44 : 0.08)) : 0.08);
@@ -3832,6 +3843,31 @@ export function BodyView(props: Props) {
           }
         }
         if (live.current.preview === "lungs" && !live.current.watch?.active) {
+          const bone = ribTarget(live.current.view);
+          if (bone !== undefined) {
+            // Honor the first visible surface. A tap in a gap should not
+            // select the back of another rib through the entire lung.
+            const layers = [...meshes.values()].filter(
+              (m) => m.visible && ["bones", "lungs", "diaphragm"].includes(m.name),
+            );
+            for (const h of respiratoryHits(ray, layers)) {
+              const hit = picked((h.object as T.Mesh).geometry, h.faceIndex ?? -1);
+              if (h.object.name === "diaphragm") {
+                study(breathingView("diaphragm"));
+                return;
+              }
+              if (hit && inWall(hit)) {
+                study(ribView(hit.id === bone ? "" : hit.id));
+                return;
+              }
+              if (hit && h.object.name === "lungs") {
+                study(hit.id);
+                return;
+              }
+            }
+            if (bone) study(ribView(""));
+            return;
+          }
           const inner = live.current.view.split("~")[0] === "activity";
           const items = [...meshes.values()].filter(
             (m) =>
@@ -4818,7 +4854,8 @@ export function BodyView(props: Props) {
       canvas.dataset.lens = lens;
       if (mode === "ovarian") canvas.dataset.surge = depth?.blocked ? "absent" : "surge";
       else delete canvas.dataset.surge;
-      canvas.dataset.part = selection?.id ?? "";
+      canvas.dataset.part =
+        (live.current.preview === "lungs" ? ribTarget(live.current.view) : undefined) ?? selection?.id ?? "";
       canvas.dataset.extent = zone;
       if (inTrunk(zone)) {
         canvas.dataset.trunkPosition = String(live.current.trunkAt);
@@ -5231,6 +5268,7 @@ export function BodyView(props: Props) {
           focus === "liver" ? liverMode(live.current.view) : "activity",
           live.current.metric,
           journeyAt,
+          live.current.preview === "lungs" ? ribTarget(live.current.view) : undefined,
         );
       const face = meshes.get("face");
       if (face && !mode && !showPair && (face.visible || selection?.key === "face")) {
@@ -11107,6 +11145,8 @@ export function BodyView(props: Props) {
       {lungWindow && state === "ready" && (
         <LungsInPlace
           panel={respiratoryBar}
+          wall={wallPart}
+          ribs={ribs}
           branches={airwayWindow}
           target={selection?.id ?? (airTarget === "diaphragm" ? airTarget : "")}
           parts={airwayWindow ? (tree ? [tree, ...options] : options) : surfaces}
@@ -11753,39 +11793,40 @@ export function BodyView(props: Props) {
                 const url = new URL("/body/?" + props.share.query, location.origin);
                 if (heartWindow || pumping || conduction || heartSurface || cardiac)
                   url.searchParams.set("beat", String(beatPhase.current));
-                const phase = treadmill
-                  ? strideAt.current
-                  : onTube
-                    ? ridePhase.current
-                    : heatRoute
-                      ? nervePhase.current
-                      : depth?.kind === "islet"
-                        ? isletAt.current
-                        : depth?.kind === "fibres"
-                          ? passage.current
-                          : depth?.pace
-                            ? stepAt.current
-                            : onPortion(zone)
-                              ? elapsedPart(gastricTime.current)
-                              : gastricPanel || tractOpen || openInPlace || bowelOpen
-                                ? (gastricTime.current / squeezeSeconds) % 1
-                                : delivery
-                                  ? deliveryAt.current
-                                  : pulling
-                                    ? contraction.current
-                                    : protein
-                                      ? peptideAt.current
-                                      : depth?.kind === "mixing"
-                                        ? dropAt.current
-                                        : nasal ||
-                                            lungWindow ||
-                                            breathing ||
-                                            airway ||
-                                            airDuct ||
-                                            atSac ||
-                                            zone === "oxygen"
-                                          ? airPhase.current
-                                          : undefined;
+                const phase =
+                  treadmill && !lungWindow
+                    ? strideAt.current
+                    : onTube
+                      ? ridePhase.current
+                      : heatRoute
+                        ? nervePhase.current
+                        : depth?.kind === "islet"
+                          ? isletAt.current
+                          : depth?.kind === "fibres"
+                            ? passage.current
+                            : depth?.pace
+                              ? stepAt.current
+                              : onPortion(zone)
+                                ? elapsedPart(gastricTime.current)
+                                : gastricPanel || tractOpen || openInPlace || bowelOpen
+                                  ? (gastricTime.current / squeezeSeconds) % 1
+                                  : delivery
+                                    ? deliveryAt.current
+                                    : pulling
+                                      ? contraction.current
+                                      : protein
+                                        ? peptideAt.current
+                                        : depth?.kind === "mixing"
+                                          ? dropAt.current
+                                          : nasal ||
+                                              lungWindow ||
+                                              breathing ||
+                                              airway ||
+                                              airDuct ||
+                                              atSac ||
+                                              zone === "oxygen"
+                                            ? airPhase.current
+                                            : undefined;
                 if (props.signalReplay?.active) {
                   props.freeze();
                   url.searchParams.set("signalAt", String(Math.floor(props.signalReplay.clock.current)));
@@ -11829,6 +11870,7 @@ export function BodyView(props: Props) {
                   moment,
                   wide: wide === props.id,
                   stand: standing,
+                  stride: lungWindow && props.id === "run" ? strideAt.current : undefined,
                   expanded: maximized,
                   frozen:
                     !!props.signalReplay?.active ||
