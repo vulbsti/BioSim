@@ -740,6 +740,89 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
  }
  gl_FragColor=vec4(mix(c,vec3(.26,.94,.84)*(.65+.6*length(c)),context),alpha*signalCue.x);
 }`;
+function surfaceProgram(k: Piece, special: boolean, shaded: boolean): T.ShaderMaterialParameters {
+  return {
+    defines: {
+      ...transportDefines(k),
+      ...(urinaryTube(k) ? { URINARY_TUBE: 1 } : {}),
+      ...(k === "face" ? { FACIAL: 1 } : {}),
+      ...(k === "stomach" ? { STOMACH: 1 } : {}),
+      ...(k === "skin" ? { EPIDERMIS: 1 } : {}),
+      ...(["skin", "muscle", "bones"].includes(k) ? { CHEST: 1 } : {}),
+      ...(k === "cerebral" ? { CEREBRAL: 1 } : {}),
+      ...(hasOrganPath(k) ? { ORGAN_PATH: 1 } : {}),
+      ...(pancreasConnection(k)
+        ? { GLAND_LINK: 1, ...(k === "pancreaticBend" || k === "pancreaticPouch" ? { ORGAN: 1 } : {}) }
+        : {}),
+      ...(special
+        ? {
+            SURFACE: 1,
+            ...(k === "heart" ? { CORONARY: 1 } : {}),
+            ...(k === "pancreas" ? { PANCREAS: 1 } : {}),
+            ...(k === "gut" ? { BOWEL: 1 } : {}),
+          }
+        : {
+            ...(shaded ? { SHADED: 1 } : {}),
+            ...(isLandmark(k) ? { ORGAN: 1 } : {}),
+            ...(k === "muscle" ? { MUSCLE: 1 } : {}),
+            ...(k === "bones" ? { BONE: 1 } : {}),
+            ...(k === "lungs" ? { LUNG: 1 } : {}),
+            ...(k === "bronchi" ? { BRONCHUS: 1 } : {}),
+            ...(k === "diaphragm" ? { DIAPHRAGM: 1 } : {}),
+          }),
+    },
+    side: k === "heart" ? T.DoubleSide : T.FrontSide,
+    vertexShader: vert,
+    fragmentShader: frag,
+  };
+}
+
+// Start linking programs while the atlas is still downloading. These
+// meshes are never drawn. They share the renderer cache with the real
+// materials, which take over the references on the first paint.
+export function startBodyPrograms(renderer: T.WebGLRenderer, camera: T.Camera, id: Case) {
+  const scene = new T.Scene(),
+    geometry = new T.BufferGeometry();
+  const materials: T.ShaderMaterial[] = [];
+  function prepare(k: Piece, transparent = true) {
+    const special = (surfaces as readonly string[]).includes(k);
+    const shaded = ["bones", "skin", "muscle", "lungs"].includes(k);
+    const m = new T.ShaderMaterial({ ...surfaceProgram(k, special, shaded), transparent });
+    materials.push(m);
+    scene.add(new T.Mesh(geometry, m));
+  }
+  const full = id === "run" || id === "heat";
+  prepare("skin");
+  prepare("bones");
+  prepare("liver");
+  prepare("gut");
+  prepare("stomach", full);
+  if (id === "meal") {
+    prepare("portal", false);
+    prepare("pancreas", false);
+  }
+  if (id === "drink") {
+    prepare("renalA");
+    prepare("renalV");
+    prepare("ureters");
+    prepare("kidneys", false);
+    prepare("bladder", false);
+  }
+  if (full) {
+    prepare("muscle");
+    prepare("lungs");
+    prepare("pancreas");
+    prepare("vessels");
+    prepare("brain");
+    for (const key of ["face", "airway", "thyroid", "pituitary", "ureters", "heart"] as const)
+      prepare(key, id === "heat");
+  }
+  renderer.compile(scene, camera);
+  return () => {
+    for (const material of materials) material.dispose();
+    geometry.dispose();
+  };
+}
 export async function loadBody(signal: AbortSignal, progress?: (n: number) => void) {
   const [a, display, shadows, faceAtlas] = await Promise.all([
       loadAtlas(signal),
@@ -1135,38 +1218,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
               ? landmarks[k].color
               : colors[region(k) as keyof typeof colors];
     const m = new T.ShaderMaterial({
-      defines: {
-        ...transportDefines(k),
-        ...(urinaryTube(k) ? { URINARY_TUBE: 1 } : {}),
-        ...(k === "face" ? { FACIAL: 1 } : {}),
-        ...(k === "stomach" ? { STOMACH: 1 } : {}),
-        ...(k === "skin" ? { EPIDERMIS: 1 } : {}),
-        ...(["skin", "muscle", "bones"].includes(k) ? { CHEST: 1 } : {}),
-        ...(k === "cerebral" ? { CEREBRAL: 1 } : {}),
-        ...(hasOrganPath(k) ? { ORGAN_PATH: 1 } : {}),
-        ...(pancreasConnection(k)
-          ? { GLAND_LINK: 1, ...(k === "pancreaticBend" || k === "pancreaticPouch" ? { ORGAN: 1 } : {}) }
-          : {}),
-        ...(special
-          ? {
-              SURFACE: 1,
-              ...(k === "heart" ? { CORONARY: 1 } : {}),
-              ...(k === "pancreas" ? { PANCREAS: 1 } : {}),
-              ...(k === "gut" ? { BOWEL: 1 } : {}),
-            }
-          : {
-              ...(g.hasAttribute("contact") ? { SHADED: 1 } : {}),
-              ...(isLandmark(k) ? { ORGAN: 1 } : {}),
-              ...(k === "muscle" ? { MUSCLE: 1 } : {}),
-              ...(k === "bones" ? { BONE: 1 } : {}),
-              ...(k === "lungs" ? { LUNG: 1 } : {}),
-              ...(k === "bronchi" ? { BRONCHUS: 1 } : {}),
-              ...(k === "diaphragm" ? { DIAPHRAGM: 1 } : {}),
-            }),
-      },
-      side: k === "heart" ? T.DoubleSide : T.FrontSide,
-      vertexShader: vert,
-      fragmentShader: frag,
+      ...surfaceProgram(k, special, g.hasAttribute("contact")),
       uniforms: {
         tissueCells: { value: tissueCells },
         ...(urinaryTube(k)

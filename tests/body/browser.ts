@@ -12300,6 +12300,29 @@ try {
     await p.locator('canvas[data-tissue="nephron"]').waitFor();
     assert.equal(new URL(p.url()).searchParams.get("t"), "120");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&pose=0,.015,1,0,0,0&still=1");
+    await ready();
+    const scene = p.locator('.bodyScene[data-state="ready"]');
+    const canvas = scene.locator("canvas[data-camera]");
+    await canvas.waitFor({ timeout: 50000 });
+    await p.waitForTimeout(350);
+    const eye = await canvas.getAttribute("data-camera");
+    await scene.getByRole("button", { name: "Stomach", exact: true }).first().click();
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    await p.waitForTimeout(380);
+    assert.equal(await canvas.getAttribute("data-camera"), eye);
+    await click("Clear");
+    await p.locator('canvas[data-preview=""]').waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), eye);
+    await click("Go inside · Inside stomach");
+    await p.locator("canvas[data-extent=gastric-cavity]").waitFor();
+    assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+    await click("Previous view");
+    await p.locator('canvas[data-preview=""][data-tissue=""]').waitFor();
+    await p.waitForTimeout(400);
+    assert.equal(await canvas.getAttribute("data-camera"), eye);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

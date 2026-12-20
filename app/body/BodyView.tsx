@@ -229,7 +229,7 @@ import {
   Maximize2,
   Minimize2,
 } from "lucide-react";
-import { loadBody, paint, type BodyMeshes } from "./anatomy";
+import { loadBody, paint, startBodyPrograms, type BodyMeshes } from "./anatomy";
 import {
   closeUp,
   groupBranches,
@@ -4330,6 +4330,7 @@ export function BodyView(props: Props) {
       if (!ctl.signal.aborted) setContext("error");
     };
     canvas.addEventListener("webglcontextlost", fail, { signal: ctl.signal });
+    let releasePrograms: (() => void) | undefined;
     function requestAtlas() {
       requested = true;
       fetch("/models/vessel-graph.json", { signal: ctl.signal })
@@ -4374,7 +4375,13 @@ export function BodyView(props: Props) {
           if (!ctl.signal.aborted) setAtlasState("error");
         });
     }
-    if (live.current.requiresAtlas) requestAtlas();
+    if (live.current.requiresAtlas) {
+      requestAtlas();
+      const { focus, depth, preview, id, stage, lens } = live.current;
+      if (!focus && !depth && !preview && stage < 0 && lens === "Activity") {
+        releasePrograms = startBodyPrograms(renderer, camera, id);
+      }
+    }
     setContext("ready");
     let previous: Frame | undefined,
       oldLens: Lens | undefined,
@@ -5697,6 +5704,10 @@ export function BodyView(props: Props) {
         else if (canvas.dataset.stride) delete canvas.dataset.stride;
       }
       if (!showPair) renderer.render(scene, camera);
+      if (releasePrograms && meshes.size) {
+        releasePrograms();
+        releasePrograms = undefined;
+      }
       if (slice) {
         loupes ??= mealWindows(renderer, canvas);
         loupes.draw(
@@ -6154,6 +6165,7 @@ export function BodyView(props: Props) {
       props.bookmark.current = null;
       ctl.abort();
       renderer.setAnimationLoop(null);
+      releasePrograms?.();
       observer.disconnect();
       orbit.dispose();
       walker?.dispose();
