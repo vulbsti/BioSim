@@ -2,6 +2,8 @@ import { useRef, useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
 import { display, type Frame, type Metric } from "./model";
 import type { Region } from "./organs";
+import type { Valve, HeartCycle } from "../simulation/heart";
+import { openings } from "../pulse/valveTiming";
 
 // Positions belong to an explanatory replay at ONE meal instant.
 // No clock conversion, per-branch concentrations or tracked molecules.
@@ -29,27 +31,31 @@ export const signalStops = [
   },
   {
     at: 301,
+    valve: "tricuspid",
     metric: "venousInsulin",
     organ: "heart",
     title: "Veins to the right heart",
-    note: "The hepatic veins empty into the large vein behind the liver. That blood mixes with the rest of the returning blood. Here you see the combined venous level.",
+    note: "The hepatic veins empty into the large vein behind the liver. That blood mixes with the rest of the returning blood. Watch the right ventricle fill. The insulin level is for the mixed blood.",
   },
   {
     at: 393,
+    valve: "pulmonary",
     metric: "venousInsulin",
     organ: "heart",
     title: "Right heart to lungs",
-    note: "The right ventricle pumps the returning blood into both lungs. Insulin travels in the same blood. This reading still describes the venous supply.",
+    note: "The right ventricle pumps the returning blood into both lungs. The volume falls as blood leaves. The route shows one part of a slowed beat. Insulin travels with this blood.",
   },
   {
     at: 492,
+    valve: "mitral",
     metric: "lungInsulin",
     organ: "lungs",
     title: "Lungs to the left heart",
-    note: "The pulmonary veins return blood to the left atrium. This reading covers all the blood in the lung compartment.",
+    note: "The pulmonary veins return blood to the left atrium. The left ventricle fills. This insulin reading covers all the blood in the lung compartment.",
   },
   {
     at: 592,
+    valve: "aortic",
     metric: "insulin",
     organ: "muscle",
     title: "Arteries reach the limbs",
@@ -72,6 +78,7 @@ export const signalStops = [
 ] as const satisfies ReadonlyArray<{
   at: number;
   metric: Metric;
+  valve?: Valve;
   organ: Region;
   title: string;
   note: string;
@@ -81,6 +88,29 @@ export function signalIndex(at: number) {
   let i = 0;
   while (i + 1 < signalStops.length && at >= signalStops[i + 1].at) i++;
   return i;
+}
+// A single replay carries a succession of representative stretches of a
+// beat. Follow the actual opening intervals solved for this body even
+// when one of those intervals wraps around the end of the sampled beat.
+function valveAt(index: number) {
+  const stop = signalStops[index];
+  return stop && "valve" in stop ? stop.valve : undefined;
+}
+export function signalPart(valve: Valve, organ: "heart" | "lungs" | "liver") {
+  if (organ === "liver") return "hepatic";
+  if (organ === "lungs") return valve === "pulmonary" ? "trunk" : "la";
+  return valve === "tricuspid" || valve === "pulmonary" ? "rv" : "lv";
+}
+export function signalBeat(c: HeartCycle, index: number, position: number) {
+  const valve = valveAt(index);
+  if (!valve) return;
+  const span = openings(c.open[valve])[0];
+  if (!span) return;
+  const u = Math.min(
+    1,
+    Math.max(0, (position - signalStops[index].at) / (signalStops[index + 1].at - signalStops[index].at)),
+  );
+  return ((span.start + span.count * (0.14 + 0.82 * u)) % c.samples) / c.samples;
 }
 export function signalBookmark(params: URLSearchParams) {
   const raw = params.get("signalAt");
@@ -141,6 +171,7 @@ export function useSignalReplay(
   };
   return {
     active,
+    chest: active ? valveAt(index) : undefined,
     playing,
     stage,
     index,

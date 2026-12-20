@@ -7894,3 +7894,31 @@ test("the insulin replay uses the independent blood pools and bounds its bookmar
   assert.equal(signalStops[signalIndex(823)].metric, "action");
   assert.equal(signalStops[signalIndex(1000)].metric, "mealMuscle");
 });
+test("the four valve close-ups follow the heart's own filling and ejection intervals", async () => {
+  const { signalStops, signalBeat, signalPart } = await import("../../app/body/InsulinJourney");
+  const { insulinWindows } = await import("../../app/body/mealWindows");
+  for (const heartRate of [70, 134]) {
+    const c = heartCycle({ heartRate, strokeVolume: 76, map: 90, sympathetic: heartRate > 90 ? 0.67 : 0.18 });
+    for (const [i, valve, first, last, ventricle] of [
+      [3, "tricuspid", "liver", "heart", "rv"],
+      [4, "pulmonary", "heart", "lungs", "rv"],
+      [5, "mitral", "lungs", "heart", "lv"],
+      [6, "aortic", "heart", "muscle", "lv"],
+    ] as const) {
+      const start = signalStops[i].at,
+        end = signalStops[i + 1].at;
+      assert.equal(signalPart(valve, "heart"), ventricle);
+      assert.deepEqual(
+        insulinWindows(undefined, valve).map((v) => v.key),
+        [first, last],
+      );
+      for (let n = start; n < end; n += 5) {
+        const phase = signalBeat(c, i, n)!;
+        assert.ok(phase >= 0 && phase < 1);
+        assert.equal(c.open[valve][Math.floor(phase * c.samples)], 1);
+      }
+      assert.notEqual(signalBeat(c, i, start), signalBeat(c, i, end - 1));
+    }
+    assert.equal(signalBeat(c, 7, 831), undefined);
+  }
+});

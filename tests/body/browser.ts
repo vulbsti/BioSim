@@ -12086,6 +12086,68 @@ try {
     await p.locator("canvas[data-paired=true]").waitFor();
     assert.equal(await rail.count(), 0);
   }
+  {
+    // The close-ups and full-size anatomy must show the same solved
+    // moment. A missing stencil in the lens used to flood it with red.
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=427&still=1");
+    await ready();
+    const rail = p.getByLabel("Follow insulin through blood"),
+      cv = p.locator(".bodyScene canvas");
+    await p.locator("canvas[data-beat][data-signal-at]").waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    const heart = p.locator('[data-loupe="heart"] .glass');
+    const inside = await p.evaluate(
+      async (src) => {
+        const img = new Image();
+        img.src = "data:image/png;base64," + src;
+        await img.decode();
+        const c = document.createElement("canvas");
+        c.width = c.height = 80;
+        const ctx = c.getContext("2d")!;
+        ctx.drawImage(img, 0, 0, 80, 80);
+        const pixels = ctx.getImageData(0, 0, 80, 80).data;
+        let tissue = 0,
+          shade = 0;
+        for (let y = 6; y < 74; y++)
+          for (let x = 6; x < 74; x++) {
+            if (Math.hypot(x - 40, y - 40) > 32) continue;
+            const i = (y * 80 + x) * 4;
+            if (pixels[i] > pixels[i + 2] * 1.35 && pixels[i] > 68) tissue++;
+            if (pixels[i] < pixels[i + 2] && pixels[i] < 65) shade++;
+          }
+        return { tissue, shade };
+      },
+      (await heart.screenshot()).toString("base64"),
+    );
+    assert.ok(inside.tissue > 120 && inside.shade > 125, JSON.stringify(inside));
+    const ml = async (n: number) => {
+      await rail.fill(String(n));
+      await p.locator('canvas[data-beat][data-signal-at="' + n / 1000 + '"]').waitFor();
+      const text = await p.locator("[data-ventricle]").innerText();
+      return Number(text.match(/(\d+) mL/)?.[1]);
+    };
+    assert.ok((await ml(317)) < (await ml(364)));
+    assert.ok((await ml(402)) > (await ml(465)));
+    for (const [n, label, kind, target] of [
+      [427, "right heart", "chambers", "rv"],
+      [342, "hepatic veins", "caval-return", "hepatic"],
+      [433, "lung vessels", "lung-loop", "trunk"],
+      [528, "lung vessels", "lung-loop", "la"],
+      [688, "left heart", "chambers", "lv"],
+    ] as const) {
+      await rail.fill(String(n));
+      await p.locator('canvas[data-beat][data-signal-at="' + n / 1000 + '"]').waitFor();
+      const phase = await cv.getAttribute("data-beat");
+      await click("Enter " + label);
+      await p.locator('canvas[data-tissue="' + kind + '"][data-target="' + target + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-beat"), phase);
+      await click("Back to insulin route");
+      await p.locator('canvas[data-beat][data-signal-at="' + n / 1000 + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-beat"), phase);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
