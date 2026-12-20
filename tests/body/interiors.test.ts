@@ -8523,3 +8523,78 @@ test("Pulse receives only an explicit local branch, even in a scan comparison", 
   q.set("organ", "lungs");
   assert.equal(lookup("coronary-slice~surface!lad~~narrow"), undefined);
 });
+import { prepareNose as loadBulb } from "../../app/body/nasalPassage";
+import { bulbAt } from "../../app/body/bulbSignal";
+import { olfactoryBulb } from "../../app/body/olfactoryBulb";
+import { toggleAroma } from "../../app/body/depth";
+test("the nasal axons traverse their openings and the same breath controls the bulb output", async () => {
+  const parent = address("smell-cells", "flavor~chew!body~nerve", "axon");
+  const path = address("smell-bulb", parent);
+  const on = studyFor("stomach", path, "meal")!;
+  assert.equal(studyFor("stomach", path, "drink"), null);
+  const off = studyFor("stomach", toggleAroma(on), "meal")!;
+  assert.equal(off.blocked, true);
+  assert.equal(toggleAroma(off), path);
+  const l = studyFor("stomach", off.parent, "meal")!;
+  assert.equal(l.target, "axon");
+  assert.equal(l.blocked, true);
+  assert.equal(sameBite(off, "flavor"), "flavor~chew!body~nerve~pinched");
+  assert.ok(bulbAt(0.24).nerve > 0.5);
+  assert.equal(bulbAt(0.24).relay, 0);
+  assert.equal(bulbAt(0.52).relay, 1);
+  assert.ok(bulbAt(0.52).tract < 0);
+  assert.ok(bulbAt(0.81).tract > 0.5);
+  for (let i = 0; i <= 100; i++) {
+    const a = bulbAt(i * 0.01),
+      b = bulbAt(i * 0.01, true);
+    assert.equal(a.source.breath.taste, b.source.breath.taste);
+    assert.ok(b.nerve < 0 && b.tract < 0 && b.relay === 0);
+  }
+  await loadBulb();
+  const anatomy = olfactoryBulb(),
+    f = timeline("meal", 75)[48];
+  const step = (d: typeof on, t: number, open = 1) => {
+    anatomy.update(f, 0, 0, d.target, open, t, false, d);
+    anatomy.group.updateMatrixWorld();
+  };
+  step(on, 0.52);
+  const meshes = anatomy.group.children.filter(
+    (n): n is T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> => n instanceof T.Mesh,
+  );
+  const holes = meshes.find((x) => x.name === "plate")!.userData.openings;
+  assert.equal(holes.length, 6);
+  for (let i = 0; i < 6; i++) {
+    const fiber = meshes.find((x) => x.userData.reference === "FJ" + (4013 + i))!;
+    assert.ok(fiber);
+    const hole = holes[i],
+      p = fiber.geometry.attributes.position;
+    if (i) assert.ok(hole.x - holes[i - 1].x > hole.r + holes[i - 1].r);
+    for (let j = 0; j < p.count; j++) {
+      const x = p.getX(j),
+        y = p.getY(j),
+        z = p.getZ(j);
+      if (Math.abs(y - 1.63 + 0.171 * x) < 0.5) assert.ok(Math.hypot(x - hole.x, z - hole.z) < hole.r);
+    }
+  }
+  const light = meshes.find((x) => x.userData.example)!;
+  assert.ok(light.material.emissiveIntensity > 1);
+  const tract = meshes.find((x) => x.name === "tract")!;
+  step(off, 0.52);
+  assert.equal(light.material.emissiveIntensity, 0);
+  step(off, 0.81);
+  assert.ok(tract.userData.front.value < 0);
+  step(on, 0.81);
+  assert.ok(tract.userData.front.value > 0);
+  for (const { id } of on.sites) {
+    const focus = studyFor("stomach", targetAddress(on, id), "meal")!;
+    step(focus, 0.55);
+    assert.equal(focus.parent, parent);
+    const chosen = meshes.find((m) => m.name === id)!;
+    assert.equal(chosen.material.opacity, 1);
+    assert.ok(meshes.some((x) => x.name !== id && x.material.opacity < 0.18));
+  }
+  const near = new T.Raycaster(new T.Vector3(1.38, 6.23, 30), new T.Vector3(0, 0, -1));
+  step(on, 0.5, 0);
+  assert.equal(anatomy.pick(near), "bulb");
+  anatomy.dispose();
+});

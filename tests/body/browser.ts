@@ -4053,7 +4053,8 @@ try {
       q = p.getByLabel("Search activities");
     const entries = p.locator("dialog.explorer .destination");
     await area.selectOption("Stomach");
-    assert.equal(await entries.count(), 11);
+    assert.equal(await entries.count(), 12);
+    assert.equal(await entries.filter({ hasText: "See what stays on the esophagus" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "Watch the stomach fill" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "See food break apart" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "Watch pepsin cut protein" }).count(), 1);
@@ -13107,6 +13108,86 @@ try {
     assert.equal(await narrow.inputValue(), "0");
     assert.match((await p.locator(".finding").textContent()) || "", /open branch/);
     assert.ok(await p.getByRole("button", { name: "Plaque", exact: true }).isDisabled());
+  }
+
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=smell-cells&phase=.808&cut=100&still=1&pose=.227,.618,.752,0,0,0&angle=cribriform",
+    );
+    await ready();
+    const canvas = p.locator(".bodyScene canvas");
+    const at = (zone: string) => p.locator("canvas[data-extent=" + zone + "]").waitFor();
+    await at("cribriform");
+    const pose = () => canvas.getAttribute("data-camera");
+    const prior = await pose(),
+      old = p.getByLabel("Scrub smell");
+    const arrival = await old.inputValue();
+    await click("To bulb");
+    await at("smell-bulb");
+    const slider = p.getByLabel("Scrub olfactory signal");
+    await slider.fill("23");
+    await p.waitForTimeout(530);
+    const home = await pose(),
+      env = await canvas.boundingBox();
+    const active = await canvas.screenshot();
+    await click("Pinch nose");
+    await heading("No aroma");
+    await p.waitForTimeout(260);
+    assert.ok(!active.equals(await canvas.screenshot()));
+    assert.equal(await slider.inputValue(), "23");
+    assert.equal(await pose(), home);
+    assert.deepEqual(await canvas.boundingBox(), env);
+    await click("Open nose");
+    await slider.fill("52");
+    await click("At bulb");
+    await at("bulb-detail");
+    const open = p.getByLabel("Open the olfactory bulb");
+    await open.fill("0");
+    await p.waitForTimeout(470);
+    const detail = await pose(),
+      box = (await canvas.boundingBox())!;
+    assert.notEqual(detail, home);
+    if (p.viewportSize()!.width < 711)
+      await canvas.tap({ position: { x: box.width * 0.5, y: box.height * 0.46 } });
+    else await canvas.click({ position: { x: box.width * 0.5, y: box.height * 0.46 } });
+    await p.locator("canvas[data-target=bulb]").waitFor({ timeout: 5000 });
+    assert.equal(await pose(), detail);
+    await open.fill("93");
+    await click("Glomeruli");
+    await p.locator("canvas[data-target=relay]").waitFor();
+    assert.equal(await pose(), detail);
+    assert.equal(await slider.inputValue(), "52");
+    await click("Pinch nose");
+    await click("Back to smell cells");
+    await at("cribriform");
+    assert.equal(await pose(), prior);
+    assert.equal(await old.inputValue(), arrival);
+    await p.getByRole("button", { name: "Open nose" }).waitFor();
+    await click("To bulb");
+    await at("bulb-detail");
+    assert.equal(await open.inputValue(), "93");
+    assert.equal(await slider.inputValue(), "52");
+    await click("Tract");
+    await slider.fill("77");
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    const keep = new URL(href).searchParams;
+    assert.equal(keep.get("angle"), "bulb-detail");
+    assert.equal(keep.get("phase"), "0.77");
+    assert.equal(keep.get("t"), "48");
+    assert.match(keep.get("view") || "", /pinched.*~tract/);
+    await p.goto(href);
+    await ready();
+    await at("bulb-detail");
+    assert.equal(await slider.inputValue(), "77");
+    assert.equal(await open.inputValue(), "93");
+    await click("Open nose");
+    await p.locator("canvas[data-target=tract]").waitFor();
+    await click("Back to smell cells");
+    await click("Back to flavor");
+    await p.getByLabel("Scrub flavor").waitFor();
+    await p.getByRole("button", { name: "Pinch nose" }).waitFor();
   }
 
   // Simulate a proxy returning HTML instead of the compressed brain.
