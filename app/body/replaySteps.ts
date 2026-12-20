@@ -1,4 +1,5 @@
 import { tearSteps } from "./tearStudy";
+import { contactSteps } from "./smellContactStudy";
 import { relaySteps } from "./olfactoryRelayStudy";
 import { bulbSteps } from "./olfactoryBulbStudy";
 import { smellSteps } from "./olfactionStudy";
@@ -311,6 +312,7 @@ export function stepsOf(d: Study): Moment[] {
           : "Still zero. Enzymes on the lining of the small intestine can release glucose from these shorter chains.",
       },
     ];
+  if (d.kind === "smell-contact") return contactSteps(!!d.blocked, !!d.held);
   if (d.kind === "smell-relay") return relaySteps(!!d.blocked);
   if (d.kind === "smell-bulb") return bulbSteps(!!d.blocked);
   if (d.kind === "smell-cells") return smellSteps(!!d.blocked);

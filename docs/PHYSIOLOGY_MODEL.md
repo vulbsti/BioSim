@@ -524,6 +524,12 @@ A [representative section](../app/body/olfaction.ts) shows the air below the epi
 
 The [slow replay](../app/body/olfactionSignal.ts) samples the flavor replay between fractions 0.294 and 0.924. The same **Pinch nose** setting interrupts the pictured exhale at either scale. The response follows delivery in this example. All odor marks stay in air or mucus. A separate tint summarizes receptor transduction and a pulse travels along the highlighted axon. The model shows neither the full receptor population nor a measured pattern of action potentials. The section compresses the distance to the bone and enlarges the axons and odor symbols.
 
+## From one ending to one receiving branch
+
+[At contact](../app/body/smellContact.ts) opens the gap between the enlarged tips of the preceding relay. The illustration follows [chemical synaptic transmission](https://www.ncbi.nlm.nih.gov/sites/books/NBK11009/) and the [release of glutamate by olfactory sensory neurons](https://pmc.ncbi.nlm.nih.gov/articles/PMC6729835/). The [section](../app/body/synapticVesicle.ts) opens through a packet to expose the contents. The arriving electrical activity permits calcium entry. A vesicle joins the surface of the lower cell. Glutamate spreads through the extracellular space. Receptors in the upper membrane can open to allow ions through. The replay ends before recycling and clearance.
+
+In the [local example](../app/body/smellRelease.ts), holding one packet prevents fusion while allowing the incoming activity and calcium response. The local receptor response illustrates the contribution of this packet alone. Returning to the cluster restores the many endings. Pinching the nose affects the parent breath. Molecule size, movement, receptor shape, channel count and timing are explanatory. Neither the drawing nor the control determines the strength of a person's sensation.
+
 ## One contact in a glomerulus
 
 The [illustrated relay](../app/body/olfactoryRelay.ts) is an independently drawn mammalian example. [Traced mitral-cell dendrites](https://www.nature.com/articles/nn1133) inform the branching motif. The [axons of olfactory sensory neurons release glutamate](https://pmc.ncbi.nlm.nih.gov/articles/PMC6729835/). An [excitatory connection to a mitral cell](https://pmc.ncbi.nlm.nih.gov/articles/PMC6725148/) is one of several routes. Other cells and local inhibition also shape the response.

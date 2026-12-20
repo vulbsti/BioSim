@@ -60,6 +60,7 @@ import { proteinCuts } from "./peptides";
 import { refluxStudy } from "./refluxStudy";
 import { brushStudy } from "./brushStudy";
 import { starchStudy } from "./starchStudy";
+import { contactStudy } from "./smellContactStudy";
 import { relayStudy } from "./olfactoryRelayStudy";
 import { bulbStudy } from "./olfactoryBulbStudy";
 import { smellStudy } from "./olfactionStudy";
@@ -194,6 +195,7 @@ export type StudyKind =
   | "brush"
   | "pan-amylase"
   | "smell-cells"
+  | "smell-contact"
   | "smell-relay"
   | "smell-bulb"
   | "taste-bud"
@@ -270,6 +272,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   brush: "Intestinal lining · one transport cycle",
   "pan-amylase": "Duodenum · one starch chain",
   "smell-cells": "Smell lining · enlarged sample",
+  "smell-contact": "One synapse",
   "smell-relay": "One glomerulus",
   "smell-bulb": "Olfactory bulb · right side",
   "taste-bud": "Taste bud · enlarged sample",
@@ -483,9 +486,14 @@ export function nerveVisit(current: Study | null, next: string) {
 // its own address and never calls this function.
 export function sameBite(current: Study | null, next: string): string {
   if (!current) return next;
+  if (current.kind === "smell-contact") current = studyFor("stomach", current.parent, "meal")!;
   if (current.kind === "smell-relay") current = studyFor("stomach", current.parent, "meal")!;
   if (current.kind === "smell-bulb") current = studyFor("stomach", current.parent, "meal")!;
   const kind = next.split("~")[0];
+  if (kind === "smell-contact") {
+    const dest = studyFor("stomach", next, "meal")!;
+    return variant({ ...dest, parent: sameBite(current, dest.parent) }, dest.held ? "held" : "", dest.target);
+  }
   if (kind === "smell-relay") {
     const dest = studyFor("stomach", next, "meal")!;
     return address("smell-relay", sameBite(current, dest.parent), dest.target);
@@ -508,6 +516,12 @@ export function sameBite(current: Study | null, next: string): string {
   return variant({ ...child, parent }, kind === "taste-bud" && child.blocked ? "held" : "", child.target);
 }
 export function toggleAroma(d: Study): string {
+  if (d.kind === "smell-contact")
+    return variant(
+      { ...d, parent: toggleAroma(studyFor("stomach", d.parent, "meal")!) },
+      d.held ? "held" : "",
+      d.target,
+    );
   if (d.kind === "smell-relay")
     return address(d.kind, toggleAroma(studyFor("stomach", d.parent, "meal")!), d.target);
   const cell = d.kind === "smell-bulb" ? studyFor("stomach", d.parent, "meal")! : d;
@@ -567,6 +581,7 @@ export function coronaryAddress(
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.kind === "smell-contact") return variant(d, d.held ? "held" : "", d.target === target ? "" : target);
   if (d.kind === "coronary-slice")
     return coronaryAddress(d, !!d.lumen, !!d.coronaryExample, d.target === target ? "" : target);
   if (d.kind === "glomerulus" && target === d.targetGroup) return address(d.kind, d.parent);
@@ -870,6 +885,8 @@ export function studyFor(
     return starchStudy(false, parent, target, sample === "inactive");
   if ((focus === "gut" || focus === "pancreas") && name === "pan-amylase" && id === "meal")
     return starchStudy(true, parent, target, sample === "inactive");
+  if (focus === "stomach" && name === "smell-contact" && id === "meal")
+    return contactStudy(parent, target, sample === "held");
   if (focus === "stomach" && name === "smell-relay" && id === "meal") return relayStudy(parent, target);
   if (focus === "stomach" && name === "smell-bulb" && id === "meal") return bulbStudy(parent, target);
   if (focus === "stomach" && name === "smell-cells" && id === "meal") return smellStudy(parent, target);

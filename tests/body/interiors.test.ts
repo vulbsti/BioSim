@@ -8660,3 +8660,74 @@ test("a second neuron can respond after a burst of release and the pinched bite 
   }
   scene.dispose();
 });
+import {
+  cleftAt,
+  glutamate as odorTransmitter,
+  count as releaseSample,
+  floorY as releaseFloor,
+  roofY as receivingRoof,
+} from "../../app/body/smellRelease";
+import { smellContact } from "../../app/body/smellContact";
+test("a local vesicle hold keeps the calcium response, while a pinched nose removes the arriving signal", () => {
+  const entrance = address(
+    "smell-relay",
+    address("smell-bulb", address("smell-cells", "flavor~chew!body~nerve", "axon"), "relay"),
+    "contact",
+  );
+  const path = address("smell-contact", entrance, "glutamate") + "~held";
+  const held = studyFor("stomach", path, "meal")!;
+  assert.ok(held.held && !held.blocked);
+  assert.equal(studyFor("stomach", path, "drink"), null);
+  const quiet = studyFor("stomach", toggleAroma(held), "meal")!;
+  assert.ok(quiet.blocked && quiet.held);
+  assert.equal(toggleAroma(quiet), path);
+  assert.equal(sameBite(quiet, "flavor"), "flavor~chew!body~nerve~pinched");
+  const other = studyFor("stomach", targetAddress(quiet, "sac"), "meal")!;
+  assert.ok(other.held && other.blocked);
+  assert.equal(studyFor("stomach", other.parent, "meal")!.held, undefined);
+  const scene = smellContact(),
+    f = timeline("meal", 75)[48];
+  const normal = studyFor("stomach", address("smell-contact", entrance), "meal")!;
+  const detail = (d: typeof normal, t: number, opening = 1) => {
+    scene.update(f, 0, 0, d.target, opening, t, false, d);
+    scene.group.updateMatrixWorld();
+  };
+  const current = scene.group.children.find(
+    (n) => n.name === "gate" && n instanceof T.InstancedMesh && n.instanceMatrix.count === 144,
+  );
+  assert.ok(current instanceof T.InstancedMesh);
+  detail(normal, 0.76);
+  assert.ok(current.count > 0);
+  detail(held, 0.76);
+  assert.equal(current.count, 0);
+  assert.ok(cleftAt(0.2, false, true).trigger > 0.91);
+  const crossing = new Set<number>();
+  for (let j = 0; j <= 120; j++) {
+    const t = j / 120,
+      q = cleftAt(t),
+      off = cleftAt(t, true),
+      stop = cleftAt(t, false, true);
+    assert.equal(q.trigger, stop.trigger);
+    assert.equal(off.trigger, 0);
+    assert.ok(stop.pore === 0 && stop.received === 0 && stop.gate === 0 && off.gate === 0);
+    for (let i = 0; i < releaseSample; i++) {
+      const { pos: p } = odorTransmitter(q, i),
+        closed = odorTransmitter(stop, i).pos;
+      assert.ok(closed.y < releaseFloor);
+      assert.ok(p.y < receivingRoof);
+      if (Math.abs(p.y - releaseFloor) < 0.081)
+        assert.ok(Math.hypot(p.x, p.z) < q.pore, "outside neck " + i + " " + j);
+      if (p.y > releaseFloor) crossing.add(i);
+    }
+  }
+  assert.equal(crossing.size, releaseSample);
+  for (const site of normal.sites) {
+    const focus = studyFor("stomach", targetAddress(normal, site.id), "meal")!;
+    detail(focus, 0.5);
+    assert.equal(focus.target, site.id);
+    const part = scene.group.children.find((m) => m.name === site.id);
+    assert.ok(part instanceof T.Mesh);
+    assert.equal(part.material.opacity, 1);
+  }
+  scene.dispose();
+});

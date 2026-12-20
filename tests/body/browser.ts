@@ -13267,6 +13267,80 @@ try {
     await click("Back to flavor");
     await p.getByRole("button", { name: "Pinch nose" }).waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=smell-relay~smell-bulb!smell-cells&phase=.39&cut=100&still=1&pose=.077,.069,.995,0,0,0&angle=smell-relay",
+    );
+    await ready();
+    const canvas = p.locator(".bodyScene canvas");
+    const at = (zone: string) => p.locator("canvas[data-extent=" + zone + "]").waitFor();
+    await at("smell-relay");
+    const pose = () => canvas.getAttribute("data-camera");
+    await click("Nerve endings");
+    await p.waitForTimeout(420);
+    const prior = await pose();
+    await click("At contact");
+    await at("smell-contact");
+    const slider = p.getByLabel("Scrub synaptic release"),
+      open = p.getByLabel("Open the synaptic vesicle");
+    await slider.fill("76");
+    await open.fill("100");
+    await p.waitForTimeout(520);
+    const active = await canvas.screenshot(),
+      near = await pose();
+    await click("Hold packet");
+    await heading("One vesicle held");
+    await p.waitForTimeout(250);
+    assert.ok(!active.equals(await canvas.screenshot()));
+    assert.equal(await pose(), near);
+    await slider.fill("18");
+    const incoming = await canvas.screenshot();
+    await click("Pinch nose");
+    await heading("No incoming");
+    await p.waitForTimeout(250);
+    assert.ok(!incoming.equals(await canvas.screenshot()));
+    assert.equal(await slider.inputValue(), "18");
+    assert.equal(await pose(), near);
+    await click("Open nose");
+    await click("Let go");
+    await slider.fill("56");
+    const box = (await canvas.boundingBox())!;
+    const hit = { position: { x: box.width * 0.5, y: box.height * 0.384 } };
+    if (p.viewportSize()!.width < 711) await canvas.tap(hit);
+    else await canvas.click(hit);
+    await p.locator("canvas[data-target=gate]").waitFor({ timeout: 4600 });
+    assert.equal(await pose(), near);
+    await click("Hold packet");
+    await click("Vesicle");
+    await open.fill("73");
+    await click("Pinch nose");
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await click("Back to relay");
+    await at("smell-relay");
+    assert.equal(await pose(), prior);
+    const params = new URL(href).searchParams;
+    assert.match(params.get("view") || "", /pinched.*~sac~held/);
+    assert.equal(params.get("t"), "48");
+    await p.goto(href);
+    await ready();
+    await at("smell-contact");
+    await p.locator("canvas[data-target=sac]").waitFor();
+    assert.equal(await slider.inputValue(), "56");
+    assert.equal(await open.inputValue(), "73");
+    await p.getByRole("button", { name: "Let go" }).waitFor();
+    await click("Back to relay");
+    await at("smell-relay");
+    await p.locator("canvas[data-target=contact]").waitFor();
+    await click("Open nose");
+    await click("At contact");
+    await at("smell-contact");
+    await p.getByRole("button", { name: "Hold packet" }).waitFor();
+    assert.equal(await slider.inputValue(), "56");
+    assert.equal(await open.inputValue(), "73");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
