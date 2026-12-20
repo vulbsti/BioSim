@@ -1,7 +1,7 @@
 import * as T from "three";
 import type { BodyMeshes } from "./anatomy";
 import { diorama, type InteriorScene } from "./tissue";
-import { nerveGeometry } from "./nerveGeometry";
+import { nerveGeometry, closestNerve } from "./nerveGeometry";
 import { calfBlock, legPart, soleSignal } from "./plantarSignal";
 import { wires } from "./nerveStudy";
 import { ascendingTouch } from "./ascendingTouch";
@@ -152,48 +152,18 @@ export function nerveScene(body?: BodyMeshes): InteriorScene {
     outline("brain", body!.get("brain")!.geometry.clone(), 0xe6a9bf, 0.34),
     outline("cord", spinalCord(), 0xd5affa, 0.69),
   ];
-  const direction = new T.Vector3();
+  const central = wiresMeshes.filter((m) => !m.geometry.userData.strands);
 
   return {
     ...d,
     pick(ray) {
-      // Find the nearest widened segment even when the true radius is
-      // below a pixel. Skip the translucent body wall.
-      const shown = (h: T.Intersection) =>
-        h.object.visible && (!sole.value || (h.point.y < 136 && h.point.x * sole.value > 16));
-      let best = Infinity,
-        key: string | undefined;
-      const nearStroke = (candidate: T.Raycaster) => {
-        const hits = candidate.intersectObjects(wiresMeshes, false).filter(shown);
-        if (hits.length) {
-          key = hits[0].object.name;
-          best = hits[0].distance;
-        }
-      };
-      nearStroke(ray);
-      if (!key && ray.camera instanceof T.PerspectiveCamera) {
-        const original = ray.ray.direction.clone();
-        const tryRay = new T.Raycaster(ray.ray.origin, direction);
-        for (const a of [0.0017, 0.0034, 0.006]) {
-          for (let k = 0; k < 8; k++) {
-            const t = (k * Math.PI) / 4;
-            direction
-              .set(a * Math.cos(t), a * Math.sin(t), 0)
-              .applyQuaternion(ray.camera.quaternion)
-              .add(original)
-              .normalize();
-            tryRay.ray.direction.copy(direction);
-            const hit = tryRay.intersectObjects(wiresMeshes, false).find(shown);
-            if (hit && hit.distance < best) {
-              key = hit.object.name;
-              best = hit.distance;
-            }
-          }
-          if (key) break;
-        }
-      }
-
-      return key ?? (sole.value ? undefined : d.pick(ray));
+      const key = closestNerve(ray, wiresMeshes, sole.value);
+      if (sole.value) return key;
+      // The illustrated central relays include solid surfaces as well
+      // as tubes. Only the visible side of the route is selectable.
+      return (
+        ray.intersectObjects(central, false).find((h) => h.object.visible)?.object.name ?? key ?? d.pick(ray)
+      );
     },
     update(_f, _dt, _breath, target, _i, t = 0, _late, study) {
       const s = soleSignal(t, study?.foot ?? "left", !!study?.blocked);

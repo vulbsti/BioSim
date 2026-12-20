@@ -79,12 +79,14 @@ export function frameNerves(zone: string, side: string) {
 
 // Use a parallel-transported frame through the original cubic path. One
 // indexed mesh per selectable part, even for a fan of dozens of branches.
+type Strand = { pts: T.Vector3[]; radius: number[] };
 const around = 9;
 export function nerveGeometry(id: string, curves = tracks![id]) {
   const data: number[] = [],
     surface: number[] = [],
     cells: number[] = [],
     arrival: number[] = [];
+  const paths: Strand[] = [];
   const part = legPart(id);
   for (const [branch, curve] of curves.entries()) {
     const pts: T.Vector3[] = [],
@@ -111,6 +113,7 @@ export function nerveGeometry(id: string, curves = tracks![id]) {
       }
     }
     if (pts.length < 2) continue;
+    paths.push({ pts, radius });
     const radial = v3(),
       normal = v3(),
       binormal = v3(),
@@ -148,6 +151,46 @@ export function nerveGeometry(id: string, curves = tracks![id]) {
   g.setAttribute("normal", new T.Float32BufferAttribute(surface, 3));
   g.setAttribute("arrival", new T.Float32BufferAttribute(arrival, 1));
   g.setIndex(cells);
+  g.userData.strands = paths;
   g.computeBoundingSphere();
   return g;
+}
+
+// The stroke grows in the vertex shader. Use its displayed width and
+// the distance to the continuous centreline, including between samples.
+// All atlas nerve paths are in the scene's untransformed millimetres.
+export function closestNerve(
+  ray: T.Raycaster,
+  meshes: readonly T.Mesh<T.BufferGeometry, T.ShaderMaterial>[],
+  sole: number,
+) {
+  const point = v3(),
+    eye = v3();
+  let best = Infinity,
+    front = Infinity,
+    key: string | undefined;
+  for (const mesh of meshes) {
+    if (!mesh.visible) continue;
+    const paths: Strand[] | undefined = mesh.geometry.userData.strands;
+    if (!paths) continue;
+    const scale = mesh.material.uniforms.enlarge.value;
+    for (const { pts, radius } of paths)
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1],
+          b = pts[i];
+        const dist = Math.sqrt(ray.ray.distanceSqToSegment(a, b, undefined, point));
+        if (sole && (point.y >= 136 || point.x * sole <= 16)) continue;
+        const depth = ray.camera
+          ? -eye.copy(point).applyMatrix4(ray.camera.matrixWorldInverse).z
+          : ray.ray.origin.distanceTo(point);
+        if (depth <= 0) continue;
+        const r = radius[i - 1] + (radius[i] - radius[i - 1]) * (point.distanceTo(a) / b.distanceTo(a));
+        const edge = Math.max(0, dist - r - Math.min(3.8, depth * 0.00115) * scale) / depth;
+        if (edge > 0.005 || edge > best || (edge === best && depth >= front)) continue;
+        best = edge;
+        front = depth;
+        key = mesh.name;
+      }
+  }
+  return key;
 }

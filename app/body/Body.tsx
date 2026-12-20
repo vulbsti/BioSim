@@ -119,6 +119,7 @@ import {
   siteTrace,
   studyFor,
   sameBite,
+  nerveVisit,
   targetAddress,
   turnAddress,
   releaseAddress,
@@ -1712,12 +1713,7 @@ export default function Body() {
           ? pumpName(view.split("~")[1])
           : whatIsSelected(focus, displayView));
   const activeView = !preview && stage < 0 ? (depth?.kind ?? view.split("~")[0]) : "";
-  const siteName =
-    activeView === "axon"
-      ? "Tibial nerve"
-      : activeView === "nerves"
-        ? "Nervous system"
-        : viewedAt(activeView);
+  const siteName = viewedAt(activeView);
   const activityCount =
     focus && stage < 0
       ? destinations.filter((d) => nearOrgan(d, focus, activeView) && available(d, id, mixed)).length
@@ -2192,7 +2188,7 @@ export default function Body() {
                 rememberEntry(entered ?? focus);
                 if (preview) enteredPatch.current = bodySelection;
               }
-              const next = sameBite(depth, d.view);
+              const next = nerveVisit(depth, sameBite(depth, d.view));
               study(next);
               enterInside.current?.(next);
               if (d.view === "swallow") {

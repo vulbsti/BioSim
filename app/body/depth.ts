@@ -434,6 +434,16 @@ export function variant(d: Study, switchTo: string, target: string) {
   if (!switchTo) return path;
   return path + (target ? "~" : d.parent ? "~~" : "~~~") + switchTo;
 }
+// A local activity choice follows this foot. An unrelated highlighted
+// branch stays selected on return. Opening a sample always inspects
+// the tibial nerve carrying the simulated toe signal.
+export function nerveVisit(current: Study | null, next: string) {
+  if (current?.kind === "nerves" && next.startsWith("axon~")) {
+    return address("axon", variant(current, current.foot + (current.blocked ? "-held" : ""), current.target));
+  }
+  if (current?.kind === "axon" && next.startsWith("nerves~")) return current.parent;
+  return next;
+}
 // Within the same experiment a jump between the tongue, nose and
 // flavor section keeps the breath comparison. A fresh example has
 // its own address and never calls this function.
