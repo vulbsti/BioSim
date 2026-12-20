@@ -12363,3 +12363,71 @@ body:has(.whereAtlas[open]) {
   color: #fff5dc;
   background: #111b24cc;
 }
+.whole .inletReplay {
+  position: absolute;
+  top: 54px;
+  z-index: 2;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px;
+  border-radius: 23px;
+  border: 1px solid #ffdd9950;
+  background: #101c27ee;
+  color: #ffe1a5;
+  white-space: nowrap;
+  font-size: 12px;
+  max-width: calc(100% - 10px);
+}
+.whole .inletReplay span {
+  padding: 6px 11px;
+}
+.whole .inletReplay button {
+  background: #253641;
+  color: inherit;
+  border: 0;
+  border-radius: 20px;
+  padding: 0 10px;
+  font-size: inherit;
+  min-height: 31px;
+}
+.whole .inletReplay[data-peak="right"] [data-side="right"],
+.whole .inletReplay[data-peak="left"] [data-side="left"] {
+  color: #281d09;
+  background: #ffcf78;
+}
+.whole .inletReplay input[type="range"] {
+  height: 30px;
+  width: clamp(68px, 24vw, 167px);
+  accent-color: #ffd27e;
+  margin: 0 2px;
+  background: transparent;
+}
+.whole .inletReplay input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    #655744 24%,
+    #ffd27e 24% 26%,
+    #655744 26% 74%,
+    #ffd27e 74% 76%,
+    #655744 76%
+  );
+}
+.whole .inletReplay input::-webkit-slider-thumb {
+  margin-top: -5px;
+  background: #ffcf78;
+}
+@media (max-width: 710px) {
+  .whole .inletReplay {
+    top: 43px;
+    gap: 3px;
+    font-size: 11px;
+  }
+  .whole .inletReplay button {
+    padding: 0 8px;
+  }
+}

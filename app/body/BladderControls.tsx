@@ -1,3 +1,5 @@
+import type { RefObject } from "react";
+import { Pause, Play } from "lucide-react";
 import { address, type Study } from "./depth";
 export function BladderControls({
   depth,
@@ -83,5 +85,82 @@ export function BladderControls({
         )}
       </button>
     </>
+  );
+}
+
+// The amount in the bladder belongs to the experiment, while this bar
+// only moves between alternating pulses at that same body instant.
+export function showInletPhase(bar: HTMLInputElement | null, phase: number) {
+  if (!bar) return;
+  const value = Math.round(phase * 100);
+  bar.value = String(value);
+  const beat =
+    value === 25
+      ? "Right jet"
+      : value === 75
+        ? "Left jet"
+        : value < 25 || value > 75
+          ? "Approaching right inlet"
+          : "Approaching left inlet";
+  bar.setAttribute("aria-valuetext", beat + " · " + value + "%");
+  if (bar.parentElement) bar.parentElement.dataset.peak = value === 25 ? "right" : value === 75 ? "left" : "";
+}
+
+export function InletReplay({
+  bar,
+  phase,
+  moving,
+  toggle,
+  seek,
+  volume,
+  rate,
+  opening,
+  reveal,
+}: {
+  bar: RefObject<HTMLInputElement | null>;
+  phase: number;
+  moving: boolean;
+  toggle: () => void;
+  seek: (phase: number, match?: boolean) => void;
+  volume: number;
+  rate: number;
+  opening: number;
+  reveal: () => void;
+}) {
+  return (
+    <div className="inletReplay" role="group" aria-label="Compare bladder inlets">
+      {volume <= 6 ? (
+        <span>This view shows jets above 6 mL</span>
+      ) : rate <= 0 ? (
+        <span>No urine entering at this moment</span>
+      ) : opening < 53 ? (
+        <button onClick={reveal}>Open wall to see inflow</button>
+      ) : (
+        <>
+          <button
+            aria-label={moving ? "Pause inflow" : "Play inflow"}
+            onClick={toggle}
+            title={moving ? "Pause inlet motion" : "Replay alternating inlets"}
+          >
+            {moving ? <Pause size={14} /> : <Play size={14} />}
+          </button>
+          <button onClick={() => seek(0.25, true)} data-side="right">
+            Right jet
+          </button>
+          <input
+            aria-label="Compare inlet pulses"
+            type="range"
+            ref={bar}
+            min={0}
+            max={100}
+            defaultValue={Math.round(phase * 100)}
+            onInput={(e) => seek(+e.currentTarget.value / 100)}
+          />
+          <button onClick={() => seek(0.75, true)} data-side="left">
+            Left jet
+          </button>
+        </>
+      )}
+    </div>
   );
 }

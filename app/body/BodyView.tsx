@@ -20,7 +20,7 @@ import {
   type LiverMode,
 } from "./liverConnections";
 import { opportunities, uptakeKinds, type Crossing } from "./absorptionStudy";
-import { BladderControls } from "./BladderControls";
+import { BladderControls, InletReplay, showInletPhase } from "./BladderControls";
 import { releaseAt, traceSeconds } from "../simulation/duplex";
 import { CapacityLabels, CapacityControl, alignSamples } from "./Capacity";
 import { branchPanels } from "./arteryComparison";
@@ -943,6 +943,8 @@ export function BodyView(props: Props) {
   const rideBar = useRef<HTMLInputElement>(null);
   const inBladder = bladderSection || depth?.kind === "reservoir";
   const bladderPhase = useRef(inBladder ? (mark?.moment ?? inletPhase(0)) : inletPhase(0));
+  const inletBar = useRef<HTMLInputElement>(null);
+  const inflowSeek = useRef<number | null>(null);
   const onTube = selection?.key === "ureters" && onActivity && selection.id === rideTube;
   useEffect(() => {
     if (!depth && rideTube && props.view !== rideTube) followTube("");
@@ -4569,6 +4571,7 @@ export function BodyView(props: Props) {
         ].join("/");
         if (restart) {
           tubeOffset = -travel;
+          inflowSeek.current = null;
           poses.clear();
           activeFit = "";
           experiment = live.current.experiment;
@@ -4842,6 +4845,7 @@ export function BodyView(props: Props) {
             (!routeClock?.chest || oldCycle === beatCycle.current) &&
             canvas.dataset.signalAt === String(journeyAt))) &&
         (!sweatMetric || branch || canvas.dataset.highlight === sweatMetric) &&
+        inflowSeek.current === null &&
         oldResp === airPhase.current &&
         oldNerve === nervePhase.current &&
         (zone !== "urine-ride" || (oldRide === ridePhase.current && !!rideBar.current?.dataset.position)) &&
@@ -5268,6 +5272,10 @@ export function BodyView(props: Props) {
         zone !== "insulin" &&
         zone !== "adh";
       const route = trace ? traceRegion(live.current.view) : "all";
+      if (inflowSeek.current !== null) {
+        tubeOffset = inletTime(inflowSeek.current) - travel;
+        inflowSeek.current = null;
+      }
       if (mode) {
         meshes.forEach((obj) => (obj.visible = false));
         if (mode === "nerves" || mode === "axon") details.get(mode)!.group.userData.zone = zone.split("~")[0];
@@ -5485,6 +5493,7 @@ export function BodyView(props: Props) {
         }
       }
       bladderPhase.current = inletPhase(travel + tubeOffset);
+      if (zone === "inlet-view") showInletPhase(inletBar.current, bladderPhase.current);
       if (mode === "reservoir" || slice?.kind === "reservoir")
         canvas.dataset.inlet = bladderPhase.current.toFixed(4);
       else if (canvas.dataset.inlet) delete canvas.dataset.inlet;
@@ -9938,6 +9947,27 @@ export function BodyView(props: Props) {
               d={depth}
               zone={depth.kind === "axon" ? axonView : depth.foot ? nerveZone : touchZone}
               choose={(key) => study(targetAddress(depth, key))}
+            />
+          )}
+          {zone === "inlet-view" && depth.kind === "reservoir" && (
+            <InletReplay
+              bar={inletBar}
+              phase={bladderPhase.current}
+              moving={props.moving}
+              volume={props.frame.bladder}
+              rate={props.frame.urine}
+              opening={opening}
+              reveal={() => cut(100)}
+              toggle={props.moving ? props.freeze : props.toggleMotion}
+              seek={(at, match) => {
+                live.current.moving = false;
+                props.freeze();
+                inflowSeek.current = Math.min(0.999999, at);
+                if (match && depth.target.endsWith("-inlet")) {
+                  const inlet = at === 0.25 ? "right-inlet" : "left-inlet";
+                  if (depth.target !== inlet) study(targetAddress(depth, inlet));
+                }
+              }}
             />
           )}
           {heatRoute && zone === "thermal" && (

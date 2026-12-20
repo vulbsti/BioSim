@@ -12210,6 +12210,67 @@ try {
     const here = await p.getByLabel("View link", { exact: true }).inputValue();
     assert.equal(new URL(here).searchParams.get("phase"), "0.25");
   }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=120&organ=bladder&view=reservoir&angle=reservoir&pose=.084,.01,1,0,0,0&cut=100&still=1&phase=.25",
+    );
+    await ready();
+    await click("At inlets");
+    const here = p.locator('canvas[data-extent="inlet-view"]'),
+      bar = p.getByLabel("Compare inlet pulses"),
+      clock = p.getByLabel("Experiment time");
+    const hold = async (phase: string) => {
+      await p.locator('canvas[data-extent="inlet-view"][data-inlet="' + phase + '"]').waitFor();
+      await p.waitForTimeout(280);
+      assert.equal(await clock.inputValue(), "120");
+      assert.equal(await here.getAttribute("data-inlet"), phase);
+    };
+    await hold("0.2500");
+    const before = await here.getAttribute("data-camera");
+    const bounds = (await here.boundingBox())!;
+    const panel = (await p.getByRole("group", { name: "Compare bladder inlets" }).boundingBox())!;
+    assert.ok(
+      panel.y + panel.height < bounds.y + bounds.height * 0.3 &&
+        panel.x >= 0 &&
+        panel.x + panel.width <= p.viewportSize()!.width,
+    );
+    await click("Left jet");
+    await hold("0.7500");
+    assert.equal(await bar.inputValue(), "75");
+    await click("Left inlet");
+    await bar.fill("25");
+    await hold("0.2500");
+    await heading("Left inlet");
+    await click("Right jet");
+    await heading("Right inlet");
+    await click("Play inflow");
+    await p.waitForFunction(
+      () => Number(document.querySelector("canvas[data-inlet]")?.getAttribute("data-inlet")) > 0.27,
+    );
+    await click("Pause inflow");
+    await bar.fill("53");
+    await hold("0.5300");
+    const cut = p.getByLabel("Open bladder wall");
+    await cut.fill("12");
+    await click("Open wall to see inflow");
+    assert.equal(await cut.inputValue(), "100");
+    await click("Left jet");
+    await hold("0.7500");
+    await heading("Left inlet");
+    assert.equal(await here.getAttribute("data-camera"), before);
+    await clock.fill("0");
+    await ready();
+    await p.getByText("This view shows jets above 6 mL").waitFor();
+    assert.equal(await bar.count(), 0);
+    await clock.fill("120");
+    await ready();
+    await hold("0.7500");
+    await bar.waitFor();
+    await click("Full organ");
+    await p.getByRole("button", { name: "At inlets" }).waitFor();
+    assert.equal(await bar.count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
