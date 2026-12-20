@@ -3,6 +3,7 @@ import { chamber, regionAt, diameterFraction } from "../simulation/smallAirway";
 import { v3, smooth, sin, cos, pi, sheet, tissue, diorama, type InteriorScene } from "./tissue";
 import { type Section, scatter, spot } from "./cells";
 import { air, lining, type Surface, type Inside } from "./clearance";
+import { passageEye } from "./insideBend";
 import { airwayLining } from "./airwayLining";
 import { respiratoryFork } from "./respiratoryFork";
 
@@ -21,9 +22,9 @@ function outer(u: number, a: number, tight: number) {
 
 function walls(scene: Section) {
   const axis = v3();
-  const inner = airwayLining();
+  const { mat: inner, cue } = airwayLining();
 
-  const film = tissue(0x9adad1, "fluid", 0.182, 0.82);
+  const film = tissue(0x9adad1, "fluid", 0.304, 0.82, 0.032);
   film.transparent = true;
   film.opacity = 0.2;
   film.depthWrite = false;
@@ -55,7 +56,17 @@ function walls(scene: Section) {
   });
   const elastin = scatter(scene, "muscle", new T.SphereGeometry(1, 7, 4), spot(0xb94849, 0.01), 5100);
   const uv = surface.g.getAttribute("uv");
-  return (arc: number, narrow: number, r: Inside, time: number, target: string, changed: boolean) => {
+  return (
+    arc: number,
+    narrow: number,
+    r: Inside,
+    time: number,
+    target: string,
+    changed: boolean,
+    air: { fill: number; flow: number },
+  ) => {
+    cue(air.fill, arc === pi && (!target || target === "stream") ? air.flow : 0);
+    inner.roughness = arc === pi ? 0.49 : 0.39;
     if (changed) {
       for (const g of [surface, coat]) {
         for (let i = 0; i <= g.rows; i++) {
@@ -144,11 +155,19 @@ function walls(scene: Section) {
       inner.color.setHex(0xa5574d);
     } else inner.color.setHex(0xc57565);
     if (target && target !== "muscle") (elastin.mesh.material as T.Material).opacity = 0.042;
-    film.opacity = target === "mucus" ? 0.34 : target === "cilia" ? 0.115 : target ? 0.052 : 0.18;
+    film.opacity =
+      target === "mucus" ? 0.34 : target === "cilia" ? 0.115 : target ? 0.052 : arc === pi ? 0.09 : 0.18;
   };
 }
 
+// The viewing path lies on the axis of this sample. Stop before
+// the divider so that both daughter airways stay within reach.
+export function bronchioleEye(progress: number, out = v3()) {
+  return point(0.046 + 0.62 * progress, 0, 0, out);
+}
+
 export function bronchioleScene(): InteriorScene {
+  const eye = v3();
   const scene = diorama();
   const structure = walls(scene),
     clear = lining(scene, point),
@@ -163,17 +182,21 @@ export function bronchioleScene(): InteriorScene {
       return part?.userData.fork ?? part?.name;
     },
     dispose,
-    update(f, _dt, _breath, target, _opening, _elapsed, _late, study, cycle) {
+    update(f, _dt, _breath, target, progress, _elapsed, _late, study, cycle) {
       const unit = study?.branch ?? chamber(f.breaths, 0),
         narrow = unit.narrow;
       const arc = study?.lumen ? pi : pi * 0.536;
       const time = cycle?.phase ?? 0.22;
       const current = regionAt(unit, time);
       group.rotation.y = study?.lumen ? pi * 0.5 : 0;
+      if (study?.lumen) {
+        bronchioleEye(progress, eye);
+        group.position.set(-eye.z, -eye.y, eye.x + passageEye.radius);
+      } else group.position.set(0, 0, 0);
       const r: Inside = (u, a) => lumen(u, a, narrow);
       focus(target, split.select(target));
       const key = narrow + (study?.lumen ? 100 : 0);
-      structure(arc, narrow, r, time, target, key !== prior);
+      structure(arc, narrow, r, time, target, key !== prior, current);
       prior = key;
       clear(time, arc, r, target);
       split.update(current.fill, f.tidal, !!study?.lumen);
@@ -181,7 +204,7 @@ export function bronchioleScene(): InteriorScene {
       // cover the tips, except when the visitor asks to see the air itself.
       flow(
         current.fill,
-        study?.atLining && target !== "stream" ? 0 : current.flow,
+        (study?.atLining || study?.lumen) && target !== "stream" ? 0 : current.flow,
         r,
         !!study?.lumen,
         target,

@@ -41,7 +41,7 @@ export function respiratoryFork(d: Section, point: Surface, lumen: Wall, outer: 
       paints.add(material);
       return { panel, mesh };
     }
-    const inside = panel(27, 112, tissue(0xc56557, "mucosa", 0.42, 0.67, 0.18), "passage");
+    const inside = panel(27, 112, tissue(0xac5a4d, "mucosa", 0.48, 0.78, 0.19), "passage");
     const coat = panel(27, 112, tissue(0xa73735, "muscle", 0.48, 0.77), "muscle");
     const cuts = [0, 1].map(() => panel(27, 11, tissue(0xd77d69, "edge", 0.41, 0.77), "cut"));
     const cuffs = panel(112, 9, tissue(0xe1856f, "edge", 0.44, 0.84), "cuff");
@@ -68,7 +68,8 @@ export function respiratoryFork(d: Section, point: Surface, lumen: Wall, outer: 
           point(1, pi, surface(1, pi, 0), q);
           arcAxis.lerp(q, x * 0.5);
           arcAxis.x += (muscle ? 8.85 : 3.68) * seam;
-          arcAxis.y += 0.92 * seam * cos(a + 0.6);
+          // Share an asymmetric saddle and a vertical tangent at its crest.
+          arcAxis.y += seam * (1.58 * cos(3.1 * a + 0.4) + 1.23 * sin(5.2 * a - 0.8) + 0.37 * sin(8.1 * a));
         }
         const scale = muscle ? 1.46 : 1;
         const entry = muscle
@@ -76,14 +77,14 @@ export function respiratoryFork(d: Section, point: Surface, lumen: Wall, outer: 
           : 0.83 + 0.16 * (20 - surface(1, side * a, 0));
         dest.set(0, scale * sin(a), -scale * cos(a)).applyMatrix4(section.matrix);
         const lip = a < 0 ? seam : 0;
-        tan.set(23 - 18 * lip, side * lip * 25, 0);
+        tan.set(23 * (1 - smooth(0, 0.35, lip)), side * lip * 27, 0);
         for (let i = 0; i <= rows; i++) {
           const u = i / rows,
             w = smooth(0, 1, u);
           const k = i * (cols + 1) + j;
           const pulse = sin(pi * u) ** 2;
           const fold = cos(9 * a + 2 * u + 0.24 * sin(16 * a - 7 * u));
-          const ridge = (muscle ? 0.18 : 0.81) * fold * pulse;
+          const ridge = (muscle ? 0.18 : 1.13) * fold * pulse;
           q.copy(arcAxis)
             .lerp(dest, w)
             .addScaledVector(tan, u * (1 - u) ** 2)
@@ -94,7 +95,7 @@ export function respiratoryFork(d: Section, point: Surface, lumen: Wall, outer: 
           const grain = 0.83 + 0.15 * cos(9 * a - 4 * u) + 0.03 * sin(20 * a + 13 * u);
           const join = smooth(0, 0.34, u) + lip * (1 - smooth(0, 0.34, u));
           const patina = grain * (1 - 0.23 * w + 0.084 * cos(14 * u)) * (1 - 0.39 * lip * (1 - u));
-          const shade = entry + (patina - entry) * join;
+          const shade = (entry + (patina - entry) * join) * (1 - 0.38 * w);
           panel.color.setXYZ(k, shade, shade * (0.88 + 0.14 * w), shade * (0.94 - 0.071 * w));
         }
       }

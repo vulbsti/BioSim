@@ -754,3 +754,118 @@
     }
   }
 }
+/* Travel, narrowing and phase can be compared independently. The
+   amount is for this example even when the experiment panel is hidden. */
+@media (min-height: 560px) {
+  .whole:has(.immersed) > main > .bodyScene.study.depthStudy.maximized.immersed.ductBranch {
+    & > .depthTop select,
+    & > .sites select {
+      background-color: #0c1b29ed;
+      color: #def8f4;
+      flex-shrink: 0;
+    }
+    & > .opening.boreTravel {
+      display: flex;
+      align-items: center;
+    }
+    & > .opening span {
+      width: auto;
+      white-space: nowrap;
+    }
+    & > .opening input,
+    & > .airwayFlow input {
+      min-width: 42px;
+      flex: 1;
+    }
+    & > .airwayFlow {
+      min-height: 38px;
+      color: #9ae7f5;
+    }
+    & > .airwayFlow[data-flow="out"] {
+      color: #ffcd82;
+    }
+    & > .airwayFlow strong {
+      width: auto;
+    }
+    & > .airwayFlow output {
+      min-width: 0;
+    }
+    & > .opening.pinching {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      inset: auto var(--gap) calc(var(--gap) + 91px) auto;
+      width: min(416px, 43%);
+      & > small {
+        display: block;
+        position: static;
+        font-size: 12px;
+        background: none;
+        padding: 0 0 0 8px;
+        border-left: 1px solid #d6f8fe44;
+        white-space: normal;
+        line-height: 1.3;
+        width: 98px;
+      }
+    }
+    @media (max-width: 1150px) {
+      & > .opening.pinching {
+        bottom: 145px;
+        width: min(390px, 46%);
+      }
+    }
+    @media (max-width: 740px) {
+      & > .opening.pinching {
+        inset: auto;
+        order: 2;
+        width: min(100%, 424px);
+        font-size: 11px;
+        gap: 6px;
+        padding: 4px 8px;
+      }
+      & > .opening.pinching > small {
+        width: 84px;
+        font-size: 11px;
+        padding-left: 5px;
+      }
+      & > .airwayFlow {
+        min-height: 32px;
+        order: 2;
+      }
+      & > .sites {
+        order: 3;
+      }
+      & > .opening.boreTravel {
+        order: 1;
+      }
+      & > .depthTop {
+        gap: 3px;
+      }
+    }
+  }
+}
+.whole .ductBranch .airwayFlow:has(.openFlow) {
+  gap: 8px;
+  & strong,
+  & .openFlow {
+    white-space: nowrap;
+    width: auto;
+    flex: none;
+  }
+  & .openFlow {
+    color: #94edf9;
+  }
+  & .openFlow[data-flow="out"] {
+    color: #ffc47c;
+  }
+  & .openFlow[data-flow="turn"] {
+    color: #f3f7fa;
+  }
+  & input {
+    flex: 1;
+  }
+  & output {
+    color: #eef7fb;
+    min-width: 28px;
+  }
+}
