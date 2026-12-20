@@ -199,6 +199,19 @@ test("the assembled body retains every selectable range, group and connection", 
       skin = body.get("skin")!;
     const parts = detailsFor(bones.geometry).filter(inWall);
     assert.equal(parts.length, 41);
+    const muscle = body.get("muscle")!.geometry;
+    const pairs = detailsFor(muscle).filter((p) => /intercostal/i.test(p.name));
+    assert.equal(pairs.length, 6);
+    assert.deepEqual(
+      pairs.map((part) => ribIndex(muscle, part.id)).sort((a, b) => a - b),
+      [-3, -2, -1, 1, 2, 3],
+    );
+    for (const part of pairs) {
+      assert.equal(
+        muscle.getAttribute("chestShift").getW(muscle.index!.getX(part.start)),
+        ribIndex(muscle, part.id),
+      );
+    }
     assert.equal(parts.filter((p) => /rib$/i.test(p.name)).length, 24);
     const f = { ...snapshot(createBody()), tidal: 900 };
     function draw(phase: number) {

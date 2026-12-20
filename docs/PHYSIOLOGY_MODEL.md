@@ -636,6 +636,8 @@ The BodyParts3D meshes contain 24 ribs, 14 named strips of costal cartilage and 
 
 In **Ribs** the unadjusted upper lung overlaps the first cartilage at rest. To keep the insertions visible, the rendering and picking surfaces of the lungs and diaphragm are inset within the cage in that view. This local visual adjustment changes neither the airway tree nor simulated ventilation. The blue on the chest wall marks cartilage.
 
+**Muscles** uses the six atlas sheets between the ribs. Each named muscle covers one side of a layer. The [fibre directions](https://pmc.ncbi.nlm.nih.gov/articles/PMC7150121/) and [actions](https://www.ncbi.nlm.nih.gov/books/NBK459336/) inform the texture and explanations. These sheets move with the chest surface. The grooves suggest the broad fibre orientation. The highlight indicates selection only. There is no local activity trace or measured shortening for any of these muscles.
+
 ### A breath from the nose to the chest
 
 The [NHLBI respiratory system overview](https://www.nhlbi.nih.gov/health/lungs/respiratory-system) and [description of breathing](https://www.nhlbi.nih.gov/health/lungs/breathing-benefits), [review of nasal air conditioning](https://pmc.ncbi.nlm.nih.gov/articles/PMC3199825/) and [NIDCD description of the vocal folds](https://www.nidcd.nih.gov/health/taking-care-your-voice) inform this view.

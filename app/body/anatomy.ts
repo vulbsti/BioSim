@@ -1,4 +1,4 @@
-import { attachChestMotion, ribIndex } from "./chestWall";
+import { attachChestMotion, ribIndex, layerNumber } from "./chestWall";
 import { expressionParts } from "./expressionAtlas";
 import { bladderJoin, setTransit, tubeVertex, ureterSurface, urinaryTube } from "./urinaryTransit";
 import { hasOrganPath, organPaths } from "./organVessels";
@@ -322,6 +322,24 @@ void main(){
  vec3 n=normalize(N),v=normalize(E);
  float edge=pow(1.-clamp(dot(n,v),0.,1.),2.);
  #ifdef CHEST
+ #ifdef MUSCLE
+ if(chestMotion.y>1.5){
+   float sheet=chestMotion.y-1.;
+   if(abs(abs(chestPart)-sheet)>.25)discard;
+   float facing=clamp(dot(n,normalize(vec3(-.41,.73,.63))),0.,1.);
+   float arc=atan(P.z,abs(P.x)+.5)*110.;
+   float crossFibre=P.y+(sheet<1.5?1.:-1.)*arc*.78;
+   float light=.53+.47*facing+.17*edge;
+   float thread=field(vec3(crossFibre*.41,arc*.026,P.x*.063));
+   float bundle=field(vec3(crossFibre*.147,P.z*.012,P.x*.023));
+   float weight=1.-smoothstep(.15,.35,abs(chestPart-chestMotion.z));
+   float alpha=abs(chestMotion.z)<.5?.94:.14+.85*weight;
+   vec3 tissue=mix(vec3(.47,.13,.08),vec3(1.,.55,.30),.71*thread+.42*bundle);
+   tissue+=weight*vec3(.28,.21,.075)+.08*pow(thread,3.);
+   gl_FragColor=vec4(tissue*light,alpha);
+   return;
+ }
+ #endif
  if(chestMotion.y>.5&&abs(chestPart)>.5) {
    float shade=max(0.,dot(n,normalize(vec3(-.45,.73,.58))));
    vec3 hue=chestPart<0.?vec3(.47,.76,.81):vec3(.96,.85,.67);
@@ -1829,15 +1847,17 @@ export function paint(
     const selectedSurface = selection?.site && selection.key === k;
     u.underRibs.value = chestWall;
     if (m.defines.CHEST) {
+      const layer = chestWall ? layerNumber(rib) : 0;
+      const sheet = layer && k === "muscle" ? layer : 0;
       const wall = chestWall && k === "bones";
       u.chestMotion.value.set(
         chestCycle ? breath * Math.min(2, f.tidal / 500) : 0,
-        +wall,
-        wall && rib ? ribIndex(obj.geometry, rib) : 0,
+        sheet ? 1 + sheet : +wall,
+        wall && layer ? 99 : (wall || sheet) && rib ? ribIndex(obj.geometry, rib) : 0,
       );
-      if (wall) {
+      if (wall || sheet) {
         obj.visible = true;
-        obj.renderOrder = 4;
+        obj.renderOrder = wall ? 4 : 3;
         ghost = 1;
         shell = 0;
       }
@@ -1848,7 +1868,11 @@ export function paint(
       shell = -1;
       ghost = 0;
     }
-    if (chestWall && k === "lungs" && rib) {
+    if (chestWall && layerNumber(rib) && (k === "lungs" || k === "diaphragm")) {
+      dim = true;
+      ghost = 1;
+      shell = 0;
+    } else if (chestWall && k === "lungs" && rib) {
       ghost = 1;
       shell = 0.47;
     }

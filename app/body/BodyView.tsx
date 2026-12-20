@@ -130,7 +130,7 @@ import {
   exteriorList,
   lobeView,
 } from "./surfaceParts";
-import { inWall, ribTarget, ribView } from "./chestWall";
+import { inWall, layerName, layerNumber, intercostals, ribTarget, ribView } from "./chestWall";
 import { breathAt, respiratoryHits, respiratoryPose } from "./breathing";
 import { deliverySeconds, deliveryStage, recruitment } from "./recruitment";
 import { turnMode } from "../simulation/headTurn";
@@ -807,9 +807,17 @@ export function BodyView(props: Props) {
       frameChest(false);
   }, [props.focus, props.preview]);
   const wallPart = lungWindow ? ribTarget(view) : undefined;
+  const wallMuscle = layerNumber(wallPart) > 0;
   const ribs = useMemo(
-    () => (wallPart === undefined ? [] : parts.filter(inWall)),
-    [parts, wallPart === undefined],
+    () =>
+      wallPart === undefined
+        ? []
+        : wallMuscle
+          ? parts
+              .filter((p) => p.key === "muscle" && layerNumber(p.id))
+              .map((p) => ({ ...p, name: layerName(p.id)! }))
+          : parts.filter(inWall),
+    [parts, wallPart === undefined, wallMuscle],
   );
   const airwayWindow = lungWindow && view.split("~")[0] === "activity";
   const localArea =
@@ -3847,13 +3855,20 @@ export function BodyView(props: Props) {
           if (bone !== undefined) {
             // Honor the first visible surface. A tap in a gap should not
             // select the back of another rib through the entire lung.
+            const sheet = layerNumber(bone);
             const layers = [...meshes.values()].filter(
-              (m) => m.visible && ["bones", "lungs", "diaphragm"].includes(m.name),
+              (m) =>
+                m.visible &&
+                (["bones", "lungs", "diaphragm"].includes(m.name) || (m.name === "muscle" && sheet > 0)),
             );
             for (const h of respiratoryHits(ray, layers)) {
               const hit = picked((h.object as T.Mesh).geometry, h.faceIndex ?? -1);
               if (h.object.name === "diaphragm") {
                 study(breathingView("diaphragm"));
+                return;
+              }
+              if (sheet && h.object.name === "muscle" && hit && layerNumber(hit.id) === sheet) {
+                study(ribView(hit.id === bone ? intercostals[sheet - 1].id : hit.id));
                 return;
               }
               if (hit && inWall(hit)) {

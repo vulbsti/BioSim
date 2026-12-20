@@ -119,7 +119,7 @@ import {
 import { intervalMetric } from "./paths";
 import { Paths, PathBar } from "./Paths";
 import { readPath, pathAt, onPath, type PathPosition } from "./paths";
-import { ribTarget, ribWork } from "./chestWall";
+import { layerName, ribTarget, ribWork } from "./chestWall";
 import { BodyView, type InsideView } from "./BodyView";
 import { isLayer, type Detail } from "./explore";
 import {
@@ -2170,7 +2170,7 @@ export default function Body() {
     transfer?.title ??
     (atStop ? step?.heading : depth?.title) ??
     currentPart?.name ??
-    (wallTarget !== undefined ? "Chest wall" : undefined) ??
+    (wallTarget !== undefined ? (layerName(wallTarget) ?? "Chest wall") : undefined) ??
     localInfo?.name ??
     step?.heading ??
     (focus
@@ -2219,10 +2219,10 @@ export default function Body() {
               : depth.note
             : currentPart
               ? wallTarget !== undefined
-                ? ribWork(currentPart.name)
+                ? ribWork(currentPart.name, wallTarget)
                 : (airwayNote(currentPart, breathing) ?? functionOf(currentPart))
               : wallTarget !== undefined
-                ? ribWork("")
+                ? ribWork("", wallTarget)
                 : preview && focus === "stomach" && !watch && (id === "drink" || id === "meal")
                   ? "Open the wall and watch the stomach squeeze. Tap the bend at its exit to follow " +
                     (id === "drink" ? "the water" : "a portion of food") +
@@ -2846,7 +2846,7 @@ export default function Body() {
         <section
           className={
             "intro" +
-            (currentPart || depth ? " inspected" : "") +
+            (currentPart || depth || wallTarget !== undefined ? " inspected" : "") +
             (inspecting ? " selectedNote" : "") +
             (backInQuick ? " backInQuick" : "")
           }
@@ -2951,7 +2951,11 @@ export default function Body() {
               {transfer.fat ? "Illustrated lymph vessels" : "Atlas veins · small branches illustrated"}
             </div>
           )}
-          {currentPart && focus && <div className="partOrigin">{organs[focus][0]} · Selected</div>}
+          {currentPart && focus && (
+            <div className="partOrigin">
+              {wallTarget !== undefined ? "Chest wall" : organs[focus][0]} · Selected
+            </div>
+          )}
           <h1 aria-live="polite">{title}</h1>
           <p>{momentNote ?? note}</p>
           {!focus &&
@@ -3033,21 +3037,28 @@ export default function Body() {
               )}
             </div>
           )}
-          {preview && focus && !currentPart && !skinSite && !transfer && !position && !step && (
-            <EntryViews
-              selected={focus}
-              frame={frame}
-              nutrient={nutrient}
-              mixed={mixed}
-              id={id}
-              trial={trial}
-              watch={watch}
-              enter={(d) => {
-                pauseClocks();
-                visitScene(d, true);
-              }}
-            />
-          )}
+          {preview &&
+            focus &&
+            wallTarget === undefined &&
+            !currentPart &&
+            !skinSite &&
+            !transfer &&
+            !position &&
+            !step && (
+              <EntryViews
+                selected={focus}
+                frame={frame}
+                nutrient={nutrient}
+                mixed={mixed}
+                id={id}
+                trial={trial}
+                watch={watch}
+                enter={(d) => {
+                  pauseClocks();
+                  visitScene(d, true);
+                }}
+              />
+            )}
           {clip && restore}
           {clip && depth?.kind === "proximal" && (
             <div

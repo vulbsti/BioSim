@@ -11538,6 +11538,39 @@ try {
     await p.getByLabel("Choose an airway").waitFor();
     assert.equal(await bar.inputValue(), "71");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&scope=body&still=1&angle=chest&pose=0,0,1,0,0,0&phase=.42&view=chest-wall",
+    );
+    await ready();
+    await heading("Chest wall");
+    const cv = p.locator(".bodyScene canvas");
+    await p.locator("canvas[data-extent=chest][data-camera]").waitFor();
+    await p.getByLabel("Choose a chest structure").locator("option").last().waitFor({ state: "attached" });
+    const pose = await cv.getAttribute("data-camera");
+    await click("Rib muscles");
+    await heading("External intercostals");
+    const layer = p.getByLabel("Choose a rib muscle");
+    assert.equal(await layer.locator("option").count(), 9);
+    const b = (await cv.boundingBox())!;
+    for (const side of [-1, 1]) {
+      const x = b.x + b.width / 2 + side * 0.176 * b.height,
+        y = b.y + 0.443 * b.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await heading((side < 0 ? "Right" : "Left") + " external intercostals");
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+    }
+    await layer.selectOption("middle");
+    await heading("Internal intercostals");
+    await layer.selectOption("FJ1454M");
+    await heading("Left innermost intercostals");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Show ribs");
+    await heading("Chest wall");
+    assert.equal(await p.getByLabel("Scrub one breath").inputValue(), "42");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
