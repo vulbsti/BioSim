@@ -11637,6 +11637,75 @@ try {
     assert.equal(await target(), site + "-goblet");
     assert.equal(await camera(), near);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-26947~open&angle=bend-tip&pose=.209,.2,.957,0,0,0&phase=1&still=1&cut=64",
+    );
+    await ready();
+    const view = p.locator(".bodyScene canvas");
+    const phase = p.getByLabel("Scrub contact"),
+      what = p.getByLabel("Follow at the lining");
+    const camera = async () => {
+      await p.waitForTimeout(520);
+      return view.getAttribute("data-camera");
+    };
+    const site = "leaf-26947";
+    await p.locator('canvas[data-extent="bend-tip"]').waitFor();
+    const start = await camera();
+    await click("Follow uptake");
+    await heading("Glucose at the lining");
+    await phase.fill("31");
+    await click("Travel with it");
+    await p.locator('canvas[data-extent="gut-contact-track-bend"]').waitFor();
+    const cell = await camera();
+    assert.notEqual(cell, start);
+    await what.selectOption("amino");
+    await heading("Amino acid at the lining");
+    assert.equal(await camera(), cell);
+    await phase.fill("76");
+    const inBlood = await camera();
+    assert.notEqual(cell, inBlood);
+    await what.selectOption("fat");
+    await heading("Food fat at the lining");
+    const inLymph = await camera();
+    assert.notEqual(inLymph, inBlood);
+    assert.equal(await phase.inputValue(), "76");
+    await click("See lymph route");
+    await heading("Lymph duct");
+    await click("Back to uptake");
+    await heading("Food fat at the lining");
+    assert.equal(await phase.inputValue(), "76");
+    assert.equal(await camera(), inLymph);
+    await click("Back to selected villus");
+    await heading("Selected villus");
+    assert.equal(await p.getByLabel("Open selected villus").inputValue(), "64");
+    assert.equal(await camera(), start);
+    await click("Back to folds");
+    assert.equal(await p.getByLabel("Follow one portion").inputValue(), "1000");
+    await p.waitForTimeout(370);
+    assert.equal(await view.getAttribute("data-target"), site);
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=24&organ=gut&view=bend~bend!cutaway!leaf-26947!open~leaf-26947~water-1000000&angle=gut-contact-track-bend&phase=.31&still=1&pose=-.108,.121,.986,0,0,0",
+    );
+    await ready();
+    await heading("Water at the lining");
+    await phase.fill("51");
+    assert.equal(await what.count(), 0);
+    await click("Link to this view");
+    const shared = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(shared);
+    await ready();
+    await heading("Water at the lining");
+    assert.equal(await phase.inputValue(), "51");
+    await click("Back to selected villus");
+    await click("Back to folds");
+    assert.equal(await p.getByLabel("Follow one portion").inputValue(), "1000");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "24");
+    await p.waitForTimeout(390);
+    assert.equal(await view.getAttribute("data-target"), site);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

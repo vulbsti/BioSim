@@ -363,6 +363,8 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
 export type Site = { id: string; name: string; note: string; color?: string; trace?: Metric };
 export type Study = {
   transfer?: Crossing;
+  // Position of a held duodenal pulse while a second clock plays one crossing.
+  portionPhase?: number;
   foot?: import("./plantarSignal").Foot;
   hand?: import("./touchSignal").Hand;
   kidneySide?: "left" | "right";
@@ -689,6 +691,11 @@ export function sampleAddress(d: Study, returning: boolean, target = d.target) {
   const path = address(d.kind, d.parent, target);
   return returning ? path + (!target ? (d.parent ? "~" : "~~") : "") + "~return" : path;
 }
+export function bendCrossing(d: Study, k: Crossing, phase = d.portionPhase ?? 1) {
+  const parent = d.portionPhase === undefined ? variant(d, "open", d.target) : d.parent;
+  const at = Math.round(Math.max(0, Math.min(1, phase)) * 1000000);
+  return variant({ ...d, parent }, k + "-" + at, villusPart(d.target).key);
+}
 export function studyFor(
   focus: Region | null,
   view: string,
@@ -994,7 +1001,25 @@ export function studyFor(
               : "Look down the folds toward the narrow outlet. Choose Meal or Water to see material arriving at the ring.")),
     };
   }
-  if (focus === "gut" && name === "bend") return bendStudy(id, mixed, parent, target, sample === "open");
+  if (focus === "gut" && name === "bend") {
+    const pick = /^(water|glucose|amino|fat)-(\d{1,7})$/.exec(sample ?? "");
+    const home = unpackStudy(parent);
+    if (
+      pick &&
+      Number(pick[2]) <= 1000000 &&
+      home.name === "bend" &&
+      home.sample === "open" &&
+      villusPart(home.target).key === target
+    ) {
+      const d = bendStudy(id, mixed, parent, target, true);
+      if (d.atTip) {
+        const scene = withCrossing(d, id, mixed, pick[1]);
+        if (scene.transfer) return { ...scene, portionPhase: Number(pick[2]) / 1000000 };
+        return bendStudy(id, mixed, home.parent, home.target, true);
+      }
+    }
+    return bendStudy(id, mixed, parent, target, sample === "open");
+  }
   if (focus === "gut" && (name === "passage" || name === "tunnel" || name === "villus"))
     return withCrossing(gutStudy(id, name, parent, target, mixed), id, mixed, sample);
   if (

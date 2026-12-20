@@ -78,7 +78,9 @@ export function crossingSteps(k: Crossing, edge = false): Moment[] {
   ];
 }
 export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string): Study {
-  const edge = d.kind === "tunnel" && d.target === "uptake" && d.parent.split("~")[0] === "tunnel";
+  const atBend = d.kind === "bend" && d.atTip;
+  const edge =
+    atBend || (d.kind === "tunnel" && d.target === "uptake" && d.parent.split("~")[0] === "tunnel");
   if ((!edge && d.kind !== "villus") || !sample || !Object.hasOwn(uptakeKinds, sample)) return d;
   const k = sample as Crossing;
   if (id === "drink" ? k !== "water" : id !== "meal" || k === "water" || (!mixed && k !== "glucose"))
@@ -90,7 +92,7 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
   return {
     ...d,
     transfer: k,
-    back: edge ? "Back to folds" : d.back,
+    back: atBend ? "Back to selected villus" : edge ? "Back to folds" : d.back,
     metrics,
     opening: undefined,
     title: edge
@@ -98,15 +100,20 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
       : d.target && d.target !== "uptake"
         ? d.title
         : name + (fat ? " into lymph" : " into blood"),
-    note: edge
-      ? "Track the " +
+    note: atBend
+      ? "Follow the " +
         cue +
-        " from the liquid through the highlighted cell. Travel with it for a closer look. The symbol changes size to fit the view."
-      : d.target && d.target !== "uptake"
-        ? d.note
-        : "Follow the " +
+        " across a cell on this villus. A thin film shows a possible crossing here. Travel with it to see the enlarged " +
+        (k === "fat" ? "fat package." : k === "glucose" ? "ring." : k === "water" ? "cluster." : "pair.")
+      : edge
+        ? "Track the " +
           cue +
-          " at the right edge of the section. This replay enlarges one example and slows the crossing.",
+          " from the liquid through the highlighted cell. Travel with it for a closer look. The symbol changes size to fit the view."
+        : d.target && d.target !== "uptake"
+          ? d.note
+          : "Follow the " +
+            cue +
+            " at the right edge of the section. This replay enlarges one example and slows the crossing.",
     reading: (f) =>
       display(f, metric) +
       (k === "water" ? " mL/min" : " g/min") +

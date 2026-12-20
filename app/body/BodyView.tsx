@@ -160,6 +160,7 @@ import {
   releaseAddress,
   studyFor,
   variant,
+  bendCrossing,
   toggleTaste,
   toggleAroma,
   coronaryAddress,
@@ -517,7 +518,11 @@ export function BodyView(props: Props) {
       : [];
   const followNutrient = (key: Crossing) => {
     if (!depth) return;
-    if (depth.kind === "tunnel" || depth.kind === "bend") study(address("villus", props.view) + "~~" + key);
+    if (depth.kind === "bend" && depth.atTip) {
+      followContact(false);
+      study(bendCrossing(depth, key, elapsedPart(gastricTime.current)));
+    } else if (depth.kind === "tunnel" || depth.kind === "bend")
+      study(address("villus", props.view) + "~~" + key);
     else study(variant(depth, key, ""));
   };
   const tissueRoom =
@@ -955,9 +960,11 @@ export function BodyView(props: Props) {
   const gastricBar = useRef<HTMLDivElement>(null);
   const underFlake = submerged && followingAllowed(entryAt(props.frame, 0));
   const gastricTime = useRef(
-    (gastricPanel || tractOpen || openInPlace || bowelOpen) && mark?.moment !== undefined
-      ? mark.moment * (onPortion(mark.zone) && canFollowPortion ? portionSeconds : squeezeSeconds)
-      : 0,
+    depth?.portionPhase !== undefined
+      ? depth.portionPhase * portionSeconds
+      : (gastricPanel || tractOpen || openInPlace || bowelOpen) && mark?.moment !== undefined
+        ? mark.moment * (onPortion(mark.zone) && canFollowPortion ? portionSeconds : squeezeSeconds)
+        : 0,
   );
   const enterWall = (target: string, n = 0) => {
     setOpenings((prev) => ({ ...prev, cutaway: n }));
@@ -1078,7 +1085,7 @@ export function BodyView(props: Props) {
   const [tipLens, lookInTip] = useState(
     !!depth?.tipFlow || !!depth?.tipCell || !!mark?.zone?.startsWith("gut-tip-"),
   );
-  const atContact = depth?.kind === "tunnel" && !!depth.transfer;
+  const atContact = (depth?.kind === "tunnel" || bendTip) && !!depth?.transfer;
   const [carry, followContact] = useState(!!mark?.zone?.startsWith("gut-contact-track"));
   const onTip = depth?.kind === "tunnel" && depth.targetGroup === "villi" && tipLens;
   const tipNutrients =
@@ -1313,7 +1320,11 @@ export function BodyView(props: Props) {
                                                         : depth?.kind === "adrenal"
                                                           ? adrView
                                                           : depth?.kind === "bend"
-                                                            ? bendSeat
+                                                            ? atContact
+                                                              ? carry
+                                                                ? "gut-contact-track-bend"
+                                                                : "gut-contact-bend"
+                                                              : bendSeat
                                                             : depth?.kind === "pepsin"
                                                               ? atBond
                                                                 ? "peptide-bond"
@@ -2160,7 +2171,7 @@ export function BodyView(props: Props) {
         live.current.stomachSurface || isReceiving(live.current.zone) ? "cutaway" : live.current.depth?.kind;
       const downAirway = mode === "bronchiole" && live.current.zone === "bore";
       const insideInlet = mode === "reflux" && live.current.zone === "down-inlet";
-      const atContact = mode === "tunnel" && live.current.zone.startsWith("gut-contact");
+      const atContact = (mode === "tunnel" || mode === "bend") && live.current.zone.startsWith("gut-contact");
       const contactLens = atContact && live.current.zone.startsWith("gut-contact-track");
       const atTip =
         atContact ||
@@ -2437,7 +2448,9 @@ export function BodyView(props: Props) {
         camera.near = 0.18;
       } else if (mode === "bend") {
         if (atTip) {
-          size = Math.max(3.54, 3.03 / camera.aspect);
+          size = contactLens
+            ? Math.max(0.59, 0.69 / camera.aspect)
+            : Math.max(3.54, (atContact ? 3.82 : 3.03) / camera.aspect);
           center.set(0, 0, 0);
         } else if (inBend) {
           size = 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360);
@@ -3788,11 +3801,12 @@ export function BodyView(props: Props) {
                 (e.clientY - b.top) / b.height,
               )
             : section?.pick(ray);
-          if (d.kind === "tunnel" && d.transfer) {
+          if ((d.kind === "tunnel" || d.kind === "bend") && d.transfer) {
             const options = opportunities(live.current.frame);
             const k =
               target === "lymph" ? "fat" : target === "blood" ? options.find((x) => x !== "fat") : undefined;
-            if (k && options.includes(k) && k !== d.transfer) study(variant(d, k, "uptake"));
+            if (k && options.includes(k) && k !== d.transfer)
+              study(d.kind === "bend" ? bendCrossing(d, k) : variant(d, k, "uptake"));
             return;
           }
           if (
@@ -5226,9 +5240,10 @@ export function BodyView(props: Props) {
                           : mode === "bend" && depth
                             ? {
                                 ...depth,
-                                followPortion: onPortion(zone),
-                                lumen: zone === "in-bend" || zone === "bend-tip",
-                                atTip: zone === "bend-tip",
+                                followPortion: onPortion(zone) || zone.startsWith("gut-contact"),
+                                lumen:
+                                  zone === "in-bend" || zone === "bend-tip" || zone.startsWith("gut-contact"),
+                                atTip: zone === "bend-tip" || zone.startsWith("gut-contact"),
                               }
                             : mode === "acid-gate" && depth
                               ? { ...depth, lumen: zone === "potassium-site" }
@@ -7180,7 +7195,7 @@ export function BodyView(props: Props) {
                 <option value="t4-carrier">At the carrier</option>
               </select>
             )}
-            {bendTip && (
+            {bendTip && !atContact && (
               <>
                 <button
                   type="button"
@@ -9043,7 +9058,7 @@ export function BodyView(props: Props) {
                   </button>
                 ))}
               </div>
-            ) : depth.kind === "tunnel" && depth.transfer ? (
+            ) : (depth.kind === "tunnel" || depth.kind === "bend") && depth.transfer ? (
               <>
                 {nutrients.length > 1 && (
                   <select
@@ -9052,7 +9067,11 @@ export function BodyView(props: Props) {
                     value={depth.transfer}
                     onChange={(e) => {
                       passed?.pause();
-                      study(variant(depth, e.target.value, "uptake"));
+                      study(
+                        depth.kind === "bend"
+                          ? bendCrossing(depth, e.target.value as Crossing)
+                          : variant(depth, e.target.value, "uptake"),
+                      );
                     }}
                   >
                     {nutrients.map((k) => (
@@ -9066,7 +9085,8 @@ export function BodyView(props: Props) {
                   className="depthBack"
                   onClick={() => {
                     passed?.pause();
-                    followNutrient(depth.transfer!);
+                    if (depth.kind === "bend") study(address("villus", props.view) + "~~" + depth.transfer!);
+                    else followNutrient(depth.transfer!);
                   }}
                 >
                   At cell scale
@@ -9860,7 +9880,7 @@ export function BodyView(props: Props) {
               </span>
             </div>
           )}
-          {(onTip || bendTip) && (
+          {(onTip || bendTip) && !atContact && (
             <label className="opening">
               <span>Surface</span>
               <input
@@ -10333,7 +10353,7 @@ export function BodyView(props: Props) {
             ) : atContact ? (
               <>
                 <button aria-pressed={carry} onClick={() => followContact(!carry)}>
-                  {carry ? "See whole fold" : "Travel with it"}
+                  {carry ? (bendTip ? "Whole villus" : "See whole fold") : "Travel with it"}
                 </button>
                 <span className="depthHint">{depth.transfer === "fat" ? "Into lymph" : "Into blood"}</span>
               </>
@@ -10642,6 +10662,7 @@ export function BodyView(props: Props) {
       {state === "ready" && onPortion(zone) && !bendTip && (
         <PortionCycle
           key="feed"
+          initial={elapsedPart(gastricTime.current)}
           bar={gastricBar}
           playing={props.moving}
           toggle={props.toggleMotion}
@@ -10654,7 +10675,7 @@ export function BodyView(props: Props) {
           }}
         />
       )}
-      {state === "ready" && gastricPanel && !onPortion(zone) && (
+      {state === "ready" && gastricPanel && !bendTip && !onPortion(zone) && (
         <GastricCycle
           pit={pit}
           into={underPit?.amountVisible ? (underPit.water ? "water" : "meal") : undefined}
