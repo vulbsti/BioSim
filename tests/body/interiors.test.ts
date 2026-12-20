@@ -6989,3 +6989,61 @@ test("Meal entry, lining activity and named path all agree on the selected mater
   assert.equal(pathAt(onPath(gain, "gut", "tunnel", false)!), "Carbs.6");
   assert.equal(readPath("meal", true, "Carbs.7")!.path.stops[gain.index + 1].view, "villus~passage");
 });
+import { valveBlood, valveSample } from "../../app/body/valveBlood";
+import { valveNormal, valveOrigin } from "../../app/pulse/valveSeat";
+test("Enlarged cells cross each valve forward only while it passes blood and retrace the same path", () => {
+  const blood = valveBlood({});
+  for (const heartRate of [72, 138]) {
+    const c = heartCycle({ heartRate, strokeVolume: 77, map: 92, sympathetic: 0.5 });
+    for (const [k, room] of [
+      ["mitral", "lv"],
+      ["tricuspid", "rv"],
+      ["aortic", "lv"],
+      ["pulmonary", "rv"],
+    ] as const) {
+      const sample = blood.group.getObjectByName("Passing " + k) as T.InstancedMesh;
+      const axis = valveNormal(k),
+        origin = valveOrigin(k);
+      let seen = 0,
+        previous: number[] = [];
+      const pos = new T.Vector3(),
+        m = new T.Matrix4();
+      for (let i = 0; i < c.samples; i++) {
+        const t = (i + 0.5) / c.samples;
+        const flow = valveSample(c, k, t);
+        blood.update(c, t, room, "");
+        if (!sample.visible) {
+          previous = [];
+          continue;
+        }
+        assert.ok(c.open[k][i] && c.passed[k][i + 1] > c.passed[k][i]);
+        const z = Array.from({ length: sample.count }, (_, index) => {
+          sample.getMatrixAt(index, m);
+          return pos.setFromMatrixPosition(m).sub(origin).dot(axis);
+        });
+        if (flow.opening > 0.9 && previous.length) {
+          for (const [j, d] of z.entries()) {
+            if (previous[j] < 0 && d >= 0) seen++;
+            if (Math.abs(previous[j]) < 9) assert.ok(d >= previous[j] - 0.00001, k);
+          }
+        }
+        const saved = sample.instanceMatrix.array.slice();
+        blood.update(c, (t + 0.19) % 1, room, "");
+        blood.update(c, t, room, "");
+        assert.deepEqual(sample.instanceMatrix.array, saved);
+        previous = z;
+      }
+      assert.ok(seen > 8, k + " " + heartRate);
+      blood.update(c, 0.7, room, "supports");
+      assert.equal(sample.visible, false);
+    }
+  }
+  blood.update(
+    heartCycle({ heartRate: 88, strokeVolume: 79, map: 93, sympathetic: 0.3 }),
+    0.77,
+    undefined,
+    "",
+  );
+  assert.equal(blood.group.visible, false);
+  blood.dispose();
+});

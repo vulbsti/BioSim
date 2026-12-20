@@ -7,7 +7,9 @@ import { address } from "./depth";
 import { atrialFlow } from "./atrialView";
 import { lungFlowAt } from "./pulmonaryFlow";
 import { outflowAt } from "./arterialCycle";
-import { localHeartReading } from "./chamberSection";
+import { localHeartReading, valveIn } from "./chamberSection";
+import { transport } from "./beat";
+import type { Valve } from "../simulation/heart";
 
 export function updateChamberControl(
   label: HTMLDivElement | null,
@@ -19,7 +21,15 @@ export function updateChamberControl(
   label.dataset.phase = String(phase);
   showBeatTrace(label, cycle, phase, key);
   const slider = label.querySelector("input")!;
-  const flow = label.querySelector(".flowRates");
+  const sample = valveIn(label.dataset.valve ?? "");
+  let passing = "";
+  if (sample) {
+    const rate = Math.round(transport(cycle, sample, phase).flux);
+    const num = label.querySelector(".valveRates b")!;
+    if (num.textContent !== String(rate)) num.textContent = String(rate);
+    passing = " · " + sample + " flow " + rate + " mL/s";
+  }
+  const flow = sample ? null : label.querySelector(".flowRates");
   if (flow?.classList.contains("atriumRates")) {
     const { inflow, outflow, volume } = atrialFlow(cycle, phase, flow.hasAttribute("data-right"));
     const a = Math.round(inflow.flux),
@@ -84,7 +94,7 @@ export function updateChamberControl(
     return;
   }
   const { label: name, stage, detail, amount } = localHeartReading(cycle, phase, key);
-  const status = name + " · " + stage + " · " + amount + " · " + detail;
+  const status = name + " · " + stage + " · " + amount + " · " + detail + passing;
   if (slider.getAttribute("aria-valuetext") !== status) {
     label.dataset.stage = stage;
     label.querySelector("small")!.textContent = amount.includes("mmHg") ? "Pressure difference" : name;
@@ -104,6 +114,7 @@ export function ChamberControls({
   change,
   seek,
   enter,
+  valve,
   entryName = "Enter",
 }: {
   panel: RefObject<HTMLDivElement | null>;
@@ -114,14 +125,24 @@ export function ChamberControls({
   seek: (phase: number) => void;
   enter?: () => void;
   entryName?: string;
+  valve?: Valve;
 }) {
   return (
     <div
       className="chamberDial"
       data-beat-mode={depth.kind}
+      data-valve={valve}
       data-supply={depth.kind === "head-supply" ? true : undefined}
       ref={panel}
     >
+      {valve && (
+        <div className="flowRates atriumRates valveRates">
+          <span>Red cells enlarged</span>
+          <span>
+            {valve[0].toUpperCase() + valve.slice(1)} <b>—</b> mL/s
+          </span>
+        </div>
+      )}
       {(depth.kind === "vein-mouths" || depth.kind === "caval-mouths") && (
         <div
           className="flowRates lungRates atriumRates"

@@ -1946,7 +1946,9 @@ try {
     assert.match(await here.innerText(), /Mix the meal/);
     await choose("Fat");
     await time.fill("0");
-    assert.match(await dialog.getByLabel("Open enter the lymph").innerText(), /—/);
+    // No preceding interval for uptake. The inventory is already known.
+    assert.match(await dialog.getByLabel("Open fat uptake").innerText(), /—/);
+    assert.match(await dialog.getByLabel("Open enter the lymph").innerText(), /0\.00\s*g/);
     await time.fill("120");
     await choose("Open split a droplet");
     await p.locator("canvas[data-tissue=mixing]").waitFor();
@@ -10272,6 +10274,58 @@ try {
     await click("Previous stop");
     await heading("Water at the lining");
     await p.waitForFunction(() => new URL(location.href).searchParams.get("path") === "Water.contact");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&still=1&angle=in-lv-mitral&cut=93&pose=.498348,-.496996,.710383,0,0,0",
+    );
+    await ready();
+    const dial = p.locator(".chamberDial"),
+      rate = dial.locator(".valveRates b");
+    const beat = p.getByLabel("Scrub one heartbeat");
+    const seat = p.getByLabel("Heart viewpoint");
+    const cv = p.locator("canvas[data-tissue=chambers]");
+    const changing = async (k: string, open: boolean) => {
+      await p.waitForFunction(
+        ([v, pos]) => {
+          const el = document.querySelector(".chamberDial");
+          const n = Number(el?.querySelector(".valveRates b")?.textContent);
+          return el?.getAttribute("data-valve") === v && (pos ? n > 0 : n === 0);
+        },
+        [k, open],
+      );
+    };
+    await changing("mitral", true);
+    const initial = await rate.innerText();
+    const before = await cv.getAttribute("data-camera");
+    const entering = await cv.screenshot();
+    await click("Ejection");
+    await changing("mitral", false);
+    const shut = await cv.screenshot();
+    assert.ok(!entering.equals(shut));
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    const phase = await beat.inputValue();
+    await seat.selectOption("in-lv-aortic");
+    await changing("aortic", true);
+    assert.equal(await beat.inputValue(), phase);
+    await click("Filling");
+    await changing("aortic", false);
+    await seat.selectOption("in-la-mitral");
+    await beat.fill("775");
+    await changing("mitral", true);
+    assert.equal(await rate.innerText(), initial);
+    await seat.selectOption("in-rv-tricuspid");
+    await changing("tricuspid", true);
+    await click("Ejection");
+    await changing("tricuspid", false);
+    await seat.selectOption("in-rv-pulmonary");
+    await changing("pulmonary", true);
+    await click("Filling");
+    await changing("pulmonary", false);
+    await click("Back to section");
+    await p.getByLabel("Open the heart wall").waitFor();
+    assert.equal(await rate.count(), 0);
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
