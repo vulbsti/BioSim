@@ -12964,3 +12964,53 @@ body:has(.whereAtlas[open]) {
     font-size: 11.5px;
   }
 }
+.whole .bodyScene .partMove {
+  position: absolute;
+  left: 4%;
+  top: 32%;
+  width: min(27%, 114px);
+  display: grid;
+  place-items: center;
+  z-index: 3;
+  gap: 1px;
+  background: linear-gradient(150deg, #162633e8, #13222fd1);
+  padding: 5px;
+  border: 1px solid #91dacf49;
+  border-radius: 13px;
+  color: #a4f0df;
+  font-size: 12px;
+  font-weight: 620;
+}
+.whole .bodyScene .partMove:is(:focus-visible, :hover) {
+  background: #173337;
+  border-color: #74dbca;
+}
+.partMove img {
+  width: 100%;
+  height: auto;
+  max-height: 60px;
+  object-fit: contain;
+}
+.partMove span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+@media (max-width: 820px), (max-height: 660px) {
+  .whole .bodyScene .partMove {
+    left: 4px;
+    width: 88px;
+    top: 26%;
+    font-size: 11px;
+  }
+  .partMove img {
+    max-height: 45px;
+  }
+}
+@media (max-width: 360px) {
+  .whole .bodyScene .partMove {
+    width: 83px;
+    padding-inline: 2px;
+  }
+}

@@ -53,6 +53,11 @@ const muscles: Record<string, string> = {
   FJ3366: "fibula",
   FJ3152: "hip",
 };
+export function bodyMuscle(parent: string) {
+  if (!parent.endsWith("~body")) return "";
+  const id = parent.slice(0, -5);
+  return inRightLeg(id) ? id : "";
+}
 export function inRightLeg(part: string) {
   return (
     (Object.hasOwn(muscles, part) ? muscles[part] : undefined) ?? (rightLegIds.includes(part) ? "foot" : "")
@@ -187,7 +192,7 @@ export function kneeStudy(zoom: boolean, fromBone: boolean, parent: string, targ
     parent: parent || "inside",
     target: s?.id ?? "",
     sites,
-    back: fromBone ? "Back to bones" : "Back to muscles",
+    back: fromBone ? "Back to bones" : bodyMuscle(parent) ? "Back to body" : "Back to muscles",
     title: s?.name ?? (zoom ? "Inside the knee" : "Straighten the knee"),
     note:
       s?.note ??

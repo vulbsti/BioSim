@@ -9932,3 +9932,13 @@ test("The extra cuff moment follows the horizontal reach of the same shin", () =
     assert.equal(kneeAt(a, false).moment, 0);
   }
 });
+test("Whole-body muscle links point back to the original right-side study", () => {
+  const part = "FJ1394";
+  const root = address("knee", part + "~body", "outer-calf");
+  const d = studyFor("muscle", root, "run", true)!;
+  assert.equal(d.back, "Back to body");
+  assert.equal(d.parent, part + "~body");
+  assert.equal(studyFor("muscle", targetAddress(d, "soleus"), "run", true)!.parent, d.parent);
+  assert.equal(kneeStudy(false, false, "FJ1394M~body", "").back, "Back to muscles");
+  assert.equal(kneeStudy(false, true, "FJ3365", "").back, "Back to bones");
+});
