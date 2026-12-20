@@ -120,6 +120,9 @@ export function atSample(d: Study, f: ColonState) {
       d.note = f.filled
         ? "The sample has passed. Its uptake cue has stopped. Blood still flows beneath the surface. Go to 6h to see the crossing."
         : "The tagged sample is still upstream. Go to 6h to watch water cross into the tissue.";
+    } else if (d.waterStep && !d.target) {
+      d.note =
+        "Drag from salt to blood. Gold shows ions entering the tissue. Water follows in blue and reaches the loop of blood vessels. This enlarged replay holds the meal at the same hour.";
     } else if (!d.target && f.uptake) {
       d.note =
         "Gold marks salt absorption. Water follows by osmosis in blue. The whole sample is losing " +
@@ -393,20 +396,23 @@ const uptakeSites: Site[] = [
     note: "Loose connective tissue fills the space between glands and surrounds the vessels. The front is cut back so you can see where the blood runs.",
   },
 ];
-export function colonWallStudy(parent: string, target: string): Study {
+export function colonWallStudy(parent: string, target: string, waterStep = false): Study {
   const site = uptakeSites.find((s) => s.id === target);
   return {
     kind: "colon-wall",
+    waterStep,
     parent: parent || "colon",
     target: site?.id ?? "",
     sites: uptakeSites,
-    back: parent.startsWith("flora")
-      ? "Microbes"
-      : parent.startsWith("colon-path")
-        ? "Inside colon"
-        : "Colon",
-    opening: "Open colon glands",
-    title: site?.name ?? "Where does the water go?",
+    back: waterStep
+      ? "Glands"
+      : parent.startsWith("flora")
+        ? "Microbes"
+        : parent.startsWith("colon-path")
+          ? "Inside colon"
+          : "Colon",
+    opening: waterStep ? "Trace water across the lining" : "Open colon glands",
+    title: site?.name ?? (waterStep ? "From the bowel to blood" : "Where does the water go?"),
     note: site?.note ?? "Look beneath the surface where the lining meets blood.",
     scope: "Illustrative colon lining",
     metrics: ["gut"],

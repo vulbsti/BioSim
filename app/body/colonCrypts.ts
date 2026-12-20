@@ -120,7 +120,9 @@ export function cryptField(d: Section) {
     if (Math.abs(inward.x) > 0.91) across.set(0, 0, 1);
     const lateral = v3().crossVectors(across, inward).normalize();
     const width = v3().crossVectors(inward, lateral);
-    if (noise(n + 4) < (inner ? 0.31 : 0.21)) {
+    // Keep the two examples of salt uptake on the surface absorptive cells.
+    const absorbing = !inner && Math.abs(Math.abs(apex.x) - 26) < 8;
+    if (!absorbing && noise(n + 4) < (inner ? 0.31 : 0.21)) {
       base.put(place(len * 0.61), inward, r * 0.79, 0.44 * len, haze);
       cups.put(place(0.3 * len), inward, r * 1.1, len * 0.33, haze);
       if (!inner) openings.push(apex);
