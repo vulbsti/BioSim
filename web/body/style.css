@@ -7082,7 +7082,7 @@
     font-size: 12px;
   }
 }
-/* Matched pancreas and muscle samples. The four buttons define the exact
+/* Matched pancreas and muscle samples. The four slots define the exact
    render viewports in the same canvas, including after a phone rotation. */
 .whole .bodyScene.pairedInsulin canvas {
   pointer-events: none;
@@ -7116,7 +7116,7 @@
   text-align: right;
   width: 112px;
 }
-.whole .tissuePair button[data-tissue-slot="uptake"] strong {
+.whole .tissuePair [data-tissue-slot="uptake"] strong {
   color: #d6b4ff;
 }
 .tissueTrial {
@@ -7163,54 +7163,114 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 2.44fr);
   gap: 10px;
 }
-.whole .tissuePair button {
+.whole .tissuePair [data-tissue-slot] {
   position: relative;
-  background: transparent;
   border: 1px solid #66809460;
   border-radius: 9px;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 3px;
+  gap: 2px;
   flex-wrap: wrap;
   align-content: flex-end;
   overflow: hidden;
+  cursor: crosshair;
   min-height: 0;
   min-width: 0;
-  color: #ecf8ff;
-  text-align: left;
-  padding: 10px;
+  padding: 6px 9px;
   font-size: 13px;
 }
-.tissuePair button:before {
+.tissuePair [data-tissue-slot]:before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(transparent 74%, #08111aee);
+  background: linear-gradient(transparent 72%, #08111aee);
   border-radius: inherit;
+  pointer-events: none;
 }
-.tissuePair button:hover,
-.tissuePair button:focus-visible {
+.whole .tissuePair [data-focused="true"],
+.whole .tissuePair [data-tissue-slot]:focus-within {
   border-color: #80e4c9;
-  box-shadow: 0 0 0 1px #8cf2dc77;
+  box-shadow: 0 0 0 1px #8cf2dc66;
 }
-.tissuePair button span,
-.tissuePair button strong {
+.whole .tissuePair button {
   position: relative;
-  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: inherit;
+  line-height: 1.1;
+  color: #ecf8ff;
 }
-.tissuePair button span {
+.whole .tissuePair .enterTissue {
+  padding: 5px 6px;
+  border-radius: 8px;
+  background: #0b1725bc;
+  margin-left: -3px;
+  min-height: 26px;
+}
+.tissuePair .enterTissue span {
   display: inline-flex;
   align-items: center;
   gap: 3px;
 }
-.tissuePair button strong {
+.whole .tissuePair .matchName {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  border: 1px solid #91efdb8c;
+  border-radius: 16px;
+  padding: 4px 7px;
+  background: #0a2729ef;
+  color: #a9f4de;
+  max-width: calc(100% - 10px);
+}
+.tissuePair .matchName span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tissuePair .matchName svg {
+  flex: none;
+}
+.whole .tissuePair button:hover,
+.whole .tissuePair button:focus-visible {
+  background: #85edd4;
+  color: #0b1824;
+}
+.tissuePair strong {
+  position: relative;
   font-size: 14px;
   font-weight: 560;
   color: #7bfbe0;
+  line-height: 1;
+  margin-bottom: 5px;
+  pointer-events: none;
 }
-.tissuePair button[data-tissue-slot="reserve"] strong {
+.tissuePair [data-tissue-slot="reserve"] strong {
   color: #ffdb8f;
+}
+.matchMenu {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #446173;
+  color: #c8e7e7;
+}
+.matchMenu:focus-within,
+.matchMenu:hover {
+  outline: 2px solid #80e4c9;
+}
+.matchMenu select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
 }
 .whole .pairedInsulin .camera {
   bottom: 44px;
@@ -7247,11 +7307,22 @@
   .tissuePair {
     gap: 5px;
   }
-  .whole .tissuePair button {
+  .whole .tissuePair [data-tissue-slot] {
     font-size: 11px;
-    padding: 6px;
+    padding: 3px 5px;
   }
-  .tissuePair button strong {
+  .whole .tissuePair .enterTissue {
+    padding: 3px 4px;
+    min-height: 22px;
+  }
+  .whole .tissuePair .matchName {
+    padding: 3px 5px;
+    gap: 2px;
+  }
+  .tissuePair strong {
+    margin-bottom: 3px;
+  }
+  .tissuePair strong {
     font-size: 11px;
   }
 }
@@ -7264,12 +7335,12 @@
   .tissuePair {
     gap: 6px;
   }
-  .whole .tissuePair button,
-  .tissuePair button strong {
+  .whole .tissuePair [data-tissue-slot],
+  .tissuePair strong {
     font-size: 12px;
   }
-  .whole .tissuePair button {
-    padding: 7px;
+  .whole .tissuePair [data-tissue-slot] {
+    padding: 5px;
   }
   .trialLabel b {
     font-size: 13px;
@@ -7315,7 +7386,19 @@
 .trialParts button:nth-child(2):before {
   background: #cb9aff;
 }
-.trialParts button:last-child:before {
+.whole .tissuePair [data-tissue-slot="islet"] .matchName span {
+  font-size: min(12px, 2.9vw);
+}
+@media (max-width: 365px) {
+  .whole .pairedInsulin .camera:has(.trialParts) .trialParts button {
+    padding: 4px;
+  }
+  .whole .pairedInsulin .camera:has(.trialParts):has(.viewHistory) .trialParts button {
+    padding-inline: 2px;
+    font-size: 10.5px;
+  }
+}
+.trialParts button:last-of-type:before {
   background: #ffd575;
 }
 @media (max-width: 710px) {
@@ -7353,7 +7436,7 @@
   }
 }
 @media (max-width: 370px) {
-  .pairedInsulin .camera:has(.viewHistory) .trialParts button:before {
+  .pairedInsulin .camera .trialParts button:before {
     display: none;
   }
 }

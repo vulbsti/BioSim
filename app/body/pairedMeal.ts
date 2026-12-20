@@ -2,6 +2,36 @@ import * as T from "three";
 import { deliverySeconds } from "./recruitment";
 import type { Frame, Metric } from "./model";
 import type { InteriorScene } from "./tissue";
+import { metabolicStudy } from "./metabolism";
+import { uptakeStudy } from "./uptakeStudy";
+
+export type Sample = "islet" | "reserve" | "uptake";
+export function pairedStudy(kind: Sample, target = "") {
+  return kind === "uptake"
+    ? uptakeStudy("reserve~inside", target)
+    : metabolicStudy(kind, "meal", kind === "reserve" ? "inside" : "", target);
+}
+
+// The same named structure in two illustrative sections. Only accept
+// positions and sites offered by the corresponding full study.
+export function matchTissue(key: string, membrane: boolean) {
+  const [kind, id, extra] = key.split(".");
+  if (!id || extra !== undefined || (kind !== "islet" && kind !== (membrane ? "uptake" : "reserve"))) return;
+  const study = pairedStudy(kind, id);
+  if (study.target !== id) return;
+  return { kind, id, key, title: study.title, note: study.note };
+}
+export type TissueMatch = NonNullable<ReturnType<typeof matchTissue>>;
+export type TissuePicker = (slot: HTMLElement, x: number, y: number) => string;
+
+function frameSample(lens: T.PerspectiveCamera, kind: Sample, width: number, height: number) {
+  const islet = kind === "islet",
+    transport = kind === "uptake";
+  lens.aspect = width / height;
+  const span = islet ? 87 : transport ? Math.max(82, 98 / lens.aspect) : Math.max(118, 215 / lens.aspect);
+  lens.position.set(0, islet ? 0 : transport ? -15 : -6, span / (2 * Math.tan((lens.fov * Math.PI) / 360)));
+  lens.updateProjectionMatrix();
+}
 
 // Two runs of the same meal. Reuse the existing scenes, camera and GL
 // context. Advance each scene's local movement once per rendered frame,
@@ -15,14 +45,17 @@ export function drawPairedMeal(
   half: Frame,
   dt: number,
   metric: Metric,
-  get: (kind: "reserve" | "islet" | "uptake") => InteriorScene,
+  get: (kind: Sample) => InteriorScene,
   phase: number,
-) {
+  match?: TissueMatch,
+): TissuePicker {
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
   const bounds = canvas.getBoundingClientRect();
   const auto = renderer.autoClear;
   renderer.autoClear = false;
+  // Direct links can start paused before the first normal scene draw.
+  renderer.setClearColor(0, 0);
   renderer.clear();
   renderer.setScissorTest(true);
   const slots = board.querySelectorAll<HTMLElement>("[data-tissue-slot]");
@@ -31,7 +64,8 @@ export function drawPairedMeal(
       const islet = slot.dataset.tissueSlot === "islet",
         second = slot.dataset.half === "true";
       const transport = slot.dataset.tissueSlot === "uptake";
-      const detail = get(islet ? "islet" : transport ? "uptake" : "reserve");
+      const kind = islet ? "islet" : transport ? "uptake" : "reserve";
+      const detail = get(kind);
       const area = slot.getBoundingClientRect();
       const width = Math.round(area.width),
         height = Math.round(area.height);
@@ -40,14 +74,7 @@ export function drawPairedMeal(
         bottom = h - Math.round(area.bottom - bounds.top);
       renderer.setScissor(left, bottom, width, height);
       renderer.setViewport(left, bottom, width, height);
-      lens.aspect = width / height;
-      const span = islet ? 87 : transport ? Math.max(82, 98 / lens.aspect) : Math.max(118, 215 / lens.aspect);
-      lens.position.set(
-        0,
-        islet ? 0 : transport ? -15 : -6,
-        span / (2 * Math.tan((lens.fov * Math.PI) / 360)),
-      );
-      lens.updateProjectionMatrix();
+      frameSample(lens, kind, width, height);
       const visible = detail.group.visible;
       detail.group.visible = true;
       const highlight = islet
@@ -63,7 +90,7 @@ export function drawPairedMeal(
         second ? half : usual,
         second ? 0 : dt,
         0,
-        transport ? "" : highlight,
+        match ? (match.kind === kind ? match.id : "") : transport ? "" : highlight,
         1,
         transport ? phase * deliverySeconds : undefined,
       );
@@ -75,4 +102,32 @@ export function drawPairedMeal(
     renderer.setViewport(0, 0, w, h);
     renderer.autoClear = auto;
   }
+  // Rendering reuses each scene for the second row. Reconstruct the
+  // clicked row at the displayed phase without advancing any clocks.
+  return (slot, x, y) => {
+    const kind = slot.dataset.tissueSlot;
+    if (kind !== "islet" && kind !== "uptake" && kind !== "reserve") return "";
+    const area = slot.getBoundingClientRect();
+    const detail = get(kind),
+      record = slot.dataset.half === "true" ? half : usual;
+    frameSample(lens, kind, Math.round(area.width), Math.round(area.height));
+    lens.updateMatrixWorld();
+    detail.update(
+      record,
+      0,
+      0,
+      match?.kind === kind ? match.id : "",
+      1,
+      kind === "uptake" ? phase * deliverySeconds : undefined,
+    );
+    detail.group.updateMatrixWorld(true);
+    const point = new T.Vector2(
+      ((x - area.left) * 2) / area.width - 1,
+      1 - ((y - area.top) * 2) / area.height,
+    );
+    const ray = new T.Raycaster();
+    ray.setFromCamera(point, lens);
+    const hit = detail.pick(ray);
+    return hit ? kind + "." + hit : "";
+  };
 }

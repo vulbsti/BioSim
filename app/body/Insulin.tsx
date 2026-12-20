@@ -162,6 +162,8 @@ export type SensitivityChoice = {
   change: (half: boolean) => void;
   pending: boolean;
   both: boolean;
+  match?: import("./pairedMeal").TissueMatch;
+  inspectTissue?: (site: string) => void;
   pair: () => void;
 };
 export function SensitivityControls({ s, onRoute = false }: { s: SensitivityChoice; onRoute?: boolean }) {

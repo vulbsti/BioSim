@@ -10149,3 +10149,36 @@ test("Picking a stomach structure preserves the moving boundary and the level of
     v.dispose();
   }
 });
+import { matchTissue, pairedStudy } from "../../app/body/pairedMeal";
+import { matchNote } from "../../app/body/InsulinResponse";
+test("Tissue matches name visible structures in both samples, including each beta cell", () => {
+  for (const kind of ["islet", "reserve", "uptake"] as const) {
+    for (const site of pairedStudy(kind).sites) {
+      const token = kind + "." + site.id;
+      const selected = matchTissue(token, kind === "uptake");
+      assert.equal(selected?.id, site.id);
+      assert.ok(selected?.note);
+      if (kind !== "islet") assert.equal(matchTissue(token, kind === "reserve"), undefined);
+    }
+  }
+  for (const id of betaNames) assert.equal(matchTissue("islet." + id, true)?.id, id);
+  for (const invalid of [
+    "",
+    "islet.",
+    "islet.beta-19",
+    "reserve.beta-5",
+    "islet.blood.1",
+    "lobule.blood",
+    "islet.toString",
+  ])
+    assert.equal(matchTissue(invalid, false), undefined);
+});
+test("The explanation distinguishes resting muscle from the same meal at two sensitivities", () => {
+  const meal = insulinExperiment({ id: "meal", dose: 75, trial: "sensitivity", recipe: "mixed" });
+  const carrier = matchTissue("uptake.carrier", true)!,
+    stores = matchTissue("reserve.glycogen", false)!;
+  assert.match(matchNote(carrier, meal.reference[0], meal.frames[0]), /at rest/);
+  assert.match(matchNote(stores, meal.reference[0], meal.frames[0]), /before the meal/);
+  assert.match(matchNote(carrier, meal.reference[120], meal.frames[120]), /more insulin.*fewer carriers/);
+  assert.match(matchNote(stores, meal.reference[120], meal.frames[120]), /4\.15 g.*2\.87 g/);
+});

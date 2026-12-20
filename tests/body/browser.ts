@@ -11628,6 +11628,70 @@ try {
     assert.equal(await cv.getAttribute("data-target"), "juice");
     assert.equal(await phase.inputValue(), "72");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&watch=insulin&pair=1&compare=sensitivity&still=1&trace=action&phase=.31&pose=0,.015,1,0,0,0&angle=insulin",
+    );
+    await ready();
+    const scene = p.locator(".bodyScene"),
+      bar = p.getByLabel("Scrub both muscle membranes"),
+      menu = p.getByLabel("Match a structure in both rows"),
+      cv = scene.locator("canvas[data-match]");
+    await bar.waitFor();
+    await cv.waitFor();
+    await p.waitForTimeout(400);
+    const cells = scene.locator('[data-tissue-slot="uptake"]'),
+      pancreas = scene.locator('[data-tissue-slot="islet"]');
+    const verify = async (key: string) => {
+      await scene.locator('canvas[data-match="' + key + '"]').waitFor();
+      assert.equal(await menu.inputValue(), key);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+      assert.equal(await bar.inputValue(), "31");
+      assert.equal(await scene.locator(".matchName").count(), key ? 2 : 0);
+    };
+    const tap = async (row: typeof cells, u: number, v: number) => {
+      const a = (await row.boundingBox())!;
+      const x = a.x + u * a.width,
+        y = a.y + v * a.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    const frame = await cells.first().boundingBox();
+    // At this matched instant a purple carrier sits on the vesicle
+    // in the upper sample. The lower sample has no carrier here.
+    await tap(cells.first(), 0.501, 0.694);
+    await verify("uptake.carrier");
+    assert.match(await p.locator(".intro").innerText(), /fewer carriers/);
+    assert.deepEqual(await cells.first().boundingBox(), frame);
+    await tap(cells.last(), 0.501, 0.694);
+    await verify("uptake.vesicle");
+    await tap(cells.last(), 0.501, 0.694);
+    await verify("");
+    await tap(pancreas.last(), 0.34, 0.28);
+    await verify("islet.beta-5");
+    await menu.selectOption("uptake.carrier");
+    await verify("uptake.carrier");
+    await click("Enter half sensitivity muscle uptake");
+    await scene.locator("canvas[data-tissue=uptake][data-target=carrier]").waitFor();
+    assert.equal(await p.getByLabel("Scrub transporter delivery").inputValue(), "31");
+    await click("Whole body");
+    await verify("uptake.carrier");
+    await click("See stores");
+    await menu.selectOption("reserve.glycogen");
+    await scene.locator('canvas[data-match="reserve.glycogen"]').waitFor();
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(saved).searchParams.get("match"), "reserve.glycogen");
+    await p.goto(saved);
+    await ready();
+    await scene.locator('canvas[data-match="reserve.glycogen"]').waitFor();
+    assert.equal(await menu.inputValue(), "reserve.glycogen");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    assert.equal(await scene.locator(".matchName").count(), 2);
+    await scene.locator(".matchName").first().click();
+    await scene.locator('canvas[data-match=""]').waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
