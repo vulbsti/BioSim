@@ -108,6 +108,15 @@ export function arteryWalls(d: Section) {
     surfaces.push({ mesh, refresh });
     return g.color;
   }
+  arterialPanels(panel);
+  return (cut: number, pulse: number) => {
+    for (const x of surfaces) x.refresh(cut, pulse);
+  };
+}
+
+// From a ventricular camera the artery is intact. Reuse these same
+// panels, including the coronary mouths and the three arch branches.
+export function arterialPanels(panel: WallPanel) {
   coronarySleeve(panel);
   const bounds = [40, 54, ...ports.flatMap((p) => [p.s - p.half, p.s + p.half]), 144, archLength];
   const steps = 24;
@@ -205,7 +214,4 @@ export function arteryWalls(d: Section) {
       );
     }
   }
-  return (cut: number, pulse: number) => {
-    for (const x of surfaces) x.refresh(cut, pulse);
-  };
 }

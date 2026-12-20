@@ -10312,7 +10312,7 @@
 }
 @media (max-width: 480px) {
   .whole .bodyScene .depthTop:has(.supplyLink) button {
-    padding-inline: 6px;
+    padding-inline: clamp(3px, calc(10vw - 30px), 6px);
     font-size: 11px;
   }
   .whole .bodyScene .depthTop:has(.supplyLink) {

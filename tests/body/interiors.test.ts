@@ -7047,3 +7047,24 @@ test("Enlarged cells cross each valve forward only while it passes blood and ret
   assert.equal(blood.group.visible, false);
   blood.dispose();
 });
+import { outflowShape } from "../../app/body/valveOutlets";
+test("The two open valve seats look into bending arterial walls, including under expansion", () => {
+  for (const key of ["aortic", "pulmonary"] as const) {
+    const g = outflowShape(key),
+      m = new T.MeshBasicMaterial({ side: T.DoubleSide }),
+      wall = new T.Mesh(g, m);
+    const ray = new T.Raycaster(valveOrigin(key), valveNormal(key), 0, 140);
+    const distance = () => {
+      g.computeBoundingSphere();
+      return ray.intersectObject(wall)[0].distance;
+    };
+    // A ray along the axis meets the far wall of the turn. The old
+    // open-ended cuffs revealed either a background or a sealed end.
+    const d = distance();
+    assert.ok(key === "aortic" ? d > 44 && d < 62 : d > 20 && d < 30, key);
+    g.setAttribute("position", g.getAttribute("full"));
+    assert.ok(distance() > d);
+    g.dispose();
+    m.dispose();
+  }
+});

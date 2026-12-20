@@ -524,6 +524,37 @@ export function BodyView(props: Props) {
   const cardiac = usesHeartbeat(depth?.kind);
   const [whereInHeart, goInHeart] = useState(mark?.zone ?? "");
   const heartVisit = depth?.kind === "chambers" ? heartSeat(whereInHeart) : undefined;
+  const facing = heartVisit && depth ? (valveIn(depth.target) ?? heartVisit.to) : undefined;
+  const previousSide =
+    (arch || outlet) && depth?.parent.startsWith("chambers")
+      ? heartSeat(depth.parent.split("~")[3] ?? "")
+      : undefined;
+  function restoreChamber() {
+    if (!previousSide || !depth) return;
+    goInHeart(previousSide.zone);
+    study(depth.parent.split("~").slice(0, 3).join("~").replace(/~+$/, ""));
+  }
+  function compareValve() {
+    if (!depth || !heartVisit || !facing) return;
+    setHeartTime(beatPhase.current);
+    if (facing === "mitral" || facing === "tricuspid") {
+      const other = viewsInHeart.find((s) => s.to === facing && s.from !== heartVisit.from)!;
+      goInHeart(other.zone);
+      if (depth.target && depth.target !== facing) study(address("chambers", depth.parent));
+      return;
+    }
+    const parent = variant(depth, heartVisit.zone, depth.target);
+    if (facing === "aortic") {
+      showBulb(true);
+      travelArch(undefined);
+      showOrigins("");
+      study(address("aorta", parent));
+    } else {
+      faceValve(true);
+      travelTrunk(0.58);
+      study(depth.parent.startsWith("lung-outlet") ? depth.parent : address("lung-outlet", parent));
+    }
+  }
   const startingDepth =
     depth?.kind === "chambers"
       ? 93
@@ -5524,6 +5555,10 @@ export function BodyView(props: Props) {
                   aria-label={depth.back}
                   className="depthBack"
                   onClick={() => {
+                    if (previousSide) {
+                      restoreChamber();
+                      return;
+                    }
                     if (inlets && !systemic) turnChest(true);
                     if (outlet) turnChest(false);
                     study(depth.parent);
@@ -8804,40 +8839,43 @@ export function BodyView(props: Props) {
             )}
             {cardiac ? (
               <ChamberControls
-                valve={heartVisit ? (valveIn(depth.target) ?? heartVisit.to) : undefined}
+                initialPhase={beatPhase.current}
+                valve={facing}
                 panel={sectionBar}
                 playing={props.moving}
                 toggle={props.moving ? props.freeze : props.toggleMotion}
                 entryName={
-                  outlet
-                    ? valveView
-                      ? "Ventricle"
-                      : "Air sac"
-                    : returning
-                      ? "Inlets"
-                      : systemic
-                        ? "Tricuspid"
-                        : inlets
-                          ? "Mitral"
-                          : lungLoop
-                            ? depth.target === "trunk"
-                              ? "At split"
-                              : fromLung
-                                ? "To heart"
-                                : loopRoom
-                                  ? "Enter"
-                                  : "Air sac"
-                            : branchMap
-                              ? depth.target === "leftArm" || depth.target === "rightArm"
-                                ? "Origin"
-                                : "Brain"
-                              : insideArch
-                                ? supplying
-                                  ? "Trace"
-                                  : "Branches"
-                                : arch && onCoronary
-                                  ? "Origins"
-                                  : "Enter"
+                  heartVisit
+                    ? "Other side"
+                    : outlet
+                      ? valveView
+                        ? "Ventricle"
+                        : "Air sac"
+                      : returning
+                        ? "Inlets"
+                        : systemic
+                          ? "Tricuspid"
+                          : inlets
+                            ? "Mitral"
+                            : lungLoop
+                              ? depth.target === "trunk"
+                                ? "At split"
+                                : fromLung
+                                  ? "To heart"
+                                  : loopRoom
+                                    ? "Enter"
+                                    : "Air sac"
+                              : branchMap
+                                ? depth.target === "leftArm" || depth.target === "rightArm"
+                                  ? "Origin"
+                                  : "Brain"
+                                : insideArch
+                                  ? supplying
+                                    ? "Trace"
+                                    : "Branches"
+                                  : arch && onCoronary
+                                    ? "Origins"
+                                    : "Enter"
                 }
                 depth={
                   systemic
@@ -8873,65 +8911,71 @@ export function BodyView(props: Props) {
                 change={study}
                 seek={setHeartTime}
                 enter={
-                  outlet
-                    ? () => {
-                        if (valveView) {
-                          goInHeart("in-rv-pulmonary");
-                          study(address("chambers", props.view, "rv"));
-                        } else study(address("air-sac", props.view));
-                      }
-                    : returning
-                      ? enterRightAtrium
-                      : systemic
-                        ? () => {
-                            goInHeart("in-ra-tricuspid");
-                            study(address("chambers", props.view, "ra"));
-                          }
-                        : inlets
-                          ? () => {
-                              goInHeart("in-la-mitral");
-                              study(address("chambers", props.view, "la"));
+                  heartVisit
+                    ? compareValve
+                    : outlet
+                      ? () => {
+                          if (valveView) {
+                            if (previousSide) {
+                              restoreChamber();
+                              return;
                             }
-                          : lungLoop
+                            goInHeart("in-rv-pulmonary");
+                            study(address("chambers", props.view, "rv"));
+                          } else study(address("air-sac", props.view));
+                        }
+                      : returning
+                        ? enterRightAtrium
+                        : systemic
+                          ? () => {
+                              goInHeart("in-ra-tricuspid");
+                              study(address("chambers", props.view, "ra"));
+                            }
+                          : inlets
                             ? () => {
-                                if (depth.target === "trunk") {
-                                  faceValve(false);
-                                  travelTrunk(0.5);
-                                  study(address("lung-outlet", props.view));
-                                  return;
-                                }
-                                if (!loopRoom) {
-                                  study(address("air-sac", props.view));
-                                  return;
-                                }
-                                const section = depth.parent.startsWith("chambers~")
-                                  ? depth.parent.split("~")[1]
-                                  : "";
-                                goInHeart(depth.target === "rv" ? "in-rv-pulmonary" : "in-la-mitral");
-                                study("chambers~" + section + "~" + (fromLung ? "la" : depth.target));
+                                goInHeart("in-la-mitral");
+                                study(address("chambers", props.view, "la"));
                               }
-                            : branchMap
-                              ? () =>
-                                  study(
-                                    depth.target === "leftArm" || depth.target === "rightArm"
-                                      ? address(
-                                          "head-supply",
-                                          depth.parent,
-                                          depth.target === "leftArm" ? "arm" : "trunk",
-                                        )
-                                      : toBrainArtery(depth.target),
-                                  )
-                              : insideArch
-                                ? supplying
-                                  ? () => study(address("head-supply", props.view, depth.target))
-                                  : () => moveInArch(enterAt(""))
-                                : arch && !atBulb && !atOrigins
-                                  ? onCoronary
-                                    ? showSupply
-                                    : enterArch
-                                  : !arch && !heartVisit
-                                    ? () => goInHeart(seatFor(depth.target).zone)
-                                    : undefined
+                            : lungLoop
+                              ? () => {
+                                  if (depth.target === "trunk") {
+                                    faceValve(false);
+                                    travelTrunk(0.5);
+                                    study(address("lung-outlet", props.view));
+                                    return;
+                                  }
+                                  if (!loopRoom) {
+                                    study(address("air-sac", props.view));
+                                    return;
+                                  }
+                                  const section = depth.parent.startsWith("chambers~")
+                                    ? depth.parent.split("~")[1]
+                                    : "";
+                                  goInHeart(depth.target === "rv" ? "in-rv-pulmonary" : "in-la-mitral");
+                                  study("chambers~" + section + "~" + (fromLung ? "la" : depth.target));
+                                }
+                              : branchMap
+                                ? () =>
+                                    study(
+                                      depth.target === "leftArm" || depth.target === "rightArm"
+                                        ? address(
+                                            "head-supply",
+                                            depth.parent,
+                                            depth.target === "leftArm" ? "arm" : "trunk",
+                                          )
+                                        : toBrainArtery(depth.target),
+                                    )
+                                : insideArch
+                                  ? supplying
+                                    ? () => study(address("head-supply", props.view, depth.target))
+                                    : () => moveInArch(enterAt(""))
+                                  : arch && !atBulb && !atOrigins
+                                    ? onCoronary
+                                      ? showSupply
+                                      : enterArch
+                                    : !arch && !heartVisit
+                                      ? () => goInHeart(seatFor(depth.target).zone)
+                                      : undefined
                 }
               />
             ) : depth.pace ? (

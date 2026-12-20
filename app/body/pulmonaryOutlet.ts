@@ -14,7 +14,7 @@ const regions = ["trunk", "rightA", "leftA", "rv"];
 const origin = valveOrigin("pulmonary"),
   normal = valveNormal("pulmonary");
 
-function lining() {
+export function pulmonaryLining() {
   const g = packedSurface(shell.trunk);
   const p = g.attributes.position,
     region = new Uint8Array(p.count);
@@ -47,6 +47,11 @@ function lining() {
   }
   g.setAttribute("color", tone);
   g.morphAttributes.position = [open];
+  return { g, region };
+}
+
+function lining() {
+  const { g, region } = pulmonaryLining();
   const m = lumen(g, region, regions.length);
   m.name = "Pulmonary lining";
   return m;
