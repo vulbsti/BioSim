@@ -301,6 +301,8 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
+[Watch blood in the air pocket wall](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=alveoli~bronchiole!activity%2521FJ2458!sacs~pocket-17&narrow=40&cut=100&phase=.45&still=1&angle=at-rim-side-17&pose=0,0,1,0,0,0). Drag the breath from 15% to 61%. Watch the red cells in the lining, then go back to 45% and change **Diameter loss**. Air can change direction while blood keeps moving forward. **Air sac** shows an enlarged example at the same instant. **Back to duct** restores the wall.
+
 **What fills the gaps between ribs?** At the chest wall choose **Muscles** or [look at the outer layer](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&still=1&angle=chest&pose=.415,.015,.91,0,0,0&phase=.42&view=chest-wall~outer). Touch one side to see its position. Use the top menu to compare **Middle layer** and **Deep layer** at the same angle. Rotate to a side view to look at the direction of the fibres.
 
 **Which way do the ribs move?** Select **Lungs → Frame chest → Ribs** or [start at the end of an inspiration](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&still=1&angle=chest&pose=.415,.015,.91,0,0,0&phase=.42&view=chest-wall). Drag the small breath slider back to the left, then forward. Look at the lower rim, the breastbone and the broad muscle below the lungs. Turn to the side. Tap a rib, a blue strip of cartilage or the lung visible between two ribs. From the wall, **Enter lungs** selects the diaphragm. **Back to body** returns to the wall at the same point in the breath. See the [geometry and motion limits](PHYSIOLOGY_MODEL.md#chest-wall-motion).

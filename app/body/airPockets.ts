@@ -65,10 +65,14 @@ function project(x: number, y: number, r: number, out: T.Vector3) {
       0.034 * sin(2.55 * x) +
       0.012 * cos(9 * a + 4 * x));
   const radius = r * (1 + soft);
+  // Shared edge points undergo the same displacement from both
+  // pockets and on either side of the periodic seam.
+  const interior = smooth(0, 0.5, x) * smooth(rows, rows - 0.5, x);
+  const theta = a + interior * 0.025 * sin(8.2 * x - 5 * a) * cos(4.12 * x + 10 * a);
   return out.set(
-    ductLength * u,
-    0.13 * shift * sin(u * 5.6) + radius * sin(a),
-    -0.08 * sin(u * 3.6) - radius * cos(a),
+    ductLength * u + interior * 0.021 * sin(6.62 * x + 14 * a) * cos(3.77 * x - 6 * a),
+    0.13 * shift * sin(u * 5.6) + radius * sin(theta),
+    -0.08 * sin(u * 3.6) - radius * cos(theta),
   );
 }
 // A deliberate move to the lip of one opening. Keep the entrance in the
@@ -96,33 +100,52 @@ type Batch = T.BufferGeometry[];
 // the far wall. The entrance ridges and pocket lining move together.
 // Keep the merged draw calls. One extra range per layer is enough to
 // isolate the actual opening under a hit, including through the cut.
-// The small vessels here are a moving texture on this pocket's lining.
-// Unroll one wall into a disc. Vary lane spacing and add short bridges.
-// The cells below this film carry no independent flow measurement.
+// Sample a continuous sheet over the curved wall of this one pocket.
+// The enlarged cells only illustrate passage. Their count and speed
+// are not regional blood-flow estimates.
 const closeBed = `
- float a=surfaceUV.y*6.283185+.51;
- vec2 net=vec2(cos(a),sin(a))*cos(1.571*surfaceUV.x)*5.65;
- vec2 bend=vec2(tissueField(posLocal*2.45+marbling*.23),tissueField(posLocal.yzx*2.65+.85));
- net+=1.3*(bend-.5);
- net.x+=.37*sin(net.y*1.37+.52*net.x)+.87*(medium-.5);
- net.y+=.41*sin(net.x*1.26-net.y*.57)+.42*(marbling-.5)+.53*(medium-.5);
- float strand=floor(net.y);
- float across=fract(net.y)-.5;
- float tie=abs(fract(.77*net.x+.17*cos(3.*net.y)+.41*sin(floor(net.y+.5)*27.71))-.5);
- float corner=1.-smoothstep(.056,.192,abs(across));
- float bridge=(1.-smoothstep(.019,.14,tie))*(.39+.51*medium);
- float network=max(corner,bridge);
- float rowTime=passage*(.77+.19*sin(strand*13.2));
- float cellX=fract(net.x*1.47-rowTime+strand*.734)-.5;
- float cell=length(vec2(cellX*1.23,across*2.23));
- float disc=(1.-smoothstep(.26,.42,cell))*(.44+.56*smoothstep(.06,.25,cell));
- float mask=(1.-smoothstep(.22,.48,fwidth(net.y)))*smoothstep(.018,.31,surfaceUV.x);
- vec3 film=mix(vec3(.28,.068,.088),vec3(.69,.114,.089),.48+.52*sin(.45*net.x+.26*strand));
- outgoingLight=mix(outgoingLight,outgoingLight*(.36+film*.61)+film*.11,mask*(.44*network+.66*disc));
- outgoingLight+=mask*disc*.06*vec3(.75,.08,.035);
+// A network in the lining, drawn before the light and the wet film.
+// Warp the center lines and join adjacent strands around tissue islands.
+vec2 net=bedCoordinate*vec2(7.9,8.8);
+vec2 bend=vec2(tissueField(posLocal*2.4+.2),tissueField(posLocal.yzx*3.4+.7));
+net+=(bend-.5)*1.1;
+net.y+=.37*sin(1.05*net.x+.41*net.y)+.36*sin(.69*net.x-.94*net.y)+.38*(marbling-.5);
+net.x+=.33*sin(1.07*net.y+.30*net.x)+.127*sin(2.05*net.x+.68*net.y);
+float row=floor(net.y+.5);
+float side=net.y-row;
+float crossRow=floor(net.y);
+float width=.282+.083*(medium-.5)+.08*(bend.x-.5);
+float tie=net.x*(.72+.12*sin(crossRow*5.13))+.37*cos(crossRow*1.93)+.36*sin(net.y*2.7+.7*net.x);
+float crossLane=fract(tie)-.5;
+float bridge=abs(crossLane)*1.29+.06;
+float neck=max(0.,.13-abs(bridge-abs(side)));
+float lane=min(abs(side),bridge)-neck*neck/.52;
+float coverage=(1.-smoothstep(.12,.6,length(fwidth(net))))*smoothstep(.035,.29,surfaceUV.x);
+float vessel=1.-smoothstep(width-.077,width+.036,lane);
+float wallBand=1.-smoothstep(.012,.086,abs(lane-width));
+// Integer periods close the replay at the end of a breath. Use
+// different spacings and occasional gaps in the column of cells.
+float pace=13.+floor(2.91*sin(1.63*row));
+float path=net.x*.941-pace*passage+.77*sin(3.21*row);
+float shift=path+.213*sin(path*6.283185*3./pace+7.1*row)+.194*cos(path*6.283185*2./pace-3.34*row);
+float slot=mod(floor(shift),pace);
+float occupied=fract(sin(21.5*slot+5.2*row)*127.71);
+float center=fract(shift)-.5;
+float radius=length(vec2(center*.96,side*1.60));
+float disc=smoothstep(.09,.16,occupied)*(1.-smoothstep(.295,.448,radius))*(.19+.81*smoothstep(.035,.20,radius));
+float top=exp(-23.*dot(vec2(center+.053,side+.08),vec2(center+.053,side+.08)));
+float fill=smoothstep(-4.1,2.9,net.x+.23*row);
+vec3 blood=mix(vec3(.305,.006,.047),vec3(.79,.018,.007),fill);
+vec3 stain=mix(diffuseColor.rgb*vec3(.58,.24,.31),blood*.23+.11*diffuseColor.rgb, .85);
+vec3 dyed=mix(diffuseColor.rgb*vec3(1.26,1.41,1.11),stain,vessel);
+dyed=mix(dyed,blood,disc*.98);
+dyed+=.184*top*disc+.028*wallBand*vec3(1.,.56,.26);
+diffuseColor.rgb=mix(diffuseColor.rgb,dyed,coverage*.85);
+roughnessFactor-=coverage*(vessel*.092+.043*disc);
+bumpHeight+=coverage*(.67*vessel+.77*disc-.18*wallBand);
 `;
 function spotlight(d: Section, parent: T.Group, g: T.BufferGeometry, id: string) {
-  const m = id === "rims" ? tissue(0xffe9af, "edge", 0.31, 19, 0.006) : vascular(false);
+  const m = id === "rims" ? tissue(0xef997d, "mucosa", 0.41, 40, 0.004) : vascular(false);
   const base = m.onBeforeCompile,
     key = m.customProgramCacheKey();
   const tint = { value: new T.Color() },
@@ -133,6 +156,20 @@ function spotlight(d: Section, parent: T.Group, g: T.BufferGeometry, id: string)
   m.onBeforeCompile = (s, renderer) => {
     base.call(m, s, renderer);
     s.uniforms.passage = pulse;
+    if (id === "pockets") {
+      s.vertexShader =
+        "attribute vec2 sheetPoint; varying vec2 bedCoordinate;\n" +
+        s.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\n bedCoordinate=sheetPoint;",
+        );
+      s.fragmentShader =
+        "varying vec2 bedCoordinate;\n" +
+        s.fragmentShader.replace(
+          "#include <normal_fragment_maps>",
+          closeBed + "\n#include <normal_fragment_maps>",
+        );
+    }
     s.uniforms.breathTint = tint;
     s.uniforms.unitFill = phase;
     s.uniforms.strength = band;
@@ -141,9 +178,8 @@ function spotlight(d: Section, parent: T.Group, g: T.BufferGeometry, id: string)
       s.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
-    ${id === "pockets" ? closeBed : ""}
     float passing=exp(-pow(abs(surfaceUV.x-unitFill)*3.28,2.));
-    outgoingLight+=breathTint*strength*(.021+.167*passing)+vec3(.045,.016,.006);
+    outgoingLight+=breathTint*strength*(.009+.106*passing)+vec3(.009,.003,.001);
     #include <opaque_fragment>`,
       );
   };
@@ -152,8 +188,8 @@ function spotlight(d: Section, parent: T.Group, g: T.BufferGeometry, id: string)
   slice.setIndex(g.index);
   const mesh = d.add("selected-pocket", new T.Mesh(slice, m), parent);
   mesh.visible = false;
-  return (seed: number, first: number, last: number, fill: number, flow: number, time: number) => {
-    pulse.value = time;
+  return (seed: number, first: number, last: number, fill: number, flow: number, bloodPhase: number) => {
+    pulse.value = bloodPhase;
     mesh.visible = !!seed;
     mesh.userData.seed = seed;
     if (!seed) return;
@@ -190,12 +226,19 @@ function join(
   }
   const one = tiles ? spotlight(d, parent, g, id) : undefined;
   if (tiles) obj.userData.openings = { tiles, sizes };
-  return (count: number, visible: boolean, selected: number, fill: number, flow: number, time: number) => {
+  return (
+    count: number,
+    visible: boolean,
+    selected: number,
+    fill: number,
+    flow: number,
+    bloodPhase: number,
+  ) => {
     obj.visible = visible;
     g.setDrawRange(0, sizes[count]);
     if (tiles && one) {
       const index = tiles.findIndex((s) => s.seed === selected);
-      one(index < 0 || !visible ? 0 : selected, sizes[index], sizes[index + 1], fill, flow, time);
+      one(index < 0 || !visible ? 0 : selected, sizes[index], sizes[index + 1], fill, flow, bloodPhase);
     }
   };
 }
@@ -229,11 +272,13 @@ const shell: Profile = (t) => {
   const u = (t - 0.4) / 0.6;
   return [0.987 * (1 - u ** 1.6), 1.45 + 0.31 * sin(pi * 0.5 * Math.pow(u, 0.81))];
 };
-function face(tile: Tile, n: number, steps: number, profile: Profile) {
+function face(tile: Tile, n: number, steps: number, profile: Profile, detail = false) {
   const piece = sheet(steps, n),
     pt = new T.Vector3();
   const [x, y] = tile.site,
     wave = noise(tile.seed + 3.84);
+  const coords = detail ? new T.BufferAttribute(new Float32Array(piece.points.count * 2), 2) : undefined;
+  if (coords) piece.g.setAttribute("sheetPoint", coords);
   const entrance = profile === ring,
     outer = profile === shell;
   const sunk = 0.097 * (wave - 0.5);
@@ -251,13 +296,19 @@ function face(tile: Tile, n: number, steps: number, profile: Profile) {
       const ridge = 0.012 * sin(37 * u) * sin(22 * v + 6 * t) * sin(t * pi);
       project(u, v, r + offset + ridge, pt);
       const k = i * (n + 1) + j;
+      // Cartesian coordinates across the curved patch avoid a polar
+      // seam and keep the moving cells on the same folds.
+      if (coords) {
+        const radius = 1.89 * reach + 0.3 * (1 - t);
+        coords.setXY(k, radius * (a - x), radius * (b - y));
+      }
       piece.points.setXYZ(k, pt.x, pt.y, pt.z);
       const blend = sin(t * pi);
       const hue = 0.83 + 0.17 * noise(tile.seed * 8.14) + 0.022 * grain + 0.042 * sin(12 * u + 2 * v);
       const shadow = outer
         ? 0.65 + 0.32 * smooth(0, 0.34, t)
         : entrance
-          ? 0.71 + 0.26 * blend
+          ? 0.27 + 0.51 * smooth(0.1, 0.56, t) - 0.21 * smooth(0.74, 1, t) + 0.16 * blend
           : 0.27 + 0.6 * (1 - t) ** 1.65 + 0.12 * blend;
       const base = hue * shadow;
       if (entrance) piece.color.setXYZ(k, 0.99 * base, 0.475 * base, 0.347 * base);
@@ -298,7 +349,7 @@ export function sleeve(d: Section, parent: T.Group, reduced = false, overview = 
   for (const t of tiles) {
     const n = t.vertices.length * (reduced ? (overview ? 5 : 3) : 9);
     rings.push(face(t, n, reduced ? 3 : 8, ring));
-    pockets.push(face(t, n, reduced ? 7 : 19, pocket));
+    pockets.push(face(t, n, reduced ? 7 : 19, pocket, !reduced));
     surfaces.push(face(t, n, reduced ? 8 : 20, shell));
   }
   const sites = reduced ? undefined : tiles;
@@ -312,11 +363,11 @@ export function sleeve(d: Section, parent: T.Group, reduced = false, overview = 
     tissue(0xffffff, "edge", 0.35, 19, 0.006),
     sites,
   );
-  return (cut: number, visible = true, selected = 0, fill = 0, flow = 0, time = 0) => {
+  return (cut: number, visible = true, selected = 0, fill = 0, flow = 0, bloodPhase = 0) => {
     const n = tiles.length - Math.round(cut * tiles.length * 0.5);
-    wall(n, visible, selected, fill, flow, time);
-    cover(n, visible, selected, fill, flow, time);
-    mouths(n, visible, selected, fill, flow, time);
+    wall(n, visible, selected, fill, flow, bloodPhase);
+    cover(n, visible, selected, fill, flow, bloodPhase);
+    mouths(n, visible, selected, fill, flow, bloodPhase);
     return n;
   };
 }
