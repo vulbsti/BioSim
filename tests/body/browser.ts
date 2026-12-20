@@ -13477,6 +13477,48 @@ try {
     await p.getByLabel("Scrub flavor").waitFor();
     await p.getByRole("button", { name: "Open nose" }).waitFor();
   }
+  {
+    // Wide inspection leaves both the chamber dial and local selections usable.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&still=1&angle=in-lv-mitral&cut=93&pose=0.498348,-0.496996,0.710383,0,0,0",
+    );
+    await ready();
+    const canvas = p.locator(".bodyScene canvas");
+    const menu = p.getByLabel("Inspect a heart structure"),
+      beat = p.getByLabel("Scrub one heartbeat");
+    await click("Expand anatomy");
+    await p.waitForTimeout(410);
+    await menu.selectOption("mitral-inner");
+    await beat.fill("777");
+    await click("Other side");
+    await p.locator('canvas[data-camera^="-6.000,-12.000"]').waitFor();
+    await click("Restore panels");
+    assert.equal(await menu.inputValue(), "mitral-inner");
+    assert.equal(await beat.inputValue(), "777");
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=smell-contact~smell-relay!smell-bulb%2521smell-cells!contact&phase=.556&cut=100&still=1&pose=.071,.064,.995,0,0,0&angle=smell-contact",
+    );
+    await ready();
+    await click("Expand anatomy");
+    await p.waitForTimeout(470);
+    const box = (await canvas.boundingBox())!;
+    assert.ok(box.height > p.viewportSize()!.height * 0.66);
+    await click("Receptor");
+    await p.locator("canvas[data-target=gate]").waitFor();
+    await p.locator(".spotInfo p").first().waitFor({ timeout: 4000 });
+    const slider = p.getByLabel("Scrub synaptic release");
+    await slider.fill("76");
+    await p.keyboard.press("Escape");
+    await p.locator(".bodyScene:not(.maximized)").waitFor({ timeout: 4000 });
+    assert.equal(await slider.inputValue(), "76");
+    assert.equal(await canvas.getAttribute("data-target"), "gate");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("t"), "48");
+    await p.keyboard.press("Escape");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

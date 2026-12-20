@@ -1,0 +1,258 @@
+.restoreAnatomy b {
+  display: none;
+}
+
+/* The expanded view owns the stage until Escape or Restore panels.
+   The time controls and the links from the current anatomy remain live. */
+@media (min-width: 1120px) and (min-height: 600px) {
+  .whole:has(.bodyScene.maximized) {
+    --wing: clamp(185px, 16.7vw, 288px);
+    --edge: clamp(20px, 2.2vw, 56px);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .whole:has(.bodyScene.maximized) > header {
+    display: none;
+  }
+  .whole:has(.bodyScene.maximized) > main {
+    min-height: 0;
+  }
+  .whole:has(.maximized) .bodyScene.maximized {
+    inset: 52px var(--edge) 0;
+  }
+  .whole .bodyScene.maximized .camera > button.restoreAnatomy {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    width: auto;
+    padding: 0 13px;
+    margin-left: 9px;
+    border-radius: 25px;
+    background: #162c35;
+    border: 1px solid #6bbfae65;
+    color: #a4eadd;
+  }
+  .whole .bodyScene.maximized .camera > button.restoreAnatomy:hover {
+    background: #204554;
+    color: white;
+  }
+  .restoreAnatomy b {
+    display: inline;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  /* Whole-body experiments are tall. Move the choice of lens and the
+    camera tools to the margins, clear of the body and its labels. */
+  .whole:has(.maximized) .bodyScene.maximized.mealStage:not(.study) {
+    inset: 0 var(--edge);
+  }
+  .whole .bodyScene.maximized.mealStage:not(.study) > canvas {
+    position: absolute;
+    inset: 12px 0 auto;
+    height: calc(100% - 35px);
+    width: 100%;
+  }
+  .whole .bodyScene.maximized.mealStage:not(.study) > .mealSwitch {
+    left: auto;
+    right: 0;
+    top: 18px;
+    transform: none;
+  }
+  .whole .bodyScene.maximized.mealStage:not(.study) > .camera {
+    right: 0;
+    bottom: 19px;
+    left: auto;
+    transform: none;
+  }
+  .whole .bodyScene.maximized.mealStage:not(.study) > .balance {
+    width: min(35vw, 452px);
+    bottom: 16px;
+    left: 0;
+    transform: none;
+  }
+  .whole .bodyScene.maximized.mealStage:not(.study) > .mealPeek {
+    bottom: 16px;
+  }
+  .whole .bodyScene.maximized.mealStage:not(.study) > .camera > span {
+    display: none;
+  }
+
+  /* Only move controls when the scene has a single viewport. Charts
+    attached to a second pane keep their own space. */
+  .whole:has(.maximized)
+    .bodyScene.maximized:is(
+      .mealStage:not(.study),
+      .depthStudy:has(> .sites):not(
+          :has(
+            > :not(
+              .spot,
+              .depthTop,
+              .opening,
+              .sites,
+              .camera,
+              .tag,
+              canvas,
+              .gastricCycle,
+              .airwayFlow,
+              .bronchialMap,
+              .supplyMarks
+            )
+          )
+        )
+    ) {
+    inset: 0 var(--edge);
+    & > .spot {
+      top: 18px;
+      bottom: auto;
+      left: 0;
+      align-items: flex-start;
+      justify-content: flex-start;
+      flex-direction: column;
+      gap: 12px;
+      width: var(--wing);
+      z-index: 5;
+      pointer-events: none;
+      & > * {
+        pointer-events: auto;
+      }
+      & select {
+        max-width: 100%;
+        text-overflow: ellipsis;
+      }
+      & > .spotInfo {
+        width: 100%;
+        max-width: 100%;
+        position: relative;
+        & summary {
+          line-height: 1.38;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          padding: 5px 0;
+        }
+        & section {
+          position: static;
+          transform: none;
+          max-height: calc(100svh - 380px);
+          width: 100%;
+          overflow-y: auto;
+          box-shadow: none;
+          font-size: 13px;
+          padding: 13px;
+          scrollbar-width: thin;
+          margin: 7px 0 0;
+        }
+      }
+    }
+    &.depthStudy {
+      --floor: 48px;
+      --ceiling: 56px;
+      --room-for-detail: 1;
+      &:has(> .gastricCycle) {
+        --floor: 100px;
+      }
+      &:has(> .airwayFlow) {
+        --floor: 88px;
+        & > .airwayFlow {
+          bottom: 58px;
+        }
+      }
+      &:has(> .supplyMarks) {
+        --floor: 87px;
+        --ceiling: 96px;
+        & > .supplyMarks {
+          & > .branchExample {
+            bottom: -38px;
+          }
+          & > .supplyDial {
+            top: -36px;
+          }
+        }
+      }
+      &:has(> .sites > :not(button)) {
+        --floor: 130px;
+        & > .sites {
+          width: calc(100% - 2 * var(--wing));
+          bottom: 55px;
+          left: 50%;
+          transform: translateX(-50%);
+          max-height: 70px;
+          justify-content: center;
+          flex-wrap: wrap;
+        }
+      }
+      & > .opening select {
+        max-width: 100%;
+      }
+      & > .bronchialMap {
+        right: calc((var(--wing) - 130px) / 2);
+        top: 12px;
+      }
+      &:has(> .bronchialMap) > .sites {
+        top: 54%;
+        max-height: calc(100% - 304px);
+      }
+      & > .sites:not(:has(> :not(button))) {
+        position: absolute;
+        display: flex;
+        flex-flow: column nowrap;
+        width: var(--wing);
+        max-width: var(--wing);
+        right: 0;
+        left: auto;
+        top: 46%;
+        bottom: auto;
+        transform: translateY(-50%);
+        max-height: calc(86% - 88px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        gap: 8px;
+        justify-content: flex-start;
+        align-items: stretch;
+        padding: 4px;
+      }
+      & > .sites > button {
+        justify-content: flex-start;
+        flex-shrink: 0;
+        padding: 10px 15px;
+        font-size: 13px;
+        text-align: left;
+      }
+      & > .depthTop {
+        top: 16px;
+        left: calc(var(--wing) + 10px);
+        width: calc(100% - 2 * var(--wing) - 20px);
+        justify-content: center;
+        flex-direction: row;
+        align-items: center;
+      }
+      & > canvas {
+        position: absolute;
+        inset: var(--ceiling) auto auto var(--wing);
+        max-width: none;
+        height: calc(100% - var(--floor) - var(--ceiling));
+        width: calc(100% - 2 * var(--wing));
+      }
+      & > .opening {
+        position: absolute;
+        left: auto;
+        right: 0;
+        bottom: 25px;
+        transform: none;
+        width: var(--wing);
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      & > .opening input[type="range"] {
+        flex: 1;
+        min-width: 55px;
+        width: 80px;
+      }
+      & > .camera {
+        bottom: 9px;
+      }
+      & > .gastricCycle {
+        bottom: 53px;
+      }
+    }
+  }
+}
