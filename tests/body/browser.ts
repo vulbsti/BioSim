@@ -12822,6 +12822,36 @@ try {
     assert.equal(await ride.count(), 0);
     assert.equal(await clock.inputValue(), "0");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&trace=fatUptake&view=cutaway&path=Fat.1&still=1",
+    );
+    await ready();
+    await click("Next stop");
+    const at = p.locator("canvas[data-extent=papilla][data-camera]");
+    await at.waitFor();
+    await heading("Papilla");
+    await p.locator(".bodyScene[data-state=ready]").waitFor();
+    // Allow the switch from stomach to the intestine to settle on narrow screens.
+    await p.waitForTimeout(1050);
+    const shot = await at.getAttribute("data-camera");
+    await click("Bile duct");
+    await heading("Bile duct");
+    await p.locator("canvas[data-target=bile]").waitFor();
+    assert.equal(await at.getAttribute("data-camera"), shot);
+    await click("Pancreas");
+    await heading("Pancreas");
+    await p.locator("canvas[data-target=pancreas]").waitFor();
+    await p.waitForTimeout(460);
+    assert.equal(await at.getAttribute("data-camera"), shot);
+    await click("Next stop");
+    await p.locator("canvas[data-tissue=biliary]").waitFor();
+    await click("Previous stop");
+    await at.waitFor();
+    assert.equal(await at.getAttribute("data-target"), "pancreas");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

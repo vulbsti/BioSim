@@ -250,6 +250,8 @@ In the [mixed meal](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=1
 
 ## Pancreas and liver
 
+[Where bile meets the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&trace=fatUptake&view=bend~cutaway~papilla&path=Fat.2&still=1&angle=papilla&phase=.55&pose=-.304,-.056,.951,0,0,0&cut=100). Tap **Bile duct** and **Pancreas** in turn. Choose **Ducts** to look upstream. [Stand inside the same bend](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway&angle=in-bend&phase=.642&still=1&pose=0,0,1,0,0,0&cut=100) to see the streams join the food. Colors follow release and supply. To compare how much enzyme works, use the fat digestion view.
+
 - [Tail of the pancreas](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=pancreas&scope=body&view=surface~tail&pose=0,.015,1,0,0,0&angle=surface&still=1). Choose **Find islet**. After **Back to body**, switch **Pancreas regions** to **Head and neck** and **Open ducts**. Return and choose **Duodenum** and **Open outlet** to follow food past the duct openings. Each study starts at the selected place. **Enter pancreas** opens the general organ view.
 
 - [Meet at the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&trace=portalInsulin). Pick **Portal vein** or **Artery** in the inlet diagram. Follow the path to **Mixed blood** in the enlarged tissue. **Back to insulin → Liver out** switches from mixing to removal. Select the percentage to see the cells. Move time to the start to see why this reading needs an interval.

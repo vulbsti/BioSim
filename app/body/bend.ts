@@ -64,7 +64,7 @@ function wallSection(
   const h = 1.31 * s + 0.57 * f + 0.34 * cos(6 * a) + 0.91 * cos(2 * a + 0.42 * s) + 1.2 * sin(0.33 * s);
   const ridge = (0.5 + 0.5 * cos(h)) ** 3;
   const longitudinal = (0.5 + 0.5 * sin(15 * a + 0.25 * s + f * 0.6)) ** 1.6;
-  const landing = bump(along / 4) * bump((a - 1.69) / 0.55);
+  const landing = bump(along / 6.5) * bump((a - 1.28) / 0.66);
   const ring =
     smooth(17, 55, d) * (0.23 + ridge * (0.86 + 0.37 * sin(4 * a - s * 0.24))) * (1 - 0.8 * landing);
   const pad = (1.24 * longitudinal + 0.32 * f) * smooth(-1, -12, d);
@@ -220,7 +220,8 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
     const spread = smooth(0, 25, d),
       trail = smooth(0.1, 2.3, d) * smooth(43, 10, d);
     const eddy = d * 0.29 - time * 2.2;
-    const trailX = 0.689 * (1 - spread) + 0.105 * sin(eddy) + 0.187 * sin(0.71 * eddy) * spread;
+    const trailX =
+      (aboard ? 0.346 : 0.63) * (1 - spread) + 0.105 * sin(eddy) + 0.187 * sin(0.71 * eddy) * spread;
     for (let j = 0; j <= liquid.columns; j++) {
       const a = (tau * j) / liquid.columns;
       const ridge =
@@ -234,7 +235,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       if (state.water) temp.copy(aqua).lerp(sky, 0.07 + 0.27 * variation);
       else temp.copy(rich).lerp(pale, mix + 0.1 * variation);
       if (arrival > 0) temp.lerp(state.water ? sky : pale, 0.76 * arrival);
-      if (aboard && trail > 0) {
+      if (!atBodyScale && trail > 0 && cos(a) > 0) {
         // The streams spread into the passing surface. Leave the colors
         // only long enough to show where the secretions entered.
         const x = sin(a) - trailX + 0.049 * ridge;
@@ -265,20 +266,37 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       );
     }
   }
-  const origin = v3();
+  const origin = v3(),
+    outlet = v3(),
+    point = v3(),
+    lastPoint = v3(),
+    lateral = v3(),
+    up = v3(),
+    axis = v3(),
+    drop = v3();
+  // The opening sits just beyond the projecting end of FJ1896. Wrap
+  // the lining around both terminals. Never move the atlas ducts.
+  const sharedOpening = new Set<T.Material>([
+    ...backdrop,
+    currentPaint,
+    debris.material,
+    ...ducts.map((d) => d.tube.material),
+  ]);
+  if (orifice) sharedOpening.add(orifice.material);
   function secretion(a: Inlet) {
     if (!orifice) return;
     const r = rows[anchor];
     const inner = passing(r, a).inside;
     origin
       .copy(r.p)
-      .addScaledVector(r.side, inner - 0.45)
-      .addScaledVector(r.front, 0.21);
+      .addScaledVector(r.side, inner - 3.61)
+      .addScaledVector(r.front, 2.66)
+      .addScaledVector(r.along, 0.36);
     const normal = r.side
       .clone()
       .negate()
       .addScaledVector(r.front, 0.36)
-      .addScaledVector(r.along, -0.24)
+      .addScaledVector(r.along, 0.24)
       .normalize();
     const horizontal = r.along.clone().negate().cross(normal).normalize();
     orifice.position.copy(origin);
@@ -291,27 +309,47 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       duct.tube.visible = level > 0.001;
       if (!duct.tube.visible) continue;
       const { jet } = duct;
+      // Follow the same recess from either side. Source colours share
+      // one opening. Each band spreads into the moving food surface.
+      const sign = idx ? 1 : -1;
+      outlet.copy(origin).addScaledVector(horizontal, 0.235 * sign);
+      lastPoint.copy(outlet).addScaledVector(normal, -0.1);
       for (let i = 0; i <= jet.rows; i++) {
         const u = i / jet.rows;
-        const row = crossSection((anchor - pad - 0.35 + u * (aboard ? 7 : 27)) / innerRows);
+        const phase = 6 * u - time * 2.4 + idx * 0.34;
+        const row = crossSection((anchor - pad + u * (aboard ? 8 : 21)) / innerRows);
         const h = passing(row, a);
-        const phase = 5 * u - time * 2.4 + idx * 0.34;
-        const q = aboard ? u ** 1.16 : 1 - (1 - u) ** 6;
-        const angle = 1.11 - 3.2 * u + idx * 0.52 + 0.38 * sin(phase);
+        const angle = 0.93 - 1.07 * u + idx * 0.42 + 0.24 * sin(phase);
         const [xx, zz] = aboard
-          ? meniscus(h, 0.62 + 0.11 * idx + 0.058 * sin(phase))
-          : [h.fluid * (0.93 * sin(angle) - 0.06), h.depth + h.fluid * (0.89 * cos(angle) - 0.05)];
-        const x = (1 - q) * (inner - 1.37) + q * xx - 0.16 * sin(u * pi);
-        const z = (1 - q) * (0.3 + idx * 0.39) + q * (zz - 0.14) + 0.27 * sin(u * pi);
+          ? meniscus(h, 0.316 + 0.184 * idx + 0.066 * sin(phase))
+          : [h.fluid * (0.97 * sin(angle) - 0.06), h.depth + h.fluid * (0.93 * cos(angle) - 0.05)];
+        const sink = smooth(0.84, 1, u);
+        const q = smooth(0.11, 1.09, u);
+        drop
+          .copy(row.p)
+          .addScaledVector(row.side, xx)
+          .addScaledVector(row.front, zz + 0.18 - 0.47 * sink);
+        point
+          .copy(outlet)
+          .addScaledVector(normal, 2.33 * (1 - Math.exp(-7 * u)))
+          .addScaledVector(horizontal, sign * 0.16 * Math.sin(pi * u))
+          .lerp(drop, q);
+        axis.copy(point).sub(lastPoint).normalize();
+        lateral.copy(horizontal).addScaledVector(axis, -axis.dot(horizontal)).normalize();
+        up.crossVectors(axis, lateral);
         const radius =
-          ((aboard ? 0.195 : 0.325) + 0.047 * idx) *
+          (0.212 + 0.137 * smooth(0.08, 0.51, u)) *
           Math.sqrt(level) *
-          (1 + 0.14 * sin(phase * 3.7)) *
-          (1 - smooth(aboard ? 0.75 : 0.4, 1, u));
+          (1 + 0.115 * sin(phase * 3.7)) *
+          (1 - smooth(0.72, 1, u));
         for (let j = 0; j <= jet.columns; j++) {
           const b = (j * tau) / jet.columns;
-          put(jet, i, j, row, x + radius * (1 + 0.75 * q) * sin(b), z + radius * (1 - 0.5 * q) * cos(b));
+          const across = radius * (1 + q * 0.91) * sin(b),
+            above = radius * (1 - 0.46 * q) * cos(b);
+          drop.copy(point).addScaledVector(lateral, across).addScaledVector(up, above);
+          jet.points.setXYZ(i * (jet.columns + 1) + j, drop.x, drop.y, drop.z);
         }
+        lastPoint.copy(point);
       }
       jet.finish();
     }
@@ -422,18 +460,32 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       const max = aboard ? 0 : opening * 1.32;
       const recut = lastCut !== max;
       lastCut = max;
+      const atDuct = !!orifice && (target === "papilla" || target === "bile" || target === "pancreas");
       scene.focus(
         site !== undefined ? "selected-villus" : target === "villi" ? "folds" : target,
-        site !== undefined
-          ? backdrop
-          : aboard && target === "papilla"
-            ? new Set(ducts.map((d) => d.tube.material))
-            : undefined,
+        site !== undefined ? backdrop : atDuct ? sharedOpening : undefined,
       );
+      if (atDuct) {
+        // Keep enough of the neighbouring wall and the moving meal to
+        // see the point of contact when one contributor is selected.
+        currentPaint.color.setHex(0xd7b99d);
+        if (orifice) orifice.material.color.setHex(target === "papilla" ? 0xffffff : 0xd5b5a3);
+        debris.material.opacity = 0.52;
+        debris.material.transparent = true;
+        for (const duct of ducts) {
+          const selected = target === "papilla" || duct.tube.name === target;
+          duct.tube.material.opacity = selected ? 0.98 : 0.24;
+          duct.tube.renderOrder = selected ? 5 : 4;
+        }
+      } else {
+        currentPaint.color.setHex(0xffffff);
+        if (orifice) orifice.material.color.setHex(0xffffff);
+        for (const duct of ducts) duct.tube.renderOrder = 0;
+      }
       // Seen from inside, these surfaces also form the entire background.
       // Keep the ring and the two ducts visible as the pale flake passes.
       const atLeaf = site !== undefined;
-      mucosa.color.setHex(atLeaf ? 0x914743 : 0xe78e75);
+      mucosa.color.setHex(atLeaf || atDuct ? 0x96554d : 0xe78e75);
       innerRing.color.copy(mucosa.color);
       if (site !== undefined) {
         // Only the neighbouring projections compete with this one.
@@ -450,7 +502,8 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
         for (const d of ducts) d.tube.material.opacity = 0.76 * (aboard ? 0.87 : 0.135);
         if (orifice) orifice.material.opacity = aboard ? 0.7 : 0.135;
       }
-      shell.opacity = target ? (target === "pancreas" ? 0.81 : 0.053) : 0.72 - 0.49 * opening;
+      // The selected pancreatic duct runs through the shell.
+      shell.opacity = target ? (target === "pancreas" ? 0.2 : 0.053) : 0.72 - 0.49 * opening;
       for (const d of ducts) d.light.seek(time, d === ducts[0] ? a.bile : a.enzymes, 1.35);
       stream.material = a.water ? waterPaint : currentPaint;
       if (a.water) {
@@ -470,7 +523,11 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
           h.outside *= inset;
           h.fluid *= inset;
         }
-        const gap = max * (0.91 + 0.078 * sin(0.118 * r.s));
+        // Leave the wall behind the duct opening attached to the cut.
+        const gap =
+          max *
+          (0.91 + 0.078 * sin(0.118 * r.s)) *
+          (1 - (atBodyScale ? 0 : 0.35) * bump((r.s - papillaAt) / 10));
 
         for (let j = 0; j <= wall.columns; j++) {
           if (recut)

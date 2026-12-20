@@ -725,9 +725,11 @@ export function BodyView(props: Props) {
       mark?.zone === "pylorus" ||
       (mark?.zone !== undefined && onPortion(mark.zone) && canFollowPortion)
       ? mark.zone
-      : props.guidedPassage && canFollowPortion && !mark?.zone
-        ? "in-bend"
-        : "duodenum",
+      : props.view === "bend~cutaway~papilla" && !mark?.zone
+        ? "papilla"
+        : props.guidedPassage && canFollowPortion && !mark?.zone
+          ? "in-bend"
+          : "duodenum",
   );
   const bendTip = canFollowPortion && depth?.atTip && depth.targetGroup === "villi";
   const bendSeat = bendTip
@@ -1197,6 +1199,10 @@ export function BodyView(props: Props) {
       if (destination === "swallow~body") setOpenings((prev) => ({ ...prev, "arrival-view": 58 }));
       if (destination.startsWith("air-entry~") && destination.endsWith("~~inside"))
         setOpenings((prev) => ({ ...prev, "air-travel": 61 }));
+      if (destination === "bend~cutaway~papilla") {
+        moveInBend("papilla");
+        return;
+      }
       if (destination.startsWith("bend~")) {
         // The contraction repeats. Start the longer passage on the same
         // phase of the current contraction, even after several waves.
