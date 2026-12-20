@@ -3033,7 +3033,9 @@ export function BodyView(props: Props) {
                               ? 0.58
                               : focus
                                 ? 0.32
-                                : live.current.stepping
+                                : // An unposed deep link to a body region opens facing forward.
+                                  // Keep explicit angles and the side view of the whole stride.
+                                  live.current.stepping && !live.current.preview
                                   ? 0.425
                                   : 0,
             mode === "bronchiole"

@@ -6012,6 +6012,10 @@ try {
     await bar.fill("17");
     await p.waitForTimeout(220);
     const initial = await cv.getAttribute("data-camera");
+    assert.ok(
+      Math.abs(Number(initial!.split(",")[0])) < 0.001,
+      "An unposed inspection link opens straight ahead",
+    );
     async function lungHit(dx: number, dy: number, id: string) {
       const b = (await cv.boundingBox())!,
         x = b.x + 0.5 * b.width + dx * b.height,
@@ -6068,6 +6072,23 @@ try {
     await p.locator(".lungWindow").getByRole("button", { name: "Full body", exact: true }).click();
     await p.locator("canvas[data-extent=surface]").waitFor();
     await heading("Where does the blood go");
+  }
+  {
+    // An explicit pose still wins, and selecting parts keeps that orientation.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&scope=body&angle=surface&pose=.415,.015,.91,0,0,0&phase=.45&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=surface][data-camera]");
+    await cv.waitFor();
+    await p.waitForTimeout(510);
+    const before = await cv.getAttribute("data-camera");
+    assert.ok(Number(before!.split(",")[0]) > 900);
+    await click("Branches");
+    await p.getByLabel("Choose an airway").selectOption("FJ2454");
+    await heading("Right apical");
+    assert.equal(await cv.getAttribute("data-camera"), before);
   }
   {
     await p.goto(url + "?case=run&dose=60&t=48&organ=heart&beat=.68");
