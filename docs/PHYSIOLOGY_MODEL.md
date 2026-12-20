@@ -461,6 +461,12 @@ An illustrative continuation bridges about five millimetres from the sciatic end
 
 See [lower limb nerve anatomy](https://pmc.ncbi.nlm.nih.gov/articles/PMC4579744/), [upper limb nerve anatomy](https://pmc.ncbi.nlm.nih.gov/articles/PMC4579741/), [brachial plexus](https://www.ncbi.nlm.nih.gov/books/NBK500016/), [the ascending touch pathway](https://www.ncbi.nlm.nih.gov/books/NBK11142/) and the [geometry and reuse terms](../public/ATTRIBUTION.md#peripheral-nerve-atlas). The spinal cord and brain use the existing BodyParts3D surfaces. Selection changes emphasis without changing physiological state.
 
+### An impulse inside the tibial nerve
+
+The visible cable, bundles and fibres form a representative section. Each myelinated segment uses concentric layers to suggest Schwann cell wrapping. Between segments, voltage-sensitive sodium channels in the exposed membrane can open briefly. Local current spreads under the insulation. At the next gap a new action potential is generated if the node responds. Cyan and green mark a change in voltage, with lingering color to make the sequence legible. The small markers move only across the local membrane.
+
+The local timeline expands three nodes. Making the middle node inactive is an imposed conduction failure, with no attempt to simulate its cause. It removes the last response while leaving the first unchanged. The nerve and whole-body views read the same setting. Neither is a recording of a person's nerve conduction. The illustrations exaggerate the exposed gaps, layer spacing and channel size. See [peripheral nerve connective tissue](https://pmc.ncbi.nlm.nih.gov/articles/PMC3867511/), [myelin and conduction velocity](https://www.ncbi.nlm.nih.gov/books/NBK10921/) and [nodes of Ranvier](https://www.ncbi.nlm.nih.gov/books/NBK537273/).
+
 ## Known gaps
 
 - A simulated 24-hour day takes tens of seconds to compute; day replay needs it to be a few seconds.

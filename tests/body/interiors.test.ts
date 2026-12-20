@@ -6664,3 +6664,55 @@ test("The toe route meets its own sciatic endpoint, climbs on the near side and 
       assert.equal(soleSignal(t, foot, true).branch, foot + "-tibial-nerve");
   }
 });
+import { axonAt, axonMoments } from "../../app/body/axonSignal";
+import { axonScene } from "../../app/body/axon";
+import { pack as packBundles } from "../../app/body/nerveBundle";
+test("A quiet middle node leaves the first node intact but removes the downstream signal", () => {
+  const marker = studyFor("brain", "axon~nerves!body!right-tibial-nerve!right-held~node", "meal")!;
+  assert.equal(marker.blocked, true);
+  const next = studyFor("brain", targetAddress(marker, "gates"), "meal")!;
+  assert.equal(next.parent, marker.parent);
+  const outer = studyFor("brain", next.parent, "meal")!;
+  assert.equal(outer.foot, "right");
+  assert.equal(outer.blocked, true);
+  assert.equal(outer.target, "right-tibial-nerve");
+  for (let j = 0; j <= 100; j++) {
+    const u = axonAt(j / 100, false),
+      held = axonAt(j / 100, true);
+    assert.deepEqual(u.nodes[0], held.nodes[0]);
+    for (const node of held.nodes.slice(1)) {
+      assert.equal(node.gate, 0);
+      assert.equal(node.reached, false);
+      assert.equal(node.fired, 0);
+    }
+    assert.ok(held.crest < 0);
+    assert.ok(!held.beyond);
+  }
+  assert.ok(axonAt(0.52, false).nodes[1].gate > 0.96);
+  assert.ok(axonAt(0.814, false).nodes[2].fired > 0.53);
+  assert.equal(axonAt(0.52, true).lost, 1);
+  assert.ok(axonAt(0.979, false).beyond);
+  assert.equal(axonMoments(true).length, axonMoments(false).length);
+  const groups = packBundles(1.268, { y: 0.05, z: 0.72, r: 0.466 }, 0.427, 0.123, 22);
+  assert.ok(groups.length >= 8);
+  for (const [i, a] of groups.entries()) {
+    assert.ok(Math.hypot(a.y, a.z) + a.r <= 1.268);
+    for (const b of groups.slice(0, i)) assert.ok(Math.hypot(a.y - b.y, a.z - b.z) > a.r + b.r);
+  }
+  const scene = axonScene();
+  const run = (zone: string, t: number, opening: number) => {
+    scene.group.userData.zone = zone;
+    scene.update({} as Parameters<typeof scene.update>[0], 0, 0, "", opening, t, false, next);
+    scene.group.updateMatrixWorld(true);
+  };
+  run("axon", 0.4, 0);
+  const ray = new T.Raycaster(new T.Vector3(0, 0.1, 5), new T.Vector3(0, 0, -1));
+  assert.equal(scene.pick(ray), "outer");
+  run("axon-node", 0.54, 1);
+  const inside = scene.pick(ray);
+  assert.ok(inside && ["axon", "node", "gates"].includes(inside));
+  assert.equal(scene.group.getObjectByName("outer")!.visible, false);
+  run("axon", 0.4, 0);
+  assert.equal(scene.pick(ray), "outer");
+  scene.dispose();
+});
