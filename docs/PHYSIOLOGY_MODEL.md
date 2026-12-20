@@ -234,6 +234,14 @@ BioSim rotates all surfaces of each reference kidney together. The opening remov
 
 A gold highlight converges toward the tips and moves down the wall of the collecting system using distances along the connected mesh. Width and speed rise with the square root of the combined urine rate relative to 15 mL/min, capped at one. There is a slow base motion at low rates. The proximal ureter uses distance from its upper end. This cue and the arterial pulse illustrate direction and relative activity. They do not compute pressures or transit times. The vessel ends, fine stripes and cut colors are illustrative. The separately sourced whole-body atlas shows the renal veins. If the HRA asset is unavailable, the viewer labels a simplified section and leaves out the individual pyramid picker.
 
+### Glucose in the first coil
+
+**Recover glucose** enlarges the early proximal tubule. Each frame estimates the glucose load entering the tubules in mg/min by multiplying the modeled blood glucose in mg/dL by the modeled combined filtration in mL/min and dividing by 100. The example approximates freely filtered plasma glucose with the blood reading. Small gold rings give a rounded visual comparison of the incoming load up to a display limit. The estimate is for both kidneys at the chosen body time.
+
+In the local replay one enlarged ring travels with a sodium ion through an apical sodium–glucose cotransporter (SGLT2). Sodium separates from glucose inside the cell. An energy-dependent sodium pump helps maintain the driving gradient. The illustration omits the coupled potassium exchange. Glucose leaves by facilitated transport through GLUT2, crosses the tissue space and reaches peritubular blood. See [the review of renal tubular glucose handling](https://pmc.ncbi.nlm.nih.gov/articles/PMC9832976/) and [SIU histology of the renal tubules](https://histology.siu.edu/crr/rnguide.htm).
+
+The two carrier shapes, relative sizes, timing and trajectory are illustrations. The example omits later recovery by SGLT1 and does not estimate glucose in urine, tubular saturation or a recovery rate. Its repeating local animation does not subtract glucose again from the meal simulation.
+
 ### Through the glomerular filter
 
 A capillary loop in a glomerulus separates blood from the space inside Bowman’s capsule. Pressure drives water and small solutes through the endothelial lining with its surface coat, the glomerular basement membrane and the filtration slits between podocyte feet. Red cells remain inside the vessel. The combined barrier normally retains most large plasma proteins. The filtrate is subsequently modified in the nephron. See [NIDDK on filtering and recovery](https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work), [glomerular histology](https://www.ncbi.nlm.nih.gov/books/NBK554544/) and [the structure of the barrier](https://pmc.ncbi.nlm.nih.gov/articles/PMC7358502/).

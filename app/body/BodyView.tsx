@@ -956,6 +956,7 @@ export function BodyView(props: Props) {
     mark?.zone === "sieve-plate" || mark?.zone === "with-insulin" ? mark.zone : "blood-channel",
   );
   const [atPole, seePole] = useState(mark?.zone === "filter-blood");
+  const [atCoil, seeCoil] = useState(mark?.zone === "brush-crossing");
   const [atSlit, seeSlit] = useState(mark?.zone === "renal-slit");
   const [capillary, setCapillary] = useState(
     mark?.zone === "red-cell-ride" || mark?.zone === "brain-entry" ? mark.zone : "",
@@ -1340,142 +1341,144 @@ export function BodyView(props: Props) {
                   ? sinusoidAngle
                   : depth?.kind === "glomerulus" && atPole
                     ? "filter-blood"
-                    : depth?.kind === "filter-wall" && atSlit
-                      ? "renal-slit"
-                      : depth?.kind === "brain-barrier" && capillary
-                        ? capillary
-                        : depth?.kind === "gastric-fluid" && inCurrent
-                          ? "with-current"
-                          : depth?.transfer && ride
-                            ? "with-nutrient"
-                            : inColon
-                              ? "in-colon"
-                              : inStomach
-                                ? "gastric-cavity"
-                                : withBite
-                                  ? "at-bite-" + tracedBite
-                                  : atPits
-                                    ? "gastric-pits"
-                                    : outlet
-                                      ? valveView
-                                        ? "pulmonary-root"
-                                        : "lung-split"
-                                      : systemic
-                                        ? faceWall
-                                          ? "ra-wall"
-                                          : "ra-inlets"
-                                        : inlets
-                                          ? pair
-                                          : lungLoop
-                                            ? posterior
-                                              ? "lung-veins"
-                                              : "lung-arteries"
-                                            : branchMap
-                                              ? "head-supply"
-                                              : arch
-                                                ? atOrigins
+                    : depth?.kind === "proximal" && atCoil
+                      ? "brush-crossing"
+                      : depth?.kind === "filter-wall" && atSlit
+                        ? "renal-slit"
+                        : depth?.kind === "brain-barrier" && capillary
+                          ? capillary
+                          : depth?.kind === "gastric-fluid" && inCurrent
+                            ? "with-current"
+                            : depth?.transfer && ride
+                              ? "with-nutrient"
+                              : inColon
+                                ? "in-colon"
+                                : inStomach
+                                  ? "gastric-cavity"
+                                  : withBite
+                                    ? "at-bite-" + tracedBite
+                                    : atPits
+                                      ? "gastric-pits"
+                                      : outlet
+                                        ? valveView
+                                          ? "pulmonary-root"
+                                          : "lung-split"
+                                        : systemic
+                                          ? faceWall
+                                            ? "ra-wall"
+                                            : "ra-inlets"
+                                          : inlets
+                                            ? pair
+                                            : lungLoop
+                                              ? posterior
+                                                ? "lung-veins"
+                                                : "lung-arteries"
+                                              : branchMap
+                                                ? "head-supply"
+                                                : arch
                                                   ? atOrigins
-                                                  : atBulb
-                                                    ? "aortic-root"
-                                                    : insideArch
-                                                      ? "in-aorta"
-                                                      : "aortic-arch"
-                                                : returning
-                                                  ? atCava
-                                                    ? "caval-inlet"
-                                                    : depth.renalReturn
-                                                      ? "renal-cava"
-                                                      : "caval"
-                                                  : cardiac
-                                                    ? "four-chambers"
-                                                    : survey
-                                                      ? "body-" + survey
-                                                      : chest && (lungWindow || heartWindow)
-                                                        ? "chest"
-                                                        : fibreWall
-                                                          ? "fibre-wall"
-                                                          : depth?.kind === "reservoir" &&
-                                                              atInlets &&
-                                                              !depth.bladderView
-                                                            ? "inlet-view"
-                                                            : depth?.kind === "nerves"
-                                                              ? nerveZone +
-                                                                ([
-                                                                  "nerve-sole",
-                                                                  "nerve-calf",
-                                                                  "nerve-hip",
-                                                                  "nerve-hand",
-                                                                ].includes(nerveZone)
-                                                                  ? "~" + depth.foot
-                                                                  : "")
-                                                              : depth?.kind === "touch"
-                                                                ? touchZone +
+                                                    ? atOrigins
+                                                    : atBulb
+                                                      ? "aortic-root"
+                                                      : insideArch
+                                                        ? "in-aorta"
+                                                        : "aortic-arch"
+                                                  : returning
+                                                    ? atCava
+                                                      ? "caval-inlet"
+                                                      : depth.renalReturn
+                                                        ? "renal-cava"
+                                                        : "caval"
+                                                    : cardiac
+                                                      ? "four-chambers"
+                                                      : survey
+                                                        ? "body-" + survey
+                                                        : chest && (lungWindow || heartWindow)
+                                                          ? "chest"
+                                                          : fibreWall
+                                                            ? "fibre-wall"
+                                                            : depth?.kind === "reservoir" &&
+                                                                atInlets &&
+                                                                !depth.bladderView
+                                                              ? "inlet-view"
+                                                              : depth?.kind === "nerves"
+                                                                ? nerveZone +
                                                                   ([
-                                                                    "touch-hand",
-                                                                    "touch-wrist",
-                                                                    "touch-neck",
-                                                                  ].includes(touchZone)
-                                                                    ? "~" + depth.hand
+                                                                    "nerve-sole",
+                                                                    "nerve-calf",
+                                                                    "nerve-hip",
+                                                                    "nerve-hand",
+                                                                  ].includes(nerveZone)
+                                                                    ? "~" + depth.foot
                                                                     : "")
-                                                                : depth?.kind === "fingertip"
-                                                                  ? fingerView
-                                                                  : depth?.kind === "ureter"
-                                                                    ? atInlet
-                                                                      ? "ureter-end"
-                                                                      : "ureter-wall"
-                                                                    : depth?.patch
-                                                                      ? nearPatch
-                                                                        ? "patch-wall"
-                                                                        : "patch-duct"
-                                                                      : coilStudy
-                                                                        ? nearCoil
-                                                                          ? "one-clear-cell"
-                                                                          : "coiled-gland"
-                                                                        : heatRoute
-                                                                          ? heatAngle
-                                                                          : airDuct
-                                                                            ? mouth
-                                                                              ? "at-rim-" +
-                                                                                (lookDuct
-                                                                                  ? "end-"
-                                                                                  : "side-") +
-                                                                                mouth
-                                                                              : lookDuct
-                                                                                ? "down-duct"
-                                                                                : "air-pockets"
-                                                                            : atSac && wallClose
-                                                                              ? "gas-wall"
-                                                                              : depth?.duplex
-                                                                                ? depth.duplex === "a" ||
-                                                                                  depth.duplex === "b"
-                                                                                  ? "one-valve"
-                                                                                  : "two-valves"
-                                                                                : depth?.pace
-                                                                                  ? depth.kind ===
-                                                                                    "calf-section"
-                                                                                    ? "calf-section"
-                                                                                    : depth.veins
-                                                                                      ? calfLens
-                                                                                        ? "calf-view"
-                                                                                        : "walking"
-                                                                                      : walkingLegs
-                                                                                        ? "walking-legs"
-                                                                                        : "walking"
-                                                                                  : emptying
-                                                                                    ? "emptying"
-                                                                                    : depth?.refill
-                                                                                      ? closerBone
-                                                                                        ? "bone-cell"
-                                                                                        : "bone-plate"
-                                                                                      : depth?.kind ===
-                                                                                          "parathyroid"
-                                                                                        ? parathyroid
+                                                                : depth?.kind === "touch"
+                                                                  ? touchZone +
+                                                                    ([
+                                                                      "touch-hand",
+                                                                      "touch-wrist",
+                                                                      "touch-neck",
+                                                                    ].includes(touchZone)
+                                                                      ? "~" + depth.hand
+                                                                      : "")
+                                                                  : depth?.kind === "fingertip"
+                                                                    ? fingerView
+                                                                    : depth?.kind === "ureter"
+                                                                      ? atInlet
+                                                                        ? "ureter-end"
+                                                                        : "ureter-wall"
+                                                                      : depth?.patch
+                                                                        ? nearPatch
+                                                                          ? "patch-wall"
+                                                                          : "patch-duct"
+                                                                        : coilStudy
+                                                                          ? nearCoil
+                                                                            ? "one-clear-cell"
+                                                                            : "coiled-gland"
+                                                                          : heatRoute
+                                                                            ? heatAngle
+                                                                            : airDuct
+                                                                              ? mouth
+                                                                                ? "at-rim-" +
+                                                                                  (lookDuct
+                                                                                    ? "end-"
+                                                                                    : "side-") +
+                                                                                  mouth
+                                                                                : lookDuct
+                                                                                  ? "down-duct"
+                                                                                  : "air-pockets"
+                                                                              : atSac && wallClose
+                                                                                ? "gas-wall"
+                                                                                : depth?.duplex
+                                                                                  ? depth.duplex === "a" ||
+                                                                                    depth.duplex === "b"
+                                                                                    ? "one-valve"
+                                                                                    : "two-valves"
+                                                                                  : depth?.pace
+                                                                                    ? depth.kind ===
+                                                                                      "calf-section"
+                                                                                      ? "calf-section"
+                                                                                      : depth.veins
+                                                                                        ? calfLens
+                                                                                          ? "calf-view"
+                                                                                          : "walking"
+                                                                                        : walkingLegs
+                                                                                          ? "walking-legs"
+                                                                                          : "walking"
+                                                                                    : emptying
+                                                                                      ? "emptying"
+                                                                                      : depth?.refill
+                                                                                        ? closerBone
+                                                                                          ? "bone-cell"
+                                                                                          : "bone-plate"
                                                                                         : depth?.kind ===
-                                                                                            "distal"
-                                                                                          ? crossDistal
-                                                                                            ? "mineral-cell"
-                                                                                            : "mineral-duct"
-                                                                                          : locationView;
+                                                                                            "parathyroid"
+                                                                                          ? parathyroid
+                                                                                          : depth?.kind ===
+                                                                                              "distal"
+                                                                                            ? crossDistal
+                                                                                              ? "mineral-cell"
+                                                                                              : "mineral-duct"
+                                                                                            : locationView;
   const [aboveJaw, viewJaw] = useState(mark?.zone === "above-jaw");
   const zone = branch
     ? atBed
@@ -2316,6 +2319,11 @@ export function BodyView(props: Props) {
             : Math.max(60, 98 / camera.aspect);
         center.set(0, near ? -11.65 : follow ? -10 : -0.6, near ? -1.19 : 0);
         camera.near = 0.039;
+      } else if (mode === "proximal") {
+        const close = live.current.zone === "brush-crossing";
+        size = close ? Math.max(40, 38 / camera.aspect) : Math.max(75.4, 90 / camera.aspect);
+        center.set(0, close ? -5.7 : 8.8, 0);
+        camera.near = 0.063;
       } else if (mode === "filter-wall") {
         const near = live.current.zone === "renal-slit";
         size = near ? Math.max(22, 32 / camera.aspect) : Math.max(67, 109 / camera.aspect);
@@ -3170,6 +3178,7 @@ export function BodyView(props: Props) {
           .set(-0.023, live.current.zone === "filter-blood" ? 0.27 : 0.26, 1)
           .setLength(distance)
           .add(center);
+      else if (mode === "proximal") camera.position.set(0, 0.045, 1).setLength(distance).add(center);
       else if (mode === "filter-wall")
         camera.position
           .set(0.043, live.current.zone === "renal-slit" ? 0.066 : 0.1, 1)
@@ -7084,6 +7093,11 @@ export function BodyView(props: Props) {
                 </button>
               </>
             )}
+            {depth.kind === "proximal" && (
+              <button className="depthBack" onClick={() => seeCoil(!atCoil)}>
+                {atCoil ? "Whole coil" : "Across one cell"}
+              </button>
+            )}
             {depth.kind === "filter-wall" && (
               <button className="depthBack" onClick={() => seeSlit(!atSlit)}>
                 {atSlit ? "Whole vessel" : "At the slit"}
@@ -7417,7 +7431,7 @@ export function BodyView(props: Props) {
             {depth.kind === "nephron" &&
               (depth.target === "tubule" || nephronSegments.some((s) => s.id === depth.target)) && (
                 <select
-                  className="kneeParts"
+                  className="kneeParts renalParts"
                   value={depth.target}
                   aria-label="Tubule segment"
                   onChange={(e) => study(address("nephron", depth.parent, e.target.value))}
@@ -9021,9 +9035,20 @@ export function BodyView(props: Props) {
                     >
                       Glomerulus
                     </button>
-                    <button className="depthBack" onClick={() => study(address("filter-wall", props.view))}>
-                      Filter wall
-                    </button>
+                    {depth.target === "proximal" ? (
+                      <button
+                        className="depthBack"
+                        aria-label="Recover glucose"
+                        onClick={() => study(address("proximal", props.view))}
+                      >
+                        <span className="ductLong">Recover glucose</span>
+                        <span className="ductShort">Glucose</span>
+                      </button>
+                    ) : (
+                      <button className="depthBack" onClick={() => study(address("filter-wall", props.view))}>
+                        Filter wall
+                      </button>
+                    )}
                   </>
                 )}
                 {["", "filter", "blood", "recovery", "gate", "duct"].includes(depth.target) && (
@@ -9652,7 +9677,9 @@ export function BodyView(props: Props) {
           )}
           <div
             className={
-              depth.kind === "nephron" || depth.kind === "glomerulus" ? "sites nephronSites" : "sites"
+              depth.kind === "nephron" || depth.kind === "glomerulus" || depth.kind === "proximal"
+                ? "sites nephronSites"
+                : "sites"
             }
             role="group"
             aria-label="Inspect the tissue"

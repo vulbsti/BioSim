@@ -11684,3 +11684,26 @@ body:has(.whereAtlas[open]) {
     display: inline;
   }
 }
+.coilLabel,
+.coilFigure {
+  display: block;
+  line-height: 1.1;
+}
+.coilLabel {
+  font-size: 10px;
+  color: #a1cfd7;
+  padding-bottom: 2px;
+}
+@media (max-width: 710px) {
+  .whole .depthTop:has(.renalParts) button.depthBack,
+  .whole .depthTop .renalParts {
+    padding-inline: 4px;
+    font-size: 10.5px;
+  }
+  .whole .depthTop .renalParts {
+    max-width: 100px;
+  }
+  .whole.localScene:not(:has(.maximized)) .renalRate .coilCompare {
+    display: none;
+  }
+}

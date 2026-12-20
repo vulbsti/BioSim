@@ -188,6 +188,9 @@ export function snapshot(
     gutFlow: flow("gut").flow,
     heartFlow: flow("heart").flow,
     glucose: a.glucose,
+    // Estimated filtered load. Use modeled blood glucose as a proxy for
+    // freely filtered plasma glucose. Convert dL to mL once.
+    filteredGlucose: (a.glucose * s.gfr) / 100,
     portal: a.portalGlucose,
     insulin: s.hormones.insulin,
     portalInsulin: hormoneIn(s, "insulin", "portal"),
@@ -474,6 +477,7 @@ export const readings = {
   hepaticArtery: ["Liver artery", "L/min", 2],
   hepaticOut: ["Leaving liver", "L/min", 2],
   glucose: ["Blood glucose", "mg/dL", 1],
+  filteredGlucose: ["Glucose filtered", "mg/min", 1],
   portal: ["Portal glucose", "mg/dL", 1],
   taggedPortal: ["Meal glucose", "mg/dL", 1],
   proteinPortal: ["Amino acids", "mg/dL", 1],
