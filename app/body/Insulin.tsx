@@ -39,7 +39,7 @@ export function ResponseWindows({
     ? oxygenWindows
     : water
       ? waterWindows
-      : insulinWindows(watch.liver, watch.replay?.chest);
+      : insulinWindows(watch.liver, watch.replay?.chest, watch.replay?.stage.metric);
   return (
     <>
       {items.map(({ key, name, kind }, i) => (
@@ -109,6 +109,8 @@ export function ResponseWindows({
                 </>
               ) : kind === "lung-loop" ? (
                 display(frame, "lungInsulin") + "× in lungs"
+              ) : kind === "uptake" ? (
+                display(frame, "action") + "× response"
               ) : key === "muscle" ? (
                 display(frame, "mealMuscle") + " g stored"
               ) : key === "liver" ? (
@@ -141,9 +143,11 @@ export function ResponseWindows({
                   ? i
                     ? changeAgainstUsual(frame.muscleOutlet, reference.muscleOutlet)
                     : changeAgainstUsual(frame.content, reference.content)
-                  : key === "muscle"
-                    ? changeAgainstUsual(frame.mealMuscle, reference.mealMuscle)
-                    : changeAgainstUsual(frame.release, reference.release)}
+                  : kind === "uptake"
+                    ? changeAgainstUsual(frame.action, reference.action)
+                    : key === "muscle"
+                      ? changeAgainstUsual(frame.mealMuscle, reference.mealMuscle)
+                      : changeAgainstUsual(frame.release, reference.release)}
               </small>
             )}
           </button>

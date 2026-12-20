@@ -12360,6 +12360,53 @@ try {
       assert.equal(new URL(p.url()).searchParams.get("compare"), "sensitivity");
     }
   }
+  {
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=867&still=1&compare=sensitivity",
+    );
+    await ready();
+    const rail = p.getByLabel("Follow insulin through blood");
+    const at = async (n: number) => {
+      await rail.fill(String(n));
+      await p.locator('canvas[data-signal-at="' + n / 1000 + '"]').waitFor();
+    };
+    for (const [n, end, key, entry, slider, phase] of [
+      [825, 873, "muscle", "Glucose uptake", "Scrub transporter delivery", 60],
+      [215, 267, "liver", "Liver uptake", "Scrub insulin capture", 66],
+    ] as const) {
+      await at(n);
+      const glass = p.locator('[data-loupe="' + key + '"] .glass');
+      const first = await glass.screenshot();
+      await at(end);
+      assert.ok(!first.equals(await glass.screenshot()), key + " close-up changed shape");
+      if (key === "muscle")
+        assert.match(await p.locator("[data-loupe=muscle]").innerText(), /2\.35× response\s*↓ 19% vs usual/);
+      const expectPhase = () =>
+        p.waitForFunction(
+          ([label, value]) =>
+            (document.querySelector('[aria-label="' + label + '"]') as HTMLInputElement)?.value === value,
+          [slider, String(phase)],
+        );
+      await click(entry);
+      const local = p.getByLabel(slider);
+      await expectPhase();
+      await local.fill("33");
+      assert.equal(await local.inputValue(), "33");
+      await click("Back to insulin route");
+      await p.locator('canvas[data-signal-at="' + end / 1000 + '"]').waitFor();
+      await click(entry);
+      await expectPhase();
+      await click("Back to insulin route");
+    }
+    await at(943);
+    assert.match(await p.locator("[data-loupe=muscle]").innerText(), /2\.87 g stored/);
+    await at(38);
+    await click("Islet release");
+    await p.locator("canvas[data-tissue=islet]").waitFor();
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(href).searchParams.get("phase"), "0.5");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

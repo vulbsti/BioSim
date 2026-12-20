@@ -35,7 +35,7 @@ export const signalStops = [
     metric: "liverInsulin",
     organ: "liver",
     title: "The liver takes some up",
-    note: "Some insulin enters liver cells. The reading shows the level left in blood leaving the liver. Select the liver sample to see what gets through.",
+    note: "The surface folds around the red receptor and carries bound insulin into a liver cell. The reading is the insulin level in blood leaving the liver.",
   },
   {
     at: 301,
@@ -79,7 +79,7 @@ export const signalStops = [
     metric: "action",
     organ: "muscle",
     title: "Muscle takes up sugar",
-    note: "Insulin acts at the cell surface. Purple carriers help glucose cross into muscle. This number shows the modeled response relative to rest.",
+    note: "Insulin signals at the surface. A small sac brings purple carriers to the membrane, where they let glucose through. The number shows the response relative to rest.",
   },
   {
     at: 911,
@@ -116,15 +116,19 @@ export function signalPart(valve: Valve, organ: "heart" | "lungs" | "liver") {
   if (organ === "lungs") return valve === "pulmonary" ? "trunk" : "la";
   return valve === "tricuspid" || valve === "pulmonary" ? "rv" : "lv";
 }
+// One local event fits between two route stops. Keep the held
+// progress on entry, then let the visitor scrub the detail independently.
+export function signalProgress(index: number, position: number) {
+  const start = signalStops[index].at;
+  const end = signalStops[index + 1]?.at ?? 1000;
+  return Math.min(1, Math.max(0, (position - start) / (end - start)));
+}
 export function signalBeat(c: HeartCycle, index: number, position: number) {
   const valve = valveAt(index);
   if (!valve) return;
   const span = openings(c.open[valve])[0];
   if (!span) return;
-  const u = Math.min(
-    1,
-    Math.max(0, (position - signalStops[index].at) / (signalStops[index + 1].at - signalStops[index].at)),
-  );
+  const u = signalProgress(index, position);
   return ((span.start + span.count * (0.14 + 0.82 * u)) % c.samples) / c.samples;
 }
 export function signalBookmark(params: URLSearchParams) {

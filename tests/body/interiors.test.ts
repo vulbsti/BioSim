@@ -9294,3 +9294,19 @@ test("Every insulin stop opens its own functional tissue, including both venous 
   );
   assert.equal(studies[7].parent, "reserve~inside");
 });
+test("The uptake windows follow local event time and storage has a separate scene", async () => {
+  const { insulinWindows } = await import("../../app/body/mealWindows");
+  const { signalIndex, signalProgress } = await import("../../app/body/InsulinJourney");
+  assert.equal(insulinWindows(undefined, undefined, "action")[1].kind, "uptake");
+  assert.equal(insulinWindows("out", undefined, "liverInsulin")[0].kind, "insulin-capture");
+  assert.equal(insulinWindows(undefined, undefined, "mealMuscle")[1].kind, "reserve");
+  assert.equal(insulinWindows("out")[0].kind, "sinusoids");
+  for (const [n, expected] of [
+    [38, 0.5],
+    [267, 0.66],
+    [816, 0],
+    [873, 0.6],
+    [1000, 1],
+  ])
+    assert.equal(signalProgress(signalIndex(n), n), expected);
+});

@@ -86,7 +86,14 @@ import { liverCellNumber, liverCells } from "./liverSites";
 import { betaNames, betaNumber } from "./isletSites";
 import { RhythmControl, showRhythm } from "./RhythmControl";
 import { pumpPhase, atEvent } from "./rhythm";
-import { RouteToggle, RoutePlayer, signalBeat, signalPart, type SignalReplay } from "./InsulinJourney";
+import {
+  RouteToggle,
+  RoutePlayer,
+  signalBeat,
+  signalPart,
+  signalProgress,
+  type SignalReplay,
+} from "./InsulinJourney";
 import { viewLink, type ViewMark } from "./viewLink";
 import { ViewLinkButton } from "./ViewLinkButton";
 import type { SceneClock } from "./SceneReplay";
@@ -1795,6 +1802,16 @@ export function BodyView(props: Props) {
       : undefined;
   const deliveryAt = useRef(resumePhase("uptake", 0.27));
   const delivery = depth?.kind === "uptake";
+  // The surface and cell replays are independent after entry. Re-seed
+  // only at the boundary, never on a part selection or a local seek.
+  useLayoutEffect(() => {
+    const route = props.watch?.replay;
+    if (!route || !props.focus) return;
+    const phase = signalProgress(route.index, route.clock.current);
+    if (route.stage.metric === "action" && delivery) deliveryAt.current = phase;
+    if (route.stage.metric === "release" && depth?.kind === "islet") isletAt.current = phase;
+    if (route.stage.metric === "liverInsulin" && depth?.kind === "insulin-capture") props.clip?.seek(phase);
+  }, [props.focus]);
   const dropBar = useRef<HTMLInputElement>(null),
     dropLabel = useRef<HTMLSpanElement>(null),
     dropAt = useRef(resumePhase("mixing", 0.36));
@@ -5990,6 +6007,8 @@ export function BodyView(props: Props) {
         const obtain = (
           kind:
             | "islet"
+            | "uptake"
+            | "insulin-capture"
             | "sinusoids"
             | "reserve"
             | "pituitary"
@@ -6009,6 +6028,15 @@ export function BodyView(props: Props) {
             details.set(kind, q);
           }
 
+          if (
+            routeClock &&
+            (kind === "uptake" ||
+              kind === "insulin-capture" ||
+              (kind === "islet" && routeClock.stage.metric === "release"))
+          ) {
+            const u = signalProgress(routeClock.index, routeClock.clock.current);
+            q.update(f, 0, breath, "", 1, kind === "uptake" ? u * deliverySeconds : u);
+          }
           if (routeClock?.chest && (kind === "chambers" || kind === "lung-loop" || kind === "caval-return")) {
             const target = signalPart(
               routeClock.chest,
@@ -6058,7 +6086,7 @@ export function BodyView(props: Props) {
               ? oxygenWindows
               : zone === "adh"
                 ? waterWindows
-                : insulinWindows(live.current.watch?.liver, routeClock?.chest),
+                : insulinWindows(live.current.watch?.liver, routeClock?.chest, routeClock?.stage.metric),
             obtain,
             false,
             breath,

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Inspect muscle uptake](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=830&still=1&compare=sensitivity) · [PR 361](https://github.com/vulbsti/BioSim/pull/361). Use the action beside the experiment to enter the current process at each of the nine insulin stops. The name of the stop selects its organ in place.
+**Current work.** [Pause at membrane fusion](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=867&still=1&compare=sensitivity) · [PR 362](https://github.com/vulbsti/BioSim/pull/362). The previews and detail views share the same moment through islet release, liver uptake, four intervals of a beat and muscle transport. The muscle window changes from response to stored sugar at the final stop.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the muscle and liver previews show the working cell surface when their uptake stops are active. Check that a visitor sees the same event on entering and can distinguish transport from storage.
+**Next visible work.** Compare sensitivity at a held point on this route. A visitor should see what changed in the same tissue without ending the journey or moving the meal clock.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 343 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 340 all 141 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 361 all 327 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 343 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 340 all 141 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 362 all 328 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Match the cellular event across scales · [PR 362](https://github.com/vulbsti/BioSim/pull/362)
+
+- Move the existing liver and muscle cell surfaces with the route. Show the response and comparison in the muscle lens before switching to stored grams. The comparison at minute 60 of the mixed meal shows a 19% smaller response and 31% less stored in muscle. These are model outputs for this example.
+- Checked the changing shapes and close-up entry at 60% of transporter delivery and 66% of liver capture. Scrubbing locally and stepping back restores the original pose in the sequence. The islet view saved the halfway point on a link. Event lengths here illustrate order. They do not measure molecular timing.
 
 ### 20 December · Enter the process at each insulin stop · [PR 361](https://github.com/vulbsti/BioSim/pull/361)
 

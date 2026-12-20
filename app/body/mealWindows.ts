@@ -56,8 +56,20 @@ const chestWindows = {
   mitral: [pulmonary, leftHeart],
   aortic: [leftHeart, windows[1]],
 } as const;
-export function insulinWindows(liver?: "in" | "out", valve?: keyof typeof chestWindows) {
+const releaseWindows = [{ ...windows[0], posed: true }, windows[1]] as const;
+const uptakeWindows = [
+  windows[0],
+  { ...windows[1], kind: "uptake", scale: 78, offset: [-2, -12, 0], posed: true },
+] as const;
+const captureWindows = [
+  { ...liverWindows[0], kind: "insulin-capture", scale: 96, offset: [12, -21, 0], posed: true },
+  windows[1],
+] as const;
+export function insulinWindows(liver?: "in" | "out", valve?: keyof typeof chestWindows, stop?: Metric) {
   if (valve) return chestWindows[valve];
+  if (stop === "release") return releaseWindows;
+  if (stop === "action") return uptakeWindows;
+  if (stop === "liverInsulin") return captureWindows;
   return liver === "in" ? portalWindows : liver === "out" ? liverWindows : windows;
 }
 // The bend already sits in the atlas at FJ2573. The antrum is a
