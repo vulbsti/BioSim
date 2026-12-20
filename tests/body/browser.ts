@@ -11354,6 +11354,71 @@ try {
   }
   await inspectWorkingStructures(p, click, ready, heading);
   await followThroughTissues(p, click, ready, heading);
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&scope=body&view=FJ1478M&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1",
+    );
+    await ready();
+    await p.locator("canvas[data-part=FJ1478M]").waitFor();
+    const search = p.getByLabel("Search activities");
+    const card = (key: string) =>
+      p.locator(".explorer .destination").filter({ has: p.locator('[data-scene="' + key + '"]') });
+    await click("Explore");
+    await search.fill("elbow");
+    await card("muscle-elbow").waitFor();
+    assert.match((await card("muscle-elbow").getAttribute("href")) ?? "", /FJ1478/);
+    await click("This experiment");
+    await card("muscle-elbow").click();
+    const slider = p.getByLabel("Elbow flexion", { exact: true });
+    await slider.fill("85");
+    await p.locator("canvas[data-target=biceps]").waitFor();
+    assert.match(await p.locator(".whole").innerText(), /Left elbow/i);
+    await click("Explore");
+    await click("This experiment");
+    await search.fill("palm");
+    await card("muscle-palm").click();
+    await p.getByLabel("Turn from starting pose").waitFor();
+    assert.match(await p.locator(".whole").innerText(), /Left forearm/i);
+    await click("Back to elbow");
+    await slider.waitFor();
+    assert.equal(await slider.inputValue(), "85");
+    await click("Back to body");
+    await p.locator("canvas[data-part=FJ1478M]").waitFor();
+    await click("Explore");
+    await search.fill("lipase");
+    assert.equal(await card("pancreas-lipase-cut").count(), 1);
+    await click("This experiment");
+    assert.equal(await card("pancreas-lipase-cut").count(), 0);
+    await click("Examples");
+    await search.fill("sodium");
+    const href = await card("gut-crossing").getAttribute("href");
+    assert.ok(href);
+    await p.goto(new URL(href, url).href);
+    await ready();
+    await p.locator("canvas[data-extent=one-crossing]").waitFor();
+    await click("Explore");
+    await click("This experiment");
+    await search.fill("glands");
+    await card("gut-colon-wall").click();
+    await p.locator("canvas[data-tissue=colon-wall]:not([data-extent=one-crossing])").waitFor();
+    assert.equal(new URL(p.url()).searchParams.get("later"), "360");
+    await click("Explore");
+    await click("This experiment");
+    await search.fill("droplets");
+    assert.equal(await card("pancreas-drops").count(), 0);
+    await click("Examples");
+    const paired = await card("pancreas-drops").getAttribute("href");
+    assert.ok(paired);
+    await p.goto(new URL(paired, url).href);
+    await ready();
+    await p.locator("canvas[data-extent=paired-drops]").waitFor();
+    await click("Explore");
+    await click("This experiment");
+    await search.fill("droplets");
+    await card("pancreas-drops").waitFor();
+    await click("Close explorer");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

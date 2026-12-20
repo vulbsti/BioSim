@@ -25,12 +25,17 @@ export const areas = [
   area(
     "Small intestine",
     ["gut"],
-    "passage bend tunnel proteolysis pan-amylase villus brush pept1",
+    "passage bend tunnel proteolysis pan-amylase villus brush pept1 fat-uptake",
     "gut bowel",
   ),
-  area("Colon", ["gut"], "colon-path ride colon flora", "gut large intestine bowel"),
+  area("Colon", ["gut"], "colon-path ride colon colon-wall crossing flora", "gut large intestine bowel"),
   area("Pancreas", ["pancreas"], "pancreas-cut islet beta-release acinus", "pancreatic"),
-  area("Gallbladder & ducts", ["gallbladder", "pancreas", "liver"], "biliary mixing", "gall bladder bile"),
+  area(
+    "Gallbladder & ducts",
+    ["gallbladder", "pancreas", "liver"],
+    "biliary mixing drops lipase-cut",
+    "gall bladder bile",
+  ),
   area(
     "Liver",
     ["liver"],
@@ -52,7 +57,7 @@ export const areas = [
   ),
   area("Red cells", [], "hemoglobin capacity island heme", "red blood cell iron haemoglobin hemoglobin"),
   area("Spleen", ["spleen"], "splenic slit clearance iron-export", "splenic"),
-  area("Lymph & fat", ["vessels", "gut"], "lymph adipose", "lacteal"),
+  area("Lymph & fat", ["vessels", "gut"], "lymph lymph-valve adipose", "lacteal"),
   area("Lymph nodes & ducts", ["vessels"], "drainage collector node", "lymphatic"),
   area("Thymus", ["thymus"], "thymus", "immune"),
   area(
@@ -61,6 +66,7 @@ export const areas = [
     "stride calf-section duplex fibres sarcomere mitochondrion crista synthase reserve uptake",
     "muscles",
   ),
+  area("Arm & hand", ["muscle", "bones"], "elbow palm", "arm forearm movement hand wrist"),
   area("Knee & reflexes", ["bones", "muscle"], "knee joint tap spinal", "leg"),
   area("Bone & marrow", ["bones"], "marrow remodel", "bones"),
   area("Skin", ["skin"], "heat-path sweat sweat-coil sweat-duct", "sweating"),
@@ -85,6 +91,8 @@ export const areas = [
   area("Adrenal glands", ["adrenals"], "adrenal chromaffin", "adrenaline"),
 ];
 export function sceneKey(d: Destination) {
+  if (d.preset === "drops" || d.preset === "palm" || d.preset === "crossing") return d.preset;
+  if (d.preset === "packet") return "fat-uptake";
   if (d.preset === "coating") return "reflux-wall";
   if (d.preset === "submerged" || d.preset === "filling" || d.preset === "cavity" || d.preset === "ride")
     return d.preset;
@@ -152,6 +160,11 @@ const at: Record<string, string> = {
   axon: "Tibial nerve",
   touch: "Hand",
   fingertip: "Finger",
+  elbow: "Arm",
+  palm: "Forearm",
+  crossing: "Colon",
+  "fat-uptake": "Small intestine",
+  drops: "Duodenum",
   "lipase-cut": "Duodenum",
   mixing: "Duodenum",
   "pan-amylase": "Duodenum",
@@ -184,6 +197,8 @@ export function nearOrgan(d: Destination, organ: Region, active?: string) {
       "bend",
       "biliary",
       "mixing",
+      "drops",
+      "lipase-cut",
       "proteolysis",
       "pan-amylase",
       "acinus",
@@ -192,9 +207,17 @@ export function nearOrgan(d: Destination, organ: Region, active?: string) {
       "antrum",
     ].includes(sceneKey(d));
   if (active === "lymph-valve" || active === "lymph")
-    return ["lymph", "villus", "adipose", "drainage", "collector", "caval-mouths", "chambers"].includes(
-      sceneKey(d),
-    );
+    return [
+      "lymph",
+      "lymph-valve",
+      "fat-uptake",
+      "villus",
+      "adipose",
+      "drainage",
+      "collector",
+      "caval-mouths",
+      "chambers",
+    ].includes(sceneKey(d));
   if (organ === "brain" && (active === "nerves" || active === "axon"))
     return ["nerves", "axon", "touch", "fingertip", "tap", "spinal", "stride"].includes(sceneKey(d));
   if (organ === "stomach" && active && biteViews.includes(active))

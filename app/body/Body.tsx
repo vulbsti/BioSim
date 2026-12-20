@@ -2151,6 +2151,22 @@ export default function Body() {
   // An example can include a fictional finding. A local visit keeps the
   // observations and selected anatomy already under inspection.
   function visitAddress(d: Destination) {
+    if (d.preset === "palm" || d.preset === "elbow") {
+      if (depth?.elbow?.turn !== undefined) return depth.parent;
+      const src = (focus === "muscle" || focus === "bones") && inArm(view);
+      const from = src
+        ? address("elbow", view + (preview ? "~body" : ""), src.target)
+        : depth?.elbow
+          ? view
+          : address("elbow", "inside");
+      return d.preset === "palm" ? address("elbow", from) + "~~turn" : from;
+    }
+    if (d.preset === "crossing" && depth?.kind === "colon-wall" && !depth.waterStep)
+      return variant({ ...depth, parent: view }, "cross", "");
+    if (d.preset === "colonWall" && depth?.waterStep) return depth.parent;
+    if (d.preset === "drops" && depth?.kind === "mixing") return variant(depth, "pair", "");
+    if (d.preset === "split" && depth?.kind === "mixing") return address("lipase-cut", view);
+    if (d.preset === "valveJoin" && depth?.kind === "lymph") return address("lymph-valve", view);
     if (
       d.preset === "submerged" &&
       depth &&
@@ -2189,7 +2205,8 @@ export default function Body() {
   }
   function visitScene(d: Destination, here: boolean) {
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
-    choose(d.region);
+    const preserveBones = focus === "bones" && (d.preset === "elbow" || d.preset === "palm");
+    choose(preserveBones ? "bones" : d.region);
     if (here) {
       rememberEntry(entered ?? focus);
       if (preview) enteredPatch.current = bodySelection;
@@ -2334,23 +2351,33 @@ export default function Body() {
   const activeView =
     preview || stage >= 0
       ? ""
-      : depth?.submerged
-        ? "submerged"
-        : depth?.esophagus?.wall
-          ? "reflux-wall"
-          : depth?.kind === "coronary-slice" && !depth.lumen
-            ? "coronary-section"
-            : depth?.arrival !== undefined
-              ? "filling"
-              : depth?.kind === "cutaway" && depth.lumen
-                ? "cavity"
-                : depth?.kind === "colon-path" && depth.lumen
-                  ? "ride"
-                  : (depth?.kind ?? view.split("~")[0]);
+      : depth?.elbow?.turn !== undefined
+        ? "palm"
+        : depth?.oilPair
+          ? "drops"
+          : depth?.waterStep
+            ? "crossing"
+            : depth?.kind === "tunnel" && depth.transfer === "fat"
+              ? "fat-uptake"
+              : depth?.submerged
+                ? "submerged"
+                : depth?.esophagus?.wall
+                  ? "reflux-wall"
+                  : depth?.kind === "coronary-slice" && !depth.lumen
+                    ? "coronary-section"
+                    : depth?.arrival !== undefined
+                      ? "filling"
+                      : depth?.kind === "cutaway" && depth.lumen
+                        ? "cavity"
+                        : depth?.kind === "colon-path" && depth.lumen
+                          ? "ride"
+                          : (depth?.kind ?? view.split("~")[0]);
   const siteName = viewedAt(activeView);
   const activityCount =
     focus && stage < 0
-      ? destinations.filter((d) => nearOrgan(d, focus, activeView) && available(d, id, mixed)).length
+      ? destinations.filter(
+          (d) => nearOrgan(d, focus, activeView) && available(d, id, mixed, trial === "lipase"),
+        ).length
       : 0;
   // Uptake on a selected fold names the route. During the crossing the
   // changing step explains what the visitor sees on narrow screens.
@@ -2913,6 +2940,7 @@ export default function Body() {
           <Explore
             selected={focus}
             activeView={activeView}
+            comparingLipase={trial === "lipase"}
             mixed={mixed}
             ref={localBrowser}
             id={id}

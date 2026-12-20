@@ -6629,8 +6629,18 @@ test("Taste and smell belong to a bite, pepsin needs meal protein, and existing 
   assert.equal(readPath("meal", true, "Carbs.pepsin"), undefined);
   for (const d of destinations) {
     if (!available(d, "meal", true) || available(d, "meal", false)) continue;
-    assert.ok(studyFor(d.region, d.view, "meal", true));
-    assert.equal(studyFor(d.region, d.view, "meal", false), null);
+    const mixed = studyFor(d.region, d.view, "meal", true);
+    const carbs = studyFor(d.region, d.view, "meal", false);
+    assert.ok(mixed);
+    // A bookmarked crossing sits on top of a valid intestinal view. In a
+    // different meal only that parent survives, with its own absorption reading.
+    if (d.preset === "packet") {
+      assert.equal(mixed.transfer, "fat");
+      assert.equal(carbs?.kind, "tunnel");
+      assert.equal(carbs?.transfer, undefined);
+      assert.equal(carbs?.target, "uptake");
+      assert.ok(carbs?.metrics.includes("absorption"));
+    } else assert.equal(carbs, null);
   }
 });
 test("A flavor route carries one breath comparison across the two working tissues", () => {
@@ -9985,5 +9995,39 @@ test("Forearm turn keeps the arm selection and the two independent angles distin
     assert.equal(original.elbow?.zoom, true);
     assert.equal(original.elbow?.turn, undefined);
     assert.equal(original.parent, id + "~body");
+  }
+});
+test("Explore separates example findings from activities in the current experiment", () => {
+  for (const [q, key, subject, area] of [
+    ["palm", "palm", "Movement", "Arm & hand"],
+    ["biceps", "elbow", "Movement", "Arm & hand"],
+    ["lipase", "lipase-cut", "Digestion", "Gallbladder & ducts"],
+    ["lymph", "lymph-valve", "Fuel", "Lymph & fat"],
+    ["sodium", "crossing", "Digestion", "Colon"],
+    ["crypts", "colon-wall", "Digestion", "Colon"],
+    ["micelle", "fat-uptake", "Digestion", "Small intestine"],
+    ["droplets", "drops", "Digestion", "Gallbladder & ducts"],
+  ] as const) {
+    const s = findScenes(q, subject, "meal", true, true).find((d) => sceneKey(d) === key)!;
+    assert.ok(s, key);
+    assert.equal(areaOf(s)?.name, area);
+    const input = new URL(sampleFor(s).href, "http://localhost").searchParams;
+    const study = studyFor(
+      s.region,
+      input.get("view")!,
+      input.get("case") === "run" ? "run" : "meal",
+      input.has("food"),
+    )!;
+    assert.ok(study, key);
+    if (key === "crossing") assert.ok(study.waterStep);
+    if (key === "palm") assert.equal(study.elbow?.turn, 0);
+    if (key === "drops") {
+      assert.ok(study.oilPair);
+      assert.equal(available(s, "meal", true), false);
+      assert.equal(available(s, "meal", true, true), true);
+    }
+    if (key === "fat-uptake") assert.equal(study.transfer, "fat");
+    assert.equal(available(s, "run"), subject === "Movement");
+    assert.equal(available(s, "meal", false), subject === "Movement" || area === "Colon");
   }
 });
