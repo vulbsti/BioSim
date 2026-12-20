@@ -4501,15 +4501,31 @@ test("Gastric juice follows the moving fold and reaches the pool at a shared poi
   for (const meal of [frames[2], frames[48], frames[137], timeline("drink", 600)[24]]) {
     v.update(meal, 0, 0, "", 1, 0.54 * squeezeSeconds);
     assert.ok(trail.visible && !contact.visible);
-    const before = xyz(trail, 0);
+    const front = trail.geometry.attributes.position.count - 1;
+    const before = xyz(trail, front);
+    assert.ok(xyz(trail, 0).distanceTo(xyz(get("pit"), 0)) < 0.001);
     v.update(meal, 0, 0, "", 1, 0.68 * squeezeSeconds);
     assert.ok(trail.visible && contact.visible);
     const tip = xyz(trail, trail.geometry.attributes.position.count - 1);
-    const first = xyz(contact, 4);
+    const uv = contact.geometry.getAttribute("uv");
+    let middle = 0;
+    while (middle < uv.count && uv.getY(middle) < 0.5) middle++;
+    assert.ok(uv.getX(middle) === 0 && uv.getY(middle) === 0.5);
+    const first = xyz(contact, middle);
     assert.ok(tip.distanceTo(first) < 0.001, "The wall trail joins the liquid before spreading");
-    assert.ok(before.distanceTo(xyz(trail, 0)) > 0.2);
+    const lip = xyz(get("pit"), 0);
+    assert.ok(lip.distanceTo(xyz(trail, 0)) < 0.001, "Wet film starts at the moving pit");
+    v.update(meal, 0, 0, "juice", 1, 0.79 * squeezeSeconds);
+    assert.ok(contact.visible);
+    const at = xyz(contact, middle),
+      far = xyz(contact, uv.count - 1 - middle);
+    assert.ok(at.distanceTo(far) > 2.5, "The front spreads away from contact");
+    v.update(meal, 0, 0, "", 1, 0.68 * squeezeSeconds);
+    assert.ok(before.distanceTo(xyz(trail, front)) > 0.2);
     v.update(meal, 0, 0, "juice", 1, 0.54 * squeezeSeconds);
-    assert.deepEqual(xyz(trail, 0), before);
+    assert.deepEqual(xyz(trail, front), before);
+    const wall = v.group.children.find((m) => m.name === "lining") as T.Mesh<T.BufferGeometry, T.Material>;
+    assert.ok(wall.material.transparent && wall.material.opacity > 0.39 && wall.material.opacity < 0.81);
   }
   const empty = timeline("run", 60)[48];
   v.update(empty, 0, 0, "juice", 1, 0.68 * squeezeSeconds);
