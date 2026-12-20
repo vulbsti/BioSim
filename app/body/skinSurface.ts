@@ -71,7 +71,42 @@ export function exteriorSkin(g: T.BufferGeometry) {
       .addScaledVector(v.b, u * (1 - t))
       .addScaledVector(v.c, u * t);
     const normal = v.getNormal(new T.Vector3());
-    return { point, normal };
+    return { point, normal, face: faces[lo] };
+  }
+  // Project each downhill step only on faces adjoining the current one.
+  // A global nearest point would let a trickle jump to the opposite knee.
+  const fan = new Map<number, number[]>();
+  function downhill(start: ReturnType<typeof drop>, steps: number) {
+    if (!fan.size) {
+      for (const i of faces)
+        for (let k = 0; k < 3; k++) {
+          const j = idx.getX(i + k);
+          if (!fan.has(j)) fan.set(j, []);
+          fan.get(j)!.push(i);
+        }
+    }
+    const path = [start];
+    const step = new T.Vector3();
+    for (let j = 0; j < steps; j++) {
+      const cur = path[j];
+      const target = step.set(0, -8, 0).projectOnPlane(cur.normal).add(cur.point);
+      let err = target.distanceToSquared(cur.point),
+        face = cur.face;
+      q.copy(cur.point);
+      for (let k = 0; k < 3; k++) {
+        for (const i of fan.get(idx.getX(cur.face + k))!) {
+          triangle(i).closestPointToPoint(target, test);
+          const d = test.distanceToSquared(target);
+          if (test.y <= cur.point.y && d < err) {
+            face = i;
+            err = d;
+            q.copy(test);
+          }
+        }
+      }
+      path.push({ point: q.clone(), normal: triangle(face).getNormal(new T.Vector3()), face });
+    }
+    return path;
   }
   // Sample a disc in the tangent plane and reproject onto the surface.
   // A runoff trail follows downhill along neighboring triangles.
@@ -119,7 +154,7 @@ export function exteriorSkin(g: T.BufferGeometry) {
       return path;
     });
   }
-  return { area, faces, nearest, drop, field };
+  return { area, faces, nearest, drop, downhill, field };
 }
 
 type Skin = ReturnType<typeof exteriorSkin>;

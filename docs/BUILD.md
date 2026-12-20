@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Start from the selected stomach](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&scope=body) · [PR 283](https://github.com/vulbsti/BioSim/pull/283). Choose Mixing, then Back to body and Stomach exit. The two interiors use the same meal. Try [Lungs](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body) and compare the moving voice box with the gas exchange wall. The thumbnail is an illustration of the view. Opening it uses the current experiment.
+**Current work.** [Where the sweat goes](http://localhost:3016/body/?case=heat&dose=36&t=192&still=1&pose=0,0,1,0,0,0) · [PR 284](https://github.com/vulbsti/BioSim/pull/284). Select **Evaporated**, **Runoff**, then **Runoff** again to see the combined view. Switch to 25% at the same minute. The surface is warmer in color because more blood reaches it. The mist thins and more liquid travels down the body even though the glands release more sweat.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** At identical framing and with labels hidden, compare early, active and late states of exercise, digestion, the insulin response, water and heat. Which state changes are visible in the body? Pick the least legible route and make its source, action and consequence visible together. Preserve selection, truthful scale and the same time on return.
+**Next visible work.** Revisit the first visit to a mixed meal from body to outlet. Can a visitor open the stomach and follow one mouthful from mixing to release without understanding the scene names? Check where the geometry, clock or selection stops making sense as the scale changes.
 
 **Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 273 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 272 all 124 gallery previews and the additional 36 path illustrations decoded on the production build, with every route checked at 340 pixels. At PR 282 all 269 Body checks passed. The Pulse browser scenario passed at PR 274. The full walk included the chest framing and zero inventory checks. Repeat it after the new sensory and breathing routes. The 11 Pulse unit checks passed at PR 254. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Sweat on the whole body · [PR 284](https://github.com/vulbsti/BioSim/pull/284)
+
+- At 36 °C and minute 48 the previous overview looked almost the same at 75% and 25% evaporation. Blue drops now run downhill on the exterior skin. A separate teal mist marks invisible vapor. The blood flow wash reaches the whole-body view. Both effects are deliberately enlarged.
+- Use the two shares as filters. The body, including a frozen frame, shows current output. The water bar still counts cumulative losses. The trial changes cooling from 157 W to 57 W at that minute. It supplies an assumed evaporated fraction.
+- Verified paths against the exterior skin, equal starting sites, isolated and combined views and a held camera. A patch magnification still uses its local surface. The illustration cannot infer which specific glands are active.
 
 ### 20 December · From the organ to a working interior · [PR 283](https://github.com/vulbsti/BioSim/pull/283)
 

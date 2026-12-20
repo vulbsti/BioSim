@@ -479,6 +479,53 @@ test("the assembled body retains every selectable range, group and connection", 
       view.dispose();
     },
   );
+  await t.test("Sweat leaves the exterior as mist or follows a connected downhill path", () => {
+    const effects = transfers(body);
+    const { outer, drops, vapor, trails } = effects;
+    try {
+      const faces = new Set(outer.faces);
+      let fall = 0;
+      for (let i = 0; i < 128; i++) {
+        const path = outer.downhill(outer.drop(i), 11);
+        fall += path[0].point.y - path.at(-1)!.point.y;
+        for (const [j, s] of path.entries()) {
+          assert.ok(faces.has(s.face));
+          if (!j) continue;
+          const prev = path[j - 1];
+          assert.ok(s.point.y <= prev.point.y);
+          assert.ok(s.point.distanceTo(prev.point) < 13);
+          if (i % 31 === 0) assert.ok(outer.nearest(s.point).point.distanceTo(s.point) < 1e-4);
+        }
+      }
+      assert.ok(fall > 128 * 48);
+      const f = { ...snapshot(createBody()), sweat: 5.19, efficiency: 0.75 };
+      const run = (efficiency: number, only?: string, dt = 0) =>
+        effects.update("heat", null, { ...f, efficiency }, dt, true, undefined, undefined, only);
+      run(0.75);
+      const n = drops.count,
+        m = vapor.count,
+        tracks = trails.count;
+      const state = () => Array.from(drops.instanceMatrix.array.slice(0, 16 * n));
+      const at = state();
+      assert.ok(Math.abs(m / n - 0.75) < 0.01 && tracks > 0);
+      run(0.75, "runoff");
+      assert.equal(vapor.count, 0);
+      assert.equal(drops.count, n - m);
+      assert.equal(trails.count, tracks);
+      run(0.75, "vapor");
+      assert.equal(trails.count, 0);
+      assert.equal(drops.count, m);
+      run(0.25);
+      assert.equal(drops.count, n);
+      assert.ok(Math.abs(vapor.count / n - 0.25) < 0.01 && trails.count > tracks * 2);
+      run(0.75);
+      assert.deepEqual(state(), at);
+      run(0.75, undefined, 0.25);
+      assert.notDeepEqual(state(), at);
+    } finally {
+      effects.dispose();
+    }
+  });
   await t.test("Whole-body steps keep skin, vessels, bones and muscle together under a pick", () => {
     const scene = new T.Scene(),
       walk = exercisePose(body, scene);

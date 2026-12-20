@@ -3891,6 +3891,10 @@ export function BodyView(props: Props) {
             : depth?.kind;
       const replay = live.current.clip;
       const moving = replay?.playing ?? animation;
+      const sweatMetric =
+        id === "heat" && !focus && !mode && !live.current.preview && zone !== "adh"
+          ? live.current.metric
+          : undefined;
       const stepping = live.current.stepping;
       if (stepping && !walker) walker = exercisePose(meshes, scene);
       if (stepping !== !!walker?.active) dirty = true;
@@ -4202,6 +4206,7 @@ export function BodyView(props: Props) {
             canvas.dataset.example === branch &&
             canvas.dataset.cellInterval === (cellClock ? String(cellClock.value) : ""))) &&
         (zone !== "insulin" || canvas.dataset.highlight === live.current.metric) &&
+        (!sweatMetric || branch || canvas.dataset.highlight === sweatMetric) &&
         oldResp === airPhase.current &&
         oldNerve === nervePhase.current &&
         (zone !== "urine-ride" || (oldRide === ridePhase.current && !!rideBar.current?.dataset.position)) &&
@@ -4597,6 +4602,7 @@ export function BodyView(props: Props) {
       if (enlarged) enlarged.visible = !mode;
       const trace = !mode && !carrying && focus === "vessels" && lens === "Activity";
       const overview =
+        id !== "heat" &&
         !mode &&
         focus === null &&
         !live.current.preview &&
@@ -4887,6 +4893,7 @@ export function BodyView(props: Props) {
         focus === "skin" ? atSurface : lens === "Activity",
         skin?.point,
         skin?.anchor,
+        sweatMetric,
       );
       if (effects && (atSurface || (id === "heat" && (!focus || focus === "skin"))))
         canvas.dataset.droplets = String(
@@ -4959,7 +4966,7 @@ export function BodyView(props: Props) {
         ? (selectedLayer ?? "")
         : zone === "insulin"
           ? live.current.metric
-          : "";
+          : (sweatMetric ?? "");
       canvas.dataset.example = branch || "";
       canvas.dataset.cellInterval = cellClock ? String(cellClock.value) : "";
       if (walker) {
@@ -10374,6 +10381,20 @@ export function BodyView(props: Props) {
                 {heading} · {total.toFixed(props.focus ? 1 : 0)} {readings[props.shares[0][0]][1]}
               </b>
             )}
+            {props.id === "heat" && !props.focus && !props.preview && (
+              <b className="sweatNow">
+                {props.metric === "runoff"
+                  ? "Runoff only · " +
+                    (props.frame.sweat * (1 - props.frame.efficiency)).toFixed(1) +
+                    " mL/min"
+                  : (props.metric === "vapor" || props.metric === "cooling"
+                      ? "Mist only"
+                      : Math.round(100 * props.frame.efficiency) + "% evaporates") +
+                    " · " +
+                    display(props.frame, "cooling") +
+                    " W"}
+              </b>
+            )}
             {state === "ready" && !props.focus && props.id === "meal" && (
               <button className="replayBite" onClick={() => study(address("chew", "body"))}>
                 Chew
@@ -10408,7 +10429,17 @@ export function BodyView(props: Props) {
           </div>
           <div className="shares">
             {props.shares.map(([key, name, color]) => (
-              <button key={key} aria-pressed={props.metric === key} onClick={() => props.trace(key)}>
+              <button
+                key={key}
+                aria-pressed={props.metric === key}
+                onClick={() =>
+                  props.trace(
+                    props.id === "heat" && (key === "vapor" || key === "runoff") && props.metric === key
+                      ? "sweat"
+                      : key,
+                  )
+                }
+              >
                 <span>
                   <i style={{ backgroundColor: color }} />
                   {name}

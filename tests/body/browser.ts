@@ -10773,6 +10773,44 @@ try {
       assert.equal(await p.getByLabel("Experiment time").inputValue(), new URLSearchParams(q).get("t"));
     }
   }
+  {
+    await p.goto(url + "?case=heat&dose=36&t=192&still=1&pose=0,0,1,0,0,0");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    const key = (label: string) => p.locator(".shares button").filter({ hasText: label });
+    const now = p.locator(".sweatNow");
+    await p.locator("canvas[data-droplets]").waitFor();
+    const camera = await cv.getAttribute("data-camera");
+    const sites = async () => Number(await cv.getAttribute("data-droplets"));
+    const n = await sites();
+    assert.match(await now.innerText(), /75% evaporates · 157 W/);
+    await key("Evaporated").click();
+    await p.locator("canvas[data-highlight=vapor]").waitFor();
+    const mist = await sites();
+    assert.ok(Math.abs(mist / n - 0.75) < 0.01);
+    assert.match(await now.innerText(), /Mist only/);
+    const a = await cv.screenshot();
+    await key("Runoff").click();
+    await p.locator("canvas[data-highlight=runoff]").waitFor();
+    assert.equal(await sites(), n - mist);
+    assert.match(await now.innerText(), /Runoff only · 1\.3 mL/);
+    assert.ok(!a.equals(await cv.screenshot()));
+    await key("Runoff").click();
+    await p.locator("canvas[data-highlight=sweat]").waitFor();
+    assert.equal(await sites(), n);
+    const menu = p.locator(".quick [aria-controls=experiment]");
+    const mobile = await menu.isVisible();
+    if (mobile) await menu.click();
+    await click("Try 25% evaporation");
+    await ready();
+    if (mobile) await menu.click();
+    assert.match(await now.innerText(), /25% evaporates · 57 W/);
+    await key("Runoff").click();
+    await p.locator("canvas[data-highlight=runoff]").waitFor();
+    assert.ok((await sites()) > 2 * (n - mist));
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "192");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

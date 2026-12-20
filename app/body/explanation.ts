@@ -259,12 +259,23 @@ export function insight(data: Series, i: number, k: Metric) {
   if (data.id === "heat") {
     if (k === "otherVapor")
       return "This includes water vapor lost with each breath and other background losses.";
-    if (k === "runoff" || k === "vapor")
+    if (k === "vapor")
       return (
+        "Mist marks invisible vapor. " +
         display(f, "vapor") +
-        " mL of sweat evaporated. " +
+        " mL evaporated so far. Right now " +
+        (f.sweat * f.efficiency).toFixed(1) +
+        " mL/min removes " +
+        display(f, "cooling") +
+        " W of heat."
+      );
+    if (k === "runoff")
+      return (
+        "Blue trails show sweat running down the skin. " +
         display(f, "runoff") +
-        " mL ran off. Both remove water from the body."
+        " mL lost so far. The current " +
+        (f.sweat * (1 - f.efficiency)).toFixed(1) +
+        " mL/min adds no evaporative cooling."
       );
     if (k === "urineTotal")
       return "Urine adds to the water lost in sweat. Follow the signal to the kidney to see how much water returns to blood.";
@@ -276,7 +287,7 @@ export function insight(data: Series, i: number, k: Metric) {
         display(r, "cooling") +
         " W."
       );
-    return "We assume 75% of sweat evaporates. Try 25% to see what happens when more runs off the skin.";
+    return "Mist shows invisible vapor. Blue trails show runoff. Try 25% evaporation to see how much cooling the body loses.";
   }
   if (data.id === "run") {
     if (f.time > 1200)
