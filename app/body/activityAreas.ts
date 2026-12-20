@@ -170,6 +170,7 @@ const at: Record<string, string> = {
   colon: "Colon",
   "colon-path": "Colon",
   ride: "Colon",
+  "colon-wall": "Colon",
   flora: "Colon",
   pelvis: "Pelvis",
   ovarian: "Pelvis",

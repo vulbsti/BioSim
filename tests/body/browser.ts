@@ -13681,6 +13681,92 @@ try {
     assert.equal(await scene.getAttribute("data-camera"), pose);
     assert.match(await p.locator(".intro p").first().innerText(), /14.4 mL per hour/);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon&later=360&still=1&cut=94&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const time = p.getByLabel("Time after meal");
+    const sample = p.locator(".bodyScene[data-state=ready] canvas[data-tissue=colon]");
+    await sample.waitFor();
+    await click("Fluid");
+    await p.locator("canvas[data-target=water]").waitFor();
+    const pose = await sample.getAttribute("data-camera");
+    await click("Water uptake");
+    const wall = p.locator(".bodyScene[data-state=ready] canvas[data-tissue=colon-wall]"),
+      cut = p.getByLabel("Open colon glands");
+    await wall.waitFor();
+    await cut.fill("100");
+    await p.waitForTimeout(460);
+    assert.equal(await time.inputValue(), "360");
+    assert.match(await p.locator(".intro p").first().innerText(), /14.4 mL per hour/);
+    const camera = await wall.getAttribute("data-camera"),
+      opened = await wall.screenshot();
+    const box = (await wall.boundingBox())!;
+    const here = async (dx: number, target: string) => {
+      const x = box.x + box.width * 0.5 + Math.min(box.height / 124, box.width / 186) * dx,
+        y = box.y + box.height * 0.5;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator('canvas[data-tissue=colon-wall][data-target="' + target + '"]').waitFor();
+      assert.equal(await wall.getAttribute("data-camera"), camera);
+      assert.equal(await time.inputValue(), "360");
+    };
+    await here(0, "crypt");
+    await heading("Crypts");
+    await here(21, "blood");
+    await heading("Blood");
+    await click("Blood");
+    await cut.fill("0");
+    await p.waitForTimeout(360);
+    assert.ok(!opened.equals(await wall.screenshot()));
+    await cut.fill("84");
+    await click("Water");
+    await time.fill("960");
+    await click("8 hours");
+    await p.locator(".intro p").filter({ hasText: "sample has passed" }).waitFor();
+    assert.equal(await time.inputValue(), "960");
+    await click("Go to 6h");
+    assert.equal(await time.inputValue(), "360");
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-tissue=colon-wall][data-target=water]").waitFor();
+    assert.equal(await time.inputValue(), "360");
+    assert.equal(await cut.inputValue(), "84");
+    assert.equal(new URL(link).searchParams.get("transit"), "8");
+    await click("Microbes");
+    await p.locator("canvas[data-tissue=flora]").waitFor();
+    await click("Water uptake");
+    await wall.waitFor();
+    assert.equal(await cut.inputValue(), "84");
+    await click("Colon");
+    await p.locator("canvas[data-tissue=colon][data-target=water]").waitFor();
+    assert.equal(await sample.getAttribute("data-camera"), pose);
+    assert.equal(await time.inputValue(), "360");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-path~colon-path!large!transverse~~inside&later=720&still=1&cut=23&angle=in-colon&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    await click("Fluid");
+    const passage = p.locator('canvas[data-target="fluid"][data-extent="in-colon"]'),
+      time = p.getByLabel("Time after meal");
+    await passage.waitFor();
+    const camera = await passage.getAttribute("data-camera");
+    await click("Water uptake");
+    await p.locator("canvas[data-tissue=colon-wall]").waitFor();
+    assert.equal(await time.inputValue(), "720");
+    await click("Inside colon");
+    await passage.waitFor();
+    await p.waitForTimeout(240);
+    assert.equal(await passage.getAttribute("data-camera"), camera);
+    assert.equal(await time.inputValue(), "720");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

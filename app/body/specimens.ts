@@ -74,6 +74,7 @@ import { duplexScene } from "./venousValve";
 import { sinusSection } from "./calfSection";
 import { walkingScene } from "./walkingAnatomy";
 import { legScene } from "./knee";
+import { colonExchangeScene } from "./colonExchange";
 import { floraScene } from "./mucus";
 import { largeIntestine } from "./largeIntestine";
 import { colonScene } from "./colon";
@@ -189,6 +190,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   tap: legScene,
   knee: legScene,
   joint: legScene,
+  "colon-wall": colonExchangeScene,
   flora: floraScene,
   colon: colonScene,
   "colon-path": largeIntestine,

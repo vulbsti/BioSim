@@ -95,7 +95,7 @@ import { visualStudy } from "./visualStudy";
 import { reflexStudy } from "./reflexStudy";
 import { walkingStudy, calfStudy } from "./walkingStudy";
 import { kneeStudy } from "./movement";
-import { colonStudy, floraStudy, colonPathStudy } from "./colonStudy";
+import { colonWallStudy, colonStudy, floraStudy, colonPathStudy } from "./colonStudy";
 import { mixingStudy } from "./mixingStudy";
 import { biliaryStudy } from "./biliaryStudy";
 import { fatStudy } from "./lipids";
@@ -174,6 +174,7 @@ export type StudyKind =
   | "joint"
   | "colon"
   | "colon-path"
+  | "colon-wall"
   | "flora"
   | "principal"
   | "pept1"
@@ -895,6 +896,7 @@ export function studyFor(
     return kneeStudy(name === "joint", focus === "bones", parent, target);
   if ((focus === "gut" || focus === "pancreas") && id === "meal" && name === "proteolysis")
     return proteinCuts(mixed, parent, target);
+  if (focus === "gut" && id === "meal" && name === "colon-wall") return colonWallStudy(parent, target);
   if (focus === "gut" && id === "meal" && name === "flora") return floraStudy(parent, target);
   if (focus === "gut" && id === "meal" && name === "colon-path")
     return colonPathStudy(parent, target, sample === "inside");

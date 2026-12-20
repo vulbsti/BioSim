@@ -115,6 +115,19 @@ export function atSample(d: Study, f: ColonState) {
     }
     return;
   }
+  if (d.kind === "colon-wall") {
+    if (!f.uptake && ["", "water", "salt"].includes(d.target)) {
+      d.note = f.filled
+        ? "The sample has passed. Its uptake cue has stopped. Blood still flows beneath the surface. Go to 6h to see the crossing."
+        : "The tagged sample is still upstream. Go to 6h to watch water cross into the tissue.";
+    } else if (!d.target && f.uptake) {
+      d.note =
+        "Gold marks salt absorption. Water follows by osmosis in blue. The whole sample is losing " +
+        f.uptake.toFixed(1) +
+        " mL per hour. These are enlarged examples.";
+    }
+    return;
+  }
   if (d.kind === "flora") {
     if (["fibre", "fuel", ""].includes(d.target)) {
       if (!f.withFibre)
@@ -218,7 +231,11 @@ export function floraStudy(parent: string, target: string): Study {
     parent: parent || "colon",
     target: site?.id ?? "",
     sites: patch,
-    back: parent.startsWith("colon-path~") && parent.endsWith("~inside") ? "Inside colon" : "Colon",
+    back: parent.startsWith("colon-wall")
+      ? "Water uptake"
+      : parent.startsWith("colon-path~") && parent.endsWith("~inside")
+        ? "Inside colon"
+        : "Colon",
     title: site?.name ?? "How fibre feeds the lining",
     note:
       site?.note ??
@@ -322,6 +339,77 @@ export function colonPathStudy(parent: string, target: string, inside = false): 
     note:
       s?.note ??
       "Watch the sample travel from the small intestine to the rectum. Open it for a closer look at the material and microbes.",
+    reading: () => "",
+  };
+}
+
+const uptakeSites: Site[] = [
+  {
+    id: "water",
+    name: "Water",
+    color: "#70e6ff",
+    note: "Water follows the gradient created as the lining absorbs salts. Blue tracks one possible path through the tissue toward small blood vessels.",
+  },
+  {
+    id: "salt",
+    name: "Salt",
+    color: "#ffca54",
+    note: "The lining takes up ions, including sodium. Gold marks salt moving from the contents into the tissue. This helps draw water across.",
+  },
+  {
+    id: "cells",
+    name: "Surface cells",
+    color: "#ffa286",
+    note: "Absorptive cells line the surface between pits. The short brush on each cell faces the contents of the bowel.",
+  },
+  {
+    id: "crypt",
+    name: "Crypts",
+    color: "#e47668",
+    note: "The surface folds inward to make tubular glands called crypts. New cells grow near their closed ends and replenish the lining.",
+  },
+  {
+    id: "goblet",
+    name: "Goblet cells",
+    color: "#9eddbf",
+    note: "Pale, cup-shaped cells release packets of mucins toward the bowel. The mucins take up water and spread into a protective gel.",
+  },
+  {
+    id: "mucus",
+    name: "Mucus",
+    color: "#80c2ca",
+    note: "A wet gel coats the surface. It helps separate microbes from the cells underneath while letting small dissolved substances move through.",
+  },
+  {
+    id: "blood",
+    name: "Blood",
+    color: "#ed5b60",
+    note: "Capillaries surround the glands under the surface. Water reaches the tissue fluid and can enter these vessels. Red cells keep passing after this sample leaves.",
+  },
+  {
+    id: "support",
+    name: "Tissue",
+    color: "#c47c6c",
+    note: "Loose connective tissue fills the space between glands and surrounds the vessels. The front is cut back so you can see where the blood runs.",
+  },
+];
+export function colonWallStudy(parent: string, target: string): Study {
+  const site = uptakeSites.find((s) => s.id === target);
+  return {
+    kind: "colon-wall",
+    parent: parent || "colon",
+    target: site?.id ?? "",
+    sites: uptakeSites,
+    back: parent.startsWith("flora")
+      ? "Microbes"
+      : parent.startsWith("colon-path")
+        ? "Inside colon"
+        : "Colon",
+    opening: "Open colon glands",
+    title: site?.name ?? "Where does the water go?",
+    note: site?.note ?? "Look beneath the surface where the lining meets blood.",
+    scope: "Illustrative colon lining",
+    metrics: ["gut"],
     reading: () => "",
   };
 }

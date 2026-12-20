@@ -784,7 +784,7 @@ export default function Body() {
   const later =
     focus === "gut" &&
     id === "meal" &&
-    ["colon", "colon-path", "flora"].includes(view.split("~")[0]) &&
+    ["colon", "colon-path", "flora", "colon-wall"].includes(view.split("~")[0]) &&
     !preview &&
     !step;
   const passage = useColon(
@@ -1313,6 +1313,7 @@ export default function Body() {
         "colon",
         "colon-path",
         "flora",
+        "colon-wall",
         "knee",
         "joint",
         "tap",
@@ -3110,7 +3111,7 @@ export default function Body() {
                   ) : (
                     "Large intestine · illustrated transit"
                   )
-                ) : depth.kind === "flora" ? (
+                ) : depth.kind === "flora" || depth.kind === "colon-wall" ? (
                   "Colonic lining · magnified"
                 ) : passage.f.passed > 0.9999 ? (
                   "Rectum · sample at exit"
