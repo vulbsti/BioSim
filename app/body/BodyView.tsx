@@ -1597,6 +1597,7 @@ export function BodyView(props: Props) {
         : 0.16,
     );
   const marker = useRef<HTMLDivElement>(null);
+  const beyond = useRef<HTMLButtonElement>(null);
   const ref = useRef<HTMLCanvasElement>(null),
     root = useRef<HTMLDivElement>(null),
     zoom = useRef((n: number) => {}),
@@ -1629,12 +1630,8 @@ export function BodyView(props: Props) {
   const detail =
     !props.focus &&
     !monitoring &&
-    (!isLandmark(props.preview) || localArea === "abdomen") &&
-    props.preview !== "face" &&
-    props.preview !== "brain" &&
-    props.preview !== "lungs" &&
-    props.preview !== "heart" &&
-    props.preview !== "skin" &&
+    // Selecting an organ keeps the experiment camera. Framing a region
+    // or entering the organ is an explicit next step.
     wide !== props.id &&
     (props.id === "meal" || props.id === "drink");
   live.current = {
@@ -5453,6 +5450,14 @@ export function BodyView(props: Props) {
       }
       const where = live.current.preview;
       const reference = where ? meshes.get(where) : undefined;
+      // If a menu selection is outside the current picture, point towards
+      // the atlas location. Only the user's button moves the camera.
+      if (beyond.current && reference) {
+        const cue = beyond.current;
+        p.copy(reference.geometry.boundingSphere!.center).project(camera);
+        cue.hidden = Math.max(Math.abs(p.x), Math.abs(p.y)) <= 1 && p.z <= 1;
+        if (!cue.hidden) cue.style.setProperty("--toward", Math.atan2(p.x * camera.aspect, p.y) + "rad");
+      }
       if (marker.current && (selection || reference) && zone !== "close") {
         if (reference && where && !selection) {
           p.copy(reference.geometry.boundingSphere!.center);
@@ -10413,7 +10418,7 @@ export function BodyView(props: Props) {
         <RegionalSurface
           organ={props.preview}
           area={localArea}
-          framed={!!survey || detail}
+          framed={!!survey || (localArea === "abdomen" && detail)}
           parts={surfaces}
           value={outside?.id ?? ""}
           choose={study}
@@ -10482,6 +10487,23 @@ export function BodyView(props: Props) {
           }}
         />
       )}
+      {props.preview &&
+        !survey &&
+        !depth &&
+        ((localArea && !(localArea === "abdomen" && detail)) || ((heartWindow || lungWindow) && !chest)) && (
+          <button
+            ref={beyond}
+            className="offscreenOrgan"
+            hidden
+            onClick={() => {
+              if (localArea === "abdomen" && (props.id === "meal" || props.id === "drink")) showAll(null);
+              else if (localArea) setFrame(localArea);
+              else frameChest(true);
+            }}
+          >
+            <span aria-hidden="true">↑</span>Show {organs[props.preview][0].toLowerCase()}
+          </button>
+        )}
       {!lungWindow &&
         ((selection && !selection.site) || (!survey && !selection && isLandmark(props.preview))) &&
         !depth &&

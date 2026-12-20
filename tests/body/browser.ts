@@ -333,15 +333,18 @@ try {
     assert.equal(await p.getByLabel("Experiment time").inputValue(), time);
     await click("Whole body");
     await p.getByLabel("Inspect an organ").selectOption("gallbladder");
+    await click("Enter gallbladder");
     await click("Secretions");
     await p.locator("canvas[data-tissue=biliary]").waitFor();
     await click("Back to gallbladder");
     await p.locator("canvas[data-lens=Surface]").waitFor();
+    await click("Back to body");
     await click("Whole body");
   }
   {
     const originalTime = await p.getByLabel("Experiment time").inputValue();
     await p.getByLabel("Inspect an organ").selectOption("spleen");
+    await click("Enter spleen");
     await click("Section");
     await p.locator("canvas[data-tissue=splenic]").waitFor();
     const canvas = p.locator(".bodyScene canvas"),
@@ -551,6 +554,7 @@ try {
     assert.equal(await p.getByLabel("Experiment time").inputValue(), originalTime);
     await click("Back to spleen");
     await p.locator("canvas[data-lens=Surface]").waitFor();
+    await click("Back to body");
     await click("Whole body");
   }
   {
@@ -576,6 +580,7 @@ try {
     ["skin", "Layers", 3],
   ] as const) {
     await p.getByLabel("Inspect an organ").selectOption(organ);
+    await click("Enter " + organs[organ][0].toLowerCase());
     await click(mode);
     await p.locator('canvas[data-lens="Inside"]').waitFor();
     const toggles = p.locator(".xray button");
@@ -605,6 +610,7 @@ try {
         /Whole skin · \d+\.\d{2} mL\/min/,
       );
     } else assert.doesNotMatch(await p.locator(".tintKey").innerText(), /NaN|Infinity/);
+    await click("Back to body");
     await click("Whole body");
   }
   for (const [organ, keyword, part] of [
@@ -641,6 +647,7 @@ try {
   }
   for (const organ of ["muscle", "lungs"]) {
     await p.getByLabel("Inspect an organ").selectOption(organ);
+    if (organ === "lungs") await click("Enter lungs");
     if (organ === "lungs") {
       await click("Inside");
       await click("Airways");
@@ -799,12 +806,14 @@ try {
     assert.equal(await pick.inputValue(), ids[1]);
     assert.equal(await canvas.getAttribute("data-camera"), before);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), t);
+    if (sac) await click("Back to body");
     await click("Whole body");
   }
   // Compare paused frames. Neither a moving heartbeat nor an in-progress
   // transition should be able to mask a stale or empty structure.
   for (const organ of ["liver", "brain"]) {
     await p.getByLabel("Inspect an organ").selectOption(organ);
+    await click("Enter " + organ);
     await p.locator('canvas[data-lens="Surface"]').waitFor();
     await click(organ === "liver" ? "Connections" : "Inside");
     await p.locator('canvas[data-lens="Inside"]').waitFor();
@@ -847,6 +856,7 @@ try {
     }
     await click("Surface");
     await p.locator('canvas[data-lens="Surface"]').waitFor();
+    await click("Back to body");
     await click("Whole body");
   }
   await p.waitForTimeout(550);
@@ -11932,6 +11942,51 @@ try {
     assert.equal(await time.inputValue(), "12");
     await seeInside();
     await p.setViewportSize(previous);
+  }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=12&still=1&pose=-.18,.05,1.1,0,0,0&angle=surface");
+    await ready();
+    const scene = p.locator(".bodyScene canvas[data-camera]"),
+      picker = p.getByLabel("Inspect an organ");
+    await scene.waitFor();
+    await p.waitForTimeout(520);
+    const outside = await scene.getAttribute("data-camera"),
+      bounds = await scene.boundingBox();
+    const stationary = async (organ: string) => {
+      await p.locator("canvas[data-preview=" + organ + "]").waitFor();
+      assert.equal(await scene.getAttribute("data-camera"), outside, organ);
+      assert.deepEqual(await scene.boundingBox(), bounds);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "12");
+      assert.equal(await p.evaluate(() => scrollY), 0);
+    };
+    for (const organ of ["stomach", "pancreas", "heart", "lungs", "brain"]) {
+      await picker.selectOption(organ);
+      await p.waitForTimeout(460);
+      await stationary(organ);
+      if (organ === "heart" || organ === "lungs") {
+        const dial = (await p.locator(".bodyScene .lungPhase").boundingBox())!;
+        const bar = (await p.locator(".balance").boundingBox())!;
+        assert.ok(dial.y + dial.height < bar.y);
+      }
+    }
+    await click("Show brain");
+    await p.locator("canvas[data-extent=body-head]").waitFor();
+    await p.waitForTimeout(540);
+    assert.notEqual(await scene.getAttribute("data-camera"), outside);
+    await click("Step back");
+    await p.waitForTimeout(540);
+    await stationary("brain");
+    await picker.selectOption("stomach");
+    await stationary("stomach");
+    await click("Enter stomach");
+    await p.locator("canvas[data-preview='']").waitFor();
+    await p.waitForTimeout(540);
+    assert.notEqual(await scene.getAttribute("data-camera"), outside);
+    await click("Back to body");
+    await p.waitForTimeout(530);
+    await stationary("stomach");
+    await click("Whole body");
+    assert.equal(await scene.getAttribute("data-camera"), outside);
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

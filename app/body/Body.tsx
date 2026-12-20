@@ -1782,6 +1782,7 @@ export default function Body() {
     pick(next?.[1] ?? null);
   }
   const shares = depth ? [] : balance(id, preview ? null : focus, data.frames[i], wholeMetric);
+  const pickingOnBody = !focus || preview;
   const linked = !focus && (id !== "heat" || waterOverview);
   const labels = usual ? ["Usual sensitivity", "Half sensitivity"] : comparison(data);
   const k =
@@ -2898,27 +2899,46 @@ export default function Body() {
               {i <= 120 ? "Jump to recovery" : "Jump to exercise"}
             </button>
           )}
-          {focus === "heart" ? (
+          {focus === "heart" && (
             <a className="into" href={pulse}>
               Inspect this heartbeat <ChevronRight size={15} />
             </a>
-          ) : step ? null : (
+          )}
+          {!step && (pickingOnBody || focus !== "heart") && (
             <select
               value={siteName ? "location" : (focus ?? "")}
               aria-label="Inspect an organ"
-              onChange={(e) => choose((e.target.value || null) as Region | null)}
+              onChange={(e) => {
+                const next = e.target.value as Region | "";
+                // The menu is often below the fold. Return to the same
+                // camera, as if selecting the label in the scene.
+                if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+                if (pickingOnBody && next && !isLayer(next)) inspect(next, true);
+                else choose(next || null);
+              }}
             >
-              <option value="">Inspect an organ</option>
+              <option value="">{focus ? "Whole body" : "Inspect an organ"}</option>
               {siteName && (
                 <option value="location" disabled hidden>
                   {siteName}
                 </option>
               )}
-              {regions.map((r) => (
-                <option key={r} value={r}>
-                  {organs[r][0]}
-                </option>
-              ))}
+              <optgroup label={pickingOnBody ? "Select in place" : "Enter another organ"}>
+                {regions
+                  .filter((r) => !isLayer(r))
+                  .map((r) => (
+                    <option key={r} value={r}>
+                      {organs[r][0]}
+                    </option>
+                  ))}
+              </optgroup>
+              <optgroup label="Open a body layer">
+                {regions.filter(isLayer).map((r) => (
+                  <option key={r} value={r}>
+                    {organs[r][0]}
+                  </option>
+                ))}
+              </optgroup>
             </select>
           )}
         </section>

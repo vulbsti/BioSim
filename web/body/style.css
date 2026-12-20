@@ -8789,6 +8789,14 @@
   color: #c4d6de;
   margin-bottom: 2px;
 }
+.whole .bodyScene.accounting :is(.lungPhase, .chestNav) {
+  bottom: 146px;
+}
+@media (max-width: 710px) {
+  .whole .bodyScene.accounting :is(.lungPhase, .chestNav) {
+    bottom: 121px;
+  }
+}
 .pulsePhase[data-stage="Ejection"] {
   color: #ff9785;
 }
@@ -8800,6 +8808,26 @@
     max-width: 153px;
     font-size: 10px;
   }
+}
+.whole .bodyScene .offscreenOrgan:not([hidden]) {
+  display: flex;
+  position: absolute;
+  top: clamp(56px, 15%, 104px);
+  z-index: 3;
+  padding: 9px 13px;
+  gap: 8px;
+  border: 1px solid #8ce8da88;
+  font-size: 13px;
+  font-weight: 620;
+  border-radius: 24px;
+  color: #adf8eb;
+  background: #0b1a24f2;
+  box-shadow: 0 4px 18px #0005;
+}
+.whole .offscreenOrgan span {
+  transform: rotate(var(--toward, 0rad));
+  font-size: 18px;
+  line-height: 1;
 }
 .whole .regionChoice {
   max-width: 96%;
