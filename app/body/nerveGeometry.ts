@@ -13,6 +13,16 @@ export async function prepareNerves() {
   tracks = paths.default;
 }
 const coord = (p: number[], i: number) => v3(p[i] / 10, p[i + 1] / 10, p[i + 2] / 10);
+// Source endpoints at the top of the sciatic and along the nerve roots.
+// A small unmodeled join between the two is filled only in the illustration.
+export function plantarRoot(sign: number) {
+  const paths = tracks!["cauda-equina"];
+  const offset = sign === 1 ? 9 : 0;
+  const sciatic = tracks![(sign === 1 ? "left" : "right") + "-sciatic-nerve"][0];
+  const exit = coord(paths[offset + 2], 10);
+  const roots = [5, 4, 3, 2, 1, 0].map((i) => coord(paths[offset], i * 10));
+  return [coord(sciatic, 0), exit, ...roots];
+}
 const settings: Record<string, number[]> = {
   "nerve-body": [0, 858, 0, 1850, 830, 0.11, 0.015, 1],
   "nerve-sole": [101, 25, 36, 238, 279, -0.115, -0.984, 0.142],
@@ -20,6 +30,9 @@ const settings: Record<string, number[]> = {
   "nerve-hip": [62, 866, -44, 507, 440, -0.24, 0.08, -1],
   "nerve-chest": [0, 1245, -36, 508, 577, 0.4, 0.06, -1],
   "nerve-hand": [276, 812, 42, 226, 180, 0.29, 0.05, 1],
+  "nerve-roots": [0, 1052, -39, 267, 192, 0.19, 0.12, -1],
+  "nerve-cross": [-0.7, 1565, -32, 71, 88, -0.056, 0.11, 1],
+  "nerve-cortex": [-0.7, 1653, -42, 152, 214, -0.16, 0.42, -0.92],
   "nerve-head": [0, 1553, -6, 393, 342, 0.65, 0.04, 1],
 };
 export const nerveZones = Object.keys(settings);
@@ -27,13 +40,16 @@ const zoomId = (zone: string) => (zone.startsWith("nerve-on-") ? zone.slice(9) :
 export const validZone = (zone = "") =>
   Object.hasOwn(settings, zone) ||
   Object.hasOwn(wires, zoomId(zone)) ||
-  ["cord", "brain"].includes(zoomId(zone))
+  ["cord", "brain", "crossing", "relay", "cortex"].includes(zoomId(zone))
     ? zone
     : "nerve-body";
 export function frameNerves(zone: string, side: string) {
   const sign = side === "right" ? -1 : 1;
   const name = zoomId(zone);
   const info = settings[zone] ?? settings["nerve-body"];
+  if (name === "crossing") return frameNerves("nerve-cross", side);
+  if (name === "relay") return { center: v3(-0.7, 1631, -22), h: 72, w: 109, dir: v3(-0.16, 0.27, -1) };
+  if (name === "cortex") return frameNerves("nerve-cortex", side);
   if (name === "cord") return { center: v3(0, 1330, -48), h: 520, w: 239, dir: v3(0.25, 0.11, -1) };
   if (name === "brain") return { center: v3(0, 1640, -23), h: 208, w: 256, dir: v3(-0.56, 0.21, 1) };
   const curves = tracks?.[name];

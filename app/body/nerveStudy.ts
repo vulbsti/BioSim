@@ -24,6 +24,24 @@ export const nerveSites: Site[] = [
     note: "The spinal cord routes signals up and down and can also organize a reflex locally. The roots below its tapered end continue down the spinal canal.",
     color: "#e5c7fb",
   },
+  {
+    id: "crossing",
+    name: "Medulla",
+    note: "In the lower brainstem, a first relay receives touch from the foot. The fibre of the next cell curves across the midline. The crossing is illustrated.",
+    color: "#9cebef",
+  },
+  {
+    id: "relay",
+    name: "Thalamus",
+    note: "A group of cells within the thalamus on the opposite side receives this signal. A third neuron carries it toward the surface.",
+    color: "#d7a6fb",
+  },
+  {
+    id: "cortex",
+    name: "Foot area of touch cortex",
+    note: "The foot region sits near the midline in the sensory cortex, on the side opposite the foot. This patch shows roughly where. Try the fingertip to compare.",
+    color: "#ff9c88",
+  },
   ...Object.entries(wires).map(([id, p]) => ({
     id,
     name: p.side
@@ -57,11 +75,11 @@ export function nerveStudy(parent: string, target: string, sample?: string): Stu
           " big toe. A break in conduction stops it in the calf. Restore the signal to see where it goes."
         : "Follow a touch from the " +
           foot +
-          " big toe to the pelvis. Only the branch carrying this signal lights up. Pick any nerve to trace its course."),
+          " big toe to the other side of the brain. Find where it crosses. Pick any nerve to see what it does."),
     reading: () =>
       carrying
         ? "One fibre of this bundle carries the touch. The other branches serve different places."
-        : "Nerves enlarged for visibility. The two anatomical references are approximately aligned. The signal is an example.",
-    replay: { name: "Toe signal", span: 12, start: 0.74, label: (t) => soleSignal(t, foot, held).where },
+        : "Nerves enlarged. The atlas fit is approximate. Paths from the pelvis through the brain are illustrated.",
+    replay: { name: "Toe signal", span: 15, start: 0.976, label: (t) => soleSignal(t, foot, held).where },
   };
 }
