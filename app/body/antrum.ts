@@ -332,13 +332,16 @@ export function gastricVista(): InteriorScene {
   const end = add("duodenum", new T.Mesh(new T.SphereGeometry(24, 32, 18), tissue(0x80251c, "fluid", 0.6)));
   end.position.set(-24, 0, -66);
   const pool = sheet(158, 95);
-  const { coat: sauce, move } = mixingPool(true),
+  const { coat: sauce, move, wake, spots } = mixingPool(true),
     water = tissue(0x62b6c4, "fluid", 0.15, 0.54, 0.035);
   water.transparent = true;
   water.opacity = 0.78;
   water.depthWrite = false;
   const food = add("meal", new T.Mesh(pool.g, sauce)),
     drink = add("meal", new T.Mesh(pool.g, water));
+  // In a selection the lining and the fluid are both transparent.
+  // Keep the far wall behind the surface, then draw secretion on it.
+  food.renderOrder = 1;
   function shape(load: Load, m: Motion) {
     for (const { grid, offsets, start, stop } of layers) {
       let n = 0;
@@ -454,12 +457,26 @@ export function gastricVista(): InteriorScene {
   let current: Load, wave: Motion;
   const follow = v3();
   let tracked = 0;
-  const bites = boluses(scene, true, (b, _i, out) => {
-    const s = section(b.z, wave);
-    surface(s, b.u, current, wave, out);
-    out.y += b.scale * (0.13 + 0.09 * sin(b.spin));
-    return Math.min(1, (s.r * (1 - Math.abs(b.u)) * 0.74) / b.scale);
-  });
+  const bites = boluses(
+    scene,
+    true,
+    (b, _i, out) => {
+      const s = section(b.z, wave);
+      surface(s, b.u, current, wave, out);
+      out.y += b.scale * (0.13 + 0.09 * sin(b.spin));
+      return Math.min(1, (s.r * (1 - Math.abs(b.u)) * 0.74) / b.scale);
+    },
+    {
+      wake,
+      spots,
+      height: (p) => {
+        const s = section(p.z, wave);
+        const half = poolHeight(s, 0, current, wave).half;
+        const u = T.MathUtils.clamp((p.x - s.x) / Math.max(0.1, half), -1, 1);
+        return poolHeight(s, u, current, wave).y;
+      },
+    },
+  );
   let time = 0,
     previous: Frame | undefined,
     clock = -1;
@@ -473,9 +490,9 @@ export function gastricVista(): InteriorScene {
     _late?: boolean,
     study?: import("./depth").Study,
   ) {
-    bites.focus(target);
+    const picked = bites.focus(target);
     time = elapsed ?? time + dt;
-    if (f === previous && clock === time && tracked === (study?.followBite ?? 0)) return;
+    if (!picked && f === previous && clock === time && tracked === (study?.followBite ?? 0)) return;
     tracked = study?.followBite ?? 0;
     previous = f;
     clock = time;

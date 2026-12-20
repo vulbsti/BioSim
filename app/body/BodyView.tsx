@@ -2581,7 +2581,7 @@ export function BodyView(props: Props) {
         camera.near = 0.2;
       } else if (inMeal) {
         center.copy(details.get("antrum")?.follow ?? new T.Vector3());
-        size = Math.max(33.2, 31.8 / camera.aspect);
+        size = Math.max(28.4, 26.2 / camera.aspect);
         camera.near = 0.09;
       } else if (sideWall) {
         center.set(33, -9, 68);

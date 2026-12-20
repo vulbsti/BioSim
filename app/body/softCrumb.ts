@@ -1,0 +1,162 @@
+import * as T from "three";
+import { noise, smooth, sat, sin, cos, v3, tissue, type diorama } from "./tissue";
+import type { Mouthful } from "./bolus";
+
+// Pitted food surfaces, with a chipped edge that retreats unevenly as
+// the meal mixes. The age coordinate is the existing display transition.
+// Preserve the starting surface so scrubbing to an earlier time is exact.
+export function softEdge(g: T.BufferGeometry, index: number) {
+  const p = g.getAttribute("position") as T.BufferAttribute;
+  const wet = new Float32Array(p.count),
+    end = new Float32Array(3 * p.count),
+    tint = new Float32Array(p.count);
+  const v = v3(),
+    second = v3();
+  for (let i = 0; i < p.count; i++) {
+    const { x, y, z } = v.fromBufferAttribute(p, i);
+    const coarse = sin(9 * x - 3 * y + index) * cos(10 * y - 7 * z) + 0.43 * sin(14 * z + 3 * x);
+    const pore = sin(24 * x + 13 * y + 9 * z) * cos(13 * y - 19 * z + index) * sin(13 * x - 15 * y + 8 * z);
+    const loss = sat(0.34 + 0.24 * coarse + 0.31 * pore + 0.32 * v.length());
+    wet[i] = 0.04 + 0.41 * (1 - loss) + 0.06 * noise(3 * index);
+    tint[i] = 0.85 + 0.14 * pore + 0.1 * coarse;
+    const r = Math.max(0.05, v.length());
+    second.copy(v).multiplyScalar((0.68 - 0.36 * loss) * (0.48 + 0.29 / r));
+    second.y *= 0.74;
+    second.toArray(end, i * 3);
+    v.multiplyScalar(1 + 0.13 * pore + 0.025 * coarse);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.setAttribute("fleck", new T.BufferAttribute(tint, 1));
+  const rest = new Float32Array(p.array);
+  g.computeVertexNormals();
+  let last = 0;
+  return (age: number) => {
+    if (age === last) return;
+    last = age;
+    for (let i = 0; i < p.count; i++) {
+      const a = smooth(wet[i], wet[i] + 0.66, age);
+      const k = 3 * i;
+      p.setXYZ(
+        i,
+        rest[k] + a * (end[k] - rest[k]),
+        rest[k + 1] + a * (end[k + 1] - rest[k + 1]),
+        rest[k + 2] + a * (end[k + 2] - rest[k + 2]),
+      );
+    }
+    p.needsUpdate = true;
+    g.computeVertexNormals();
+    g.boundingSphere = null;
+  };
+}
+
+export function crumbFinish() {
+  const age = { value: 0 };
+  const paint = tissue(0xffffff, "chyme", 0.36, 7.9, 0.082);
+  const compile = paint.onBeforeCompile;
+  paint.customProgramCacheKey = () => "wet-crumb";
+  paint.onBeforeCompile = function (sh, r) {
+    compile.call(this, sh, r);
+    sh.uniforms.soaked = age;
+    sh.vertexShader =
+      "attribute float fleck;varying float shadeFleck;\n" +
+      sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n shadeFleck=fleck;");
+    sh.fragmentShader =
+      "uniform float soaked;varying float shadeFleck;\n" +
+      sh.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `
+    vec3 poreSpace=q*1.18+vec3(.32*speck,.58*medium,.43*pores);
+    float crust=tissueField(poreSpace);
+    float cells=tissueField(poreSpace*2.04+crust*.69);
+    float voids=smoothstep(.49,.76,.4*crust+.22*speck+.38*cells);
+    float ridge=smoothstep(.28,.42,voids)*(1.-smoothstep(.38,.67,voids));
+    float wick=smoothstep(.24,.98,soaked+medium*.25+(1.-shadeFleck)*.54+.13*pores);
+    float glaze=smoothstep(.44,.80,.58*wick+pores*.28+.15*speck+.11*medium);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.33,.087)*(.66+.72*crust),wick*.48);
+    diffuseColor.rgb*=shadeFleck*(.91+.2*cells+.26*ridge)*(1.-.89*voids);
+    bumpHeight+=.31*ridge-1.52*voids+.44*(shadeFleck-.9);
+    #include <roughnessmap_fragment>
+    roughnessFactor=mix(roughnessFactor,.146,.44*wick+.56*glaze);
+  `,
+      );
+  };
+  return { age, paint };
+}
+
+// Small flakes start on real vertices. Release depends on the age of
+// the meal. A repeated wave moves the same pieces in the surface layer.
+export function looseCrumb(
+  scene: ReturnType<typeof diorama>,
+  surface: (bite: Mouthful, i: number, out: T.Vector3) => number,
+) {
+  const perPart = 11;
+  const g = new T.IcosahedronGeometry(1, 1),
+    p = g.getAttribute("position");
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i);
+    const r = 0.82 + 0.25 * sin(10 * x + 4 * z) * cos(7 * y + 4 * x) + 0.1 * sin(6 * z);
+    p.setXYZ(i, r * x, r * y, r * z);
+  }
+  g.computeVertexNormals();
+  const coat = tissue(0xffdea2, "morsel", 0.24, 2.35, 0.08);
+  const crumbs = scene.add("loose-crumb", new T.InstancedMesh(g, coat, perPart * 19));
+  crumbs.count = 0;
+  crumbs.visible = false;
+  const flake = new T.Object3D(),
+    to = v3(),
+    tint = new T.Color(),
+    q = {} as Mouthful;
+  function start() {
+    crumbs.count = 0;
+  }
+  function release(
+    b: Mouthful,
+    i: number,
+    j: number,
+    age: number,
+    size: number,
+    g: T.BufferGeometry,
+    pose: T.Matrix4,
+  ) {
+    const p = g.getAttribute("position");
+    Object.assign(q, b);
+    q.scale = 0.02;
+    for (let k = 0; k < perPart; k++) {
+      const seed = j * perPart + k + 811 * i;
+      const at = 0.025 + 0.55 * noise(seed + 200);
+      const worn = 0.67 * age + 0.33 * b.spread;
+      const t = sat((worn - at) / 0.31);
+      const wet = smooth(0, 0.64, t);
+      const depth = 0.015 + 0.119 * noise(seed + 92) ** 2;
+      const radius =
+        size * depth * (1 - 0.46 * t) * smooth(-0.09, 0.012, worn - at) * (1 - smooth(0.72, 1, t));
+      if (radius < 0.027) continue;
+      flake.position.fromBufferAttribute(p, Math.floor(noise(seed + 443) * p.count)).applyMatrix4(pose);
+      const angle = b.spin + 0.83 * seed;
+      q.u = T.MathUtils.clamp(
+        b.u + (0.54 * noise(seed + 401) - 0.27 + 0.089 * sin(angle)) * wet,
+        -0.93,
+        0.93,
+      );
+      q.z = Math.min(113, Math.max(12, b.z + (21 * noise(seed + 137) - 13 + 5.3 * sin(angle)) * wet));
+      surface(q, i, to);
+      to.y += 0.13 * radius;
+      flake.position.lerp(to, wet);
+      flake.rotation.set(0.21 * sin(angle) + 0.68 * (1 - wet), angle, -0.09 + 0.41 * cos(2 * angle));
+      flake.scale.set(1.32 * radius, 0.56 * radius, (0.7 + 0.38 * noise(seed + 47)) * radius);
+      flake.updateMatrix();
+      crumbs.setMatrixAt(crumbs.count, flake.matrix);
+      tint.set(noise(seed + 91) > 0.63 ? 0xad5520 : 0xffdb91).multiplyScalar(0.57 + 0.62 * noise(seed + 171));
+      crumbs.setColorAt(crumbs.count++, tint);
+    }
+  }
+  function finish() {
+    crumbs.visible = crumbs.count > 0;
+    crumbs.instanceMatrix.needsUpdate = true;
+    if (crumbs.instanceColor) crumbs.instanceColor.needsUpdate = true;
+    crumbs.boundingSphere = null;
+  }
+  return { start, release, finish, coat };
+}

@@ -6760,3 +6760,38 @@ test("A click between sampled rings picks the nearer displayed nerve and respect
     m.material.dispose();
   }
 });
+test("A gastric bite sheds into the moving pool. Aging and reversing one squeeze preserve picked surfaces", () => {
+  const data = timeline("meal", 75, false, null, "mixed");
+  const g = gastricVista();
+  const selected = studyFor("stomach", "antrum~cutaway~bite-1", "meal", true)!;
+  const frame = (i: number, wave = 0.52, target = "bite-1") => {
+    g.update(data[i], 0, 0, target, 1, 4.4 * wave, false, { ...selected, followBite: 1 });
+    g.group.updateMatrixWorld(true);
+  };
+  const flakes = g.group.getObjectByName("loose-crumb") as T.InstancedMesh;
+  const chips = g.group.children.filter((o) => o.userData.crumb) as T.InstancedMesh[];
+  const snapshot = () => chips.map((piece) => Array.from(piece.geometry.getAttribute("position").array));
+  const pieces = () => Array.from(flakes.instanceMatrix.array.slice(0, flakes.count * 16));
+  frame(0);
+  const dry = snapshot();
+  const initial = flakes.count;
+  frame(24);
+  const wet = pieces(),
+    surface = snapshot();
+  assert.ok(flakes.visible && flakes.count > initial + 8 && wet.every(Number.isFinite));
+  assert.notDeepEqual(dry, surface);
+  frame(24, 0.83);
+  assert.notDeepEqual(pieces(), wet);
+  assert.deepEqual(snapshot(), surface, "replaying the contraction must not age the food");
+  frame(24, 0.52, "meal");
+  assert.equal(flakes.visible, false);
+  frame(24);
+  assert.deepEqual(pieces(), wet);
+  frame(60);
+  assert.notDeepEqual(snapshot(), surface);
+  frame(24);
+  assert.deepEqual(pieces(), wet);
+  frame(0);
+  assert.deepEqual(snapshot(), dry);
+  g.dispose();
+});

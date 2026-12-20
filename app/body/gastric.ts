@@ -688,10 +688,10 @@ export function describeBite(d: import("./depth").Study, f: Frame) {
     : state === "traces"
       ? "Only tiny fragments remain visible. Scrub the meal clock back to see how they separated."
       : state === "together"
-        ? "These pieces still move together. Drag the squeeze to see them move with the pool. Advance the meal clock to see them separate."
+        ? "These pieces still move together. Advance the meal clock to see small flakes wash away before the larger pieces separate."
         : state === "separating"
-          ? "The pieces are moving apart as the meal mixes. Drag the meal clock back toward the start to see them together."
+          ? "Flakes peel from the softening surface. The larger pieces are moving apart. Play a squeeze to see the liquid carry them."
           : "The pieces have separated. Follow a wave toward the outlet and watch how the larger fragments turn back.";
   d.reading = () =>
-    "The pieces illustrate physical mixing. Protein cleavage happens at a smaller scale. The readings are for the whole stomach.";
+    "This bread-like example shows physical breakdown. Protein is cut at a much smaller scale. Readings cover the whole stomach.";
 }
