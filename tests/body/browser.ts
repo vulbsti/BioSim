@@ -13274,6 +13274,56 @@ try {
       assert.equal(await p.getByLabel("Experiment time").inputValue(), i);
     }
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=27&still=1");
+    await ready();
+    const key = p.locator(".rateLegend");
+    await key.waitFor();
+    const time = p.getByLabel("Experiment time");
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+    await cv.waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    const pair = async (input: string, output: string) => {
+      const uptake = key.locator(".intoBlood strong"),
+        urine = key.locator(".toUrine strong");
+      assert.equal(await uptake.textContent(), input);
+      assert.equal(await urine.textContent(), output);
+      const cursor = await p
+        .locator(".waterRates .sampleDot")
+        .evaluateAll((dots) => dots.map((d) => parseFloat((d as HTMLElement).style.top)));
+      assert.equal(cursor.length, 2);
+      assert.equal(cursor[0] < cursor[1], Number(input) > Number(output));
+      assert.ok(
+        (await time.getAttribute("aria-valuetext"))?.includes(
+          input + " mL/min · Urine " + output + " mL/min",
+        ),
+      );
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+    };
+    await pair("16.4", "1.67");
+    assert.match(await p.locator(".intro p").first().innerText(), /41 min later/);
+    await click("Peak urine · 54:30");
+    await pair("3.2", "10.23");
+    assert.match(await p.locator(".intro p").first().innerText(), /41 min ago/);
+    const w = p.viewportSize()!;
+    for (const width of [711, 768, 960, 961]) {
+      await p.setViewportSize({ width, height: 800 });
+      await p.waitForTimeout(180);
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
+      const legend = (await key.boundingBox())!;
+      assert.ok(legend.x + legend.width <= width);
+    }
+    await p.setViewportSize(w);
+    await p.waitForTimeout(310);
+    await click("Gut veins");
+    await heading("Gut veins");
+    assert.equal(await key.count(), 0);
+    assert.equal(await time.inputValue(), "109");
+    await click("Gut veins");
+    await key.waitFor();
+    await pair("3.2", "10.23");
+    assert.equal(await time.inputValue(), "109");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

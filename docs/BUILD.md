@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [See through the stomach water](http://localhost:3016/body/?case=drink&dose=600&t=7&organ=stomach&scope=body&still=1&pose=0,.103,.393,.047,.082,.023&angle=surface&cut=100) or [open intestinal pools](http://localhost:3016/body/?case=drink&dose=600&t=27&organ=gut&scope=body&still=1&pose=0,.103,.393,.007,-.043,.02&angle=surface&cut=100) · [PR 382](https://github.com/vulbsti/BioSim/pull/382). See the far lining through the moving blue water. Keep the clock fixed as the surface moves or the wall closes.
+**Current work.** [Compare the water peaks](http://localhost:3016/body/?case=drink&dose=600&t=27&still=1) · [PR 383](https://github.com/vulbsti/BioSim/pull/383). Put uptake and urine production on the same scale. Select **Peak urine** and compare the two organ labels at both times. The delay comes from this run.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Show the interval between taking up water and making more urine. Make the timing and source of each reading clear in the overview, including on a phone.
+**Next visible work.** Keep Heat’s visible evaporation and runoff. Make changing skin blood flow legible across exposures.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed at PR 365, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 370 all 141 gallery previews, 40 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 382 all 340 Body checks passed. At PR 366 the Pulse browser walkthrough and all 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed at PR 365, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 370 all 141 gallery previews, 40 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 383 all 340 Body checks passed. At PR 366 the Pulse browser walkthrough and all 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Two rates on one clock · [PR 383](https://github.com/vulbsti/BioSim/pull/383)
+
+- For the 600 mL example, uptake peaks at 13:30 and urine production at 54:30. Plot them together with distinct marker shapes and labels. Match these to the organ readings and the time control. Explain the separation using the peak uptake rate even when the gut fills earlier.
+- Verified the two instants and selection and return at the same camera on phone and desktop. Checked widths either side of the tablet layout. These are modeled rates, not a measurement of how long a particular water molecule takes to reach the kidney.
 
 ### 21 December · Seeing the far wall through a drink · [PR 382](https://github.com/vulbsti/BioSim/pull/382)
 
