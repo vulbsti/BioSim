@@ -7094,6 +7094,28 @@
   grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
+.pairedDelivery {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  min-height: 30px;
+  color: #d5e4e8;
+}
+.pairedDelivery input {
+  min-width: 0;
+  flex: 1;
+  accent-color: #8ce4d5;
+  cursor: pointer;
+}
+.pairedDelivery span:last-child {
+  color: #9ee9db;
+  text-align: right;
+  width: 112px;
+}
+.whole .tissuePair button[data-tissue-slot="uptake"] strong {
+  color: #d6b4ff;
+}
 .tissueTrial {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);

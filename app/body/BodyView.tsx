@@ -1801,7 +1801,8 @@ export function BodyView(props: Props) {
     : depth?.kind === "mixing"
       ? mixStep(depth.target, props.frame)
       : undefined;
-  const deliveryAt = useRef(resumePhase("uptake", 0.27));
+  const pairedDelivery = paired && props.metric === "action";
+  const deliveryAt = useRef(pairedDelivery ? (mark?.moment ?? 0.88) : resumePhase("uptake", 0.27));
   const delivery = depth?.kind === "uptake";
   // The surface and cell replays are independent after entry. Re-seed
   // only at the boundary, never on a part selection or a local seek.
@@ -4516,6 +4517,7 @@ export function BodyView(props: Props) {
           : live.current.stomachSurface || isReceiving(zone)
             ? "cutaway"
             : depth?.kind;
+      const deliveryNow = mode === "uptake" || (showPair && !branch && live.current.metric === "action");
       const replay = live.current.clip;
       const moving = replay?.playing ?? animation;
       const sweatMetric =
@@ -4911,7 +4913,7 @@ export function BodyView(props: Props) {
             canvas.dataset.walk === (depth?.veins ? "veins" : "muscle"))) &&
         (mode !== "mixing" || dropAt.current === oldDrop) &&
         (mode !== "proteolysis" || peptideAt.current === oldDrop) &&
-        (mode !== "uptake" || deliveryAt.current === oldDrop) &&
+        (!deliveryNow || deliveryAt.current === oldDrop) &&
         (swallow?.frame ?? -1) === oldMouthful &&
         (swallow?.late ?? false) === oldDelay &&
         (depth?.transfer ?? "") === (canvas.dataset.crossing ?? "") &&
@@ -5091,7 +5093,7 @@ export function BodyView(props: Props) {
         replay ||
         mode === "proteolysis" ||
         mode === "mixing" ||
-        mode === "uptake" ||
+        deliveryNow ||
         mode === "fibres" ||
         mode === "sarcomere"
       ) {
@@ -5103,7 +5105,7 @@ export function BodyView(props: Props) {
               ? contraction
               : mode === "proteolysis"
                 ? peptideAt
-                : mode === "uptake"
+                : deliveryNow
                   ? deliveryAt
                   : dropAt);
         const span =
@@ -5112,7 +5114,7 @@ export function BodyView(props: Props) {
             ? passageSeconds(f.muscleFlow)
             : mode === "sarcomere"
               ? repeatSeconds
-              : mode === "uptake"
+              : deliveryNow
                 ? deliverySeconds
                 : mixingSeconds);
         if (moving && !depth?.knee) {
@@ -5126,7 +5128,7 @@ export function BodyView(props: Props) {
             ? passageLabel(oldDrop)
             : mode === "sarcomere"
               ? pullLabel(oldDrop)
-              : mode === "uptake"
+              : deliveryNow
                 ? deliveryStage(oldDrop, recruitment(f, oldDrop).active)
                 : mode === "proteolysis"
                   ? proteaseLabel(oldDrop, f)
@@ -6074,6 +6076,7 @@ export function BodyView(props: Props) {
             moving ? dt : 0,
             live.current.metric,
             obtain,
+            deliveryAt.current,
           );
         else {
           loupes ??= mealWindows(renderer, canvas);
@@ -11836,7 +11839,18 @@ export function BodyView(props: Props) {
       {props.watch && !organ && state === "ready" && (
         <>
           {props.signalReplay?.active && props.sensitivity ? (
-            <SensitivityControls s={props.sensitivity} onRoute />
+            <SensitivityControls
+              s={{
+                ...props.sensitivity,
+                pair: () => {
+                  const route = props.signalReplay!;
+                  if (route.stage.metric === "action")
+                    deliveryAt.current = signalProgress(route.index, route.clock.current);
+                  props.sensitivity!.pair();
+                },
+              }}
+              onRoute
+            />
           ) : (
             !inspectingMuscle &&
             !lungWindow &&
@@ -11928,7 +11942,32 @@ export function BodyView(props: Props) {
                   watch={props.watch}
                   metric={props.metric}
                   trace={props.trace}
-                />
+                >
+                  {pairedDelivery && (
+                    <label className="pairedDelivery">
+                      <span>Both cells</span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        aria-label="Scrub both muscle membranes"
+                        ref={dropBar}
+                        defaultValue={Math.round(100 * deliveryAt.current)}
+                        onInput={(e) => {
+                          live.current.moving = false;
+                          props.freeze();
+                          deliveryAt.current = Number(e.currentTarget.value) / 100;
+                        }}
+                      />
+                      <span ref={dropLabel}>
+                        {deliveryStage(
+                          deliveryAt.current,
+                          recruitment(props.frame, deliveryAt.current).active,
+                        )}
+                      </span>
+                    </label>
+                  )}
+                </TissueComparison>
               ) : (
                 <ResponseWindows
                   reference={
@@ -12327,7 +12366,7 @@ export function BodyView(props: Props) {
                                   ? elapsedPart(gastricTime.current)
                                   : gastricPanel || tractOpen || openInPlace || bowelOpen
                                     ? (gastricTime.current / squeezeSeconds) % 1
-                                    : delivery
+                                    : delivery || pairedDelivery
                                       ? deliveryAt.current
                                       : pulling
                                         ? contraction.current

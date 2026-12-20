@@ -8478,6 +8478,8 @@ try {
     await p.locator(".trialParts button[aria-pressed=true]").waitFor();
     await ready();
     assert.equal(urls.size, 0);
+    await p.getByLabel("Scrub both muscle membranes").waitFor();
+    await click("New stores");
     await click("Enter usual muscle storage");
     await p.locator("canvas[data-tissue=reserve]").waitFor();
     await ready();
@@ -12457,6 +12459,60 @@ try {
     await p.waitForTimeout(330);
     assert.equal(await rail.inputValue(), held);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&watch=insulin&pair=1&compare=sensitivity&trace=action&phase=.88&still=1&pose=0,.015,1,0,0,0&angle=insulin",
+    );
+    await ready();
+    const bars = p.getByLabel("Scrub both muscle membranes");
+    const check = async (n: number) => {
+      await p.waitForFunction(
+        (value) =>
+          (document.querySelector('input[aria-label="Scrub both muscle membranes"]') as HTMLInputElement)
+            ?.value === String(value),
+        n,
+      );
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    };
+    await check(88);
+    await click("See stores");
+    await p.locator('canvas[data-highlight="mealMuscle"]').waitFor();
+    assert.equal(await p.locator('[data-tissue-slot="reserve"]').count(), 2);
+    await click("See carriers");
+    await check(88);
+    const panel = p.locator('[data-tissue-slot="uptake"]');
+    assert.equal(await panel.count(), 2);
+    const first = await panel.first().screenshot(),
+      second = await panel.last().screenshot();
+    await bars.fill("55");
+    await p
+      .locator('input[aria-label="Scrub both muscle membranes"][aria-valuetext="Membranes join"]')
+      .waitFor();
+    assert.ok(!first.equals(await panel.first().screenshot()));
+    assert.ok(!second.equals(await panel.last().screenshot()));
+    for (const label of ["usual", "half sensitivity"]) {
+      await click("Enter " + label + " muscle uptake");
+      await p.locator("canvas[data-tissue=uptake]").waitFor();
+      assert.equal(await p.getByLabel("Scrub transporter delivery").inputValue(), "55");
+      await click("Whole body");
+      await check(55);
+    }
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(href).searchParams.get("phase"), "0.55");
+    await p.goto(href);
+    await check(55);
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=901&still=1&compare=sensitivity",
+    );
+    await ready();
+    await click("Compare both");
+    await check(89);
+    await bars.fill("27");
+    await click("Back to route");
+    await p.locator('canvas[data-signal-at="0.901"]').waitFor();
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

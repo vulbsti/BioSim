@@ -14,6 +14,10 @@ export function responseNote(usual: Frame, half: Frame, metric: Metric, both: bo
     return "Follow teal insulin towards the centre of the liver sample. Some enters liver cells. The rest passes into veins on the way to the heart.";
   if (metric === "insulin" && !both)
     return "After the liver, insulin travels through the heart and lungs and out into the arteries. Choose Effect to see how muscle responds.";
+  if (both && metric === "action")
+    return usual.action <= 1.015 && half.action <= 1.015
+      ? "The membranes already have some carriers at rest. Move the meal clock forward to see insulin recruit more."
+      : "Drag Both cells to see purple carriers join each membrane. Look for gold glucose passing through them. The carriers illustrate the response in each run.";
   if (metric === "action")
     return "Purple carriers help sugar cross into muscle. Watch how many reach the surface as insulin action changes. Gold branches show sugar stored from this meal.";
   if (metric === "release")
