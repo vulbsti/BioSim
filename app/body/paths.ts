@@ -2,6 +2,7 @@ import type { Region } from "./organs";
 import type { Case, Metric } from "./model";
 import type outline from "./locations.json";
 import type { Portion } from "./balance";
+import { uptakeKinds, type Crossing } from "./absorptionStudy";
 export const intervalMetric = (k: Metric) =>
   k === "removedInsulin" ||
   k === "splitting" ||
@@ -29,6 +30,27 @@ export type Path = {
   stops: Stop[];
 };
 
+// The fold-level replay and the walk through the lumen share an anatomical
+// scene. Bookmark them separately, including which material is crossing.
+export function atLining(k: Crossing) {
+  const { name, metric } = uptakeKinds[k];
+  const label = { glucose: "Sugar uptake", amino: "Amino acid", fat: "Fat uptake", water: "Water uptake" }[k];
+  return {
+    region: "gut",
+    key: "contact",
+    view: `tunnel~tunnel!passage~uptake~${k}`,
+    name: label,
+    measure: name + " crossing",
+    metric,
+  } as const satisfies Stop;
+}
+function sameScene(a: string, b: string) {
+  const scene = (v: string) => {
+    const [kind, , part, material] = v.split("~");
+    return kind === "tunnel" && part === "uptake" && material ? "uptake/" + material : kind;
+  };
+  return scene(a) === scene(b);
+}
 const bite: Stop = {
   region: "stomach",
   area: "mouth",
@@ -107,12 +129,13 @@ const sugar: Path = {
       measure: "Carbs remaining here",
       metric: "gut",
     },
+    atLining("glucose"),
     {
       region: "gut",
       view: "villus~passage",
       name: "Cross the lining",
-      measure: "Carbohydrate uptake",
-      metric: "absorption",
+      measure: "In blood + tissues",
+      metric: "mealCirculating",
     },
     {
       region: "liver",
@@ -194,12 +217,13 @@ const protein: Path = {
       metric: "proteinReady",
     },
     { region: "gut", view: "pept1~proteolysis!passage", name: "Cross as a pair", measure: "One lining cell" },
+    atLining("amino"),
     {
       region: "gut",
       view: "villus~passage~uptake",
       name: "Reach the blood",
-      measure: "Protein uptake",
-      metric: "proteinUptake",
+      measure: "Meal amino acids in portal blood",
+      metric: "proteinPortal",
     },
   ],
 };
@@ -250,12 +274,13 @@ const fat: Path = {
       measure: "Fat split so far",
       metric: "fatSplit",
     },
+    atLining("fat"),
     {
       region: "gut",
       view: "villus~passage~lymph",
       name: "Enter the lymph",
-      measure: "Fat uptake",
-      metric: "fatUptake",
+      measure: "Fat now in lymph",
+      metric: "lymphFat",
     },
     {
       region: "gut",
@@ -495,6 +520,7 @@ const drink: Path = {
       measure: "Drink in intestine",
       metric: "intestinalWater",
     },
+    atLining("water"),
     {
       region: "gut",
       view: "villus~passage",
@@ -704,7 +730,7 @@ export function pathSelection(
         (!focus && watch ? s.view === "insulin" || s.view === "adh" || s.view === "oxygen" : s.view === view),
     );
   const matches = (p: Path) =>
-    !focus ? -1 : p.stops.findIndex((s) => s.region === focus && s.view.split("~")[0] === view.split("~")[0]);
+    !focus ? -1 : p.stops.findIndex((s) => s.region === focus && sameScene(s.view, view));
   const p =
     options.find((p) => p.label === preferred && hit(p) >= 0) ??
     options.find((p) => hit(p) >= 0) ??
@@ -736,7 +762,7 @@ export function onPath(mark: PathPosition | undefined, focus: Region | null, vie
   if (!mark) return;
   const { path, index } = mark;
   const sameView = (stop: Stop) =>
-    stop.region === focus && (focus ? stop.view.split("~")[0] === view.split("~")[0] : !!stop.view === watch);
+    stop.region === focus && (focus ? sameScene(stop.view, view) : !!stop.view === watch);
   if (sameView(path.stops[index])) return { ...mark, detour: false };
   const exact = path.stops.findIndex((s) => s.region === focus && s.view === view);
   const hits = path.stops.filter(sameView);

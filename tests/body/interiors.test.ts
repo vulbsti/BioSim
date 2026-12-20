@@ -3202,7 +3202,7 @@ test("A path can be resumed or left. Unsupported food and out-of-range stops can
   assert.equal(readPath("meal", true, "Fat.88"), undefined);
   const gut = readPath("meal", true, "Carbs.7");
   assert.equal(onPath(gut, "gut", "brush~villus", false)?.detour, true);
-  assert.equal(onPath(gut, "liver", "liver-cut~~tissue", false)?.index, 7);
+  assert.equal(pathAt(onPath(gut, "liver", "liver-cut~~tissue", false)!), "Carbs.8");
   const lining = studyFor("gut", "villus~passage", "meal", true)!;
   const f = timeline("meal", 75, false, null, "mixed")[48];
   assert.match(lining.reading(f, "absorption"), /blood bound for the liver/);
@@ -6955,4 +6955,37 @@ test("The enlarged crossing starts on a wet part of the same fold and takes a ma
   v.update(mixed[48], 0, 0, "", 1);
   assert.ok(!core.visible && !patch.visible);
   v.dispose();
+});
+test("Meal entry, lining activity and named path all agree on the selected material", () => {
+  const mixed = timeline("meal", 75, false, null, "mixed");
+  const keys = new Set<string>();
+  for (const [label, material] of [
+    ["Carbs", "glucose"],
+    ["Protein", "amino"],
+    ["Fat", "fat"],
+    ["Water", "water"],
+  ] as const) {
+    const id = material === "water" ? "drink" : "meal";
+    const mark = readPath(id, true, label + ".contact")!,
+      stop = mark.path.stops[mark.index];
+    assert.equal(studyFor("gut", stop.view, id, true)?.transfer, material);
+    const key = stopPicture(id, stop);
+    keys.add(key);
+    if (label !== "Water") {
+      assert.equal(entryViews(id, false, null, mixed[0], label)[1].key, "villus");
+      const card = entryViews(id, false, null, mixed[48], label)[1];
+      assert.equal(card.key, key);
+      assert.equal(card.place.view, stop.view);
+      assert.equal(entryViews(id, true, null, mixed[48], label)[0].key, "islet");
+    }
+    const entry = pathSelection(id, true, "gut", "tunnel~tunnel~uptake~" + material, "Carbs", false);
+    assert.equal(pathAt(entry), label + ".contact");
+  }
+  assert.equal(keys.size, 4);
+  const lumen = readPath("meal", true, "Carbs.6")!;
+  const gain = onPath(lumen, "gut", "tunnel~tunnel~uptake~glucose", false)!;
+  assert.equal(pathAt(gain), "Carbs.contact");
+  assert.equal(onPath(gain, "gut", "tunnel~tunnel~uptake~fat", false)?.detour, true);
+  assert.equal(pathAt(onPath(gain, "gut", "tunnel", false)!), "Carbs.6");
+  assert.equal(readPath("meal", true, "Carbs.7")!.path.stops[gain.index + 1].view, "villus~passage");
 });
