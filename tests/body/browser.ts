@@ -11616,6 +11616,8 @@ try {
     await heading("Absorptive cells");
     await click("Goblet");
     await heading("Goblet cells");
+    // The canvas applies the selection on its next animation frame.
+    await p.locator('canvas[data-tissue="bend"][data-target="' + site + '-goblet"]').waitFor();
     assert.equal(await target(), site + "-goblet");
     await cut.fill("37");
     await click("Link to this view");
@@ -12149,6 +12151,64 @@ try {
     assert.equal(await clock.inputValue(), "200");
     await click("Undo · 60:00");
     await volumes(420.4, 0);
+  }
+  {
+    const canvas = p.locator(".bodyScene canvas");
+    const check = async (side: "left" | "right", kind = "inlet-view") => {
+      const phase = side === "right" ? "0.2500" : "0.7500";
+      await p
+        .locator(
+          'canvas[data-inlet="' +
+            phase +
+            '"]' +
+            (kind === "inlet-view" ? '[data-extent="inlet-view"]' : '[data-section="reservoir"]'),
+        )
+        .waitFor();
+      await p.waitForTimeout(420);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+      assert.equal(await canvas.getAttribute("data-inlet"), phase);
+    };
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=120&organ=bladder&view=reservoir&angle=inlet-view&pose=.084,.01,1,0,0,0&cut=100&still=1&phase=.25",
+    );
+    await ready();
+    await check("right");
+    const pose = await canvas.getAttribute("data-camera"),
+      right = await canvas.screenshot();
+    await click("Right inlet");
+    await click("See right ureter");
+    await p.locator("canvas[data-tissue=ureter]").waitFor();
+    await click("Back to bladder");
+    await check("right");
+    assert.equal(await canvas.getAttribute("data-camera"), pose);
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=120&organ=bladder&view=reservoir&angle=inlet-view&pose=.084,.01,1,0,0,0&cut=100&still=1&phase=.75",
+    );
+    await ready();
+    await check("left");
+    const left = await canvas.screenshot();
+    assert.equal(await canvas.getAttribute("data-camera"), pose);
+    assert.ok(!left.equals(right));
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("phase"), "0.75");
+    await p.goto(link);
+    await ready();
+    await check("left");
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=120&organ=bladder&scope=body&view=reservoir~surface&still=1&angle=surface&pose=0,.015,1,0,0,0&cut=100&phase=.25",
+    );
+    await ready();
+    await check("right", "body");
+    await p.getByLabel("Inspect open bladder").selectOption("right-inlet");
+    await p.getByLabel("Open illustrated bladder").fill("67");
+    await check("right", "body");
+    await click("Link to this view");
+    const here = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(here).searchParams.get("phase"), "0.25");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

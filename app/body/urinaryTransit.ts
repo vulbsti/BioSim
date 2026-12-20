@@ -79,6 +79,16 @@ export function waveCenter(seconds: number, side: UreterSide) {
 export function timeForWave(position: number, side: UreterSide) {
   return transitSeconds * ((sat(position) + 0.17) / 1.34 - (side === "left" ? 0.31 : 0.81));
 }
+// At the terminal ring the right pocket peaks at 1/4 turn and the
+// left pocket at 3/4. Both local openings use the same clock as the
+// registered ureters, even through pause, scrubbing and camera changes.
+export function inletPhase(seconds: number) {
+  const t = (seconds - timeForWave(1, "right")) / transitSeconds + 0.25;
+  return t - Math.floor(t);
+}
+export function inletTime(phase: number) {
+  return timeForWave(1, "right") + (phase - 0.25) * transitSeconds;
+}
 export function setTransit(v: T.Vector4, rate: number, travel: number) {
   v.set(7, sat(rate / 12), waveCenter(travel, "left"), waveCenter(travel, "right"));
 }

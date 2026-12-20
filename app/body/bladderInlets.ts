@@ -1,7 +1,7 @@
 import * as T from "three";
 import { pi, sin, cos, sat, smooth, tissue, v3, bump } from "./tissue";
 import type { Section } from "./cells";
-import { conduit, current } from "./ducts";
+import { conduit } from "./ducts";
 
 // One enlarged travelling pocket, followed by a closing ring. Each
 // ureter has its own phase. Both respond to the single urine rate.
@@ -33,20 +33,49 @@ export function bladderInlet(scene: Section, side: number) {
   );
   const colors = new T.BufferAttribute(new Float32Array(duct.attributes.position.count * 3).fill(1), 3);
   duct.setAttribute("color", colors);
-  const material = current(0xe9b344, 0xffdf87, 1.45, 0.24);
-  material.paint.transparent = true;
-  material.paint.opacity = 0.89;
-  material.paint.depthWrite = false;
+  // A translucent plume widens and mixes at its leading edge. Keep the
+  // stream rooted at the opening and sample the same wave on every replay.
+  const material = tissue(0xffe499, "fluid", 0.19, 0.17, 0.015);
+  const base = material.onBeforeCompile;
+  const jetPhase = { value: 0 };
+  material.customProgramCacheKey = () => "ureter-jet";
+  material.onBeforeCompile = function (shader, renderer) {
+    base.call(this, shader, renderer);
+    shader.uniforms.jetPhase = jetPhase;
+    shader.fragmentShader =
+      "uniform float jetPhase;\n" +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+      float u=surfaceUV.x;
+      float az=6.283185*surfaceUV.y;
+      float twist=6.283185*jetPhase;
+      float streak=.5+.5*cos(az*5.+u*6.2+1.6*sin(9.*u+2.*az-twist));
+      float wisps=.5+.5*sin(3.*az+12.*u-twist+1.42*sin(2.*az-7.*u+twist));
+      float tint=pow(streak,2.1)*(.42+.58*wisps);
+      float core=abs(dot(normal,normalize(vViewPosition)));
+      float visible=(1.-smoothstep(.25+wisps*.33,1.,u))*(.44+.56*core);
+      diffuseColor.a*=visible*(.44+.43*tint+.14*wisps);
+      outgoingLight=vec3(.81,.46,.095)+vec3(1.02,1.24,1.16)*(tint+.68*wisps)+.18*outgoingLight;
+      #include <opaque_fragment>`,
+      );
+  };
+  material.transparent = true;
+  material.opacity = 0.88;
+  material.depthWrite = false;
+  material.side = T.FrontSide;
   const stream = conduit(
     [
       [0, 0, 0],
       [-side * 1.8, 1.4, 3],
       [-side * 4, 3.5, 6.9],
-      [-side * 5, 8.4, 10.8],
+      [-side * 8.7, 11.8, 13.8],
     ],
-    (t) => 1.51 * (1 - t) + 0.65 * sin(t * pi),
+    (t) => 1.22 + 3.28 * t + 0.22 * sin(13 * t),
+    46,
+    23,
   );
-  const jet = scene.add(id, new T.Mesh(stream, material.paint));
+  const jet = scene.add(id, new T.Mesh(stream, material));
   jet.renderOrder = 3;
   const mouthPaint = tissue(0xffb187, "vessel", 0.31, 1.2, 0.061);
   const capPaint = tissue(0x611c17, "vessel", 0.47, 0.84, 0.055);
@@ -62,7 +91,7 @@ export function bladderInlet(scene: Section, side: number) {
   const cap = scene.add(id, new T.Mesh(new T.SphereGeometry(1, 23, 14), capPaint));
   const lip = scene.add(id, new T.Mesh(new T.TorusGeometry(2.98, 0.53, 12, 45), mouthPaint));
   scene.add(id, new T.Mesh(duct, finish));
-  const paints = [finish, mouthPaint, capPaint, material.paint];
+  const paints = [finish, mouthPaint, capPaint, material];
   const centers = Array.from({ length: 85 }, (_, i) => duct.parameters.path.getPointAt(i / 84));
   const pos = duct.attributes.position;
   const offsets = Array.from({ length: pos.count }, (_, i) =>
@@ -87,7 +116,7 @@ export function bladderInlet(scene: Section, side: number) {
     jet.position.set(x, y, z + 0.51);
     changed = true;
   }
-  function update(dt: number, wave: number, speed: number, amount: number, opening: number) {
+  function update(_dt: number, wave: number, speed: number, amount: number, opening: number) {
     const arriving = pocketAt(1, wave, side).pocket;
     const gate = arriving * sat(3 * speed);
     const h = 0.35 + 0.415 * gate;
@@ -96,7 +125,7 @@ export function bladderInlet(scene: Section, side: number) {
     cap.scale.set(2.39, 2.07 * h, 0.54);
     jet.visible = amount > 6 && opening > 0.15 && gate > 0.032;
     jet.scale.set(0.46 + 0.94 * gate, 0.3 + 1.05 * gate, 0.24 + 1.11 * gate);
-    material.update(dt, gate, 2.1);
+    jetPhase.value = wave * 8;
     if (!changed && prev === wave && last === speed) return;
     prev = wave;
     last = speed;
@@ -119,7 +148,13 @@ export function bladderInlet(scene: Section, side: number) {
           k,
           p.x + toward.x * d + offset.x * scale,
           p.y + toward.y * d + offset.y * scale,
-          p.z + toward.z * d + offset.z * scale,
+          // Approach from behind the fold. The terminal ring must not
+          // project forward of the mouth as the reservoir flattens.
+          p.z +
+            toward.z * d +
+            offset.z * scale -
+            5.1 * smooth(0.69, 0.87, t) * (1 - smooth(0.91, 1, t)) -
+            1.1 * d,
         );
         colors.setXYZ(
           k,
