@@ -3,7 +3,7 @@
 import { chromium } from "@playwright/test";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { sep, resolve, relative } from "node:path";
-import { destinations, sampleFor } from "../app/body/activities";
+import { destinations, sampleFor, referenceView } from "../app/body/activities";
 import { previewId, stopPicture, localPicture } from "../app/body/gallery";
 import { pathsFor } from "../app/body/paths";
 
@@ -18,6 +18,14 @@ function captures() {
   for (const d of destinations) {
     const key = localPicture(d, "drink");
     if (key === previewId(d)) continue;
+    const reference = referenceView(d);
+    if (reference) {
+      const url = new URL(sampleFor(d).href, "http://localhost");
+      url.searchParams.set("view", reference);
+      if (d.preset === "coating") url.searchParams.set("phase", "0");
+      entries.push({ key, view: reference, href: url.pathname + url.search });
+      continue;
+    }
     const q =
       d.preset === "filling"
         ? "angle=inside-filling&swallow=330&filling=165&cut=58"

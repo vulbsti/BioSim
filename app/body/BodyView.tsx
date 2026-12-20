@@ -195,7 +195,7 @@ import { releasePigment, type InteriorScene } from "./tissue";
 import { legBlood, stationKey } from "./trails";
 import { bloodSample, bloodWindows } from "./bloodSample";
 import { Samples } from "./Delivery";
-import { useEffect, useRef, useState, useMemo, useImperativeHandle, type Ref } from "react";
+import { useCallback, useEffect, useRef, useState, useMemo, useImperativeHandle, type Ref } from "react";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import {
@@ -749,10 +749,14 @@ export function BodyView(props: Props) {
   const heartWindow = props.preview === "heart" && !props.watch?.active;
   const pumpWindow = heartWindow && view.split("~")[0] === "activity";
   const heartSurface = organ === "heart" && !depth && !pumping;
-  const beatCycle = useCycle(
-    heartWindow || pumping || conduction || heartSurface || cardiac || !!props.watch?.replay,
-    props.frame,
-  );
+  const needsCycle = heartWindow || pumping || conduction || heartSurface || cardiac || !!props.watch?.replay;
+  const [cycleState, setCycleState] = useState("loading");
+  const beatReady = useCallback(() => setCycleState("ready"), []);
+  const beatFailed = useCallback(() => setCycleState("error"), []);
+  useEffect(() => {
+    if (!needsCycle) setCycleState("loading");
+  }, [needsCycle]);
+  const beatCycle = useCycle(needsCycle, props.frame, beatReady, beatFailed);
   const sectionBar = useRef<HTMLDivElement>(null);
   const beatPhase = useRef(props.resumeBeat ?? 0.72);
   const signalArrived = useRef(false);
@@ -1831,7 +1835,7 @@ export function BodyView(props: Props) {
       alive = false;
     };
   }, [depth?.kind]);
-  const state =
+  const loadingModel =
     context === "ready" && (depth?.kind === "flavor" || nasal) && nasalState !== "ready"
       ? nasalState
       : context === "ready" && depth?.kind === "nerves" && nerveState !== "ready"
@@ -1847,6 +1851,8 @@ export function BodyView(props: Props) {
                 : context === "ready" && requiresAtlas
                   ? atlasState
                   : context;
+  const waitingForBeat = loadingModel === "ready" && (cardiac || conduction);
+  const state = waitingForBeat ? cycleState : loadingModel;
   useEffect(() => {
     replayReady?.(state === "ready");
   }, [state, swallowing, replayReady]);
@@ -4162,6 +4168,13 @@ export function BodyView(props: Props) {
         if (!requested) requestAtlas();
         return;
       }
+      // Until the first beat has arrived, a valve and the camera inside
+      // its vessel have not been positioned. Never show the raw meshes.
+      if (
+        (usesHeartbeat(live.current.depth?.kind) || live.current.depth?.kind === "rhythm") &&
+        !beatCycle.current
+      )
+        return;
       // The atlas can draw a paused bookmark before React mounts the
       // labels. Project them once when the ready controls arrive.
       if (board.dataset.state !== boardState) {
@@ -11338,11 +11351,13 @@ export function BodyView(props: Props) {
       )}
       {state === "loading" && (
         <div className="waiting progressBody" role="status">
-          {percent === 100
-            ? "Assembling the body…"
-            : percent
-              ? "Loading anatomy · " + percent + "%"
-              : "Opening anatomy…"}
+          {waitingForBeat
+            ? "Preparing the heartbeat…"
+            : percent === 100
+              ? "Assembling the body…"
+              : percent
+                ? "Loading anatomy · " + percent + "%"
+                : "Opening anatomy…"}
           <progress
             aria-label="Anatomy download"
             value={percent && percent < 100 ? percent : undefined}

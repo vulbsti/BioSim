@@ -123,6 +123,7 @@ import { BodyView, type InsideView } from "./BodyView";
 import { isLayer, type Detail } from "./explore";
 import {
   address,
+  coronaryAddress,
   receivingStudy,
   acidGateAddress,
   enzymeAddress,
@@ -1952,6 +1953,37 @@ export default function Body() {
     else if (leg) knee.seek(knee.f.flexion);
     if (later) passage.seek(passage.minute);
   };
+  // An example can include a fictional finding. A local visit keeps the
+  // observations and selected anatomy already under inspection.
+  function visitAddress(d: Destination) {
+    if (d.preset === "stream" || d.preset === "perfusion") {
+      const current = depth?.kind === "coronary-bed" ? studyFor("heart", depth.parent, id) : depth;
+      const section =
+        current?.kind === "coronary-slice"
+          ? current
+          : studyFor("heart", address("coronary-slice", focus === "heart" ? view : "surface~lad"), id)!;
+      if (d.preset === "stream") return coronaryAddress(section, true);
+      return address("coronary-bed", coronaryAddress(section));
+    }
+    if (d.view.startsWith("reflux~")) {
+      const wall = d.preset === "coating";
+      const active = depth?.esophagus;
+      const origin =
+        focus === "stomach" && ["swallow", "cutaway", "esophagus"].includes(view.split("~")[0])
+          ? view
+          : "cutaway~~entry";
+      const section = depth && active ? depth : studyFor("stomach", address("reflux", origin), id)!;
+      return variant(
+        section,
+        (active?.kind ?? "probe") + (wall ? "-wall" : ""),
+        section.target === "break" ? "lining" : section.target,
+      );
+    }
+    if (depth?.kind === "colon-path" && d.preset === "ride" && !depth.lumen)
+      return variant({ ...depth, parent: view }, "inside", "");
+    if (depth?.kind === "colon-path" && depth.lumen && d.view === "colon-path~large") return depth.parent;
+    return nerveVisit(depth, sameBite(depth, d.view));
+  }
   function visitScene(d: Destination, here: boolean) {
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
     choose(d.region);
@@ -1959,14 +1991,7 @@ export default function Body() {
       rememberEntry(entered ?? focus);
       if (preview) enteredPatch.current = bodySelection;
     }
-    // Keep the actual stretch under the visitor when switching between
-    // the fitted passage and its overview from the gallery.
-    const next =
-      depth?.kind === "colon-path" && d.preset === "ride" && !depth.lumen
-        ? variant({ ...depth, parent: view }, "inside", "")
-        : depth?.kind === "colon-path" && depth.lumen && d.view === "colon-path~large"
-          ? depth.parent
-          : nerveVisit(depth, sameBite(depth, d.view));
+    const next = visitAddress(d);
     study(next);
     enterInside.current?.prepare(next);
     if (d.preset === "filling") replay.arrive();
@@ -2084,13 +2109,17 @@ export default function Body() {
   const activeView =
     preview || stage >= 0
       ? ""
-      : depth?.arrival !== undefined
-        ? "filling"
-        : depth?.kind === "cutaway" && depth.lumen
-          ? "cavity"
-          : depth?.kind === "colon-path" && depth.lumen
-            ? "ride"
-            : (depth?.kind ?? view.split("~")[0]);
+      : depth?.esophagus?.wall
+        ? "reflux-wall"
+        : depth?.kind === "coronary-slice" && !depth.lumen
+          ? "coronary-section"
+          : depth?.arrival !== undefined
+            ? "filling"
+            : depth?.kind === "cutaway" && depth.lumen
+              ? "cavity"
+              : depth?.kind === "colon-path" && depth.lumen
+                ? "ride"
+                : (depth?.kind ?? view.split("~")[0]);
   const siteName = viewedAt(activeView);
   const activityCount =
     focus && stage < 0

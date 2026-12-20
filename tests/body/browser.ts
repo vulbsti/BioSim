@@ -12882,6 +12882,108 @@ try {
     await click("Back to cutaway");
     await p.locator("canvas[data-tissue=cutaway][data-target=entry]").waitFor();
   }
+  {
+    // A raw vascular shell without its cycle would otherwise be a
+    // mostly white frame in a saved view or an automatically captured tile.
+    const pattern = "**/beat.worker*";
+    let release!: () => void,
+      requested = false;
+    const permit = new Promise<void>((yes) => {
+      release = yes;
+    });
+    await p.route(pattern, async (route) => {
+      requested = true;
+      await permit;
+      await route.continue();
+    });
+    try {
+      await p.goto(
+        url + "?case=run&dose=60&t=48&beat=.24&still=1&organ=heart&view=lung-outlet~lung-loop!chambers!trunk",
+        { waitUntil: "domcontentloaded" },
+      );
+      await p.locator(".bodyScene canvas").waitFor({ state: "attached" });
+      await p.getByText("Preparing the heartbeat…", { exact: true }).waitFor({ timeout: 20500 });
+      assert.ok(requested);
+      assert.equal(await p.locator(".bodyScene").getAttribute("data-state"), "loading");
+      assert.equal(await p.locator(".bodyScene canvas").getAttribute("data-camera"), null);
+    } finally {
+      release();
+    }
+    await p
+      .locator('.bodyScene[data-state=ready] canvas[data-extent=lung-split][data-beat="0.24"]')
+      .waitFor();
+    await p.unroute(pattern);
+  }
+  {
+    // An explicit example can show an abnormality. Local navigation
+    // preserves the branch and the evidence in the body being explored.
+    await p.goto(
+      url + "?case=run&dose=70&t=37&compare=ldl&organ=heart&view=surface~right-coronary&beat=.64&still=1",
+    );
+    await ready();
+    const dialog = p.locator(".explorer");
+    const card = (key: string) =>
+      dialog
+        .locator(".destination")
+        .filter({ has: p.locator('[data-scene="' + key + '"]') })
+        .first();
+    const query = () => new URL(p.url()).searchParams;
+    const current = async () => {
+      await click("Explore Heart activities");
+      await dialog.waitFor();
+    };
+    const local = p.locator(".branchExample button");
+    await current();
+    const stream = card("heart-coronary-slice");
+    await stream.click();
+    await p.locator("canvas[data-extent=coronary-stream]").waitFor();
+    assert.match(query().get("view")!, /surface!right-coronary~~through$/);
+    assert.equal(await local.getAttribute("aria-pressed"), "false");
+    assert.equal(query().get("compare"), "ldl");
+    await local.click();
+    await current();
+    assert.equal(await stream.getAttribute("aria-current"), "location");
+    await card("heart-coronary-bed").click();
+    await p.locator("canvas[data-extent=coronary-bed]").waitFor();
+    assert.equal(await local.getAttribute("aria-pressed"), "true");
+    await click("To artery");
+    await p.locator("canvas[data-extent=coronary-stream]").waitFor();
+    assert.match(query().get("view")!, /surface!right-coronary~~through-narrow$/);
+    assert.equal(query().get("dose"), "70");
+    assert.equal(query().get("t"), "37");
+    await p.goto(url + "?case=drink&dose=400&t=73&organ=stomach&view=reflux~cutaway!!entry~~symptom&still=1");
+    await ready();
+    const clock = p.getByLabel("Reflux event");
+    await clock.fill("80");
+    await click("Explore Stomach activities");
+    const patch = card("stomach-reflux-wall");
+    await patch.click();
+    await p.locator("canvas[data-extent=reflux-wall][data-esophagus=symptom]").waitFor();
+    assert.equal(await p.getByRole("button", { name: "Break", exact: true }).count(), 0);
+    assert.equal(await p.locator(".acidTrace b").count(), 0);
+    assert.equal(await clock.inputValue(), "80");
+    assert.equal(query().get("t"), "73");
+    await click("Explore Stomach activities");
+    assert.equal(await patch.getAttribute("aria-current"), "location");
+    await card("stomach-reflux").click();
+    await p.locator("canvas[data-extent=inlet-cut][data-esophagus=symptom]").waitFor();
+    await click("Explore");
+    await p.getByLabel("Browse by area").selectOption("Stomach");
+    const href = await patch.getAttribute("href");
+    assert.ok(href);
+    await p.goto(new URL(href, url).href);
+    await ready();
+    await p.locator("canvas[data-extent=reflux-wall][data-esophagus=finding]").waitFor();
+    assert.equal(await clock.inputValue(), "60");
+    await click("Explore");
+    await p.getByLabel("Browse by area").selectOption("Heart");
+    const from = await card("heart-coronary-bed").getAttribute("href");
+    assert.ok(from);
+    await p.goto(new URL(from, url).href);
+    await ready();
+    await p.locator("canvas[data-extent=coronary-bed][data-beat='0.94']").waitFor();
+    assert.equal(await local.getAttribute("aria-pressed"), "true");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

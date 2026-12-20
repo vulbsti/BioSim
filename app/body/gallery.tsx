@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Destination } from "./activities";
-import { destinations, sampleFor } from "./activities";
+import { destinations, sampleFor, referenceView } from "./activities";
 import { sceneKey } from "./activityAreas";
 import type { Stop } from "./paths";
 import type { Case } from "./model";
@@ -28,6 +28,7 @@ export const firstLook = [
   "stomach-swallow",
   "air-sac",
   "gut-bend",
+  "heart-coronary-slice",
   "islet",
   "stomach-filling",
   "stomach-cavity",
@@ -43,6 +44,8 @@ export const firstLook = [
   "kidneys-glomerulus",
   "gut-ride",
   "kidneys-proximal",
+  "stomach-reflux-wall",
+  "heart-coronary-bed",
 ];
 export type Picture = (typeof featured)[number];
 type Pics = Partial<Record<string, string>>;
@@ -148,10 +151,12 @@ export function Placeholder({ entry }: { entry: Destination }) {
   return Mark ? <Mark strokeWidth={1.18} /> : <SystemMark subject={entry.subject} />;
 }
 export function localPicture(d: Destination, id: Case) {
+  if (referenceView(d)) return "reference-" + previewId(d);
   if (id === "drink" && (d.preset === "cavity" || d.preset === "filling")) return "drink-stomach-" + d.preset;
   return previewId(d);
 }
 export function previewId(d: Destination) {
+  if (d.preset === "coating") return "stomach-reflux-wall";
   if (d.preset === "ride") return "gut-ride";
   if (d.preset === "filling" || d.preset === "cavity") return "stomach-" + d.preset;
   return pictureOf(d) ?? d.region + "-" + d.view.split("~")[0].replace(/[^a-z0-9-]/g, "-");
