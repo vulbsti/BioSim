@@ -1,7 +1,9 @@
 import * as T from "three";
 import { chamber, regionAt } from "../simulation/smallAirway";
-import { sleeve, airCue, ductLength, branches, pocketAt, mouthFrame } from "./airPockets";
-import { pocketId } from "./airwayStudy";
+import { bloodAtPoint, sleeve, airCue, ductLength, branches, pocketAt, mouthFrame } from "./airPockets";
+import { cellTransit } from "./oxygenCarrier";
+import { bloodLoad } from "./micro";
+import { wallSample, pocketCell, pocketId } from "./airwayStudy";
 import { diorama, type InteriorScene } from "./tissue";
 
 export function alveolarScene(): InteriorScene {
@@ -11,11 +13,25 @@ export function alveolarScene(): InteriorScene {
   const atMouth = mouthFrame(),
     peel = sleeve(d, parent),
     air = airCue(d, parent);
-  let phase = 0.22;
+  const trace = new T.Vector4();
+  const lining = d.group.getObjectByName("pockets")!;
+  let phase = 0.22,
+    atWall = 0,
+    cell = 0;
   let divide: ReturnType<typeof branches> | undefined;
   return {
     group: d.group,
     pick(ray) {
+      if (atWall) {
+        const direct = ray.intersectObject(lining, false)[0];
+        if (direct?.uv1 && pocketAt(direct) === "pocket-" + atWall) {
+          const station = bloodAtPoint(direct.uv1);
+          if (station !== undefined) {
+            const id = wallSample(atWall, phase, station);
+            return cell === pocketCell(id) ? "pocket-" + atWall : id;
+          }
+        }
+      }
       const hit = d.firstHit(ray);
       return hit ? pocketAt(hit) : undefined;
     },
@@ -32,7 +48,16 @@ export function alveolarScene(): InteriorScene {
       d.group.position.set(0, 0, 0);
       if (study?.pocket) atMouth(study.pocket, scale, d.group);
       const selected = pocketId(target);
-      peel(cut, true, selected, local.fill, local.flow, phase);
+      atWall = selected === study?.pocket ? selected : 0;
+      cell = pocketCell(target);
+      if (atWall)
+        trace.set(
+          cell ? 2 : 1,
+          cell ? cellTransit(cell, phase) : 0,
+          bloodLoad(f, false, 0).tint,
+          bloodLoad(f, false, 1).tint,
+        );
+      peel(cut, true, selected, local.fill, local.flow, phase, atWall ? trace : undefined);
       if (study?.lumen && !divide) {
         d.focus("");
         divide = branches(d, parent);

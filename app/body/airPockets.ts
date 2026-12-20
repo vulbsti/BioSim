@@ -1,4 +1,5 @@
 import * as T from "three";
+import { cellCount } from "./oxygenCarrier";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { type Section } from "./cells";
 import { sin, cos, pi, noise, sheet, tissue, smooth } from "./tissue";
@@ -103,6 +104,14 @@ type Batch = T.BufferGeometry[];
 // Sample a continuous sheet over the curved wall of this one pocket.
 // The enlarged cells only illustrate passage. Their count and speed
 // are not regional blood-flow estimates.
+const halfRow = 0.78,
+  bend = 0.044,
+  lift = 0.016;
+export function bloodAtPoint(uv: T.Vector2) {
+  const station = uv.x / (halfRow * 2) + 0.5;
+  const offset = uv.y - bend * sin(uv.x * 8) - lift * cos(uv.x * 14);
+  return station >= 0 && station <= 1 && Math.abs(offset) < 0.105 ? station : undefined;
+}
 const closeBed = `
 // A network in the lining, drawn before the light and the wet film.
 // Warp the center lines and join adjacent strands around tissue islands.
@@ -143,6 +152,36 @@ dyed+=.184*top*disc+.028*wallBand*vec3(1.,.56,.26);
 diffuseColor.rgb=mix(diffuseColor.rgb,dyed,coverage*.85);
 roughnessFactor-=coverage*(vessel*.092+.043*disc);
 bumpHeight+=coverage*(.67*vessel+.77*disc-.18*wallBand);
+// One enlarged row remains in the sheet. Its sample spacing and
+// oxygen curve agree with the cut through this capillary.
+if(probeTrace.x>.5){
+ float site=sampleUV.x/${halfRow * 2.0}+.5;
+ float arc=sampleUV.y-${bend}*sin(sampleUV.x*8.)-${lift}*cos(sampleUV.x*14.);
+ float wallDist=abs(arc);
+ float cap=1.-smoothstep(.059,.088,wallDist);
+ float inset=1.-smoothstep(.047,.065,wallDist);
+ float fade=1.-smoothstep(.455,.53,abs(site-.5));
+ float along=fract((site-passage)*${cellCount}.+.5)-.5;
+ float range=length(vec2(along*.96,arc*7.9));
+ float cell=(1.-smoothstep(.32,.425,range))*fade;
+ float ring=smoothstep(.035,.23,range);
+ float u=fract(site-along/${cellCount}.);
+ float tint=mix(probeTrace.z,probeTrace.w,smoothstep(.22,.78,u));
+ vec3 red=mix(vec3(.16,.004,.03),vec3(.92,.017,.008),smoothstep(.28,.99,tint));
+ vec3 wet=mix(vec3(.48,.16,.105),vec3(.065,.002,.012),inset);
+ vec3 face=red*(.38+.65*ring)+.38*vec3(1.,.59,.41)*exp(-108.*dot(vec2(along+.14,arc*7.+.19),vec2(along+.14,arc*7.+.19)));
+ vec3 band=mix(wet,face,cell);
+ float isolated=step(1.5,probeTrace.x);
+ float distanceToCell=length(vec2((site-probeTrace.y)*${cellCount}.,arc*7.9));
+ float cue=isolated*(1.-smoothstep(.066,.142,abs(distanceToCell-.615)));
+ float activeArea=1.-smoothstep(.62,1.1,distanceToCell);
+ diffuseColor.rgb*=mix(1.,.22,isolated);
+ diffuseColor.rgb=mix(diffuseColor.rgb,band*mix(1.,.69+.71*activeArea,isolated),cap*fade);
+ roughnessFactor=mix(roughnessFactor,.27,cap*fade);
+ bumpHeight+=fade*(.41*cap+.64*cell*ring+.22*cell);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.05,.85,.25),cue);
+}
+
 `;
 function spotlight(d: Section, parent: T.Group, g: T.BufferGeometry, id: string) {
   const m = id === "rims" ? tissue(0xef997d, "mucosa", 0.41, 40, 0.004) : vascular(false);
@@ -151,20 +190,22 @@ function spotlight(d: Section, parent: T.Group, g: T.BufferGeometry, id: string)
   const tint = { value: new T.Color() },
     phase = { value: 0 },
     band = { value: 0 },
-    pulse = { value: 0 };
+    pulse = { value: 0 },
+    probe = { value: new T.Vector4(0, 0, 0, 0) };
   m.customProgramCacheKey = () => key + "-active-" + id;
   m.onBeforeCompile = (s, renderer) => {
     base.call(m, s, renderer);
     s.uniforms.passage = pulse;
     if (id === "pockets") {
+      s.uniforms.probeTrace = probe;
       s.vertexShader =
-        "attribute vec2 sheetPoint; varying vec2 bedCoordinate;\n" +
+        "attribute vec2 sheetPoint; varying vec2 bedCoordinate,sampleUV;\n" +
         s.vertexShader.replace(
           "#include <begin_vertex>",
-          "#include <begin_vertex>\n bedCoordinate=sheetPoint;",
+          "#include <begin_vertex>\n bedCoordinate=sheetPoint;sampleUV=uv1;",
         );
       s.fragmentShader =
-        "varying vec2 bedCoordinate;\n" +
+        "varying vec2 bedCoordinate,sampleUV;uniform vec4 probeTrace;\n" +
         s.fragmentShader.replace(
           "#include <normal_fragment_maps>",
           closeBed + "\n#include <normal_fragment_maps>",
@@ -188,8 +229,18 @@ function spotlight(d: Section, parent: T.Group, g: T.BufferGeometry, id: string)
   slice.setIndex(g.index);
   const mesh = d.add("selected-pocket", new T.Mesh(slice, m), parent);
   mesh.visible = false;
-  return (seed: number, first: number, last: number, fill: number, flow: number, bloodPhase: number) => {
+  return (
+    seed: number,
+    first: number,
+    last: number,
+    fill: number,
+    flow: number,
+    bloodPhase: number,
+    trace?: T.Vector4,
+  ) => {
     pulse.value = bloodPhase;
+    if (trace) probe.value.copy(trace);
+    else probe.value.x = 0;
     mesh.visible = !!seed;
     mesh.userData.seed = seed;
     if (!seed) return;
@@ -233,12 +284,21 @@ function join(
     fill: number,
     flow: number,
     bloodPhase: number,
+    trace?: T.Vector4,
   ) => {
     obj.visible = visible;
     g.setDrawRange(0, sizes[count]);
     if (tiles && one) {
       const index = tiles.findIndex((s) => s.seed === selected);
-      one(index < 0 || !visible ? 0 : selected, sizes[index], sizes[index + 1], fill, flow, bloodPhase);
+      one(
+        index < 0 || !visible ? 0 : selected,
+        sizes[index],
+        sizes[index + 1],
+        fill,
+        flow,
+        bloodPhase,
+        trace,
+      );
     }
   };
 }
@@ -278,7 +338,11 @@ function face(tile: Tile, n: number, steps: number, profile: Profile, detail = f
   const [x, y] = tile.site,
     wave = noise(tile.seed + 3.84);
   const coords = detail ? new T.BufferAttribute(new Float32Array(piece.points.count * 2), 2) : undefined;
-  if (coords) piece.g.setAttribute("sheetPoint", coords);
+  const row = coords?.clone();
+  if (coords && row) {
+    piece.g.setAttribute("sheetPoint", coords);
+    piece.g.setAttribute("uv1", row);
+  }
   const entrance = profile === ring,
     outer = profile === shell;
   const sunk = 0.097 * (wave - 0.5);
@@ -301,6 +365,10 @@ function face(tile: Tile, n: number, steps: number, profile: Profile, detail = f
       if (coords) {
         const radius = 1.89 * reach + 0.3 * (1 - t);
         coords.setXY(k, radius * (a - x), radius * (b - y));
+        // Normalize to this mouth's own rim for the enlarged row.
+        // The raycaster interpolates uv1 over these same triangles.
+        const extent = (0.84 * reach + 0.23 * (1 - t)) / Math.hypot(a - x, b - y);
+        row!.setXY(k, extent * (a - x), extent * (b - y));
       }
       piece.points.setXYZ(k, pt.x, pt.y, pt.z);
       const blend = sin(t * pi);
@@ -363,9 +431,17 @@ export function sleeve(d: Section, parent: T.Group, reduced = false, overview = 
     tissue(0xffffff, "edge", 0.35, 19, 0.006),
     sites,
   );
-  return (cut: number, visible = true, selected = 0, fill = 0, flow = 0, bloodPhase = 0) => {
+  return (
+    cut: number,
+    visible = true,
+    selected = 0,
+    fill = 0,
+    flow = 0,
+    bloodPhase = 0,
+    trace?: T.Vector4,
+  ) => {
     const n = tiles.length - Math.round(cut * tiles.length * 0.5);
-    wall(n, visible, selected, fill, flow, bloodPhase);
+    wall(n, visible, selected, fill, flow, bloodPhase, trace);
     cover(n, visible, selected, fill, flow, bloodPhase);
     mouths(n, visible, selected, fill, flow, bloodPhase);
     return n;

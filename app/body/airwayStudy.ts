@@ -1,4 +1,5 @@
 import type { Study, Site } from "./depth";
+import { cellCount } from "./oxygenCarrier";
 const parts: Site[] = [
   {
     id: "muscle",
@@ -90,12 +91,22 @@ const passages: Site[] = [
 ];
 // Display numbers identify the same opening across cuts and breaths.
 // They are local to this example, never patient or atlas identifiers.
+const airAddress = /^pocket-([1-9]|[1-3][0-9]|4[0-8])(?:-red-([1-9]|1[01]))?$/;
 export function pocketId(target: string) {
-  const match = /^pocket-([1-9]|[1-3][0-9]|4[0-8])$/.exec(target);
-  return match ? Number(match[1]) : 0;
+  return Number(airAddress.exec(target)?.[1] ?? 0);
+}
+export function pocketCell(target: string) {
+  return Number(airAddress.exec(target)?.[2] ?? 0);
+}
+// Choose the sample closest to this point along the central capillary.
+// Phase and offset are fractions of one replay, just as in the enlarged wall.
+export function wallSample(pocket: number, phase: number, station = 0.5) {
+  const slot = Math.round((station - phase) * cellCount);
+  return "pocket-" + pocket + "-red-" + (1 + (((slot % cellCount) + cellCount) % cellCount));
 }
 export function ductStudy(parent: string, target: string): Study {
-  const single = pocketId(target);
+  const single = pocketId(target),
+    cell = pocketCell(target);
   const picked = passages.find((p) => p.id === target);
   return {
     kind: "alveoli",
@@ -105,14 +116,22 @@ export function ductStudy(parent: string, target: string): Study {
     sites: passages,
     back: "Back to airway",
     opening: "Open alveolar duct",
-    title: single ? "Air pocket " + single : (picked?.name ?? "Inside an alveolar duct"),
-    note: single
-      ? "Blue marks air entering, amber marks it leaving. Red cells pass through tiny vessels in the wall. At 45% of a breath, change the narrowing and watch the direction of air. Air sac enlarges one exchange surface."
-      : (picked?.note ??
-        "Air reaches these pockets through one passage. Tap an opening to follow a breath there. Peel away the near side or look down the duct."),
-    metrics: ["breaths", "tidal", "ventilation"],
-    scope: "Both lungs",
+    title: cell
+      ? "Cell " + cell + " · pocket " + single
+      : single
+        ? "Air pocket " + single
+        : (picked?.name ?? "Inside an alveolar duct"),
+    note: cell
+      ? "Follow the marked blood sample along the wall. As oxygen enters, its content rises. Enlarge the same cell to see oxygen cross the lining. Cell size and timing are illustrative."
+      : single
+        ? "Blue marks air entering, amber marks it leaving. At the rim, tap a red cell crossing the middle of the wall or choose Blood. Then enlarge the cell to see oxygen enter."
+        : (picked?.note ??
+          "Air reaches these pockets through one passage. Tap an opening to follow a breath there. Peel away the near side or look down the duct."),
+    metrics: cell ? ["venousContent", "content", "capacity"] : ["breaths", "tidal", "ventilation"],
+    scope: cell ? "Blood entering and leaving" : "Both lungs",
     reading: () =>
-      "This example follows the selected airway. Narrowing it changes the local movement of air. The figures above cover both lungs.",
+      cell
+        ? "The cell stands for one blood sample. The local airway control changes the illustrated airflow. Oxygen content comes from the whole-body model."
+        : "This example follows the selected airway. Narrowing it changes the local movement of air. The figures above cover both lungs.",
   };
 }
