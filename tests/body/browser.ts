@@ -12087,6 +12087,69 @@ try {
     await p.locator('canvas[data-part="surface~kidney-left"]').waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=120&organ=bladder&scope=body&view=reservoir~surface&still=1&angle=surface&pose=0,.015,1,0,0,0&cut=100",
+    );
+    await ready();
+    const menu = p.getByLabel("Inspect open bladder"),
+      lens = p.locator("[data-loupe=section][data-rect]");
+    const bar = p.getByLabel("Open illustrated bladder");
+    const view = p.locator("canvas[data-section=reservoir]");
+    const clock = p.getByLabel("Experiment time");
+    const split = p.locator(".balance .shares b");
+    async function volumes(stored: number, emptied: number) {
+      await ready();
+      await lens.waitFor();
+      await split
+        .first()
+        .filter({ hasText: stored.toFixed(1) + " mL" })
+        .waitFor();
+      assert.equal(parseFloat(await split.last().innerText()), emptied);
+      assert.ok(
+        (await p.locator(".balance .sum b").innerText()).includes((stored + emptied).toFixed(1) + " mL"),
+      );
+    }
+    await volumes(304.7, 0);
+    const eye = await view.getAttribute("data-camera");
+    const r = (await lens.boundingBox())!;
+    const x = r.x + 0.5 * r.width,
+      y = r.y + 0.48 * r.height;
+    if (p.viewportSize()!.width < 600) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await heading("Urine");
+    assert.equal(await menu.inputValue(), "urine");
+    await menu.selectOption("");
+    await bar.fill("87");
+    await click("Outlet replay");
+    await p.getByLabel("Emptying example").selectOption("weak");
+    await p.getByLabel("One bladder emptying").fill("100");
+    await click("Apply emptying");
+    await volumes(115.8, 188.9);
+    assert.equal(await view.getAttribute("data-camera"), eye);
+    assert.equal(await bar.inputValue(), "87");
+    await clock.fill("119");
+    await ready();
+    assert.equal(parseFloat(await split.last().innerText()), 0);
+    await clock.fill("120");
+    await volumes(115.8, 188.9);
+    await click("Undo · 60:00");
+    await volumes(304.7, 0);
+    await click("Empty now");
+    await volumes(0, 304.7);
+    await clock.fill("200");
+    await volumes(115.7, 304.7);
+    await menu.selectOption("right-inlet");
+    await click("See ureter");
+    await p.locator("canvas[data-tissue=ureter]").waitFor();
+    await click("Follow into bladder");
+    await volumes(115.7, 304.7);
+    assert.equal(await menu.inputValue(), "right-inlet");
+    assert.equal(await clock.inputValue(), "200");
+    await click("Undo · 60:00");
+    await volumes(420.4, 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

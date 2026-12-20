@@ -1,4 +1,4 @@
-import { address, studyFor, type Study } from "./depth";
+import { address, studyFor, type Study, type StudyKind } from "./depth";
 import type { Region } from "./organs";
 import type { Case } from "./model";
 import { samples, isletAt } from "./pancreasSites";
@@ -18,15 +18,25 @@ export const sectionFor = (organ?: Region | null) =>
     ? "pancreas-cut"
     : organ === "liver"
       ? "liver-cut"
-      : organ === "kidneys"
-        ? "kidney"
-        : undefined;
+      : organ === "bladder"
+        ? "reservoir"
+        : organ === "kidneys"
+          ? "kidney"
+          : undefined;
+export const inAtlas = (kind?: StudyKind) =>
+  kind === "liver-cut" ? "liver" : kind === "pancreas-cut" ? "pancreas" : undefined;
 export function bodySection(organ: Region | null, view: string, id: Case) {
   const kind = sectionFor(organ);
   if (!kind || view.split("~")[0] !== kind) return;
   const scene = studyFor(organ, view, id);
   if (scene?.kind !== kind) return;
   const role = scene.targetGroup ?? scene.target;
+  if (kind === "reservoir") {
+    if (!scene.target)
+      scene.note =
+        "Open the wall to see urine collect between the folds. Pick either inlet to follow its ureter. Try the outlet replay or empty here. You can undo the event.";
+    return scene;
+  }
   if (kind === "kidney") {
     if (scene.target.startsWith("pyramid-")) scene.metrics = ["urine", "gfr", "reclaimed", "adh"];
     return scene;
@@ -53,6 +63,11 @@ export function bodySection(organ: Region | null, view: string, id: Case) {
   return scene;
 }
 export function fromSection(scene: Study, view: string) {
+  if (scene.kind === "reservoir") {
+    if (scene.target.endsWith("-inlet"))
+      return { label: "See ureter", short: "See ureter", view: address("ureter", view) };
+    return { label: "Outlet replay", short: "Outlet replay", view: address("voiding", view) };
+  }
   if (scene.kind === "kidney") {
     if (scene.target.startsWith("pyramid-") || scene.target === "ureter" || scene.target === "cups")
       return { label: "Follow urine", short: "Follow urine", view: address("ureter", view) };
@@ -92,6 +107,17 @@ export function fromSection(scene: Study, view: string) {
 }
 
 export function sectionLens(section: Study, drawing?: InteriorScene, selected?: Detail | null) {
+  if (section.kind === "reservoir") {
+    return {
+      key: "section",
+      kind: section.kind,
+      posed: true,
+      scale: 136,
+      point: [0, 895, -7],
+      offset: [0, 0, 0],
+      direction: [0.084, 0.01, 1],
+    };
+  }
   if (section.kind === "kidney") {
     // HRA and the body are separate people. The line points to the
     // selected atlas kidney and the separate view uses its own frame.
@@ -145,6 +171,7 @@ export function sectionLens(section: Study, drawing?: InteriorScene, selected?: 
   };
 }
 export function sectionHint(section: Study) {
+  if (section.kind === "reservoir") return section.target ? section.title : "Illustration";
   if (section.kind === "kidney") return (section.kidneySide === "right" ? "Right" : "Left") + " · reference";
   if (section.target.startsWith("cluster-")) return section.title.split(" · ")[0];
   const name = namedBranch(section.target);
@@ -172,7 +199,16 @@ export function SectionPicker({ section, choose }: { section: Study; choose: (id
   const liver = section.kind === "liver-cut";
   const renal = section.kind === "kidney";
   const right = section.kidneySide === "right";
-  const title = renal ? (right ? "Right kidney" : "Left kidney") : liver ? "Open liver" : "Open pancreas";
+  const title =
+    section.kind === "reservoir"
+      ? "Open bladder"
+      : renal
+        ? right
+          ? "Right kidney"
+          : "Left kidney"
+        : liver
+          ? "Open liver"
+          : "Open pancreas";
   return (
     <select
       aria-label={"Inspect " + title.toLowerCase()}
@@ -202,7 +238,7 @@ export function SectionPicker({ section, choose }: { section: Study; choose: (id
             ))}
           </optgroup>
         )
-      ) : liver ? (
+      ) : section.kind === "reservoir" ? null : liver ? (
         <BranchChoices section={section} compact />
       ) : (
         <optgroup label="Illustrative islets">

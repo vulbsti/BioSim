@@ -9210,3 +9210,20 @@ test("Located kidney sections follow one side through the urine wave. Unlocated 
   const example = studyFor("kidneys", address("ureter", "kidney~~ureter"), "drink")!;
   assert.equal(ureterDestination(example), "ureters");
 });
+test("A bladder section in the body connects its inlets, folds and outlet to the same stored instant", () => {
+  for (const id of ["left-inlet", "right-inlet", "urine", "outlet", "wall", "dome", "lining", ""]) {
+    const origin = address("reservoir", "surface", id);
+    const section = bodySection("bladder", origin, "drink")!;
+    assert.equal(section.target, id);
+    assert.equal(section.bladderView, undefined);
+    const next = studyFor("bladder", fromSection(section, origin)!.view, "drink", false, 304.7)!;
+    assert.equal(next.parent, origin);
+    if (id.endsWith("-inlet")) {
+      assert.equal(next.kind, "ureter");
+      assert.equal(next.kidneySide, id.split("-")[0]);
+    } else {
+      assert.equal(next.kind, "voiding");
+      assert.equal(next.outflow!.volume, 304.7);
+    }
+  }
+});
