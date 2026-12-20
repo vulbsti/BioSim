@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Inside a right upper bronchus](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-entry~activity!FJ2458~~to-FJ2458&phase=.2&angle=air-inside&cut=38&pose=0,0,1,0,0,0&still=1) · [PR 301](https://github.com/vulbsti/BioSim/pull/301). Choose **Split** and tap a wall. Follow a different branch or change the breath without moving. Try **Small airway** and **Back to branch**.
+**Current work.** [Inspect a mitral valve](http://localhost:3016/pulse/?case=run&dose=60&t=48#mitral) · [PR 302](https://github.com/vulbsti/BioSim/pull/302). Tap the pale cords. Hold the pointer position, move from filling to ejection and tap again. The leaflet now covers this part of the cord fan.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Check the phone interaction with cords in the separate Pulse valve view. A tap among a fan of cords hit the background wall. Keep direct leaflet picks during closure and retest the full route.
+**Next visible work.** Follow glucose across the wall of the intestine. The open villus appears to float above its neighbors. Keep the root attached in close views, show cells along the cut and test that blood and lymph remain independently pickable.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 291 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 293 all 128 gallery previews and the additional 36 path illustrations decoded on the production build. At PR 272 each guided path was also checked at 340 pixels. At PR 301 all 285 Body checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. Pulse stopped at cord selection on a phone, so the combined run did not reach oxygen. The 13 Pulse unit checks passed at PR 296. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 291 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 293 all 128 gallery previews and the additional 36 path illustrations decoded on the production build. At PR 272 each guided path was also checked at 340 pixels. At PR 301 all 285 Body checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. A complete combined run is underway on the PR 302 build. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Select fine cords on the phone · [PR 302](https://github.com/vulbsti/BioSim/pull/302)
+
+- Pulse was sampling a single pixel. A tap on a gap among visible cords showed muscle, while taps two pixels either side showed cords. The valve view now samples a small circular area of the rendered geometry over background muscle. A direct tap on a leaflet or ring still wins. Nothing can select a cord hidden behind the closed valve.
+- Replayed the original 390-pixel tap with the valve open and closed. The unchanged Pulse walkthrough passed, including the pressure readout and both selections at the same coordinates.
 
 ### 20 December · Travel through the bronchial tree · [PR 301](https://github.com/vulbsti/BioSim/pull/301)
 
