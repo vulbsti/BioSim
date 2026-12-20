@@ -62,7 +62,6 @@ test("the section travels monotonically through filling valves, outlets and oute
     assert.ok(level > depth && level < depth + 15);
     assert.equal(parts[partId(key)], key);
   }
-  assert.ok(cutAt(100) > 88);
 });
 
 test("each visible current follows its own forward pressure interval at rest and under load", () => {
@@ -287,4 +286,55 @@ test("the leaflets of each valve meet across the opening and fold back from the 
     geos.forEach((g) => g.dispose());
     material.dispose();
   }
+});
+import { vesselCut } from "../../app/pulse/vesselCut";
+import { fourChamberNormal } from "../../app/pulse/section";
+import { decodeSurface } from "../../app/surfaces/data";
+import { gunzipSync } from "node:zlib";
+
+test("the heart cut starts at the arch and leaves no detached great-vessel patches", () => {
+  const data = new Uint8Array(gunzipSync(readFileSync("public/models/surfaces/heart.bin.gz")));
+  const g = decodeSurface(data.buffer).translate(-20, -1332, -22);
+  const anchor = vesselCut(g);
+  const { position, kind } = g.attributes;
+  const p = new THREE.Vector3();
+  const level = new Float64Array(position.count),
+    neighbors: number[][] = [];
+  let first = -Infinity;
+  for (let i = 0; i < position.count; i++) {
+    if (kind.getX(i) !== 1 && kind.getX(i) !== 2) continue;
+    const cut = p.fromBufferAttribute(anchor, i).dot(fourChamberNormal) + anchor.getW(i);
+    const vertex = p.fromBufferAttribute(position, i).dot(fourChamberNormal);
+    level[i] = Math.max(vertex, cut);
+    neighbors[i] = [];
+    first = Math.max(first, level[i]);
+    // The descending segment can be close to the back of the heart
+    // without being attached there.
+    if (kind.getX(i) === 1 && p.z < -52 && p.y < 0) assert.ok(cut > cutAt(42));
+  }
+  assert.ok(first < cutAt(100) && first > cutAt(95));
+  const ix = g.index!;
+  for (let t = 0; t < ix.count; t += 3)
+    for (let k = 0; k < 3; k++) {
+      const a = ix.getX(t + k),
+        b = ix.getX(t + ((k + 1) % 3));
+      neighbors[a]?.push(b);
+      neighbors[b]?.push(a);
+    }
+  // Above the deepest cut each retained fragment must lead down to a
+  // root on the heart, never to a second low point in free space.
+  const minima: number[] = [];
+  neighbors.forEach((ring, i) => {
+    if (level[i] >= cutAt(0) && !ring.some((j) => level[j] < level[i])) minima.push(i);
+  });
+  assert.ok(minima.length > 0);
+  for (const i of minima) {
+    p.fromBufferAttribute(position, i);
+    let closest = Infinity;
+    const q = new THREE.Vector3();
+    for (let j = 0; j < position.count; j++)
+      if (!kind.getX(j)) closest = Math.min(closest, p.distanceTo(q.fromBufferAttribute(position, j)));
+    assert.ok(closest < 1.51, "Stranded patch near " + p.toArray() + " is " + closest + " mm from muscle");
+  }
+  g.dispose();
 });

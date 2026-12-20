@@ -2070,8 +2070,8 @@ export function BodyView(props: Props) {
         orbit.minPolarAngle = 0.022;
         orbit.maxPolarAngle = Math.PI - 0.022;
       } else if (mode === "chambers") {
-        size = Math.max(161, 154 / camera.aspect);
-        center.set(0, -12, 0);
+        size = Math.max(173, 154 / camera.aspect);
+        center.set(-3, -10, -3);
         camera.near = 0.16;
       } else if (mode === "rhythm") {
         if (live.current.zone === "sa-node") {

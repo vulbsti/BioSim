@@ -18,6 +18,7 @@ import {
   chamberCenters,
   fourChamberNormal,
 } from "./section";
+import { vesselCut } from "./vesselCut";
 import { refine } from "./refine";
 import { cast, moveCast, markers } from "./chambers";
 import * as T from "three";
@@ -39,6 +40,9 @@ varying float rise;
 #ifdef SURFACE
 attribute float contact,fat;
 attribute vec3 rimShift;
+attribute vec4 vesselAnchor;
+uniform vec3 planeNormal;
+varying float retreat;
 uniform float roomKey;
 varying vec2 baked;
 #endif
@@ -59,6 +63,14 @@ void main(){
  #endif
  deform(p,n,squeeze,atrium);
  if(kind>5.5){p=position;n=normal;if(kind>6.5){p.xz*=1.+.025*breath;p.y-=breath*5.;}}
+ #ifdef SURFACE
+ retreat=0.;
+ if(vesselAnchor.w>0.){
+   vec3 root=vesselAnchor.xyz, rn=normal;
+   deform(root,rn,squeeze,atrium);
+   retreat=max(0.,dot(root-p,planeNormal)+vesselAnchor.w);
+ }
+ #endif
  local=p;
  vec4 mv=modelViewMatrix*vec4(p,1.);
  gl_Position=projectionMatrix*mv;
@@ -67,6 +79,7 @@ void main(){
 const fragmentShader = `
 ${lighting}
 #ifdef SURFACE
+varying float retreat;
 varying vec2 baked;
 #endif
 varying vec3 pos,norm,eye,local;
@@ -134,15 +147,13 @@ void main(){
  // From above the outlet, keep the inner arterial lining in place of
  // closed triangles on the outer atlas at the vessel attachment.
  if(fromOutlet>.5&&dot(pos-seatCenter,seatNormal)>-5.)discard;
+ #ifdef SURFACE
+ if(section>.5&&acrossCut(local)+retreat>0.)discard;
+ #else
  if(section>.5&&acrossCut(local)>0.)discard;
+ #endif
  if(lensOn>.5&&(tissue>.5||dot(pos-seatCenter,seatNormal)>-4.))discard;
- // Modelled ends of great vessels behind the atria can be isolated
- // by the oblique plane. Omit distant stubs in the open chamber view.
- if(section>.5&&tissue>.5&&tissue<2.5&&plane<19.){
-    float neck=min(-pos.x-17.,min(-pos.z-14.,pos.y+1.));
-    if(neck>0.||pos.z< -43. || (pos.z< -24.&&length(pos.xz)>55.))discard;
- }
-  #ifndef SURFACE
+ #ifndef SURFACE
  if(tissue>.5&&tissue<2.5&&(pos.y>76.||pos.y< -81.||pos.x>60.||pos.x< -62.))discard;
  vec2 baked=vec2(0.);
  #endif
@@ -404,7 +415,10 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     const mesh = new T.Mesh(combined, body ? context : tissue);
     (body ? ribs : heart).add(mesh);
     if (!body) {
-      if (surface) fitInnerRim(combined);
+      if (surface) {
+        fitInnerRim(combined);
+        combined.setAttribute("vesselAnchor", vesselCut(combined));
+      }
       heart.add(new T.Mesh(combined, ghost));
       section.include(combined);
       contents.lining(combined);
