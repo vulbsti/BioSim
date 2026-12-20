@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Open the meal overview](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&pose=0,.015,1,0,0,0&still=1) · [PR 360](https://github.com/vulbsti/BioSim/pull/360). The first body frame prepares while atlas downloads run. Earlier milestones through PR 349 are in the [implementation record](IMPLEMENTATION.md).
+**Current work.** [Inspect muscle uptake](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=830&still=1&compare=sensitivity) · [PR 361](https://github.com/vulbsti/BioSim/pull/361). Use the action beside the experiment to enter the current process at each of the nine insulin stops. The name of the stop selects its organ in place.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the insulin route's active stop a direct way to inspect the process. The muscle uptake stop currently points to storage. Preserve stage, clock and comparison on return and check the nine destinations.
+**Next visible work.** Make the muscle and liver previews show the working cell surface when their uptake stops are active. Check that a visitor sees the same event on entering and can distinguish transport from storage.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 343 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 340 all 141 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 359 all 326 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 343 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 340 all 141 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 361 all 327 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Enter the process at each insulin stop · [PR 361](https://github.com/vulbsti/BioSim/pull/361)
+
+- Give each stop a specific destination. Separate the portal inlet from insulin uptake in the liver and sugar crossing a muscle membrane from glycogen storage. Keep the two venous stops distinct despite their shared blood reading.
+- Verified all nine visits and both uptake shortcuts at 1366 and 360 pixels with half sensitivity. Return restored the camera, route position, meal time and comparison. The entering tissue still has its own default replay position outside the chest.
 
 ### 20 December · Earlier first frame · [PR 360](https://github.com/vulbsti/BioSim/pull/360)
 

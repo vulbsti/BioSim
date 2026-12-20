@@ -12323,6 +12323,43 @@ try {
     await p.waitForTimeout(400);
     assert.equal(await canvas.getAttribute("data-camera"), eye);
   }
+  {
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=830&still=1&compare=sensitivity",
+    );
+    await ready();
+    const rail = p.getByLabel("Follow insulin through blood");
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    await p.locator('canvas[data-signal-at="0.83"]').waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    for (const [at, label, kind, target] of [
+      [830, "Glucose uptake", "uptake", ""],
+      [947, "Muscle storage", "reserve", ""],
+      [30, "Islet release", "islet", ""],
+      [112, "Liver inflow", "sinusoids", "portal"],
+      [238, "Liver uptake", "insulin-capture", ""],
+      [345, "Right ventricle", "chambers", "rv"],
+      [438, "Lung arteries", "lung-loop", "trunk"],
+      [530, "Left atrium", "lung-loop", "la"],
+      [720, "Left ventricle", "chambers", "lv"],
+      [864, "Enter glucose uptake", "uptake", ""],
+      [226, "Enter liver uptake", "insulin-capture", ""],
+    ] as const) {
+      await rail.fill(String(at));
+      const stop = p.locator('canvas[data-signal-at="' + at / 1000 + '"]');
+      await stop.waitFor();
+      await click(label);
+      await p
+        .locator('canvas[data-tissue="' + kind + '"]' + (target ? '[data-target="' + target + '"]' : ""))
+        .waitFor();
+      await click("Back to insulin route");
+      await stop.waitFor();
+      assert.equal(await rail.inputValue(), String(at));
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+      assert.equal(new URL(p.url()).searchParams.get("compare"), "sensitivity");
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

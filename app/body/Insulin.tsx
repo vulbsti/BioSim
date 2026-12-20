@@ -68,11 +68,13 @@ export function ResponseWindows({
                     : "Enter pituitary"
                   : kind === "caval-return" || kind === "chambers" || kind === "lung-loop"
                     ? "Enter " + name.toLowerCase()
-                    : key === "muscle"
-                      ? "Enter muscle storage"
-                      : key === "liver"
-                        ? "Enter liver lobule"
-                        : "Enter pancreatic islet"
+                    : watch.replay?.active && watch.replay.stage.organ === key
+                      ? "Enter " + watch.replay.stage.inside.label.toLowerCase()
+                      : key === "muscle"
+                        ? "Enter muscle storage"
+                        : key === "liver"
+                          ? "Enter liver lobule"
+                          : "Enter pancreatic islet"
             }
             onClick={() => watch.open(key)}
           >
