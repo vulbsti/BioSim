@@ -8110,3 +8110,47 @@ test("the first coil distinguishes how much glucose is filtered from a local rec
     scene.dispose();
   }
 });
+import { mealReadings, sampledTimes, mealSamples, type SampleReading } from "../../app/body/mealSamples";
+
+test("timed samples compare exact meal instants without interpolating or altering the run", () => {
+  const input: SampleReading = {
+    name: "glucose",
+    unit: "mg/dL",
+    value: 137,
+    second: 3600,
+    source: "fictional",
+  };
+  assert.deepEqual(mealReadings([{ ...input, second: 4200, value: null }, input]), [
+    { second: 3600, glucose: 137, insulin: null },
+    { second: 4200, glucose: null, insulin: null },
+  ]);
+  for (const patch of [
+    { unit: "mmol/L" },
+    { value: -1 },
+    { value: Infinity },
+    { second: -1 },
+    { second: 7210 },
+    { source: "personal" },
+    { name: "insulin" },
+  ])
+    assert.throws(() => mealReadings([{ ...input, ...patch } as SampleReading]));
+  assert.throws(() => mealReadings([input, input]));
+  const data = insulinExperiment({ id: "meal", dose: 75, recipe: "mixed", trial: "sensitivity" });
+  const at = data.frames[120].glucose,
+    before = data.reference[120].glucose;
+  const samples = sampledTimes(data);
+  assert.deepEqual(
+    samples.map((s) => s.index),
+    [0, 60, 120, 180, 240],
+  );
+  assert.equal(samples[2].insulin, null);
+  assert.equal(samples[3].glucose, null);
+  assert.equal(samples[2].glucose, 137);
+  assert.notEqual(at, before);
+  assert.equal(data.frames[120].glucose, at);
+  assert.equal(data.reference[120].glucose, before);
+  assert.deepEqual(sampledTimes({ ...data, dose: 80 }), []);
+  assert.deepEqual(sampledTimes({ ...data, recipe: "carbs" }), []);
+  assert.deepEqual(sampledTimes({ ...data, id: "drink" }), []);
+  assert.equal(mealSamples.length, 5);
+});

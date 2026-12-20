@@ -53,6 +53,7 @@ import { useReflex, ReflexPlayer, ReflexStatus, ReflexCompare } from "./ReflexPl
 import { KneePlayer, KneeCompare, KneeStatus, useKnee } from "./KneePlayer";
 import { atSample } from "./colonStudy";
 import { ColonPlayer, ColonCompare, ColonStatus, useColon } from "./ColonPlayer";
+import { comparable, sampledTimes } from "./mealSamples";
 import { Inputs, BloodScale } from "./Inputs";
 import { condition, investigation, type Condition } from "./inputScenes";
 import { arteryInput, bloodInput } from "../simulation/prepared";
@@ -152,6 +153,13 @@ const startingRegion =
 const initialFocus = journey[initialStage]?.region ?? regions.find((k) => k === startingRegion) ?? null;
 const returnOrbit = beatOrbit(params);
 const markedView = readView(params);
+// A malformed dose can fall back to a valid default. It must not attach
+// the record of a different meal to that default.
+const requestedSamples =
+  params.get("samples") === "meal" &&
+  params.get("dose") === "75" &&
+  params.get("food") === "mixed" &&
+  params.get("case") === "meal";
 const initialSignal = signalBookmark(params);
 const launchMetric =
   initialSignal === undefined
@@ -178,6 +186,7 @@ const resumeBeat =
     ? beatAt(params)
     : undefined;
 function Plot({
+  samples = false,
   data,
   k,
   i,
@@ -190,13 +199,16 @@ function Plot({
   i: number;
   seek: (n: number) => void;
   moments: ExperimentMoment[];
+  samples?: boolean;
   mouthful?: boolean;
 }) {
   const offset = intervalMetric(k) ? 1 : 0;
   const a = data.frames.slice(offset).map((f) => f[k]),
     b = data.reference.slice(offset).map((f) => f[k]);
-  const lo = Math.min(...a, ...b),
-    hi = Math.max(...a, ...b),
+  const observed = samples && k === "glucose" ? sampledTimes(data) : [];
+  const measured = observed.flatMap((o) => (o.glucose === null ? [] : [o.glucose]));
+  const lo = Math.min(...a, ...b, ...measured),
+    hi = Math.max(...a, ...b, ...measured),
     pad = Math.max((hi - lo) * 0.1, Math.abs(hi) * 0.002, 0.001);
   const y = (n: number) => 54 - (50 * (n - lo + pad)) / (hi - lo + 2 * pad);
   const low = Math.min(...a),
@@ -221,16 +233,19 @@ function Plot({
               <stop offset="1" stopColor="currentColor" stopOpacity="0" />
             </linearGradient>
           </defs>
-          {moments.slice(1, -1).map((m) => (
-            <path
-              key={m.at}
-              d={"M" + (m.at * 1000) / steps + " 1v56"}
-              stroke="#a0e6e0"
-              strokeWidth={i === m.at ? 3 : 1.5}
-              strokeOpacity={i === m.at ? 1 : 0.48}
-              strokeDasharray={i === m.at ? undefined : "3 4"}
-            />
-          ))}
+          {!observed.length &&
+            moments
+              .slice(1, -1)
+              .map((m) => (
+                <path
+                  key={m.at}
+                  d={"M" + (m.at * 1000) / steps + " 1v56"}
+                  stroke="#a0e6e0"
+                  strokeWidth={i === m.at ? 3 : 1.5}
+                  strokeOpacity={i === m.at ? 1 : 0.48}
+                  strokeDasharray={i === m.at ? undefined : "3 4"}
+                />
+              ))}
           {data.trial === "walk" && (
             <rect x={1000 / 6} width={1000 / 6} height="58" fill="#75e3cf" opacity=".17" />
           )}
@@ -246,6 +261,21 @@ function Plot({
           <path d={line(b)} stroke="#93adbb" strokeWidth="1.8" strokeDasharray="6 5" fill="none" />
           <path d={line(a)} stroke="currentColor" strokeWidth="2.4" fill="none" />
         </svg>
+        {observed.map(
+          (o) =>
+            o.glucose !== null && (
+              <button
+                key={o.index}
+                className="sampleMeasure"
+                tabIndex={-1}
+                aria-label={"Glucose sample · " + o.glucose + " mg/dL at " + o.second / 60 + " min"}
+                title={o.glucose + " mg/dL · " + o.second / 60 + " min"}
+                onClick={() => seek(o.index)}
+                data-time={o.second}
+                style={{ left: (100 * o.index) / steps + "%", top: (y(o.glucose) * 100) / 58 + "%" }}
+              />
+            ),
+        )}
         {i >= offset && (
           <i
             className="sampleDot"
@@ -266,7 +296,26 @@ function Plot({
           onChange={(e) => seek(+e.target.value)}
         />
       </div>
-      {moments.length ? (
+      {observed.length ? (
+        <div className="sampleTimeline" role="group" aria-label="Fictional glucose in mg/dL">
+          {observed.map((o) => (
+            <button
+              key={o.index}
+              aria-label={
+                "Visit sample at " +
+                o.second / 60 +
+                " minutes · " +
+                (o.glucose === null ? "glucose missing" : o.glucose + " mg/dL")
+              }
+              aria-current={o.index === i ? "time" : undefined}
+              onClick={() => seek(o.index)}
+            >
+              <span>{o.second / 60}m</span>
+              <b>{o.glucose ?? "—"}</b>
+            </button>
+          ))}
+        </div>
+      ) : moments.length ? (
         <div className="ends bodyMoments" role="group" aria-label="Moments in this experiment">
           {moments.map((m) => (
             <button
@@ -338,11 +387,17 @@ export default function Body() {
   );
   const [i, move] = useState(start.index),
     [focus, select] = useState<Region | null>(initialFocus),
-    [metric, pick] = useState<Metric | null>(
-      () =>
-        siteTrace(
-          studyFor(initialFocus, params.get("view") ?? "", start.id, recipeFor(start.id, params) === "mixed"),
-        ) ?? launchMetric,
+    [metric, pick] = useState<Metric | null>(() =>
+      requestedSamples && comparable(config) && launchMetric === "glucose"
+        ? "glucose"
+        : (siteTrace(
+            studyFor(
+              initialFocus,
+              params.get("view") ?? "",
+              start.id,
+              recipeFor(start.id, params) === "mixed",
+            ),
+          ) ?? launchMetric),
     );
   const [replays] = useState(() => {
     const cache = new Map<StudyKind, SceneClock>();
@@ -526,6 +581,11 @@ export default function Body() {
     dialog = useRef<HTMLDialogElement>(null);
   const { id, dose, trial, recipe } = shown,
     p = experiments[id];
+  const [withSamples, overlaySamples] = useState(requestedSamples && comparable(config));
+  const recordShown = withSamples && comparable(shown);
+  useEffect(() => {
+    if (!comparable(shown)) overlaySamples(false);
+  }, [id, dose, recipe]);
   useEffect(() => {
     const w = new Worker(new URL("./series.worker.ts", import.meta.url), { type: "module" });
     worker.current = w;
@@ -681,6 +741,7 @@ export default function Body() {
     "&dose=" +
     dose +
     (recipe === "mixed" ? "&food=mixed" : "") +
+    (recordShown ? "&samples=meal" : "") +
     "&t=" +
     i +
     (watch ? (id === "run" ? "&watch=oxygen" : id === "meal" ? "&watch=insulin" : "&watch=adh") : "") +
@@ -1824,7 +1885,10 @@ export default function Body() {
   const linked = !focus && (id !== "heat" || waterOverview);
   const labels = usual ? ["Usual sensitivity", "Half sensitivity"] : comparison(data);
   const k =
-      metric && (keys.includes(metric) || (!waterOverview && shares.some(([key]) => metric === key)))
+      metric &&
+      ((recordShown && metric === "glucose") ||
+        keys.includes(metric) ||
+        (!waterOverview && shares.some(([key]) => metric === key)))
         ? metric
         : oxygenOverview
           ? "content"
@@ -1838,6 +1902,8 @@ export default function Body() {
     normal = usual ? frame : ref,
     reduced = usual ? ref : frame,
     desc = readings[k];
+  const samplesShown = recordShown && k === "glucose" && !pending;
+  const currentSample = samplesShown ? sampledTimes(data).find((s) => s.index === i) : undefined;
   const insideBeat = usesHeartbeat(depth?.kind);
   const moments =
     insideBeat && id !== "run" && data.trial !== "walk"
@@ -2589,6 +2655,27 @@ export default function Body() {
             Heart
           </a>
           <Inputs
+            record={{
+              shown: recordShown,
+              localClock: !!(
+                clip ||
+                swallowing ||
+                hearing ||
+                sight ||
+                involuntary ||
+                leg ||
+                later ||
+                insideBeat
+              ),
+              show: (index) => {
+                overlaySamples(index !== null);
+                if (index !== null) {
+                  seek(index);
+                  pick("glucose");
+                  saveMetric("glucose");
+                }
+              },
+            }}
             duplex={depth?.duplex}
             index={i}
             inspect={inspectEffect}
@@ -3842,6 +3929,7 @@ export default function Body() {
             </div>
           </div>
           <Plot
+            samples={samplesShown}
             moments={moments}
             data={data}
             k={k}
@@ -3865,9 +3953,30 @@ export default function Body() {
                 depth?.kind === "antrum")
             }
           />
-          <div className="readout">
-            <b>{readingName(k)}</b>
-            <strong>{noInterval ? "—" : display(frame, k) + " " + desc[1]}</strong>
+          <div className={"readout" + (samplesShown ? " withSamples" : "")}>
+            {samplesShown ? (
+              <b>
+                Model{" "}
+                <strong>
+                  {display(frame, k)} {desc[1]}
+                </strong>
+              </b>
+            ) : (
+              <>
+                <b>{readingName(k)}</b>
+                <strong>{noInterval ? "—" : display(frame, k) + " " + desc[1]}</strong>
+              </>
+            )}
+            {samplesShown && (
+              <span className="testedNow">
+                ◆{" "}
+                {currentSample
+                  ? currentSample.glucose === null
+                    ? "Missing"
+                    : "Test " + currentSample.glucose
+                  : "Samples"}
+              </span>
+            )}
             <span>– – {labels[1]}</span>
             {insideBeat ? (
               <span>{play ? "Beat held" : moving ? "Beat in slow motion" : "Beat paused"}</span>

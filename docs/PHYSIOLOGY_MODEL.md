@@ -31,6 +31,12 @@ Use the [alveolar ventilation equation](https://pmc.ncbi.nlm.nih.gov/articles/PM
 
 The air-sac view shows the change in cumulative gas transfer per minute over the preceding frame. There is no CO₂ interval at the initial instant. The initial oxygen estimate comes from resting consumption. The visual counts and cell speeds are scaled. See the [NHLBI respiratory system overview](https://www.nhlbi.nih.gov/health/lungs/respiratory-system) for the anatomical mechanism.
 
+### Timed meal observations
+
+**Inputs → Insulin → Meal samples** offers a fictional two-hour record against the 75 g mixed meal. A sample has a meal-relative second, a source, a name, a unit and a value or an explicit gap. Glucose uses mg/dL and insulin uses µIU/mL. The reader rejects duplicates, wrong units, invalid concentrations, other sources and times outside the record. Matching uses exact model seconds. An absent test leaves a gap, including at 60 minutes for insulin and at 90 for glucose. No interpolation or fitting occurs.
+
+Diamonds mark glucose observations on the model's glucose scale. At 60 minutes the fictional reading stays at 137 mg/dL while the model moves from 131.5 to 157.2 when comparing the weaker response. Insulin concentration is shown separately from tissue sensitivity. Observations do not alter either trajectory. The optional link flag identifies the fictional record only on a matching meal. Another trial or a local time axis offers a separate link to that meal. These fixtures exercise the display boundary without reading any personal data.
+
 ### Prepared inputs and oxygen content in 0.5.5
 
 The [input adapter](../app/simulation/prepared.ts) accepts the supplied baseline examples only. A fictional hemoglobin concentration changes binding capacity. At any pressure P in mmHg, oxygen content in mL/L is `13.4 × Hb (g/dL) × saturation fraction + 0.03 × P`. The second term is dissolved oxygen. The [pressure calculation](../app/simulation/transport.ts) inverts that same relation with the current capacity. Blood starts at the same assumed pressures in both examples. A lower concentration can therefore mean less oxygen in a litre at similar saturation. See [oxygen saturation and oxygen content](https://www.ncbi.nlm.nih.gov/books/NBK525974/).

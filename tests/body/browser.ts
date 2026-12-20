@@ -12393,6 +12393,55 @@ try {
     await cv.waitFor();
     assert.equal(await phase.inputValue(), "66");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&trace=glucose&compare=sensitivity");
+    await ready();
+    const canvas = p.locator(".bodyScene canvas[data-camera]");
+    await canvas.waitFor();
+    const time = p.getByLabel("Experiment time");
+    const pose = await canvas.getAttribute("data-camera");
+    await click("Body inputs");
+    await click("Meal samples");
+    const record = p.getByRole("group", { name: "Fictional meal samples" });
+    assert.match(await record.innerText(), /No insulin result/);
+    await click("Read 90 minute sample");
+    assert.match(await record.innerText(), /Glucose missing/);
+    await click("Visit 90 min");
+    const points = p.locator(".sampleMeasure");
+    assert.equal(await points.count(), 4);
+    assert.equal(await time.inputValue(), "180");
+    assert.match(await p.locator(".testedNow").innerText(), /Missing/);
+    assert.equal(await canvas.getAttribute("data-camera"), pose);
+    await points.nth(1).click();
+    assert.equal(await time.inputValue(), "60");
+    await p.getByRole("button", { name: /Visit sample at 60 minutes/ }).click();
+    assert.equal(await time.inputValue(), "120");
+    assert.match(await p.locator(".testedNow").innerText(), /137/);
+    assert.match(await p.locator(".readout strong").first().innerText(), /157.2/);
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    const q = new URL(href).searchParams;
+    assert.equal(q.get("compare"), "sensitivity");
+    assert.equal(q.get("samples"), "meal");
+    await p.goto(href);
+    await ready();
+    await points.first().waitFor();
+    await click("Body inputs");
+    await click("Hide samples");
+    assert.equal(await points.count(), 0);
+    assert.equal(await time.inputValue(), "120");
+    for (const dose of [80, 90]) {
+      await p.goto(url + "?case=meal&dose=" + dose + "&food=mixed&t=120&trace=glucose&samples=meal");
+      await ready();
+      assert.equal(await points.count(), 0);
+    }
+    await click("Body inputs");
+    await click("Meal samples");
+    await p.getByRole("link", { name: "Open 75 g meal" }).click();
+    await ready();
+    await points.first().waitFor();
+    assert.equal(await time.inputValue(), "120");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

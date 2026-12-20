@@ -18,7 +18,7 @@ export function Inputs({ pause, ...props }: Omit<ConditionsProps, "close"> & { p
         type="button"
         aria-label="Body inputs"
         className="inputButton"
-        data-sample={!!condition(props.series.trial)}
+        data-sample={props.record.shown || !!condition(props.series.trial)}
         aria-haspopup="dialog"
         onClick={(e) => {
           pause();
@@ -27,7 +27,7 @@ export function Inputs({ pause, ...props }: Omit<ConditionsProps, "close"> & { p
       >
         <SlidersHorizontal size={17} />
         <span>Inputs</span>
-        {condition(props.series.trial) && <i />}
+        {(props.record.shown || condition(props.series.trial)) && <i />}
       </button>
       {host &&
         createPortal(
