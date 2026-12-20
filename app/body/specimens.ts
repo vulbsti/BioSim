@@ -6,6 +6,7 @@ import { aorticArch } from "./aorta";
 import { cavalReturn } from "./cavalReturn";
 import { cardiacSection } from "./chamberSection";
 import { fingertipScene } from "./fingertip";
+import { nerveScene } from "./nerveScene";
 import { touchScene } from "./touch";
 import { ureterScene } from "./ureter";
 import { otolithScene } from "./otolith";
@@ -217,6 +218,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   sinusoids: liverLobule,
   lobule: () => storageScene(false),
   kidney: () => kidneyScene(true),
+  nerves: nerveScene,
   touch: touchScene,
   fingertip: fingertipScene,
   ureter: ureterScene,
@@ -257,6 +259,7 @@ const anatomical = new Set<StudyKind>([
   "thymus",
   "night",
   "heat-path",
+  "nerves",
   "touch",
   "pineal",
   "parathyroid",

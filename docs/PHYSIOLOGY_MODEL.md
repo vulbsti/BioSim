@@ -453,6 +453,12 @@ In the brain view, **Activity** reveals 146 BodyParts3D arterial meshes in 18 gr
 - Net glucose entry is inward minus outward exchange from brain blood to brain tissue over the preceding frame, converted from grams to mg/min. The gold ring follows the sign of that transfer. An absent interval displays no crossing. Meal sugar here is the marked glucose still present in the whole brain tissue pool, in mg. It is neither an entry rate nor a measure of glucose already used.
 - The replay speed of a single-file red cell passage varies with whole-brain flow. Blue pairs indicate arterial and brain blood oxygen concentrations, with emphasis on the change as blood passes tissue. Red cells stay inside the vessel. The local path, scale of the markers and deformation are illustrations. The quantities apply to the entire brain bed. Whole-brain oxygen use is supplied by the metabolic model. An instantaneous delivery value minus use need not equal outflow during a change of blood oxygen stores.
 
+## Nerve layer and the big toe
+
+The toe and index finger examples use their own replay clocks. No inference of sensation is made from a blood test or from regional perfusion. The toe example represents discriminative touch from the plantar surface. It follows the first spline within each digital branch group, the medial plantar, tibial and sciatic nerves. The timing is expanded differently in each segment so that the short branches remain legible. A stop in the calf interrupts only the highlighted fibre. It leaves earlier activity intact. The boundary between adjacent named bundles has no synaptic delay.
+
+See [lower limb nerve anatomy](https://pmc.ncbi.nlm.nih.gov/articles/PMC4579744/), [upper limb nerve anatomy](https://pmc.ncbi.nlm.nih.gov/articles/PMC4579741/), [brachial plexus](https://www.ncbi.nlm.nih.gov/books/NBK500016/), [the ascending touch pathway](https://www.ncbi.nlm.nih.gov/books/NBK11142/) and the [geometry and reuse terms](../public/ATTRIBUTION.md#peripheral-nerve-atlas). The spinal cord and brain use the existing BodyParts3D surfaces. Selection changes emphasis without changing physiological state.
+
 ## Known gaps
 
 - A simulated 24-hour day takes tens of seconds to compute; day replay needs it to be a few seconds.

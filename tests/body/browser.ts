@@ -9761,6 +9761,72 @@ try {
     assert.match(await trail.innerText(), /Flavor.*2 of 4/);
     await click("Leave path");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48");
+    await ready();
+    const layers = p.getByRole("navigation", { name: "Body layers" });
+    await layers.getByRole("button", { name: "Nerves", exact: true }).click();
+    const cv = p.locator("canvas[data-tissue=nerves]"),
+      clock = p.getByLabel("Toe signal", { exact: true });
+    await clock.fill("78");
+    await cv.waitFor();
+    await p.locator("canvas[data-extent=nerve-body]").waitFor();
+    await cv.evaluate(async (el) => {
+      // Wait for the entrance animation before measuring the projected calf.
+      await Promise.all(
+        el
+          .getAnimations({ subtree: false })
+          .filter((a) => a.effect?.getTiming().iterations === 1)
+          .map((a) => a.finished.catch(() => {})),
+      );
+      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+    });
+    await p.waitForFunction(() => {
+      const c = document.querySelector("canvas[data-tissue=nerves]");
+      return !!c && Math.abs(c.getBoundingClientRect().width - c.clientWidth) < 0.5;
+    });
+    const pose = async () => [await cv.getAttribute("data-camera"), await cv.boundingBox()];
+    const inPlace = await pose();
+    const sel = p.getByLabel("Inspect a nerve", { exact: true });
+    assert.equal(await sel.locator("option").count(), 244);
+    const box = (await cv.boundingBox())!;
+    await cv.click({ position: { x: box.width * 0.5 + box.height * 0.046, y: box.height * 0.8 } });
+    await p.locator("canvas[data-target=left-tibial-nerve]").waitFor();
+    await heading("Left tibial nerve");
+    assert.deepEqual(await pose(), inPlace);
+    await click("Stop in calf");
+    await p.locator('input[aria-valuetext="Stopped in calf"]').waitFor();
+    await click("Right foot");
+    await sel.selectOption("right-sciatic-nerve");
+    await heading("Right sciatic nerve");
+    assert.deepEqual(await pose(), inPlace);
+    await click("Close-up");
+    await p.locator("canvas[data-extent=nerve-on-right-sciatic-nerve]").waitFor();
+    assert.notDeepEqual(await pose(), inPlace);
+    assert.equal(await clock.inputValue(), "78");
+    await click("Link to this view");
+    const link = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
+    assert.equal(link.searchParams.get("view"), "nerves~body~right-sciatic-nerve~right-held");
+    await p.goto(link.href);
+    await ready();
+    await clock.waitFor();
+    await p.locator("canvas[data-extent=nerve-on-right-sciatic-nerve]").waitFor();
+    assert.equal(await clock.getAttribute("aria-valuetext"), "Stopped in calf");
+    await click("Let through");
+    await p.locator('input[aria-valuetext="Sciatic nerve"]').waitFor();
+    await click("Full body");
+    await click("Clear");
+    await p.getByLabel("Nerve viewpoint").selectOption("nerve-sole");
+    await p.locator('canvas[data-extent="nerve-sole~right"]').waitFor();
+    await clock.fill("9");
+    await click("Follow finger");
+    await p.getByLabel("Touch signal", { exact: true }).waitFor();
+    await click("Back to nerves");
+    await cv.waitFor();
+    assert.equal(await clock.inputValue(), "9");
+    await click("Back to Body");
+    await layers.getByRole("button", { name: "Organs", exact: true, pressed: true }).waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

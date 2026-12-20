@@ -6591,3 +6591,53 @@ test("A flavor route carries one breath comparison across the two working tissue
   }
   assert.equal(readPath("drink", false, "Flavor.2"), undefined);
 });
+import { legTimes, plantarPath, soleSignal, calfBlock } from "../../app/body/plantarSignal";
+import { nerveGeometry, prepareNerves, frameNerves } from "../../app/body/nerveGeometry";
+import { nerveSites, wires } from "../../app/body/nerveStudy";
+import nerveTracks from "../../app/body/nerveTracks.json";
+test("Nerve paths retain exact branch joins on both sides and carry a signal only on the chosen track", async () => {
+  const actual: Record<string, number[][]> = nerveTracks;
+  assert.deepEqual(Object.keys(wires).sort(), Object.keys(actual).sort());
+  assert.equal(Object.values(actual).flat().length, 798);
+  assert.ok(nerveSites.every((s) => s.note && !s.note.includes("undefined")));
+  await prepareNerves();
+  for (const [id, branch] of Object.entries(actual)) {
+    const g = nerveGeometry(id),
+      p = g.getAttribute("position");
+    assert.ok(p.count > 8 && Array.from(p.array).every(Number.isFinite), id);
+    assert.ok(g.getIndex()!.count > 0);
+    const site = frameNerves("nerve-on-" + id, "left");
+    assert.ok(site.h > 0);
+    for (const path of branch)
+      for (let i = 0; i < path.length; i += 10) {
+        assert.ok(
+          site.center.distanceTo(new T.Vector3().fromArray(path, i).multiplyScalar(0.1)) < site.h / 2,
+          id,
+        );
+      }
+    g.dispose();
+  }
+  for (const foot of ["left", "right"] as const) {
+    const parts = plantarPath.map((p) => actual[foot + "-" + p][0]);
+    for (let i = 1; i < parts.length; i++)
+      assert.deepEqual(parts[i - 1].slice(0, 3), parts[i].slice(-10, -7));
+    for (const [i, k] of plantarPath.entries()) {
+      const g = nerveGeometry(foot + "-" + k);
+      const timing = Array.from(g.getAttribute("arrival").array).filter((t) => t >= 0);
+      assert.ok(Math.abs(timing[0] - legTimes[i + 1]) < 1e-6);
+      assert.ok(Math.abs(timing.at(-1)! - legTimes[i]) < 1e-6);
+      assert.ok(timing.every((t, j) => !j || t <= timing[j - 1]));
+      g.dispose();
+    }
+    assert.deepEqual(soleSignal(0.235, foot, false), soleSignal(0.235, foot, true));
+    assert.equal(soleSignal(0.88, foot, false).branch, foot + "-sciatic-nerve");
+    assert.equal(soleSignal(0.88, foot, true).at, calfBlock);
+    assert.equal(soleSignal(0.88, foot, true).branch, foot + "-tibial-nerve");
+    const map = studyFor("brain", "nerves~body~~" + foot + "-held", "drink")!;
+    const next = studyFor("brain", targetAddress(map, "right-median-nerve"), "drink")!;
+    assert.equal(next.foot, foot);
+    assert.equal(next.blocked, true);
+    assert.equal(next.target, "right-median-nerve");
+    assert.equal(next.parent, "body");
+  }
+});

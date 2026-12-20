@@ -62,6 +62,7 @@ import { vasopressinStudy } from "./adhStudy";
 import { poreStudy } from "./poreStudy";
 import { pituitaryStudy } from "./vasopressin";
 import { fingerStudy } from "./fingerStudy";
+import { nerveStudy } from "./nerveStudy";
 import { touchStudy } from "./touchStudy";
 import { ureterStudy } from "./ureterStudy";
 import { adrenalStudy } from "./adrenalStudy";
@@ -201,6 +202,7 @@ export type StudyKind =
   | "lobule"
   | "reserve"
   | "fingertip"
+  | "nerves"
   | "touch"
   | "ureter"
   | "kidney"
@@ -285,6 +287,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   kidney: "Kidney · section",
   fingertip: "Finger pad · enlarged section",
   touch: "Fine touch · illustrative route",
+  nerves: "Nervous system · two references",
   ureter: "Ureter · enlarged segment",
   "acid-gate": "Gastric pump · 5YLU + 6JXH",
   "pancreas-cut": "Pancreas · curved section",
@@ -316,6 +319,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
 export type Site = { id: string; name: string; note: string; color?: string; trace?: Metric };
 export type Study = {
   transfer?: Crossing;
+  foot?: import("./plantarSignal").Foot;
   hand?: import("./touchSignal").Hand;
   kidneySide?: "left" | "right";
   bladderView?: "surface" | "activity";
@@ -487,6 +491,7 @@ export function targetAddress(d: Study, target: string) {
     target = d.target;
   if (d.transfer) return variant(d, d.transfer, d.target === target ? "" : target);
   if (d.bladderView) return d.bladderView + (target && target !== d.target ? "~" + target : "");
+  if (d.foot) return variant(d, d.foot + (d.blocked ? "-held" : ""), d.target === target ? "" : target);
   if (d.hand) return variant(d, d.hand + (d.blocked ? "-held" : ""), d.target === target ? "" : target);
   if (d.pace)
     return variant(
@@ -652,6 +657,7 @@ export function studyFor(
   if (focus === "spleen" && name === "slit") return slitStudy(parent, target, sample === "held");
   if (focus === "brain" && name === "brain-barrier") return brainBarrierStudy(id, parent, target);
   if (focus === "brain" && name === "fingertip") return fingerStudy(parent, target);
+  if (focus === "brain" && name === "nerves") return nerveStudy(parent, target, sample);
   if (focus === "brain" && name === "touch") return touchStudy(parent, target, sample);
   if (focus === "brain" && name === "ampulla") {
     const loop = studyFor("brain", parent.split("~")[0] === "canals" ? parent : "canals~balance", id)!;

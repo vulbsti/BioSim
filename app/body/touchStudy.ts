@@ -69,7 +69,7 @@ export function touchStudy(parent: string, target: string, sample?: string): Stu
     blocked: held,
     sites,
     scope: "Slowed illustration",
-    back: "Back to brain",
+    back: parent.startsWith("nerves~") ? "Back to nerves" : "Back to brain",
     metrics: ["brainFlow"],
     title: site?.name ?? "Which side feels touch?",
     note:
