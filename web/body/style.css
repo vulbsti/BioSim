@@ -3347,6 +3347,7 @@
 .mealSwitch button:hover {
   color: white;
 }
+.liveTissue[data-loupe="pit"],
 .emptying .liveTissue,
 .swallow .liveTissue,
 .compareInsulin .liveTissue {

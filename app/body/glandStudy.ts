@@ -1,8 +1,10 @@
+import { pitNumber } from "./gastricPits";
 import { display, type Case } from "./model";
 import type { Site, Study } from "./depth";
 
 export function glandStudy(id: Case, mixed: boolean, parent: string, target: string): Study {
   const meal = id === "meal";
+  const pit = parent.startsWith("antrum~") ? pitNumber(parent.split("~")[2] ?? "") : 0;
   const sites: Site[] = [
     {
       id: "mucus",
@@ -48,18 +50,23 @@ export function glandStudy(id: Case, mixed: boolean, parent: string, target: str
   const choice = sites.find((s) => s.id === target);
   return {
     kind: "gland",
+    gastricPit: pit || undefined,
     parent: parent || "cutaway",
     back: parent.startsWith("antrum") ? "Back inside" : "Back to cutaway",
     target: choice?.id ?? "",
     sites,
-    title: choice?.name ?? "Gastric gland",
+    title: choice?.name ?? (pit ? "Gastric gland · Pit " + pit : "Gastric gland"),
     note:
       choice?.note ??
-      (mixed
-        ? "Compare two fixed pH settings. Follow the pink strand above the lining. Gold marks shorter chains after pepsin cuts the protein."
-        : meal
-          ? "The glands are working, but the meal contains no protein. Add protein and fat to see what pepsin acts on."
-          : "This is a gland in the stomach body. Choose Meal and add protein to watch it break down."),
+      (pit
+        ? "Watch juice rise through the opening. The round view shows Pit " +
+          pit +
+          " from inside the stomach at the same instant. Tap it to return to the fold. The cells below are an enlarged example."
+        : mixed
+          ? "Compare two fixed pH settings. Follow the pink strand above the lining. Gold marks shorter chains after pepsin cuts the protein."
+          : meal
+            ? "The glands are working, but the meal contains no protein. Add protein and fat to see what pepsin acts on."
+            : "This is a gland in the stomach body. Choose Meal and add protein to watch it break down."),
     scope: "Model · stomach and intestine",
     metrics: mixed
       ? ["activePepsin", "intactProtein", "stomachPeptides", "proteinUptake"]

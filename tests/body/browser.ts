@@ -11706,6 +11706,58 @@ try {
     await p.waitForTimeout(390);
     assert.equal(await view.getAttribute("data-target"), site);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway~pit-1&phase=.3&still=1&angle=gastric-pits&pose=-.924,.296,.249,0,0,0",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    const start = p.locator('canvas[data-extent="gastric-pits"][data-target=pit-5]');
+    const bar = p.getByLabel("Scrub gastric secretion");
+    const camera = async () => {
+      await p.waitForTimeout(460);
+      return cv.getAttribute("data-camera");
+    };
+    const which = p.getByLabel("Trace a gastric pit");
+    const initial = await bar.inputValue();
+    await which.selectOption("pit-5");
+    await start.waitFor();
+    await heading("Juice · Pit 5");
+    assert.notEqual(await bar.inputValue(), initial);
+    await bar.fill("42");
+    const pose = await camera();
+    await click("One gland");
+    await heading("Gastric gland · Pit 5");
+    const scope = p.getByRole("button", { name: "Return to Pit 5" });
+    await scope.waitFor();
+    const gland = await camera(),
+      box = await scope.boundingBox();
+    assert.equal(await bar.inputValue(), "42");
+    assert.notEqual(gland, pose);
+    await click("Parietal");
+    await p.locator("canvas[data-target=parietal]").waitFor();
+    assert.equal(await camera(), gland);
+    assert.deepEqual(await scope.boundingBox(), box);
+    await bar.fill("76");
+    await click("Return to Pit 5");
+    await start.waitFor();
+    assert.equal(await camera(), pose);
+    assert.equal(await bar.inputValue(), "76");
+    await click("One gland");
+    await scope.waitFor();
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(saved);
+    await ready();
+    await scope.waitFor();
+    await heading("Gastric gland · Pit 5");
+    assert.equal(await bar.inputValue(), "76");
+    await click("Back inside");
+    await start.waitFor();
+    assert.equal(await bar.inputValue(), "76");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

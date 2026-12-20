@@ -365,6 +365,7 @@ export type Study = {
   transfer?: Crossing;
   // Position of a held duodenal pulse while a second clock plays one crossing.
   portionPhase?: number;
+  gastricPit?: number;
   foot?: import("./plantarSignal").Foot;
   hand?: import("./touchSignal").Hand;
   kidneySide?: "left" | "right";

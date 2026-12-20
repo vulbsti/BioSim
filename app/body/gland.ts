@@ -1,4 +1,7 @@
 import * as T from "three";
+import { glandJuice } from "./glandJuice";
+import { squeezeSeconds } from "./gastric";
+import { releaseAt } from "./gastricPits";
 import {
   tissue,
   diorama,
@@ -39,7 +42,9 @@ export function glandSignal(f: Frame) {
   };
 }
 export function glandScene(): InteriorScene {
-  const { group, add, pick, focus, dispose } = diorama();
+  const scene = diorama();
+  const { group, add, pick, focus, dispose } = scene;
+  const film = glandJuice(scene, center);
   const obj = new T.Object3D(),
     yAxis = v3(0, 1, 0);
   const axis = v3(),
@@ -456,12 +461,23 @@ export function glandScene(): InteriorScene {
   }
   group.rotation.set(0.06, -0.108, -0.019);
   let t = 0;
-  function update(f: Frame, dt: number, _b: number, target: string, _c: number, elapsed?: number) {
+  function update(
+    f: Frame,
+    dt: number,
+    _b: number,
+    target: string,
+    _c: number,
+    elapsed?: number,
+    _late?: boolean,
+    info?: import("./depth").Study,
+  ) {
     t = elapsed ?? t + dt;
     const signal = glandSignal(f);
     focus(target);
+    const pit = info?.gastricPit ?? 1;
+    film(t, pit);
     barrier(t);
-    secrete(t, signal);
+    secrete(t + releaseAt(pit, 0) * squeezeSeconds, signal);
     strands(t, signal);
   }
   return { group, pick, dispose, update };
