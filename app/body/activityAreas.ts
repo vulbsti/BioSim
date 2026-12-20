@@ -152,6 +152,21 @@ const at: Record<string, string> = {
   axon: "Tibial nerve",
   touch: "Hand",
   fingertip: "Finger",
+  "lipase-cut": "Duodenum",
+  mixing: "Duodenum",
+  "pan-amylase": "Duodenum",
+  proteolysis: "Duodenum",
+  bend: "Duodenum",
+  passage: "Small intestine",
+  tunnel: "Small intestine",
+  brush: "Small intestine",
+  pept1: "Small intestine",
+  villus: "Small intestine",
+  "lymph-valve": "Left collarbone",
+  lymph: "Lymph route",
+  biliary: "Digestive ducts",
+  reflux: "Esophagus",
+  "reflux-wall": "Esophagus",
   colon: "Colon",
   "colon-path": "Colon",
   ride: "Colon",
@@ -163,6 +178,22 @@ export function viewedAt(view?: string) {
   return view && Object.hasOwn(at, view) ? at[view] : undefined;
 }
 export function nearOrgan(d: Destination, organ: Region, active?: string) {
+  if (viewedAt(active) === "Duodenum" || active === "biliary")
+    return [
+      "bend",
+      "biliary",
+      "mixing",
+      "proteolysis",
+      "pan-amylase",
+      "acinus",
+      "passage",
+      "villus",
+      "antrum",
+    ].includes(sceneKey(d));
+  if (active === "lymph-valve" || active === "lymph")
+    return ["lymph", "villus", "adipose", "drainage", "collector", "caval-mouths", "chambers"].includes(
+      sceneKey(d),
+    );
   if (organ === "brain" && (active === "nerves" || active === "axon"))
     return ["nerves", "axon", "touch", "fingertip", "tap", "spinal", "stride"].includes(sceneKey(d));
   if (organ === "stomach" && active && biteViews.includes(active))

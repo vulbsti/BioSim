@@ -508,6 +508,8 @@ export default function Body() {
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
     if (watch) setWatch(false);
     inspect(r, true);
+    // Looking up a landmark is a detour. Keep the return stop available.
+    if (currentTag) setPathTag(currentTag);
   }
   function inspect(r: Region, locating = false) {
     setPathTag(null);

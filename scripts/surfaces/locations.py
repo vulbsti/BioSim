@@ -62,6 +62,10 @@ shapes = {
     "spleen": project([2561]),
     "stomach": project([2564]),
     "pancreas": project([1895], 1.45),
+    "pancreaticDuct": project([1896], 0.75),
+    # Landmarks for the illustrated junction at the left venous angle.
+    "leftVeins": project([3482, 3485, 3486], 1.0),
+    "clavicle": project([3237], 1.3),
     "kidneys": project([3145, 3147]),
     "adrenals": project([3129, 3130], 1.2),
     "gut": project([i for i in range(2565, 2629) if f"FJ{i}" in parts], 3),
