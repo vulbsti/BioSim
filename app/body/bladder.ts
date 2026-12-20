@@ -1,3 +1,4 @@
+import { inletPhase } from "./urinaryTransit";
 import { detrusor } from "./detrusor";
 import { bladderInlet } from "./bladderInlets";
 import * as T from "three";
@@ -30,41 +31,65 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
     { outer, upper } = bedPaint;
   const inner = tissue(0xd68466, "mucosa", 0.34, 0.79, 0.084);
   const edge = tissue(0xef9f74, "edge", 0.38, 0.6);
-  const liquid = tissue(0xf6ad39, "fluid", 0.37, 0.44, 0.015);
+  const liquid = tissue(0xffca4c, "fluid", 0.205, 0.16, 0.002);
   const gloss = liquid.onBeforeCompile;
-  const surface = { value: new T.Vector4() },
-    volume = { value: 0 };
-  liquid.customProgramCacheKey = () => "bladder-fluid";
+  const pathDepth = new T.BufferAttribute(new Float32Array(section.points.count), 1);
+  section.g.setAttribute("pathDepth", pathDepth);
+  const mouths = { value: new T.Vector4() },
+    pulse = { value: new T.Vector4() };
+  liquid.customProgramCacheKey = () => "bladder-liquid-section";
   liquid.onBeforeCompile = function (shader, renderer) {
     gloss.call(this, shader, renderer);
-    shader.uniforms.inlets = surface;
-    shader.uniforms.volume = volume;
+    shader.uniforms.mouths = mouths;
+    shader.uniforms.pulse = pulse;
+    shader.vertexShader =
+      "attribute float pathDepth;varying float liquidDepth;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n liquidDepth=pathDepth;",
+      );
     shader.fragmentShader =
-      "uniform vec4 inlets;uniform float volume;\n" +
+      `uniform vec4 mouths,pulse;
+      varying float liquidDepth;
+      // The rings originate at each actual opening on the folded wall.
+      // Their envelopes move out along the stream after the lip opens.
+      float wakeAt(vec2 delta, float side, float crest) {
+        vec2 axis=vec2(-.5*side,.866);
+        vec2 p=vec2(dot(delta,axis),dot(delta,vec2(axis.y,-axis.x)));
+        float r=length(p*vec2(.69,1.18));
+        float behind=fract(pulse.x-crest-.011*r+.5)-.5;
+        float spread=exp(-70.*behind*behind)*(1.-smoothstep(3.,22.,r))*smoothstep(-4.,4.,p.x);
+        float undulation=.5+.5*cos(1.45*r-37.699*pulse.x+.44*sin(.98*p.y+1.2*p.x));
+        return spread*(.18+.82*pow(undulation,5.));
+      }
+      ` +
       shader.fragmentShader.replace(
         "#include <opaque_fragment>",
         `
-       vec2 samplePos=posLocal.xy;
-       vec2 origin=vec2(sign(samplePos.x)*inlets.x,inlets.y);
-       float side=step(0.,samplePos.x);
-       vec2 offset=samplePos-origin;
-       vec2 toJet=vec2(-sign(samplePos.x)*.5,.866);
-       vec2 local=vec2(dot(offset,toJet),dot(offset,vec2(toJet.y,-toJet.x)));
-       float dist=length(local*vec2(.69,1.14));
-       float sweep=6.283185*inlets.z;
-       float arrival=.5+.5*sin(sweep+side*3.14159-.16*dist);
-       float flow=sin(.74*dist-4.*sweep+3.*medium+.42*sin(local.x*1.6+local.y*.58));
-       float wake=(1.-smoothstep(1.,21.,dist))*pow(arrival,2.8)*inlets.w*smoothstep(-5.,6.,local.x);
-       float gloss=pow(.5+.5*flow,5.)*wake;
-       float edge=pow(abs(2.*surfaceUV.y-1.),6.);
-       float contours=.5+.5*sin(10.*surfaceUV.y+4.*surfaceUV.x+sin(samplePos.y*.2+sweep)*1.35);
-       outgoingLight=outgoingLight*(.56+.2*contours)+vec3(.77,.59,.35)*(.42*gloss+.38*edge+.065*contours);
-       diffuseColor.a*=min(1.,.19+.59*volume+.4*edge+.16*wake);
-       #include <opaque_fragment>`,
+        vec2 p=posLocal.xy;
+        float wake=pulse.y*(wakeAt(p-mouths.xy,-1.,.25)+wakeAt(p-mouths.zw,1.,.75));
+        float depthTint=1.-exp(-liquidDepth*.041);
+        float seam=abs(surfaceUV.y*2.-1.);
+        float edge=max(seam,abs(surfaceUV.x*2.-1.));
+        float rim=pow(edge,23.);
+        float ray=dot(normal,normalize(vViewPosition));
+        float fresnel=pow(1.-min(1.,abs(ray)),3.);
+        float tick=6.283185*pulse.x;
+        float ripple=sin(p.x*.18+.73*sin(.16*p.y+tick)+.68*medium);
+        float drift=sin(.16*p.y+.43*ripple+sin(.059*p.x+tick));
+        float skew=p.y*.098-p.x*.046+.41*ripple+.36*drift;
+        float glint=pow(.5+.5*cos(skew),16.)*(.34+.66*drift*drift);
+        float ring=exp(-pow(abs(edge-.923)*75.,2.));
+        float flash=(.22*glint+.19*ring+.52*rim)*(.33+.67*(1.-depthTint))+fresnel*.37;
+        vec3 tint=mix(vec3(1.21,.91,.34),vec3(.72,.345,.023),depthTint);
+        vec3 light=tint*(.82+.08*ripple+.064*drift+.12*medium);
+        outgoingLight=light+.24*outgoingLight+vec3(1.,.987,.815)*(flash+.645*wake);
+        diffuseColor.a*=clamp((.39+.57*depthTint)*(.58+.42*pulse.z)+.37*rim+.32*wake+.52*flash,0.,1.);
+        #include <opaque_fragment>`,
       );
   };
   liquid.transparent = true;
-  liquid.opacity = 0.54;
+  liquid.opacity = 0.77;
   liquid.depthWrite = false;
   const base = -35;
   const water = scene.add("urine", new T.Mesh(section.g, liquid));
@@ -118,7 +143,7 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
     cap.boundingSphere = null;
     const { radius, height, wall, fold, fluid } = fullness(amount);
     const a = opening * pi * 0.5;
-    volume.value = fluid;
+    pulse.value.z = fluid;
     const insideHeight = height - wall * 1.67;
     water.visible = amount > 0.01 && (activity || opening > 0.006);
     for (const seam of seams) seam.visible = opening > 0.001;
@@ -207,6 +232,10 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
         const lo = i * (dome.columns + 1),
           hi = lo + dome.columns;
         const u = 0.5 - 0.5 * s;
+        // Approximate depth from the cut towards the back wall. There is
+        // no air pocket or horizontal waterline in this closed reservoir.
+        const halfDepth = inside * Math.sqrt(Math.max(0, 1 - s * s));
+        pathDepth.setX(k, halfDepth * (activity ? 1.64 : 0.89 * (1 + cos(a))));
         section.points.setXYZ(
           k,
           activity
@@ -219,6 +248,7 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
         );
       }
     }
+    pathDepth.needsUpdate = true;
     for (const g of [dome, lining, ...lips, section]) g.finish();
     // Place the mouth on the actual folded surface, on the same
     // part of the wall as the visible vessel turns through the cut.
@@ -232,9 +262,12 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
       const x = (1 - u) * p.getX(k) + u * p.getX(k + 1);
       const y = (1 - u) * p.getY(k) + u * p.getY(k + 1);
       const z = (1 - u) * p.getZ(k) + u * p.getZ(k + 1);
-      tip.join(x - tip.side * 0.48, y + 0.32, z + 0.78);
-      surface.value.x = Math.abs(x);
-      surface.value.y = y;
+      const lipX = x - tip.side * 0.48,
+        lipY = y + 0.32;
+      tip.join(lipX, lipY, z + 0.78);
+      const offset = tip.side < 0 ? 0 : 2;
+      mouths.value.setComponent(offset, lipX);
+      mouths.value.setComponent(offset + 1, lipY);
     }
   }
   let active = false;
@@ -265,7 +298,7 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
       }
       return first?.object.name;
     },
-    update(f, dt, _, selection, opening, _elapsed, _late, study) {
+    update(f, dt, _, selection, opening, elapsed, _late, study) {
       const activity = study?.bladderView === "activity" || (selection === "urine" && opening === 0);
       scene.focus(
         selection,
@@ -283,7 +316,8 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
         m.depthWrite = !transparent;
         m.opacity = ghost ? (m === inner ? 0.065 : 0.27) : solid ? 1 : 0.117;
       }
-      liquid.opacity = selection && selection !== "urine" ? 0.064 : activity ? 0.82 : 0.48;
+      liquid.opacity =
+        selection && selection !== "urine" ? 0.078 : selection === "urine" || activity ? 0.94 : 0.77;
       const state = waterState(f);
       // Animate only the one-off change to empty at the current instant.
       // Scrubbing to any other frame samples its exact stored amount.
@@ -308,9 +342,9 @@ export function bladderScene(neck?: { radius: number; squeeze: number }): Interi
       }
       output.update(dt, emptyTime > 0 ? 1 : 0, 4);
       const speed = state.outflow;
-      wave = (wave + dt * speed * 0.82) % 1;
-      surface.value.z = wave;
-      surface.value.w = speed;
+      wave = elapsed === undefined ? (wave + dt * speed * 0.82) % 1 : inletPhase(elapsed);
+      pulse.value.x = wave;
+      pulse.value.y = amount > 6 && (activity || opening > 0.15) ? sat(speed * 3) : 0;
       for (const tip of inlet) tip.update(dt, wave, speed, amount, activity ? 1 : opening);
     },
   };

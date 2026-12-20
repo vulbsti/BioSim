@@ -7,7 +7,7 @@ function inspectTip(key: string, part?: string) {
   const { key: base, flow, cell } = villusPart(key);
   return base + (part && (flow ?? cell) !== part ? "-" + part : "");
 }
-import { transitSeconds, setTransit, timeForWave } from "./urinaryTransit";
+import { transitSeconds, setTransit, timeForWave, inletTime, inletPhase } from "./urinaryTransit";
 import { traceOrganVessels } from "./organVessels";
 import { renalWall } from "./renalConnections";
 import {
@@ -941,6 +941,8 @@ export function BodyView(props: Props) {
   const [rideTube, followTube] = useState(mark?.zone === "urine-ride" ? props.view : "");
   const ridePhase = useRef(mark?.zone === "urine-ride" ? (mark.moment ?? 0.18) : 0.18);
   const rideBar = useRef<HTMLInputElement>(null);
+  const inBladder = bladderSection || depth?.kind === "reservoir";
+  const bladderPhase = useRef(inBladder ? (mark?.moment ?? inletPhase(0)) : inletPhase(0));
   const onTube = selection?.key === "ureters" && onActivity && selection.id === rideTube;
   useEffect(() => {
     if (!depth && rideTube && props.view !== rideTube) followTube("");
@@ -4376,7 +4378,7 @@ export function BodyView(props: Props) {
       oldLens: Lens | undefined,
       oldReveal = -1,
       oldOpening = -1,
-      tubeOffset = 0,
+      tubeOffset = inletTime(bladderPhase.current),
       oldStride = -1,
       oldRide = -1,
       oldDrop = -1,
@@ -4566,6 +4568,7 @@ export function BodyView(props: Props) {
               : "",
         ].join("/");
         if (restart) {
+          tubeOffset = -travel;
           poses.clear();
           activeFit = "";
           experiment = live.current.experiment;
@@ -5301,7 +5304,9 @@ export function BodyView(props: Props) {
                             ? oldDrop * mixingSeconds
                             : swallow
                               ? swallow.frame / 30
-                              : travel,
+                              : mode === "reservoir"
+                                ? travel + tubeOffset
+                                : travel,
           swallow?.late,
           rider && depth
             ? { ...depth, carrier: rider }
@@ -5441,7 +5446,6 @@ export function BodyView(props: Props) {
           );
         else pathTime.x = 0;
       }
-      if (restart) tubeOffset = 0;
       if (zone === "urine-ride" && selection?.key === "ureters") {
         if (moving) {
           if (ridePhase.current >= 1) ridePhase.current = 0;
@@ -5473,10 +5477,17 @@ export function BodyView(props: Props) {
           bar.setAttribute("aria-valuetext", pct + "% of the way to the " + side + " inlet");
         }
       }
-      if (!mode && focus === "kidneys" && lens === "Activity" && tubeOffset) {
-        const vessel = meshes.get("ureters");
-        if (vessel) setTransit(vessel.material.uniforms.transfer.value, f.urine, travel + tubeOffset);
+      if (!mode && tubeOffset) {
+        for (const key of ["ureters", "inflow", "drainage"] as const) {
+          const pulse = meshes.get(key)?.material.uniforms.transfer.value;
+          if (pulse && (pulse.x === 7 || (key === "ureters" && zone === "urine-ride")))
+            setTransit(pulse, f.urine, travel + tubeOffset);
+        }
       }
+      bladderPhase.current = inletPhase(travel + tubeOffset);
+      if (mode === "reservoir" || slice?.kind === "reservoir")
+        canvas.dataset.inlet = bladderPhase.current.toFixed(4);
+      else if (canvas.dataset.inlet) delete canvas.dataset.inlet;
       const onRoute = live.current.routeActive;
       const tracking =
         !mode &&
@@ -5526,7 +5537,7 @@ export function BodyView(props: Props) {
             breath,
             slice.target,
             live.current.opening / 100,
-            undefined,
+            slice.kind === "reservoir" ? travel + tubeOffset : undefined,
             undefined,
             slice,
           );
@@ -12224,35 +12235,37 @@ export function BodyView(props: Props) {
                     ? strideAt.current
                     : onTube
                       ? ridePhase.current
-                      : heatRoute
-                        ? nervePhase.current
-                        : depth?.kind === "islet"
-                          ? isletAt.current
-                          : depth?.kind === "fibres"
-                            ? passage.current
-                            : depth?.pace
-                              ? stepAt.current
-                              : onPortion(zone)
-                                ? elapsedPart(gastricTime.current)
-                                : gastricPanel || tractOpen || openInPlace || bowelOpen
-                                  ? (gastricTime.current / squeezeSeconds) % 1
-                                  : delivery
-                                    ? deliveryAt.current
-                                    : pulling
-                                      ? contraction.current
-                                      : protein
-                                        ? peptideAt.current
-                                        : depth?.kind === "mixing"
-                                          ? dropAt.current
-                                          : nasal ||
-                                              lungWindow ||
-                                              breathing ||
-                                              airway ||
-                                              airDuct ||
-                                              atSac ||
-                                              zone === "oxygen"
-                                            ? airPhase.current
-                                            : undefined;
+                      : inBladder
+                        ? bladderPhase.current
+                        : heatRoute
+                          ? nervePhase.current
+                          : depth?.kind === "islet"
+                            ? isletAt.current
+                            : depth?.kind === "fibres"
+                              ? passage.current
+                              : depth?.pace
+                                ? stepAt.current
+                                : onPortion(zone)
+                                  ? elapsedPart(gastricTime.current)
+                                  : gastricPanel || tractOpen || openInPlace || bowelOpen
+                                    ? (gastricTime.current / squeezeSeconds) % 1
+                                    : delivery
+                                      ? deliveryAt.current
+                                      : pulling
+                                        ? contraction.current
+                                        : protein
+                                          ? peptideAt.current
+                                          : depth?.kind === "mixing"
+                                            ? dropAt.current
+                                            : nasal ||
+                                                lungWindow ||
+                                                breathing ||
+                                                airway ||
+                                                airDuct ||
+                                                atSac ||
+                                                zone === "oxygen"
+                                              ? airPhase.current
+                                              : undefined;
                 if (props.signalReplay?.active) {
                   props.freeze();
                   url.searchParams.set("signalAt", String(Math.floor(props.signalReplay.clock.current)));
@@ -12270,6 +12283,7 @@ export function BodyView(props: Props) {
                 if (
                   stepping ||
                   onTube ||
+                  inBladder ||
                   inlets ||
                   outlet ||
                   insideArch ||

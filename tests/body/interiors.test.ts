@@ -9227,3 +9227,38 @@ test("A bladder section in the body connects its inlets, folds and outlet to the
     }
   }
 });
+import { inletPhase, inletTime, transitSeconds } from "../../app/body/urinaryTransit";
+test("A travelling pocket reaches its own opening and pauses without adding volume", () => {
+  const scene = bladderScene(),
+    f = timeline("drink", 600)[120],
+    stored = f.bladder;
+  const jet = (side: string) =>
+    scene.group.children.find((m) => m.name === side + "-inlet" && m.renderOrder === 3)!;
+  const water = scene.group.getObjectByName("urine") as T.Mesh<T.BufferGeometry>;
+  try {
+    for (const side of ["right", "left"] as const) {
+      const t = timeForWave(1, side);
+      for (const offset of [0, -1, 5]) {
+        const clock = t + offset * transitSeconds;
+        assert.ok(Math.abs(inletPhase(clock) - (side === "right" ? 0.25 : 0.75)) < 1e-8);
+        assert.ok(Math.abs(waveCenter(inletTime(inletPhase(clock)), side) - 1) < 1e-8);
+        scene.update(f, 0.37, 0, "", 1, clock);
+        assert.ok(jet(side).visible && !jet(side === "right" ? "left" : "right").visible);
+        const held = jet(side).scale.clone();
+        scene.update(f, 0, 0, "urine", 0.81, clock);
+        assert.deepEqual(jet(side).scale, held);
+        assert.ok(water.visible);
+        const depth = water.geometry.getAttribute("pathDepth");
+        assert.ok(Math.max(...depth.array) > 15 && Math.min(...depth.array) === 0);
+        scene.update({ ...f, urine: 0 }, 0, 0, "", 1, clock);
+        assert.equal(jet(side).visible, false);
+        scene.update({ ...f, bladder: 0 }, 0, 0, "", 1, clock);
+        assert.equal(water.visible, false);
+        assert.equal(jet(side).visible, false);
+      }
+    }
+    assert.equal(f.bladder, stored);
+  } finally {
+    scene.dispose();
+  }
+});
