@@ -6,6 +6,8 @@ import { nasalPassage, panelZ } from "./nasalPassage";
 import { facialMargins, softPalate, oralSection } from "./palate";
 import { swallowingChest } from "./swallowChest";
 import { diorama, tissue, v3, sheet, sin, cos, smooth, pi, type InteriorScene } from "./tissue";
+import { insideBreath } from "./insideBreath";
+import { mainFork, vestibule } from "./airwayFork";
 import { current, noseOffset } from "./airCurrent";
 import { breathAt } from "./breathing";
 import type { Section } from "./cells";
@@ -18,7 +20,7 @@ function lowerThroat(s: Section, root: T.Group, top: T.Vector3[]) {
   surface.userData.junction = true;
   const v1 = v3(),
     v2 = v3();
-  return (bottom: ReturnType<typeof sheet>, cut: number) => {
+  const join = (bottom: ReturnType<typeof sheet>, cut: number) => {
     // Select the posterior half of the last ring. With the near wall
     // present it spans only the middle half of the vertices in the ring.
     const edge = Math.max(0, (0.5 * pi - cut) / (2 * pi - 2 * cut));
@@ -44,6 +46,7 @@ function lowerThroat(s: Section, root: T.Group, top: T.Vector3[]) {
     }
     a.finish();
   };
+  return { join, surface };
 }
 export function nasalBreath(meshes?: BodyMeshes): InteriorScene {
   const s = diorama(),
@@ -53,11 +56,22 @@ export function nasalBreath(meshes?: BodyMeshes): InteriorScene {
   root.add(upper);
   upper.position.copy(noseOffset);
   const end: T.Vector3[] = [];
-  const nose = nasalPassage(s, upper, end);
+  let top!: ReturnType<typeof sheet>, ring!: ReturnType<typeof sheet>;
+  const nose = nasalPassage(s, upper, (wall) => {
+    top = wall;
+    for (let i = wall.columns + 1; i > 0; i--)
+      end.push(
+        v3()
+          .fromBufferAttribute(wall.points, wall.points.count - i)
+          .add(upper.position),
+      );
+  });
   softPalate(s, upper);
   facialMargins(s, upper);
   if (meshes) oralSection(s, meshes, upper);
-  const join = lowerThroat(s, root, end);
+  const { join, surface } = lowerThroat(s, root, end);
+  const fork = mainFork(s, root);
+  const inlet = vestibule(s, root, top, noseOffset);
   const chest = swallowingChest(root, meshes);
   const voice = voiceBox(
     s.add,
@@ -73,10 +87,17 @@ export function nasalBreath(meshes?: BodyMeshes): InteriorScene {
       return part;
     },
     root,
-    join,
+    (wall, cut) => {
+      ring = wall;
+      join(wall, cut);
+    },
   );
   const main = current(s, root),
     high = current(s, root, true);
+  const stage = new T.Group();
+  s.group.add(stage);
+  stage.add(root);
+  const travel = insideBreath(s, stage, upper);
   const point = v3();
   let cut = 0;
   return {
@@ -95,14 +116,23 @@ export function nasalBreath(meshes?: BodyMeshes): InteriorScene {
     update(f, _dt, _breath, target, open, _at, _delayed, study, cycle) {
       const b = cycle ?? breathAt(f, 0.16);
       const overview = study?.airwayView === "chest";
-      const aperture = overview ? 1 : open;
+      const inside = study?.airwayView === "inside";
+      const aperture = inside ? 0 : overview ? 1 : open;
       cut = panelZ(aperture);
       nose({ t: b.phase, roof: 0, smell: 0 }, aperture);
       s.focus(target);
-      const motion = { fill: b.full, flow: b.flow };
-      voice(0, 0, aperture, false, motion);
+      const motion = {
+        fill: b.full,
+        flow: b.flow,
+        gentleClosure: 0.15 * (1 - cos(2 * pi * (b.phase - 0.18))),
+      };
+      voice(0, 0, aperture, false, inside ? { ...motion, flow: motion.flow * 0.22, tunnel: true } : motion);
+      surface.visible = !inside;
+      fork(inside, ring);
+      inlet(inside, ring);
       main(b, target);
       high(b, target);
+      travel(inside, open, b);
       chest.update(motion, overview ? "chest" : "neck", target, aperture);
     },
     dispose() {

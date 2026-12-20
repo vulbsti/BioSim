@@ -15,7 +15,7 @@ export const prepareNose = () =>
 export const panelZ = (open: number) => 57 - 113 * open;
 // Inward-facing wall from a standardized air space. Open the medial
 // side of that space from the nostril back toward the throat.
-export function nasalPassage(s: Section, g: T.Group, ending?: T.Vector3[]) {
+export function nasalPassage(s: Section, g: T.Group, ending?: (sheet: ReturnType<typeof pharynx>) => void) {
   const ref = source!;
   const wall = packedSurface(ref.airway, 0);
   const pos = wall.getAttribute("position"),
@@ -35,13 +35,7 @@ export function nasalPassage(s: Section, g: T.Group, ending?: T.Vector3[]) {
   }
   wall.setAttribute("color", color);
   const wallEnd = pharynx(s, g, pos);
-  if (ending)
-    for (let i = wallEnd.columns + 1; i > 0; i--)
-      ending.push(
-        v3()
-          .fromBufferAttribute(wallEnd.points, wallEnd.points.count - i)
-          .add(g.position),
-      );
+  ending?.(wallEnd);
   const tissues = [[] as number[], [] as number[]];
   for (let i = 0; i < idx.count; i += 3) {
     const a = idx.getX(i),

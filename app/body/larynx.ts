@@ -159,13 +159,14 @@ export function voiceBox(
   let lastOpen = -1,
     lastLift = -1,
     lastClose = -1,
-    lastSeal = -1;
+    lastSeal = -1,
+    wasTunnel = false;
   return function move(
     f: number,
     closed: number,
     opening: number,
     inside = false,
-    breathing?: { fill: number; flow: number },
+    breathing?: { fill: number; flow: number; gentleClosure?: number; tunnel?: boolean },
   ) {
     air.set(breathing?.fill ?? 0, breathing?.flow ?? 0);
     const rise = 8.42 * f,
@@ -190,14 +191,17 @@ export function voiceBox(
     if (shell) shell.visible = !inside;
     if (base) base.visible = !inside;
     if (f !== lastLift) turn(f);
-    if (closed !== lastClose) {
+    const foldAt = breathing?.gentleClosure ?? closed;
+    if (foldAt !== lastClose) {
       for (const { side, cartilage, fold } of pairs) {
-        if (cartilage) cartilage.position.set(-side * 1.57 * closed, f * 1.35, 3.7 * closed);
-        fold(closed);
+        if (cartilage) cartilage.position.set(-side * 1.57 * foldAt, f * 1.35, 3.7 * foldAt);
+        fold(foldAt);
       }
-      lastClose = closed;
+      lastClose = foldAt;
     }
-    if (lastOpen === opening && lastLift === f && lastSeal === closed) return;
+    const tunnel = !!breathing?.tunnel;
+    if (lastOpen === opening && lastLift === f && lastSeal === closed && tunnel === wasTunnel) return;
+    wasTunnel = tunnel;
     lastSeal = closed;
     lastOpen = opening;
     lastLift = f;
@@ -207,12 +211,18 @@ export function voiceBox(
         end = k >= 2;
       cuts[k].visible = !end || cut > 0;
       for (let i = 0; i <= g.rows; i++) {
-        const h = 1361 + (128 * i) / g.rows;
+        const h = tunnel ? 1377 + (106.8 * i) / g.rows : 1361 + (128 * i) / g.rows;
         const top = smooth(1464, 1482, h),
           lift = smooth(1394, 1474, h);
         const y = h + lift * rise;
-        const z = -12 + 0.213 * (h - 1361) - 0.052 * Math.max(0, h - 1411) + lift * forward - 1.63 * top;
-        const throat = smooth(1481, 1489, h);
+        const z =
+          -12 +
+          0.213 * (h - 1361) -
+          0.052 * Math.max(0, h - 1411) +
+          lift * forward -
+          1.63 * top -
+          (tunnel ? 5.48 * (1 - smooth(1361, 1411, h)) : 0);
+        const throat = tunnel ? 0 : smooth(1481, 1489, h);
         const spine = -0.57 * top;
         for (let j = 0; j <= g.columns; j++) {
           const q = j / g.columns,
@@ -226,7 +236,10 @@ export function voiceBox(
             smooth(-0.11, 0.63, cos(1.044 * (h - 1364)));
           const fr = end ? q : k,
             lining = 1.88 + 0.83 * cart - 0.52 * top;
-          const ripple = 0.11 * sin(8 * a + 0.22 * h) + 0.08 * sin(12 * a + 0.12 * h);
+          const ripple =
+            0.11 * sin(8 * a + 0.22 * h) +
+            0.08 * sin(12 * a + 0.12 * h) -
+            (tunnel && k === 0 ? 0.29 * cart : 0);
           const back = (1 - v) * 0.5;
           // The rim runs from the leaf to the paired cartilages. It
           // draws forward and inward as the upper entrance closes.
@@ -249,7 +262,13 @@ export function voiceBox(
           else {
             const shade = end
               ? 0.76 + 0.18 * cos(q * 12)
-              : 0.69 + 0.12 * v + 0.18 * throat + 0.14 * tuck + 0.12 * lip + 0.1 * sin(a * 4 + 1.2 * h) ** 2;
+              : 0.69 +
+                (tunnel ? 0.14 * cart : 0) +
+                0.12 * v +
+                0.18 * throat +
+                0.14 * tuck +
+                0.12 * lip +
+                0.1 * sin(a * 4 + 1.2 * h) ** 2;
             g.color.setXYZ(k0, shade, shade, shade);
           }
         }
