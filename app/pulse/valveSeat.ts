@@ -370,6 +370,9 @@ export function valveLeaflet(k: Valve, id: string) {
   const rim = new Float32Array(g.attributes.position.count).fill(-1);
   for (let j = 0; j <= rows; j++) rim.fill(j / rows, (segments + 1) * j, (segments + 1) * (j + 1));
   g.setAttribute("rim", new T.BufferAttribute(rim, 1));
+  const span = new Float32Array(rim.length);
+  for (let i = 0; i < span.length; i++) span[i] = (i % (segments + 1)) / segments;
+  g.setAttribute("span", new T.BufferAttribute(span, 1));
   g.setAttribute("opened", open.attributes.position);
   g.setAttribute("openNormal", open.attributes.normal);
   return g;

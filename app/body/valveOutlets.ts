@@ -95,7 +95,9 @@ function build(k: Outlet, shared: Record<string, T.IUniform>) {
       float sparkle=pow(max(0.,dot(n,normalize(v+softKey))),26.);
       c*=.54+.42*max(0.,dot(n,softKey))+.11*base;
       c+=vec3(.94,.67,.5)*sparkle*(.22+.18*fine);
-      c=mix(c,vec3(.135,.015,.025),.78*smoothstep(47.,103.,d));
+      float reach=distance(P,origin);
+      c=mix(c,vec3(.088,.008,.017),.89*smoothstep(11.,44.,reach));
+      c=mix(c,vec3(.135,.015,.025),.57*smoothstep(47.,103.,d));
       float blend=smoothstep(-11.8,-3.2,h);
       c=mix(vec3(.208,.036,.043),c,.53+.47*blend);
       gl_FragColor=vec4(c,emphasis(keyId)*blend);

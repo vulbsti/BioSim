@@ -3,7 +3,7 @@ import { Vector3 } from "three";
 import { valveNormal, valveOrigin } from "../pulse/valveSeat";
 import type { Chamber, Valve } from "../simulation/heart";
 
-// The four cameras sit inside the atlas blood casts. Each pivot is
+// The cameras sit inside the atlas blood casts. Each pivot is
 // close to its eye so turning the camera doesn't cross a moving wall.
 const eyes: Record<Chamber, Vector3> = {
   lv: new Vector3(25, -47, 2),
@@ -12,7 +12,9 @@ const eyes: Record<Chamber, Vector3> = {
   ra: new Vector3(-38, -17, -2),
 };
 function look(from: Chamber, to: Valve, fov: number, lift: number) {
-  const eye = eyes[from];
+  // Look along the ventricular outflow tract into the bend. From the
+  // tricuspid seat the far wall can look like a closed valve.
+  const eye = to === "pulmonary" ? new Vector3(2, -22, 34) : eyes[from];
   const aim = valveOrigin(to).addScaledVector(
     valveNormal(to),
     to === "mitral" ? -4 : to === "tricuspid" ? -8 : 0,
@@ -29,7 +31,7 @@ export const viewsInHeart = [
   look("lv", "mitral", 73, 5),
   look("lv", "aortic", 50, 1.8),
   look("rv", "tricuspid", 78, 3.5),
-  look("rv", "pulmonary", 50, 1.1),
+  look("rv", "pulmonary", 72, 1.1),
   look("la", "mitral", 86, 3),
   look("ra", "tricuspid", 95, 5.2),
 ];
