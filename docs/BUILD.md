@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Inspect the layers between the ribs](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&scope=body&still=1&angle=chest&pose=.415,.015,.91,0,0,0&phase=.42&view=chest-wall~outer) · [PR 345](https://github.com/vulbsti/BioSim/pull/345). Switch from the outer to the middle layer. Compare the slant as you rotate. Tap the other side without losing the breath or camera.
+**Current work.** [Inspect the wall at the first bend](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-26947&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100) · [PR 346](https://github.com/vulbsti/BioSim/pull/346). Tap an adjacent projection or select **Villi**. Watch the lining and the contents below the selection. Compare [water at the same point](http://localhost:3016/body/?case=drink&dose=600&t=24&organ=gut&view=bend~cutaway&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100).
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** At the duodenal folds, preserve the selected villus and a readable wall. Keep a distinct path for approaching this projection, opening it and returning. Compare meal, water, the existing villus example and direct links.
+**Next visible work.** Fit the same wall projection for a live close-up. Let the visitor open its epithelium, inspect blood and lymph and come back to the identical site and portion position.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 337 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 340 all 141 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 345 all 314 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 337 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 340 all 141 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 346 all 314 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · A villus in the wall · [PR 346](https://github.com/vulbsti/BioSim/pull/346)
+
+- The selected projection keeps its root, tilt, taper and position. Finer curvature and shading on that tip separate it from the others. Keep the folded far wall solid and quiet the neighboring tips. Preserve a visible pool with suspended food for the mixed meal and clearer fluid for water.
+- Checked a direct tap, selection by name, the same camera and portion after the two existing returns, and held views of both meals and water. Individual villi are illustrated. No measurement is assigned to a particular tip.
 
 ### 20 December · Inspect the intercostal layers · [PR 345](https://github.com/vulbsti/BioSim/pull/345)
 
