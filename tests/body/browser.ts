@@ -11254,6 +11254,45 @@ try {
       assert.match((await beat.getAttribute("aria-valuetext")) ?? "", /Tricuspid valve/);
     }
   }
+  {
+    // Several translucent organs overlap in the front view, particularly
+    // the pancreas and colon. Test both the surface and the projected dot.
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=48&organ=stomach&scope=body&still=1");
+    await ready();
+    await p.locator(".bodyScene[data-state=ready]").waitFor();
+    const cv = p.locator(".bodyScene canvas");
+    const eye = await cv.getAttribute("data-camera");
+    const box = (await cv.boundingBox())!;
+    const tap = (x: number, y: number) =>
+      p.viewportSize()!.width <= 710 ? p.touchscreen.tap(x, y) : p.mouse.click(x, y);
+    const tag = (name: string) => p.locator('button.tag[aria-label="' + name + '"]');
+    const check = async (name: string) => {
+      await heading(name);
+      await tag(name).locator("i").waitFor();
+      assert.equal(await tag(name).getAttribute("aria-pressed"), "true");
+      assert.equal(await cv.getAttribute("data-camera"), eye);
+    };
+    await check("Stomach");
+    for (const [x, y, name] of [
+      [-0.112, 0.205, "Liver"],
+      [0.01, 0.62, "Intestine"],
+      [0.092, 0.277, "Stomach"],
+    ] as const) {
+      await tap(box.x + box.width / 2 + x * box.height, box.y + y * box.height);
+      await check(name);
+    }
+    const [x, y] = await tag("Pancreas")
+      .locator("i")
+      .evaluate((node) => {
+        const t = node.getBoundingClientRect(),
+          m = new DOMMatrix(getComputedStyle(node).transform);
+        return [m.a > 0 ? t.right : t.left, m.b > 0 ? t.bottom : t.top];
+      });
+    await tap(x, y);
+    await check("Pancreas");
+    await tag("Liver").press("Enter");
+    await check("Liver");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

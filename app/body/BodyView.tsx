@@ -1786,6 +1786,7 @@ export function BodyView(props: Props) {
     const anchor = new T.Vector3();
     const center = new T.Vector3(),
       arr = Array.from(board.querySelectorAll<HTMLButtonElement>(".tag"));
+    const pinEnds = arr.map(() => new T.Vector2());
     function frame(focus: Region | null, keepView = false) {
       // When the inspector opens, the available height changes. Fit to
       // that space without losing the viewer's angle or relative zoom.
@@ -3457,6 +3458,26 @@ export function BodyView(props: Props) {
           if (target) study(targetAddress(d, atValve && target !== "aortic" ? "lv" : target));
           else if (d.target) study(targetAddress(d, d.target));
           return;
+        }
+        // A neighbor's label may end on a fold of the selected organ.
+        // Honor a precise tap on its dot, preserving drag-to-orbit and the
+        // active organ's own surface and branch picking everywhere else.
+        if (live.current.preview && !focus && !selection) {
+          let radius = e.pointerType === "touch" ? 9 : 5;
+          let nearest: HTMLButtonElement | undefined;
+          arr.forEach((button, i) => {
+            if (button.hidden || !button.dataset.locate) return;
+            const spot = pinEnds[i];
+            const gap = Math.hypot(e.clientX - b.left - spot.x, e.clientY - b.top - spot.y);
+            if (gap < radius) {
+              radius = gap;
+              nearest = button;
+            }
+          });
+          if (nearest && nearest.getAttribute("aria-pressed") === "false") {
+            nearest.click();
+            return;
+          }
         }
         if (live.current.localArea && live.current.preview) {
           const r = live.current.preview;
@@ -5384,6 +5405,7 @@ export function BodyView(props: Props) {
             h = canvas.clientHeight,
             x = ((1 + p.x) * w) / 2,
             top = ((1 - p.y) * h) / 2;
+          pinEnds[i].set(x, top);
           const left = w / 2 + dir * Math.min(w * 0.31, h * 0.265),
             ty = (y * h) / 100;
           // Keep labels inside the new viewport during the frame between
@@ -10473,6 +10495,9 @@ export function BodyView(props: Props) {
               "tag " + (dir < 0 ? "left" : "right") + (k === (props.preview ?? marked) ? " marked" : "")
             }
             aria-pressed={props.preview === k}
+            data-locate={
+              props.preview && !outside && (localArea || heartWindow || lungWindow) ? "organ" : undefined
+            }
             hidden
             onClick={() => (k === "vessels" ? props.inspectRoute() : props.inspect(k))}
           >

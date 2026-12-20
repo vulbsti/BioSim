@@ -286,7 +286,7 @@ uniform vec3 base;
 #ifdef FACIAL
 varying float facial;
 #endif
-uniform float ghost,signal,beat,shell,context,workload;
+uniform float ghost,signal,beat,shell,context,workload,nearby;
 #ifdef BOWEL
 uniform float drained;
 #endif
@@ -379,14 +379,28 @@ if(context<0.){
    gl_FragColor=vec4(skull*ambient,strength*fade*(.52+.21*edge+.18*l));return;
  }
  #endif
-  // Tissue adjacent to a selected piece keeps a trace of its own
+  if(nearby>0.){
+   // Preserve the organ's own color and curved surface through focus.
+   float shade=.6+.53*l;
+   vec3 tissue=base;
+   #ifdef SURFACE
+     shade*=1.-.57*detail.y;
+     tissue=pigment(detail.x);
+   #elif defined(SHADED)
+     shade*=1.-.58*ao;
+   #endif
+   vec3 shape=mix(vec3(.27,.44,.54),tissue,.77)*shade+edge*vec3(.122,.175,.18);
+   gl_FragColor=vec4(shape,nearby*(.54+.32*l+.59*edge));
+   return;
+ }
+ // Tissue adjacent to a selected piece keeps a trace of its own
   // material. Distant organs recede further into the body.
   if(context>-.55){
     vec3 shape=mix(vec3(.38,.49,.56),base,.64)*(.56+.57*l)+edge*vec3(.23,.29,.31);
     gl_FragColor=vec4(shape,.145+.103*l+.25*edge);
     return;
   }
-  float fade=(.043+.068*l+.205*edge)*(context< -1.5?.40:1.);
+  float fade=(.043+.068*l+.205*edge)*(nearby<0.?.39:context< -1.5?.40:1.);
   // The heart is double sided with multiple nested vessel surfaces.
   #ifdef SURFACE
   if(detail.x<5.5)fade*=.39;
@@ -1111,6 +1125,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         },
         base: { value: new T.Color(hex).convertLinearToSRGB() },
         ghost: { value: 0 },
+        nearby: { value: 0 },
         shell: { value: -1 },
         context: { value: 0 },
         vesselNow: { value: new T.Vector4() },
@@ -1152,6 +1167,19 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
   });
 }
 export type BodyMeshes = Awaited<ReturnType<typeof loadBody>>;
+// Surround a whole-body selection with the organs it touches or feeds.
+// Keep this separate from an isolated close-up and the route overlays.
+const neighbors: Partial<Record<Region, readonly Piece[]>> = {
+  heart: ["lungs", "airway", "pulmonaryA", "pulmonaryV"],
+  lungs: ["heart", "liver"],
+  stomach: ["liver", "pancreas", "gut", "esophagus", "spleen"],
+  gut: ["stomach", "liver", "pancreas", "bladder"],
+  liver: ["stomach", "gut", "pancreas", "gallbladder"],
+  pancreas: ["stomach", "liver", "gut", "spleen"],
+  kidneys: ["bladder", "adrenals", "liver", "spleen"],
+  bladder: ["kidneys", "ureters", "gut"],
+  brain: ["face"],
+};
 export function paint(
   pieces: BodyMeshes,
   focus: Region | null,
@@ -1196,6 +1224,12 @@ export function paint(
   const drinkMap = overview && id === "drink" && !waterResponse && detail;
   const exercising =
     id === "run" && !focus && stage < 0 && !detail && !oxygenResponse && (!preview || preview === "muscle");
+  const around: readonly string[] | undefined =
+    !focus && preview && stage < 0 && !close && !oxygenResponse && !waterResponse && !supply && !insulinView
+      ? isLandmark(preview)
+        ? landmarks[preview].neighbors
+        : neighbors[preview]
+      : undefined;
   const reservoir = gastricState(f),
     pump = gastricMotion(reservoir, gastricTime);
   for (const [k, obj] of pieces) {
@@ -1583,6 +1617,40 @@ export function paint(
     if (isLandmark(focus) && !alone && !close && landmarks[focus].neighbors.includes(k)) {
       obj.visible = true;
       dim = true;
+    }
+    u.nearby.value = 0;
+    if (around) {
+      const portal = detail && (k === "portal" || k === "mesenteric");
+      if (around.includes(k) || portal) {
+        obj.visible = true;
+        dim = true;
+        // Short connections read through the surrounding walls. Nested
+        // surfaces (the heart and bowel in particular) accumulate opacity.
+        const strength = portal
+          ? 0.36
+          : k === "heart"
+            ? 0.21
+            : k === "gut"
+              ? 0.28
+              : k === "pancreas"
+                ? 0.76
+                : k === "lungs"
+                  ? 0.39
+                  : k in interior || k === "ureters"
+                    ? 0.6
+                    : 0.51;
+        u.nearby.value = (selection?.site ? 0.63 : 1) * strength;
+        obj.renderOrder = portal ? 0 : k === "pancreas" ? -1 : -2;
+      } else if (dim && r !== preview) {
+        u.nearby.value =
+          k === "bones" || k === "muscle" || k === "skin" || k === "vessels" || k === "veins"
+            ? -1
+            : k === "heart"
+              ? 0.068
+              : k === "gut"
+                ? 0.14
+                : 0.23;
+      }
     }
     if (dim) {
       ghost = 1;
