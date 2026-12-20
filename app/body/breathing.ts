@@ -58,12 +58,20 @@ export function airwaySurface(raw: T.BufferGeometry, id: string) {
 
 // Keep a click and its label on the structure at its *displayed* pose.
 // This follows the expansion term in anatomy.ts, with lobe weight zero.
-export function respiratoryPose(p: T.Vector3, scale: number, diaphragm = false) {
+export function respiratoryPose(p: T.Vector3, scale: number, diaphragm = false, underRibs = false) {
   const w = diaphragm ? smooth(1070, 1235, p.y) : 1 - smooth(1200, 1430, p.y);
   const wide = 1 + (0.014 + 0.032 * w) * scale * (1 - smooth(1370, 1450, p.y));
   p.x *= wide;
   p.z *= wide;
   p.y -= 16 * w * scale;
+  if (underRibs) {
+    const apex = smooth(1300, 1412, p.y),
+      shrink = 0.893 - 0.062 * apex;
+    p.x *= shrink;
+    p.z *= shrink;
+    p.z -= apex * 21 * smooth(-46, 24, p.z);
+    p.z += apex * 4 * (1 - smooth(-29, 8, p.z));
+  }
   return p;
 }
 export function respiratoryHits(ray: T.Raycaster, objects: T.Mesh[], slop = 0) {
@@ -76,7 +84,8 @@ export function respiratoryHits(ray: T.Raycaster, objects: T.Mesh[], slop = 0) {
       )
         return ray.intersectObject(m);
       const scale = m.material.uniforms.breath.value;
-      if (!scale && !slop) return ray.intersectObject(m);
+      const wall = !!m.material.uniforms.underRibs?.value;
+      if (!scale && !slop && !wall) return ray.intersectObject(m);
       const g = new T.BufferGeometry(),
         a = m.geometry.getAttribute("position"),
         xyz = new Float32Array(a.count * 3);
@@ -89,6 +98,7 @@ export function respiratoryHits(ray: T.Raycaster, objects: T.Mesh[], slop = 0) {
           v.fromBufferAttribute(a, i),
           lobe ? scale * (1 + lobe.getX(i) * 0.054) : scale,
           m.name === "diaphragm",
+          wall,
         ).toArray(xyz, i * 3);
         if (slop && m.name === "bronchi") {
           const distance = ray.ray.distanceSqToPoint(v) / ray.ray.origin.distanceToSquared(v);

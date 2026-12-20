@@ -1,3 +1,4 @@
+import { attachChestMotion, ribIndex } from "./chestWall";
 import { expressionParts } from "./expressionAtlas";
 import { bladderJoin, setTransit, tubeVertex, ureterSurface, urinaryTube } from "./urinaryTransit";
 import { hasOrganPath, organPaths } from "./organVessels";
@@ -107,6 +108,11 @@ function innerPart(p: Part, k: Piece): Interior | undefined {
   if (p.id === "FJ1742") return "callosum";
 }
 const vert = `
+#ifdef CHEST
+attribute vec4 chestShift;
+uniform vec3 chestMotion;
+varying float chestPart;
+#endif
 #ifdef STEP
 attribute vec3 strideLink;
 uniform bool takingStep;
@@ -139,6 +145,7 @@ varying float mainSupply;
 varying vec3 detail;
 #endif
 uniform float beat,breath,fill,meal,travel,workload;
+uniform bool underRibs;
 uniform vec3 deform;
 uniform vec4 stomachWave;
 varying float squeeze;
@@ -203,6 +210,14 @@ mainSupply=coronaryPath;
  if(deform.y>1.5)w=smoothstep(1070.,1235.,p.y);
  float expansion=breath*(1.+lobe*.054);
  p.xz*=1.+(.014+.032*w)*expansion*(1.-smoothstep(1370.,1450.,p.y));p.y-=w*expansion*16.;
+ if(underRibs){
+  // The separate lung surfaces cross the inner arch near the first ribs.
+  // Allow a visual clearance in this layered view only.
+  float apex=smoothstep(1300.,1412.,p.y);
+  p.xz*=.893-.062*apex;
+  p.z-=apex*21.*smoothstep(-46.,24.,p.z);
+  p.z+=apex*4.*(1.-smoothstep(-29.,8.,p.z));
+ }
  }
  if(deform.z>2.5){
  #ifdef BOWEL
@@ -233,6 +248,10 @@ mainSupply=coronaryPath;
    p+=normal*(.51+.82*(1.-smoothstep(742.,1220.,p.y)));
  }
  #endif
+ #ifdef CHEST
+ p+=chestShift.xyz*(chestMotion.x/16.);
+ chestPart=chestShift.w;
+ #endif
  #ifdef STEP
  if(takingStep){
    float w=strideLink.z/255.;
@@ -246,6 +265,10 @@ vec4 mv=modelViewMatrix*vec4(p,1.);
  N=normalMatrix*n;E=-mv.xyz;
 }`;
 const frag = `
+#ifdef CHEST
+uniform vec3 chestMotion;
+varying float chestPart;
+#endif
 ${atlasField}
 ${lightResponse}
 ${transportLight}
@@ -298,6 +321,22 @@ varying vec3 N,E,P;
 void main(){
  vec3 n=normalize(N),v=normalize(E);
  float edge=pow(1.-clamp(dot(n,v),0.,1.),2.);
+ #ifdef CHEST
+ if(chestMotion.y>.5&&abs(chestPart)>.5) {
+   float shade=max(0.,dot(n,normalize(vec3(-.45,.73,.58))));
+   vec3 hue=chestPart<0.?vec3(.47,.76,.81):vec3(.96,.85,.67);
+   float surface=.45+.52*shade+.19*edge;
+   #ifdef SHADED
+   surface*=1.-.42*ao;
+   #endif
+   vec3 tissue=hue*surface+.064*field(.54*P);
+   float chosen=step(.5,abs(chestMotion.z));
+   float activePart=1.-step(.25,abs(chestPart-chestMotion.z));
+   tissue=mix(tissue,vec3(1.,.61,.24)*surface+vec3(.19,.073,.019),activePart);
+   gl_FragColor=vec4(tissue, mix(.82+.15*edge, .16+.83*activePart,chosen));
+   return;
+ }
+ #endif
  #ifdef CEREBRAL
  if(context>=0.){
     float l=max(dot(n,normalize(vec3(-.4,.76,.64))),0.);
@@ -1084,6 +1123,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         ...(k === "face" ? { FACIAL: 1 } : {}),
         ...(k === "stomach" ? { STOMACH: 1 } : {}),
         ...(k === "skin" ? { EPIDERMIS: 1 } : {}),
+        ...(["skin", "muscle", "bones"].includes(k) ? { CHEST: 1 } : {}),
         ...(k === "cerebral" ? { CEREBRAL: 1 } : {}),
         ...(hasOrganPath(k) ? { ORGAN_PATH: 1 } : {}),
         ...(pancreasConnection(k)
@@ -1151,6 +1191,8 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         ghost: { value: 0 },
         nearby: { value: 0 },
         walkSignal: { value: 0 },
+        chestMotion: { value: new T.Vector3() },
+        underRibs: { value: false },
         shell: { value: -1 },
         context: { value: 0 },
         vesselNow: { value: new T.Vector4() },
@@ -1182,6 +1224,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     });
     const mesh = new T.Mesh(g, m);
     mesh.name = k;
+    if (m.defines.CHEST) attachChestMotion(mesh);
     pieces.set(k, mesh);
   }
   return Object.assign(pieces, {
@@ -1240,9 +1283,12 @@ export function paint(
   liverMode: LiverMode = "activity",
   signalMetric?: import("./model").Metric,
   signalAt = -1,
+  rib?: string,
 ) {
   const heatMap = lens === "Activity" && id === "heat" && !focus && !preview && !waterResponse && stage < 0;
   const lungWindow = preview === "lungs" && !oxygenResponse;
+  const chestWall = lungWindow && rib !== undefined;
+  const chestCycle = !focus && stage < 0 && (lungWindow || (!preview && id === "run" && !detail));
   const airways = lungWindow && (isolate === "bronchi" || isolate === "diaphragm");
   const breathing =
     airways || oxygenResponse || stage === 0 || (focus === "lungs" && lens === "Activity" && stage < 0);
@@ -1781,6 +1827,31 @@ export function paint(
     if (isLandmark(k) && (stage >= 0 || insulinView)) obj.visible = false;
     // The isolated triangles still use the original mesh's deformation.
     const selectedSurface = selection?.site && selection.key === k;
+    u.underRibs.value = chestWall;
+    if (m.defines.CHEST) {
+      const wall = chestWall && k === "bones";
+      u.chestMotion.value.set(
+        chestCycle ? breath * Math.min(2, f.tidal / 500) : 0,
+        +wall,
+        wall && rib ? ribIndex(obj.geometry, rib) : 0,
+      );
+      if (wall) {
+        obj.visible = true;
+        obj.renderOrder = 4;
+        ghost = 1;
+        shell = 0;
+      }
+    }
+    if (chestWall && k === "diaphragm") {
+      obj.visible = true;
+      dim = false;
+      shell = -1;
+      ghost = 0;
+    }
+    if (chestWall && k === "lungs" && rib) {
+      ghost = 1;
+      shell = 0.47;
+    }
     m.depthTest = !(exercising && !preview && (k === "vessels" || k === "veins"));
     u.workload.value = exercising && !selection ? f.muscleFlow : 0;
     if (!obj.visible && !selectedSurface) continue;
@@ -1884,7 +1955,7 @@ export function paint(
         shell = 0.99;
       }
     }
-    u.air.value.set(breathing ? 1 : 0, breath, ventilation?.flow ?? 0);
+    u.air.value.set(breathing || (chestWall && k === "diaphragm") ? 1 : 0, breath, ventilation?.flow ?? 0);
     u.shell.value = shell;
     u.context.value =
       headFrame && k === "bones"
