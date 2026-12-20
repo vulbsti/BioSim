@@ -25,6 +25,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 Run `npm ci` and `npm run dev`, then open [Body](http://localhost:3016/body/). The same view opens at `/`. The original atlas is at [Atlas](http://localhost:3016/atlas/). See [implementation progress, verification and gaps](BUILD.md).
 
+**Expand anatomy.** [Try the expanded stomach view](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&scope=body&still=1&phase=.7&angle=surface&pose=0,.015,1,0,0,0&full=1). The menu at the top changes organs on the body. Choose **About** for an explanation. **Enter** moves closer and **Body** returns. Select **Intestine**, then **Duodenum** in the section menu. Choose **Open bend**. Press Escape or use **Restore panels** to bring the rest of the controls back.
+
 **Stay in place.** [Find the pancreas beside the stomach](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&scope=body&still=1). Tap the pale dot at the end of its line. Switch to the liver by selecting its surface. Use **Enter liver** when you want to move closer. The labels work by keyboard as well.
 
 **Where is this?** Start at [one gastric pit](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway!!juice~pit-1&phase=.3&still=1&angle=gastric-pits&pose=-.92358,.29555,.24937,0,0,0). Choose the body outline beside the camera controls. Compare the pancreas and stomach by tapping their names. The dot marks where you started. The small drawing gives the position on the body. The larger drawing keeps both organs at the same scale. **Show pancreas on body** opens the full model. **Previous view** returns to the pit.

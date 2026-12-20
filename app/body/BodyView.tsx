@@ -189,7 +189,18 @@ import { Samples } from "./Delivery";
 import { useEffect, useRef, useState, useMemo, useImperativeHandle, type Ref } from "react";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { Grid2x2, Minus, Plus, Crosshair, Footprints, Rotate3D, Maximize2, Minimize2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronRight,
+  Grid2x2,
+  Minus,
+  Plus,
+  Crosshair,
+  Footprints,
+  Rotate3D,
+  Maximize2,
+  Minimize2,
+} from "lucide-react";
 import { loadBody, paint, type BodyMeshes } from "./anatomy";
 import {
   closeUp,
@@ -258,6 +269,8 @@ type Props = {
   musclePreview: (value: string) => void;
   onPart: (part: Detail | null) => void;
   enter: () => void;
+  siteAction?: { label: string; open: () => void };
+  returnToBody?: () => void;
   follow: () => void;
   pulse: string;
   view: string;
@@ -5432,7 +5445,10 @@ export function BodyView(props: Props) {
             x = ((1 + p.x) * w) / 2,
             top = ((1 - p.y) * h) / 2;
           pinEnds[i].set(x, top);
-          const left = w / 2 + dir * Math.min(w * 0.31, h * 0.265),
+          // Long labels such as Face & throat can otherwise run past the
+          // edge of a tall phone. The line still ends on the same tissue.
+          const margin = Math.max(0, w / 2 - button.offsetWidth - 3);
+          const left = w / 2 + dir * Math.min(margin, w * 0.31, h * 0.265),
             ty = (y * h) / 100;
           // Keep labels inside the new viewport during the frame between
           // a phone rotation and the next projection of the anatomy.
@@ -5602,8 +5618,13 @@ export function BodyView(props: Props) {
           {props.stage < 0 && (
             <select
               aria-label="Change anatomy"
-              value={props.focus ?? ""}
-              onChange={(e) => props.select((e.target.value as Region) || null)}
+              value={props.preview ?? props.focus ?? ""}
+              onChange={(e) => {
+                const next = (e.target.value as Region) || null;
+                if (!next || (isLayer(next) && !(next === "muscle" && props.id === "run")))
+                  props.select(next);
+                else props.locate(next);
+              }}
             >
               <option value="">Whole body</option>
               {regions.map((r) => (
@@ -5615,13 +5636,15 @@ export function BodyView(props: Props) {
           )}
           {props.selectionInfo ? (
             <details
-              key={props.view}
+              key={(props.preview ?? props.focus ?? "") + "~" + props.view}
               className="spotInfo"
               open={!!tissueRoom && window.matchMedia("(min-width:1120px) and (min-height:740px)").matches}
             >
-              <summary>
-                {props.selectionInfo.title}
-                <span>ⓘ</span>
+              <summary aria-label={"About " + props.selectionInfo.title}>
+                {props.preview && props.selectionInfo.title === organs[props.preview][0]
+                  ? "About"
+                  : props.selectionInfo.title}
+                <span aria-hidden="true">ⓘ</span>
               </summary>
               <section>
                 <strong>{props.selectionInfo.title}</strong>
@@ -5642,6 +5665,31 @@ export function BodyView(props: Props) {
                 {display(props.frame, props.metric)} {readings[props.metric][1]}
               </b>
             </span>
+          )}
+          {props.returnToBody && (
+            <button className="toBody" aria-label="Back to body" onClick={props.returnToBody}>
+              <ArrowLeft size={14} /> Body
+            </button>
+          )}
+          {props.preview && (
+            <button
+              className="enterOrgan"
+              onClick={props.siteAction?.open ?? props.enter}
+              aria-label={
+                props.siteAction?.label ??
+                (props.routeActive ? routePin.action : "Enter " + organs[props.preview][0].toLowerCase())
+              }
+            >
+              {props.siteAction?.label ??
+                (props.routeActive ? (
+                  routePin.action
+                ) : (
+                  <>
+                    Enter<span> {organs[props.preview][0].toLowerCase()}</span>
+                  </>
+                ))}
+              <ChevronRight size={14} />
+            </button>
           )}
         </div>
       )}
@@ -5726,11 +5774,6 @@ export function BodyView(props: Props) {
             </button>
           </div>
         )}
-      {state === "ready" && props.preview && maximized && (
-        <button className="enterOrgan floatingEnter" onClick={props.enter}>
-          {props.routeActive ? routePin.action : "Enter " + organs[props.preview][0]}
-        </button>
-      )}
       {state === "ready" && depth && (
         <>
           <div

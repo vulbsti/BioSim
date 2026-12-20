@@ -1778,6 +1778,16 @@ export default function Body() {
       ? part
       : null;
   const bendAction = currentPart?.id === "surface~duodenum~activity" ? currentPart.site?.action : undefined;
+  const returnToBody = () => (entered && focus ? inspect(entered, true) : choose(null));
+  const siteAction = bendAction
+    ? {
+        label: bendAction[0],
+        open: () => {
+          enter();
+          study(bendAction[1]);
+        },
+      }
+    : undefined;
   const bodySelection =
     (focus === "skin" && aboutSkin(view)) ||
     (currentPart && (focus === "muscle" || currentPart.site)) ||
@@ -2390,10 +2400,7 @@ export default function Body() {
           }
         >
           {focus ? (
-            <button
-              className="back"
-              onClick={() => (entered && focus ? inspect(entered, true) : choose(null))}
-            >
+            <button className="back" onClick={returnToBody}>
               <ArrowLeft size={15} />
               {entered ? "Back to body" : "Whole body"}
             </button>
@@ -2550,15 +2557,9 @@ export default function Body() {
               <button className="enterOrgan" onClick={enter}>
                 {transfer?.action ?? "Enter " + organs[focus][0].toLowerCase()} <ChevronRight size={16} />
               </button>
-              {bendAction && (
-                <button
-                  className="organScenes"
-                  onClick={() => {
-                    enter();
-                    study(bendAction[1]);
-                  }}
-                >
-                  {bendAction[0]} <ChevronRight size={14} />
+              {siteAction && (
+                <button className="organScenes" onClick={siteAction.open}>
+                  {siteAction.label} <ChevronRight size={14} />
                 </button>
               )}
               {currentPart && facial && (
@@ -3202,6 +3203,8 @@ export default function Body() {
             study(spot);
           }}
           enter={enter}
+          siteAction={siteAction}
+          returnToBody={entered && focus && !preview ? returnToBody : undefined}
           onPart={setPart}
           select={choose}
         />
