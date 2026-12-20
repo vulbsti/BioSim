@@ -1,4 +1,5 @@
 import * as T from "three";
+import { pylorusPieces } from "./pylorus";
 import { movingBend } from "./insideBend";
 import { mucosalLeaves, duodenalPapilla } from "./duodenalLining";
 import { extendedBend, followingAllowed, portionRing } from "./outletPortion";
@@ -184,6 +185,7 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
   const crumb = new T.Color(0xb4501e);
   const bileColor = new T.Color(0xc0bf38),
     fluidColor = new T.Color(0x95d8aa);
+  const pieces = pylorusPieces(scene, currentPaint);
   const turn = movingBend(scene.group);
   let aboard = false;
   let time = 0;
@@ -449,6 +451,7 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
       for (const g of [wall, lining, ...cuts, ...caps]) g.finish();
       if (stream.visible) liquid.finish();
       particles(a);
+      pieces(a, aboard, meniscus);
       leaves.move(portionRing(time / squeezeSeconds).s, aboard, site);
       secretion(a);
     },

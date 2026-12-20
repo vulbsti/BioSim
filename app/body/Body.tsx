@@ -1,3 +1,5 @@
+import { followingAllowed } from "./outletPortion";
+import { entryAt } from "./inlet";
 import { usesHeartbeat } from "./beatTrace";
 import { experimentMoments, type ExperimentMoment } from "./experimentMoments";
 import { renalReadings } from "./renalConnections";
@@ -742,6 +744,11 @@ export default function Body() {
     mixed,
     data.frames[i].bladder,
   );
+  if (depth?.kind === "bend" && id === "meal" && !followingAllowed(entryAt(data.frames[i], 0))) {
+    depth.note =
+      "No food crosses the ring at this time. Move the experiment clock to a time when food leaves the stomach to see the pieces separate.";
+    if (depth.target === "coarse" || depth.target === "flake") depth.title = "No food crossing";
+  }
   if (depth?.kind === "caval-mouths" && atrialWallView[0] && !depth.target) {
     depth.title = "The ridged wall";
     depth.note =

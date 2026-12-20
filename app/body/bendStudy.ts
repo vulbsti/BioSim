@@ -62,6 +62,23 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
       note: "The pancreatic duct brings enzymes and bicarbonate to the intestine. Mint shows their direction. Bicarbonate helps neutralize incoming acid. Here the colors are illustrative.",
     },
   ];
+  if (meal)
+    sites.push(
+      {
+        id: "coarse",
+        name: "Coarse piece",
+        trace: rate,
+        color: "#c47546",
+        note: "Watch the brown crust roll toward the ring. As the outlet narrows, the current carries this piece back for more grinding. The readings cover the whole meal.",
+      },
+      {
+        id: "flake",
+        name: "Small flake",
+        trace: rate,
+        color: "#ffeaad",
+        note: "The pale flake slips through with the liquid while the ring is open. Choose Follow food to travel with it to the ducts. Size and speed are illustrative.",
+      },
+    );
   const single = bendIndex(target) !== undefined;
   const site = sites.find((s) => s.id === (single ? "villi" : target));
   const uptake = site?.id === "villi";
@@ -99,7 +116,7 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
         (water
           ? "Water passes through the outlet in pulses. Follow one through the first bend of the intestine to the folds in its lining."
           : meal
-            ? "The stomach lets a little food through at a time. Follow it around the bend. Look for the small opening where bile and pancreatic juice arrive."
+            ? "Watch the pale flake pass through while the coarse piece rolls back. Follow the food around the bend to see where bile and pancreatic juice arrive."
             : "The duodenum is the first bend of the small intestine. Select a duct or open the wall. Try a mixed meal for the meeting of the fluids.")),
     metrics: uptake
       ? water

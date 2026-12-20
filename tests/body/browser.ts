@@ -10058,6 +10058,45 @@ try {
     assert.equal(await time.inputValue(), "24");
     assert.equal(await phase.inputValue(), "72");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=24&organ=stomach&view=antrum~cutaway!!bite-1~bite-1&phase=.68&still=1&angle=at-bite-1&pose=0,.605,.796,0,0,0",
+    );
+    await ready();
+    await click("Watch sorting");
+    const ring = p.locator("canvas[data-extent=pylorus]");
+    const clock = p.getByLabel("Experiment time"),
+      wave = p.getByLabel("Scrub stomach contraction");
+    await ring.waitFor();
+    await p.waitForTimeout(1570);
+    assert.equal(await wave.inputValue(), "68");
+    const position = await ring.getAttribute("data-camera");
+    await click("Coarse piece");
+    await p.locator("canvas[data-target=coarse]").waitFor();
+    await wave.fill("92");
+    await p.waitForTimeout(470);
+    const rebound = await ring.screenshot();
+    await wave.fill("68");
+    await p.waitForTimeout(440);
+    assert.ok(!rebound.equals(await ring.screenshot()));
+    await click("Small flake");
+    await p.locator("canvas[data-target=flake]").waitFor();
+    await p.waitForTimeout(460);
+    assert.equal(await ring.getAttribute("data-camera"), position);
+    await click("Follow food");
+    await p.locator("canvas[data-extent=one-portion][data-target=flake]").waitFor();
+    assert.match((await p.getByLabel("Follow one portion").getAttribute("aria-valuetext"))!, /open pylorus/);
+    await click("Reach the duct opening");
+    await click("Cross the pylorus");
+    await click("Back inside stomach");
+    await p.locator("canvas[data-target=bite-1][data-extent=at-bite-1]").waitFor();
+    assert.equal(await clock.inputValue(), "24");
+    assert.equal(await wave.inputValue(), "68");
+    await clock.fill("0");
+    await ready();
+    assert.equal(await p.getByRole("button", { name: "Watch sorting" }).count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

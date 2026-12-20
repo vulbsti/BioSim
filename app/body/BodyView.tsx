@@ -830,7 +830,13 @@ export function BodyView(props: Props) {
   const [tracedBite, traceBite] = useState(biteId(mark?.zone.replace(/^at-/, "") ?? ""));
   const withBite = depth?.kind === "antrum" && props.id === "meal" && tracedBite > 0;
   useEffect(() => {
-    if (depth?.kind !== "antrum" && depth?.kind !== "pepsin" && depth?.kind !== "gland") traceBite(0);
+    if (
+      depth?.kind !== "antrum" &&
+      depth?.kind !== "pepsin" &&
+      depth?.kind !== "gland" &&
+      depth?.kind !== "bend"
+    )
+      traceBite(0);
   }, [depth?.kind]);
   const atPits = !withBite && depth?.kind === "antrum" && pitView;
   const nearestVillus = useRef<() => string | undefined>(() => undefined);
@@ -865,7 +871,12 @@ export function BodyView(props: Props) {
     if (inspectingBend && (props.moving || bendSeat !== "in-bend")) leaveVillus();
   }, [inspectingBend, props.moving, bendSeat]);
   function moveInBend(next: string) {
-    if (onPortion(next) && gastricTime.current > portionSeconds)
+    if (
+      depth?.kind === "bend" &&
+      ((depth.target === "coarse" && next !== "pylorus") || (depth.target === "flake" && next === "papilla"))
+    )
+      study(targetAddress(depth, depth.target));
+    if (onPortion(next) && (bendSeat === "pylorus" || gastricTime.current > portionSeconds))
       gastricTime.current = onWave(gastricTime.current);
     seeBend(next);
   }
@@ -7694,6 +7705,21 @@ export function BodyView(props: Props) {
                       Reflux
                     </button>
                   )}
+                {depth.kind === "antrum" &&
+                  props.id === "meal" &&
+                  followingAllowed(entryAt(props.frame, 0)) &&
+                  (depth.targetGroup === "meal" || depth.target === "gate") && (
+                    <button
+                      className="depthBack"
+                      onClick={() => {
+                        setOpenings((prev) => ({ ...prev, bend: 100 }));
+                        moveInBend("pylorus");
+                        study(address("bend", props.view));
+                      }}
+                    >
+                      Watch sorting
+                    </button>
+                  )}
                 {depth.target !== "entry" && (
                   <button className="depthBack" onClick={() => study(address("bend", props.view))}>
                     Past the outlet
@@ -8859,7 +8885,13 @@ export function BodyView(props: Props) {
                     zone === "axon" ||
                     (s.id !== "outer" && (zone === "axon-bundle" || s.id !== "bundle")),
                 )
-                .filter((s) => depth.kind !== "bend" || s.id !== "villi" || zone === "in-bend")
+                .filter((s) => {
+                  if (depth.kind !== "bend" || s.id === depth.target) return true;
+                  if (s.id === "coarse" || s.id === "flake")
+                    return canFollowPortion && (zone === "pylorus" || (s.id === "flake" && onPortion(zone)));
+                  if (zone === "pylorus") return ["gate", "portion", "bowel"].includes(s.id);
+                  return s.id !== "villi" || zone === "in-bend";
+                })
                 .filter((s) => depth.kind !== "ovarian" || shownInCycle(cycleAngle, s.id))
                 .filter(
                   (s) =>
