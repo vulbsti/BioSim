@@ -854,6 +854,17 @@ export default function Body() {
     mixed,
     data.frames[i].bladder,
   );
+  if (depth?.submerged) {
+    const a = entryAt(data.frames[i], 0);
+    if (depth.target === "flake" && !followingAllowed(a)) {
+      depth.title = "No food crossing";
+      depth.note =
+        "The pale flake appears only when food is leaving the stomach. Move the experiment clock forward from the start or back from an empty stomach.";
+    } else if (!a.load.amountVisible) {
+      depth.title = "No meal remaining";
+      depth.note = "The modeled meal has left the stomach. Rewind to bring the pool and food pieces back.";
+    }
+  }
   if (depth?.kind === "bend" && id === "meal" && !followingAllowed(entryAt(data.frames[i], 0))) {
     depth.note =
       "No food crosses the ring at this time. Move the experiment clock to a time when food leaves the stomach to see the pieces separate.";

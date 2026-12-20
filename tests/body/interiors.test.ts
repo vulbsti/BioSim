@@ -8846,3 +8846,28 @@ test("The coarse fragment turns before the outlet and stays pickable through one
     v.dispose();
   }
 });
+import { portionDistance } from "../../app/body/outletPortion";
+test("The submerged pale flake reaches the same ring on the same pulse as the fitted bend", () => {
+  const s = gastricVista(),
+    meal = timeline("meal", 75, false, null, "mixed");
+  const view = studyFor("stomach", "antrum~antrum!cutaway~flake~below", "meal", true)!;
+  const flake = s.group.getObjectByName("flake") as T.Mesh;
+  try {
+    s.update(meal[0], 0, 0, "flake", 0.72, 0, false, view);
+    assert.equal(flake.visible, false);
+    for (const t of [0.08, 0.36, 0.49, releasePhase, 0.83]) {
+      const f = meal[48],
+        time = t * squeezeSeconds,
+        at = sortingAt(entryAt(f, time));
+      s.update(f, 0, 0, "flake", 0.72, time, false, view);
+      assert.equal(flake.visible, at.visible);
+      assert.ok(Math.abs(flake.position.z + portionDistance(t)) < 1e-6);
+      assert.equal(flake.position.z > 0, at.flake.s < pylorusAt - 1e-5);
+      assert.ok(Math.abs(flake.rotation.z - 4.1 * t) < 1e-6);
+      if (t === releasePhase)
+        assert.ok(Math.abs(at.flake.s - pylorusAt) < 1e-6 && Math.abs(flake.position.z) < 1e-6);
+    }
+  } finally {
+    s.dispose();
+  }
+});

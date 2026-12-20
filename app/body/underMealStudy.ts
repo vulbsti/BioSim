@@ -8,6 +8,12 @@ const sites: Site[] = [
     note: "Look for the orange piece of food. It travels towards the outlet, then the squeezing wall sends it back towards you for another pass.",
   },
   {
+    id: "flake",
+    name: "Pale flake",
+    color: "#ffe296",
+    note: "This pale flake travels in the outflow. Choose Ride flake to follow it past the ring and the openings of the bile and pancreatic ducts.",
+  },
+  {
     id: "suspension",
     name: "Small flakes",
     color: "#ffe5b7",

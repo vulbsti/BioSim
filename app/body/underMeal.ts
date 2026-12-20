@@ -1,6 +1,8 @@
 import * as T from "three";
-import { sin, cos, smooth, sat, noise, tissue, pi, v3 } from "./tissue";
+import { sin, cos, smooth, noise, tissue, pi, v3 } from "./tissue";
 import type { Section } from "./cells";
+import { morsel, flakeAcross, rollFlake } from "./pylorus";
+import { portionDistance } from "./outletPortion";
 import { passageEye } from "./insideBend";
 import type { gastricState } from "./gastric";
 
@@ -47,6 +49,7 @@ export function underMeal(s: Section, scope: T.PointLight) {
     pos.setXYZ(i, p.x, p.y, p.z);
   }
   mealGeometry.computeVertexNormals();
+  const flake = morsel(s, "flake");
   const piece = s.add(
     "returning",
     new T.InstancedMesh(mealGeometry, tissue(0xfff5c5, "morsel", 0.34, 3, 0.069), 38),
@@ -73,14 +76,14 @@ export function underMeal(s: Section, scope: T.PointLight) {
   );
   dark.renderOrder = -100;
   dark.raycast = () => {};
-  piece.visible = fines.visible = dark.visible = false;
+  flake.visible = piece.visible = fines.visible = dark.visible = false;
   function show(m: T.InstancedMesh, n: number) {
     m.visible = n > 0;
     m.count = n;
     m.boundingSphere = null;
     if (n) m.instanceMatrix.needsUpdate = true;
   }
-  return (active: boolean, depth: number, l: Load, f: number, place: Place) => {
+  return (active: boolean, depth: number, l: Load, f: number, through: boolean, place: Place) => {
     const group = s.group;
     if (!active) {
       if (!group.matrixAutoUpdate) {
@@ -89,7 +92,7 @@ export function underMeal(s: Section, scope: T.PointLight) {
         scope.position.copy(start);
         scope.intensity = intensity;
         scope.decay = decay;
-        piece.visible = fines.visible = dark.visible = false;
+        flake.visible = piece.visible = fines.visible = dark.visible = false;
       }
       return;
     }
@@ -161,5 +164,14 @@ export function underMeal(s: Section, scope: T.PointLight) {
       fines.setMatrixAt(count++, tmp.matrix);
     }
     show(fines, count);
+    flake.visible = false;
+    if (through) {
+      // Negative z runs downstream from the ring. The ring is at z=0
+      // in this view and at pylorusAt along the reconstructed bend.
+      const z = -portionDistance(f);
+      const bank = flakeAcross(f) * (1 - 1.48 * smooth(0, 23, z));
+      const span = place(z, bank, 0.32, flake.position);
+      rollFlake(flake, f, Math.min(1.78, 0.22 * span));
+    }
   };
 }

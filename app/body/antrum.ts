@@ -1,3 +1,5 @@
+import { followingAllowed } from "./outletPortion";
+import { entryAt } from "./inlet";
 import { underMeal } from "./underMeal";
 import * as T from "three";
 import { pitSites, pitNumber, releaseAt } from "./gastricPits";
@@ -560,6 +562,8 @@ export function gastricVista(): InteriorScene {
     study?: import("./depth").Study,
   ) {
     const dive = study?.submerged ? _opening : -1;
+    const flowing = dive >= 0 && followingAllowed(entryAt(f, elapsed ?? time + dt));
+    if (dive >= 0 && target === "flake" && !flowing) target = "";
     const pit = pitNumber(target),
       juice = pit > 0 || target === "juice";
     const picked = bites.focus(pit ? "juice" : target) || pit !== lastPit;
@@ -584,6 +588,13 @@ export function gastricVista(): InteriorScene {
           part.material.emissive.setHex(!dim && pit ? (mouth ? 0x491e06 : 0x573512) : 0);
           part.material.needsUpdate = true;
         }
+      }
+    }
+    if (picked && dive >= 0 && ["flake", "suspension", "returning"].includes(target)) {
+      for (const o of group.children) {
+        if (!(o instanceof T.Mesh) || o instanceof T.InstancedMesh) continue;
+        if (o.name === "wall" || o.name === "lining" || o.name === "gate") o.material.opacity = 0.42;
+        if (o === food) o.material.opacity = 0.31;
       }
     }
     time = elapsed ?? time + dt;
@@ -614,7 +625,7 @@ export function gastricVista(): InteriorScene {
     }
     churn(load, m);
     for (const secrete of glands) secrete(load, m);
-    below(dive >= 0, dive, load, m.phase, (z, u, d, out) => {
+    below(dive >= 0, dive, load, m.phase, flowing, (z, u, d, out) => {
       const row = section(z, m);
       const { y, half } = poolHeight(row, u, load, m);
       const x = u * half;

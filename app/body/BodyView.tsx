@@ -913,6 +913,7 @@ export function BodyView(props: Props) {
     depth?.kind === "antrum" ||
     depth?.kind === "bend";
   const gastricBar = useRef<HTMLDivElement>(null);
+  const underFlake = submerged && followingAllowed(entryAt(props.frame, 0));
   const canFollowPortion = depth?.kind === "bend" && followingAllowed(entryAt(props.frame, 0));
   const gastricTime = useRef(
     (gastricPanel || tractOpen || openInPlace || bowelOpen) && mark?.moment !== undefined
@@ -8765,9 +8766,21 @@ export function BodyView(props: Props) {
                 ))}
               </div>
             ) : submerged ? (
-              <button className="depthBack" onClick={() => study(address("bend", props.view))}>
-                Past the outlet
-              </button>
+              underFlake && depth.target === "flake" ? (
+                <button
+                  className="depthBack"
+                  onClick={() => {
+                    moveInBend("in-bend");
+                    study(address("bend", props.view, "flake"));
+                  }}
+                >
+                  Ride flake
+                </button>
+              ) : (
+                <button className="depthBack" onClick={() => study(address("bend", props.view))}>
+                  Past the outlet
+                </button>
+              )
             ) : depth.kind === "cutaway" || depth.kind === "antrum" ? (
               <>
                 {!inStomach &&
@@ -10303,6 +10316,7 @@ export function BodyView(props: Props) {
                     (s.id !== "outer" && (zone === "axon-bundle" || s.id !== "bundle")),
                 )
                 .filter((s) => {
+                  if (submerged && s.id === "flake") return underFlake || s.id === depth.target;
                   if (depth.kind !== "bend" || s.id === depth.target) return true;
                   if (s.id === "coarse" || s.id === "flake")
                     return canFollowPortion && (zone === "pylorus" || (s.id === "flake" && onPortion(zone)));

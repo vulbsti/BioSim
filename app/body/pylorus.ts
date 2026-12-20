@@ -26,7 +26,7 @@ export function sortingAt(a: Inlet) {
 
 // Keep the porous pale fracture face and the folded brown crust distinct
 // even as the larger fragment rolls over in the returning current.
-function morsel(scene: ReturnType<typeof diorama>, name: "coarse" | "flake") {
+export function morsel(scene: ReturnType<typeof diorama>, name: "coarse" | "flake") {
   const large = name === "coarse";
   const raw = new T.IcosahedronGeometry(1, large ? 23 : 14);
   raw.deleteAttribute("uv");
@@ -57,6 +57,17 @@ function morsel(scene: ReturnType<typeof diorama>, name: "coarse" | "flake") {
   age.value = large ? 0.62 : 0.19;
   if (!large) paint.emissive.setHex(0x6d4d23);
   return scene.add(name, new T.Mesh(g, paint));
+}
+
+// A single flake is visible from the pool, at the gate and from
+// inside the first bend. Each view fits it to its own cross-section.
+export function flakeAcross(turn: number) {
+  return 0.43 + 0.12 * cos(8 * turn);
+}
+export function rollFlake(flake: T.Mesh, turn: number, size: number) {
+  flake.visible = size > 0.015;
+  flake.rotation.set(0.3 + turn * 3.4, 0.22 + turn * 6.8, turn * 4.1);
+  flake.scale.set(1.29 * size, 0.85 * size, 0.78 * size);
 }
 
 export function pylorusPieces(scene: ReturnType<typeof diorama>, liquid: T.MeshStandardMaterial) {
@@ -120,10 +131,8 @@ export function pylorusPieces(scene: ReturnType<typeof diorama>, liquid: T.MeshS
     coarse.scale.set(big * (1.29 - 0.22 * approach), big * (0.95 + 0.12 * approach), big * 0.81);
     // The short wave resets at the end. Do not shrink the piece at
     // either limit or change its scale when entering the longer replay.
-    const size = put(flake, path.flake, 0.43 + 0.12 * cos(8 * turn), 1.78);
+    const size = put(flake, path.flake, flakeAcross(turn), 1.78);
     radii.set(big, size);
-    flake.visible = size > 0.015;
-    flake.rotation.set(0.3 + turn * 3.4, 0.22 + turn * 6.8, turn * 4.1);
-    flake.scale.set(1.29 * size, 0.85 * size, 0.78 * size);
+    rollFlake(flake, turn, size);
   };
 }
