@@ -8731,3 +8731,42 @@ test("a local vesicle hold keeps the calcium response, while a pinched nose remo
   }
   scene.dispose();
 });
+import { tasteRouteAt } from "../../app/body/tasteRouteStudy";
+import { anteriorTasteRoute, relaySite } from "../../app/body/tasteFibers";
+import { toggleTaste } from "../../app/body/depth";
+test("the taste fiber follows the registered chorda, shares the bud ATP switch and ends at the illustrated relay", async () => {
+  const parent = address("taste-bud", "flavor~chew!body~tongue~pinched", "fiber");
+  const path = address("taste-path", parent, "chorda");
+  const on = studyFor("stomach", path, "meal")!;
+  assert.equal(studyFor("stomach", path, "drink"), null);
+  const quiet = studyFor("stomach", toggleTaste(on), "meal")!;
+  assert.ok(quiet.blocked);
+  assert.equal(toggleTaste(quiet), path);
+  const back = studyFor("stomach", quiet.parent, "meal")!;
+  assert.equal(back.target, "fiber");
+  assert.equal(back.blocked, true);
+  assert.equal(sameBite(quiet, "flavor"), "flavor~chew!body~tongue~pinched");
+  assert.equal(studyFor("stomach", targetAddress(quiet, "stem"), "meal")!.blocked, true);
+  for (let i = 0; i <= 100; i++) {
+    const actual = tasteRouteAt(i / 100),
+      held = tasteRouteAt(i / 100, true);
+    assert.equal(held.source.cell, actual.source.cell);
+    assert.equal(held.relay, 0);
+    assert.equal(held.activation, 0);
+    assert.equal(held.travel, -1);
+  }
+  assert.equal(tasteRouteAt(0.5).activation, 1);
+  assert.equal(tasteRouteAt(0.64).relay, 0);
+  assert.equal(tasteRouteAt(0.99).relay, 1);
+  await prepareNerves();
+  const route = anteriorTasteRoute(new T.Vector3(-10.4, 1542.6, 54.1));
+  const parts = [route.ending, route.alongJaw, route.acrossEar, route.bridge, route.facial, route.central];
+  for (let j = 1; j < parts.length; j++) {
+    const gap = parts[j][0].distanceTo(parts[j - 1].at(-1)!);
+    assert.ok(gap < 0.001, "gap between segments " + j + " = " + gap);
+  }
+  assert.ok(route.central.at(-1)!.equals(relaySite));
+  assert.ok(route.acrossEar[0].equals(new T.Vector3(-30.9, 1562.2, 3.8)));
+  assert.ok(route.facial[0].x < -45 && route.facial[0].y < 1580);
+  assert.ok(route.facial.at(-1)!.distanceTo(relaySite) < 20);
+});

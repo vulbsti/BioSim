@@ -13341,6 +13341,79 @@ try {
     assert.equal(await slider.inputValue(), "56");
     assert.equal(await open.inputValue(), "73");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=taste-bud~flavor!chew%2521body!tongue!pinched&phase=.844&cut=100&still=1&pose=.176,.127,.976,0,0,0&angle=taste-bud",
+    );
+    await ready();
+    const canvas = p.locator(".bodyScene canvas");
+    const at = (zone: string) => p.locator("canvas[data-extent=" + zone + "]").waitFor();
+    await at("taste-bud");
+    await click("At nerve");
+    await at("taste-fiber");
+    await click("Sensory nerve");
+    const pose = () => canvas.getAttribute("data-camera"),
+      sweet = p.getByLabel("Scrub sweetness");
+    const prior = await pose(),
+      phase = await sweet.inputValue();
+    await click("Follow taste nerve");
+    await ready();
+    await at("taste-path");
+    const slider = p.getByLabel("Scrub taste pathway"),
+      cut = p.getByLabel("Open the right jaw and temporal bone");
+    await slider.fill("47");
+    await cut.fill("100");
+    await p.waitForTimeout(470);
+    const active = await canvas.screenshot(),
+      before = await pose();
+    await click("Hold ATP");
+    await heading("A quiet taste fiber");
+    await p.waitForTimeout(260);
+    assert.ok(!active.equals(await canvas.screenshot()));
+    assert.equal(await pose(), before);
+    await click("Restore ATP");
+    await click("At ear");
+    await at("taste-ear");
+    const near = await pose();
+    assert.notEqual(near, before);
+    await click("Chorda tympani");
+    await p.locator("canvas[data-target=chorda]").waitFor();
+    assert.equal(await pose(), near);
+    await slider.fill("75");
+    await click("Facial nerve");
+    await cut.fill("92");
+    await click("Hold ATP");
+    await click("Back to taste bud");
+    await at("taste-fiber");
+    assert.equal(await pose(), prior);
+    assert.equal(await sweet.inputValue(), phase);
+    await p.locator("canvas[data-target=fiber]").waitFor();
+    await p.getByRole("button", { name: "Restore ATP" }).waitFor();
+    await click("Follow taste nerve");
+    await ready();
+    await at("taste-ear");
+    assert.equal(await cut.inputValue(), "92");
+    assert.equal(await slider.inputValue(), "75");
+    await click("Brainstem");
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    const saved = new URL(href).searchParams;
+    assert.equal(saved.get("angle"), "taste-ear");
+    assert.equal(saved.get("t"), "48");
+    assert.match(saved.get("view") || "", /pinched.*held.*~stem/);
+    await p.goto(href);
+    await ready();
+    await at("taste-ear");
+    await click("Restore ATP");
+    await p.locator("canvas[data-target=stem]").waitFor();
+    await click("Whole route");
+    await at("taste-path");
+    assert.equal(await slider.inputValue(), "75");
+    await click("Back to taste bud");
+    await click("Back to flavor");
+    await p.getByRole("button", { name: "Open nose" }).waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

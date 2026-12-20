@@ -741,6 +741,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     "FJ3309",
     "FJ1775",
     "FJ1822", // skull and pons in the balance reflex
+    "FJ2811", // external ears for the taste pathway
     "FJ1760",
     "FJ1808", // left and right hypothalamus, adjacent to FJ1796
     "FJ1742",

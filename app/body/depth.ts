@@ -64,6 +64,7 @@ import { contactStudy } from "./smellContactStudy";
 import { relayStudy } from "./olfactoryRelayStudy";
 import { bulbStudy } from "./olfactoryBulbStudy";
 import { smellStudy } from "./olfactionStudy";
+import { tasteRouteStudy } from "./tasteRouteStudy";
 import { tasteStudy } from "./tasteStudy";
 import { flavorStudy } from "./flavorStudy";
 import { chewStudy } from "./chewStudy";
@@ -198,6 +199,7 @@ export type StudyKind =
   | "smell-contact"
   | "smell-relay"
   | "smell-bulb"
+  | "taste-path"
   | "taste-bud"
   | "flavor"
   | "chew"
@@ -275,6 +277,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "smell-contact": "One synapse",
   "smell-relay": "One glomerulus",
   "smell-bulb": "Olfactory bulb · right side",
+  "taste-path": "Taste pathway · right side",
   "taste-bud": "Taste bud · enlarged sample",
   "air-entry": "One breath · nose to lungs",
   tears: "One blink · enlarged film",
@@ -486,10 +489,15 @@ export function nerveVisit(current: Study | null, next: string) {
 // its own address and never calls this function.
 export function sameBite(current: Study | null, next: string): string {
   if (!current) return next;
+  if (current.kind === "taste-path") current = studyFor("stomach", current.parent, "meal")!;
   if (current.kind === "smell-contact") current = studyFor("stomach", current.parent, "meal")!;
   if (current.kind === "smell-relay") current = studyFor("stomach", current.parent, "meal")!;
   if (current.kind === "smell-bulb") current = studyFor("stomach", current.parent, "meal")!;
   const kind = next.split("~")[0];
+  if (kind === "taste-path") {
+    const dest = studyFor("stomach", next, "meal")!;
+    return address("taste-path", sameBite(current, dest.parent), dest.target);
+  }
   if (kind === "smell-contact") {
     const dest = studyFor("stomach", next, "meal")!;
     return variant({ ...dest, parent: sameBite(current, dest.parent) }, dest.held ? "held" : "", dest.target);
@@ -514,6 +522,11 @@ export function sameBite(current: Study | null, next: string): string {
   const parent = variant(root, root.blocked ? "pinched" : "", kind === "taste-bud" ? "tongue" : "smell");
   const child = studyFor("stomach", next, "meal")!;
   return variant({ ...child, parent }, kind === "taste-bud" && child.blocked ? "held" : "", child.target);
+}
+export function toggleTaste(d: Study) {
+  const bud = d.kind === "taste-path" ? studyFor("stomach", d.parent, "meal")! : d;
+  const source = variant(bud, bud.blocked ? "" : "held", bud.target);
+  return d.kind === "taste-path" ? address(d.kind, source, d.target) : source;
 }
 export function toggleAroma(d: Study): string {
   if (d.kind === "smell-contact")
@@ -890,6 +903,7 @@ export function studyFor(
   if (focus === "stomach" && name === "smell-relay" && id === "meal") return relayStudy(parent, target);
   if (focus === "stomach" && name === "smell-bulb" && id === "meal") return bulbStudy(parent, target);
   if (focus === "stomach" && name === "smell-cells" && id === "meal") return smellStudy(parent, target);
+  if (focus === "stomach" && name === "taste-path" && id === "meal") return tasteRouteStudy(parent, target);
   if (focus === "stomach" && name === "taste-bud" && id === "meal")
     return tasteStudy(parent, target, sample === "held");
   if (focus === "stomach" && name === "flavor" && id === "meal")
