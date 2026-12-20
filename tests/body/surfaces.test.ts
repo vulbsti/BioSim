@@ -1,3 +1,5 @@
+import { prepareCast, onBranch, splitStops } from "../../app/body/bronchialCast";
+import { branches } from "../../app/body/bronchialRoutes";
 import { alongAirway } from "../../app/body/insideBreath";
 import { passageEye } from "../../app/body/insideBend";
 import { nasalBreath } from "../../app/body/nasalBreath";
@@ -406,6 +408,48 @@ test("the assembled body retains every selectable range, group and connection", 
       ] as const) {
         assert.equal(view.pick(new T.Raycaster(from, new T.Vector3(x, y, z).sub(from).normalize())), name);
       }
+      view.dispose();
+    },
+  );
+  await t.test(
+    "Both lungs connect the main fork to the named segmental trees inside a continuous wall",
+    async () => {
+      await Promise.all([prepareNose(), prepareCast()]);
+      const actual = groupBranches(detailsFor(body.get("bronchi")!.geometry)).filter((p) => lobeView(p));
+      assert.deepEqual(actual.map((p) => p.id).sort(), branches.map((p) => p.id).sort());
+      const view = nasalBreath(body),
+        f = snapshot(createBody()),
+        b = breathAt(f, 0.21);
+      const origin = new T.Vector3(0, 0, passageEye.radius);
+      const ray = new T.Raycaster(origin, new T.Vector3(0, 0, -1), 0.015);
+      const openings = new Set<string>();
+      for (const part of actual) {
+        const study = studyFor("lungs", "air-entry~activity!" + part.id + "~~to-" + part.id, "run")!;
+        assert.equal(study.bronchus, part.id);
+        assert.equal(study.parent, "activity~" + part.id);
+        const [main, split] = splitStops(part.id)!;
+        assert.ok(0 < main && main < split && split < 100);
+        const { eye } = onBranch(part.id, 1);
+        assert.ok(part.bounds.containsPoint(eye), part.id);
+        for (const at of [0, main, split, 90, 100]) {
+          view.update(f, 0, b.full, "", at / 100, 0, false, study, b);
+          view.group.updateMatrixWorld(true);
+          const cast = view.group.getObjectByName("bronchial lumen") as T.Mesh;
+          const hit = ray.intersectObject(cast)[0];
+          assert.ok(
+            hit && hit.distance > 1 && hit.face!.normal.clone().transformDirection(cast.matrixWorld).z > 0,
+            "See a facing wall at " + part.id + " " + at,
+          );
+          const id = view.pick(ray);
+          assert.ok(id && /^FJ\d+$/.test(id));
+          if (at >= 90) openings.add(id);
+        }
+      }
+      assert.deepEqual(
+        branches.filter((p) => !openings.has(p.id)).map((p) => p.id),
+        [],
+      );
+      assert.equal(studyFor("lungs", "air-entry~activity~~to-FJ9999", "run"), null);
       view.dispose();
     },
   );

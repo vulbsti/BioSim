@@ -1,3 +1,4 @@
+import { bronchialStudy } from "./bronchialRoutes";
 import { nasalStudy, type NasalStop } from "./nasalStudy";
 import { tearStudy } from "./tearStudy";
 import { pitNumber } from "./gastricPits";
@@ -386,6 +387,7 @@ export type Study = {
   lumen?: boolean;
   cheek?: boolean;
   airwayView?: NasalStop;
+  bronchus?: string;
   swallowView?: string;
   arrival?: number;
   followBite?: number;
@@ -510,6 +512,7 @@ export function acidGateAddress(d: Study, occupied: boolean, target = d.target) 
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.bronchus) return variant(d, "to-" + d.bronchus, d.target === target ? "" : target);
   if (d.kind === "air-entry")
     return variant(d, d.airwayView === "profile" ? "" : d.airwayView!, d.target === target ? "" : target);
   if (d.kind === "chew" && d.cheek) return variant(d, "cheek", d.target === target ? "" : target);
@@ -739,7 +742,10 @@ export function studyFor(
   if (focus === "skin" && name === "sweat-coil") return coilStudy(parent, target, sample === "held");
   if (focus === "skin" && name === "heat-path") return heatStudy(parent, target);
   if (focus === "lungs" && name === "alveoli") return ductStudy(parent, target);
-  if (focus === "lungs" && name === "air-entry") return nasalStudy(parent, target, sample);
+  if (focus === "lungs" && name === "air-entry") {
+    if (sample?.startsWith("to-")) return bronchialStudy(parent, target, sample.slice(3)) ?? null;
+    return nasalStudy(parent, target, sample);
+  }
   if (focus === "lungs" && name === "bronchiole") return airwayStudy(parent, target);
   if (focus === "muscle" && id === "meal" && name === "uptake") return uptakeStudy(parent, target);
   if (focus === "face" && name === "tears")

@@ -13,42 +13,7 @@ import { surfaceRanges, mergeSites } from "./surfaceRanges";
 import type { Region } from "./organs";
 import { sections, type Detail, type Piece } from "./explore";
 
-// The surface atlas has five lobes. The airway atlas splits some segmental
-// trees into many meshes. These ids are the first mesh of each named tree,
-// after groupBranches. The two atlas versions don't define
-// a measured distribution of air.
-const lobes = [
-  [
-    "7333",
-    "Right upper",
-    [2454, 2453, 2458],
-    "The three groups of branches supply the apex, front and back of this lobe, above the horizontal fissure.",
-  ],
-  [
-    "7383",
-    "Right middle",
-    [2449, 2451],
-    "Two branching airways supply this small wedge between the upper and lower lobes.",
-  ],
-  [
-    "7337",
-    "Right lower",
-    [2459, 2456, 2452, 2455, 2457],
-    "A superior branch and four basal trees fan out toward the base of the lung. Rotate to see how far this lobe reaches up the back.",
-  ],
-  [
-    "7370",
-    "Left upper",
-    [2444, 2447, 2443, 2476, 2441],
-    "The edge curves around the heart. Below that notch, the tongue-shaped lingula belongs to this upper lobe.",
-  ],
-  [
-    "7371",
-    "Left lower",
-    [2448, 2442, 2535, 2445, 2446],
-    "The lower lobe sits above the diaphragm. Its branches reach the back and base of the lung.",
-  ],
-] as const;
+import { lobes } from "./bronchialRoutes";
 
 export type Site = { name: string; text: string; organ?: Region; scope?: string; action?: [string, string] };
 const airwayNames: Record<string, Site> = {

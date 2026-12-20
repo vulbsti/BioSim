@@ -11424,6 +11424,73 @@ try {
       assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=50&t=48&organ=lungs&view=activity~FJ2458&narrow=40&angle=surface&phase=.34&still=1&cut=100&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const ui = p.getByLabel("Travel to a lung branch"),
+      travel = p.getByLabel("Travel along the bronchus");
+    const phase = p.getByLabel("Upper airway breath phase");
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    await p.locator("canvas[data-part=FJ2458]").waitFor();
+    const before = await cv.getAttribute("data-camera");
+    await click("Enter branch");
+    await p.locator(".bronchialMap[data-bronchus=FJ2458]").waitFor();
+    assert.equal(await ui.inputValue(), "FJ2458");
+    assert.equal(await phase.inputValue(), "34");
+    await click("Split");
+    const u = await travel.inputValue();
+    const position = () => p.locator(".bronchialMap circle").getAttribute("cy");
+    const split = await position();
+    const inhale = await cv.screenshot();
+    await phase.fill("72");
+    await p.waitForTimeout(200);
+    assert.equal(await position(), split);
+    assert.ok(!inhale.equals(await cv.screenshot()));
+    await click("Branch");
+    assert.notEqual(await position(), split);
+    await click("Small airway");
+    await p.locator("canvas[data-tissue=bronchiole]").waitFor();
+    await click("Back to branch");
+    await p.locator(".bronchialMap[data-bronchus=FJ2458]").waitFor();
+    assert.equal(await travel.inputValue(), "100");
+    assert.equal(await phase.inputValue(), "72");
+    await ui.selectOption("FJ2444");
+    await click("Split");
+    assert.notEqual(await travel.inputValue(), u);
+    await travel.fill("63");
+    await cv.scrollIntoViewIfNeeded();
+    const rect = await cv.boundingBox();
+    assert.ok(rect);
+    await cv.click({ position: { x: rect.width * 0.53, y: rect.height * 0.53 } });
+    await p.locator("canvas[data-target=FJ2443]").waitFor();
+    assert.equal(await ui.inputValue(), "FJ2444");
+    assert.equal(await travel.inputValue(), "63");
+    await click("Follow branch");
+    assert.equal(await ui.inputValue(), "FJ2443");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator(".bronchialMap[data-bronchus=FJ2443]").waitFor();
+    assert.equal(await travel.inputValue(), "63");
+    assert.equal(await phase.inputValue(), "72");
+    await click("Back to lungs");
+    await p.locator("canvas[data-part=FJ2458]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    await p.goto(
+      url +
+        "?case=run&dose=50&t=48&organ=lungs&view=air-entry~air-entry!activity~left-main~inside&narrow=40&angle=air-inside&phase=.34&still=1&cut=100&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    await click("Enter branch");
+    await p.locator(".bronchialMap[data-bronchus=FJ2443]").waitFor();
+    await click("Back to fork");
+    await p.locator("canvas[data-target=left-main]").waitFor();
+    assert.equal(await p.getByLabel("Travel from nose to bronchi").inputValue(), "100");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

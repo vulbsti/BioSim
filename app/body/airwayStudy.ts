@@ -54,7 +54,7 @@ export function airwayStudy(parent: string, target: string): Study {
       ? "Follow the narrowing passage from the fork into the air sacs. Both branches share this region’s breath. Duct shows one example in detail, skipping the intervening branches."
       : (s?.note ??
         "Narrow the opening. Watch the folds push inward and the air sacs change size less with each breath. Look down the passage or inspect the cilia clearing dust."),
-    back: "Back to lungs",
+    back: parent.startsWith("air-entry~") ? "Back to branch" : "Back to lungs",
     metrics: ["breaths", "tidal", "ventilation"],
     scope: "Both lungs",
     sites: parts,

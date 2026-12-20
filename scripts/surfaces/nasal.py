@@ -20,7 +20,6 @@ import zlib
 
 import fast_simplification
 import numpy as np
-import trimesh
 
 STL_HASH = "69f49d1b5d36b79648c9cec70ae79e8aa92641bd99ba3b18a91dfc2efdd131fd"
 
@@ -40,6 +39,8 @@ def pack(vertices, triangles):
 
 
 def airway(path):
+    import trimesh
+
     if sha256(Path(path).read_bytes()).hexdigest() != STL_HASH:
         raise ValueError("Unexpected STL, see public/ATTRIBUTION.md")
     parts = trimesh.load_scene(path).geometry
