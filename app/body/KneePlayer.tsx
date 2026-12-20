@@ -89,8 +89,8 @@ export function KneeStatus({ s }: { s: Movement }) {
         <b>{s.f.moment.toFixed(1)} N·m</b>
       </div>
       <div>
-        <span>From knee to cuff</span>
-        <b>{s.f.cuff ? "32 cm" : "—"}</b>
+        <span>Horizontal reach</span>
+        <b>{s.f.cuff ? (s.f.arm * 100).toFixed(1) + " cm" : "—"}</b>
       </div>
     </div>
   );
@@ -111,7 +111,7 @@ export function KneeCompare({ s, sarcomere = false }: { s: Movement; sarcomere?:
       </div>
       <p>
         {s.f.cuff
-          ? "Gravity pulls the weight down. The farther the cuff reaches horizontally, the harder it is to hold the leg still."
+          ? "The cuff stays 32 cm along the shin. Gravity pulls down. A longer horizontal reach makes the same weight harder to hold."
           : "Add a cuff, then compare Bent and Straight. Watch how the extra turning force changes."}
       </p>
       <button className="entryMoment" onClick={() => s.seek(s.f.flexion < 41 ? flexionLimit : 0)}>

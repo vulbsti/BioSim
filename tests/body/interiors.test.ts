@@ -9920,3 +9920,15 @@ test("A leg muscle selected in the body stays identifiable during extension and 
   }
   assert.equal(numbered.size, attachments.length);
 });
+test("The extra cuff moment follows the horizontal reach of the same shin", () => {
+  const flat = kneeAt(0, true),
+    bent = kneeAt(60, true);
+  assert.equal(flat.arm, 0.32);
+  assert.ok(Math.abs(bent.arm - 0.16) < 1e-8);
+  for (const a of [0, 20, 45, 60, 82]) {
+    const k = kneeAt(a, true);
+    assert.equal(kneeAt(a, false).arm, k.arm);
+    assert.equal(k.moment, 2 * 9.81 * k.arm);
+    assert.equal(kneeAt(a, false).moment, 0);
+  }
+});
