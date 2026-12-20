@@ -9275,3 +9275,22 @@ test("The default and signal views of each experiment have two distinct renderab
       }
   }
 });
+test("Every insulin stop opens its own functional tissue, including both venous stops", async () => {
+  const { signalStops } = await import("../../app/body/InsulinJourney");
+  const studies = signalStops.map(({ inside }) => studyFor(inside.organ, inside.view, "meal", true)!);
+  assert.deepEqual(
+    studies.map((s) => [s.kind, s.target]),
+    [
+      ["islet", ""],
+      ["sinusoids", "portal"],
+      ["insulin-capture", ""],
+      ["chambers", "rv"],
+      ["lung-loop", "trunk"],
+      ["lung-loop", "la"],
+      ["chambers", "lv"],
+      ["uptake", ""],
+      ["reserve", ""],
+    ],
+  );
+  assert.equal(studies[7].parent, "reserve~inside");
+});

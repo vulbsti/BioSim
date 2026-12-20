@@ -10,6 +10,7 @@ import { openings } from "../pulse/valveTiming";
 export const signalStops = [
   {
     at: 0,
+    inside: { label: "Islet release", organ: "pancreas", view: "islet", metric: "release" },
     metric: "release",
     organ: "pancreas",
     title: "Pancreas releases insulin",
@@ -17,6 +18,7 @@ export const signalStops = [
   },
   {
     at: 76,
+    inside: { label: "Liver inflow", organ: "liver", view: "sinusoids~body~portal", metric: "portalInsulin" },
     metric: "portalInsulin",
     organ: "liver",
     title: "Portal vein to liver",
@@ -24,6 +26,12 @@ export const signalStops = [
   },
   {
     at: 201,
+    inside: {
+      label: "Liver uptake",
+      organ: "liver",
+      view: "insulin-capture~sinusoids!body!tissue",
+      metric: "liverInsulin",
+    },
     metric: "liverInsulin",
     organ: "liver",
     title: "The liver takes some up",
@@ -31,6 +39,7 @@ export const signalStops = [
   },
   {
     at: 301,
+    inside: { label: "Right ventricle", organ: "heart", view: "chambers~~rv", metric: "heartRate" },
     valve: "tricuspid",
     metric: "venousInsulin",
     organ: "heart",
@@ -39,6 +48,7 @@ export const signalStops = [
   },
   {
     at: 393,
+    inside: { label: "Lung arteries", organ: "heart", view: "lung-loop~chambers~trunk", metric: "heartRate" },
     valve: "pulmonary",
     metric: "venousInsulin",
     organ: "heart",
@@ -47,6 +57,7 @@ export const signalStops = [
   },
   {
     at: 492,
+    inside: { label: "Left atrium", organ: "heart", view: "lung-loop~chambers~la", metric: "heartRate" },
     valve: "mitral",
     metric: "lungInsulin",
     organ: "lungs",
@@ -55,6 +66,7 @@ export const signalStops = [
   },
   {
     at: 592,
+    inside: { label: "Left ventricle", organ: "heart", view: "chambers~~lv", metric: "heartRate" },
     valve: "aortic",
     metric: "insulin",
     organ: "muscle",
@@ -63,6 +75,7 @@ export const signalStops = [
   },
   {
     at: 816,
+    inside: { label: "Glucose uptake", organ: "muscle", view: "uptake~reserve!inside", metric: "action" },
     metric: "action",
     organ: "muscle",
     title: "Muscle takes up sugar",
@@ -70,6 +83,7 @@ export const signalStops = [
   },
   {
     at: 911,
+    inside: { label: "Muscle storage", organ: "muscle", view: "reserve~inside", metric: "mealMuscle" },
     metric: "mealMuscle",
     organ: "muscle",
     title: "Sugar stored in muscle",
@@ -80,6 +94,7 @@ export const signalStops = [
   metric: Metric;
   valve?: Valve;
   organ: Region;
+  inside: { label: string; organ: Region; view: string; metric: Metric };
   title: string;
   note: string;
 }>;

@@ -2601,8 +2601,22 @@ export default function Body() {
     compare(trial === glucoseSample ? null : glucoseSample);
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
   };
+  function openSignalStudy() {
+    const { organ, view, metric } = signalReplay.stage.inside;
+    run(false);
+    animate(false);
+    if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+    choose(organ);
+    study(view);
+    pick(metric);
+  }
   const effectAction =
-    brainBlood || brainRoute ? (
+    !focus && signalReplay.active ? (
+      <button className="launch" disabled={pending} onClick={openSignalStudy}>
+        {signalReplay.stage.inside.label}
+        <ChevronRight size={15} />
+      </button>
+    ) : brainBlood || brainRoute ? (
       <button
         className="launch"
         disabled={pending}
@@ -3395,6 +3409,15 @@ export default function Body() {
                   },
                   open(organ, half) {
                     const valve = signalReplay.chest;
+                    if (
+                      signalReplay.active &&
+                      !valve &&
+                      half === undefined &&
+                      signalReplay.stage.organ === organ
+                    ) {
+                      openSignalStudy();
+                      return;
+                    }
                     if (signalReplay.active) {
                       run(false);
                       animate(false);
