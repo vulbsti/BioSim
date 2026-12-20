@@ -198,7 +198,7 @@ import { transfers } from "./transfers";
 import { absorptionField } from "./absorbed";
 import { mealRoute, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
 import { type Portion, type Share } from "./balance";
-import { pocketId } from "./airwayStudy";
+import { pocketId, pocketCell, wallSample } from "./airwayStudy";
 import {
   cellId,
   cellCount,
@@ -1245,8 +1245,13 @@ export function BodyView(props: Props) {
   const [lookDuct, seeDuct] = useState(
     mark?.zone === "down-duct" || mark?.zone.startsWith("at-rim-end-") === true,
   );
-  const [mouth, seeMouth] = useState(pocketId(mark?.zone.replace(/^at-rim-(?:end|side)-/, "pocket-") ?? ""));
+  const [mouth, seeMouth] = useState(
+    pocketId(mark?.zone.replace(/^at-rim-(?:end|side)-/, "pocket-") ?? "") ||
+      (airDuct && pocketCell(depth.target) ? pocketId(depth.target) : 0),
+  );
   const airPocket = airDuct ? pocketId(depth.target) : 0;
+  const inPocket = airDuct && airPocket > 0 && mouth === airPocket;
+  const wallCell = inPocket ? pocketCell(depth.target) : 0;
   const [wallClose, seeWall] = useState(
     mark?.zone === "gas-wall" || mark?.zone.startsWith("aboard-wall-") === true,
   );
@@ -5189,6 +5194,8 @@ export function BodyView(props: Props) {
         el.dataset.flow = inward ? "in" : "out";
         el.dataset.phase = String(oldResp);
         el.querySelector("output")!.textContent = mode === "air-entry" ? Math.round(cycle.air) + " mL" : fill;
+        if (mode === "alveoli" && cellBar.current && pocketCell(target))
+          showCarrier(cellBar.current, pocketCell(target), oldResp, f);
         if (mode === "air-sac" && cellBar.current) {
           const id = rider || cellId(target);
           if (id) showCarrier(cellBar.current, id, oldResp, f);
@@ -5401,14 +5408,12 @@ export function BodyView(props: Props) {
         // Look back through the arch's moving cusps into the real
         // chamber scene. Both views sample the same beat.
         if (showVentricle && depth) {
-          details
-            .get("chambers")!
-            .update(f, 0, breath, "", 1, beatPhase.current, false, {
-              ...depth,
-              aboveCusps: zone,
-              inRoom: "lv",
-              pulse: beatCycle.current ?? undefined,
-            });
+          details.get("chambers")!.update(f, 0, breath, "", 1, beatPhase.current, false, {
+            ...depth,
+            aboveCusps: zone,
+            inRoom: "lv",
+            pulse: beatCycle.current ?? undefined,
+          });
         }
         const follow =
           rider ||
@@ -8481,7 +8486,13 @@ export function BodyView(props: Props) {
             {airDuct ? (
               <>
                 {mouth ? (
-                  <button className="depthBack" onClick={() => seeMouth(0)}>
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      if (wallCell) study(address("alveoli", depth.parent, "pocket-" + mouth));
+                      seeMouth(0);
+                    }}
+                  >
                     Back out
                   </button>
                 ) : (
@@ -8501,7 +8512,10 @@ export function BodyView(props: Props) {
                     At rim
                   </button>
                 )}
-                <button className="depthBack" onClick={() => study(address("air-sac", props.view))}>
+                <button
+                  className="depthBack"
+                  onClick={() => study(address("air-sac", props.view, wallCell ? "red-" + wallCell : ""))}
+                >
                   Air sac ›
                 </button>
               </>
@@ -10046,16 +10060,20 @@ export function BodyView(props: Props) {
               }}
             />
           )}
-          {atSac && !!(seat || redCell) && (
+          {(!!wallCell || (atSac && !!(seat || redCell))) && (
             <div className="cellLoad" ref={cellBar}>
-              <span>Cell {seat || redCell}</span>
+              <span>Cell {wallCell || seat || redCell}</span>
               <span className="loadScale" title="Sample oxygen content relative to binding capacity">
                 <i />
               </span>
               <strong title="Estimated oxygen content of this moving sample">
                 O₂ <output aria-live="off" />
               </strong>
-              {seat ? (
+              {wallCell ? (
+                <button onClick={() => study(address("air-sac", props.view, "red-" + wallCell))}>
+                  Enlarge
+                </button>
+              ) : seat ? (
                 <button onClick={props.moving ? props.freeze : props.toggleMotion}>
                   {props.moving ? "Hold" : "Play"}
                 </button>
@@ -10889,12 +10907,29 @@ export function BodyView(props: Props) {
                       <option value="upper">Upper</option>
                       <option value="lower">Lower</option>
                     </select>
+                  ) : inPocket && s.id === "sleeve" ? (
+                    <button
+                      key={s.id}
+                      aria-pressed={!!wallCell}
+                      onClick={() =>
+                        study(
+                          address(
+                            "alveoli",
+                            depth.parent,
+                            wallCell ? "pocket-" + mouth : wallSample(mouth, airPhase.current),
+                          ),
+                        )
+                      }
+                    >
+                      <i style={{ background: "#ef7067" }} />
+                      Blood
+                    </button>
                   ) : depth.kind === "alveoli" && s.id === "pockets" ? (
                     <select
                       key={s.id}
                       aria-label="Inspect air pocket"
                       className="airPocketPicker"
-                      value={depth.targetGroup === s.id || depth.target === s.id ? depth.target : ""}
+                      value={airPocket ? "pocket-" + airPocket : depth.target === s.id ? depth.target : ""}
                       onChange={(e) => study(address("alveoli", depth.parent, e.target.value))}
                     >
                       <option value="">

@@ -12599,6 +12599,61 @@ try {
     assert.equal(await slider.inputValue(), "45");
     assert.ok(frame.equals(await cv.screenshot()), "air pocket, turn and moving blood survive the trip");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=alveoli~bronchiole!activity%2521FJ2458!sacs~pocket-17&narrow=40&cut=100&phase=.45&still=1&angle=at-rim-side-17&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-extent=at-rim-side-17]");
+    const pose = () => cv.getAttribute("data-camera");
+    const sample = p.locator(".cellLoad");
+    const reading = () => sample.getAttribute("data-content");
+    const duct = p.getByLabel("Duct breath phase");
+    await cv.waitFor();
+    await p.waitForTimeout(540);
+    const before = await pose();
+    await cv.click();
+    await heading("Cell 2 · pocket 17");
+    await sample.locator("output").waitFor();
+    const oxygen = await reading(),
+      transit = await sample.getAttribute("data-transit");
+    assert.ok(Number(oxygen) > 0);
+    assert.equal(await pose(), before);
+    assert.equal(await p.getByLabel("Inspect air pocket").inputValue(), "pocket-17");
+    await click("Link to this view");
+    const shared = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(shared);
+    await cv.waitFor();
+    await ready();
+    await heading("Cell 2 · pocket 17");
+    await p.waitForTimeout(450);
+    assert.equal(await reading(), oxygen);
+    await click("Enlarge");
+    await heading("Red cell 2");
+    assert.equal(await p.getByLabel("Inspect red cell").inputValue(), "red-2");
+    assert.equal(await sample.getAttribute("data-transit"), transit);
+    assert.equal(await reading(), oxygen);
+    await click("Back to duct");
+    await cv.waitFor();
+    await p.waitForTimeout(430);
+    assert.equal(await reading(), oxygen);
+    assert.equal(await pose(), before);
+    await duct.fill("69");
+    await p.waitForFunction(
+      (value) => Number(document.querySelector(".cellLoad")?.getAttribute("data-content")) > value,
+      Number(oxygen),
+    );
+    await click("Blood");
+    await heading("Air pocket 17");
+    assert.equal(await pose(), before);
+    await click("Blood");
+    await heading("Cell 10 · pocket 17");
+    await click("Back out");
+    await heading("Air pocket 17");
+    await p.locator('canvas[data-extent="air-pockets"]').waitFor();
+    assert.equal(await sample.count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

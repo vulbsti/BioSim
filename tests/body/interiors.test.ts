@@ -5092,6 +5092,11 @@ test("Each rim opens on the actual picked geometry with a reversible route into 
       assert.equal(here.length, 3);
       assert.ok(here.every((o) => o.userData.seed === i && o.geometry.drawRange.count > 0));
       seen.add(here[0].geometry.drawRange.start + "");
+      // Once isolated, the row across this very pocket can be picked too.
+      const patch = d.pick(ray)!;
+      assert.equal(pocketId(patch), i);
+      assert.equal(patch, target + "-red-2");
+      d.update(f, 0, 0, patch, 1, 0, false, { ...m, target: patch, pocket: i, branch }, c);
       assert.equal(d.pick(ray), target);
     }
     assert.equal(seen.size, 48);
@@ -9396,4 +9401,25 @@ test("pocket blood follows the held breath, while narrowing changes the local op
   } finally {
     view.dispose();
   }
+});
+import { pocketCell, wallSample } from "../../app/body/airwayStudy";
+test("a picked lining sample keeps its identity in the open exchange wall across the replay seam", () => {
+  const parent = "bronchiole~activity!FJ2458~sacs";
+  for (const phase of [0, 0.05, 0.45, 0.69, 0.998, 1]) {
+    const ids = new Set<number>();
+    for (let id = 1; id <= 11; id++) {
+      const at = cellTransit(id, phase);
+      const target = wallSample(17, phase, at);
+      assert.equal(pocketCell(target), id);
+      ids.add(pocketCell(target));
+      const view = address("alveoli", parent, target);
+      const cut = studyFor("lungs", address("air-sac", view, "red-" + id), "run")!;
+      assert.equal(cut.target, "red-" + id);
+      assert.equal(cut.parent, view);
+      assert.equal(studyFor("lungs", cut.parent, "run")!.target, target);
+    }
+    assert.equal(ids.size, 11);
+  }
+  for (const key of ["pocket-12-red-12", "pocket-12-red-0", "pocket-49-red-1", "pocket-1-red-01"])
+    assert.equal(pocketCell(key), 0);
 });
