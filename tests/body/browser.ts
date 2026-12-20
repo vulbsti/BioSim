@@ -12813,6 +12813,75 @@ try {
     assert.equal(await ph.innerText(), "5.2");
     assert.equal(await local.inputValue(), "80");
   }
+  {
+    // Look across the same patch before and after the swallowing wave.
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=reflux~cutaway!!entry~~finding&still=1&angle=inlet-cut&pose=-.137,.171,1,0,0,0&phase=.6",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      where = () => cv.getAttribute("data-camera");
+    const local = p.getByLabel("Reflux event"),
+      cut = p.getByLabel("Open lower esophagus"),
+      film = p.getByLabel("Look beneath the liquid");
+    const record = p.getByLabel("Esophagus example");
+    await cut.fill("83");
+    await p.waitForTimeout(450);
+    const before = await where();
+    await click("Wall detail");
+    await p.locator("canvas[data-extent=reflux-wall]").waitFor();
+    await p.waitForTimeout(330);
+    assert.equal(await local.inputValue(), "60");
+    const pose = await where();
+    assert.notEqual(pose, before);
+    const box = (await cv.boundingBox())!,
+      x = box.x + box.width * 0.5,
+      y = box.y + box.height * 0.5;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=break]").waitFor({ timeout: 5500 });
+    assert.equal(await where(), pose);
+    await click("Break");
+    await local.fill("35");
+    await p.waitForTimeout(310);
+    const gold = await cv.screenshot();
+    await film.fill("97");
+    await p.waitForTimeout(300);
+    assert.ok(!gold.equals(await cv.screenshot()));
+    await record.selectOption("probe");
+    await p.locator("canvas[data-esophagus=probe]").waitFor();
+    assert.equal(await local.inputValue(), "35");
+    assert.equal(await where(), pose);
+    assert.equal(await p.getByRole("button", { name: "Break", exact: true }).count(), 0);
+    await click("Body inputs");
+    await click("+ Endoscopy");
+    await click("Inspect esophagus");
+    await p.locator("canvas[data-esophagus=finding][data-extent=reflux-wall]").waitFor();
+    assert.equal(await film.inputValue(), "97");
+    await click("Section");
+    await cut.waitFor();
+    assert.equal(await cut.inputValue(), "83");
+    assert.equal(await where(), before);
+    await click("Wall detail");
+    await film.waitFor();
+    await click("Break");
+    await local.fill("85");
+    await p.waitForTimeout(400);
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    const keep = new URL(href).searchParams;
+    assert.ok(keep.get("view")?.endsWith("~break~finding-wall"));
+    assert.equal(keep.get("t"), "48");
+    await p.goto(href);
+    await ready();
+    await p.locator("canvas[data-target=break][data-extent=reflux-wall]").waitFor();
+    assert.equal(await film.inputValue(), "97");
+    assert.equal(await local.inputValue(), "85");
+    assert.equal(await p.locator(".acidTrace b").innerText(), "No sample");
+    await click("Back to cutaway");
+    await p.locator("canvas[data-tissue=cutaway][data-target=entry]").waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -8437,3 +8437,55 @@ test("The marked red cell falls behind the open reference under effort and catch
     trip.dispose();
   }
 });
+test("The distal patch survives rinsing. A probe or a symptom cannot put it on the wall", () => {
+  const view = "reflux~cutaway!!entry~~",
+    at = (kind: string) => studyFor("stomach", view + kind + "-wall", "meal")!;
+  const report = at("finding"),
+    control = at("probe");
+  assert.ok(report.esophagus?.wall);
+  const d = studyFor("stomach", targetAddress(report, "break"), "meal")!;
+  assert.equal(d.target, "break");
+  assert.ok(d.esophagus?.wall && d.esophagus.finding);
+  const f = timeline("meal", 75)[48],
+    s = junctionScene();
+  const hit = () => s.pick(new T.Raycaster(new T.Vector3(0, 0, 28), new T.Vector3(0, 0, -1)));
+  function apply(q: typeof report, t: number, cut = 0) {
+    s.update(f, 0, 0, "", cut, t, false, q);
+    s.group.updateMatrixWorld(true);
+  }
+  try {
+    apply(report, 0);
+    const face = s.group.getObjectByName("break") as T.Mesh;
+    const g = face.geometry;
+    assert.ok(g.index!.count > 200);
+    const ys = Array.from(g.index!.array, (i) => g.attributes.position.getY(i));
+    assert.ok(Math.abs(Math.max(...ys) - Math.min(...ys) - 9) < 1.4);
+    const resting = Array.from(g.attributes.position.array);
+    assert.equal(hit(), "break");
+    apply(report, 0.35);
+    assert.equal(hit(), "juice");
+    apply(report, 0.35, 1);
+    assert.equal(hit(), "break");
+    assert.notDeepEqual(g.attributes.position.array, Float32Array.from(resting));
+    apply(report, 0.6);
+    assert.equal(hit(), "break");
+    apply(report, 0.84);
+    assert.equal(hit(), "saliva");
+    apply(report, 1);
+    assert.equal(hit(), "break");
+    assert.deepEqual(Array.from(g.attributes.position.array), resting);
+    for (const q of [control, at("symptom"), at("held")]) {
+      apply(q, 0);
+      assert.ok(!face.visible);
+      assert.equal(hit(), "lining");
+      assert.ok(!q.sites.find((s) => s.id === "break"));
+    }
+    apply(report, 0.6);
+    assert.equal(hit(), "break");
+    const primary = studyFor("stomach", view + "finding", "meal")!;
+    apply(primary, 0.6, 1);
+    assert.ok(!face.parent!.visible);
+  } finally {
+    s.dispose();
+  }
+});

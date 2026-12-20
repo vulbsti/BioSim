@@ -2685,7 +2685,7 @@ export default function Body() {
                           : "cutaway~~entry";
                       const next = variant(
                         same ? depth : studyFor("stomach", address("reflux", parent), id)!,
-                        kind,
+                        kind + (same && depth.esophagus?.wall ? "-wall" : ""),
                         same && !(depth.target === "sensor" && kind === "symptom") ? depth.target : "",
                       );
                       const d = studyFor("stomach", next, id);
