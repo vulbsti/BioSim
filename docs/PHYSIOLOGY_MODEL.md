@@ -524,6 +524,12 @@ A [representative section](../app/body/olfaction.ts) shows the air below the epi
 
 The [slow replay](../app/body/olfactionSignal.ts) samples the flavor replay between fractions 0.294 and 0.924. The same **Pinch nose** setting interrupts the pictured exhale at either scale. The response follows delivery in this example. All odor marks stay in air or mucus. A separate tint summarizes receptor transduction and a pulse travels along the highlighted axon. The model shows neither the full receptor population nor a measured pattern of action potentials. The section compresses the distance to the bone and enlarges the axons and odor symbols.
 
+## One contact in a glomerulus
+
+The [illustrated relay](../app/body/olfactoryRelay.ts) is an independently drawn mammalian example. [Traced mitral-cell dendrites](https://www.nature.com/articles/nn1133) inform the branching motif. The [axons of olfactory sensory neurons release glutamate](https://pmc.ncbi.nlm.nih.gov/articles/PMC6729835/). An [excitatory connection to a mitral cell](https://pmc.ncbi.nlm.nih.gov/articles/PMC6725148/) is one of several routes. Other cells and local inhibition also shape the response.
+
+The [slowed sequence](../app/body/relaySignal.ts) takes its input from the active period of the bulb illustration. The bright tips indicate release, the separate colors distinguish the two neurons and the axon shows a new pulse. The number, relative size and placement of contacts, strength of excitation, crossing of threshold and timing are illustrative. They do not reproduce the anatomy or neural activity of a particular human. Neighboring cells are present for orientation.
+
 ## Through the bone into the olfactory bulb
 
 The [bulb view](../app/body/olfactoryBulb.ts) reuses the right tract and six nerve bundles from the nasal view. Its illustrative cut surface has openings registered to the bundles. The [three-dimensional human reconstruction](https://www.nature.com/articles/s42003-024-07017-4) shows the arrangement of the bulb, clusters of nerve endings and sensory axons in this region. The replay represents a few [glomeruli and their contacts](https://www.ncbi.nlm.nih.gov/books/NBK11158/). Output fibers run along the [tract to cortical areas](https://pmc.ncbi.nlm.nih.gov/articles/PMC12931680/).

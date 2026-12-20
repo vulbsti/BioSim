@@ -8598,3 +8598,65 @@ test("the nasal axons traverse their openings and the same breath controls the b
   assert.equal(anatomy.pick(near), "bulb");
   anatomy.dispose();
 });
+import { relayAt } from "../../app/body/relaySignal";
+import { olfactoryRelay } from "../../app/body/olfactoryRelay";
+import { contactCenter } from "../../app/body/nerveContact";
+test("a second neuron can respond after a burst of release and the pinched bite reaches all three scales", () => {
+  const root = address("smell-cells", "flavor~chew!body~nerve", "axon");
+  const parent = address("smell-bulb", root, "relay");
+  const path = address("smell-relay", parent, "contact");
+  const on = studyFor("stomach", path, "meal")!;
+  assert.equal(studyFor("stomach", path, "drink"), null);
+  const off = studyFor("stomach", toggleAroma(on), "meal")!;
+  assert.equal(toggleAroma(off), path);
+  assert.ok(off.blocked);
+  assert.equal(sameBite(off, "flavor"), "flavor~chew!body~nerve~pinched");
+  assert.equal(studyFor("stomach", off.parent, "meal")!.target, "relay");
+  const rise = relayAt(0.19),
+    release = relayAt(0.39),
+    next = relayAt(0.56),
+    body = relayAt(0.71),
+    tract = relayAt(0.84);
+  assert.ok(rise.input > 0 && rise.release === 0 && rise.axon < 0);
+  assert.ok(release.release > 0.93 && release.receiving < 0 && release.soma === 0 && release.axon < 0);
+  assert.ok(next.receiving > 0 && next.axon < 0);
+  assert.ok(body.soma > 0.9 && tract.axon > 0.5);
+  const scene = olfactoryRelay(),
+    f = timeline("meal", 75)[48];
+  const meshes = scene.group.children.filter(
+    (n): n is T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> => n instanceof T.Mesh,
+  );
+  const pulse = meshes.find((m) => m.name === "axon")!.material.userData.front;
+  const visible = (d: typeof on, t: number, cut = 1) => {
+    scene.update(f, 0, 0, d.target, cut, t, false, d);
+    scene.group.updateMatrixWorld();
+  };
+  for (let i = 0; i <= 100; i++) {
+    const q = relayAt(i * 0.01, true);
+    assert.ok(q.input < 0 && q.release === 0 && q.receiving < 0 && q.soma === 0 && q.axon < 0);
+  }
+  visible(on, 0.84);
+  assert.ok(pulse.value > 0.5);
+  visible(off, 0.84);
+  assert.ok(pulse.value < 0);
+  const ray = new T.Raycaster(
+    contactCenter.clone().add(new T.Vector3(0, -0.65, 12)),
+    new T.Vector3(0, 0, -1),
+  );
+  const local = meshes.find((m) => m.name === "local");
+  assert.ok(local instanceof T.InstancedMesh);
+  visible(on, 0.39, 0);
+  const full = local.count;
+  visible(on, 0.39);
+  assert.ok(local.count < full);
+  assert.equal(scene.pick(ray), "contact");
+  for (const { id } of on.sites) {
+    const d = id === on.target ? on : studyFor("stomach", targetAddress(on, id), "meal")!;
+    visible(d, 0.39);
+    assert.equal(d.target, id);
+    assert.equal(d.parent, parent);
+    assert.ok(meshes.some((m) => m.name === id));
+    for (const m of meshes) assert.equal(m.material.opacity === 1, m.name === id);
+  }
+  scene.dispose();
+});
