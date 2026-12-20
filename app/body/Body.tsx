@@ -2409,6 +2409,8 @@ export default function Body() {
               !pending && <InsulinResponse usual={normal} half={reduced} metric={k} trace={trace} />
             ) : (
               <EntryViews
+                frame={frame}
+                nutrient={nutrient}
                 id={id}
                 trial={trial}
                 watch={watch}

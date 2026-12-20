@@ -147,7 +147,8 @@ export function previewId(d: Destination) {
 // Stops are addresses in the current experiment. A saved preview can
 // illustrate the location but must never supply the live reading or time.
 export function stopPicture(id: Case, stop: Stop) {
-  const [kind, , site] = stop.view.split("~");
+  const [kind, , site, material] = stop.view.split("~");
+  if (kind === "tunnel" && site === "uptake" && material) return "path-gut-contact-" + material;
   const drink = id === "drink" && (stop.region === "stomach" || stop.region === "gut");
   if (!site && !drink) {
     const scene = destinations.find((d) => d.region === stop.region && d.view.split("~")[0] === kind);

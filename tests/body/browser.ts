@@ -2512,8 +2512,19 @@ try {
     await part.selectOption("FJ1434");
     await click("Close-up");
     await p.locator("canvas[data-part=FJ1434][data-extent=close]").waitFor();
+    const original = (await view.getAttribute("data-camera"))!.split(",").map(Number);
+    const distance = Math.hypot(...original.slice(0, 3).map((x, i) => x - original[i + 3]));
     await p.getByTitle("Zoom in").click();
-    await p.waitForTimeout(410);
+    // Read the actual zoomed pose, even when a frame takes longer than
+    // the history navigation. Keep the exact round-trip check below.
+    await p.waitForFunction((before) => {
+      const q = document
+        .querySelector(".bodyScene canvas")
+        ?.getAttribute("data-camera")
+        ?.split(",")
+        .map(Number);
+      return !!q && Math.abs(Math.hypot(q[0] - q[3], q[1] - q[4], q[2] - q[5]) / before - 0.82) < 0.001;
+    }, distance);
     const close = await view.getAttribute("data-camera");
     await previous.click();
     await p.locator("canvas[data-tissue=adrenal][data-target=salt]").waitFor();
@@ -3813,7 +3824,7 @@ try {
     const trail = p.getByRole("navigation", { name: "Following a path" });
     const scene = p.locator(".bodyScene canvas");
     await trail.waitFor();
-    assert.match(await trail.innerText(), /Carbs.*7 of 11/);
+    assert.match(await trail.innerText(), /Carbs.*8 of 12/);
     await p.locator("canvas[data-tissue=villus]").waitFor();
     if ((p.viewportSize()?.width ?? 0) > 960)
       assert.match(await p.locator(".whole").innerText(), /blood bound for the liver/);
@@ -3846,7 +3857,7 @@ try {
     await p.goto(share);
     await ready();
     await p.locator("canvas[data-tissue=sinusoids][data-target=portal]").waitFor();
-    assert.match(await trail.innerText(), /9 of 11/);
+    assert.match(await trail.innerText(), /10 of 12/);
     const returned = await scene.getAttribute("data-camera");
     await click("Leave path");
     await p.getByRole("navigation", { name: "Body layers" }).waitFor();
@@ -9170,7 +9181,7 @@ try {
     await ready();
     await click("Paths");
     const board = p.locator(".pathsPanel");
-    await board.getByText(/11 stops/).waitFor();
+    await board.getByText(/12 stops/).waitFor();
     const mix = board.getByRole("button", { name: "Open mix the meal" });
     const line = board.getByLabel("Time across organs");
     const before = await mix.locator("strong").innerText();
@@ -10222,6 +10233,45 @@ try {
     await heading("Water at the lining");
     await phase.fill("73");
     assert.equal(await material.count(), 0);
+  }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=48&still=1");
+    await ready();
+    const go = (label: string) => p.getByRole("button", { name: "Go inside · " + label, exact: true });
+    await go("Sugar uptake").waitFor();
+    await click("Protein");
+    await go("Amino acid").waitFor();
+    await click("Fat");
+    await go("Fat uptake").click();
+    await heading("Food fat at the lining");
+    const time = p.getByLabel("Experiment time");
+    await p.waitForFunction(() => new URL(location.href).searchParams.get("trace") === "stomachFat");
+    await click("Paths");
+    const board = p.locator(".pathsPanel");
+    await board.locator("[aria-current=step][aria-label='Open fat uptake']").waitFor();
+    await click("Close paths");
+    await click("Back to folds");
+    await p.locator('canvas[data-extent="gut-passage"]').waitFor();
+    assert.equal(await time.inputValue(), "48");
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=0&still=1");
+    await ready();
+    await go("Gut lining").waitFor();
+    assert.equal(await go("Sugar uptake").count(), 0);
+    await time.fill("52");
+    await go("Sugar uptake").click();
+    await heading("Glucose at the lining");
+    await p.waitForFunction(() => new URL(location.href).searchParams.get("t") === "52");
+    await p.goto(url + "?case=drink&dose=600&t=48&still=1");
+    await ready();
+    await click("Paths");
+    await click("Open water uptake");
+    await heading("Water at the lining");
+    await click("Next stop");
+    await p.locator('canvas[data-tissue="villus"]').waitFor();
+    assert.equal(await time.inputValue(), "48");
+    await click("Previous stop");
+    await heading("Water at the lining");
+    await p.waitForFunction(() => new URL(location.href).searchParams.get("path") === "Water.contact");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
