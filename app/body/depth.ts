@@ -362,6 +362,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
 };
 export type Site = { id: string; name: string; note: string; color?: string; trace?: Metric };
 export type Study = {
+  oilPair?: boolean;
   transfer?: Crossing;
   // Position of a held duodenal pulse while a second clock plays one crossing.
   portionPhase?: number;
@@ -609,6 +610,7 @@ export function coronaryAddress(
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.oilPair) return variant(d, "pair", d.target === target ? "" : target);
   if (d.submerged) return variant(d, "below", d.target === target ? "" : target);
   if (d.kind === "smell-contact") return variant(d, d.held ? "held" : "", d.target === target ? "" : target);
   if (d.kind === "coronary-slice")
@@ -895,7 +897,7 @@ export function studyFor(
     (focus === "gut" || focus === "pancreas" || focus === "liver" || focus === "gallbladder") &&
     name === "mixing"
   )
-    return mixingStudy(mixed, parent, target);
+    return mixingStudy(mixed, parent, target, mixed && sample === "pair");
   if (
     (focus === "gut" || focus === "pancreas" || focus === "liver" || focus === "gallbladder") &&
     name === "biliary"

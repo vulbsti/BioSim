@@ -12889,6 +12889,69 @@ try {
     await view.waitFor();
     assert.equal(await clock.inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=pancreas&view=mixing~biliary&trace=fatUptake&path=Fat.6&still=1&phase=.78&angle=surface&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      pair = p.locator("canvas[data-extent=paired-drops]"),
+      bar = p.getByLabel("Scrub fat digestion");
+    const at = async (v: number) =>
+      p.waitForFunction(
+        (n) =>
+          document.querySelector<HTMLInputElement>('input[aria-label="Scrub fat digestion"]')?.value === n,
+        String(v),
+      );
+    await bar.fill("20");
+    await click("Compare both");
+    await ready();
+    await pair.waitFor();
+    const labels = p.locator(".dropLabels[data-bounds] span b");
+    await labels.first().waitFor();
+    const amounts = await labels.allInnerTexts();
+    assert.equal(amounts.length, 2);
+    assert.ok(parseFloat(amounts[0]) > parseFloat(amounts[1]));
+    await p.waitForTimeout(740);
+    const pose = await cv.getAttribute("data-camera");
+    const box = (await cv.boundingBox())!;
+    for (const [x, target] of [
+      [0.25, "oil"],
+      [0.75, ""],
+    ] as const) {
+      await cv.click({ position: { x: x * box.width, y: 0.585 * box.height } });
+      await p.locator('canvas[data-extent=paired-drops][data-target="' + target + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+    }
+    await click("See split");
+    await at(76);
+    assert.deepEqual(await labels.allInnerTexts(), amounts);
+    await click("Products");
+    await p.locator("canvas[data-target=products]").waitFor();
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    await p.goto(link);
+    await ready();
+    await pair.waitFor();
+    await at(76);
+    assert.equal(await pair.getAttribute("data-target"), "products");
+    await click("Half lipase");
+    await p.locator("canvas[data-extent=surface]").waitFor();
+    await click("Usual");
+    await ready();
+    assert.equal(await labels.count(), 0);
+    await click("Compare both");
+    await ready();
+    await pair.waitFor();
+    await click("Next stop");
+    await p.locator("canvas[data-extent=gut-contact]").waitFor();
+    await click("Previous stop");
+    await pair.waitFor();
+    await at(76);
+    assert.deepEqual(await labels.allInnerTexts(), amounts);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

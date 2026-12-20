@@ -12456,3 +12456,45 @@ body:has(.whereAtlas[open]) {
     padding: 0 8px;
   }
 }
+.whole .bodyScene .dropLabels {
+  position: absolute;
+  pointer-events: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  z-index: 3;
+  color: #e1edf3;
+  font-size: clamp(11px, 1vw, 14px);
+  font-weight: 560;
+  text-shadow: 0 1px 2px #0a1119;
+  background: linear-gradient(180deg, #060c12d6, transparent min(30%, 86px));
+  visibility: hidden;
+}
+.whole .bodyScene .dropLabels[data-bounds] {
+  visibility: visible;
+}
+.whole .dropLabels span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-top: 12px;
+}
+.whole .dropLabels span + span {
+  border-left: 2px solid #111923;
+}
+.whole .dropLabels b {
+  font-weight: 680;
+  color: #8ef6d6;
+  font-variant-numeric: tabular-nums;
+}
+.whole .dropLabels span + span b {
+  color: #ffc588;
+}
+@media (max-width: 650px) {
+  .whole .dropLabels span {
+    padding-top: 6px;
+  }
+  .whole .bodyScene:has(.dropLabels) .depthTop {
+    flex-wrap: wrap;
+  }
+}
