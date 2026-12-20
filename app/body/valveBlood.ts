@@ -7,6 +7,8 @@ import { swing, across } from "../pulse/valveTiming";
 import { transport } from "./beat";
 import { disc } from "./cells";
 import { noise } from "./tissue";
+import { pulmonaryCells, branchSamples, perBeat } from "./pulmonaryCells";
+import { lungFlowAt } from "./pulmonaryFlow";
 
 // A sample of enlarged cells at each opening. The integrated volume advances
 // the pattern. Only the aperture sets its width. The number of visible cells
@@ -24,20 +26,19 @@ function route(k: Valve) {
     x = new T.Vector3(0, 1, 0).cross(z).normalize(),
     y = z.clone().cross(x);
   const fill = inlet(k);
-  const a = fill ? -30 : k === "aortic" ? -35 : -39,
+  const a = fill ? -30 : -35,
     b = fill ? 28 : 21;
   const width = fill ? 5.6 : 4.7;
   return function at(point: T.Vector3, u: number, x0: number, y0: number, opening: number) {
     const d = T.MathUtils.lerp(a, b, u);
     const widen = 1 + (fill ? 0.53 : 0.38) * smooth(Math.abs(d), 6, 21);
     const r = width * widen * opening;
-    const bend = k === "pulmonary" ? smooth(d, 0, 19) : 0;
     const turn = fill ? smooth(d, 5, 30) : 0;
     return point
       .copy(from)
       .addScaledVector(z, d)
-      .addScaledVector(x, x0 * r + 7.5 * bend + 3.8 * turn)
-      .addScaledVector(y, y0 * r + 3.5 * bend - 4.2 * turn);
+      .addScaledVector(x, x0 * r + 3.8 * turn)
+      .addScaledVector(y, y0 * r - 4.2 * turn);
   };
 }
 
@@ -47,7 +48,8 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
   const cells = disc(18),
     scratch = new T.Object3D();
   const layers = VALVES.map((k) => {
-    const count = inlet(k) ? 94 : 78;
+    const turns = k === "pulmonary" ? pulmonaryCells() : null;
+    const count = turns ? 2 * branchSamples : inlet(k) ? 94 : 78;
     const at = route(k);
     const paint = new T.ShaderMaterial({
       uniforms: {
@@ -101,7 +103,7 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     group.add(mesh);
-    const seeds = Array.from({ length: count }, (_, i) => ({
+    const seeds = Array.from({ length: turns ? 0 : count }, (_, i) => ({
       phase: (i + noise(i + 458)) / count,
       spin: noise(i + 34) * Math.PI * 2,
       radius: Math.sqrt(noise(i + 51)),
@@ -115,6 +117,20 @@ export function valveBlood(shared: Record<string, T.IUniform>) {
         sample.show && (room === source || room === to) && (!focus || focus === k || focus === room);
       if (!mesh.visible) return;
       const { opening, progress } = sample;
+      if (turns) {
+        const flow = lungFlowAt(c, t);
+        for (let i = 0; i < count; i++) {
+          const branch = Math.floor(i / branchSamples);
+          const r = turns(flow, opening, branch, i % branchSamples, scratch.position);
+          const spin = 131 * branch + (i % perBeat) + progress;
+          scratch.rotation.set(spin * 4, spin * 0.89, spin * 0.41);
+          scratch.scale.set(r, r * 0.84, r);
+          scratch.updateMatrix();
+          mesh.setMatrixAt(i, scratch.matrix);
+        }
+        mesh.instanceMatrix.needsUpdate = true;
+        return;
+      }
       for (let i = 0; i < count; i++) {
         const s = seeds[i],
           u = (s.phase + progress * 2) % 1;

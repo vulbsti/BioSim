@@ -2,13 +2,15 @@ import * as T from "three";
 import shell from "./trunkShell.json";
 import { packedSurface } from "./packedSurface";
 import { scatter, type Section } from "./cells";
-import { diorama, noise, smooth, v3, type InteriorScene } from "./tissue";
+import { diorama, smooth, v3, type InteriorScene } from "./tissue";
 import { lumen, enlargedCells } from "./bloodSpace";
 import { semilunar } from "./semilunar";
 import { trunkFrame } from "./trunkView";
 import { valveOrigin, valveNormal } from "../pulse/valveSeat";
 import { swing } from "../pulse/valveTiming";
 import { lungFlowAt } from "./pulmonaryFlow";
+import { branchSamples, perBeat, pulmonaryCells } from "./pulmonaryCells";
+export { trunkFraction } from "./pulmonaryCells";
 
 const regions = ["trunk", "rightA", "leftA", "rv"];
 const origin = valveOrigin("pulmonary"),
@@ -57,69 +59,27 @@ function lining() {
   return m;
 }
 type Flow = ReturnType<typeof lungFlowAt>;
-// A repeating sample column per branch. Its length and the equal
-// visual allocation of cells are illustrative, not measured regional flow.
-export function trunkFraction(flow: Flow, offset: number) {
-  const passed = offset + flow.valve.progress;
-  const held = 1 + flow.valve.progress - flow.lungs.progress;
-  return 1 / 6 + ((5 / 6) * passed) / (passed < 0 ? 1 : held);
-}
 function column(d: Section, body: T.Group) {
   const shape = enlargedCells();
   const streams = [true, false].map((right, k) => {
-    const path = new T.CatmullRomCurve3([
-      v3(1, -13, 24),
-      origin.clone(),
-      v3(9, 18, 13),
-      v3(9, 25, 2),
-      ...(right
-        ? [v3(0, 27, -14), v3(-17, 23, -24), v3(-39, 20, -28)]
-        : [v3(12, 28, -14), v3(16, 27, -27), v3(23, 22, -41)]),
-    ]);
     const paint = new T.MeshStandardMaterial({ side: T.DoubleSide, vertexColors: true, roughness: 0.41 });
-    const cloud = scatter(d, right ? "rightA" : "leftA", shape, paint, 144);
+    const cloud = scatter(d, right ? "rightA" : "leftA", shape, paint, branchSamples);
     body.add(cloud.mesh);
-    return { path, cloud, paint, k };
+    return { cloud, paint, k };
   });
   const point = v3(),
-    tangent = v3(),
-    side = v3(),
-    up = v3(),
-    axis = v3(1, 0, 0);
+    sample = pulmonaryCells();
   const rich = new T.Color(0xe72d25),
     poor = new T.Color(0x7a0c28);
   return (flow: Flow, aperture: number, eye: T.Vector3, oxygen: number) => {
-    for (const { path, cloud, paint, k } of streams) {
+    for (const { cloud, paint, k } of streams) {
       paint.color.copy(poor).lerp(rich, oxygen * 0.69);
-      // Express distance in fractions of one returned stroke. More
-      // inflow than discharge packs extra cells behind the leading edge.
-      // At the valve only inflow can advance a cell. At the far boundary
-      // valve displacement cancels and the lung flow sets its exit.
-      for (let i = 0; i < 48; i++)
-        for (let beat = -1; beat < 2; beat++) {
-          const n = 131 * k + i;
-          const start = (i + noise(n + 20) * 0.97) / 48 + beat;
-          const t = trunkFraction(flow, start);
-          if (t <= 0 || t >= 1) continue;
-          path.getPoint(t, point);
-          path.getTangent(t, tangent);
-          side.crossVectors(tangent, axis).normalize();
-          up.crossVectors(side, tangent);
-          const a = noise(n + 6) * Math.PI * 2 + t * 0.56;
-          const spread =
-            (1.2 + noise(n + 1) * 6.25) *
-            (1 - 0.53 * (1 - aperture) * (1 - smooth(0, 0.16, Math.abs(t - 1 / 6))));
-          point.addScaledVector(side, spread * Math.cos(a)).addScaledVector(up, spread * Math.sin(a));
-          const valveFade = aperture + (1 - aperture) * smooth(0.026, 0.08, Math.abs(t - 1 / 6));
-          const r =
-            (0.44 + 0.425 * noise(n + 8)) *
-            smooth(0, 0.1, t) *
-            (1 - smooth(0.85, 1, t)) *
-            smooth(5, 13, point.distanceTo(eye)) *
-            valveFade;
-          if (r > 0.03)
-            cloud.put(point.x, point.y, point.z, r, r, r, n * 4 + t * 4, n * 0.89 + t * 7, n * 0.41 - t * 3);
-        }
+      for (let i = 0; i < branchSamples; i++) {
+        const r = sample(flow, aperture, k, i, point) * smooth(5, 13, point.distanceTo(eye));
+        if (r <= 0.03) continue;
+        const spin = 131 * k + (i % perBeat) + flow.valve.progress;
+        cloud.put(point.x, point.y, point.z, r, r, r, spin * 4, spin * 0.89, spin * 0.41);
+      }
       cloud.end();
     }
   };

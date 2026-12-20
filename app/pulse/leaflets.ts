@@ -162,6 +162,8 @@ ${motion}
 ${sectionMotion}
  uniform float amount,squeeze,atrium;attribute vec3 opened,openNormal;
  attribute float rim;varying float contact;
+ attribute float span;
+ varying float along;
  attribute vec2 tethers;
  varying vec2 linkWeight;
  varying vec3 local;
@@ -169,7 +171,7 @@ ${sectionMotion}
  void main(){
  vec3 q=mix(position,opened,amount),normalAtPose=mix(normal,openNormal,amount);
  deform(q,normalAtPose,squeeze,atrium);
- local=q;contact=rim;linkWeight=tethers;
+ local=q;contact=rim;linkWeight=tethers;along=span;
  vec4 p=modelViewMatrix*vec4(q,1.);
  E=-p.xyz;N=normalMatrix*normalAtPose;P=position;
  gl_Position=projectionMatrix*p;
@@ -182,6 +184,7 @@ ${pickGLSL}
  uniform sampler2D grain;
  uniform float variation,closeView,blade,roomKey;
  uniform vec2 muscles;
+ varying float along;
  varying vec2 linkWeight;
  varying float contact;
  varying vec3 E,N,P;
@@ -219,6 +222,26 @@ ${pickGLSL}
    float rough=smoothstep(.54,.83,contact);
    c*=vec3(1.,.91,.88)+vec3(.12,.13,.14)*rough;
    c+=vec3(.191,.163,.146)*support*(.6+.4*diffuse);
+ }
+ // Keep the crescent of attachment continuous with the red wall.
+ // Coordinates run with the leaflet, including the thin marginal band.
+ if(muscles.x<0.&&(roomKey>0.||closeView>.5)){
+   float u=along,t=contact,mid=abs(u-.5);
+   float bow=cos(u*6.283)*.037+.012*sin(u*31.+soft*1.4);
+   float row=t+bow*(.3+.7*t);
+   float fibers=.53*texture2D(grain,vec2(u*.06,row*.56)).r
+              +.47*texture2D(grain,vec2(u*.19,row*1.12+fiber*.013)).r;
+   float hinge=1.-smoothstep(.23,.65,t+.088*(fibers-.5));
+   float band=exp(-pow(9.*(1.-t),2.));
+   float centre=exp(-164.*mid*mid-72.*(t-1.)*(t-1.));
+   float crimp=sin(row*97.+4.*fibers+4.*sin(7.*u));
+   vec3 film=mix(vec3(.48,.196,.14),vec3(.99,.792,.604),.17+.21*fibers+.32*soft+.16*fiber+.015*crimp);
+   film*=.49+.36*diffuse+.16*abs(dot(n,v));
+   film=mix(film,vec3(.34,.085,.056)*(.83+.46*fibers),.85*hinge);
+   float sheen=pow(max(.0,dot(normalize(light*.55+v),normalize(n+vec3((.5-fibers)*.1,(.5-fiber)*.13,0.)))),68.);
+   film+=vec3(.48,.372,.313)*(.47*edge+.89*spec+.65*sheen+.21*band+.39*centre);
+   c=mix(c,film,.69);
+   c*=1.-.42*smoothstep(.965,1.,t);
  }
  float alpha=emphasis(part);
  if(closeView<.5){

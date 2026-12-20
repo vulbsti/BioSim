@@ -7039,12 +7039,19 @@ test("Enlarged cells cross each valve forward only while it passes blood and ret
           continue;
         }
         assert.ok(c.open[k][i] && c.passed[k][i + 1] > c.passed[k][i]);
+        const radius: number[] = [];
         const z = Array.from({ length: sample.count }, (_, index) => {
           sample.getMatrixAt(index, m);
-          return pos.setFromMatrixPosition(m).sub(origin).dot(axis);
+          const d = pos.setFromMatrixPosition(m).sub(origin).dot(axis);
+          radius.push(pos.addScaledVector(axis, -d).length());
+          return d;
         });
         if (flow.opening > 0.9 && previous.length) {
           for (const [j, d] of z.entries()) {
+            // The pulmonary branches turn back across the extended
+            // plane over 45 mm away from the valve. Measure passage
+            // inside the root, including both sides of the opening.
+            if (k === "pulmonary" && radius[j] > 20) continue;
             if (previous[j] < 0 && d >= 0) seen++;
             if (Math.abs(previous[j]) < 9) assert.ok(d >= previous[j] - 0.00001, k);
           }
@@ -7491,5 +7498,51 @@ test("Liver and muscle choose which end reaction to illustrate from their indivi
         a = f.muscleFuel!;
       assert.ok(Math.abs(f.muscleStore - t[i - 1].muscleStore - a.made + a.split) < 1e-7);
     }
+  }
+});
+test("From the ventricle and both sides of the pulmonary turn the same cells advance into both branches", () => {
+  const blood = valveBlood({}),
+    outlet = pulmonaryOutlet();
+  const trunk = outlet.group.getObjectByName("Pulmonary outlet")!;
+  const view = studyFor("heart", "lung-outlet~lung-loop!chambers!trunk", "run")!;
+  const f = timeline("run", 60)[48];
+  const mesh = blood.group.getObjectByName("Passing pulmonary") as T.InstancedMesh;
+  const c = heartCycle({ heartRate: 138, strokeVolume: 85, map: 99, sympathetic: 0.62 });
+  const positions = (sample: T.InstancedMesh) => {
+    const points: T.Vector3[] = [];
+    for (let i = 0; i < sample.count; i++) {
+      const m = new T.Matrix4();
+      sample.getMatrixAt(i, m);
+      if (new T.Vector3().setFromMatrixScale(m).x > 0.025)
+        points.push(new T.Vector3().setFromMatrixPosition(m));
+    }
+    return points;
+  };
+  try {
+    for (const phase of [0.19, 0.28, 0.34]) {
+      blood.update(c, phase, "rv", "");
+      assert.ok(mesh.visible);
+      const seen = positions(mesh);
+      assert.ok(seen.some((v) => v.y > 16 && v.z < 0));
+      for (const side of ["pulmonary-root", "lung-split"] as const) {
+        outlet.update(f, 0, 0, "", 1, phase, false, {
+          ...view,
+          pulse: c,
+          outletView: { side, position: 0.5 },
+        });
+        for (const branch of ["rightA", "leftA"]) {
+          const points = positions(trunk.getObjectByName(branch) as T.InstancedMesh);
+          assert.ok(points.length > 20 && points.some((p) => p.z < -14));
+          for (const p of points)
+            assert.ok(
+              seen.some((q) => p.distanceTo(q) < 0.0001),
+              side + " " + branch,
+            );
+        }
+      }
+    }
+  } finally {
+    outlet.dispose();
+    blood.dispose();
   }
 });
