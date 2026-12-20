@@ -6669,12 +6669,16 @@ export function BodyView(props: Props) {
                 <strong>{props.selectionInfo.title}</strong>
                 <p>{props.selectionInfo.note}</p>
                 {props.selectionInfo.scope && <small>{props.selectionInfo.scope}</small>}
-                <div>
-                  {readings[props.metric][0]}{" "}
-                  <b>
-                    {display(props.frame, props.metric)} {readings[props.metric][1]}
-                  </b>
-                </div>
+                {depth?.replay && props.clip ? (
+                  <div>{depth.reading(props.frame, props.metric)}</div>
+                ) : (
+                  <div>
+                    {readings[props.metric][0]}{" "}
+                    <b>
+                      {display(props.frame, props.metric)} {readings[props.metric][1]}
+                    </b>
+                  </div>
+                )}
                 {props.preview && props.siteAction && (
                   <button className="toBody" onClick={props.enter}>
                     Enter {organs[props.preview][0].toLowerCase()} <ChevronRight size={14} />

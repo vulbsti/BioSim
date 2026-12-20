@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Watch the cilia clear dust](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458&narrow=40&angle=lining&phase=.34&still=1&pose=.2685,.091,0.959,0,0,0) · [PR 405](https://github.com/vulbsti/BioSim/pull/405). Pick a trapped grain or the hairs beneath it. The film continues toward the throat as the air reverses. Rewind the breath to see the same grain at the same stroke.
+**Current work.** [Inspect a receptor in the enlarged synapse](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=smell-contact~smell-relay!smell-bulb%2521smell-cells!contact&phase=.556&cut=100&still=1&pose=.071,.064,.995,0,0,0&angle=smell-contact&full=1) · [PR 406](https://github.com/vulbsti/BioSim/pull/406). Select a structure to open its explanation alongside the scene. On a wide screen the view stays the same size when a list of individual structures replaces a button. Replay descriptions explain the local event.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the smaller passage toward one duct with the breath held still. Make it easy to see how constriction changes the local breath, even when the side panels are hidden.
+**Next visible work.** Travel through the constricted bronchiole with the local breath held still and test passage, narrowing and time independently.
 
 **Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 377, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 405 all 359 Body checks passed. Pulse passed 15 checks and its browser walkthrough at PR 385. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 397 all 194 previews decoded, including 149 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Keep room to inspect and explain · [PR 406](https://github.com/vulbsti/BioSim/pull/406)
+
+- The full browser run at PR 400 found that a hidden hover label prevented expanded desktop inspection from using the side columns. At 1366 × 768 the synapse now has 572 vertical pixels instead of 441 and selecting a receptor opens the local explanation beside it. Details in a replay now use its own description. The previous summary showed carbohydrate in the stomach next to a receptor in the brain.
+- Tested heart, smell synapse, mobile body selection, the meal surface and the branch list. Switching from **Air sacs** to **Upper** keeps the viewport and the angle. The pocket selector now leaves the breath slider clear. The separate full walkthrough still needs a new run.
 
 ### 21 December · A close look at the airway lining · [PR 405](https://github.com/vulbsti/BioSim/pull/405)
 
