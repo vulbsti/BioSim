@@ -479,6 +479,48 @@ test("the assembled body retains every selectable range, group and connection", 
       view.dispose();
     },
   );
+  await t.test("An organ stays distinct while nearby walls and connections remain visible", () => {
+    const f = snapshot(createBody());
+    for (const [trial, id, others] of [
+      ["meal", "stomach", ["gut", "liver", "pancreas", "esophagus", "portal"]],
+      ["meal", "pancreas", ["gut", "stomach", "liver", "mesenteric"]],
+      ["drink", "kidneys", ["bladder", "adrenals"]],
+      ["drink", "bladder", ["kidneys", "ureters"]],
+      ["run", "heart", ["lungs", "airway", "pulmonaryA", "pulmonaryV"]],
+      ["run", "lungs", ["heart", "liver"]],
+    ] as const) {
+      paint(
+        body,
+        null,
+        f,
+        f,
+        0.34,
+        0.2,
+        -1,
+        trial,
+        trial !== "run",
+        "Activity",
+        100,
+        null,
+        null,
+        0,
+        false,
+        id,
+      );
+      const chosen = body.get(id)!;
+      assert.ok(chosen.visible && !chosen.material.transparent, id);
+      for (const key of others) {
+        const m = body.get(key)!;
+        assert.ok(m.visible && m.material.transparent && !m.material.depthWrite, id + " near " + key);
+        assert.ok(m.material.uniforms.nearby.value > 0, key);
+      }
+      assert.ok(body.get("bones")!.material.uniforms.nearby.value < 0);
+    }
+    paint(body, null, f, f, 0, 0, -1, "meal", true);
+    assert.ok([...body.values()].every((m) => m.material.uniforms.nearby.value === 0));
+    paint(body, "stomach", f, f, 0, 0, -1, "meal", false, "Surface");
+    assert.equal(body.get("portal")!.visible, false);
+  });
   await t.test("Sweat leaves the exterior as mist or follows a connected downhill path", () => {
     const effects = transfers(body);
     const { outer, drops, vapor, trails } = effects;

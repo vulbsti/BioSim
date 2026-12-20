@@ -8760,6 +8760,14 @@
 .whole .bodyScene:has(.regionChoice) .tag i {
   visibility: hidden;
 }
+.whole .bodyScene .tag[data-locate="organ"] i {
+  visibility: visible;
+  opacity: 0.56;
+}
+.whole .bodyScene .tag[data-locate="organ"]:is([aria-pressed="true"], :hover, :focus-visible) i {
+  visibility: visible;
+  opacity: 0.96;
+}
 .whole .bodyScene:has(.regionChoice) .tag {
   background: #0f1c26bd;
   border-radius: 8px;
