@@ -241,6 +241,8 @@ import {
   Footprints,
   Rotate3D,
   Maximize2,
+  Eye,
+  EyeOff,
   Minimize2,
 } from "lucide-react";
 import { loadBody, paint, startBodyPrograms, type BodyMeshes } from "./anatomy";
@@ -433,6 +435,7 @@ export function BodyView(props: Props) {
     [parts, setParts] = useState<Detail[]>([]),
     [closeId, setClose] = useState(""),
     [maximized, maximize] = useState(!!mark?.expanded),
+    [quietRoom, hideTools] = useState(false),
     [filter, setFilter] = useState(""),
     [openings, setOpenings] = useState<
       Partial<
@@ -1894,6 +1897,19 @@ export function BodyView(props: Props) {
     passage.current = 0.512;
     isletAt.current = 0.36;
   }, [props.experiment]);
+  // These interiors surround the camera. A larger frame can extend under
+  // the controls without cropping an isolated specimen or a data plot.
+  const surrounds =
+    !!depth &&
+    ((depth.kind === "antrum" && !withBite && !atPits) ||
+      depth.kind === "tunnel" ||
+      inStomach ||
+      inColon ||
+      zone === "in-bend");
+  const immersed = maximized && surrounds;
+  useEffect(() => {
+    hideTools(false);
+  }, [immersed, props.view]);
   useEffect(() => {
     if (!maximized) return;
     if (props.stage >= 0 && !depth) {
@@ -1901,11 +1917,27 @@ export function BodyView(props: Props) {
       return;
     }
     function close(e: KeyboardEvent) {
-      if (e.key === "Escape" && !document.querySelector("dialog[open]")) maximize(false);
+      if (document.querySelector("dialog[open]")) return;
+      if (e.key === "Escape") {
+        if (immersed && quietRoom) hideTools(false);
+        else maximize(false);
+      }
+      if (
+        immersed &&
+        e.key.toLowerCase() === "h" &&
+        !e.repeat &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !(e.target instanceof HTMLElement && e.target.closest("input,textarea,select,[contenteditable]"))
+      ) {
+        e.preventDefault();
+        hideTools((q) => !q);
+      }
     }
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [maximized, props.stage, !!depth]);
+  }, [maximized, props.stage, !!depth, immersed, quietRoom]);
   const crossing = depth?.kind === "slit";
   const passed = props.clip;
   const band = depth?.kind === "sarcomere";
@@ -2142,7 +2174,7 @@ export function BodyView(props: Props) {
   const waitingForBeat = loadingModel === "ready" && (cardiac || conduction);
   const state = waitingForBeat ? cycleState : loadingModel;
   // A selected structure can explain itself immediately in the side
-  // column. Leave free-floating disclosures closed over the anatomy.
+  // column or a passage with enough room around the central activity.
   useLayoutEffect(() => {
     if (!maximized || !depth?.target || state !== "ready") return;
     const info = root.current?.querySelector<HTMLDetailsElement>(".spotInfo");
@@ -6464,6 +6496,7 @@ export function BodyView(props: Props) {
             : "") +
         (organ === "skin" && !depth && lens !== "Inside" ? " skinField" : "") +
         (maximized && state === "ready" ? " maximized" : "") +
+        (immersed ? " immersed" + (quietRoom ? " sceneOnly" : "") : "") +
         (depth?.patrol || depth?.kind === "collector" ? " nodeControls" : "") +
         (depth?.pace ? " walking" : "") +
         (depth?.veins ? " legVeins" : "") +
@@ -6606,7 +6639,11 @@ export function BodyView(props: Props) {
             <details
               key={(props.preview ?? props.focus ?? "") + "~" + props.view}
               className="spotInfo"
-              open={!!tissueRoom && window.matchMedia("(min-width:1120px) and (min-height:740px)").matches}
+              open={
+                immersed
+                  ? !!depth?.target && window.matchMedia("(min-width:741px), (min-height:740px)").matches
+                  : !!tissueRoom && window.matchMedia("(min-width:1120px) and (min-height:740px)").matches
+              }
             >
               <summary aria-label={"About " + props.selectionInfo.title}>
                 {props.preview && props.selectionInfo.title === organs[props.preview][0]
@@ -13003,9 +13040,22 @@ export function BodyView(props: Props) {
               }}
             />
           )}
+          {immersed && state === "ready" && (
+            <button
+              className="quietRoom"
+              aria-keyshortcuts="H"
+              aria-label={quietRoom ? "Show controls" : "Hide controls"}
+              title={quietRoom ? "Show controls (H)" : "Hide controls (H)"}
+              onClick={() => hideTools(!quietRoom)}
+            >
+              {quietRoom ? <Eye /> : <EyeOff />}
+              <b>{quietRoom ? "Show controls" : "Hide controls"}</b>
+            </button>
+          )}
           {(props.stage < 0 || depth) && state === "ready" && (
             <button
-              className={maximized ? "restoreAnatomy" : undefined}
+              className={maximized ? "restoreAnatomy" : surrounds ? "enlargeRoom" : undefined}
+              aria-label={maximized ? "Restore panels" : "Expand anatomy"}
               title={maximized ? "Restore panels" : "Expand anatomy"}
               onClick={() => maximize(!maximized)}
             >
@@ -13015,7 +13065,10 @@ export function BodyView(props: Props) {
                   <b>Restore panels</b>
                 </>
               ) : (
-                <Maximize2 />
+                <>
+                  <Maximize2 />
+                  {surrounds && <b>Expand</b>}
+                </>
               )}
             </button>
           )}

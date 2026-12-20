@@ -11419,6 +11419,69 @@ try {
     await card("pancreas-drops").waitFor();
     await click("Close explorer");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=2&organ=stomach&view=antrum~cutaway&pose=0,0,0.757,0,0,0&angle=surface&phase=0.68&still=1",
+    );
+    await ready();
+    const room = p.locator(".bodyScene"),
+      canvas = room.locator("canvas[data-camera]");
+    await canvas.waitFor();
+    const shot = () => canvas.getAttribute("data-camera"),
+      travel = p.getByLabel("Approach the stomach outlet"),
+      wave = p.getByLabel("Scrub stomach contraction");
+    await travel.waitFor();
+    await p.waitForTimeout(380);
+    const before = await shot(),
+      oldFrame = (await canvas.boundingBox())!;
+    const time = p.getByLabel("Experiment time");
+    const t = await time.inputValue();
+    await click("Expand anatomy");
+    await p.locator(".bodyScene.immersed").waitFor();
+    await p.waitForTimeout(480);
+    const after = (await canvas.boundingBox())!;
+    const screen = p.viewportSize()!;
+    assert.ok(after.height > oldFrame.height + 80, JSON.stringify([oldFrame, after]));
+    assert.equal(after.width, screen.width);
+    assert.equal(await shot(), before);
+    await click("Hide controls");
+    await p.locator(".sceneOnly").waitFor();
+    assert.ok(await time.isVisible());
+    assert.ok(!(await travel.isVisible()));
+    await p.keyboard.press("h");
+    await travel.waitFor();
+    await p.keyboard.press("h");
+    await p.locator(".sceneOnly").waitFor();
+    await canvas.click({ position: { x: after.width * 0.305, y: after.height * 0.244 } });
+    const note = room.locator(".spotInfo[open] section");
+    await note.waitFor();
+    await p.waitForTimeout(320);
+    assert.ok(await travel.isVisible());
+    assert.equal(await shot(), before);
+    assert.equal(await wave.inputValue(), "68");
+    assert.equal(await time.inputValue(), t);
+    assert.deepEqual(await canvas.boundingBox(), after);
+    const r = (await note.boundingBox())!,
+      links = (await room.locator(".depthTop").boundingBox())!;
+    assert.ok(r.y >= links.y + links.height - 1 || r.x + r.width <= links.x, JSON.stringify([r, links]));
+    assert.ok(r.y + r.height <= (await travel.boundingBox())!.y);
+    await room.locator(".sites").getByRole("button", { name: "Contents", exact: true }).click();
+    await p.locator("canvas[data-target=meal]").waitFor();
+    await note.waitFor();
+    assert.match(await note.innerText(), /Large pieces/);
+    assert.equal(await shot(), before);
+    await click("Hide controls");
+    await p.keyboard.press("Escape");
+    await travel.waitFor();
+    assert.ok(await room.evaluate((e) => e.classList.contains("maximized")));
+    await p.keyboard.press("Escape");
+    await click("Expand anatomy");
+    await click("Restore panels");
+    await p.locator(".bodyScene:not(.maximized) canvas").waitFor();
+    assert.equal(await shot(), before);
+    assert.equal(await time.inputValue(), t);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
