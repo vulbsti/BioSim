@@ -22,6 +22,7 @@ import { acinusStudy } from "./acinusStudy";
 import { pancreasStudy } from "./pancreasStudy";
 import { lobularStudy } from "./lobuleStudy";
 import { hepaticStudy } from "./hepaticStudy";
+import { glomerulusStudy } from "./glomerulusStudy";
 import { filterStudy } from "./filterStudy";
 import { brainBarrierStudy } from "./brainBarrierStudy";
 import { juiceStudy } from "./juiceStudy";
@@ -189,6 +190,7 @@ export type StudyKind =
   | "chew"
   | "cutaway"
   | "bend"
+  | "glomerulus"
   | "filter-wall"
   | "brain-barrier"
   | "gastric-fluid"
@@ -324,6 +326,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   parietal: "Parietal cell · enlarged section",
   pepsin: "Stomach · one molecule",
   gland: "Stomach body · representative gland",
+  glomerulus: "Kidney filter · HRA model",
   "filter-wall": "Glomerulus · enlarged vessel wall",
   "brain-barrier": "Brain · representative capillary",
   "gastric-fluid": "Stomach · enlarged illustration",
@@ -513,6 +516,7 @@ export function acidGateAddress(d: Study, occupied: boolean, target = d.target) 
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.kind === "glomerulus" && target === d.targetGroup) return address(d.kind, d.parent);
   if ((d.kind === "cutaway" || d.kind === "colon-path") && d.lumen)
     return variant(d, "inside", d.target === target ? "" : target);
   if (d.bronchus) return variant(d, "to-" + d.bronchus, d.target === target ? "" : target);
@@ -890,6 +894,7 @@ export function studyFor(
   if (focus === "kidneys" && name === "principal") return principalStudy(parent, target, sample === "locked");
   if (focus === "kidneys" && name === "pore") return poreStudy(parent, target, sample === "flat");
   if (focus === "kidneys" && name === "collecting") return collectingStudy(parent, target);
+  if (focus === "kidneys" && name === "glomerulus") return glomerulusStudy(parent, target);
   if (focus === "kidneys" && name === "filter-wall") return filterStudy(parent, target);
   if (focus === "kidneys" && name === "nephron") return nephronStudy(parent, target);
   const option = entry(focus);

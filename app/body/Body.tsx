@@ -3982,7 +3982,9 @@ export default function Body() {
             In Kidneys choose Section. The Human Reference Atlas (HRA) shows the selected side using a
             different reference body. The left side opens by default. Choose a striped pyramid to see its tip,
             cup and outlet. The gold wave indicates relative flow. If the atlas cannot load, a diagram shows
-            the groups instead. One nephron opens an enlarged illustration. In Filter wall, choose At the slit
+            the groups instead. One nephron opens an enlarged illustration. Choose Glomerulus to open a
+            reference filter and select a podocyte or the loops near it. The 15 cell numbers identify this HRA
+            example only. The cup, motion and blue fluid are illustrations. In Filter wall, choose At the slit
             to see the lining, basement membrane and podocyte feet. Pores and slits are enlarged differently
             from red cells. The 70% example changes the filtration rate without assigning a cause. See{" "}
             <a href="https://www.ncbi.nlm.nih.gov/books/NBK554544/" target="_blank" rel="noreferrer">

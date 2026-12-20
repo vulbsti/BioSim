@@ -7944,3 +7944,48 @@ test("the camera in the colon keeps its parent selection and water responds to c
   assert.ok(water(26, false) < water(26, true));
   assert.equal(water(12, true, false), water(12, true));
 });
+import { glomerulusScene, prepareGlomerulus } from "../../app/body/glomerulus";
+test("every reference podocyte has a neighbouring capillary region and a way back from the slit", async () => {
+  await prepareGlomerulus();
+  const scene = glomerulusScene(),
+    f = timeline("drink", 600)[45];
+  try {
+    const parent = address("nephron", address("kidney", "surface~kidney-right", "pyramid-9"), "filter");
+    for (const n of Array.from({ length: 15 }, (_, i) => i + 1)) {
+      for (const kind of ["cell", "loop"]) {
+        const target = kind + "-" + n,
+          path = address("glomerulus", parent, target);
+        const d = studyFor("kidneys", path, "drink")!;
+        assert.equal(d.target, target);
+        assert.equal(d.parent, parent);
+        assert.equal(d.scope, "Both kidneys");
+        assert.equal(studyFor("kidneys", address("filter-wall", path), "drink")!.parent, path);
+        const hit = scene.group.getObjectByName(target) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+        scene.update(f, 0, 0, target, 1);
+        assert.ok(hit.geometry.index!.count > 210);
+        assert.equal(hit.material.opacity, 1);
+        assert.equal(
+          (scene.group.getObjectByName("cup") as T.Mesh<T.BufferGeometry, T.Material>).material.transparent,
+          true,
+        );
+        const nearby = scene.group.getObjectByName((kind === "cell" ? "loop" : "cell") + "-" + n) as T.Mesh<
+          T.BufferGeometry,
+          T.Material
+        >;
+        assert.ok(nearby.material.opacity < 0.1);
+        assert.equal(studyFor("kidneys", targetAddress(d, d.targetGroup!), "drink")!.target, "");
+      }
+    }
+    for (const target of ["cell-0", "cell-16", "loop-2abc", "loop-01"])
+      assert.equal(studyFor("kidneys", address("glomerulus", parent, target), "drink")!.target, "");
+    const ray = new T.Raycaster(new T.Vector3(0, 0, 70), new T.Vector3(0, 0, -1));
+    scene.update(f, 0.1, 0, "", 0);
+    scene.group.updateMatrixWorld();
+    assert.equal(scene.pick(ray), "cup");
+    scene.update(f, 0.1, 0, "", 1);
+    scene.group.updateMatrixWorld();
+    assert.match(scene.pick(ray)!, /^(cell|loop)-/);
+  } finally {
+    scene.dispose();
+  }
+});

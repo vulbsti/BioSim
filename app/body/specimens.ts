@@ -110,6 +110,7 @@ import type { StudyKind } from "./depth";
 import { vasopressinScene } from "./v2";
 import { aquaporinScene } from "./aquaporin";
 import { collectingScene } from "./collecting";
+import { glomerulusScene } from "./glomerulus";
 import { nephronScene } from "./nephron";
 import { bladderScene } from "./bladder";
 import { thermalPath } from "./thermalPath";
@@ -237,6 +238,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   collecting: collectingScene,
   distal: distalScene,
   remodel: remodelScene,
+  glomerulus: glomerulusScene,
   nephron: nephronScene,
   voiding: voidingScene,
   ovarian: ovarianScene,

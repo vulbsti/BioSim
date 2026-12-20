@@ -12227,6 +12227,48 @@ try {
     assert.equal(await cut.inputValue(), "67");
     assert.equal(await time.inputValue(), "1280");
   }
+  {
+    // Pick real folded surfaces, switch from the far side of the tuft to the
+    // overlying cell and return at both magnifications without camera drift.
+    await p.goto(url + "?case=drink&dose=600&t=45&organ=kidneys&view=nephron~kidney~filter");
+    await ready();
+    const cv = p.locator('canvas[data-tissue="glomerulus"][data-camera]');
+    await click("Glomerulus");
+    await cv.waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    const box = (await cv.boundingBox())!;
+    const xy: [number, number] = [box.x + box.width * 0.5, box.y + box.height * 0.5];
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(...xy);
+    else await p.mouse.click(...xy);
+    await p.locator('canvas:is([data-target^="loop-"],[data-target^="cell-"])').waitFor({ timeout: 7000 });
+    const cells = p.getByLabel("Wrapping cell");
+    await cells.selectOption("1");
+    await heading("Podocyte 1");
+    await click("Under cell");
+    await heading("Loops by cell 1");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Show cell");
+    await p.locator('canvas[data-target="cell-1"]').waitFor();
+    const cut = p.getByLabel("Open Bowman’s capsule");
+    await cut.fill("84");
+    await click("Filter wall");
+    await click("At the slit");
+    await p.locator('canvas[data-extent="renal-slit"]').waitFor();
+    await click("Back to filter");
+    await p.locator('canvas[data-target="cell-1"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await cut.inputValue(), "84");
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(href);
+    await ready();
+    await cv.waitFor();
+    assert.equal(await cells.inputValue(), "1");
+    await click("Filtrate");
+    await heading("Filtrate");
+    await click("Back to nephron");
+    await p.locator('canvas[data-tissue="nephron"][data-target="filter"]').waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
