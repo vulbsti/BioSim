@@ -44,14 +44,42 @@ const sites: (Site & { at: number })[] = [
     note: "The duct beside the upper back teeth delivers saliva from the parotid gland. Other glands open under the tongue. Saliva wets the pieces and contains amylase, which begins to split starch.",
   },
 ];
-export function chewStudy(parent: string, target: string): Study {
-  const site = sites.find((s) => s.id === target);
+const jawSites: (Site & { at: number })[] = [
+  {
+    id: "masseter",
+    name: "Masseter",
+    color: "#ef8667",
+    at: 0.2,
+    note: "The cheekbone stays still. The lower end of the masseter pulls the jaw up as the back teeth press into the food. Try At teeth at this instant.",
+  },
+  {
+    id: "fan",
+    name: "Temporalis",
+    color: "#e59476",
+    at: 0.43,
+    note: "This broad fan converges on the lower jaw. Its narrow end comes up under the bony arch as you close your mouth.",
+  },
+  {
+    id: "cheek",
+    name: "Buccinator",
+    color: "#df766c",
+    at: 0.32,
+    note: "This thin cheek wall keeps the bite on the chewing surfaces. The tongue works against it from inside. The duct crosses the jaw and turns through the cheek.",
+  },
+  ...sites.filter((s) => s.id === "jaw" || s.id === "saliva"),
+];
+export function chewStudy(parent: string, target: string, cheek = false): Study {
+  const options = cheek
+    ? [...jawSites, ...sites.filter((s) => s.id === target && s.id !== "saliva" && s.id !== "jaw")]
+    : sites;
+  const site = options.find((s) => s.id === target);
   return {
     kind: "chew",
     parent: parent || "esophagus",
     target: site?.id ?? "",
-    sites,
-    title: site?.name ?? "How a bite holds together",
+    sites: options,
+    cheek,
+    title: site?.name ?? (cheek ? "What closes the jaw?" : "How a bite holds together"),
     back:
       parent === "body"
         ? "Back to body"
@@ -62,7 +90,9 @@ export function chewStudy(parent: string, target: string): Study {
             : "Back to stomach",
     note:
       site?.note ??
-      "Watch the back teeth crush the bite. Look from above to see how the tongue gathers the wet pieces. The upper teeth fade to reveal the transfer.",
+      (cheek
+        ? "Look at the muscle between the cheekbone and jaw. It thickens as the teeth come together. Follow the blue duct from the gland by the ear, then choose At teeth to see where the saliva goes."
+        : "Watch the back teeth crush the bite. Look from above to see how the tongue gathers the wet pieces. The upper teeth fade to reveal the transfer."),
     scope: "Before the meal",
     metrics: ["stomach", "emptying"],
     replay: {

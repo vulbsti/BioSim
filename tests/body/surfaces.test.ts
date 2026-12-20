@@ -1,3 +1,4 @@
+import { salivaPath } from "../../app/body/cheek";
 import { expressions, showFaceLayer } from "../../app/body/expressionAtlas";
 import { headBlink, moveLids } from "../../app/body/bodyBlink";
 import { colonAt } from "../../app/simulation/colon";
@@ -272,6 +273,64 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.ok(hits().includes("surface~face-molars"));
       showFaceLayer(g, false);
       assert.equal(hits()[0], "surface~face-left-masseter");
+    },
+  );
+  await t.test(
+    "A shared bite holds the upper attachment still, carries the lower one and lands at the duct outlet",
+    () => {
+      const scene = chewingScene(body),
+        frame = snapshot(createBody());
+      const cheek = studyFor("stomach", "chew~body~~cheek", "meal")!;
+      const inside = studyFor("stomach", "chew~body", "meal")!;
+      assert.equal(cheek.cheek, true);
+      const meshes: T.Mesh[] = [];
+      scene.group.traverse((o) => {
+        if (o instanceof T.Mesh) meshes.push(o);
+      });
+      const find = (id: string) => meshes.find((m) => m.userData.reference === id)!;
+      const jaw = find("FJ3289"),
+        m = find("surface~face-left-masseter");
+      const p = m.geometry.getAttribute("position");
+      const bind = p.clone();
+      const point = (q: typeof p, i: number) => new T.Vector3().fromBufferAttribute(q, i);
+      const duct = salivaPath(body);
+      assert.equal(duct.points.length, 49);
+      const origin = new T.Vector3(478, 4, 69);
+      const ray = new T.Raycaster(origin, new T.Vector3(27, 9, -16).sub(origin).normalize());
+      const sample = (at: number, view: typeof cheek) => {
+        scene.update(frame, 0, 0, "", 1, at, false, view);
+        scene.group.updateMatrixWorld(true);
+        const tube = find("left-parotid-duct").geometry.getAttribute("position");
+        const outlet = new T.Vector3();
+        for (let i = tube.count - 18; i < tube.count - 1; i++) outlet.add(point(tube, i));
+        assert.ok(outlet.multiplyScalar(1 / 17).distanceTo(duct.getPoint(1)) < 0.001);
+        return meshes
+          .filter((m) => m.name === "bite")
+          .map((m) => m.geometry.getAttribute("position").array.slice());
+      };
+      for (const at of [0.08, 0.2, 0.32, 0.44, 0.83, 0.08]) {
+        const pieces = sample(at, cheek);
+        let top = 0,
+          low = 0;
+        for (let i = 0; i < p.count; i++) {
+          const from = point(bind, i),
+            actual = point(p, i);
+          if (from.y >= 1571) {
+            top++;
+            assert.ok(actual.distanceTo(from) < 0.001);
+          }
+          if (from.y <= 1531) {
+            low++;
+            const expected = jaw.localToWorld(from);
+            assert.ok(expected.distanceTo(m.localToWorld(actual)) < 0.001);
+          }
+        }
+        assert.ok(top > 10 && low > 10);
+        assert.equal(scene.pick(ray), "masseter");
+        assert.deepEqual(sample(at, inside), pieces);
+        assert.notEqual(scene.pick(ray), "masseter");
+      }
+      scene.dispose();
     },
   );
   await t.test("Whole-body steps keep skin, vessels, bones and muscle together under a pick", () => {
