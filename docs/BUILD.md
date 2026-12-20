@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Compare the inlets](http://localhost:3016/body/?case=drink&dose=600&t=120&organ=bladder&view=reservoir&angle=inlet-view&pose=.084,.01,1,0,0,0&cut=100&still=1&phase=.25) · [PR 358](https://github.com/vulbsti/BioSim/pull/358). **Inlets** has a local motion control. Select **Right jet** or **Left jet**, or scrub the cycle without advancing the whole experiment.
+**Current work.** [Look inside a mixed meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48) · [PR 359](https://github.com/vulbsti/BioSim/pull/359). The entry controls show stomach contents and an intestinal crossing. A deployment without the stills can render the two shortcuts locally, including the reference filter in the Water experiment.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Improve the entry choices when a generated gallery is unavailable. Check real links from the front page and from inside the organs on phone and desktop, including the actual production previews.
+**Next visible work.** Reduce the wait for the first usable body. A first visit to the Meal overview showed a long pause at shader setup and a second cost preparing atlas surfaces. Compare the same view before and after with the same browser, visual quality and inputs.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 343 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 340 all 141 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 358 all 325 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 343 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 340 all 141 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 359 all 326 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · A useful entry without the gallery · [PR 359](https://github.com/vulbsti/BioSim/pull/359)
+
+- Render only missing supported shortcuts in a temporary worker. Keep the existing prepared images first and retain the working buttons if offscreen graphics are unavailable. Load the kidney filter reference on demand before drawing the nephron.
+- In a build without prepared images, all four experiment pairs and the insulin pair rendered and held their positions. Rechecked Sugar uptake and Kidney tubule at 24 and 60 minutes. Startup timings varied with server load. A separate profile found a roughly four-second first-draw task on a cold Meal view.
 
 ### 20 December · Hold one arrival · [PR 358](https://github.com/vulbsti/BioSim/pull/358)
 

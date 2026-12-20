@@ -12271,6 +12271,35 @@ try {
     await p.getByRole("button", { name: "At inlets" }).waitFor();
     assert.equal(await bar.count(), 0);
   }
+  {
+    const cards = p.getByRole("group", { name: "Look inside", exact: true });
+    const distinct = async () => {
+      await p.waitForFunction(
+        () => {
+          const pictures = [...document.querySelectorAll<HTMLImageElement>(".entryViews img")];
+          return pictures.length === 2 && pictures.every((x) => x.complete && x.naturalWidth >= 320);
+        },
+        null,
+        { timeout: 45000 },
+      );
+      const images = await cards
+        .locator("img")
+        .evaluateAll((imgs) => imgs.map((img) => (img as HTMLImageElement).currentSrc));
+      assert.equal(new Set(images).size, 2);
+    };
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48");
+    await ready();
+    await distinct();
+    await click("Go inside · Sugar uptake");
+    await p.locator('canvas[data-tissue="tunnel"]').waitFor();
+    assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+    await p.goto(url + "?case=drink&dose=600&t=120");
+    await ready();
+    await distinct();
+    await click("Go inside · Kidney tubule");
+    await p.locator('canvas[data-tissue="nephron"]').waitFor();
+    assert.equal(new URL(p.url()).searchParams.get("t"), "120");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

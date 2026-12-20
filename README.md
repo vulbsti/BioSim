@@ -50,14 +50,14 @@ Begin with the [build checkpoint](docs/BUILD.md) and [design principles](docs/VI
 
 ### Images for Explore
 
-Links work immediately. A worker with WebGL can render the featured nine on demand. The other entries use a system drawing when no images are supplied. For the full illustrated catalog, start the server, install Playwright Chromium and use a new output path outside the checkout. These commands render the built-in fictional examples and rebuild the app with an on-demand gallery.
+Links work immediately. With OffscreenCanvas and WebGL, a background worker can render the current experiment's two main entry views and the nine featured scenes on demand. The shortcut layout stays fixed while they load. For the full illustrated catalog, start the server, install Playwright Chromium and use a new output path outside the checkout. These commands render the built-in fictional examples and rebuild the app with an on-demand gallery.
 
 ```sh
 npm run build:activities -- /tmp/biosim-activities.json
 BIOSIM_GALLERY=/tmp/biosim-activities.json npm run build
 ```
 
-Rerunning the first command with the same path resumes from its adjacent `.frames` directory. Choose a fresh filename to replace older views after changing the models. Use `BIOSIM_URL` for a different local server. The smaller `npm run build:previews -- /tmp/biosim-previews.json` still covers the first nine. Only the example canvases enter the gallery. The activity builder includes extra views for the steps in Paths. The numbers alongside them follow the current run. Production builds split the generated WebP stills into individual files. The body can show two at a time without downloading the full gallery. Without generated stills, the same shortcuts work with illustrated symbols.
+Rerunning the first command with the same path resumes from its adjacent `.frames` directory. Choose a fresh filename to replace older views after changing the models. Use `BIOSIM_URL` for a different local server. The smaller `npm run build:previews -- /tmp/biosim-previews.json` still covers the first nine. Only the example canvases enter the gallery. The activity builder includes extra views for the steps in Paths. The numbers alongside them follow the current run. Production builds split the generated WebP stills into individual files. The body can show two at a time without downloading the full gallery. Where a preview is unavailable, the same shortcut works with an illustrated symbol.
 
 ## Check
 

@@ -27,6 +27,8 @@ export default defineConfig(({ command }) => {
     define: { __EXAMPLE_PICTURES__: JSON.stringify(previews) },
     root: path("./web"),
     publicDir: path("./public"),
+    // Keep the kidney filter reference out of unrelated offscreen previews.
+    worker: { format: "es" as const },
     plugins: [
       react(),
       {
