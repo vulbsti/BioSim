@@ -151,7 +151,7 @@ import { TargetDistance } from "./FocusPanel";
 import { walkRead, WalkControl, Signals } from "./StrideControls";
 import { exercisePose } from "./exercisePose";
 import { HeldStride } from "./HeldStride";
-import { strideProfile, wrap } from "./walking";
+import { strideProfile, wrap, walkingSignal } from "./walking";
 import { inRightLeg } from "./movement";
 import { proteaseLabel, proteinMoment } from "./peptides";
 import { mixingSeconds, mixingLabel, mixStep } from "./mixingStudy";
@@ -389,6 +389,7 @@ export function BodyView(props: Props) {
   const mark = props.share.mark;
   const resumePhase = (kind: StudyKind, fallback: number) =>
     props.depth?.kind === kind ? (mark?.moment ?? fallback) : fallback;
+  const returnToStep = useRef("");
   const savedClose = useRef(mark?.zone === "close");
   const [available, setAvailable] = useState<Set<Piece>>(new Set()),
     [parts, setParts] = useState<Detail[]>([]),
@@ -1600,10 +1601,11 @@ export function BodyView(props: Props) {
         ? (props.frame[active] / props.rest[active]).toFixed(2) + "× rest"
         : "";
   useEffect(() => {
-    if (selection && savedClose.current) {
+    if (selection && (savedClose.current || returnToStep.current === selection.id)) {
       savedClose.current = false;
       setClose(selection.id);
     } else setClose("");
+    if (!depth) returnToStep.current = "";
     setFilter("");
   }, [selection, inside, inspectingMuscle]);
   // Keep cuts, context and chosen viewpoints through cross-organ jumps.
@@ -10728,7 +10730,17 @@ export function BodyView(props: Props) {
               </button>
             )}
             {organ === "muscle" && props.id === "run" && (
-              <button className="depthEntry" onClick={() => study(address("stride", view))}>
+              <button
+                className="depthEntry"
+                onClick={() => {
+                  if (stepping && selection?.key === "muscle") {
+                    props.share.pause();
+                    stepAt.current = strideAt.current;
+                    if (close) returnToStep.current = selection.id;
+                    study(address("stride", view, walkingSignal(selection.id)));
+                  } else study(address("stride", view));
+                }}
+              >
                 Walk
               </button>
             )}
@@ -11152,6 +11164,7 @@ export function BodyView(props: Props) {
       {stepping && (inStep || props.preview === "muscle") && selection?.key === "muscle" && (
         <HeldStride
           at={strideAt.current}
+          id={selection.id}
           left={/left/i.test(selection.name)}
           move={(t) => {
             strideAt.current = t;

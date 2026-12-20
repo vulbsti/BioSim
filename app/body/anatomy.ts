@@ -288,7 +288,7 @@ uniform vec3 base;
 #ifdef FACIAL
 varying float facial;
 #endif
-uniform float ghost,signal,beat,shell,context,workload,nearby;
+uniform float ghost,signal,beat,shell,context,workload,nearby,walkSignal;
 uniform vec2 signalCue;
 #ifdef BOWEL
 uniform float drained;
@@ -656,6 +656,14 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
  if(air.x>0.){c=mix(c,vec3(.31,.65,.78),.29*air.y); alpha*=.78+.28*edge;}
  #endif
  #ifdef MUSCLE
+ // Warm the visible fibre bundles with the same envelope as the
+ // example trace. This is a timing cue, not contraction strength.
+ if(walkSignal>0.){
+    float strength=walkSignal*(.27+.6*fibres+.33*bundles);
+    vec3 activeMuscle=c*vec3(1.35,1.06,.94)+vec3(.17,.055,.028);
+    gl_FragColor=vec4(activeMuscle+vec3(.93,.62,.075)*strength+edge*vec3(.11,.085,.028),1.);
+    return;
+ }
  // A selected muscle can be only a few pixels across or covered by
  // several translucent neighbours. Keep the fibres warm and opaque.
  if(context>.4){
@@ -1142,6 +1150,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         base: { value: new T.Color(hex).convertLinearToSRGB() },
         ghost: { value: 0 },
         nearby: { value: 0 },
+        walkSignal: { value: 0 },
         shell: { value: -1 },
         context: { value: 0 },
         vesselNow: { value: new T.Vector4() },

@@ -3,7 +3,7 @@ import type { BodyMeshes } from "./anatomy";
 import type { Detail, Piece } from "./explore";
 import { head, left, right, pelvis, trunk, strideRig } from "./strideRig";
 import { strideWeights, strideFloor } from "./walkingAnatomy";
-import { smooth } from "./walking";
+import { smooth, walkingSignal, signalIntensity } from "./walking";
 
 type Surface = T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
 const flexible = new Set<Piece>(["skin", "muscle", "bones", "vessels", "veins"]);
@@ -143,6 +143,11 @@ export function exercisePose(body: BodyMeshes, scene: T.Scene) {
     if (selection && key) {
       if (flexible.has(key)) {
         // The highlighted copy uses the same attributes and palette.
+        if (key === "muscle") {
+          const channel = active && detail ? walkingSignal(detail.id) : undefined;
+          selection.material.uniforms.walkSignal.value =
+            channel && detail ? signalIntensity(channel, t, detail.id.endsWith("M")) : 0;
+        }
         if (active && detail && key === "muscle") {
           // The GPU can move a hand or foot entirely beyond its rest sphere.
           // Only this one highlighted copy needs to bypass the static cull.

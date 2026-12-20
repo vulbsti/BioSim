@@ -12208,3 +12208,57 @@ body:has(.whereAtlas[open]) {
     height: 75px;
   }
 }
+.whole .walkingTrace {
+  position: absolute;
+  z-index: 4;
+  top: 54%;
+  left: 5%;
+  width: clamp(90px, 9vw, 126px);
+  color: #e9e2d7;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-shadow: 0 2px 4px #000;
+}
+.whole .walkingTrace svg {
+  width: 94%;
+  overflow: visible;
+}
+.whole .walkingTrace span {
+  color: #ffd49e;
+}
+.whole .walkingTrace button {
+  color: #ffd49e;
+  background: #241f1b;
+  font-size: 11px;
+  border: 1px solid #795331;
+  border-radius: 16px;
+  padding: 0 10px;
+  height: 31px;
+}
+.whole .walkingTrace button:hover {
+  background: #49311f;
+}
+.whole .bodyScene:not(.study) .walkingTrace {
+  top: auto;
+  bottom: 11%;
+}
+@media (max-width: 960px), (max-height: 615px) {
+  .whole .walkingTrace {
+    left: 4px;
+    width: 77px;
+    gap: 4px;
+    font-size: 10px;
+    top: 45%;
+  }
+  .whole .walkingTrace button {
+    padding-inline: 6px;
+    font-size: 10px;
+  }
+  .whole .bodyScene:not(.study) .walkingTrace {
+    bottom: 13%;
+  }
+}

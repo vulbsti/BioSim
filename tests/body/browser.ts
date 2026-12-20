@@ -11443,6 +11443,44 @@ try {
     await p.locator('canvas[data-stride="0.001"]').waitFor();
     assert.deepEqual(await view(), held);
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&angle=close&pose=-.966,.022,.251,0,0,0&phase=.82&still=1&organ=muscle&view=FJ1442",
+    );
+    await ready();
+    await heading("Right vastus lateralis");
+    const cv = p.locator(".bodyScene canvas");
+    const held = (t: number) => p.locator('canvas[data-extent=close][data-stride="' + t + '"]').waitFor();
+    await held(0.82);
+    await click("Show peak");
+    await held(0.08);
+    const pose = await cv.getAttribute("data-camera");
+    await click("Walk");
+    await heading("Outer thigh");
+    await p.locator('.stepControl[data-phase="8"]').waitFor();
+    await click("Back to muscles");
+    await held(0.08);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Show low");
+    await held(0.82);
+    await click("Show walking example");
+    assert.equal(await p.locator(".walkingTrace").count(), 0);
+    await click("Show walking example");
+    await held(0.82);
+    const parts = p.getByRole("combobox", { name: "Inspect one structure" });
+    await parts.selectOption("FJ1443");
+    await heading("Right vastus medialis");
+    assert.equal(await p.locator(".walkingTrace").count(), 0, "Keep an unmeasured neighbour unlit");
+    await parts.selectOption("FJ1394M");
+    await p.getByText("Mirrored signal", { exact: true }).waitFor();
+    await click("Show peak");
+    await p.locator('canvas[data-stride="0.96"]').waitFor();
+    assert.match(
+      (await p.getByRole("slider", { name: "Move through one stride" }).getAttribute("aria-valuetext"))!,
+      /Heel rises · Left knee/,
+    );
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
