@@ -7,13 +7,19 @@ import { pumpKeys, pumpSteps, pumpReading, type PumpPick } from "./beat";
 // Off the rendering thread. During a fast scrub keep only the latest
 // pending body frame rather than solving every intermediate beat.
 export type CycleResult = { source: Frame; cycle: HeartCycle };
-export function useCycle(active: boolean, f: Frame, ready?: (result: CycleResult) => void) {
+export function useCycle(
+  active: boolean,
+  f: Frame,
+  ready?: (result: CycleResult) => void,
+  failed?: () => void,
+) {
   const next = useRef<Frame | null>(null);
   const calculate = useRef<(() => void) | null>(null);
   const cycle = useRef<HeartCycle | null>(null);
   useEffect(() => {
     if (!active) return;
     const worker = new Worker(new URL("./beat.worker.ts", import.meta.url), { type: "module" });
+    if (failed) worker.onerror = failed;
     let requested: Frame | null = null;
     const request = () => {
       const frame = next.current;
@@ -40,7 +46,7 @@ export function useCycle(active: boolean, f: Frame, ready?: (result: CycleResult
       next.current = null;
       cycle.current = null;
     };
-  }, [active, ready]);
+  }, [active, ready, failed]);
   useEffect(() => {
     if (active) {
       next.current = f;

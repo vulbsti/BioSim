@@ -14,7 +14,7 @@ export const areas = [
   area(
     "Stomach",
     ["stomach"],
-    "cutaway cavity filling antrum gastric-fluid reflux gland parietal acid-gate barrier pepsin",
+    "cutaway cavity filling antrum gastric-fluid reflux reflux-wall gland parietal acid-gate barrier pepsin",
     "gastric",
   ),
   area(
@@ -36,7 +36,7 @@ export const areas = [
   area(
     "Heart",
     ["heart"],
-    "heart-activity chambers aorta head-supply lung-loop lung-outlet vein-mouths #chambers rhythm",
+    "heart-activity chambers aorta coronary-slice coronary-bed head-supply lung-loop lung-outlet vein-mouths #chambers rhythm",
     "heartbeat cardiac pulse",
   ),
   area(
@@ -80,6 +80,7 @@ export const areas = [
   area("Adrenal glands", ["adrenals"], "adrenal chromaffin", "adrenaline"),
 ];
 export function sceneKey(d: Destination) {
+  if (d.preset === "coating") return "reflux-wall";
   if (d.preset === "filling" || d.preset === "cavity" || d.preset === "ride") return d.preset;
   const kind = d.view.split("~")[0];
   return kind === "activity" ? d.region + "-" + kind : kind;
@@ -103,7 +104,7 @@ const related: Partial<Record<Region, string[]>> = {
   bones: ["island", "heme"],
   lungs: ["hemoglobin", "capacity"],
   heart: ["#artery/60/cross"],
-  vessels: ["duplex", "calf-section"],
+  vessels: ["coronary-slice", "coronary-bed", "duplex", "calf-section"],
 };
 // Some inspections share a simulation region but sit in a different
 // place on the body. Keep the menus oriented to what is on screen.
@@ -145,7 +146,8 @@ export function nearOrgan(d: Destination, organ: Region, active?: string) {
     return ["nerves", "axon", "touch", "fingertip", "tap", "spinal", "stride"].includes(sceneKey(d));
   if (organ === "stomach" && active && biteViews.includes(active))
     return (
-      biteViews.includes(sceneKey(d)) || ["cutaway", "reflux", "filling", "cavity"].includes(sceneKey(d))
+      biteViews.includes(sceneKey(d)) ||
+      ["cutaway", "reflux", "reflux-wall", "filling", "cavity"].includes(sceneKey(d))
     );
 
   return related[organ]?.includes(sceneKey(d)) || (areaOf(d)?.organs.includes(organ) ?? d.region === organ);

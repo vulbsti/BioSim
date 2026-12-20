@@ -48,6 +48,12 @@ const examples = {
   steady: ["Steady release · 8 min", run + "&compare=adrenaline"],
   blood: ["Lower Hb · 8 min", run + "&compare=hemoglobin"],
   artery: ["Scan · 8 min", run + "&compare=scan"],
+  stream: ["What if · 60% narrower", run + "&angle=coronary-stream&pose=0,0,1,0,0,0&cut=28&beat=.64&still=1"],
+  perfusion: ["What if · during effort", run + "&beat=.94&still=1"],
+  coating: [
+    "Endoscopy example · 24 s",
+    meal + "&t=48&angle=reflux-wall&pose=-.137,.171,1,0,0,0&phase=.6&cut=23&still=1",
+  ],
   arch: ["Exercise · ejection", run + "&beat=.24&still=1"],
   valve: [
     "From the left ventricle",
@@ -733,6 +739,15 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
+    title: "See what stays on the esophagus",
+    region: "stomach",
+    view: "reflux~cutaway!!entry~~finding-wall",
+    preset: "coating",
+    words:
+      "acid reflux lining esophagus oesophagus heartburn pH sensor endoscopy finding folds film break saliva",
+  },
+  {
+    subject: "Digestion",
     title: "Watch stomach juice rise and clear",
     region: "stomach",
     view: "reflux~cutaway!!entry",
@@ -1053,6 +1068,24 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Blood",
+    title: "Ride through a coronary artery",
+    region: "heart",
+    view: "coronary-slice~surface!lad~~through-narrow",
+    preset: "stream",
+    words:
+      "inside red cells along artery bloodstream flow heart vessel narrowing lining plaque blood LAD circumflex speed",
+  },
+  {
+    subject: "Blood",
+    title: "What reaches the heart muscle?",
+    region: "heart",
+    view: "coronary-bed~coronary-slice!surface%21lad!!through-narrow",
+    preset: "perfusion",
+    words:
+      "coronary capillaries red cell heart muscle downstream supply effort exercise artery narrowing arteriole myocardium perfusion",
+  },
+  {
+    subject: "Blood",
     title: "Look through a narrowed artery",
     region: "heart",
     view: "#artery/60/cross",
@@ -1245,7 +1278,15 @@ export function sampleFor(d: Destination) {
       : "/body/?" + q + "&organ=" + d.region + "&view=" + encodeURIComponent(d.view);
   return { label, href };
 }
+// A gallery example can include an explicit what-if or endoscopy.
+// A local thumbnail should not suggest that finding is already present.
+export function referenceView(d: Destination) {
+  if (d.preset === "stream") return "coronary-slice~surface!lad~~through";
+  if (d.preset === "perfusion") return "coronary-bed~coronary-slice!surface%21lad!!through";
+  if (d.preset === "coating") return "reflux~cutaway!!entry~~probe-wall";
+}
 export function localTitle(d: Destination, id: Case) {
+  if (d.preset === "coating") return "Look across the esophageal lining";
   if (d.preset === "portion") return "Inside the first bend";
   if (d.preset === "cavity" && id === "drink") return "Look across the water in the stomach";
   return d.title;
@@ -1273,7 +1314,13 @@ export function available(d: Destination, id: Case, mixed = false) {
     return id === "meal";
   if (d.preset === "ride" || d.preset === "colon" || d.preset === "fibre" || d.preset === "transit")
     return id === "meal";
-  if (d.preset === "filling" || d.preset === "cavity" || d.preset === "swallow" || d.preset === "throat")
+  if (
+    d.preset === "coating" ||
+    d.preset === "filling" ||
+    d.preset === "cavity" ||
+    d.preset === "swallow" ||
+    d.preset === "throat"
+  )
     return id === "meal" || id === "drink";
   // The scan is a separate input, never imported by a jump within the current body.
   return d.preset !== "artery";
