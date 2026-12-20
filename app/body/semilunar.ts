@@ -14,6 +14,7 @@ export function semilunar(d: Section, key: "aortic" | "pulmonary", parent = d.gr
       const rim = g.getAttribute("rim"),
         width = (rim.array as Float32Array).findIndex((v) => v > 0);
       const color = new T.BufferAttribute(new Float32Array(rim.count * 3), 3);
+      const marked = color.clone();
       const tone = new T.Color(),
         border = new T.Color(1.45, 1.41, 1.39),
         hinge = new T.Color(0.48, 0.213, 0.177);
@@ -35,14 +36,26 @@ export function semilunar(d: Section, key: "aortic" | "pulmonary", parent = d.gr
           tone.multiplyScalar(1 - 0.8 * band);
         }
         color.setXYZ(i, tone.r, tone.g, tone.b);
+        if (t > 0.89) tone.setRGB(2.25, 1.53, 0.17);
+        if (t < 0.064) tone.setRGB(0.085, 2.71, 3.3);
+        marked.setXYZ(i, tone.r, tone.g, tone.b);
       }
       paint.vertexColors = true;
       paint.emissive.setHex(key === "aortic" ? 0x341607 : 0x773f26);
       g.setAttribute("color", color);
       g.userData.label = Math.floor((rim.count / width - 1) * 0.75) * width + Math.floor(width / 2);
-      return d.add(key === "aortic" ? key : k, new T.Mesh(g, paint), parent);
+      const cusp = d.add(k, new T.Mesh(g, paint), parent);
+      const normal = color.array.slice();
+      let markedNow = false;
+      return (aperture: number, target: string) => {
+        cusp.morphTargetInfluences![0] = aperture;
+        if (markedNow === (target === k)) return;
+        markedNow = !markedNow;
+        color.copyArray(markedNow ? marked.array : normal);
+        color.needsUpdate = true;
+      };
     });
-  return (aperture: number) => {
-    for (const cusp of cusps) cusp.morphTargetInfluences![0] = aperture;
+  return (aperture: number, target = "") => {
+    for (const cusp of cusps) cusp(aperture, target);
   };
 }

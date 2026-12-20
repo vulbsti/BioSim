@@ -100,6 +100,7 @@ import type { SceneClock } from "./SceneReplay";
 import { passageSeconds, passageLabel } from "./fibreExchange";
 import { pullLabel, repeatSeconds } from "./contraction";
 import { isHead, heads } from "../pulse/supports";
+import { leafletGroup } from "../pulse/valveParts";
 import { inSight, heartSeat, seatFor, viewsInHeart } from "./heartVisit";
 import { sectionAt, chamberIn, valveIn, insideHeart, localHeartReading } from "./chamberSection";
 import { CoronaryExample } from "./CoronaryExample";
@@ -662,7 +663,8 @@ export function BodyView(props: Props) {
     showOrigins("");
     showBulb(false);
     const site = depth?.target ?? "";
-    if ((onCoronary || site === "lv" || site === "aortic") && depth) study(address("aorta", depth.parent));
+    if ((onCoronary || site === "lv" || valveIn(site) === "aortic") && depth)
+      study(address("aorta", depth.parent));
     travelArch(atBulb ? 0 : enterAt(site));
   }
   function moveInArch(u: number) {
@@ -687,7 +689,24 @@ export function BodyView(props: Props) {
   function restoreChamber() {
     if (!previousSide || !depth) return;
     goInHeart(previousSide.zone);
-    study(depth.parent.split("~").slice(0, 3).join("~").replace(/~+$/, ""));
+    const back = depth.parent.split("~").slice(0, 3).join("~").replace(/~+$/, "");
+    const prior = studyFor("heart", back, props.id);
+    study(
+      prior && leafletGroup(depth.target) === previousSide.to
+        ? address("chambers", prior.parent, depth.target)
+        : back,
+    );
+  }
+  function backToOutlet() {
+    if (!depth) return;
+    goInHeart("");
+    faceValve(true);
+    const previous = studyFor("heart", depth.parent, props.id);
+    study(
+      previous && leafletGroup(depth.target) === "pulmonary"
+        ? address("lung-outlet", previous.parent, depth.target)
+        : depth.parent,
+    );
   }
   function compareValve() {
     if (!depth || !heartVisit || !facing) return;
@@ -695,7 +714,7 @@ export function BodyView(props: Props) {
     if (facing === "mitral" || facing === "tricuspid") {
       const other = viewsInHeart.find((s) => s.to === facing && s.from !== heartVisit.from)!;
       goInHeart(other.zone);
-      if (depth.target && depth.target !== facing && !isHead(depth.target))
+      if (depth.target && valveIn(depth.target) !== facing && !isHead(depth.target))
         study(address("chambers", depth.parent));
       return;
     }
@@ -704,11 +723,13 @@ export function BodyView(props: Props) {
       showBulb(true);
       travelArch(undefined);
       showOrigins("");
-      study(address("aorta", parent));
+      study(address("aorta", parent, leafletGroup(depth.target) === "aortic" ? depth.target : ""));
     } else {
       faceValve(true);
       travelTrunk(0.58);
-      study(depth.parent.startsWith("lung-outlet") ? depth.parent : address("lung-outlet", parent));
+      if (depth.parent.startsWith("lung-outlet")) backToOutlet();
+      else
+        study(address("lung-outlet", parent, leafletGroup(depth.target) === "pulmonary" ? depth.target : ""));
     }
   }
   const inAirway = depth?.airwayView === "inside";
@@ -3980,10 +4001,7 @@ export function BodyView(props: Props) {
         }
         const d = live.current.depth;
         if (d) {
-          const atValve = live.current.zone === "aortic-root";
-          const section = details.get(
-            atValve ? "chambers" : isReceiving(live.current.zone) ? "cutaway" : d.kind,
-          );
+          const section = details.get(isReceiving(live.current.zone) ? "cutaway" : d.kind);
           const target =
             zone === "paired-drops" && section
               ? hitDrop(
@@ -4035,7 +4053,7 @@ export function BodyView(props: Props) {
             live.current.moving = false;
             live.current.freeze();
           }
-          if (target) study(targetAddress(d, atValve && target !== "aortic" ? "lv" : target));
+          if (target) study(targetAddress(d, target));
           else if (d.target) study(targetAddress(d, d.target));
           return;
         }
@@ -6740,15 +6758,7 @@ export function BodyView(props: Props) {
                   ‹ Arch
                 </button>
               ) : heartVisit && depth.parent.startsWith("lung-outlet") ? (
-                <button
-                  className="depthBack"
-                  aria-label="Back to pulmonary outlet"
-                  onClick={() => {
-                    goInHeart("");
-                    faceValve(true);
-                    study(depth.parent);
-                  }}
-                >
+                <button className="depthBack" aria-label="Back to pulmonary outlet" onClick={backToOutlet}>
                   ‹ Outlet
                 </button>
               ) : heartVisit &&
@@ -6764,7 +6774,15 @@ export function BodyView(props: Props) {
                   ‹ Inlets
                 </button>
               ) : heartVisit ? (
-                <button className="depthBack" aria-label="Back to section" onClick={() => goInHeart("")}>
+                <button
+                  className="depthBack"
+                  aria-label="Back to section"
+                  onClick={() => {
+                    goInHeart("");
+                    const parent = leafletGroup(depth.target);
+                    if (parent) study(address("chambers", depth.parent, parent));
+                  }}
+                >
                   ‹ Section
                 </button>
               ) : (
@@ -9108,7 +9126,9 @@ export function BodyView(props: Props) {
                   className="depthBack"
                   onClick={() => {
                     showOrigins("");
-                    if (!atBulb && depth.target && depth.target !== "lv" && depth.target !== "aortic")
+                    if (atBulb && leafletGroup(depth.target) === "aortic")
+                      study(address("aorta", depth.parent, "aortic"));
+                    else if (!atBulb && depth.target && depth.target !== "lv" && depth.target !== "aortic")
                       study(address("aorta", depth.parent));
                     travelArch(undefined);
                     showBulb(!atBulb);
@@ -10439,7 +10459,7 @@ export function BodyView(props: Props) {
                     goInHeart(next.zone);
                     if (
                       depth.target &&
-                      depth.target !== next.to &&
+                      valveIn(depth.target) !== next.to &&
                       depth.target !== next.from &&
                       !(isHead(depth.target) && inSight(next, depth.target))
                     )
@@ -10807,9 +10827,7 @@ export function BodyView(props: Props) {
                           ...depth,
                           sites: depth.sites.filter(
                             (s) =>
-                              s.id !== "lv" &&
-                              s.id !== "aortic" &&
-                              !coronaryMouths.some((p) => p.id === s.id),
+                              s.id !== "lv" && !valveIn(s.id) && !coronaryMouths.some((p) => p.id === s.id),
                           ),
                         }
                       : arch && atOrigins
@@ -10820,10 +10838,20 @@ export function BodyView(props: Props) {
                             ),
                           }
                         : arch && atBulb
-                          ? { ...depth, sites: depth.sites.filter((s) => s.id === "aortic" || s.id === "lv") }
+                          ? {
+                              ...depth,
+                              sites: depth.sites.filter((s) => valveIn(s.id) === "aortic" || s.id === "lv"),
+                            }
                           : heartVisit
                             ? { ...depth, sites: depth.sites.filter((s) => inSight(heartVisit, s.id)) }
-                            : depth
+                            : depth.kind === "chambers" || arch
+                              ? {
+                                  ...depth,
+                                  sites: depth.sites.filter(
+                                    (s) => !leafletGroup(s.id) || s.id === depth.target,
+                                  ),
+                                }
+                              : depth
                 }
                 change={study}
                 seek={setHeartTime}
@@ -10838,7 +10866,13 @@ export function BodyView(props: Props) {
                               return;
                             }
                             goInHeart("in-rv-pulmonary");
-                            study(address("chambers", props.view, "rv"));
+                            study(
+                              address(
+                                "chambers",
+                                props.view,
+                                leafletGroup(depth.target) === "pulmonary" ? depth.target : "rv",
+                              ),
+                            );
                           } else study(address("air-sac", props.view));
                         }
                       : returning

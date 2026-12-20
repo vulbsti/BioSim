@@ -8418,8 +8418,8 @@ try {
     await p.getByLabel("Approach the pulmonary valve").fill("733");
     await pose("pulmonary-root", "0.733");
     await click("Ventricle");
-    await p.locator("canvas[data-extent=in-rv-pulmonary]").waitFor();
-    await heading("Right ventricle");
+    await p.locator('canvas[data-extent=in-rv-pulmonary][data-target="FJ2427"]').waitFor();
+    await heading("Posterior pulmonary cusp");
     assert.equal(await beat.inputValue(), t);
     await click("Back to pulmonary outlet");
     await heading("Posterior cusp");
@@ -13371,6 +13371,83 @@ try {
     await click("Skin");
     await p.locator('canvas[data-preview="skin"]').waitFor();
     assert.equal(await cv.getAttribute("data-camera"), pose);
+  }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&still=1&angle=in-lv-mitral&cut=93&pose=0.498348,-0.496996,0.710383,0,0,0",
+    );
+    await ready();
+    const menu = p.getByLabel("Inspect a heart structure"),
+      seat = p.getByLabel("Heart viewpoint"),
+      beat = p.getByLabel("Scrub one heartbeat"),
+      cv = p.locator(".bodyScene canvas[data-camera]"),
+      clock = p.getByLabel("Experiment time");
+    const part = (id: string) => p.locator('canvas[data-target="' + id + '"]').waitFor();
+    const camera = () => cv.getAttribute("data-camera");
+    await click("Ejection");
+    await p.locator('.chamberDial[data-stage="Closed"]').waitFor();
+    await p.waitForTimeout(440);
+    const start = await camera(),
+      at = await beat.inputValue(),
+      box = (await cv.boundingBox())!;
+    const tap = async (dx: number, dy: number, id: string) => {
+      const x = box.x + box.width / 2 + dx * box.height,
+        y = box.y + box.height / 2 + dy * box.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await part(id);
+      assert.equal(await camera(), start);
+      assert.equal(await beat.inputValue(), at);
+      assert.equal(await menu.inputValue(), id);
+      assert.match(await p.locator(".valveRates").innerText(), /Hinge.+Free edge/);
+    };
+    await tap(-0.046, -0.035, "FJ2420");
+    await heading("Anterior mitral leaflet");
+    const anterior = await cv.screenshot();
+    await tap(0.049, 0.045, "FJ2432");
+    await heading("Posterior mitral leaflet");
+    assert.ok(!anterior.equals(await cv.screenshot()));
+    await click("Filling");
+    await p.locator('.chamberDial[data-stage="Open"]').waitFor();
+    assert.equal(await menu.inputValue(), "FJ2432");
+    assert.equal(await camera(), start);
+    const phase = await beat.inputValue();
+    await click("Other side");
+    await p.locator('canvas[data-extent="in-la-mitral"][data-target="FJ2432"]').waitFor();
+    assert.equal(await beat.inputValue(), phase);
+    assert.equal(await menu.locator('option[value="FJ2431"]').count(), 0);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator('canvas[data-extent="in-la-mitral"][data-target="FJ2432"]').waitFor();
+    assert.equal(await beat.inputValue(), phase);
+    await click("Other side");
+    await p.locator('canvas[data-extent="in-lv-mitral"]').waitFor();
+    for (const [valve, first, second, across] of [
+      ["in-rv-tricuspid", "FJ2421", "FJ2436", "in-ra-tricuspid"],
+      ["in-lv-aortic", "FJ2426", "FJ2431", "aortic-root"],
+      ["in-rv-pulmonary", "FJ2434", "FJ2427", "pulmonary-root"],
+    ]) {
+      await seat.selectOption(valve);
+      await p.locator('canvas[data-extent="' + valve + '"]').waitFor();
+      await menu.selectOption(first);
+      await part(first);
+      await click("Other side");
+      await p.locator('canvas[data-extent="' + across + '"][data-target="' + first + '"]').waitFor();
+      const reverse = await camera();
+      await p.locator(".chamberDial select").selectOption(second);
+      await part(second);
+      assert.equal(await camera(), reverse);
+      await click(across.endsWith("-root") ? "Back to chambers" : "Other side");
+      await p.locator('canvas[data-extent="' + valve + '"][data-target="' + second + '"]').waitFor();
+      assert.equal(await beat.inputValue(), phase);
+      assert.equal(await clock.inputValue(), "48");
+    }
+    await click("Back to section");
+    await part("pulmonary");
+    assert.equal(await menu.locator('option[value^="FJ"]').count(), 0);
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

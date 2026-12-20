@@ -9701,3 +9701,51 @@ test("A meal particle reaches blood through an open junction and both margins me
     valve.dispose();
   }
 });
+
+import { readFileSync as readValveAtlas } from "node:fs";
+import { chamberParts, chamberPartId } from "../../app/pulse/section";
+import { valveParts } from "../../app/pulse/valveParts";
+import { chamberIn, valveIn } from "../../app/body/chamberSection";
+import { seatFor, inSight, viewsInHeart } from "../../app/body/heartVisit";
+
+test("All eleven sheets keep their atlas identity on either side, with the pressure of the parent valve", () => {
+  const atlas = JSON.parse(readValveAtlas("public/models/atlas.json", "utf8")).parts as {
+    id: string;
+    name: string;
+  }[];
+  const beat = heartCycle({ heartRate: 77, strokeVolume: 76, map: 90, sympathetic: 0.18 });
+  const unique = new Set<number>();
+  for (const id of leafletIds) {
+    const valve = leafletGroup(id)!;
+    const name = valveParts[valve].find(([key]) => key === id)![1];
+    const inlet = valve === "mitral" || valve === "tricuspid";
+    assert.equal(
+      name + (inlet ? " leaflet of " : " cusp of ") + valve + " valve",
+      atlas.find((p) => p.id === id)?.name,
+    );
+    const slot = chamberPartId(id);
+    unique.add(slot);
+    assert.equal(chamberParts[slot], id);
+    assert.ok(slot > 0 && slot < 256);
+    const d = studyFor("heart", address("chambers", "", id), "run")!;
+    assert.equal(d.target, id);
+    assert.ok(d.title.includes(name));
+    assert.equal(valveIn(d.target), valve);
+    assert.equal(chamberIn(id), chamberIn(valve));
+    assert.equal(seatFor(id).to, valve);
+    for (const view of viewsInHeart) assert.equal(inSight(view, id), inSight(view, valve));
+    if (!inlet) {
+      const other = studyFor(
+        "heart",
+        address(valve === "aortic" ? "aorta" : "lung-outlet", "chambers", id),
+        "run",
+      )!;
+      assert.equal(other.target, id);
+      assert.ok(other.title.toLowerCase().includes(name.toLowerCase()));
+    }
+    for (const phase of [0.2, 0.76]) {
+      assert.deepEqual(localHeartReading(beat, phase, id), localHeartReading(beat, phase, valve));
+    }
+  }
+  assert.equal(unique.size, 11);
+});

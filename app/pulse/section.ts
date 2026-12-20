@@ -1,4 +1,5 @@
 import * as T from "three";
+import { leafletIds } from "./valveParts";
 import { headKeys, heads } from "./supports";
 import { lighting, motion } from "../surfaces/light";
 import { CHAMBERS, VALVES, atPhase, type Chamber, type HeartCycle, type Valve } from "../simulation/heart";
@@ -22,6 +23,11 @@ export function contraction(cycle: HeartCycle, phase: number, id: "lv" | "rv") {
 export const parts = [null, "wall", "supports", ...CHAMBERS, ...VALVES, "ridges", ...headKeys] as const;
 export type HeartPart = (typeof parts)[number];
 export const partId = (part: HeartPart) => parts.indexOf(part);
+// Append fine targets after the existing section IDs. Pulse has a
+// separate six-slot hit map when a valve occupies its own view.
+export const chamberParts = [...parts, ...leafletIds] as const;
+export type ChamberPart = (typeof chamberParts)[number];
+export const chamberPartId = (id: ChamberPart) => chamberParts.indexOf(id);
 export const pickGLSL = `
  uniform float focus,picking;
  vec4 idColor(float key){return vec4(key/255.,0.,0.,1.);}

@@ -6,11 +6,31 @@ import type { BodyMeshes } from "./anatomy";
 import type { Study, Site } from "./depth";
 import type { InteriorScene } from "./tissue";
 import { atPhase, CHAMBERS, VALVES, type Chamber, type HeartCycle, type Valve } from "../simulation/heart";
-import { parts, viewForValve } from "../pulse/section";
+import { chamberParts, viewForValve } from "../pulse/section";
+import { leafletGroup, valveParts } from "../pulse/valveParts";
 import { sectionFromBody } from "../pulse/anatomy";
 import { across, midpoint } from "../pulse/valveTiming";
 import { pumpSteps, pumpReading } from "./beat";
 
+const flaps: Site[] = VALVES.flatMap((valve) => {
+  const inlet = valve === "mitral" || valve === "tricuspid",
+    side = valve === "mitral" || valve === "aortic" ? "left" : "right";
+  return valveParts[valve].map(([id, label]) => ({
+    id,
+    name: label + " " + valve + (inlet ? " leaflet" : " cusp"),
+    note: inlet
+      ? "During filling this flap swings into the " +
+        side +
+        " ventricle. In ejection its edge meets " +
+        (valve === "mitral" ? "the other flap" : "the other two flaps") +
+        ". Tap an attached cord to find its supporting muscle."
+      : "During ejection this pocket opens toward the wall of the " +
+        (valve === "aortic" ? "aorta" : "pulmonary trunk") +
+        ". During filling its free edge meets the other two to block the way back into the " +
+        side +
+        " ventricle.",
+  }));
+});
 const sites: Site[] = [
   ...CHAMBERS.map((id) => ({
     id,
@@ -45,6 +65,7 @@ const sites: Site[] = [
     name: "Papillary muscles and cords",
     note: "These muscles pull on the pale cords attached to the filling valves during contraction. The cords hold the leaflets in place as pressure rises.",
   },
+  ...flaps,
   ...headKeys.map((id) => ({ id, name: heads[id].name, note: heads[id].note })),
   {
     id: "ridges",
@@ -54,6 +75,7 @@ const sites: Site[] = [
 ];
 export function chamberStudy(parent: string, target: string): Study {
   const part = sites.find((s) => s.id === target);
+  const valve = leafletGroup(target);
   const room = CHAMBERS.find((k) => k === target),
     left = room?.startsWith("l");
   return {
@@ -65,15 +87,17 @@ export function chamberStudy(parent: string, target: string): Study {
     note:
       part?.note ??
       "Dark blood returns from the body on the right side of the heart. Brighter blood arrives from the lungs on the left. Scrub the beat to see which valves open.",
-    scope: isHead(target)
-      ? heads[target].room === "rv"
-        ? "Right ventricle · tricuspid"
-        : "Left ventricle · mitral"
-      : room
-        ? left
-          ? "Blood going to the body"
-          : "Blood returning from the body"
-        : "Whole heart",
+    scope: valve
+      ? valve + " valve · one beat"
+      : isHead(target)
+        ? heads[target].room === "rv"
+          ? "Right ventricle · tricuspid"
+          : "Left ventricle · mitral"
+        : room
+          ? left
+            ? "Blood going to the body"
+            : "Blood returning from the body"
+          : "Whole heart",
     metrics: room
       ? [left ? "content" : "venousContent", left ? "saturation" : "venousSaturation", "hemoglobin"]
       : ["heartRate", "output", "strokeVolume"],
@@ -83,23 +107,27 @@ export function chamberStudy(parent: string, target: string): Study {
         ? "Back to flow"
         : "Back to heart",
     opening: "Open the heart wall",
-    reading: isHead(target)
+    reading: valve
       ? () =>
-          "The bright ends show where this bundle attaches. The graph shows atrial minus ventricular pressure across the valve. Cord tension is not measured."
-      : room
-        ? (f) =>
-            "The shade follows oxygen saturation. This blood carries " +
-            Math.round(left ? f.content : f.venousContent) +
-            " mL of oxygen per litre. The beat slider tracks blood volume in the chamber."
-        : () =>
-            "Scrub one slowed beat. Try Filling, then Ejection. Tap a flap to check the pressure across it. Blood is shown translucent inside the chambers.",
+          "Gold marks the moving edge. Teal marks where the flap attaches. Compare Filling and Ejection. The pressure and flow readings apply to the whole valve."
+      : isHead(target)
+        ? () =>
+            "The bright ends show where this bundle attaches. The graph shows atrial minus ventricular pressure across the valve. Cord tension is not measured."
+        : room
+          ? (f) =>
+              "The shade follows oxygen saturation. This blood carries " +
+              Math.round(left ? f.content : f.venousContent) +
+              " mL of oxygen per litre. The beat slider tracks blood volume in the chamber."
+          : () =>
+              "Scrub one slowed beat. Try Filling, then Ejection. Tap a flap to check the pressure across it. Blood is shown translucent inside the chambers.",
   };
 }
-export const valveIn = (key: string) => VALVES.find((v) => v === key);
+export const valveIn = (key: string) => leafletGroup(key) ?? VALVES.find((v) => v === key);
 export const chamberIn = (key: string): Chamber =>
   isHead(key)
     ? heads[key].room
-    : (CHAMBERS.find((h) => h === key) ?? (key === "tricuspid" || key === "pulmonary" ? "rv" : "lv"));
+    : (CHAMBERS.find((h) => h === key) ??
+      (valveIn(key) === "tricuspid" || valveIn(key) === "pulmonary" ? "rv" : "lv"));
 export function sectionAt(cycle: HeartCycle, side: Chamber, fill: boolean) {
   const valve: Valve = side[0] === "r" ? (fill ? "tricuspid" : "pulmonary") : fill ? "mitral" : "aortic";
   const phase = midpoint(cycle, valve);
@@ -162,7 +190,7 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
     pickPixel(renderer, scene, camera, x, y) {
       deep.visible = false;
       try {
-        return parts[model.pick(renderer, scene, camera, x, y)] ?? undefined;
+        return chamberParts[model.pick(renderer, scene, camera, x, y)] ?? undefined;
       } finally {
         deep.visible = inside;
       }
@@ -174,9 +202,14 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
       }
       group.visible = true;
       deep.visible = inside = !!info.inRoom;
-      const focus = target === info.inRoom ? null : (parts.find((part) => part === target) ?? null);
+      const focus = target === info.inRoom ? null : (chamberParts.find((part) => part === target) ?? null);
       const room = info.kind === "chambers" ? info.inRoom : undefined;
-      blood.update(info.pulse, phase, info.aboveCusps ? undefined : info.inRoom, target);
+      blood.update(
+        info.pulse,
+        phase,
+        info.aboveCusps ? undefined : info.inRoom,
+        leafletGroup(target) ?? target,
+      );
       linings.update(info.pulse, phase, room, target);
       model.update(
         {

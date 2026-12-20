@@ -1,3 +1,4 @@
+import { leafletGroup } from "../pulse/valveParts";
 import { isHead, heads } from "../pulse/supports";
 import { Play, Pause } from "lucide-react";
 import { showBeatTrace } from "./beatTrace";
@@ -141,11 +142,18 @@ export function ChamberControls({
       {valve && (
         <div className="flowRates atriumRates valveRates">
           <span>
-            {isHead(depth.target)
-              ? "Cord attachments"
-              : depth.target === "supports"
-                ? "Valve supports"
-                : "Red cells enlarged"}
+            {leafletGroup(depth.target) ? (
+              <i>
+                <em style={{ fontStyle: "normal", color: "#80e4d8" }}>Hinge</em> ·{" "}
+                <em style={{ fontStyle: "normal", color: "#ffd074" }}>Free edge</em>
+              </i>
+            ) : isHead(depth.target) ? (
+              "Cord attachments"
+            ) : depth.target === "supports" ? (
+              "Valve supports"
+            ) : (
+              "Red cells enlarged"
+            )}
           </span>
           <span>
             {valve[0].toUpperCase() + valve.slice(1)} <b>—</b> mL/s

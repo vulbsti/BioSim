@@ -9,7 +9,8 @@ import {
   sectionMotion,
   pickGLSL,
   partId,
-  type HeartPart,
+  type ChamberPart,
+  chamberPartId,
   contraction,
   cutAt,
   cutSurface,
@@ -463,7 +464,10 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     fade(pap, id > 0 && id !== partId("supports"));
     fade(bundle, id > 0 && id !== partId("ridges"));
     for (const mesh of valves.surfaces)
-      fade(mesh.material, id > 0 && id !== mesh.material.uniforms.keyId.value);
+      fade(
+        mesh.material,
+        id > 0 && id !== mesh.material.uniforms.keyId.value && id !== mesh.material.uniforms.flap.value,
+      );
   }
   // A local pass through the actual clipped, moving geometry. Raycasts
   // alone would pick through the cut or hit last frame's valve position.
@@ -529,7 +533,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       room: Chamber,
       wall: number,
       volumes: boolean,
-      focus: HeartPart,
+      focus: ChamberPart,
       lens: Valve | null = null,
       detail = 0,
     ) {
@@ -545,7 +549,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
           .multiplyScalar(seat === "mitral" || seat === "tricuspid" ? -1 : 1);
       }
       const sectional = inside && !volumes;
-      emphasize(lens ? detail : sectional ? partId(focus) : 0);
+      emphasize(lens ? detail : sectional ? chamberPartId(focus) : 0);
       const planeHeight = sectional ? cutAt(wall) : 200;
       uniforms.plane.value = planeHeight;
       uniforms.section.value = +sectional;

@@ -1,7 +1,8 @@
 import * as T from "three";
+import { isLeaflet, valveParts } from "./valveParts";
 import { VALVES, type Valve, type HeartCycle } from "../simulation/heart";
 import { motion, lighting } from "../surfaces/light";
-import { cutGLSL, sectionMotion, partId, pickGLSL } from "./section";
+import { cutGLSL, sectionMotion, partId, chamberPartId, pickGLSL } from "./section";
 import { valveLeaflet, valveSeat, leafletGroup, bladeNumber, currentSection } from "./valveSeat";
 import { attachmentPair } from "./supports";
 import { valveFlow } from "./streams";
@@ -140,7 +141,7 @@ export function leaflets(
   for (const set of sets.values()) group.add(set);
   function add(id: string) {
     const k = leafletGroup(id);
-    if (!k) return;
+    if (!k || !isLeaflet(id)) return;
     const g = valveLeaflet(k, id);
     const ids =
       k === "mitral" || k === "tricuspid" ? attachmentPair(k, bladeNumber(k, id) - 1).map(partId) : [-1, -1];
@@ -151,6 +152,9 @@ export function leaflets(
         focus: shared.focus,
         picking: shared.picking,
         keyId: { value: partId(k) },
+        flap: { value: chamberPartId(id) },
+        groupStart: { value: chamberPartId(valveParts[k][0][0]) },
+        groupCount: { value: valveParts[k].length },
         blade: { value: bladeNumber(k, id) },
         muscles: { value: new T.Vector2(ids[0], ids[1]) },
         amount: openings.get(k)!,
@@ -182,7 +186,7 @@ ${pickGLSL}
  uniform float keyId;
  varying vec3 local;
  uniform sampler2D grain;
- uniform float variation,closeView,blade,roomKey;
+ uniform float variation,closeView,blade,roomKey,flap,groupStart,groupCount,amount;
  uniform vec2 muscles;
  varying float along;
  varying vec2 linkWeight;
@@ -192,6 +196,9 @@ ${pickGLSL}
  if(focus!=keyId && (acrossCut(local)>0. || (keyId==8. && plane< -16.)))discard;
  float part=closeView>.5?(contact<0.?4.:blade):keyId;
  if(closeView<.5&&contact<0.)part=linkWeight.x>linkWeight.y?muscles.x:muscles.y;
+      // A tap on a cord still traces it to its muscle. Inside a chamber,
+      // the adjacent sheet has its own ID, even as the camera reverses.
+      if(closeView<.5 && contact>=0. && roomKey>0. && picking>.5)part=flap;
  if(picking>.5){gl_FragColor=idColor(part);return;}
  vec3 n=normalize(N),v=normalize(E);
  if(dot(n,v)<0.)n=-n;
@@ -246,6 +253,20 @@ ${pickGLSL}
  float alpha=emphasis(part);
  if(closeView<.5){
    if(focus==keyId)alpha=1.;
+        // The other edges need to remain visible as they meet.
+        if(contact>=0. && focus>=groupStart && focus<groupStart+groupCount)
+          alpha=max(alpha,mix(.46,.29,amount));
+        if(focus==flap){
+          alpha=1.;
+          // The gold free margin moves with the mesh. A narrow cool
+          // seam marks the hinge, which stays attached as the flap opens.
+          if(contact>=0.){
+            float freeEdge=smoothstep(.854,.957,contact);
+            float hinge=1.-smoothstep(.017,.082,contact);
+            c=mix(c*1.18,vec3(1.,.686,.103),.94*freeEdge);
+            c=mix(c,vec3(.394,.907,.861),.80*hinge);
+          }else c+=vec3(.22,.13,.056);
+        }
    float activeLink=focus==2.?support:focus==muscles.x?linkWeight.x:focus==muscles.y?linkWeight.y:0.;
    if(activeLink>0.){
      c+=vec3(.28,.17,.084)*activeLink;
