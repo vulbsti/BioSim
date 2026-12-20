@@ -11707,3 +11707,168 @@ body:has(.whereAtlas[open]) {
     display: none;
   }
 }
+/* The points and their labels stay separate from the model curves. */
+.whole .mealObservations p {
+  margin: 8px 0;
+  color: #becad3;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.sampleStrip {
+  display: grid;
+  grid-template-columns: 1.4fr repeat(5, 1fr);
+  gap: 4px;
+  margin: 12px 0;
+  font-variant-numeric: tabular-nums;
+}
+.sampleStrip > div,
+.whole .sampleStrip button {
+  display: grid;
+  grid-template-rows: 24px 38px 38px;
+  align-items: center;
+  padding: 5px 1px;
+  border: 1px solid transparent;
+  font-size: 13px;
+}
+.whole .sampleStrip button {
+  border-radius: 11px;
+  background: #101b26;
+  border-color: #314555;
+  text-align: center;
+  color: #f9ecd2;
+}
+.whole .sampleStrip button[aria-pressed="true"] {
+  background: #1e4242;
+  border-color: #80ebce;
+  color: #94ffe3;
+}
+.whole .sampleStrip button:hover {
+  border-color: #7fc4bf;
+}
+.sampleStrip small,
+.sampleStrip span,
+.sampleCompare small {
+  color: #adc0cf;
+  font-size: 11px;
+  display: block;
+  font-weight: 500;
+}
+.sampleStrip [data-gap] {
+  color: #90a1af;
+}
+.sampleCompare {
+  display: flex;
+  gap: 24px;
+  border-block: 1px solid #394553;
+  padding: 10px 0;
+  margin-bottom: 10px;
+}
+.sampleCompare b {
+  display: block;
+  color: #ffdb8b;
+  font-size: 16px;
+  margin-top: 3px;
+}
+.sampleCompare div + div b {
+  color: #ffa58b;
+}
+.whole .sampleMeasure {
+  position: absolute;
+  cursor: pointer;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  pointer-events: auto;
+  height: 9px;
+  width: 9px;
+  z-index: 2;
+  background: #ffd169;
+  border: 1.4px solid #261d0c;
+  box-shadow: 0 0 0 1px #ffd686;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.whole .sampleTimeline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #b7c5cf;
+}
+.whole .sampleTimeline button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 5px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.whole .sampleTimeline b {
+  color: #ffdb8b;
+  font-weight: 670;
+}
+.whole .sampleTimeline button:hover,
+.whole .sampleTimeline button[aria-current] {
+  background: #4e3d1e;
+  color: white;
+}
+@media (max-width: 710px) {
+  .sampleStrip {
+    gap: 3px;
+    margin: 8px 0;
+  }
+  .whole .sampleStrip button,
+  .sampleStrip > div {
+    font-size: 12px;
+    grid-template-rows: 20px 32px 32px;
+  }
+  .sampleCompare {
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .sampleCompare b {
+    font-size: 14px;
+  }
+  .whole .sampleTimeline button {
+    flex-direction: column;
+    font-size: 10px;
+    line-height: 1.1;
+    gap: 2px;
+    padding: 2px 3px;
+  }
+  .whole .sampleMeasure {
+    height: 7px;
+    width: 7px;
+  }
+}
+.whole .sampleMeasure::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.whole .sampleMeasure:hover {
+  background: #fff;
+}
+.whole .readout.withSamples strong {
+  display: inline;
+  color: var(--green);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.whole .readout.withSamples .testedNow {
+  display: inline;
+  color: #ffdb8b;
+  font-size: 12px;
+}
+@media (max-width: 960px) {
+  .whole .readout.withSamples {
+    gap: 6px;
+  }
+  .whole .readout.withSamples .testedNow ~ span {
+    display: none;
+  }
+  .whole .readout.withSamples :is(.testedNow, strong, b, button) {
+    font-size: 11px;
+  }
+}
