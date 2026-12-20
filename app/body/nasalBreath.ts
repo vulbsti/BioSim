@@ -6,9 +6,9 @@ import { nasalPassage, panelZ } from "./nasalPassage";
 import { facialMargins, softPalate, oralSection } from "./palate";
 import { swallowingChest } from "./swallowChest";
 import { diorama, tissue, v3, sheet, sin, cos, smooth, pi, type InteriorScene } from "./tissue";
-import { bronchialCast } from "./bronchialCast";
+import { bronchialCast, onBranch } from "./bronchialCast";
 import { insideBreath } from "./insideBreath";
-import { mainFork, vestibule } from "./airwayFork";
+import { vestibule } from "./airwayFork";
 import { current, noseOffset } from "./airCurrent";
 import { breathAt } from "./breathing";
 import type { Section } from "./cells";
@@ -71,7 +71,7 @@ export function nasalBreath(meshes?: BodyMeshes): InteriorScene {
   facialMargins(s, upper);
   if (meshes) oralSection(s, meshes, upper);
   const { join, surface } = lowerThroat(s, root, end);
-  const fork = mainFork(s, root);
+  let following = false;
   const inlet = vestibule(s, root, top, noseOffset);
   const chest = swallowingChest(root, meshes);
   const voice = voiceBox(
@@ -105,12 +105,24 @@ export function nasalBreath(meshes?: BodyMeshes): InteriorScene {
   return {
     group: s.group,
     pick(ray) {
-      if (lumen?.wall.visible) return lumen.pick(ray);
+      if (following && lumen) {
+        const hit = ray.intersectObject(lumen.wall, false)[0];
+        return hit ? lumen.branch(hit) : undefined;
+      }
       const lower = chest.intersect(ray);
       for (const hit of ray.intersectObject(root, true)) {
         const m = hit.object;
         if (!(m instanceof T.Mesh) || !m.name || !m.visible || m.material.opacity < 0.056) continue;
         if (["bronchi", "lungs", "diaphragm"].includes(m.name)) continue;
+        if (m === lumen?.wall) {
+          const code = lumen.branch(hit);
+          if (!code || code === "FJ2541") return "airway";
+          if (code === "FJ2539") return "right-main";
+          if (code === "FJ2450") return "left-main";
+          // From the windpipe a ray can pass an entrance and hit a
+          // smaller branch beyond it. Select the opening we can see.
+          return m.worldToLocal(point.copy(hit.point)).x < 0 ? "right-main" : "left-main";
+        }
         if (m.userData.septum && m.worldToLocal(point.copy(hit.point)).z > cut) continue;
         return lower && lower.distance < hit.distance ? lower.object.name : m.name;
       }
@@ -118,20 +130,15 @@ export function nasalBreath(meshes?: BodyMeshes): InteriorScene {
     },
     update(f, _dt, _breath, target, open, _at, _delayed, study, cycle) {
       const b = cycle ?? breathAt(f, 0.16);
-      stage.visible = !study?.bronchus;
-      if (study?.bronchus) {
-        s.focus("");
-        lumen ??= bronchialCast(s);
-        travel(true, 1, b, lumen.update(study.bronchus, open, b, target));
-        return;
-      }
-      if (lumen) lumen.wall.visible = false;
+      following = !!study?.bronchus;
       const overview = study?.airwayView === "chest";
       const inside = study?.airwayView === "inside";
       const aperture = inside ? 0 : overview ? 1 : open;
       cut = panelZ(aperture);
       nose({ t: b.phase, roof: 0, smell: 0 }, aperture);
-      s.focus(target);
+      const atFork =
+        inside && (following || target === "right-main" || target === "left-main" || target === "airway");
+      s.focus(atFork ? "" : target);
       const motion = {
         fill: b.full,
         flow: b.flow,
@@ -139,11 +146,14 @@ export function nasalBreath(meshes?: BodyMeshes): InteriorScene {
       };
       voice(0, 0, aperture, false, inside ? { ...motion, flow: motion.flow * 0.22, tunnel: true } : motion);
       surface.visible = !inside;
-      fork(inside, ring);
+      if (inside) {
+        lumen ??= bronchialCast(s, root, ring);
+        lumen.update(b, target);
+      } else if (lumen) lumen.wall.visible = false;
       inlet(inside, ring);
       main(b, target);
       high(b, target);
-      travel(inside, open, b);
+      travel(inside, open, b, study?.bronchus ? onBranch(study.bronchus, open) : undefined);
       chest.update(motion, overview ? "chest" : "neck", target, aperture);
     },
     dispose() {

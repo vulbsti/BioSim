@@ -76,9 +76,8 @@ export function insideBreath(s: Section, root: T.Group, upper: T.Group) {
         );
     };
   });
-  let last = -1,
-    lastLight = 0;
-  return (inside: boolean, u: number, b: Breath, lumenLight = 0) => {
+  let last = -1;
+  return (inside: boolean, u: number, b: Breath, branch?: { frame: T.Matrix4; clearance: number }) => {
     lamp.visible = surround.visible = inside;
     lights.forEach((l, i) => (l.intensity = intensity[i] * (inside ? 0.345 : 1)));
     clear.forEach((m) => (m.visible = !inside));
@@ -88,8 +87,16 @@ export function insideBreath(s: Section, root: T.Group, upper: T.Group) {
       surround.material.depthWrite = true;
       streams.forEach((m) => (m.visible = false));
       state.value.set(b.full, b.flow < 0 ? 1 : 0, smooth(0, 0.25, Math.abs(b.flow)));
-      if (u === last && lastLight === lumenLight) return;
-      lastLight = lumenLight;
+      if (branch) {
+        root.matrixAutoUpdate = false;
+        root.matrix.copy(branch.frame);
+        root.matrixWorldNeedsUpdate = true;
+        lamp.position.set(-0.51, 0.44, -1.73);
+        lamp.intensity = 41 * Math.pow(branch.clearance / 7.13, 1.48);
+        last = -2;
+        return;
+      }
+      if (u === last) return;
       const { frame, eye } = alongAirway(u);
       root.matrixAutoUpdate = false;
       root.matrix.copy(frame);
@@ -97,9 +104,9 @@ export function insideBreath(s: Section, root: T.Group, upper: T.Group) {
       const slim = smooth(0, 18, eye.z);
       lamp.position.set(-0.51, 0.44, -1.73);
       const close = smooth(1474, 1492, eye.y) * (1 - smooth(1498, 1517, eye.y));
-      lamp.intensity = lumenLight || 41 - 35 * slim - 21 * close;
+      lamp.intensity = 41 - 35 * slim - 21 * close;
       last = u;
-    } else if (last >= 0) {
+    } else if (last !== -1) {
       state.value.setScalar(0);
       root.matrixAutoUpdate = true;
       root.updateMatrix();

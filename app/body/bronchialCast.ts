@@ -1,6 +1,9 @@
 import * as T from "three";
 import { unzlibSync } from "three/examples/jsm/libs/fflate.module.js";
 import { passageEye } from "./insideBend";
+import { alongAirway } from "./insideBreath";
+import { joinWindpipe } from "./airwayFork";
+import type { sheet } from "./tissue";
 import { smooth, v3, tissue } from "./tissue";
 import type { Section } from "./cells";
 import type { Breath } from "./breathing";
@@ -24,10 +27,15 @@ export const prepareCast = () =>
 export const bearings = () => data?.paths;
 export const splitStops = (id: string) => data?.stops[id.slice(2)];
 
+// Every route leaves the same camera at the last position in the windpipe.
+const fork = alongAirway(1);
+const initialBack = fork.eye.clone().sub(fork.aim).normalize();
 const frames = new Map<string, ReturnType<typeof follow>>();
 function follow(id: string) {
   const stations = data!.paths[id.slice(2)];
-  const curve = new T.CatmullRomCurve3(stations.map((row) => v3().fromArray(row)));
+  const path = stations.map((row) => v3().fromArray(row));
+  path[0].copy(fork.eye);
+  const curve = new T.CatmullRomCurve3(path);
   const length = curve.getLength();
   // Transport a horizontal direction along the route. A world-up rule
   // rolls abruptly as the apical and basal branches turn vertically.
@@ -36,6 +44,8 @@ function follow(id: string) {
     return curve
       .getPointAt(Math.max(0, (v - 3) / length))
       .sub(curve.getPointAt(Math.min(1, (v + 5) / length)))
+      .normalize()
+      .lerp(initialBack, 1 - smooth(0, 7, v))
       .normalize();
   };
   const normals = [v3(1, 0, 0).projectOnPlane(backAt(0)).normalize()];
@@ -74,7 +84,7 @@ function bytes(text: string) {
 
 // Each label comes from a named atlas surface. The inside and short
 // connections between surfaces are a reconstruction for this view.
-export function bronchialCast(s: Section) {
+export function bronchialCast(s: Section, root: T.Group, windpipe: ReturnType<typeof sheet>) {
   const cast = data!;
   const raw = packedSurface(cast.surface, 0);
   const labels = Array.from(bytes(cast.owners));
@@ -107,8 +117,40 @@ export function bronchialCast(s: Section) {
   geometry.setAttribute("position", point);
   geometry.setAttribute("color", colors);
   geometry.setAttribute("airPath", attributes);
-  geometry.computeVertexNormals();
+  joinWindpipe(geometry, windpipe);
+  const surface = geometry.getAttribute("position"),
+    ownership = geometry.getAttribute("airPath");
 
+  // The IDs are discrete at atlas boundaries. Feather the displayed
+  // selection along connected triangles only. Picking retains the raw IDs.
+  const chosen = new T.BufferAttribute(new Float32Array(surface.count), 1);
+  geometry.setAttribute("airSelection", chosen);
+  const sum = new Float32Array(surface.count),
+    degree = new Uint16Array(surface.count);
+  const faces = geometry.getIndex()!.array;
+  for (const i of faces) degree[i]++;
+  let lastTarget = 0;
+  function soften(id: number) {
+    if (id === lastTarget) return;
+    lastTarget = id;
+    if (!id) return;
+    const weight = chosen.array;
+    for (let i = 0; i < surface.count; i++) weight[i] = ownership.getY(i) === id ? 1 : 0;
+    for (let step = 0; step < 5; step++) {
+      sum.fill(0);
+      for (let i = 0; i < faces.length; i += 3) {
+        const a = faces[i],
+          b = faces[i + 1],
+          c = faces[i + 2];
+        sum[a] += weight[b] + weight[c];
+        sum[b] += weight[c] + weight[a];
+        sum[c] += weight[a] + weight[b];
+      }
+      for (let i = 0; i < surface.count; i++)
+        if (degree[i]) weight[i] = 0.25 * weight[i] + (0.375 * sum[i]) / degree[i];
+    }
+    chosen.needsUpdate = true;
+  }
   const paint = tissue(0xf5a095, "mucosa", 0.265, 2.25, 0.065);
   const flow = { value: new T.Vector4() };
   const base = paint.onBeforeCompile;
@@ -117,12 +159,12 @@ export function bronchialCast(s: Section) {
     base.call(paint, shader, renderer);
     shader.uniforms.bronchialFlow = flow;
     shader.vertexShader =
-      "attribute vec2 airPath; varying vec2 pathHere; uniform vec4 bronchialFlow;\n" +
+      "attribute vec2 airPath; attribute float airSelection; varying vec2 pathHere;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
         `
       #include <begin_vertex>
-      pathHere=vec2(airPath.x,1.-step(.45,abs(bronchialFlow.w-airPath.y)));
+      pathHere=vec2(airPath.x,airSelection);
     `,
       );
     shader.fragmentShader =
@@ -131,65 +173,56 @@ export function bronchialCast(s: Section) {
         "#include <roughnessmap_fragment>",
         `
       #include <roughnessmap_fragment>
-      float wave=pathHere.x*.44-17.*bronchialFlow.x+.51*medium;
-      float band=pow(.5+.5*cos(wave),13.)*bronchialFlow.z;
+      float wave=pathHere.x*.44+80.*.147-22.*bronchialFlow.x+.51*medium;
+      float band=pow(.5+.5*cos(wave),13.)*bronchialFlow.z*smoothstep(0.,5.,pathHere.x);
       vec3 direction=mix(vec3(.035,.95,1.),vec3(1.,.62,.115),bronchialFlow.y);
       float rim=sin(1.21*pathHere.x+medium);
       bumpHeight+=.33*rim;
       diffuseColor.rgb*=.86+.14*rim;
       diffuseColor.rgb=mix(diffuseColor.rgb,direction,band*.51);
       if(bronchialFlow.w>0.){
-        float chosen=smoothstep(.32,.68,pathHere.y);
-        diffuseColor.rgb=mix(.35*diffuseColor.rgb,diffuseColor.rgb,chosen);
-        diffuseColor.rgb+=vec3(.07,.22,.17)*4.*chosen*(1.-chosen);
+        float chosen=smoothstep(0.,1.,pathHere.y);
+        diffuseColor.rgb*=mix(.38,1.16,chosen);
+        diffuseColor.rgb+=vec3(.09,.046,.022)*chosen;
       }
     `,
       );
   };
 
-  const wall = s.add("bronchial lumen", new T.Mesh(geometry, paint));
+  const wall = s.add("bronchial lumen", new T.Mesh(geometry, paint), root);
   wall.matrixAutoUpdate = false;
   wall.visible = false;
   const here = v3(),
     at = v3();
-  let oldID = "",
-    oldAt = -1,
-    light = 0;
   return {
     wall,
-    pick(ray: T.Raycaster) {
-      const hit = ray.intersectObject(wall, false)[0];
-      if (!hit?.face) return;
+    branch(hit: T.Intersection) {
+      if (!hit.face) return;
       const { a, b, c } = hit.face;
       wall.worldToLocal(here.copy(hit.point));
       let closest = Infinity,
         id = 0;
       for (const i of [a, b, c]) {
-        const d = at.fromBufferAttribute(point, i).distanceToSquared(here);
+        const d = at.fromBufferAttribute(surface, i).distanceToSquared(here);
         if (d < closest) {
           closest = d;
-          id = labels[i] + 2440;
+          id = ownership.getY(i);
         }
       }
       return "FJ" + id;
     },
-    update(id: string, u: number, b: Breath, target: string) {
+    update(b: Breath, target: string) {
       wall.visible = true;
-      flow.value.set(
-        b.full,
-        b.flow < 0 ? 1 : 0,
-        smooth(0, 0.22, Math.abs(b.flow)),
-        Number(target.slice(2)) || 0,
-      );
-      if (id !== oldID || oldAt !== u) {
-        const { frame, clearance } = onBranch(id, u);
-        wall.matrix.copy(frame);
-        wall.matrixWorldNeedsUpdate = true;
-        light = 37 * Math.pow(clearance / 6.6, 1.48);
-        oldID = id;
-        oldAt = u;
-      }
-      return light;
+      const id =
+        target === "right-main"
+          ? 2539
+          : target === "left-main"
+            ? 2450
+            : target === "airway"
+              ? 2541
+              : Number(target.slice(2)) || 0;
+      soften(id);
+      flow.value.set(b.full, b.flow < 0 ? 1 : 0, smooth(0, 0.22, Math.abs(b.flow)), id);
     },
   };
 }

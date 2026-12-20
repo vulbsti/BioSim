@@ -32,96 +32,91 @@ export function farPharynx(s: Section, root: T.Group, top: Grid, shift: T.Vector
   return { g, mesh };
 }
 
-// Fork the last tracheal ring. Its two halves share front, back and
-// the rounded central ridge (carina). Distal cuffs point towards the
-// centres of the atlas main bronchi FJ2450 and FJ2539.
-export function mainFork(s: Section, root: T.Group) {
-  const branches = [-1, 1].map((side) => {
-    const panel = sheet(74, 44);
-    const m = s.add(
-      side > 0 ? "left-main" : "right-main",
-      new T.Mesh(panel.g, tissue(0xe17d6f, "mucosa", 0.33, 2, 0.088)),
-      root,
-    );
-    m.visible = false;
-    return { m, panel, side };
-  });
-  let built = false;
-  return (inside: boolean, ring: Grid) => {
-    for (const { m } of branches) m.visible = inside;
-    if (!inside || built) return;
-    const start = v3();
-    for (const { panel: g, side } of branches) {
-      const angle = side > 0 ? 0.805 : 0.575;
-      for (let j = 0; j <= g.columns; j++) {
-        const a = (2 * pi * j) / g.columns,
-          outer = j <= g.columns / 2;
-        const x = sin(a),
-          z = cos(a);
-        const col = (11 + (side > 0 ? -j : j) + 44) % 44;
-        start.fromBufferAttribute(ring.points, outer ? col : j < 33 ? 33 : 11);
-        for (let i = 0; i <= g.rows; i++) {
-          const u = i / g.rows,
-            down = (13 * i) / 25;
-          const joint = smooth(0, 25, i);
-          const reach = Math.max(0, down - 13);
-          const r =
-            (side > 0 ? 5.95 : 6.36) +
-            (0.22 * cos(1.26 * down) + 0.105 * sin(4 * a + 0.82 * down)) * smooth(0, 12, down);
-          const k = i * (g.columns + 1) + j;
-          let cx = side * (r + reach * sin(angle) + r * x * (1 - (1 - cos(angle)) * smooth(0, 10, reach)));
-          let cy = 1364 - reach * cos(angle) + sin(angle) * r * x * smooth(0, 10, reach);
-          let cz = -15.32 - 0.21 * reach + r * z;
-          if (i < 25) {
-            if (outer) {
-              const along = i / 25;
-              cx = start.x + (side * r * (1 + x) - start.x) * joint;
-              cy = start.y + (1364 - start.y) * along;
-              cz = start.z + (-15.32 + r * z - start.z) * joint;
-            } else {
-              // Fold the middle of each half smoothly around a common ridge.
-              const t = 1 - i / 25;
-              const front = ring.points.getZ(11),
-                back = ring.points.getZ(33);
-              const ridge = back + (front - back) * (0.5 + 0.5 * z);
-              cx = side * r * (1 + x) * joint;
-              cy = 1364 + t * (13 * Math.pow(z, 4) - 1.8 * x);
-              cz = ridge + (-15.32 + r * z - ridge) * joint;
-            }
-          }
-          g.points.setXYZ(k, cx, cy, cz);
-          const shade =
-            0.74 +
-            0.12 * sin(a * 3 + u * 15) ** 2 +
-            0.094 * cos(1.26 * down) +
-            0.16 * (1 - smooth(0, 9, down));
-          g.color.setXYZ(k, shade, shade * 0.97, shade * 0.94);
-        }
-      }
-      g.finish();
-      const normals = g.g.getAttribute("normal");
-      const n = v3(),
-        other = v3();
-      for (let i = 0; i <= g.rows; i++) {
-        const first = i * (g.columns + 1),
-          last = first + g.columns;
-        n.fromBufferAttribute(normals, first).add(other.fromBufferAttribute(normals, last)).normalize();
-        normals.setXYZ(first, n.x, n.y, n.z);
-        normals.setXYZ(last, n.x, n.y, n.z);
-      }
-    }
-    // Share the tangent plane along the central ridge. The two panels
-    // have opposite winding, so orient the normals before averaging.
-    const [a, b] = branches.map(({ panel }) => panel.g.getAttribute("normal"));
-    const n = v3(),
-      v = v3();
-    for (let j = 22; j <= 44; j++) {
-      n.fromBufferAttribute(a, j).sub(v.fromBufferAttribute(b, j)).normalize();
-      a.setXYZ(j, n.x, n.y, n.z);
-      b.setXYZ(j, -n.x, -n.y, -n.z);
-    }
-    built = true;
+// Cut only the tracheal cap of the connected airway cast. Other branches
+// can be above this plane too. Reuse each edge intersection in both
+// adjacent triangles and join the single opening to the moving windpipe.
+export function joinWindpipe(g: T.BufferGeometry, windpipe: Grid) {
+  const trim = 1387.65;
+  const positions = Array.from(g.getAttribute("position").array);
+  const air = Array.from(g.getAttribute("airPath").array);
+  const colors = Array.from(g.getAttribute("color").array);
+  const index = g.getIndex()!.array;
+  const faces: number[] = [];
+  const upper = (i: number) => air[2 * i + 1] === 2541 && positions[3 * i + 1] > trim;
+  const rim = new Map<number, number>(),
+    count = positions.length / 3;
+  const cut = (a: number, b: number) => {
+    const key = Math.min(a, b) * count + Math.max(a, b);
+    const old = rim.get(key);
+    if (old !== undefined) return old;
+    const slot = positions.length / 3;
+    const t = (trim - positions[3 * a + 1]) / (positions[3 * b + 1] - positions[3 * a + 1]);
+    const close = (v: number[], n: number, d: number) => T.MathUtils.lerp(v[n * a + d], v[n * b + d], t);
+    positions.push(close(positions, 3, 0), trim, close(positions, 3, 2));
+    colors.push(close(colors, 3, 0), close(colors, 3, 1), close(colors, 3, 2));
+    air.push(close(air, 2, 0), 2541);
+    rim.set(key, slot);
+    return slot;
   };
+  for (let i = 0; i < index.length; i += 3) {
+    const a = index[i],
+      b = index[i + 1],
+      c = index[i + 2];
+    if (!upper(a) && !upper(b) && !upper(c)) {
+      faces.push(a, b, c);
+      continue;
+    }
+    if (upper(a) && upper(b) && upper(c)) continue;
+    const polygon: number[] = [];
+    for (let j = 0; j < 3; j++) {
+      const u = index[i + j],
+        v = index[i + ((j + 1) % 3)];
+      if (!upper(u)) polygon.push(u);
+      if (upper(u) !== upper(v)) polygon.push(cut(u, v));
+    }
+    for (let j = 2; j < polygon.length; j++) faces.push(polygon[0], polygon[j - 1], polygon[j]);
+  }
+  const lip = positions.length / 3;
+  const scale = new T.Color(0xe89479),
+    base = new T.Color(0xf5a095);
+  for (let j = 0; j < windpipe.columns; j++) {
+    positions.push(windpipe.points.getX(j), windpipe.points.getY(j), windpipe.points.getZ(j));
+    colors.push(
+      (windpipe.color.getX(j) * scale.r) / base.r,
+      (windpipe.color.getY(j) * scale.g) / base.g,
+      (windpipe.color.getZ(j) * scale.b) / base.b,
+    );
+    air.push(0, 2541);
+  }
+  // Both sections surround the centre of the windpipe. Walk each rim
+  // once, advancing whichever next vertex lies earlier around the tube.
+  function ring(ids: number[]) {
+    const x = ids.reduce((s, i) => s + positions[3 * i], 0) / ids.length;
+    const z = ids.reduce((s, i) => s + positions[3 * i + 2], 0) / ids.length;
+    const polar = ids
+      .map((i) => ({ i, angle: Math.atan2(positions[3 * i + 2] - z, positions[3 * i] - x) }))
+      .sort((a, b) => a.angle - b.angle);
+    return [...polar, { i: polar[0].i, angle: polar[0].angle + 2 * pi }];
+  }
+  const bottom = ring([...rim.values()]),
+    top = ring(Array.from({ length: windpipe.columns }, (_, j) => lip + j));
+  let l = 0,
+    r = 0;
+  while (l + 1 < bottom.length || r + 1 < top.length) {
+    if (r + 1 === top.length || (l + 1 < bottom.length && bottom[l + 1].angle < top[r + 1].angle)) {
+      faces.push(bottom[l].i, bottom[l + 1].i, top[r].i);
+      l++;
+    } else {
+      faces.push(bottom[l].i, top[r + 1].i, top[r].i);
+      r++;
+    }
+  }
+  g.setIndex(faces);
+  g.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  g.setAttribute("airPath", new T.Float32BufferAttribute(air, 2));
+  g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  g.deleteAttribute("normal");
+  g.computeVertexNormals();
 }
 
 // Continue the whole circumference down from the posterior throat.

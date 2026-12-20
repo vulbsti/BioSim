@@ -379,7 +379,7 @@
         #050d16f2
       );
     }
-    & > :is(.opening, .sites, .depthTop, .spot, .gastricCycle, .camera) {
+    & > :is(.opening, .sites, .depthTop, .spot, .gastricCycle, .airwayFlow, .camera) {
       position: absolute;
       transform: none;
       z-index: 3;
@@ -452,7 +452,7 @@
       border-radius: 16px;
       padding: 5px 14px;
     }
-    & > .gastricCycle {
+    & > :is(.gastricCycle, .airwayFlow) {
       inset: auto var(--gap) calc(var(--gap) + 46px) auto;
       width: min(416px, 43%);
       background: #0c172acc;
@@ -527,7 +527,7 @@
       width: min(340px, 45%);
       bottom: 100px;
     }
-    & > .gastricCycle {
+    & > :is(.gastricCycle, .airwayFlow) {
       width: min(390px, 46%);
       bottom: 100px;
     }
@@ -552,7 +552,7 @@
       flex: 1 1 auto;
       pointer-events: none;
     }
-    & > :is(.spot, .depthTop, .sites, .opening, .gastricCycle, .camera) {
+    & > :is(.spot, .depthTop, .sites, .opening, .gastricCycle, .airwayFlow, .camera) {
       inset: auto;
       position: relative;
       transform: none;
@@ -600,14 +600,14 @@
       font-size: 11.5px;
     }
     & > .opening,
-    & > .gastricCycle {
+    & > :is(.gastricCycle, .airwayFlow) {
       max-width: 400px;
     }
     & > .opening {
       order: 1;
       min-height: 34px;
     }
-    & > .gastricCycle {
+    & > :is(.gastricCycle, .airwayFlow) {
       order: 2;
     }
     & > .sites {
@@ -685,6 +685,61 @@
         & input {
           min-width: 35px;
         }
+      }
+    }
+  }
+}
+/* The position in the airway is independent of breath phase. */
+@media (min-height: 560px) {
+  .whole:has(.immersed) > main > .bodyScene.study.depthStudy.maximized.immersed.nasalView {
+    & > .airwayFlow {
+      color: #97ebf8;
+      justify-content: space-between;
+      min-height: 38px;
+      & strong {
+        width: auto;
+      }
+      & input {
+        flex: 1;
+      }
+      & output {
+        min-width: 0;
+      }
+    }
+    & > .airwayFlow[data-flow="out"] {
+      color: #ffcc85;
+    }
+    & > .opening.pinching > span {
+      width: auto;
+    }
+    & > .bronchialMap {
+      right: var(--gap);
+      top: 74px;
+      width: clamp(78px, 13vw, 140px);
+    }
+    & > .sites button.airTravel:not([aria-pressed="true"]) {
+      background: #8ce7cf;
+      color: #0b2327;
+    }
+    @media (min-width: 1151px) {
+      & > .sites {
+        max-width: calc(100% - 500px);
+        justify-content: flex-start;
+      }
+    }
+    @media (max-width: 1150px) {
+      & > .bronchialMap {
+        top: 104px;
+      }
+    }
+    @media (max-width: 740px) {
+      & > .airwayFlow {
+        min-height: 32px;
+      }
+      & > .bronchialMap {
+        top: 94px;
+        width: 64px;
+        pointer-events: none;
       }
     }
   }
