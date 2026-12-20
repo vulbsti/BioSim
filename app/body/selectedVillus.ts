@@ -1,0 +1,290 @@
+import * as T from "three";
+import { type Section, scatter, spot } from "./cells";
+import { type Frame } from "./model";
+import { v3, sin, cos, pi, sat, noise, sheet, smooth } from "./tissue";
+
+// Coordinates are local to the selected projection. All branches bend and
+// move with its own instance, including the lean and stretch of the fold.
+// The illustration enlarges blood cells and lymph relative to the villus.
+export function inVillus(x: number, y: number, z: number) {
+  return v3(
+    x + 0.155 * y * y - 0.044 * sin(4.5 * y),
+    y,
+    z * (0.78 + 0.13 * sin(5 * x + 3 * y)) + 0.04 * sin(5 * y),
+  );
+}
+// One continuous surface around the outside, both cut edges and the
+// epithelium on the far side. Keep a collar of intact tissue at the root.
+export function villusSleeve() {
+  const wall = 58,
+    edge = 16,
+    grid = sheet(79, 2 * (wall + edge));
+  const contour = new T.CatmullRomCurve3(
+    [
+      [0.74, -0.24],
+      [0.565, 0.105],
+      [0.49, 0.27],
+      [0.45, 0.52],
+      [0.43, 0.7],
+      [0.404, 0.825],
+      [0.335, 0.923],
+      [0.198, 0.98],
+      [0.002, 1],
+    ].map(([r, y]) => v3(r, y, 0)),
+  );
+  let old = -1;
+  function cut(amount: number) {
+    if (amount === old) return;
+    old = amount;
+    const c = new T.Color();
+    for (let i = 0; i <= grid.rows; i++) {
+      const { x: r, y } = contour.getPointAt(i / grid.rows);
+      const t = smooth(-0.11, 0.125, y);
+      const slit = 1.73 * amount * smooth(-0.02, 0.205, y);
+      const flesh = smooth(-0.1, 0.64, y);
+      for (let j = 0; j <= grid.columns; j++) {
+        const k = i * (grid.columns + 1) + j;
+        const back = j > wall + edge && j <= 2 * wall + edge;
+        const lip = j > wall && !back;
+        const v = back
+          ? 1
+          : lip
+            ? j <= wall + edge
+              ? (j - wall) / edge
+              : 1 - (j - 2 * wall - edge) / edge
+            : 0;
+        const sweep = j <= wall ? j / wall : back ? 1 - (j - wall - edge) / wall : j <= wall + edge ? 1 : 0;
+        const a = slit + (2 * pi - 2 * slit) * sweep;
+        const lane = sin(pi * v);
+        const width = r * (1 - 0.16 * v) + 0.008 * t * cos(9 * a + 8 * y) * sin(18 * y - 3 * a);
+        const point = inVillus(width * sin(a), y - 0.051 * v * smooth(0.03, 1, y), width * cos(a));
+        if (lip) {
+          // Staggered rows of cells at the exposed face.
+          const row = 55 * y + 0.93 * cos(8 * y) + 0.105 * v;
+          const seam = Math.pow(0.5 + 0.5 * cos(2 * pi * row), 6);
+          const nucleus = Math.exp(-((v - 0.72) ** 2) / 0.012) * (0.5 - 0.5 * cos(2 * pi * row));
+          c.setRGB(
+            1 - 0.19 * seam - 0.55 * nucleus,
+            0.63 - 0.23 * seam - 0.51 * nucleus,
+            0.395 - 0.12 * seam - 0.16 * nucleus,
+          );
+          point.z += lane * (0.012 - 0.01 * seam);
+        } else if (back) c.setRGB(0.62, 0.32, 0.33);
+        else c.setRGB(0.51 + 0.51 * flesh, 0.34 + 0.64 * flesh, 0.28 + 0.58 * flesh);
+        c.multiplyScalar(0.77 + 0.23 * t);
+        grid.points.setXYZ(k, point.x, point.y, point.z);
+        grid.color.setXYZ(k, c.r, c.g, c.b);
+      }
+    }
+    grid.finish();
+  }
+  cut(0);
+  return { geometry: grid.g, cut };
+}
+
+// At high magnification, restrict the ghosted context to neighbours.
+// Otherwise dozens of translucent folds accumulate in front of the lens.
+export function nearbyTissue(body: T.Group) {
+  const enabled = { value: 0 };
+  const seen = new Set<T.Material>();
+  for (const mesh of body.children) {
+    if (!(mesh instanceof T.Mesh) || mesh.name === "selectedVillus") continue;
+    const mat = mesh.material as T.Material;
+    if (seen.has(mat)) continue;
+    seen.add(mat);
+    const start = mat.onBeforeCompile,
+      tag = mat.customProgramCacheKey();
+    mat.customProgramCacheKey = () => tag + "-near-tip";
+    mat.onBeforeCompile = function (shader, renderer) {
+      start.call(this, shader, renderer);
+      shader.uniforms.atTip = enabled;
+      shader.vertexShader =
+        "varying vec3 nearPoint;\n" +
+        shader.vertexShader.replace(
+          "#include <project_vertex>",
+          `
+        #include <project_vertex>
+        nearPoint=mvPosition.xyz-viewMatrix[3].xyz;
+      `,
+        );
+      shader.fragmentShader =
+        "varying vec3 nearPoint;uniform float atTip;\n" +
+        shader.fragmentShader.replace(
+          "#include <color_fragment>",
+          `
+        #include <color_fragment>
+        if(atTip>.5){
+          float d=length(nearPoint);
+          if(d>6.)discard;
+          float behind=1.-smoothstep(.2,1.6,nearPoint.z);
+          float clear=smoothstep(.64,1.31,length(nearPoint.xy));
+          diffuseColor.a*=(1.-smoothstep(2.1,5.95,d))*max(.03,max(behind*.65,clear));
+        }
+      `,
+        );
+    };
+  }
+  return enabled;
+}
+
+function network() {
+  const supply = new T.CatmullRomCurve3([
+    inVillus(-0.14, -0.19, 0.06),
+    inVillus(-0.122, 0.21, 0.06),
+    inVillus(-0.136, 0.53, 0.04),
+    inVillus(-0.106, 0.73, 0.07),
+    inVillus(-0.04, 0.827, 0.04),
+  ]);
+  const drain = new T.CatmullRomCurve3([
+    inVillus(0.21, 0.696, 0.07),
+    inVillus(0.245, 0.59, 0.07),
+    inVillus(0.228, 0.435, 0.13),
+    inVillus(0.26, 0.173, 0.11),
+    inVillus(0.249, -0.19, 0.14),
+  ]);
+  const lymph = new T.CatmullRomCurve3([
+    inVillus(0.025, 0.7, -0.02),
+    inVillus(0.048, 0.487, 0.0),
+    inVillus(0.052, 0.36, -0.012),
+    inVillus(0.036, 0.214, -0.024),
+    inVillus(0.054, -0.24, -0.005),
+  ]);
+  // A supply to the tip feeds a mesh near the epithelium. Collect
+  // the returning flow along one side. The lacteal ends below the tip.
+  const branches = Array.from({ length: 8 }, (_, i) => {
+    const a = ((i + 0.11) * pi) / 4;
+    const d = drain.getPointAt(0.68 + 0.16 * noise(i + 3));
+    const phase = i * 3;
+    const arc = (y: number, rad: number, offset: number) =>
+      inVillus(rad * cos(a + offset), y, rad * sin(a + offset));
+    return new T.CatmullRomCurve3([
+      supply.getPointAt(1),
+      arc(0.889 + 0.016 * cos(phase), 0.145, 0.1 * sin(i)),
+      arc(0.765 + 0.039 * sin(i), 0.27, 0.04 * cos(phase)),
+      arc(0.61 + 0.076 * cos(i), 0.309, 0.117 * sin(phase)),
+      arc(0.46 + 0.067 * sin(phase), 0.322, -0.19 * cos(phase)),
+      arc(0.31 + 0.045 * sin(i), 0.336, -0.08 * cos(i)),
+      arc(0.177 + 0.05 * cos(phase), 0.36, 0.15 * sin(i)),
+      arc(0.096, 0.29, 0.22),
+      d,
+    ]);
+  });
+  return { supply, drain, lymph, branches };
+}
+
+export function villusCore(scene: Section, body: T.Group) {
+  const core = new T.Group();
+  core.matrixAutoUpdate = false;
+  core.name = "villus-core";
+  core.visible = false;
+  body.add(core);
+  const { supply, drain, lymph, branches } = network();
+  const coat = (hex: number, opacity: number) =>
+    new T.MeshStandardMaterial({
+      color: hex,
+      roughness: 0.24,
+      emissive: hex,
+      emissiveIntensity: 0.085,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+    });
+  const vein = coat(0xa2395b, 0.58),
+    artery = coat(0xfe3b2e, 0.57),
+    cap = coat(0xc83146, 0.59),
+    milk = coat(0x72dbb5, 0.56);
+  function line(curve: T.CatmullRomCurve3, r: number, mat: T.MeshStandardMaterial, steps = 56) {
+    const g = new T.TubeGeometry(curve, steps, r, 10, false);
+    const m = scene.add("selectedVillus", new T.Mesh(g, mat), core);
+    m.raycast = () => {};
+    m.renderOrder = 2;
+    return m;
+  }
+  line(lymph, 0.083, milk);
+  const crown = scene.add("selectedVillus", new T.Mesh(new T.SphereGeometry(0.083, 22, 12), milk), core);
+  crown.position.copy(lymph.getPoint(0));
+  crown.raycast = () => {};
+  crown.renderOrder = 2;
+  line(supply, 0.051, artery);
+  line(drain, 0.064, vein);
+  for (const [i, branch] of branches.entries()) {
+    line(branch, 0.0235, cap);
+    for (const a of [0.206, 0.38, 0.545]) {
+      const first = branch.getPoint(a + 0.054 * noise(i + a)),
+        last = branches[(i + 1) % branches.length].getPoint(a + 0.05 * noise(i + 3 * a));
+      const pivot = first.clone().lerp(last, 0.53);
+      pivot.y += 0.052 * sin(i * 18 + 14 * a);
+      line(new T.CatmullRomCurve3([first, pivot, last]), 0.012, cap, 10);
+    }
+  }
+  const disc = new T.SphereGeometry(1, 12, 9);
+  const points = disc.getAttribute("position");
+  for (let i = 0; i < points.count; i++) {
+    const z = points.getZ(i);
+    points.setZ(i, z * (1.43 - 1.05 * z * z));
+  }
+  disc.computeVertexNormals();
+  const cells = scatter(scene, "selectedVillus", disc, spot(0xff3928, 0.32), 96);
+  const droplets = scatter(scene, "selectedVillus", new T.SphereGeometry(1, 10, 8), spot(0xfff2c4, 0.42), 19);
+  for (const set of [cells, droplets]) {
+    set.mesh.raycast = () => {};
+    core.add(set.mesh);
+  }
+  const at = v3();
+  const materials = [artery, cap, vein, milk, cells.mesh.material, droplets.mesh.material] as T.Material[];
+  const opacity = materials.map((m) => m.opacity);
+  const conduits = core.children.filter(
+    (m): m is T.Mesh => m instanceof T.Mesh && !(m instanceof T.InstancedMesh),
+  );
+  // Transparent neighbours are absent from local picking. The cut surface
+  // still hides the vessels until the opening reaches them.
+  function pick(ray: T.Raycaster, surface: T.InstancedMesh) {
+    const hits: T.Intersection[] = [];
+    T.InstancedMesh.prototype.raycast.call(surface, ray, hits);
+    for (const tube of conduits) T.Mesh.prototype.raycast.call(tube, ray, hits);
+    const front = hits.sort((a, b) => a.distance - b.distance)[0]?.object as T.Mesh | undefined;
+    if (!front || front === surface) return;
+    return front.material === milk ? "lymph" : "blood";
+  }
+  const run = (path: T.CatmullRomCurve3, n: number, t: number, r: number) => {
+    for (let i = 0; i < n; i++) {
+      const u = (t + (i + 0.44 * noise(i + 2)) / n) % 1;
+      path.getPointAt(u, at);
+      cells.put(at.x, at.y, at.z, r, r * 0.64, r * 0.69, u * 5 + i, u * 8 + 3 * i, u * 6 - i);
+    }
+  };
+  function move(m: T.Matrix4, f: Frame, time: number, flow?: "blood" | "lymph") {
+    materials.forEach((paint, i) => {
+      const dim = !!flow && (flow === "lymph") !== (paint === milk || paint === droplets.mesh.material);
+      paint.opacity = opacity[i] * (dim ? 0.115 : 1);
+      if (i > 3 && paint.transparent !== dim) {
+        paint.transparent = dim;
+        paint.depthWrite = !dim;
+        paint.needsUpdate = true;
+      }
+    });
+    core.visible = true;
+    core.matrix.copy(m);
+    core.matrixWorldNeedsUpdate = true;
+    run(supply, 11, time * 0.62, 0.046);
+    for (const [i, b] of branches.entries()) run(b, 7, time * (0.28 + 0.06 * noise(i)) + 0.13 * i, 0.023);
+    run(drain, 12, time * 0.59, 0.055);
+    cells.end();
+    const n = f.fatUptake > 0 ? Math.ceil(15 * Math.sqrt(sat(f.fatUptake / 0.32))) : 0;
+    for (let i = 0; i < n; i++) {
+      const u = (time * 0.28 + (i + 0.36 * noise(i)) / n) % 1;
+      lymph.getPointAt(u, at);
+      const r = 0.024 + 0.014 * noise(i + 65);
+      droplets.put(
+        at.x + 0.032 * sin(i * 3.3 + u * 7),
+        at.y,
+        at.z + 0.023 * cos(i * 2.3 + u * 4),
+        r,
+        r * 0.56,
+        r,
+      );
+    }
+    droplets.end();
+  }
+  return { move, core, pick };
+}

@@ -1,4 +1,4 @@
-import { wallIndex } from "./villusSite";
+import { wallIndex, villusPart } from "./villusSite";
 import { intestinalWall } from "./intestinalWall";
 import { intestinalContents } from "./intestinalContents";
 import { foodLoad } from "./recipe";
@@ -248,17 +248,29 @@ export function intestineScene(tunnel = false): InteriorScene {
   let time = 0,
     prev: Frame | undefined,
     oldOpen = -1;
+  let close = false;
   function pick(ray: T.Raycaster) {
+    if (close) return lining.pick(ray);
     const hit = firstHit(ray);
     if (tunnel && hit?.object.name === "villi" && hit.instanceId !== undefined)
       return "villus-" + hit.instanceId;
     return hit?.object.name;
   }
-  function update(f: Frame, dt: number, _breath: number, target: string, opening: number) {
-    const index = tunnel ? wallIndex(target) : undefined;
+  function update(
+    f: Frame,
+    dt: number,
+    _breath: number,
+    target: string,
+    opening: number,
+    _elapsed?: number,
+    _late?: boolean,
+    study?: import("./depth").Study,
+  ) {
+    close = !!study?.atTip;
+    const index = tunnel ? wallIndex(villusPart(target).key) : undefined;
     focus(index === undefined ? target : "selectedVillus");
     if (!dt && prev === f && opening === oldOpen) {
-      lining.select(index);
+      lining.select(index, f, time, close, opening, study?.tipFlow);
       return;
     }
     time += dt;
@@ -280,7 +292,7 @@ export function intestineScene(tunnel = false): InteriorScene {
     fluid(state, time, open);
     contents(f, state, time);
     lining.update(f, state, time, open);
-    lining.select(index);
+    lining.select(index, f, time, close, opening, study?.tipFlow);
   }
   if (tunnel) {
     body.rotation.set(0, pi / 2, 0);

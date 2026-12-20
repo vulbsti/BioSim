@@ -366,6 +366,8 @@ export type Study = {
   pulse?: import("../simulation/heart").HeartCycle;
   inRoom?: import("../simulation/heart").Chamber;
   followPortion?: boolean;
+  atTip?: boolean;
+  tipFlow?: "blood" | "lymph";
   branch?: import("../simulation/smallAirway").Airway;
   lumen?: boolean;
   swallowView?: string;
@@ -1075,7 +1077,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean):
               " per minute passed through the outlet over the last interval.",
   };
 }
-import { wallIndex } from "./villusSite";
+import { wallIndex, villusPart } from "./villusSite";
 function gutStudy(
   id: Case,
   kind: "passage" | "tunnel" | "villus",
@@ -1165,28 +1167,45 @@ function gutStudy(
         : "Small vessels collect sugars and amino acids. Blood carries them through the portal vein to the liver.",
     },
   );
-  const single = inside && wallIndex(target) !== undefined;
+  const part = villusPart(target);
+  const single = inside && wallIndex(part.key) !== undefined;
+  const flow = single ? part.flow : undefined;
   const site = sites.find((s) => s.id === (single ? "villi" : target));
   return {
     kind,
     sites,
     targetGroup: single ? "villi" : undefined,
+    tipFlow: flow,
     scope: "Whole intestine",
     parent: villus ? parent || "passage" : parent,
-    title: single
-      ? "Selected villus"
-      : (site?.name ?? (villus ? "One villus" : inside ? "Inside the intestine" : "Intestine")),
+    title:
+      flow === "lymph"
+        ? "Central lacteal"
+        : flow === "blood"
+          ? "Blood capillaries"
+          : single
+            ? "Selected villus"
+            : (site?.name ?? (villus ? "One villus" : inside ? "Inside the intestine" : "Intestine")),
     target: single ? target : (site?.id ?? ""),
-    note: single
-      ? "This finger of tissue moves with its fold. Its surface takes up nutrients. Choose One villus to open a representative section and see the two routes beneath it."
-      : (site?.note ??
-        (empty
-          ? "No food or drink was added in this experiment. Choose Meal or Water to follow the contents."
-          : villus
-            ? "Slide the cut closed to see the lining. Open it to follow what enters the vessels. Select Brush border to look closer."
-            : inside
-              ? "Tap one projection on the wall. Choose At the lining for a closer view or Uptake to see what crosses into the tissue."
-              : "The contents travel along the passage. Watch the lining take some up into blood, then enter the passage or inspect one villus.")),
+    note:
+      flow === "lymph"
+        ? mixed
+          ? "The green lymph vessel collects fat packaged by lining cells. Look for pale droplets leaving through the base. Follow uptake shows how they got here."
+          : "The central lymph vessel carries much of the long-chain fat in a meal. No added meal fat enters in this example."
+        : flow === "blood"
+          ? water
+            ? "Red cells circulate under the lining. Water that crosses the surface can join the liquid part of the blood."
+            : "A small artery supplies the tip. The returning blood carries absorbed sugars and amino acids toward the liver. Red cells keep circulating between meals."
+          : single
+            ? "The red loops carry blood. The green vessel in the middle carries lymph. Inspect either route inside this villus. One villus opens a separate teaching section."
+            : (site?.note ??
+              (empty
+                ? "No food or drink was added in this experiment. Choose Meal or Water to follow the contents."
+                : villus
+                  ? "Slide the cut closed to see the lining. Open it to follow what enters the vessels. Select Brush border to look closer."
+                  : inside
+                    ? "Tap one projection on the wall. Choose At the lining for a closer view or Uptake to see what crosses into the tissue."
+                    : "The contents travel along the passage. Watch the lining take some up into blood, then enter the passage or inspect one villus.")),
     back:
       villus && (parent === "absorption-route" || parent.startsWith("absorption-route~"))
         ? "Back to branches"
@@ -1203,12 +1222,12 @@ function gutStudy(
               : "Back to intestine",
     opening: villus ? "Open villus" : kind === "passage" ? "Open intestinal wall" : undefined,
     metrics:
-      villus && site?.id === "lymph" && id === "meal"
+      (flow === "lymph" || (villus && site?.id === "lymph")) && id === "meal"
         ? ["lymphFat", "fatUptake", "fatStored"]
         : water
           ? ["drinkOutflow", "intestinalWater", "waterUptake"]
           : mixed
-            ? villus || site?.id === "uptake" || site?.id === "blood"
+            ? flow === "blood" || villus || site?.id === "uptake" || site?.id === "blood"
               ? ["absorption", "proteinUptake", "fatUptake", "lymphFat"]
               : ["gut", "gutProtein", "gutFat", "fatUptake"]
             : ["emptying", "gut", "absorption"],
@@ -1217,7 +1236,7 @@ function gutStudy(
         ? "There is no incoming meal in this run."
         : !f.time
           ? "The initial input is still in the stomach. Advance the timeline to see it arrive."
-          : villus && site?.id === "lymph" && !mixed
+          : (flow === "lymph" || (villus && site?.id === "lymph")) && !mixed
             ? "No added fat. This route is quiet."
             : mixed && (metric === "gut" || metric === "absorption")
               ? display(f, "gut") +
