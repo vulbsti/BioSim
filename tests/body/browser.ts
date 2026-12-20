@@ -226,10 +226,10 @@ try {
   await click("Water");
   await ready();
   await p.setViewportSize({ width: 390, height: 844 });
-  await p.locator(".quick button").first().click();
+  await p.locator(".quick button[aria-controls=experiment]").click();
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   // Compare from an organ, keeping the selection and the moment.
-  await p.locator(".quick button").first().click();
+  await p.locator(".quick button[aria-controls=experiment]").click();
   await p.getByLabel("Inspect an organ").selectOption("kidneys");
   await heading("Kidneys");
   const pickedMoment = await p.getByLabel("Experiment time").inputValue();
@@ -241,7 +241,7 @@ try {
   await click("Body inputs");
   await click("Remove example");
   await ready();
-  await p.locator(".quick button").first().click();
+  await p.locator(".quick button[aria-controls=experiment]").click();
   await click("Try a smaller drink");
   await ready();
   await heading("Kidneys");
@@ -12984,6 +12984,78 @@ try {
     await p.locator("canvas[data-extent=coronary-bed][data-beat='0.94']").waitFor();
     assert.equal(await local.getAttribute("aria-pressed"), "true");
   }
+  {
+    // One tap to switch, a second tap on the current case changes settings.
+    // Check the real hit area even when the screen barely fits the overview.
+    const original = p.viewportSize()!;
+    await p.setViewportSize({ width: 320, height: 640 });
+    await p.goto(url + "?case=meal&food=mixed&dose=120&t=30&still=1");
+    await ready();
+    const switches = p.locator(".mobileExperiments");
+    const active = switches.locator("button[aria-pressed=true]");
+    const body = p.locator(".bodyScene canvas");
+    const fits = async () => {
+      await p.locator(".bodyScene[data-state=ready]").waitFor();
+      const hits = await p.locator(".entryViews button,.quick button").evaluateAll((btns) =>
+        btns.flatMap((btn) => {
+          const r = btn.getBoundingClientRect();
+          const fits =
+            r.width >= 40 &&
+            r.height >= 40 &&
+            r.left >= 0 &&
+            r.right <= innerWidth &&
+            r.top >= 0 &&
+            r.bottom <= innerHeight &&
+            [0.18, 0.82].every((f) =>
+              btn.contains(document.elementFromPoint(r.x + f * r.width, r.y + r.height / 2)),
+            ) &&
+            Array.from(btn.querySelectorAll("strong, span")).every((child) => {
+              const a = child.getBoundingClientRect();
+              return a.left >= r.left - 1 && a.right <= r.right + 1;
+            });
+          return fits ? [] : [[btn.textContent, r.x, r.width, r.height, r.bottom]];
+        }),
+      );
+      assert.equal(await switches.locator("button").count(), 4);
+      assert.deepEqual(hits, []);
+    };
+    await fits();
+    assert.match((await active.getAttribute("aria-label")) || "", /Mixed meal.*120 g carbs/);
+    const before = await body.boundingBox();
+    await p.locator(".bodyScene .tag[aria-label=Stomach]").click();
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    assert.deepEqual(await body.boundingBox(), before);
+    assert.equal(await switches.count(), 0);
+    await p.goto(url + "?case=meal&dose=75&t=48&still=1");
+    await ready();
+    for (const [name, c] of [
+      ["Water", "drink"],
+      ["Heat", "heat"],
+      ["Exercise", "run"],
+      ["Meal", "meal"],
+    ]) {
+      const target = switches.getByRole("button", { name: "Start " + name, exact: true });
+      if (original.width < 711) await target.tap();
+      else await target.click();
+      await active.filter({ hasText: name }).waitFor();
+      await ready();
+      await p.waitForFunction((id) => new URL(location.href).searchParams.get("case") === id, c);
+      await fits();
+    }
+    await p.setViewportSize({ width: 360, height: 800 });
+    await fits();
+    await p.setViewportSize({ width: 390, height: 825 });
+    await fits();
+    await active.click();
+    await p.locator("#experiment.open").waitFor();
+    const opts = await p.locator("#experiment .cases").boundingBox();
+    assert.ok(opts && opts.y >= 0 && opts.y + opts.height <= 825);
+    await click("Hide controls");
+    assert.equal(await p.evaluate(() => scrollY), 0);
+    await fits();
+    await p.setViewportSize(original);
+  }
+
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

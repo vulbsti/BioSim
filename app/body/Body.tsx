@@ -2561,6 +2561,15 @@ export default function Body() {
         {nextInPath.name} <ChevronRight size={15} />
       </button>
     ) : null;
+  const showExperiments = !focus && !step && !restore && !clip && !pathAction && !expanded;
+  function toggleControls() {
+    expand(!expanded);
+    if (!expanded) {
+      requestAnimationFrame(() =>
+        document.getElementById("experiment")?.scrollIntoView({ block: "nearest" }),
+      );
+    } else if (!clip) window.scrollTo(0, 0);
+  }
   return (
     <div
       className={"lab whole" + (step ? " journey" : "") + (clip ? " localScene" : "")}
@@ -3505,37 +3514,63 @@ export default function Body() {
           }
         >
           {restore}
-          <button
-            aria-expanded={expanded}
-            aria-controls="experiment"
-            onClick={() => {
-              expand(!expanded);
-              if (!expanded) {
-                requestAnimationFrame(() =>
-                  document.getElementById("experiment")?.scrollIntoView({ block: "nearest" }),
+          {showExperiments ? (
+            <div className="mobileExperiments" role="group" aria-label="Experiments">
+              {ids.map((c, j) => {
+                const Icon = icons[j],
+                  name = experiments[c].name;
+                const amount = dose + " " + p.unit;
+                return c === id ? (
+                  <button
+                    key={c}
+                    aria-label={
+                      name +
+                      " settings · " +
+                      (mixed ? "Mixed meal · " : "") +
+                      amount +
+                      (c === "meal" ? " carbs" : "")
+                    }
+                    aria-pressed={true}
+                    aria-expanded={false}
+                    aria-controls="experiment"
+                    onClick={toggleControls}
+                  >
+                    <strong>{mixed ? "Mixed meal" : name}</strong>
+                    <span>{amount} ▾</span>
+                  </button>
+                ) : (
+                  <button
+                    key={c}
+                    aria-pressed={false}
+                    aria-label={"Start " + name}
+                    onClick={() => startCase(c)}
+                  >
+                    <Icon size={16} aria-hidden="true" />
+                    <span>{name}</span>
+                  </button>
                 );
-              } else if (!clip) {
-                window.scrollTo(0, 0);
-              }
-            }}
-          >
-            {clip ? (
-              expanded ? (
-                "Hide steps"
-              ) : depth?.kind === "proximal" && (id === "meal" || id === "drink") ? (
-                <>
-                  <span className="coilLabel">Steps ▾ · filtered</span>
-                  <b className="coilFigure">~{display(frame, "filteredGlucose")} mg/min</b>
-                </>
+              })}
+            </div>
+          ) : (
+            <button aria-expanded={expanded} aria-controls="experiment" onClick={toggleControls}>
+              {clip ? (
+                expanded ? (
+                  "Hide steps"
+                ) : depth?.kind === "proximal" && (id === "meal" || id === "drink") ? (
+                  <>
+                    <span className="coilLabel">Steps ▾ · filtered</span>
+                    <b className="coilFigure">~{display(frame, "filteredGlucose")} mg/min</b>
+                  </>
+                ) : (
+                  "All steps ▾"
+                )
+              ) : expanded ? (
+                "Hide controls"
               ) : (
-                "All steps ▾"
-              )
-            ) : expanded ? (
-              "Hide controls"
-            ) : (
-              (mixed ? "Mixed · " + dose + " g carbs" : p.name + " · " + dose + " " + p.unit) + " ▾"
-            )}
-          </button>
+                (mixed ? "Mixed · " + dose + " g carbs" : p.name + " · " + dose + " " + p.unit) + " ▾"
+              )}
+            </button>
+          )}
           {step ? (
             <button onClick={() => seek(i <= 120 ? 123 : 48)}>
               {i <= 120 ? "Compare recovery" : "Compare exercise"}

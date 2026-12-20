@@ -9217,7 +9217,7 @@
     height: clamp(54px, calc(100svh - 670px), 70px);
   }
 }
-@media (max-width: 710px) and (max-height: 707px) and (orientation: portrait) {
+@media (max-width: 710px) and (max-height: 735px) and (orientation: portrait) {
   .whole:not(:has(.maximized)) .intro:not(.selectedNote):has(> .entryViews) {
     display: contents;
   }
@@ -12007,5 +12007,97 @@ body:has(.whereAtlas[open]) {
   .whole .probeChoice .inputOptions button {
     padding-inline: 3px;
     font-size: 11px;
+  }
+}
+
+/* On a phone the complete experiment card is below the fold. Keep all
+   four starts beside the route action. Press the current one to adjust it. */
+@media (max-width: 710px) {
+  .whole .quick:has(.mobileExperiments) {
+    align-items: stretch;
+    gap: 7px;
+    margin-block: 4px 8px;
+  }
+  .mobileExperiments {
+    display: flex;
+    flex: 2.21;
+    align-items: stretch;
+    border: 1px solid #31404e;
+    border-radius: 16px;
+    background: #0c151f9e;
+    padding: 2px;
+    min-width: 0;
+  }
+  .whole .quick .mobileExperiments button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    flex: 1;
+    min-height: 44px;
+    min-width: 0;
+    white-space: nowrap;
+    background: transparent;
+    color: #c4cfdc;
+    font-size: clamp(10px, 2.93vw, 12px);
+    letter-spacing: -0.02em;
+    padding: 3px 0;
+    border-radius: 13px;
+    line-height: 1.05;
+    border: 1px solid transparent;
+  }
+  .whole .quick .mobileExperiments button[aria-pressed="true"] {
+    background: #392729;
+    color: #ffb49a;
+    border-color: #a75c48;
+    flex: 1.42;
+  }
+  .mobileExperiments button[aria-pressed="true"] span {
+    color: #ffe1ce;
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(10px, 2.9vw, 12px);
+  }
+  .whole .quick .mobileExperiments button:is(:hover, :focus-visible) {
+    border-color: #81dacc;
+  }
+  .whole .quick:has(.mobileExperiments) > .launch {
+    min-width: 0;
+    padding-inline: 6px;
+    font-size: clamp(11px, 3vw, 13px);
+    white-space: normal;
+    line-height: 1.22;
+    border-radius: 17px;
+    flex: 1;
+    gap: 4px;
+  }
+  .whole .quick:has(.mobileExperiments) > .launch svg {
+    display: none;
+  }
+}
+
+/* Allow all four switches, the timeline and both entrances on a short
+   phone. Use the same geometry when an organ is selected in place. */
+@media (max-width: 710px) and (max-height: 700px) and (orientation: portrait) {
+  .whole:not(.journey):has(.bodyScene.mealStage:not(.compareInsulin, .maximized)) {
+    header {
+      height: 88px;
+      padding-top: 3px;
+    }
+    .bodyScene.mealStage:not(.compareInsulin) {
+      min-height: clamp(346px, 100svh - 294px, 383px);
+      height: 346px;
+      margin-block: 2px;
+    }
+    footer {
+      padding-block: 3px;
+      gap: 1px 12px;
+    }
+    .quick:has(.mobileExperiments) {
+      margin-block: 1px 4px;
+    }
+    .intro .entryViews button {
+      height: clamp(49px, 100svh - 591px, 54px);
+    }
   }
 }
