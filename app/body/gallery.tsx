@@ -40,6 +40,9 @@ export const firstLook = [
   "ear",
   "stomach-pepsin",
   "stomach-taste-bud",
+  "kidneys-glomerulus",
+  "gut-ride",
+  "kidneys-proximal",
 ];
 export type Picture = (typeof featured)[number];
 type Pics = Partial<Record<string, string>>;
@@ -149,6 +152,7 @@ export function localPicture(d: Destination, id: Case) {
   return previewId(d);
 }
 export function previewId(d: Destination) {
+  if (d.preset === "ride") return "gut-ride";
   if (d.preset === "filling" || d.preset === "cavity") return "stomach-" + d.preset;
   return pictureOf(d) ?? d.region + "-" + d.view.split("~")[0].replace(/[^a-z0-9-]/g, "-");
 }

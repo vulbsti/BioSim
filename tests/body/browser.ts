@@ -12442,6 +12442,62 @@ try {
     await points.first().waitFor();
     assert.equal(await time.inputValue(), "120");
   }
+  {
+    // The in-place shortcuts preserve an active, non-default meal.
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=60&t=45&compare=sensitivity&organ=kidneys&scope=body&still=1&angle=surface&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    await p.locator("canvas[data-preview=kidneys]").waitFor();
+    await click("Go inside · Recover glucose");
+    await p.locator("canvas[data-extent=brush-crossing]").waitFor();
+    const minute = () => new URL(p.url()).searchParams.get("t");
+    assert.equal(minute(), "45");
+    await click("Explore Kidneys activities");
+    const explorer = p.locator(".explorer.fromSelection");
+    const here = explorer.locator(".destination[aria-current=location]");
+    await here.locator("[data-scene=kidneys-proximal]").waitFor();
+    await explorer.getByRole("button", { name: /Watch blood cross the glomerulus/ }).click();
+    await p.locator("canvas[data-tissue=glomerulus]").waitFor();
+    assert.equal(minute(), "45");
+    const query = new URL(p.url()).searchParams;
+    assert.equal(query.get("compare"), "sensitivity");
+    assert.equal(query.get("dose"), "60");
+    await click("Back to body");
+    await p.locator("canvas[data-preview=kidneys]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "45");
+    await p.goto(
+      url + "?case=meal&food=mixed&dose=60&t=45&organ=gut&view=colon-path~large~ascending&later=360&still=1",
+    );
+    await ready();
+    const clock = p.getByLabel("Time after meal");
+    const pick = async (name: RegExp) => {
+      await click("Explore Colon activities");
+      await explorer.getByRole("button", { name }).click();
+    };
+    await pick(/Ride inside the colon/);
+    await p.locator("canvas[data-extent=in-colon]").waitFor();
+    assert.equal(await clock.inputValue(), "360");
+    await clock.fill("870");
+    await click("Explore Colon activities");
+    await here.locator("[data-scene=gut-ride]").waitFor();
+    await explorer.getByRole("button", { name: /See the whole colon in motion/ }).click();
+    await p.locator("canvas[data-target=ascending]").waitFor();
+    assert.equal(await clock.inputValue(), "870");
+    await click("Explore");
+    await p.getByLabel("Browse by area").selectOption("Kidneys");
+    const link = await p
+      .locator(".explorer a.destination")
+      .filter({ hasText: "Recover glucose in the kidney" })
+      .getAttribute("href");
+    assert.ok(link);
+    await p.goto(new URL(link, url).href);
+    await ready();
+    await p.locator("canvas[data-extent=brush-crossing]").waitFor();
+    assert.equal(minute(), "120");
+    assert.equal(await p.getByLabel("Follow filtered glucose").inputValue(), "31");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

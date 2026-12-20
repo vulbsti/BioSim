@@ -7196,7 +7196,8 @@ test("An organ offers relevant entrances on this clock without importing another
         organEntries(region, id, mixed, frames[48], "Carbs").map((c) => sceneKey(c.place));
       if (id === "run") assert.deepEqual(at("muscle"), ["fibres", "calf-section"]);
       if (id === "meal") assert.deepEqual(at("muscle"), ["uptake", "reserve"]);
-      if (id === "drink") assert.deepEqual(at("kidneys"), ["filter-wall", "collecting"]);
+      if (id === "drink") assert.deepEqual(at("kidneys"), ["glomerulus", "collecting"]);
+      if (id === "meal") assert.deepEqual(at("kidneys"), ["glomerulus", "proximal"]);
       if (id === "heat") assert.deepEqual(at("skin"), ["sweat", "sweat-duct"]);
     }
 });
@@ -8153,4 +8154,25 @@ test("timed samples compare exact meal instants without interpolating or alterin
   assert.deepEqual(sampledTimes({ ...data, recipe: "carbs" }), []);
   assert.deepEqual(sampledTimes({ ...data, id: "drink" }), []);
   assert.equal(mealSamples.length, 5);
+});
+test("The colon ride and both renal interiors have unique, reversible examples", () => {
+  const seen = new Set<string>();
+  for (const [key, base] of [
+    ["proximal", "nephron~kidney~proximal"],
+    ["glomerulus", "nephron~kidney~filter"],
+    ["ride", "colon-path~large"],
+  ]) {
+    const d = destinations.find((d) => sceneKey(d) === key)!;
+    const q = new URL(sampleFor(d).href, "http://localhost").searchParams;
+    assert.ok(!seen.has(previewId(d)));
+    seen.add(previewId(d));
+    for (const id of ids) {
+      assert.equal(available(d, id), key !== "ride" || id === "meal");
+      if (!available(d, id)) continue;
+      const s = studyFor(d.region, q.get("view")!, id, true)!;
+      assert.equal(s.parent, base);
+      assert.equal(!!s.lumen, key === "ride");
+      assert.ok(studyFor(d.region, base, id, true));
+    }
+  }
 });

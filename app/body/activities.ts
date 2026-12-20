@@ -97,6 +97,8 @@ const examples = {
   insulin: ["Weaker response · 1 h", meal + "&t=120&compare=sensitivity"],
   fibre: ["Fibre · 6 h", meal + "&t=120&later=360"],
   transit: ["Transit · 12 h", meal + "&t=120&later=720"],
+  ride: ["Inside the colon · 12 h", meal + "&t=120&later=720&angle=in-colon&cut=23&pose=0,0,1,0,0,0&still=1"],
+  recover: ["Glucose · 1 h", meal + "&t=120&angle=brush-crossing&pose=0,.04495,.999,0,0,0&phase=.31&still=1"],
   colon: ["Transit · 26 h", meal + "&t=120&later=1560"],
   dilution: ["Water · 12 min", "case=drink&dose=600&t=24"],
   drink: ["Water · 1 h", water],
@@ -913,6 +915,15 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
+    title: "Ride inside the colon",
+    region: "gut",
+    view: "colon-path~colon-path!large~~inside",
+    preset: "ride",
+    words:
+      "colon large intestine haustra folds transit stool fluid water removal contents fibre fiber microbes fermentation",
+  },
+  {
+    subject: "Digestion",
     title: "Follow fibre to the rectum",
     region: "gut",
     view: "colon",
@@ -1072,6 +1083,24 @@ export const destinations: Destination[] = [
     view: "ureter~kidney!!ureter",
     preset: "drink",
     words: "kidneys ureter peristalsis wall squeeze pocket urine bladder water lining",
+  },
+  {
+    subject: "Water & heat",
+    title: "Watch blood cross the glomerulus",
+    region: "kidneys",
+    view: "glomerulus~nephron!kidney!filter",
+    preset: "drink",
+    words:
+      "kidney filter renal corpuscle glomerular filtration vessels blood capillary podocyte tuft Bowman capsule urine red cells",
+  },
+  {
+    subject: "Fuel",
+    title: "Recover glucose in the kidney",
+    region: "kidneys",
+    view: "proximal~nephron!kidney!proximal",
+    preset: "recover",
+    words:
+      "filtration reabsorption recovery nephron brush border proximal tubule first coil sugar SGLT2 sodium pump carrier GLUT2",
   },
   {
     subject: "Water & heat",
@@ -1242,7 +1271,8 @@ export function available(d: Destination, id: Case, mixed = false) {
     d.view.startsWith("insulin-capture")
   )
     return id === "meal";
-  if (d.preset === "colon" || d.preset === "fibre" || d.preset === "transit") return id === "meal";
+  if (d.preset === "ride" || d.preset === "colon" || d.preset === "fibre" || d.preset === "transit")
+    return id === "meal";
   if (d.preset === "filling" || d.preset === "cavity" || d.preset === "swallow" || d.preset === "throat")
     return id === "meal" || id === "drink";
   // The scan is a separate input, never imported by a jump within the current body.
