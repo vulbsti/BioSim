@@ -418,6 +418,12 @@ The facial sites share the standing BodyParts3D frame with the skull and jaw. Ea
 
 The [National Eye Institute on sight](https://www.nei.nih.gov/eye-health-information/healthy-vision/how-eyes-work) and [tear flow](https://www.nei.nih.gov/eye-health-information/healthy-vision/how-eyes-work/how-tears-work), [a review of lacrimal anatomy](https://pmc.ncbi.nlm.nih.gov/articles/PMC10996330/), [NIDCD on hearing](https://www.nidcd.nih.gov/health/how-do-we-hear) and [voice](https://www.nidcd.nih.gov/health/taking-care-your-voice), [NIDCR on saliva](https://www.nidcr.nih.gov/health-info/saliva-salivary-gland-disorders) and [Cleveland Clinic on teeth](https://my.clevelandclinic.org/health/body/24655-teeth) inform the site descriptions.
 
+### One blink and a route to the nose
+
+The [National Eye Institute](https://www.nei.nih.gov/eye-health-information/healthy-vision/how-eyes-work/how-tears-work) describes the tear film and its spread by blinking. The [American Academy of Ophthalmology](https://aao.org/eye-health/diseases/what-is-blocked-tear-duct) describes drainage and pooling when drainage fails. The gland, tear passages, inferior nasal concha and supporting orbit use BodyParts3D surfaces on the chosen side. The globe comes from the light study. The curved lids, lashes, margin, layer of water, small supply branches and visible liquid in the drainage route are constructed illustrations.
+
+One unit of added water reaches the wet surface in both cases. The replay tracks that unit between the surface, inner corner, drainage route, nose and overflow. Beyond an illustrative holding capacity, excess water spills. Closing the two small entrances holds the incoming amount constant. The shown fraction reaching each site, capacity, liquid thickness and replay timing are arbitrary. Drainage is condensed into the same replay as a single blink. No clinical volume, tear rate or pressure is estimated. The blink makes no change to the water experiment.
+
 ## Two routes to flavor
 
 With the [same bite](../app/body/flavor.ts) at the end of chewing, dissolved sugar can reach taste cells in the mouth. Aroma compounds travel in air behind the palate. The amber cloud represents one [retronasal exhalation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4664350/) between swallows. The [soft palate](https://www.ncbi.nlm.nih.gov/books/NBK557817/) rises during swallowing, a different event. [Taste and smell](https://www.nidcd.nih.gov/health/taste-disorders) make different contributions to flavor.

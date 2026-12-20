@@ -1,3 +1,4 @@
+import { tearScene } from "./tears";
 import { pulmonaryOutlet } from "./pulmonaryOutlet";
 import { fromAtrium } from "./leftAtrium";
 import { lungCircuit } from "./pulmonaryCircuit";
@@ -162,6 +163,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   ear: () => earScene(false),
   cochlea: () => earScene(true),
   focus: opticalScene,
+  tears: tearScene,
   eyes: eyeScene,
   optic: opticScene,
   spinal: spinalScene,
@@ -246,6 +248,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
 const anatomical = new Set<StudyKind>([
   "colon-path",
   "voiding",
+  "tears",
   "eyes",
   "balance",
   "optic",

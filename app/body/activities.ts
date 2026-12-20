@@ -39,6 +39,7 @@ const examples = {
   toe: ["One touch at the big toe", run],
   axon: ["Inside the left tibial nerve", run],
   touch: ["One fingertip press", run],
+  tears: ["Blink · one tear", run + "&phase=.76&cut=100&angle=tear-path&pose=.129,.0406,.9908,0,0,0&still=1"],
   eyes: ["Light pulse · 1.4 s", run + "&light=1400"],
   optic: ["Light pulse · 0.5 s", run + "&light=500"],
   airway: ["Narrower by 40%", run + "&narrow=40"],
@@ -545,6 +546,15 @@ export const destinations: Destination[] = [
     preset: "touch",
     words:
       "touch hand palm fingertip pressure sensory signal wrist index finger median nerve shoulder plexus crossing spinal cord medulla thalamus brain cortex postcentral gyrus",
+  },
+  {
+    subject: "Senses",
+    title: "Follow a tear into the nose",
+    region: "face",
+    view: "tears",
+    preset: "tears",
+    words:
+      "tear tears eyelid lacrimal cornea film blinking blink punctum duct gland drainage eye nose watery",
   },
   {
     subject: "Senses",

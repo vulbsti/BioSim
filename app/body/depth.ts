@@ -1,3 +1,4 @@
+import { tearStudy } from "./tearStudy";
 import { biteId } from "./receiving";
 import { outletStudy } from "./pulmonaryOutletStudy";
 import { lungStudy, inletStudy } from "./pulmonaryStudy";
@@ -142,6 +143,7 @@ export type StudyKind =
   | "hair"
   | "cochlea"
   | "focus"
+  | "tears"
   | "eyes"
   | "optic"
   | "tap"
@@ -247,6 +249,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "pan-amylase": "Duodenum · one starch chain",
   "smell-cells": "Smell lining · enlarged sample",
   "taste-bud": "Taste bud · enlarged sample",
+  tears: "One blink · enlarged film",
   flavor: "One bite · two senses",
   chew: "Mouth · before swallowing",
   reflux: "Lower esophagus · fictional",
@@ -533,6 +536,7 @@ export function targetAddress(d: Study, target: string) {
     return variant(d, d.outflow.mode === "open" ? "" : d.outflow.mode, d.target === target ? "" : target);
   if (d.kind === "ovarian") return variant(d, d.blocked ? "absent" : "", d.target === target ? "" : target);
   if (d.kind === "taste-bud") return variant(d, d.blocked ? "held" : "", d.target === target ? "" : target);
+  if (d.kind === "tears") return variant(d, d.blocked ? "blocked" : "", d.target === target ? "" : target);
   if (d.kind === "flavor") return variant(d, d.blocked ? "pinched" : "", d.target === target ? "" : target);
   if (d.kind === "acinus" || d.kind === "sweat-coil" || d.kind === "ureter")
     return variant(d, d.blocked ? "held" : "", d.target === target ? "" : target);
@@ -717,6 +721,8 @@ export function studyFor(
   if (focus === "lungs" && name === "alveoli") return ductStudy(parent, target);
   if (focus === "lungs" && name === "bronchiole") return airwayStudy(parent, target);
   if (focus === "muscle" && id === "meal" && name === "uptake") return uptakeStudy(parent, target);
+  if (focus === "face" && name === "tears")
+    return tearStudy(parent.startsWith("surface~face-") ? parent : "", target, sample === "blocked");
   if (focus === "brain" && name === "hair") return hairStudy(parent, target);
   if (focus === "brain" && (name === "ear" || name === "cochlea"))
     return earStudy(name === "cochlea", parent, target);

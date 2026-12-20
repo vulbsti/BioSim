@@ -7106,3 +7106,34 @@ test("An activity entered from the face preserves its surface and respects the c
     }
   }
 });
+import { tearAt, lidY } from "../../app/body/tearModel";
+test("One blink spreads the same pulse. Only the closed openings cause spillover", () => {
+  for (let j = 0; j <= 200; j++) {
+    const t = j / 200,
+      open = tearAt(t),
+      closed = tearAt(t, true);
+    assert.equal(open.blink, closed.blink);
+    assert.equal(open.made, closed.made);
+    assert.equal(open.spill, 0);
+    assert.equal(closed.entered, 0);
+    assert.equal(closed.drained, 0);
+    for (const f of [open, closed]) {
+      assert.ok(Math.min(f.surface, f.corner, f.duct, f.drained, f.spill) >= -1e-12);
+      assert.ok(Math.abs(f.surface + f.corner + f.duct + f.drained + f.spill - f.made) < 1e-12);
+    }
+    for (let x = -10.6; x <= 12.8; x += 0.5) {
+      const gap = lidY(x, true, open.blink) - lidY(x, false, open.blink);
+      assert.ok(gap >= 0);
+      if (t === 0.33) assert.equal(gap, 0);
+    }
+  }
+  assert.ok(tearAt(0.8).drained > 0 && tearAt(0.8).duct > 0);
+  assert.ok(tearAt(0.9, true).spill > 0 && tearAt(0.9, true).slide > 0);
+  const from = "surface~face-left-lid~solo",
+    v = faceActivity(from, "run")!;
+  const study = studyFor(v.organ, v.view + "~~blocked", "run")!;
+  assert.equal(study.glandSide, "left");
+  const pick = studyFor(v.organ, targetAddress(study, "duct"), "run")!;
+  assert.ok(pick.blocked && pick.target === "duct");
+  assert.equal(pick.parent, from);
+});
