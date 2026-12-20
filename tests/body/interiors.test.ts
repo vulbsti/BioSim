@@ -4600,7 +4600,17 @@ test("Available uptake follows the run and only a mixed meal offers the lymph ex
   const d = studyFor("gut", "villus~tunnel!!villus-6218~~fat", "meal", true)!;
   assert.equal(d.transfer, "fat");
   assert.equal(d.parent, "tunnel~~villus-6218");
-  assert.equal(stepsOf(d).length, 5);
+  assert.deepEqual(
+    stepsOf(d).map((s) => s.name),
+    [
+      "Mixed micelle",
+      "Leave the carrier",
+      "Pack inside a cell",
+      "Into tissue fluid",
+      "Into lymph",
+      "Down the lacteal",
+    ],
+  );
   assert.equal(targetAddress(d, "lymph"), "villus~tunnel!!villus-6218~lymph~fat");
 });
 test("The chosen lining cell, tissue space and both destinations remain connected when scrubbing", () => {
@@ -9565,4 +9575,40 @@ test("One triglyceride yields two outer chains while the backbone keeps its midd
   assert.ok(free[0][0] < -1 && free[1][0] > 1);
   assert.deepEqual(draw(0.26, "core", half), all);
   room.dispose();
+});
+test("The micelle stays on the fluid side while two fatty acids and a monoglyceride enter the lining before lymph packaging", () => {
+  const gut = intestineScene(true),
+    meal = timeline("meal", 75, false, null, "mixed")[48];
+  const d = studyFor("gut", "tunnel~tunnel!passage~uptake~fat", "meal", true)!;
+  const packet = gut.group.getObjectByName("dietary-lipid")!;
+  const product = packet.getObjectByName("lipid-products")!,
+    salts = packet.getObjectByName("bile-salts")!,
+    coated = packet.getObjectByName("chylomicron")!;
+  const draw = (t: number) => {
+    gut.update(meal, 0, 0, d.target, 1, t, false, d);
+    gut.group.updateMatrixWorld(true);
+    return product.getWorldPosition(new T.Vector3());
+  };
+  try {
+    const start = draw(0.075);
+    assert.ok(salts.visible && product.visible && !coated.visible);
+    assert.ok(start.distanceTo(salts.getWorldPosition(new T.Vector3())) < 1e-5);
+    const positions = product.children.slice(0, 3).map((o) => o.getWorldPosition(new T.Vector3()).x);
+    assert.ok(positions[2] - positions[0] > 0.07);
+    const at = draw(0.214);
+    const cell = gut.group.getObjectByName("absorbing-cell")!;
+    assert.ok(cell.worldToLocal(salts.getWorldPosition(new T.Vector3())).y > 1);
+    assert.ok(cell.worldToLocal(at).y < 1);
+    draw(0.32);
+    assert.ok(!salts.visible && product.visible && !coated.visible);
+    draw(0.72);
+    assert.ok(!salts.visible && !product.visible && coated.visible);
+    assert.ok(coated.getWorldPosition(new T.Vector3()).distanceTo(gut.follow!) < 1e-5);
+    assert.ok(draw(0.075).distanceTo(start) < 1e-6);
+    const water = studyFor("gut", "tunnel~tunnel!passage~uptake~water", "drink")!;
+    gut.update(timeline("drink", 600)[48], 0, 0, water.target, 1, 0.33, false, water);
+    assert.equal(packet.visible, false);
+  } finally {
+    gut.dispose();
+  }
 });

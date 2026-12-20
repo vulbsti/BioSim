@@ -5,7 +5,7 @@ import type { Moment } from "./replaySteps";
 export const uptakeKinds = {
   glucose: { name: "Glucose", metric: "absorption", cue: "gold ring" },
   amino: { name: "Amino acid", metric: "proteinUptake", cue: "peach pair" },
-  fat: { name: "Food fat", metric: "fatUptake", cue: "cream fragments" },
+  fat: { name: "Food fat", metric: "fatUptake", cue: "gold chains" },
   water: { name: "Water", metric: "waterUptake", cue: "blue cluster" },
 } as const;
 export type Crossing = keyof typeof uptakeKinds;
@@ -18,29 +18,45 @@ export function opportunities(f: Frame) {
 export function crossingSteps(k: Crossing, edge = false): Moment[] {
   const fat = k === "fat",
     water = k === "water";
-  return [
-    {
-      start: 0,
-      at: 0.08,
-      name: "At the surface",
-      what: edge
-        ? "Find the " +
-          uptakeKinds[k].cue +
-          " beside this fold. The replay holds the lining still while liquid moves past."
-        : fat
-          ? "The cream fragments represent products of long-chain fat digestion arriving at the brush border."
-          : water
-            ? "The blue cluster represents some of the water bathing this cell. Water moves with the absorption of dissolved substances."
-            : "Find the " +
+  const approach: Moment[] = fat
+    ? [
+        {
+          start: 0,
+          at: 0.075,
+          name: "Mixed micelle",
+          what: "Two fatty acids and a monoglyceride with a pink backbone travel with green bile salts. The imaginary cut in this tiny cluster lets you see inside.",
+        },
+        {
+          start: 0.127,
+          at: 0.195,
+          name: "Leave the carrier",
+          what: "The three products leave the cluster at the brush border. The green bile salts stay in the passage for reuse farther along the intestine.",
+        },
+      ]
+    : [
+        {
+          start: 0,
+          at: 0.08,
+          name: "At the surface",
+          what: edge
+            ? "Find the " +
               uptakeKinds[k].cue +
-              " in the fluid beside the right edge. The short bristles belong to a lining cell.",
-    },
+              " beside this fold. The replay holds the lining still while liquid moves past."
+            : water
+              ? "The blue cluster represents some of the water bathing this cell. Water moves with the absorption of dissolved substances."
+              : "Find the " +
+                uptakeKinds[k].cue +
+                " in the fluid beside the right edge. The short bristles belong to a lining cell.",
+        },
+      ];
+  return [
+    ...approach,
     {
       start: 0.21,
-      at: 0.36,
+      at: fat ? 0.397 : 0.36,
       name: fat ? "Pack inside a cell" : "Across the lining",
       what: fat
-        ? "Inside the cell, fat is rebuilt and packed with other materials. One enlarged package, a chylomicron, takes shape."
+        ? "The cell rebuilds fat and packs it with other lipids and proteins. Watch a new particle with a gold coat form inside. This is a chylomicron."
         : water
           ? "This example follows water through a lining cell. Water also moves between cells."
           : "The " +
@@ -121,7 +137,7 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
     sites: d.sites.map((s) => (s.id === "uptake" ? { ...s, trace: metric } : s)),
     replay: {
       name: edge ? "Scrub contact" : "Scrub absorption",
-      start: 0.25,
+      start: fat ? 0.075 : 0.25,
       span: 9,
       label: (t) => steps.reduce((name, step) => (t >= step.start ? step.name : name), steps[0].name),
     },

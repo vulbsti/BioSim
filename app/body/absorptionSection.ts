@@ -1,3 +1,4 @@
+import { fatParcel } from "./fatParcel";
 import { glucoseShapes } from "./starch";
 import { absorptiveCell } from "./absorptiveCell";
 import * as T from "three";
@@ -67,13 +68,10 @@ export function illustrateCrossing(s: Section, vein: Path, lacteal: Path) {
     oxygen = particle(shape.oxygen, 0xfa6746, 0.35);
   oxygen.renderOrder = 6;
   const drop = new T.SphereGeometry(1, 16, 10);
-  const shell = particle(new T.SphereGeometry(2.32, 22, 16), 0xffefba);
-  const beads = Array.from({ length: 15 }, () => particle(drop, 0xffbb54));
+  const packet = fatParcel(s, s.group, "uptake"),
+    release = position("fat", 0.165).p;
   const amino = [particle(drop, 0xff7048), particle(drop, 0xffad8f)];
   const water = Array.from({ length: 4 }, () => particle(drop, 0x68daff));
-  const fragments = Array.from({ length: 4 }, () =>
-    particle(new T.CapsuleGeometry(0.48, 2.15, 4, 8), 0xffebad),
-  );
   const flash = particle(new T.SphereGeometry(1, 24, 12), 0xffbc55, 0.2);
   flash.material.opacity = 0.26;
   flash.renderOrder = 4;
@@ -81,6 +79,7 @@ export function illustrateCrossing(s: Section, vein: Path, lacteal: Path) {
   return (k: Crossing | undefined, t: number) => {
     for (const object of pieces) object.visible = false;
     lining(k ? t : undefined);
+    if (k !== "fat") packet(undefined, release, release, 0, 0);
     if (!k) return;
     const { p, vessel } = position(k, t);
     const put = (m: T.Mesh, r: number, at = p) => {
@@ -111,27 +110,8 @@ export function illustrateCrossing(s: Section, vein: Path, lacteal: Path) {
         m.position.add(v3(1.31 * cos(a), 1.22 * sin(a), 0.86 * sin(2 * a)));
       });
     } else {
-      const pack = smooth(0.31, 0.435, t);
-      fragments.forEach((m, j) => {
-        const a = j * 1.65 + t;
-        const d = (1 - pack) * (1.19 + drift(j, t));
-        put(m, w * (1 - pack));
-        m.rotation.z = a + 0.72;
-        m.position.add(v3(d * sin(a), d * cos(a), d * 0.4 * sin(2 * a)));
-      });
-      const size = pack * (0.56 + 0.32 * smooth(0.485, 0.68, t));
-      put(shell, size);
-      beads.forEach((m, j) => {
-        const y = ((j + 0.5) / beads.length) * 2 - 1,
-          r = Math.sqrt(1 - y * y);
-        const a = j * 2.39996 + t * 5;
-        put(m, 0.39 * size);
-        m.position.addScaledVector(v3(r * cos(a), y, r * sin(a)), 2.13 * size);
-      });
+      packet(t, p, release, 2.79 * w, 2.62);
     }
     return p;
   };
-}
-function drift(i: number, t: number) {
-  return (1 - smooth(0, 0.18, t)) * (1.13 + 0.35 * i);
 }

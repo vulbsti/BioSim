@@ -310,7 +310,6 @@ export function intestinalWall(
     selected.material.opacity = close ? 1 : 0.29;
     pile.material.opacity = close ? 0.265 : 0.06;
     core.move(m, f, material ? 3.2 * phase : time, flow, !!cell);
-    if (material) contact!.draw(m, material, phase);
     if (close) {
       layer ??= surfaceCells(scene, body);
       layer.draw(m, opening, cell, !!material);
@@ -326,8 +325,11 @@ export function intestinalWall(
         .applyMatrix4(m)
         .applyQuaternion(body.quaternion)
         .multiplyScalar(-mag);
-      if (material && contact?.active.visible)
-        body.localToWorld(follow.copy(contact.active.userData.position));
+    }
+    // Place the enlarged products after orienting this particular fold.
+    if (material) {
+      contact!.draw(m, material, phase);
+      if (close && contact?.active.visible) body.localToWorld(follow.copy(contact.active.userData.position));
     }
     selected.setMatrixAt(0, m);
     selected.instanceMatrix.needsUpdate = true;
