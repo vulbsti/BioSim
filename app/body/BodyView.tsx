@@ -28,7 +28,7 @@ import { branchPanels } from "./arteryComparison";
 import { ArteryComparisonPanel } from "./ArteryComparisonPanel";
 import { arteryInput } from "../simulation/prepared";
 import type { PairPart, PairClock } from "./arteryComparison";
-import { drawPairedMeal } from "./pairedMeal";
+import { drawPairedMeal, type TissuePicker } from "./pairedMeal";
 import { CompareParts, TissueComparison } from "./TissueComparison";
 import { OutletKey } from "./VoidingTrace";
 import { shownInCycle } from "./ovarianStudy";
@@ -1143,6 +1143,7 @@ export function BodyView(props: Props) {
   }
   const monitoring = !!props.watch?.active || !!branch;
   const paired = monitoring && !!props.sensitivity?.both;
+  const sampleAt = useRef<TissuePicker>(() => "");
   // The moving stomach and the paired tissue panels supply all their
   // geometry locally. Request the atlas when the visitor returns to the body.
   const requiresAtlas = !branch && !paired && !stomachSurface && needsAtlas(depth?.kind);
@@ -5093,6 +5094,7 @@ export function BodyView(props: Props) {
             canvas.dataset.cellInterval === (cellClock ? String(cellClock.value) : ""))) &&
         (zone !== "insulin" ||
           (canvas.dataset.highlight === live.current.metric &&
+            (!showPair || canvas.dataset.match === (live.current.sensitivity?.match?.key ?? "")) &&
             (!routeClock?.chest || oldCycle === beatCycle.current) &&
             canvas.dataset.signalAt === String(journeyAt))) &&
         (!sweatMetric || branch || canvas.dataset.highlight === sweatMetric) &&
@@ -5944,6 +5946,7 @@ export function BodyView(props: Props) {
         mode === "splenic" ||
         mode === "iron-export";
       canvas.dataset.paired = String(showPair);
+      canvas.dataset.match = showPair && !branch ? (live.current.sensitivity?.match?.key ?? "") : "";
       canvas.dataset.highlight = branch
         ? (selectedLayer ?? "")
         : zone === "insulin"
@@ -6318,7 +6321,7 @@ export function BodyView(props: Props) {
           return q;
         };
         if (showPair)
-          drawPairedMeal(
+          sampleAt.current = drawPairedMeal(
             renderer,
             canvas,
             board,
@@ -6329,6 +6332,7 @@ export function BodyView(props: Props) {
             live.current.metric,
             obtain,
             deliveryAt.current,
+            live.current.sensitivity?.match,
           );
         else {
           loupes ??= mealWindows(renderer, canvas);
@@ -12493,6 +12497,9 @@ export function BodyView(props: Props) {
             <>
               {paired ? (
                 <TissueComparison
+                  match={props.sensitivity?.match}
+                  inspect={(slot, x, y) => props.sensitivity?.inspectTissue?.(sampleAt.current(slot, x, y))}
+                  clear={() => props.sensitivity?.inspectTissue?.("")}
                   reference={props.reference}
                   frame={props.frame}
                   watch={props.watch}
@@ -12902,7 +12909,7 @@ export function BodyView(props: Props) {
               </button>
             </>
           ) : paired ? (
-            <CompareParts trace={props.trace} metric={props.metric} />
+            <CompareParts trace={props.trace} metric={props.metric} choice={props.sensitivity!} />
           ) : (
             <>
               {props.signalReplay ? (

@@ -1,3 +1,5 @@
+import { recruitment } from "./recruitment";
+import type { TissueMatch } from "./pairedMeal";
 import { display, type Frame, type Metric, type Series } from "./model";
 
 // Both directions use the same two timelines. A normal mixed-meal run
@@ -5,6 +7,32 @@ import { display, type Frame, type Metric, type Series } from "./model";
 export function usualSensitivity(run: Series): Series {
   if (run.id !== "meal" || run.trial !== "sensitivity") return run;
   return { ...run, trial: null, frames: run.reference, reference: run.frames };
+}
+
+export function matchNote(match: TissueMatch, usual: Frame, half: Frame) {
+  if (match.key === "reserve.glycogen") {
+    const a = display(usual, "mealMuscle"),
+      b = display(half, "mealMuscle");
+    if (a === "0.00" && b === "0.00")
+      return "The muted cores were here before the meal. Scrub forward to see gold branches grow as muscle stores sugar from this meal.";
+    return (
+      "Muscle links sugar into glycogen. Gold branches represent the amount stored from this meal across all skeletal muscles. Usual sensitivity stores " +
+      a +
+      " g and half sensitivity stores " +
+      b +
+      " g."
+    );
+  }
+  if (match.key === "reserve.action" || match.key === "uptake.carrier") {
+    const a = recruitment(usual, 1).recruited,
+      b = recruitment(half, 1).recruited;
+    if (!(a || b))
+      return "Muscle already has some carriers at rest. Move forward in the meal to see additional GLUT4 proteins arrive at the surface.";
+    if (b < a && half.insulin > usual.insulin)
+      return "Purple GLUT4 proteins carry sugar into muscle. The lower row has more insulin in blood, but the weaker response brings fewer carriers to the surface. Counts are illustrative.";
+    return "Purple GLUT4 proteins carry sugar into muscle. Insulin helps move more to the surface. The number drawn illustrates the response and can look the same when the readings are close.";
+  }
+  return match.note;
 }
 
 export function responseNote(usual: Frame, half: Frame, metric: Metric, both: boolean) {
@@ -30,8 +58,8 @@ export function responseNote(usual: Frame, half: Frame, metric: Metric, both: bo
       half.action < usual.action - 0.005 &&
       half.mealMuscle < usual.mealMuscle - 0.005
     )
-      return "The lower row has more insulin in blood, yet muscle responds less. Compare the purple carriers, then the gold stores.";
-    return "Same meal, same minute. Compare insulin released by the pancreas with the response in muscle. Enter any sample to see it up close.";
+      return "The lower row has more insulin in blood, yet muscle responds less. Tap a purple carrier or a gold branch to find it in both rows.";
+    return "Same meal, same minute. Touch either row to compare a structure. Choose its arrow to step inside.";
   }
   return "Follow teal insulin from the pancreas to muscle. Choose Compare both to see how sensitivity changes the purple carriers and gold stores.";
 }

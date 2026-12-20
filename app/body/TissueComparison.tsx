@@ -1,6 +1,8 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ListFilter, X } from "lucide-react";
+import { pairedStudy, type TissueMatch } from "./pairedMeal";
+import { betaNames } from "./isletSites";
 import { display, type Frame, type Metric } from "./model";
-import type { WatchResponse } from "./Insulin";
+import type { WatchResponse, SensitivityChoice } from "./Insulin";
 
 export function TissueComparison({
   reference,
@@ -8,6 +10,9 @@ export function TissueComparison({
   watch,
   metric,
   trace,
+  match,
+  inspect,
+  clear,
   children,
 }: {
   reference: Frame;
@@ -16,6 +21,9 @@ export function TissueComparison({
   metric: Metric;
   trace: (m: Metric) => void;
   children?: React.ReactNode;
+  match?: TissueMatch;
+  inspect: (slot: HTMLElement, x: number, y: number) => void;
+  clear: () => void;
 }) {
   return (
     <div className="tissueComparison" role="group" aria-label="Same meal at two insulin sensitivities">
@@ -46,21 +54,43 @@ export function TissueComparison({
               {(["islet", metric === "action" ? "uptake" : "reserve"] as const).map((kind) => {
                 const islet = kind === "islet";
                 return (
-                  <button
+                  <div
                     key={kind}
                     data-half={half}
                     data-tissue-slot={kind}
-                    aria-label={
-                      "Enter " +
-                      name.toLowerCase() +
-                      (islet ? " pancreatic islet" : kind === "uptake" ? " muscle uptake" : " muscle storage")
-                    }
-                    onClick={() => watch.open(islet ? "pancreas" : "muscle", half, kind === "uptake")}
+                    data-focused={match?.kind === kind}
+                    onClick={(e) => {
+                      if (e.target === e.currentTarget) inspect(e.currentTarget, e.clientX, e.clientY);
+                    }}
                   >
-                    <span>
-                      {islet ? "Pancreas" : kind === "uptake" ? "Membrane" : "Muscle"}{" "}
-                      <ArrowUpRight size={12} />
-                    </span>
+                    {match?.kind === kind && (
+                      <button
+                        className="matchName"
+                        onClick={clear}
+                        aria-label={"Clear " + match.title.toLowerCase() + " in both rows"}
+                      >
+                        <span>{match.title.replace(/^Beta cell /, "Cell ")}</span>
+                        <X size={12} />
+                      </button>
+                    )}
+                    <button
+                      className="enterTissue"
+                      aria-label={
+                        "Enter " +
+                        name.toLowerCase() +
+                        (islet
+                          ? " pancreatic islet"
+                          : kind === "uptake"
+                            ? " muscle uptake"
+                            : " muscle storage")
+                      }
+                      onClick={() => watch.open(islet ? "pancreas" : "muscle", half, kind === "uptake")}
+                    >
+                      <span>
+                        {islet ? "Pancreas" : kind === "uptake" ? "Membrane" : "Muscle"}{" "}
+                        <ArrowUpRight size={12} />
+                      </span>
+                    </button>
                     <strong>
                       {islet
                         ? display(f, "release") + "× release"
@@ -68,7 +98,7 @@ export function TissueComparison({
                           ? display(f, "action") + "× response"
                           : display(f, "mealMuscle") + " g stored"}
                     </strong>
-                  </button>
+                  </div>
                 );
               })}
             </div>
@@ -79,7 +109,15 @@ export function TissueComparison({
     </div>
   );
 }
-export function CompareParts({ metric, trace }: { metric: Metric; trace: (m: Metric) => void }) {
+export function CompareParts({
+  metric,
+  trace,
+  choice,
+}: {
+  metric: Metric;
+  trace: (m: Metric) => void;
+  choice: SensitivityChoice;
+}) {
   return (
     <div className="trialParts" role="group" aria-label="Highlight in both samples">
       {(
@@ -97,6 +135,35 @@ export function CompareParts({ metric, trace }: { metric: Metric; trace: (m: Met
           {title}
         </button>
       ))}
+      <label className="matchMenu" title="Match a structure in both rows">
+        <ListFilter size={16} />
+        <select
+          aria-label="Match a structure in both rows"
+          value={choice.match?.key ?? ""}
+          onChange={(e) => choice.inspectTissue?.(e.currentTarget.value)}
+        >
+          <option value="">All structures</option>
+          {(["islet", metric === "action" ? "uptake" : "reserve"] as const).map((kind) => (
+            <optgroup
+              key={kind}
+              label={kind === "islet" ? "Pancreas" : kind === "reserve" ? "Muscle" : "Membrane"}
+            >
+              {pairedStudy(kind).sites.map((site) => (
+                <option key={site.id} value={kind + "." + site.id}>
+                  {site.name}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+          <optgroup label="Individual beta cells">
+            {betaNames.map((id, i) => (
+              <option key={id} value={"islet." + id}>
+                Beta cell {i + 1}
+              </option>
+            ))}
+          </optgroup>
+        </select>
+      </label>
     </div>
   );
 }
