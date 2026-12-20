@@ -845,8 +845,11 @@ export function BodyView(props: Props) {
   }, [depth?.kind]);
   const atPits = !withBite && depth?.kind === "antrum" && pitView;
   const nearestVillus = useRef<() => string | undefined>(() => undefined);
-  const [atLining, seeLining] = useState(mark?.zone === "gut-lining" || mark?.zone === "gut-tip-wall");
+  const [atLining, seeLining] = useState(
+    mark?.zone === "gut-lining" || mark?.zone === "gut-tip-wall" || mark?.zone === "gut-contact-wall",
+  );
   const [tipLens, lookInTip] = useState(!!depth?.tipFlow || !!mark?.zone?.startsWith("gut-tip-"));
+  const atContact = depth?.kind === "tunnel" && !!depth.transfer;
   const onTip = depth?.kind === "tunnel" && depth.targetGroup === "villi" && tipLens;
   const tipNutrients =
     onTip && depth.tipFlow
@@ -1034,13 +1037,17 @@ export function BodyView(props: Props) {
                                               ? "eye-motion"
                                               : "head-turn"
                                             : depth?.kind === "tunnel"
-                                              ? onTip
+                                              ? atContact
                                                 ? atLining
-                                                  ? "gut-tip-wall"
-                                                  : "gut-tip-folds"
-                                                : atLining
-                                                  ? "gut-lining"
-                                                  : "gut-passage"
+                                                  ? "gut-contact-wall"
+                                                  : "gut-contact"
+                                                : onTip
+                                                  ? atLining
+                                                    ? "gut-tip-wall"
+                                                    : "gut-tip-folds"
+                                                  : atLining
+                                                    ? "gut-lining"
+                                                    : "gut-passage"
                                               : conduction
                                                 ? signalFocus
                                                 : depth?.kind === "chromaffin"
@@ -1777,7 +1784,8 @@ export function BodyView(props: Props) {
         live.current.stomachSurface || live.current.zone === "filling" ? "cutaway" : live.current.depth?.kind;
       const downAirway = mode === "bronchiole" && live.current.zone === "bore";
       const insideInlet = mode === "reflux" && live.current.zone === "down-inlet";
-      const atTip = mode === "tunnel" && live.current.zone.startsWith("gut-tip-");
+      const atContact = mode === "tunnel" && live.current.zone.startsWith("gut-contact");
+      const atTip = atContact || (mode === "tunnel" && live.current.zone.startsWith("gut-tip-"));
       const inBowel = mode === "tunnel" && !atTip,
         atWall = inBowel && live.current.zone === "gut-lining";
       const downDuct = mode === "alveoli" && live.current.zone === "down-duct";
@@ -2335,7 +2343,7 @@ export function BodyView(props: Props) {
                 : 117
               : Math.max(132, 154 / camera.aspect);
         if (atTip) {
-          size = Math.max(3.54, 3.03 / camera.aspect);
+          size = Math.max(3.54, (atContact ? 4.11 : 3.03) / camera.aspect);
           center.set(0, 0, 0);
         } else if (mode === "villus" && live.current.zone === "with-nutrient") {
           size = Math.max(27, 36 / camera.aspect);
@@ -3247,6 +3255,13 @@ export function BodyView(props: Props) {
                 (e.clientY - b.top) / b.height,
               )
             : section?.pick(ray);
+          if (d.kind === "tunnel" && d.transfer) {
+            const options = opportunities(live.current.frame);
+            const k =
+              target === "lymph" ? "fat" : target === "blood" ? options.find((x) => x !== "fat") : undefined;
+            if (k && options.includes(k) && k !== d.transfer) study(variant(d, k, "uptake"));
+            return;
+          }
           if (d.kind === "tunnel" && zone.startsWith("gut-tip-")) {
             study(address("tunnel", d.parent, inspectVessel(d.target, target)));
             return;
@@ -5273,7 +5288,7 @@ export function BodyView(props: Props) {
             outlet ||
             depth.opening ||
             (depth.kind === "antrum" && !atPits && !withBite) ||
-            (depth.kind === "tunnel" && (!atLining || onTip)) ||
+            (depth.kind === "tunnel" && !atContact && (!atLining || onTip)) ||
             protein ||
             depth.kind === "mixing"
               ? " cavity"
@@ -7826,6 +7841,35 @@ export function BodyView(props: Props) {
                   </button>
                 ))}
               </div>
+            ) : depth.kind === "tunnel" && depth.transfer ? (
+              <>
+                {nutrients.length > 1 && (
+                  <select
+                    className="microscope"
+                    aria-label="Follow at the lining"
+                    value={depth.transfer}
+                    onChange={(e) => {
+                      passed?.pause();
+                      study(variant(depth, e.target.value, "uptake"));
+                    }}
+                  >
+                    {nutrients.map((k) => (
+                      <option key={k} value={k}>
+                        {uptakeKinds[k].name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <button
+                  className="depthBack"
+                  onClick={() => {
+                    passed?.pause();
+                    followNutrient(depth.transfer!);
+                  }}
+                >
+                  At cell scale
+                </button>
+              </>
             ) : depth.kind === "passage" || depth.kind === "tunnel" ? (
               <>
                 {depth.kind === "passage" && !depth.parent.startsWith("bend") && (
@@ -7847,6 +7891,16 @@ export function BodyView(props: Props) {
                 >
                   {depth.kind === "passage" ? "Step inside" : "Cutaway"}
                 </button>
+                {depth.kind === "tunnel" && !onTip && nutrients.length > 0 && (
+                  <button
+                    className="depthBack membraneEntry"
+                    onClick={() => {
+                      study(address("tunnel", props.view, "uptake") + "~" + nutrients[0]);
+                    }}
+                  >
+                    {props.id === "drink" ? "Where water crosses" : "Where food crosses"}
+                  </button>
+                )}
                 {depth.kind === "tunnel" && depth.targetGroup === "villi" && (
                   <button
                     className="depthBack"
@@ -8498,7 +8552,7 @@ export function BodyView(props: Props) {
             </label>
           )}
           {((depth.kind === "antrum" && !atPits && !withBite) ||
-            (depth.kind === "tunnel" && !atLining && !onTip)) && (
+            (depth.kind === "tunnel" && !atLining && !onTip && !atContact)) && (
             <label className="opening">
               <span>{depth.kind === "tunnel" ? "Near" : "Folds"}</span>
               <input
@@ -8881,6 +8935,10 @@ export function BodyView(props: Props) {
               />
             ) : depth.pace ? (
               <Signals study={depth} open={study} active={props.frame.exercise > 0} />
+            ) : atContact ? (
+              <span className="depthHint">
+                {"Liquid → Lining → " + (depth.transfer === "fat" ? "Lymph" : "Blood")}
+              </span>
             ) : onTip ? (
               <>
                 {(["blood", "lymph"] as const).map((part) => (
@@ -10149,7 +10207,7 @@ export function BodyView(props: Props) {
                 zone === "aortic-root" ||
                 insideArch ||
                 depth?.kind === "antrum" ||
-                (depth?.kind === "tunnel" && !onTip)
+                (depth?.kind === "tunnel" && !onTip && !atContact)
                   ? "Drag to look around"
                   : "Drag to rotate"}
               </span>

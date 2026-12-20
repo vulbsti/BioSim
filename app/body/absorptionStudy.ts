@@ -15,7 +15,7 @@ export function inTransit(f: Frame, k: Crossing) {
 export function opportunities(f: Frame) {
   return (Object.keys(uptakeKinds) as Crossing[]).filter((k) => inTransit(f, k));
 }
-export function crossingSteps(k: Crossing): Moment[] {
+export function crossingSteps(k: Crossing, edge = false): Moment[] {
   const fat = k === "fat",
     water = k === "water";
   return [
@@ -23,13 +23,17 @@ export function crossingSteps(k: Crossing): Moment[] {
       start: 0,
       at: 0.08,
       name: "At the surface",
-      what: fat
-        ? "The cream fragments represent products of long-chain fat digestion arriving at the brush border."
-        : water
-          ? "The blue cluster represents some of the water bathing this cell. Water moves with the absorption of dissolved substances."
-          : "Find the " +
-            uptakeKinds[k].cue +
-            " in the fluid beside the right edge. The short bristles belong to a lining cell.",
+      what: edge
+        ? "Find the " +
+          uptakeKinds[k].cue +
+          " in the liquid to the left. The camera holds a fold where the contents touch the lining."
+        : fat
+          ? "The cream fragments represent products of long-chain fat digestion arriving at the brush border."
+          : water
+            ? "The blue cluster represents some of the water bathing this cell. Water moves with the absorption of dissolved substances."
+            : "Find the " +
+              uptakeKinds[k].cue +
+              " in the fluid beside the right edge. The short bristles belong to a lining cell.",
     },
     {
       start: 0.21,
@@ -74,22 +78,31 @@ export function crossingSteps(k: Crossing): Moment[] {
   ];
 }
 export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string): Study {
-  if (d.kind !== "villus" || !sample || !Object.hasOwn(uptakeKinds, sample)) return d;
+  const edge = d.kind === "tunnel" && d.target === "uptake" && d.parent.split("~")[0] === "tunnel";
+  if ((!edge && d.kind !== "villus") || !sample || !Object.hasOwn(uptakeKinds, sample)) return d;
   const k = sample as Crossing;
   if (id === "drink" ? k !== "water" : id !== "meal" || k === "water" || (!mixed && k !== "glucose"))
     return d;
   const { name, metric, cue } = uptakeKinds[k],
     fat = k === "fat",
-    steps = crossingSteps(k);
+    steps = crossingSteps(k, edge);
   const metrics: Metric[] = [metric, ...d.metrics.filter((key) => key !== metric)];
   return {
     ...d,
     transfer: k,
+    back: edge ? "Back to folds" : d.back,
     metrics,
     opening: undefined,
-    title: d.target && d.target !== "uptake" ? d.title : name + (fat ? " into lymph" : " into blood"),
-    note:
-      d.target && d.target !== "uptake"
+    title: edge
+      ? name + " at the lining"
+      : d.target && d.target !== "uptake"
+        ? d.title
+        : name + (fat ? " into lymph" : " into blood"),
+    note: edge
+      ? "Track the " +
+        cue +
+        " from the liquid into the side of a villus. The replay holds one fold still at the edge of the pool."
+      : d.target && d.target !== "uptake"
         ? d.note
         : "Follow the " +
           cue +
@@ -100,7 +113,7 @@ export function withCrossing(d: Study, id: Case, mixed: boolean, sample?: string
       " across the whole intestine. The replay illustrates one route at this minute.",
     sites: d.sites.map((s) => (s.id === "uptake" ? { ...s, trace: metric } : s)),
     replay: {
-      name: "Scrub absorption",
+      name: edge ? "Scrub contact" : "Scrub absorption",
       start: 0.25,
       span: 9,
       label: (t) => steps.reduce((name, step) => (t >= step.start ? step.name : name), steps[0].name),

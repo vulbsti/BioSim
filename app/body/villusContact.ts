@@ -1,0 +1,246 @@
+import * as T from "three";
+import { sheet, tissue, v3, sat, smooth, noise, sin, cos, pi } from "./tissue";
+import { scatter, spot, type Section } from "./cells";
+import type { Crossing } from "./absorptionStudy";
+import { inVillus, type villusNetwork } from "./selectedVillus";
+import type { IntestinalRow } from "./intestine";
+
+type Sheet = ReturnType<typeof sheet>;
+
+// Intersect the liquid surface, including its ripples and the different
+// widths of consecutive rows. This is the same diagonal used for drawing.
+export function liquidPoint(surface: Sheet, rows: IntestinalRow[], x: number, z: number) {
+  const u = (x - rows[0].x) / (rows[1].x - rows[0].x);
+  if (u < 0 || u >= surface.rows) return;
+  const i = Math.floor(u),
+    s = u - i,
+    cols = surface.columns,
+    stride = cols + 1,
+    start = i * stride;
+  const p = surface.points;
+  const left0 = p.getZ(start),
+    left1 = p.getZ(start + stride);
+  const pitch0 = (p.getZ(start + cols) - left0) / cols,
+    pitch1 = (p.getZ(start + stride + cols) - left1) / cols;
+  const offset = z - (left0 + s * (left1 - left0));
+  const pitch = (1 - s) * pitch0 + s * pitch1;
+  if (!(pitch > 0) || offset < 0 || offset >= cols * pitch) return;
+  const j = Math.floor(offset / pitch),
+    v = offset - pitch * j;
+  const t = v <= s * pitch1 ? v / pitch1 : s + (v - s * pitch1) / pitch0;
+  const base = start + j;
+  const y =
+    p.getY(base) * (1 - Math.max(s, t)) +
+    p.getY(base + stride + 1) * Math.min(s, t) +
+    p.getY(base + (s > t ? stride : 1)) * Math.abs(s - t);
+  return v3(x, y, z);
+}
+export const portalPoint = () => inVillus(-0.4, 0.705, 0.07);
+
+export function closestWash(surface: Sheet, rows: IntestinalRow[], pile: T.InstancedMesh) {
+  const root = new T.Matrix4(),
+    touch = v3(),
+    local = portalPoint();
+  let best = Infinity,
+    index: number | undefined;
+  for (let i = 0; i < pile.count; i++) {
+    pile.getMatrixAt(i, root);
+    touch.copy(local).applyMatrix4(root);
+    if (touch.y > 2 || touch.z > 0) continue;
+    const h = liquidPoint(surface, rows, touch.x, touch.z);
+    const first = liquidPoint(surface, rows, touch.x - 2.2, touch.z + 0.57);
+    if (!h || !first) continue;
+    const gap = Math.abs(h.y - touch.y);
+    if (gap > 0.5) continue;
+    const quality =
+      gap * 7 +
+      0.024 * Math.abs(touch.x + 34) +
+      0.06 * Math.abs(touch.z + 19) +
+      Math.abs(first.y - h.y) * 0.28 +
+      0.4 * Math.abs(root.elements[4]);
+    if (quality < best) {
+      best = quality;
+      index = i;
+    }
+  }
+  return index;
+}
+// The short replay holds a sampled piece of the moving wall still.
+// Arrival, epithelial transit, exit and pickup use the same clock as
+// the enlarged cell view. Sizes differ deliberately between the views.
+type Network = ReturnType<typeof villusNetwork>;
+const vessel = 3;
+const nearBrush = () => inVillus(-0.3, 0.695, 0.115);
+export function onward(paths: Network, k: Crossing, t: number) {
+  const fat = k === "fat",
+    cap = paths.branches[vessel];
+  const entry = fat ? paths.lymph.getPointAt(0.083) : cap.getPoint(0.375);
+  const pickup = nearBrush();
+  if (t < 0.45) return portalPoint().lerp(pickup, smooth(0.21, 0.45, t));
+  if (t < 0.685) return pickup.lerp(entry, smooth(0.45, 0.685, t));
+  const u = sat((t - 0.685) / 0.315);
+  if (fat) return paths.lymph.getPointAt(0.083 + 0.71 * u);
+  if (u < 0.79) return cap.getPoint(0.375 + (0.625 * u) / 0.79);
+  const join = 0.68 + 0.16 * noise(vessel + 3);
+  return paths.drain.getPointAt(join + ((1 - join) * (u - 0.79)) / 0.21);
+}
+
+export function washContact(
+  scene: Section,
+  body: T.Group,
+  surface: Sheet,
+  rows: IntestinalRow[],
+  paths: Network,
+) {
+  const active = new T.Group();
+  body.add(active);
+  active.visible = false;
+  active.name = "lining-contact";
+  const add = (item: T.Mesh) => {
+    scene.add("selectedVillus", item, active);
+    item.raycast = () => {};
+    return item;
+  };
+  const film = sheet(62, 44);
+  const amber = tissue(0xffffff, "chyme", 0.224, 2.93, 0.062);
+  amber.transparent = true;
+  amber.opacity = 0.84;
+  amber.depthWrite = false;
+  const finish = amber.onBeforeCompile;
+  amber.customProgramCacheKey = () => "local-meniscus";
+  amber.onBeforeCompile = function (shader, r) {
+    finish.call(this, shader, r);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <roughnessmap_fragment>",
+      `
+      float x=surfaceUV.x;float v=surfaceUV.y;
+      float ends=smoothstep(.025,.31,v)*(1.-smoothstep(.7,.99,v));
+      float bank=1.-smoothstep(.79+.18*ends,.93+.15*ends,x);
+      float wet=ends*smoothstep(.03,.34,x)*bank;
+      diffuseColor.a*=wet;
+      diffuseColor.rgb*=.87+.12*medium+.09*pores;
+      #include <roughnessmap_fragment>
+      roughnessFactor*=.87;
+    `,
+    );
+  };
+  const liquid = add(new T.Mesh(film.g, amber));
+  liquid.renderOrder = 1;
+  const light = new T.PointLight(0xffda98, 0.57, 1.17, 1.8);
+  active.add(light);
+  const grains = scatter(scene, "selectedVillus", new T.IcosahedronGeometry(1, 1), spot(0xe5b575, 0.13), 56);
+  active.add(grains.mesh);
+  grains.mesh.raycast = () => {};
+  const trace = (color: number, strength: number) => {
+    const paint = spot(color, strength);
+    paint.transparent = true;
+    paint.depthWrite = false;
+    return paint;
+  };
+  const sugar = add(new T.Mesh(new T.TorusGeometry(0.115, 0.039, 12, 6), trace(0xffdc31, 1.17)));
+  const clusters = scatter(scene, "selectedVillus", new T.SphereGeometry(1, 14, 9), trace(0xffffff, 0.64), 8);
+  const paint = clusters.mesh.material as T.MeshStandardMaterial;
+  active.add(clusters.mesh);
+  clusters.mesh.raycast = () => {};
+  const drop = add(new T.Mesh(new T.SphereGeometry(0.112, 20, 14), trace(0xfff2ac, 1.23)));
+  for (const obj of [sugar, drop, clusters.mesh]) obj.renderOrder = 5;
+  const center = v3(),
+    sample = v3(),
+    cursor = v3(),
+    tint = new T.Color();
+  function draw(m: T.Matrix4, k: Crossing, t: number) {
+    active.visible = true;
+    const water = k === "water",
+      fat = k === "fat";
+    center.copy(portalPoint()).applyMatrix4(m);
+    // A small illuminated patch on the actual meniscus. Fade towards
+    // the surrounding pool and leave the open face of the villus clear.
+    const contact = liquidPoint(surface, rows, center.x, center.z);
+    if (!contact) {
+      active.visible = false;
+      return;
+    }
+    function stream(x: number, z: number) {
+      const root = liquidPoint(surface, rows, center.x + x, center.z + z);
+      sample.set(center.x + x, root?.y ?? contact!.y, center.z + z);
+      const eddy = 1.17 * cos(3 * x + 2 * z - 5 * t) + 0.58 * sin(3 * z + 8 * t);
+      const wave =
+        sin(7 * x + 2 * z - 9 * t + eddy) * cos(6 * z - 4 * t + 3 * x) +
+        0.44 * sin(14 * x + 12 * z - 22 * t + eddy);
+      const weight = smooth(0, 0.65, Math.hypot(x, z));
+      sample.y += (center.y - contact!.y) * (1 - weight) + weight * 0.054 * wave;
+      return wave;
+    }
+    const width = water ? 0.82 : 1;
+    for (let i = 0; i <= film.rows; i++) {
+      const u = i / film.rows;
+      for (let j = 0; j <= film.columns; j++) {
+        const v = j / film.columns;
+        const x = -5.26 * (1 - u),
+          z = (v - 0.475) * 5.73 * width;
+        const wave = stream(x, z);
+        const n = i * (film.columns + 1) + j;
+        const bank = Math.abs(z) * smooth(0.59, 0.97, u);
+        sample.x -= (0.46 + 0.15 * cos(3 * z + 3 * t) + 0.08 * wave) * bank;
+        sample.y -= 1.2 * (1 - smooth(0, 0.28, v));
+        const w = 0.86 + 0.17 * wave + 0.11 * cos(7 * z + 2 * x - 4 * t + 1.63 * cos(3 * z + 4 * x - 3 * t));
+        tint.setHex(water ? 0x52caea : 0xde9a41).multiplyScalar(w);
+        film.color.setXYZ(n, tint.r, tint.g, tint.b);
+        film.points.setXYZ(n, sample.x, sample.y, sample.z);
+      }
+    }
+    film.finish();
+    for (let i = 0; i < 55; i++) {
+      const a = noise(14.2 * i + 3),
+        u = (a + t * (0.24 + 0.26 * noise(i + 124))) % 1;
+      const roll = 3 * u + 2 * pi * noise(i);
+      stream(-3.22 + 2.76 * u, 2.8 * width * (noise(i + 32) - 0.47) + 0.07 * sin(roll));
+      const r =
+        (water ? 0.045 : 0.085) * (0.26 + 0.94 * noise(i + 38)) * smooth(0, 0.12, u) * smooth(1, 0.89, u);
+      grains.put(sample.x, sample.y, sample.z, r * 1.24, r * 0.52, r, roll, i, u);
+    }
+    grains.end();
+    (grains.mesh.material as T.MeshStandardMaterial).color.setHex(water ? 0x9de5f5 : 0xe4b478);
+    if (t < 0.21) {
+      const d = 1 - t / 0.21;
+      stream(-1.71 * d, 0.42 * d);
+      cursor.copy(sample);
+      cursor.y += 0.156 * smooth(0, 0.42, d);
+    } else cursor.copy(onward(paths, k, t)).applyMatrix4(m);
+    active.userData.material = k;
+    active.userData.position = cursor;
+    const collecting = smooth(0.235, 0.42, t);
+    const fade = smooth(1, 0.948, t);
+    const size = (1.1 - 0.42 * collecting) * fade;
+    light.color.setHex(water ? 0x6de7ff : 0xffdd78);
+    light.position.copy(cursor);
+    light.intensity = 0.56 * size;
+    sugar.visible = k === "glucose" && size > 0.001;
+    sugar.position.copy(cursor);
+    sugar.scale.setScalar(size);
+    sugar.rotation.set(0.51 * sin(17 * t), 0.37 * sin(9 * t) - 0.11, t * 4);
+    drop.visible = fat && collecting * size > 0.001;
+    drop.position.copy(cursor);
+    drop.scale.setScalar(1.33 * collecting * size);
+    paint.color.setHex(k === "amino" ? 0xff8761 : water ? 0x62ddfb : 0xffeeaf);
+    paint.emissive.copy(paint.color);
+    const count = k === "glucose" ? 0 : water ? 6 : fat ? 5 : 2;
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * 2 * pi + t * 11;
+      const w = size * (fat ? 1 - collecting : 1);
+      const dy = 0.06 * cos(2.8 * angle) * w;
+      const r = (k === "amino" ? 0.089 : 0.063) * w;
+      if (r > 0.001)
+        clusters.put(
+          cursor.x + 0.091 * w * cos(angle),
+          cursor.y + dy,
+          cursor.z + 0.094 * w * sin(angle),
+          r,
+          r,
+          r * 0.92,
+        );
+    }
+    clusters.end();
+  }
+  return { draw, active };
+}

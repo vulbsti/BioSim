@@ -6901,3 +6901,58 @@ test("A villus opens at its fold with separate pickable blood and lymph paths an
   assert.equal(core.visible, false);
   v.dispose();
 });
+import { liquidPoint, portalPoint, onward } from "../../app/body/villusContact";
+import { villusNetwork } from "../../app/body/selectedVillus";
+test("The enlarged crossing starts on a wet part of the same fold and takes a material-specific vessel", () => {
+  const v = intestineScene(true),
+    mixed = timeline("meal", 75, false, null, "mixed"),
+    drink = timeline("drink", 600);
+  const core = v.group.getObjectByName("villus-core")!,
+    patch = v.group.getObjectByName("lining-contact")!;
+  const pos = () => patch.userData.position.clone() as T.Vector3;
+  const play = (k: string, t: number, f = mixed[48]) => {
+    const d = studyFor("gut", "tunnel~tunnel~uptake~" + k, k === "water" ? "drink" : "meal", true)!;
+    assert.equal(d.transfer, k);
+    v.update(f, 0, 0, d.target, 1, t, false, d);
+    v.group.updateMatrixWorld(true);
+  };
+  play("glucose", 0.4, mixed[0]);
+  assert.equal(patch.visible, false);
+  play("fat", 0.47, { ...mixed[48], fatUptake: 0 });
+  assert.equal(patch.visible, false);
+  const net = villusNetwork(),
+    unit = new T.Matrix4();
+  for (const k of ["glucose", "amino", "fat", "water"] as const) {
+    const f = k === "water" ? drink[48] : mixed[48];
+    play(k, 0.21, f);
+    assert.ok(patch.visible);
+    const tip = portalPoint().applyMatrix4(core.matrix);
+    assert.ok(pos().distanceTo(tip) < 1e-5);
+    const surface = (
+      core.parent!.children.filter(
+        (x) => x.name === "contents" && !(x instanceof T.InstancedMesh),
+      )[1] as T.Mesh
+    ).geometry.getAttribute("position");
+    const cols = 26,
+      rows = surface.count / (cols + 1) - 1;
+    const s = { points: surface, rows, columns: cols } as Parameters<typeof liquidPoint>[0];
+    const r = Array.from({ length: rows + 1 }, (_, i) => ({ x: surface.getX(i * (cols + 1)) })) as Parameters<
+      typeof liquidPoint
+    >[1];
+    assert.ok(liquidPoint(s, r, tip.x, tip.z)!.distanceTo(tip) < 0.51);
+    const restored = pos();
+    unit.copy(core.matrix);
+    play(k, 0.685, f);
+    const delivery = k === "fat" ? net.lymph.getPointAt(0.083) : net.branches[3].getPoint(0.375);
+    assert.ok(pos().distanceTo(delivery.applyMatrix4(core.matrix)) < 1e-6);
+    assert.deepEqual(unit, core.matrix);
+    assert.ok(onward(net, k, 0.685).distanceTo(onward(net, k, 0.68499)) < 0.001);
+    play(k, 0.91, f);
+    assert.ok(pos().applyMatrix4(core.matrix.clone().invert()).y < 0.36);
+    play(k, 0.21, f);
+    assert.deepEqual(restored, pos());
+  }
+  v.update(mixed[48], 0, 0, "", 1);
+  assert.ok(!core.visible && !patch.visible);
+  v.dispose();
+});
