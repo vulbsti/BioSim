@@ -148,7 +148,18 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
     }),
   );
   const spot = new T.Vector3();
+  // A section uses the only lens in its view. Pick with the actual
+  // magnifying camera, not the camera of the underlying body.
+  const center = new T.Vector2();
+  let diameter = 0;
   return {
+    hitSection(x: number, y: number, ray: T.Raycaster) {
+      if (!diameter) return false;
+      const point = new T.Vector2(x - center.x, center.y - y).multiplyScalar(2 / diameter);
+      if (point.lengthSq() > 1) return false;
+      ray.setFromCamera(point, lens);
+      return true;
+    },
     draw<Key extends string>(
       camera: T.Camera,
       container: HTMLElement,
@@ -167,6 +178,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         center?: T.Vector3;
         posed?: boolean;
         below?: boolean;
+        mark?: readonly number[];
       }[],
       get: (key: Key) => InteriorScene,
       blood = false,
@@ -176,17 +188,23 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
       const swallow = !!items[0]?.axis;
+      const section = items[0]?.key === "section";
       const emptying = items[0]?.kind === "bend";
       const side = Math.round(
-        items[0]?.below
-          ? Math.min(w * 0.347, h * 0.418, 242)
-          : swallow
-            ? Math.min(w * 0.267, h * 0.374, 246)
-            : blood
-              ? Math.min(w * 0.226, h * 0.317, 184)
-              : Math.min(w * 0.295, h * 0.432, 268),
+        section
+          ? Math.min(w * 0.36, h * 0.58, 320)
+          : items[0]?.below
+            ? Math.min(w * 0.347, h * 0.418, 242)
+            : swallow
+              ? Math.min(w * 0.267, h * 0.374, 246)
+              : blood
+                ? Math.min(w * 0.226, h * 0.317, 184)
+                : Math.min(w * 0.295, h * 0.432, 268),
       );
-      const res = Math.round(side * renderer.getPixelRatio());
+      diameter = section ? side : 0;
+      const res = Math.round(
+        side * (section ? Math.max(1.8, renderer.getPixelRatio()) : renderer.getPixelRatio()),
+      );
       target.setSize(res, res);
       const left = canvas.offsetLeft,
         top = canvas.offsetTop;
@@ -196,9 +214,11 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         if (!el) continue;
         const detail = get(item.kind);
         const cx = Math.round(
-            item.below
-              ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
-              : w / 2 +
+            section
+              ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
+              : item.below
+                ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
+                : w / 2 +
                   (i ? 1 : -1) *
                     (swallow
                       ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
@@ -209,15 +229,17 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                           : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
-            item.below
-              ? h * 0.63
-              : swallow
-                ? h * (i ? 0.64 : 0.305)
-                : blood
-                  ? h * (i ? 0.566 : 0.38)
-                  : i
-                    ? Math.min(h * 0.573, h - 60 - side * 0.5)
-                    : h * 0.306,
+            section
+              ? h * 0.384
+              : item.below
+                ? h * 0.63
+                : swallow
+                  ? h * (i ? 0.64 : 0.305)
+                  : blood
+                    ? h * (i ? 0.566 : 0.38)
+                    : i
+                      ? Math.min(h * 0.573, h - 60 - side * 0.5)
+                      : h * 0.306,
           );
         const x = Math.round(cx - side / 2),
           y = Math.round(cy - side / 2);
@@ -278,6 +300,15 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         renderer.setRenderTarget(target);
         renderer.autoClear = true;
         renderer.render(detail.group, lens);
+        if (section) {
+          center.set(cx, cy);
+          const mark = el.querySelector<HTMLElement>("[data-crosshair]");
+          if (mark && item.mark) {
+            spot.fromArray(item.mark).project(lens);
+            mark.style.left = (1 + spot.x) * 50 + "%";
+            mark.style.top = (1 - spot.y) * 50 + "%";
+          }
+        }
         detail.group.visible = visible;
         renderer.setRenderTarget(null);
         renderer.autoClear = false;

@@ -23,6 +23,7 @@ import { RateComparison } from "./RateComparison";
 import { adrenalComparison } from "./explanation";
 import { readView, viewLink } from "./viewLink";
 import { airwayNote, partEntry } from "./surfaceParts";
+import { bodySection, fromSection } from "./BodySection";
 import { aboutSkin } from "./skinSite";
 import { SweatPatchReading } from "./SweatPatchReading";
 import { DuplexTrace } from "./DuplexTrace";
@@ -541,6 +542,7 @@ export default function Body() {
         return;
       }
       enteredPatch.current = bodySelection;
+      if (inPlace) enterInside.current?.fromPreview();
       if (enteredPatch.current) return;
       const fromPreview = enterInside.current?.fromPreview();
       if (fromPreview) {
@@ -867,6 +869,7 @@ export default function Body() {
     mixed,
     data.frames[i].bladder,
   );
+  const inPlace = preview && !watch && stage < 0 ? bodySection(focus, view, id) : undefined;
   if (depth?.submerged) {
     const a = entryAt(data.frames[i], 0);
     if (depth.target === "flake" && !followingAllowed(a)) {
@@ -1373,16 +1376,7 @@ export default function Body() {
     if (depth?.kind === "beta-release" && id === "meal") return { label: "See route to liver", view: "body" };
     if (depth?.kind === "acinus")
       return { label: "Follow to ducts", view: address("biliary", view, "juice") };
-    if (depth?.kind === "pancreas-cut") {
-      if (["hormone", "vein", "artery"].includes(depth.targetGroup ?? depth.target))
-        return { label: "See insulin release", view: address("islet", view) };
-      if (["bile", "outlet", "juice", "accessory"].includes(depth.target))
-        return {
-          label: "See the ducts meet",
-          view: address("biliary", view, depth.target === "accessory" ? "juice" : depth.target),
-        };
-      return { label: "See enzyme release", view: address("acinus", view) };
-    }
+    if (depth?.kind === "pancreas-cut") return fromSection(depth, view);
     if (depth?.kind === "sinusoids" && id === "meal" && ["portal", "artery", "blood"].includes(depth.target))
       return { label: "Open blood channel", view: address("sinusoid-wall", view) };
     if (depth?.kind === "liver-cut") return { label: "Explore a lobule", view: address("sinusoids", view) };
@@ -2096,7 +2090,12 @@ export default function Body() {
     (part.id === displayView || part.pieces?.some((p) => p.id === displayView))
       ? part
       : null;
-  const direct = preview && currentPart ? partEntry(focus, currentPart, id, mixed) : undefined;
+  const nextSection = inPlace?.target ? fromSection(inPlace, view) : undefined;
+  const direct = nextSection
+    ? { label: nextSection.short, destination: nextSection.view }
+    : preview && currentPart
+      ? partEntry(focus, currentPart, id, mixed)
+      : undefined;
   function returnToBodyOnOverview() {
     if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
     choose(null);
@@ -2127,6 +2126,7 @@ export default function Body() {
           }
         : undefined;
   const bodySelection =
+    inPlace ||
     (focus === "skin" && aboutSkin(view)) ||
     (currentPart && (focus === "muscle" || currentPart.site)) ||
     ((focus === "lungs" || focus === "heart") && !watch && (currentPart || view.split("~")[0] === "activity"))
@@ -2176,6 +2176,7 @@ export default function Body() {
   const title =
     transfer?.title ??
     (atStop ? step?.heading : depth?.title) ??
+    inPlace?.title ??
     currentPart?.name ??
     (wallTarget !== undefined ? (layerName(wallTarget) ?? "Chest wall") : undefined) ??
     localInfo?.name ??
@@ -2224,60 +2225,63 @@ export default function Body() {
                 timeLabel(data.frames[emptyAt].time) +
                 ". Scrub across the mark to see filling resume. Undo removes this event."
               : depth.note
-            : currentPart
-              ? wallTarget !== undefined
-                ? ribWork(currentPart.name, wallTarget)
-                : (airwayNote(currentPart, breathing) ?? functionOf(currentPart))
-              : wallTarget !== undefined
-                ? ribWork("", wallTarget)
-                : preview && focus === "stomach" && !watch && (id === "drink" || id === "meal")
-                  ? "Open the wall and watch the stomach squeeze. Tap the bend at its exit to follow " +
-                    (id === "drink" ? "the water" : "a portion of food") +
-                    " into the intestine."
-                  : focus === "gut" && (preview || view === "activity") && (id === "drink" || id === "meal")
-                    ? !frame.time
-                      ? "The stomach still holds this " +
-                        (id === "meal" ? "meal" : "drink") +
-                        ". Move the clock forward to see what arrives in the folds."
-                      : id === "drink"
-                        ? "Blue pockets show water from the drink. Watch the rings mix it, then compare how much remains with how much has crossed the wall."
-                        : "Rings of muscle mix the meal against the folds. The cut shows the mixture. The readings follow " +
-                          (bowel?.element ?? "food") +
-                          " across the small intestine."
-                    : (localInfo?.text ??
-                      (carrying ? deliveryIntro : pumping ? pumpIntro : step?.note) ??
-                      (breathing
-                        ? preview
-                          ? "Blue travels in and amber travels out. Drag through a breath and pick a branch. The volume covers both lungs."
-                          : "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
-                        : brainBlood
-                          ? "Fade the surface and pick an artery. The pulse follows each heartbeat. Brighter pulses mean more oxygen delivered to the whole brain."
-                          : focus === "heart" && preview && !watch
-                            ? "Touch the wall or one of the large vessels. Try Flow to see which side receives blood from the lungs. The small clock slows down one beat."
-                            : focus === "lungs" && preview && !watch
-                              ? "Tap a lobe. Choose Branches to see air move through it, or drag through one breath to see the lungs expand."
-                              : circulation
-                                ? flowNote(traceRegion(view))
-                                : focus === "skin" &&
-                                    !preview &&
-                                    (!view || view.startsWith("surface") || view.startsWith("activity"))
-                                  ? "Tap the skin to inspect this spot. Droplets show sweat leaving the surface. Warm color follows blood flow to the skin. Open Gland to see how sweat forms."
-                                  : studyText(focus, view)) ??
-                      (id === "meal" && focus === "muscle"
-                        ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
-                        : undefined) ??
-                      (id === "drink" && focus === "gut"
-                        ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
-                        : id === "drink" && focus === "kidneys"
-                          ? "Select a kidney or a branch. Activity shows blood entering in red, blood returning in blue and urine in gold. The readings combine both kidneys."
-                          : focus
-                            ? organs[focus][1]
-                            : pending
-                              ? "Updating the body and comparison…"
-                              : (explain(data, i, k) ?? p.note)));
+            : inPlace
+              ? inPlace.note
+              : currentPart
+                ? wallTarget !== undefined
+                  ? ribWork(currentPart.name, wallTarget)
+                  : (airwayNote(currentPart, breathing) ?? functionOf(currentPart))
+                : wallTarget !== undefined
+                  ? ribWork("", wallTarget)
+                  : preview && focus === "stomach" && !watch && (id === "drink" || id === "meal")
+                    ? "Open the wall and watch the stomach squeeze. Tap the bend at its exit to follow " +
+                      (id === "drink" ? "the water" : "a portion of food") +
+                      " into the intestine."
+                    : focus === "gut" && (preview || view === "activity") && (id === "drink" || id === "meal")
+                      ? !frame.time
+                        ? "The stomach still holds this " +
+                          (id === "meal" ? "meal" : "drink") +
+                          ". Move the clock forward to see what arrives in the folds."
+                        : id === "drink"
+                          ? "Blue pockets show water from the drink. Watch the rings mix it, then compare how much remains with how much has crossed the wall."
+                          : "Rings of muscle mix the meal against the folds. The cut shows the mixture. The readings follow " +
+                            (bowel?.element ?? "food") +
+                            " across the small intestine."
+                      : (localInfo?.text ??
+                        (carrying ? deliveryIntro : pumping ? pumpIntro : step?.note) ??
+                        (breathing
+                          ? preview
+                            ? "Blue travels in and amber travels out. Drag through a breath and pick a branch. The volume covers both lungs."
+                            : "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
+                          : brainBlood
+                            ? "Fade the surface and pick an artery. The pulse follows each heartbeat. Brighter pulses mean more oxygen delivered to the whole brain."
+                            : focus === "heart" && preview && !watch
+                              ? "Touch the wall or one of the large vessels. Try Flow to see which side receives blood from the lungs. The small clock slows down one beat."
+                              : focus === "lungs" && preview && !watch
+                                ? "Tap a lobe. Choose Branches to see air move through it, or drag through one breath to see the lungs expand."
+                                : circulation
+                                  ? flowNote(traceRegion(view))
+                                  : focus === "skin" &&
+                                      !preview &&
+                                      (!view || view.startsWith("surface") || view.startsWith("activity"))
+                                    ? "Tap the skin to inspect this spot. Droplets show sweat leaving the surface. Warm color follows blood flow to the skin. Open Gland to see how sweat forms."
+                                    : studyText(focus, view)) ??
+                        (id === "meal" && focus === "muscle"
+                          ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
+                          : undefined) ??
+                        (id === "drink" && focus === "gut"
+                          ? "Water moves from the intestine into plasma. The absorbed amount is the running total that has crossed over."
+                          : id === "drink" && focus === "kidneys"
+                            ? "Select a kidney or a branch. Activity shows blood entering in red, blood returning in blue and urine in gold. The readings combine both kidneys."
+                            : focus
+                              ? organs[focus][1]
+                              : pending
+                                ? "Updating the body and comparison…"
+                                : (explain(data, i, k) ?? p.note)));
   const readingScope =
     (transfer ? (id === "drink" ? "Whole intestine" : "From this meal") : undefined) ??
     depth?.scope ??
+    inPlace?.scope ??
     currentPart?.site?.scope ??
     (skinSite ? "Whole skin and body" : undefined) ??
     (landmarkView ? "Entire experiment" : undefined) ??
@@ -2960,7 +2964,7 @@ export default function Body() {
               {transfer.fat ? "Illustrated lymph vessels" : "Atlas veins · small branches illustrated"}
             </div>
           )}
-          {currentPart && focus && (
+          {(currentPart || inPlace?.target) && focus && (
             <div className="partOrigin">
               {wallTarget !== undefined ? "Chest wall" : organs[focus][0]} · Selected
             </div>
@@ -3008,7 +3012,7 @@ export default function Body() {
             !sight &&
             !hearing &&
             !landmarkView &&
-            (depth || currentPart || skinSite) && (
+            (depth || inPlace || currentPart || skinSite) && (
               <div className="readingScope">
                 {readingScope} · {depth?.referenceReadings ? "reference readings" : "current readings"}
               </div>
@@ -3049,6 +3053,7 @@ export default function Body() {
           {preview &&
             focus &&
             wallTarget === undefined &&
+            !inPlace &&
             !currentPart &&
             !skinSite &&
             !transfer &&
@@ -3452,6 +3457,7 @@ export default function Body() {
             study("activity");
           }}
           swallow={swallowing ? replay : undefined}
+          bodySection={inPlace}
           depth={depth}
           follow={follow}
           view={guided ?? view}
