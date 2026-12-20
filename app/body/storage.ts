@@ -1,22 +1,10 @@
 import { muscleFuelScene } from "./muscleFuel";
 import * as T from "three";
-import {
-  diorama,
-  tissue,
-  noise,
-  v3,
-  smooth,
-  sin,
-  cos,
-  pi,
-  sat,
-  sqrt,
-  max,
-  min,
-  type InteriorScene,
-} from "./tissue";
-import { scatter, cell, fringe, spot, smallBall, channel, type Section } from "./cells";
+import { diorama, noise, smooth, sin, cos, pi, sat, sqrt, max, min, type InteriorScene } from "./tissue";
+import { scatter, fringe, spot, smallBall } from "./cells";
 import type { Frame } from "./model";
+import { buildPlates, sinusoid, hepaticPoint, type GranuleSite } from "./liverPlates";
+import { liverCellNumber } from "./liverSites";
 
 export function storageState(f: Frame, muscle: boolean) {
   const total = muscle ? f.muscleStore : f.stored;
@@ -30,200 +18,176 @@ export function storageState(f: Frame, muscle: boolean) {
   };
 }
 
-function liverSection(scene: Section, axis: (u: number) => T.Vector3) {
-  // A plate on each side of one sinusoid in a lobule. A second, quieter
-  // row of cells behind it is visible as the section is rotated.
-  const paint = tissue(0xbc5850, "mucosa", 0.47, 19);
-  const nuclei = scatter(
-    scene,
-    "tissue",
-    new T.SphereGeometry(1, 23, 13),
-    tissue(0x903c58, "vessel", 0.43, 7),
-    22,
-  );
-  const spots = scatter(scene, "tissue", smallBall(), tissue(0x713055, "vessel", 0.45), 90);
-  const structures = scatter(
-    scene,
-    "tissue",
-    new T.SphereGeometry(1, 10, 7),
-    tissue(0xb9523a, "vessel", 0.44, 16),
-    520,
-  );
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 7; i++) {
-      const seed = 147 + i * 32 + side;
-      const p = axis((i + 0.5) / 7);
-      const x = p.x,
-        y = p.y + side * (28.7 + 1.9 * sin(seed * 471)),
-        z = p.z - 5;
-      const liver = scene.add("tissue", new T.Mesh(cell(seed), paint));
-      liver.scale.set(16.6 + 1.42 * noise(seed), 19.1 + noise(seed + 2), 17.2);
-      liver.position.set(x, y, z);
-      liver.rotation.z = 0.12 * sin(12 * i + side);
-      const nx = x + 2.6 * cos(i + side * 71),
-        ny = y + side * 1.3;
-      nuclei.put(nx, ny, z + 5.1, 5.7, 6.2, 4.2, 0.34);
-      for (let j = 0; j < 3; j++) {
-        const a = j * 1.33 + seed;
-        spots.put(nx + 3.56 * cos(a), ny + 3.33 * sin(a), z + 8.4, 0.72 + 0.56 * noise(seed * 13 + j));
-      }
-      for (let j = 0; j < 35; j++) {
-        const angle = j * 2.39996 + seed,
-          d = 7.6 + 8.11 * noise(seed * 45 + j);
-        const x = nx + d * 0.86 * cos(angle),
-          y = ny + d * sin(angle);
-        structures.put(
-          x,
-          y,
-          z + 4.32,
-          0.57 + noise(i + j) * 0.34,
-          1.22 + 1.38 * noise(j * 3),
-          0.74,
-          angle + 0.48 * sin(j),
-        );
-      }
-    }
-  }
-  for (const g of [nuclei, spots, structures]) g.end();
-}
-
-function tributaries(scene: Section, axis: (u: number) => T.Vector3) {
-  // Branches in the spaces between the plates in this section.
-  return [
-    [2, 1],
-    [4, -1],
-    [5, 1],
-  ].map(([i, side]) => {
-    const p = axis(i / 7),
-      branch = new T.Group();
-    const start = scene.group.children.length;
-    const flow = channel(
-      scene,
-      "blood",
-      (u) => v3((u - 1) * 56, 1.9 * sin(u * 6.28), 1.2 * cos(2 * pi * u)),
-      3.25,
-      10,
+// A magnified cluster of glycogen particles. Fixed positions on the
+// section make the effect of dose and elapsed time comparable. Old and
+// tagged deposits use separate scales to keep a small meal legible.
+function rosette(s: ReturnType<typeof scatter>, site: GranuleSite, count: number) {
+  const { point: p, a, r } = site;
+  for (let i = 0; i < Math.ceil(count); i++) {
+    const t = Math.min(1, count - i);
+    const j = i % 6,
+      k = Math.floor(i / 6);
+    const dir = a + (j * pi) / 3 + 0.13 * k;
+    const d = r * (0.24 + 0.155 * k + 0.062 * sin(3 * i));
+    const size = r * (0.24 + 0.036 * cos(17 * i + a)) * Math.cbrt(t);
+    s.put(
+      p.x + d * cos(dir),
+      p.y + d * sin(dir),
+      p.z + 0.29 + r * (0.49 - 0.085 * k + 0.18 * sin(4.73 * i)),
+      size,
+      size * 0.92,
+      size * 0.94,
+      dir,
     );
-    branch.add(...scene.group.children.slice(start));
-    branch.position.set(p.x, p.y + side * 8, p.z + 3.1);
-    branch.rotation.z = -side * pi * 0.5;
-    scene.group.add(branch);
-    return flow;
-  });
+  }
 }
-// The gold overlay magnifies newly stored carbohydrate independently of
-// older reserves so a small meal remains visible. Read grams from the model.
 export function storageScene(muscle = false): InteriorScene {
   if (muscle) return muscleFuelScene();
   const scene = diorama(),
-    { group, focus, pick, dispose } = scene;
-  group.rotation.set(0.18, -0.15, -0.21);
-  const axis = (u: number) =>
-    v3((u - 0.5) * 224, 4.1 * sin(8 * u) + 0.96 * sin(18 * u), 4 + 0.81 * sin(9 * u));
-  const flow = channel(scene, "blood", axis, 9.35, 24);
-  fringe(scene, "tissue", 0x73323a);
-  const branches = tributaries(scene, axis);
-  liverSection(scene, axis);
-  const ball = smallBall();
-  const older = scatter(scene, "reserve", ball, tissue(0x886878, "fluid", 0.36), 1200);
-  const deposits = scatter(scene, "glycogen", ball, spot(0xffc552, 0.36), 1600);
-  const nuclei = scatter(scene, "glycogen", ball, spot(0xf48b24, 0.1), 190);
-  const supply = scatter(scene, "glucose", ball, spot(0xffda77, 0.44), 190);
-  const entering = scatter(scene, "glucose", ball, spot(0xffce4b, 0.7), 160);
-  const proteins = scatter(scene, "action", new T.TorusGeometry(1, 0.24, 6, 16), spot(0x329f9c, 0.28), 126);
-  const sites = Array.from({ length: 154 }, (_, i) => {
-    const seed = i * 33.74;
-    const side = i % 2 ? -1 : 1;
-    const center = (((i * 5) % 7) + 0.5) / 7,
-      near = axis(center);
-    const a = noise(seed + 22) * 2 * pi;
-    const x = near.x + cos(a) * (9 + 5.52 * noise(i));
-    const p = axis(x / 224 + 0.5);
-    const y = near.y + side * 29 + sin(a) * (9.1 + 6 * noise(17 + i));
-    return { x, y, z: p.z + 2.72 + 0.89 * cos(seed), side, p };
+    { group, focus, dispose } = scene;
+  group.rotation.set(0.096, -0.088, -0.143);
+  fringe(scene, "tissue", 0x5e2431);
+  const { cells, surface, flow } = buildPlates(scene);
+  const ball = new T.SphereGeometry(1, 7, 5);
+  const drops = cells.map(({ c, own, sites }, i) => {
+    const tagged = scatter(scene, "glycogen", ball, spot(0xffc04b, 0.35), 7 * 30);
+    const existing = scatter(scene, "reserve", ball, spot(0x8c6489, 0.12), 7 * 30);
+    const build = scatter(scene, "making", smallBall(), spot(0xffe78f, 0.55), 21);
+    const split = scatter(scene, "breaking", smallBall(), spot(0xe3b3ef, 0.44), 21);
+    const wave = scatter(scene, "action", new T.TorusGeometry(1, 0.111, 5, 14), spot(0x42beae, 0.32), 9);
+    for (const s of [tagged, existing, build, split, wave]) {
+      own.add(s.mesh.material as T.Material);
+      s.mesh.userData.cell = c.id;
+    }
+    return { tagged, existing, build, split, wave, c, sites, own, i };
   });
-  // A granule cluster at a fixed site grows from a core as the timeline
-  // advances. Replaying the same frame always gives the same distribution.
-  function storeAt(amount: number, tagged: boolean) {
-    const n = sites.length * sqrt(sat(amount));
-
-    for (let j = 0; j < Math.ceil(n); j++) {
-      const i = tagged ? j : sites.length - 1 - j;
-      const { x, y, z } = sites[i];
-      const r = (1.04 + 0.76 * noise(i + 5)) * Math.min(1, n - j) ** 0.33;
-      const size = r * (tagged ? 1.08 : 0.83);
-      const offset = tagged ? 0 : 1.76;
-      if (tagged) nuclei.put(x, y, z, size, size, size * 0.89);
-      for (let k = 0; k < (tagged ? 10 : 7); k++) {
-        const a = k * 2.39996 + 13 * i;
-        const dx = 0.43 + 0.7 * sqrt(k / 9);
-        const s = size * (0.32 + 0.27 * noise(i + k * 33));
-        const h = z + size * sqrt(max(0, 1 - dx * dx));
-        (tagged ? deposits : older).put(
-          x + offset + size * dx * cos(a),
-          y + size * dx * sin(a),
-          h - offset * 0.4,
-          s,
-          s,
-          s,
-        );
+  const linked = (part: "tagged" | "existing" | "build" | "split") =>
+    new Set(drops.map((d) => d[part].mesh.material as T.Material));
+  const emphasis = new Map<string, Set<T.Material>>([
+    ["tissue", surface],
+    ["making", linked("tagged")],
+    ["breaking", linked("existing")],
+    ["reserve", linked("split")],
+    ["glycogen", linked("build")],
+  ]);
+  const tracer = scatter(scene, "glucose", smallBall(), spot(0xffd05c, 0.43), 128);
+  const crossing = scatter(scene, "glucose", new T.TorusGeometry(1, 0.36, 6, 10), spot(0xffe486, 0.51), 64);
+  const exportSugar = scatter(
+    scene,
+    "reserve",
+    new T.TorusGeometry(1, 0.36, 6, 10),
+    spot(0xe8c3fa, 0.49),
+    64,
+  );
+  const nCells = cells.length;
+  let time = 0,
+    prev: Frame | undefined;
+  function update(f: Frame, dt: number, _breath: number, target: string) {
+    focus(target, emphasis.get(target) ?? drops[liverCellNumber(target) - 1]?.own);
+    if (!dt && prev === f) return;
+    const changed = prev !== f;
+    prev = f;
+    time += dt;
+    const bloodTime = time * 0.083;
+    flow(bloodTime);
+    const { traced, other } = storageState(f, false);
+    const weigh = f.liverFuel;
+    const rate = weigh?.seconds ? 60 / weigh.seconds : 0;
+    const made = (weigh?.made ?? 0) * rate,
+      split = (weigh?.split ?? 0) * rate;
+    const exchange = (weigh?.exchange ?? 0) * rate;
+    const n = Math.round(127 * sqrt(sat(f.liverTracer / 203)));
+    for (let j = 0; j < n; j++) {
+      const u = (noise(j + 72) + bloodTime) % 1,
+        p = sinusoid(u);
+      const r = (0.47 + 0.41 * noise(j + 92)) * sat(76 * min(u, 1 - u));
+      tracer.put(p.x, p.y + 6.52 * sin(j * 37 + 8 * u), p.z + 2.56 + 0.86 * cos(j + 6 * u), r);
+    }
+    tracer.end();
+    // The direction of net glucose exchange is distinct from the
+    // synthesis and breakdown reactions in the tissue. Split the two
+    // motions at the cell edge so a release can coexist with uptake.
+    const transfers = exchange ? Math.ceil(56 * sqrt(sat(Math.abs(exchange) / 0.53))) : 0;
+    for (let j = 0; j < transfers; j++) {
+      const { c } = cells[(9 * j + 3) % nCells],
+        [left, right] = c.contact!;
+      const x = left + (right - left) * (0.5 + 0.29 * sin(25 * j));
+      const q = (time * 0.49 + noise(j + 137)) % 1;
+      const t = exchange > 0 ? q : 1 - q;
+      const p = sinusoid(x / 224 + 0.5);
+      const edge = hepaticPoint(x, c.side, 3.14);
+      const size = (0.67 + 0.21 * sin(j + 3)) * smooth(0, 0.18, t) * smooth(1, 0.82, t);
+      const at = smooth(0, 1, t);
+      const y = p.y + c.side * 3.76;
+      (exchange > 0 ? crossing : exportSugar).put(
+        x - 2.13 * (1 - t) ** 2,
+        y + (edge.y - y) * at,
+        edge.z + 0.9 + 0.28 * sin(pi * t),
+        size,
+        size,
+        size,
+        q * 3.14,
+        0.36 * sin(j + q * 4),
+      );
+    }
+    crossing.end();
+    exportSugar.end();
+    const action = Math.round(6 + 109 * sat((f.action - 1) / 2.44));
+    const addCount = made ? Math.ceil(64 * sqrt(sat(made / 0.56))) : 0;
+    const removeCount = split ? Math.ceil(64 * sqrt(sat(split / 0.47))) : 0;
+    for (const { c, i, sites, tagged, existing, build, split: lost, wave } of drops) {
+      const [left, right] = c.contact!;
+      if (changed) {
+        for (let j = 0; j < 7; j++) {
+          const offset = ((i * 9 + j * 17) % 98) / 98;
+          const units = (n: number) => Math.min(30, Math.max(0, Math.ceil(n / 98 - offset)));
+          rosette(tagged, sites[2 * j], units(traced * 56));
+          rosette(existing, sites[2 * j + 1], units(other * 14));
+        }
+        tagged.end();
+        existing.end();
+      }
+      // A signal spreading from the membrane. Its strength responds
+      // to insulin action. It never gates the glucose crossing.
+      for (let j = i; j < action; j += nCells) {
+        const q = (time * 0.43 + noise(j + 731)) % 1;
+        const x = left + (right - left) * (0.52 + 0.31 * sin(31 * j));
+        const p = hepaticPoint(x, c.side, 0.68 + 4.88 * q);
+        const size = (0.69 + 1.54 * q) * sin(pi * q) ** 0.64;
+        wave.put(x, p.y, p.z + 0.62, size, size * 0.67, size, 0.136 * sin(21 * j));
+      }
+      wave.end();
+      for (const incoming of [true, false]) {
+        const count = incoming ? addCount : removeCount;
+        const symbol = incoming ? build : lost;
+        for (let j = (i + 11) % nCells; j < count; j += nCells) {
+          const q = (time * 0.33 + noise(j * 41 + (incoming ? 7 : 68))) % 1;
+          const k = (5 * j + Math.floor(j / nCells)) % 7;
+          const useMeal = incoming && traced > 0 && noise(j + 38) < sat(f.liverChange / max(made, 0.0001));
+          const site = sites[k * 2 + (useMeal ? 0 : 1)];
+          const sign = incoming ? 1 : -1;
+          // Short trails converge on or peel off the granules. The
+          // exterior circulation and the tagged amount are independent.
+          for (let h = 0; h < 3; h++) {
+            const u = q - 0.08 * h;
+            if (u < 0) continue;
+            const t = incoming ? u : 1 - u;
+            const r = (0.87 - 0.17 * h) * smooth(0, 0.12, u) * smooth(1, 0.84, u);
+            const p = hepaticPoint(
+              site.x + sign * 3.32 * sin(2.24 * t) * (1 - t),
+              c.side,
+              site.d + (site.d < 14 ? 6.6 : -6.6) * (1 - t),
+            );
+            symbol.put(p.x, p.y, p.z + 1.47 + 0.61 * (1 - t), r, r * 1.16, r, 0.33 * sin(j));
+          }
+        }
+        symbol.end();
       }
     }
   }
-  let time = 0,
-    bloodTime = 0,
-    prev: Frame | undefined;
-  function update(f: Frame, dt: number, _breath: number, target: string) {
-    focus(target);
-    if (!dt && prev === f) return;
-    time += dt;
-    bloodTime += dt * 0.089;
-    flow(bloodTime);
-    for (const branch of branches) branch(bloodTime * 2.6);
-    const { traced, other, change, source } = storageState(f, muscle);
-    if (f !== prev) {
-      storeAt(other / 285, false);
-      storeAt(traced / 36, true);
-      for (const s of [older, deposits, nuclei]) s.end();
-    }
-    prev = f;
-    const n = Math.round(154 * sqrt(sat(source / 180)));
-    for (let i = 0; i < n; i++) {
-      const u = (noise(i + 3) + bloodTime) % 1;
-      const p = axis(u);
-      const r = (0.41 + 0.62 * noise(131 + i)) * sat(48 * min(u, 1 - u));
-      supply.put(p.x, p.y + 6.71 * cos(i * 64 + 8 * u), p.z + 2.81 + 0.76 * cos(i * 24), r);
-    }
-    // Teal rings mark the strength of the liver's response.
-    const active = sat((f.action - 1) / 2.34);
-    const gates = Math.round(9 + 102 * active);
-    for (let j = 0; j < gates; j++) {
-      const site = sites[(j * 29) % sites.length],
-        { p, x, side } = site;
-      const scale = 0.72 + 0.24 * sin(3 * time + 43 * j) + 0.14 * active;
-      const y = p.y + side * (10.6 + 0.29 * cos(time * 2.2 + 33 * j));
-      const t = (time * 0.44 + noise(21 * j)) % 1;
-      proteins.put(x, y + side * (1.2 + t * 6), p.z + 2.44, scale, scale, scale);
-    }
-    const count = Math.round(118 * sat(max(0, change) / 0.38));
-    for (let i = 0; i < count; i++) {
-      const site =
-        sites[
-          (i * 29) % Math.min(sites.length, Math.max(1, Math.ceil(sites.length * sqrt(sat(traced / 36)))))
-        ];
-      const { x, y, z, side, p } = site;
-      const q = (noise(i + 413) + time * 0.58) % 1;
-      const r = (0.65 + 0.43 * noise(i * 21)) * sin(pi * q) ** 0.45;
-      entering.put(
-        x - 0.72 * sin(6 * pi * q + i),
-        p.y + side * 4 + (y - p.y - side * 4) * smooth(0, 1, q),
-        z + 1 + 0.73 * sin(q * pi),
-        r * 0.84,
-        r * 1.7,
-        r,
-      );
-    }
-    for (const g of [supply, entering, proteins]) g.end();
+  function pick(ray: T.Raycaster) {
+    const hit = scene.firstHit(ray);
+    return hit?.object.userData.cell ?? hit?.object.name;
   }
   return { group, update, pick, dispose };
 }

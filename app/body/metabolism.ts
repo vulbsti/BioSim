@@ -1,3 +1,5 @@
+import { liverCellNumber } from "./liverSites";
+import { mg } from "./hepaticFuel";
 import { betaNumber } from "./isletSites";
 import type { Study, Site } from "./depth";
 import { type Case, display } from "./model";
@@ -77,7 +79,7 @@ export function metabolicStudy(
           color: muscle ? "#c8a1ff" : "#6ee2ce",
           note: muscle
             ? "Insulin brings more GLUT4 transporters to the surface. Purple marks the extra carriers in this example. Exercise can also help sugar enter."
-            : "Insulin favors storage in liver cells. Teal ripples illustrate the signal inside the cell. Glucose can enter without this signal.",
+            : "Insulin favours storage. Teal ripples show the response inside the cell. Glucose can cross through GLUT2 even when the signal is weak.",
         },
         {
           id: "glucose",
@@ -86,7 +88,7 @@ export function metabolicStudy(
           color: "#ffd66b",
           note: muscle
             ? "Gold rings trace meal sugar. Watch them cross at purple carriers on the fibre. Several chemical steps between entry and storage are condensed here."
-            : "Gold in the vessel marks sugar from this meal. Its movement toward clusters illustrates a net increase in storage.",
+            : "Gold flecks in blood trace the meal. Rings crossing the lining show net sugar movement. A cell can take in glucose while its glycogen falls.",
         },
         {
           id: "glycogen",
@@ -95,7 +97,7 @@ export function metabolicStudy(
           color: "#f6aa3d",
           note: muscle
             ? "The fibre links glucose into branches of glycogen. Gold shows fuel retained from this meal. Move the timeline to see how much has accumulated."
-            : "Gold clusters are glycogen made from this meal. The picture enlarges them so you can see a difference even for a small meal.",
+            : "Gold clusters trace glycogen from this meal. Compare their growth with the amount being stored this instant. The clusters are enlarged.",
         },
         {
           id: "reserve",
@@ -106,29 +108,47 @@ export function metabolicStudy(
         },
       ];
   const cell = islet ? betaNumber(target) : 0;
-  const site = sites.find((s) => s.id === (cell ? "beta" : target));
+  const hepatocyte = kind === "lobule" ? liverCellNumber(target) : 0;
+  const turnover = kind === "lobule" && (target === "making" || target === "breaking");
+  const site = sites.find((s) => s.id === (cell ? "beta" : hepatocyte ? "tissue" : target));
   return {
     kind,
     parent,
     sites,
-    target: cell ? target : (site?.id ?? ""),
-    targetGroup: cell ? "beta" : undefined,
-    title: cell ? "Beta cell " + cell : (site?.name ?? (islet ? "Pancreatic islet" : organ)),
+    target: cell || hepatocyte || turnover ? target : (site?.id ?? ""),
+    targetGroup: cell ? "beta" : hepatocyte ? "tissue" : undefined,
+    title: hepatocyte
+      ? "Liver cell " + hepatocyte
+      : turnover
+        ? target === "making"
+          ? "Building glycogen"
+          : "Using glycogen"
+        : cell
+          ? "Beta cell " + cell
+          : (site?.name ?? (islet ? "Pancreatic islet" : organ)),
     back: parent.startsWith("sinusoids")
       ? "Back to lobule"
       : parent.startsWith("liver-cut") || parent.startsWith("pancreas-cut")
         ? "Back to section"
         : "Back to " + organ.toLowerCase(),
-    note: cell
-      ? "Watch the edge next to the vessel. Teal storage sacs release insulin here. The reading covers the whole pancreas. These cell numbers identify the illustrated sample."
-      : (site?.note ??
-        (islet
-          ? "Tap a cell beside the vessel. When blood sugar rises, more teal packets of insulin leave the cells and enter the blood."
-          : meal
-            ? muscle
-              ? "Follow gold rings through the purple carriers. Scrub forward to see meal sugar stored as golden branches in the fibre."
-              : "Follow sugar from the gut through this channel. Watch gold clusters build up in the liver cells beside it."
-            : "The muted clusters are stored fuel. Choose Meal to follow newly absorbed sugar into these cells.")),
+    note: hepatocyte
+      ? "This hepatocyte sits between two blood channels. Gold marks stores from the meal. Violet marks other stores. The readings cover the whole liver."
+      : turnover
+        ? target === "making"
+          ? "Pale gold trails run into the granules as cells link sugar into glycogen. The amount stored includes sugar from all sources."
+          : "Violet trails leave the granules as cells break down glycogen. Some sugar can stay in the cell. Some can return to blood."
+        : cell
+          ? "Watch the edge next to the vessel. Teal storage sacs release insulin here. The reading covers the whole pancreas. These cell numbers identify the illustrated sample."
+          : (site?.note ??
+            (islet
+              ? "Tap a cell beside the vessel. When blood sugar rises, more teal packets of insulin leave the cells and enter the blood."
+              : meal
+                ? muscle
+                  ? "Follow gold rings through the purple carriers. Scrub forward to see meal sugar stored as golden branches in the fibre."
+                  : "Tap a liver cell by the blood channel. Gold stores grow with this meal. Can the liver still lose stored fuel?"
+                : muscle
+                  ? "The muted clusters are stored fuel. Choose Meal to follow newly absorbed sugar into these cells."
+                  : "Watch liver cells draw down their violet stores. Follow sugar back toward the blood channel. Choose Meal to see both directions.")),
     scope: muscle ? "All skeletal muscles" : islet ? "Pancreas and blood" : "Whole liver",
     metrics: islet
       ? ["glucose", "release", "insulin"]
@@ -146,6 +166,37 @@ export function metabolicStudy(
           display(f, "insulin") +
           "× baseline."
         );
+      if (kind === "lobule") {
+        const fuel = f.liverFuel;
+        if (!fuel) return "Move time forward to compare storage with breakdown.";
+        if (target === "breaking" && !fuel.split)
+          return "This interval has no breakdown. Violet clusters still show glycogen from other sources.";
+        if (target === "making" && !fuel.made)
+          return "No glycogen is being built in this interval. The total can fall as cells draw down existing reserves.";
+        if (target === "glucose" || target === "blood")
+          return (
+            mg(Math.abs(fuel.exchange)) +
+            (fuel.exchange >= 0 ? " net from blood into liver cells." : " net from liver cells to blood.") +
+            " Exchange and storage are separate steps."
+          );
+        if (fuel.made > 0 && fuel.net < 0)
+          return (
+            (f.liverChange > 0
+              ? "Sugar from this meal is entering storage. "
+              : "The liver is adding some sugar. ") +
+            "It is breaking down glycogen faster, so total stores fall."
+          );
+        return (
+          (meal ? display(f, "mealLiver") + " g from this meal. " : "") +
+          display(f, "stored") +
+          " g stored in total. " +
+          (fuel.net > 0
+            ? "The liver stores more than it breaks down."
+            : fuel.net < 0
+              ? "Cells draw on glycogen for sugar."
+              : "Glycogen is steady.")
+        );
+      }
       const total = muscle ? f.muscleStore : f.stored;
       if (!meal) return total.toFixed(1) + " g of glycogen is stored here. This run adds no carbohydrate.";
       return (

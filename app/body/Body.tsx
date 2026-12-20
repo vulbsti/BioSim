@@ -45,6 +45,7 @@ import { usePupils, PupilPlayer, PupilStatus, PupilCompare } from "./PupilPlayer
 import { setLight } from "./visualStudy";
 import { Explore, type BrowseHere } from "./ActivityFinder";
 import { destinations, available, type Destination } from "./activities";
+import { LiverTurnover } from "./LiverTurnover";
 import { EntryViews } from "./EntryViews";
 import { nearOrgan, viewedAt } from "./activityAreas";
 import { useReflex, ReflexPlayer, ReflexStatus, ReflexCompare } from "./ReflexPlayer";
@@ -2626,6 +2627,15 @@ export default function Body() {
                 </div>
               )}
             </div>
+          )}
+          {depth?.kind === "lobule" && !pending && (
+            <LiverTurnover
+              frame={frame}
+              frames={data.frames}
+              selection={depth.target}
+              inspect={(name) => study(targetAddress(depth, name))}
+              seek={seek}
+            />
           )}
           {clip && depth?.patch && <SweatPatchReading mode={depth.patch} />}
           {clip && depth?.duplex && <DuplexTrace mode={depth.duplex} clock={clip} />}

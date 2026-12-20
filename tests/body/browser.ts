@@ -1224,7 +1224,7 @@ try {
   await click("Whole body");
   for (const title of ["Stomach", "Intestine", "Liver", "Pancreas", "Muscles"]) {
     await p.locator(".follow").click();
-    await heading(title);
+    await heading(title === "Pancreas" ? "Pancreatic islet" : title);
     if (title === "Stomach") {
       await p.locator('canvas[data-tissue="cutaway"]').waitFor();
       await p.waitForTimeout(550);
@@ -11086,6 +11086,52 @@ try {
     await p.locator("canvas[data-highlight=liverInsulin]").waitFor();
     await time.fill("0");
     await p.getByText("No elapsed interval", { exact: false }).waitFor();
+  }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=20&organ=liver&view=lobule");
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-tissue=lobule]");
+    await cv.waitFor();
+    const clock = p.getByLabel("Experiment time"),
+      picker = p.getByLabel("Inspect a liver cell");
+    const turnover = p.locator(".liverTurnover");
+    assert.match(await turnover.innerText(), /10\.7 mg[\s\S]*22\.1 mg[\s\S]*11\.4 mg lost/);
+    await p.waitForTimeout(450);
+    const camera = await cv.getAttribute("data-camera");
+    const before = await cv.screenshot();
+    const hit = async (u: number) => {
+      const box = (await cv.boundingBox())!;
+      await p.mouse.click(box.x + u * box.width, box.y + 0.265 * box.height);
+    };
+    await hit(0.493);
+    await heading("Liver cell 4");
+    assert.equal(await picker.inputValue(), "hepatocyte-4");
+    await hit(0.645);
+    await heading("Liver cell 5");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    assert.ok(!before.equals(await cv.screenshot()));
+    await picker.selectOption("hepatocyte-11");
+    await heading("Liver cell 11");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("Inspect broken down");
+    await heading("Using glycogen");
+    assert.equal(await clock.inputValue(), "20");
+    await click("See a net gain →");
+    await p.locator("canvas[data-target='']").waitFor();
+    assert.match(await turnover.innerText(), /mg gained/);
+    assert.equal(await turnover.locator(".breaking b").innerText(), "0 mg");
+    await click("See both at once →");
+    assert.equal(await clock.inputValue(), "20");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("Inspect stored");
+    await heading("Building glycogen");
+    await clock.fill("0");
+    assert.deepEqual(await turnover.locator("b").allTextContents(), ["—", "—"]);
+    await p.goto(url + "?case=run&dose=65&t=120&organ=liver&view=lobule");
+    await ready();
+    await cv.waitFor();
+    assert.match(await turnover.innerText(), /mg lost/);
+    assert.equal(await turnover.locator(".netFuel button").count(), 0);
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

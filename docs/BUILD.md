@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Meet at the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&trace=portalInsulin) · [PR 291](https://github.com/vulbsti/BioSim/pull/291). Follow insulin from a releasing cell to the receiving lobule. Select either inlet on the small diagram, then **Back to insulin**. Switch to **Liver out** to see the share removed over the last interval.
+**Current work.** [Two things at once in the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=20&organ=liver&view=lobule) · [PR 292](https://github.com/vulbsti/BioSim/pull/292). Select a cell by the vessel. Tap **Stored**, then **Broken down** at the same instant. **See a net gain** finds an interval when total storage rises. **See both at once** finds an interval when this meal adds to the stores as the liver draws on them faster.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Compare the liver storage sample with the new islet cross-section. Can you see the wall the sugar crosses, distinguish older reserves from this meal and tell when the liver is drawing stores down? Follow the path to muscle. Repeat the full browser walk.
+**Next visible work.** Stay with the selected liver cell. Show a single transformation from glucose to a glycogen branch and what happens in reverse, then inspect how easy it is to return to the organ and continue to muscle. Review where the overview and whole-body anatomy still undersell working organs.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 282 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 290 all 127 gallery previews and the additional 36 path illustrations decoded on the production build. At PR 272 each guided path was also checked at 340 pixels. At PR 290 all 276 Body checks passed. Repeat the complete walk after the new orientation and tissue work. The 11 Pulse unit checks passed at PR 254. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 282 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 290 all 127 gallery previews and the additional 36 path illustrations decoded on the production build. At PR 272 each guided path was also checked at 340 pixels. At PR 291 all 276 Body checks passed. Repeat the complete walk after the new orientation and tissue work. The 11 Pulse unit checks passed at PR 254. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · What the liver stores and what it uses · [PR 292](https://github.com/vulbsti/BioSim/pull/292)
+
+- Rebuilt the storage section with fourteen selectable hepatocytes, three flowing channels and fixed sites for two sources of glycogen. Selecting a cell keeps its nucleus and clusters together. Select another through the veil or use **Pick cell**. Both islet and liver use the same rounded section geometry with their own layouts, details and motion.
+- The simulation already records exchanges and reactions. Read each separately. In the mixed 75 g example at minute 10, over 30 seconds the liver stores 10.7 mg and mobilises 22.1 mg of glucose equivalent. The meal contribution is growing even as total glycogen falls by 11.4 mg. At minute 37.5 the same example gains 159.7 mg. A run may have only one direction. The time shortcuts look for examples in the selected trajectory.
+- Compare interval transfers with inventory at every sample for four runs. Check direct picks on adjacent cells, list selection, clearing, unchanged pose, changes in both directions and the empty interval. The full walk at PR 291 exposed an old title assertion in the guided meal. That path now checks **Pancreatic islet** when it enters the pancreas.
 
 ### 20 December · Where the two supplies meet · [PR 291](https://github.com/vulbsti/BioSim/pull/291)
 

@@ -1,3 +1,5 @@
+import { cut, type Seed, type CutCell as IsletCell } from "./cellSection";
+export { insideCell, type CutCell as IsletCell } from "./cellSection";
 import { noise, sin, cos, smooth, v3 } from "./tissue";
 import { betaPerBank, betaNames } from "./isletSites";
 
@@ -14,27 +16,6 @@ export function isletPoint(x: number, side: number, d: number) {
   p.y = p.y * (1 - 0.58 * smooth(0, 56, d)) + side * (r + 1.36 + d);
   p.z += 1.21 + 0.44 * sin(0.16 * x + 0.7 * side) * sin(0.27 * d) + 0.26 * cos(0.32 * x - 0.39 * d);
   return p;
-}
-type Point = { x: number; d: number };
-type Seed = Point & { id: string; seed: number; side: number };
-export type IsletCell = Seed & { boundary: Point[]; contact?: [number, number] };
-function cut(points: Point[], a: Point, b: Point) {
-  const x = b.x - a.x,
-    d = b.d - a.d,
-    m = (x * (a.x + b.x) + d * (a.d + b.d)) * 0.5;
-  const out: Point[] = [];
-  let p = points.at(-1)!;
-  for (const q of points) {
-    const u = p.x * x + p.d * d - m,
-      v = q.x * x + q.d * d - m;
-    if (u > 0 !== v > 0) {
-      const t = u / (u - v);
-      out.push({ x: p.x + t * (q.x - p.x), d: p.d + t * (q.d - p.d) });
-    }
-    if (v <= 0) out.push(q);
-    p = q;
-  }
-  return out;
 }
 export function isletCells() {
   const cells: IsletCell[] = [];
@@ -70,18 +51,6 @@ export function isletCells() {
   return cells;
 }
 
-// Distance to the inside of the polygon, positive within it.
-export function insideCell(c: IsletCell, x: number, d: number) {
-  let margin = Infinity;
-  let a = c.boundary.at(-1)!;
-  for (const b of c.boundary) {
-    const dx = b.x - a.x,
-      dd = b.d - a.d;
-    margin = Math.min(margin, (dx * (d - a.d) - dd * (x - a.x)) / Math.hypot(dx, dd));
-    a = b;
-  }
-  return margin;
-}
 export function betaDock(c: IsletCell, offset: number) {
   const [left, right] = c.contact!;
   // The outer fifth on either side rounds away from the vessel.

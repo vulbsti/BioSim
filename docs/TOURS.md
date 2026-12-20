@@ -201,6 +201,8 @@ Try [a meal after 90 minutes](http://localhost:3016/body/?case=meal&dose=75&t=18
 
 ## Insulin and storage
 
+- [Two things at once in the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=20&organ=liver&view=lobule). Tap the cells above and below the flowing red cells. Gold marks stores from the meal. Violet marks other stores. Select **Stored** and **Broken down** in the last interval. Which is faster? Choose **See a net gain** and **See both at once** to compare two moments. Switch to [exercise](http://localhost:3016/body/?case=run&dose=65&t=120&organ=liver&view=lobule) for an example of drawing on reserves.
+
 At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=meal&dose=75&t=120&organ=pancreas&view=islet), [liver cells](http://localhost:3016/body/?case=meal&dose=75&t=120&organ=liver&view=lobule) and [muscle storage](http://localhost:3016/body/?case=meal&dose=75&t=120&organ=muscle&view=reserve). Select **Transport** in muscle and switch between **Usual** and **Half sensitivity**. The insulin in blood and the response of the tissue can move in opposite directions. The gold clusters magnify stores from this meal.
 
 - [Insulin at the muscle membrane](http://localhost:3016/body/?case=meal&dose=75&t=120&watch=insulin&organ=muscle&view=uptake~reserve!inside). Scrub **Delivery** to see insulin bind outside, a vesicle open and sugar cross through newly arrived GLUT4. **Binding** and **Transport** magnify different steps. See the [molecular sources](../public/ATTRIBUTION.md). Protein counts, times and motion are illustrative.
