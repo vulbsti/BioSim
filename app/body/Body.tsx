@@ -409,6 +409,11 @@ export default function Body() {
     if (focus !== "brain") fromSupply.current = "";
   }, [focus, experiment]);
   const [lastCrossing, rememberCrossing] = useState("");
+  function locate(r: Region) {
+    if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+    if (watch) setWatch(false);
+    inspect(r, true);
+  }
   function inspect(r: Region, locating = false) {
     setPathTag(null);
     if (preview && focus === r && !locating) {
@@ -2253,11 +2258,7 @@ export default function Body() {
             clock={timeLabel(frame.time)}
             pause={pauseClocks}
             pulse={pulse}
-            locate={(r) => {
-              if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
-              if (watch) setWatch(false);
-              inspect(r, true);
-            }}
+            locate={locate}
             enter={visitScene}
           />
           <Paths
@@ -2721,6 +2722,7 @@ export default function Body() {
           )}
         </section>
         <BodyView
+          locate={locate}
           related={
             focus && !preview && activityCount
               ? {
