@@ -5005,7 +5005,8 @@ try {
     await p.waitForTimeout(350);
     assert.equal(await pose(), along);
     await click("Follow into bladder");
-    await p.locator("canvas[data-tissue=reservoir][data-target=ureters]").waitFor();
+    // The visit above began at the right kidney.
+    await p.locator("canvas[data-tissue=reservoir][data-target=right-inlet]").waitFor();
     await click("Back to ureter");
     await p.locator("canvas[data-tissue=ureter][data-target=lining]").waitFor();
     assert.equal(await wall.inputValue(), "42");
@@ -12023,6 +12024,68 @@ try {
     await click("Show outer wall");
     await p.locator('canvas[data-part="surface~lateral"]').waitFor();
     assert.equal(await p.getByLabel("Liver regions").inputValue(), "surface~lateral");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=120&organ=kidneys&scope=body&view=surface~kidney-right&pose=0,.015,1,0,0,0&angle=surface&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-preview=kidneys][data-camera]");
+    const lens = p.locator("[data-loupe=section][data-rect]");
+    const wall = p.getByLabel("Open kidney reference");
+    await cv.waitFor();
+    const eye = await cv.getAttribute("data-camera");
+    await click("Show kidney reference");
+    await lens.waitFor();
+    const right = p.getByLabel("Inspect right kidney"),
+      left = p.getByLabel("Inspect left kidney");
+    assert.equal(await right.locator("option[value^=pyramid-]").count(), 10);
+    const r = (await lens.boundingBox())!;
+    const x = r.x + 0.304 * r.width,
+      y = r.y + 0.359 * r.height;
+    if (p.viewportSize()!.width < 600) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await heading("Pyramid 3");
+    assert.equal(await right.inputValue(), "pyramid-3");
+    const rate = async (locator: ReturnType<typeof p.locator>) =>
+      Number((await locator.innerText()).match(/[\d.]+/)![0]);
+    const split = p.locator(".balance .shares button");
+    const whole = await rate(p.locator(".balance .sum b"));
+    const out = await rate(split.last()),
+      back = await rate(split.first());
+    assert.ok(out > 0 && back > out && Math.abs(back + out - whole) < 0.07);
+    await split.first().click();
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    await wall.fill("79");
+    await click("Follow urine");
+    await p.locator("canvas[data-tissue=ureter]").waitFor();
+    await click("Follow into bladder");
+    await p.locator("canvas[data-tissue=reservoir][data-target=right-inlet]").waitFor();
+    await click("Back to body");
+    await lens.waitFor();
+    assert.equal(await right.inputValue(), "pyramid-3");
+    assert.equal(await wall.inputValue(), "79");
+    await right.selectOption("swap");
+    await left.waitFor();
+    assert.equal(await left.inputValue(), "");
+    assert.equal(await left.locator("option[value^=pyramid-]").count(), 11);
+    await left.selectOption("pyramid-4");
+    await heading("Pyramid 4");
+    await click("Follow urine");
+    await click("Follow into bladder");
+    await p.locator("canvas[data-tissue=reservoir][data-target=left-inlet]").waitFor();
+    await click("Back to body");
+    await lens.waitFor();
+    await left.selectOption("cortex");
+    await click("One nephron");
+    await p.locator("canvas[data-tissue=nephron][data-target=filter]").waitFor();
+    await click("Back to body");
+    await lens.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    await click("Show outer wall");
+    await p.locator('canvas[data-part="surface~kidney-left"]').waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
