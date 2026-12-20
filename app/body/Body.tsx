@@ -2430,7 +2430,9 @@ export default function Body() {
                                                         : depth?.kind === "bend"
                                                           ? depth.targetGroup === "villi" ||
                                                             depth.target === "villi"
-                                                            ? "Inside a villus"
+                                                            ? depth.atTip
+                                                              ? "Example section"
+                                                              : "Inside a villus"
                                                             : ["bile", "pancreas", "papilla"].includes(
                                                                   depth.target,
                                                                 )

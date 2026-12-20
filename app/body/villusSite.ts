@@ -3,7 +3,7 @@
 export const passageGrid = { across: 108, along: 154 };
 export type TipCell = "epithelium" | "goblet";
 export function villusPart(site: string) {
-  const parts = /^(villus-\d+)-(blood|lymph|epithelium|goblet)$/.exec(site);
+  const parts = /^((?:villus|leaf)-\d+)-(blood|lymph|epithelium|goblet)$/.exec(site);
   const part = parts?.[2];
   const flow: "blood" | "lymph" | undefined = part === "blood" || part === "lymph" ? part : undefined;
   const cell: TipCell | undefined = part === "epithelium" || part === "goblet" ? part : undefined;
@@ -19,9 +19,40 @@ export function wallIndex(key: string) {
 // Only a moving window of this grid exists on the GPU at any one time.
 export const bendGrid = { across: 72, along: 332, extension: 66 };
 export function bendIndex(key: string) {
+  key = villusPart(key).key;
   if (!/^leaf-[1-9]\d{0,4}$/.test(key)) return;
   const i = Number(key.slice(5)),
     width = bendGrid.across + 1,
     row = Math.floor(i / width);
   if (row > 0 && row < bendGrid.along + 2 * bendGrid.extension - 1 && i % width < bendGrid.across) return i;
+}
+
+// Both levels of the intestinal passage open into the same illustration.
+export function describeVillus(part: ReturnType<typeof villusPart>, water: boolean, mixed: boolean) {
+  const { flow, cell } = part;
+  const title =
+    flow === "lymph"
+      ? "Central lacteal"
+      : flow === "blood"
+        ? "Blood capillaries"
+        : cell === "epithelium"
+          ? "Absorptive cells"
+          : cell === "goblet"
+            ? "Goblet cells"
+            : "Selected villus";
+  const note =
+    flow === "lymph"
+      ? mixed
+        ? "The green lymph vessel collects fat packaged by lining cells. Look for pale droplets leaving through the base."
+        : "The central lymph vessel carries much of the long-chain fat in a meal. No added meal fat enters in this example."
+      : flow === "blood"
+        ? water
+          ? "Red cells circulate under the lining. Water that crosses the surface can join the liquid part of the blood."
+          : "A small artery supplies the tip. The returning blood carries absorbed sugars and amino acids toward the liver. Red cells keep circulating between meals."
+        : cell === "epithelium"
+          ? "The tall cells form a continuous lining. Nutrients cross them on the way to blood or lymph."
+          : cell === "goblet"
+            ? "The pale pockets in the lining release mucins. These form part of the protective mucus that covers the cells."
+            : undefined;
+  return { title, note };
 }

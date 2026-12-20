@@ -2,7 +2,8 @@ import * as T from "three";
 import { crossSection, passing, papillaAt, type Inlet } from "./inlet";
 import { portionRing } from "./outletPortion";
 import { squeezeSeconds } from "./gastric";
-export const onPortion = (zone: string | undefined) => zone === "one-portion" || zone === "in-bend";
+export const onPortion = (zone: string | undefined) =>
+  zone === "one-portion" || zone === "in-bend" || zone === "bend-tip";
 export const passageEye = { radius: 0.23, fov: 85 };
 const length = crossSection(1).s;
 
@@ -43,10 +44,12 @@ export function movingBend(group: T.Group) {
   contents.matrixAutoUpdate = false;
   group.add(contents, glow);
   let riding = false;
-  return function adjust(a: Inlet, inside: boolean) {
+  return function adjust(a: Inlet, inside: boolean, atTip = false) {
+    contents.visible = !atTip;
+    glow.visible = inside && !atTip;
+    for (const light of lights) light.visible = !atTip;
     if (inside !== riding) {
       (inside ? contents : group).add(...meshes);
-      glow.visible = inside;
       lights.forEach((l, i) => (l.intensity = brightness[i] * (inside ? 0.26 : 1)));
       riding = inside;
     }

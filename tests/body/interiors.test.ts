@@ -8888,3 +8888,60 @@ test("The submerged pale flake reaches the same ring on the same pulse as the fi
     s.dispose();
   }
 });
+test("Magnifying an attached villus preserves its local axes, neighbors, cut and circulation", () => {
+  const s = bendScene(),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  const site = "leaf-26947";
+  function draw(suffix: string, cut: number, dt = 0, open = true) {
+    const d = studyFor(
+      "gut",
+      address("bend", "antrum~cutaway", site + suffix) + (open ? "~open" : ""),
+      "meal",
+      true,
+    )!;
+    assert.equal(d.atTip, open);
+    assert.equal(d.targetGroup, "villi");
+    assert.equal(d.scope, "Whole intestine");
+    s.update(f, dt, 0, d.target, cut, portionSeconds, false, { ...d, lumen: true, followPortion: true });
+    s.group.updateMatrixWorld(true);
+    return d;
+  }
+  try {
+    draw("", 1, 0, false);
+    const projection = s.group.getObjectByName("selected-villus")!;
+    const original = projection.matrixWorld.clone();
+    const root = new T.Vector3().setFromMatrixPosition(projection.matrix);
+    draw("", 0);
+    const body = s.group.getObjectByName("bend-tissue")!;
+    const core = s.group.getObjectByName("villus-core")!;
+    const around = s.group.getObjectByName("adjacent villi") as T.InstancedMesh;
+    const cover = body.children.find((x) => x.name === "selectedVillus") as T.InstancedMesh;
+    const caps = core.children.find((x) => x instanceof T.InstancedMesh) as T.InstancedMesh;
+    assert.ok(cover.userData.site === 26947 && around.count > 4 && around.count <= 80);
+    assert.ok(root.distanceTo(new T.Vector3().setFromMatrixPosition(core.matrix)) < 1e-7);
+    assert.ok(
+      new T.Vector3()
+        .setFromMatrixColumn(projection.matrix, 2)
+        .distanceTo(new T.Vector3().setFromMatrixColumn(core.matrix, 1)) < 1e-7,
+    );
+    assert.ok(!projection.parent!.visible && body.parent!.visible);
+    const eye = new T.Vector3(0.22, 0.21, 1).setLength(7.38);
+    const ray = new T.Raycaster(eye, eye.clone().negate().normalize());
+    assert.equal(s.pick(ray), "epithelium");
+    const m = core.matrixWorld.clone();
+    const pos = Array.from(caps.instanceMatrix.array);
+    const picked = draw("-lymph", 1);
+    assert.equal(picked.tipFlow, "lymph");
+    assert.equal(picked.title, "Central lacteal");
+    assert.deepEqual(Array.from(caps.instanceMatrix.array), pos);
+    assert.ok(["blood", "lymph"].includes(s.pick(ray)!));
+    assert.equal(draw("-goblet", 0.44, 0.35).tipCell, "goblet");
+    assert.notDeepEqual(Array.from(caps.instanceMatrix.array), pos);
+    assert.ok(core.matrixWorld.equals(m));
+    draw("", 1, 0, false);
+    assert.ok(projection.parent!.visible && !body.parent!.visible);
+    assert.ok(projection.matrixWorld.equals(original));
+  } finally {
+    s.dispose();
+  }
+});
