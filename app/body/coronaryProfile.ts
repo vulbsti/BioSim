@@ -5,7 +5,8 @@ import { coronarySupply } from "../simulation/coronary";
 // What if, on this selected artery, the diameter were 60% smaller?
 // Only the explicit switch changes this segment. A blood measurement
 // and a finding at an unspecified site cannot assign plaque to it.
-export const localLoss = 60;
+import { localLoss } from "./coronaryLink";
+export { localLoss } from "./coronaryLink";
 export const reach = (output: number, narrow: boolean) => coronarySupply(output, narrow ? localLoss : 0);
 
 export function sectionProfile(b: Bend, narrow: boolean) {

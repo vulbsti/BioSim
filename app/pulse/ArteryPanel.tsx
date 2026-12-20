@@ -6,7 +6,9 @@ export function ArteryPanel({
   select,
   model,
   mode,
+  branch,
 }: {
+  branch?: string;
   part: ArteryPart | null;
   select: (key: ArteryPart) => void;
   model: Circulation;
@@ -16,7 +18,7 @@ export function ArteryPanel({
   const { area, speedRatio } = throat(model);
   return (
     <>
-      <h1>{part ? captions[part][1] : "Coronary artery"}</h1>
+      <h1>{part ? captions[part][1] : (branch ?? "Coronary artery")}</h1>
       <p>
         {part
           ? captions[part][2]
@@ -51,7 +53,9 @@ export function ArteryPanel({
         </div>
       </div>
       <small className="speedNote">
-        Mean speed vs the wider inlet at the same flow. Cells and wall layers enlarged.
+        {branch
+          ? (part ? branch + " · " : "") + "Straight section. Speed vs inlet at equal flow. Cells enlarged."
+          : "Mean speed vs the wider inlet at the same flow. Cells and wall layers enlarged."}
       </small>
     </>
   );

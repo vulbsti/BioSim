@@ -1927,11 +1927,15 @@ export function BodyView(props: Props) {
       return (
         "beat=" +
         beatPhase.current +
-        (live.current.depth?.kind === "chambers" ? "&cut=" + live.current.opening : "") +
+        (live.current.depth?.kind === "chambers" || live.current.depth?.kind === "coronary-slice"
+          ? "&cut=" + live.current.opening
+          : "") +
         "&orbit=" +
         [...v.position, ...v.target].map((x) => Number(x.toFixed(7))).join(",") +
         (live.current.depth?.kind === "rhythm" ||
         live.current.depth?.kind === "chambers" ||
+        live.current.depth?.kind === "coronary-slice" ||
+        live.current.depth?.kind === "coronary-bed" ||
         live.current.heartWindow ||
         (live.current.focus === "heart" && !live.current.depth && live.current.lens === "Surface")
           ? "&angle=" + live.current.zone

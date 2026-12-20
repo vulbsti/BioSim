@@ -953,7 +953,8 @@ export default function Body() {
   }
   if (later && depth) atSample(depth, passage.f);
   const blood = bloodInput(data.trial);
-  const coronary = arteryInput(data.trial) && (!focus || focus === "heart");
+  const localArtery = depth?.kind === "coronary-slice" || depth?.kind === "coronary-bed";
+  const coronary = localArtery || (arteryInput(data.trial) && (!focus || focus === "heart"));
   const carrying =
     stage === 3 || (!step && !preview && focus === "vessels" && view.split("~")[0] === "delivery");
   const oxygenOverview = watch && id === "run" && !focus;
@@ -3585,7 +3586,7 @@ export default function Body() {
             effectAction
           ) : coronary ? (
             <a className="launch" href={pulse + "#artery"}>
-              Open artery <ChevronRight size={14} />
+              {localArtery ? "Vary narrowing" : "Open artery"} <ChevronRight size={14} />
             </a>
           ) : id === "run" && !focus ? (
             <button className="launch" onClick={() => visit(0)}>
@@ -3966,7 +3967,7 @@ export default function Body() {
                     effectAction
                   ) : coronary ? (
                     <a className="launch" href={pulse + "#artery"}>
-                      Open artery <ChevronRight size={14} />
+                      {localArtery ? "Vary narrowing" : "Open artery"} <ChevronRight size={14} />
                     </a>
                   ) : id === "run" && !focus ? (
                     <button className="launch" onClick={() => visit(0)}>

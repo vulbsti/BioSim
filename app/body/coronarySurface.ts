@@ -2,12 +2,8 @@ import * as T from "three";
 import type { VesselGraph } from "../physical/vessel-flow";
 import { detailsFor, type Detail } from "./explore";
 
-export const supplyMap = [
-  { id: "left-main", name: "Left main", part: "FJ2737", at: 0.42 },
-  { id: "right-coronary", name: "Right artery", part: "FJ2723", at: 0.27 },
-  { id: "circumflex", name: "Circumflex", part: "FJ2649", at: 0.44 },
-  { id: "lad", name: "Front", part: "FJ2631", at: 0.42 },
-];
+import { supplyMap } from "./coronaryLink";
+export { supplyMap } from "./coronaryLink";
 export function supplySelected(id?: string) {
   return id === "surface~coronary" || supplyMap.some((s) => id === "surface~" + s.id);
 }

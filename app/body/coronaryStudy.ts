@@ -1,5 +1,5 @@
 import type { Study, Site } from "./depth";
-import { supplyMap } from "./coronarySurface";
+import { supplyMap, branchLabel } from "./coronaryLink";
 import { reach } from "./coronaryProfile";
 import { display } from "./model";
 
@@ -54,7 +54,7 @@ export function coronaryStudy(parent: string, target: string, narrow = false, in
     );
   const visible = inside ? sites.filter((s) => s.id === "blood" || s.id === "lining") : sites;
   const site = visible.find((s) => s.id === target);
-  const name = branch.id === "lad" ? "Front artery" : branch.name;
+  const name = branchLabel(branch);
   return {
     kind: "coronary-slice",
     coronaryExample: narrow,

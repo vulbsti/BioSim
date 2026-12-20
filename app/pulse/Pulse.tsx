@@ -1,3 +1,4 @@
+import { selectedBranch } from "../body/coronaryLink";
 import { coronaryFinding } from "../simulation/prepared";
 import { ArteryPanel } from "./ArteryPanel";
 import { parseArtery, type Angle, type ArteryPart } from "./coronary";
@@ -175,6 +176,20 @@ function Experiment({
         )}
         {valves ?? (
           <>
+            {local && (
+              <div className="finding">
+                <b>{local.name} · what-if</b>
+                <span>
+                  Straight model. Body returns to the{" "}
+                  {local.loss ? local.loss + "% narrowing" : "open branch"}.
+                </span>
+                {Math.round((1 - model.radius) * 100) !== local.loss && (
+                  <button type="button" onClick={() => set({ ...settings, narrowing: local.loss })}>
+                    Restore original
+                  </button>
+                )}
+              </div>
+            )}
             {example && (
               <div className="finding">
                 <b>Fictional LDL {example.ldl} mg/dL</b>
@@ -539,10 +554,18 @@ function AnatomyNote({ focus, room }: { focus: HeartPart; room: Chamber }) {
   );
 }
 
-const startVessel = parseArtery(location.hash);
 const inputQuery = new URLSearchParams(location.search);
-const example = inputQuery.get("case") === "run" ? coronaryFinding(inputQuery.get("compare")) : null;
-const exampleLoss = example?.loss ?? 0;
+const local = selectedBranch(inputQuery);
+const example =
+  !local && inputQuery.get("case") === "run" ? coronaryFinding(inputQuery.get("compare")) : null;
+const exampleLoss = local?.loss ?? example?.loss ?? 0;
+// Once a visitor changes the straight section, the Pulse hash owns it.
+// The original Body link remains a way back to the chosen bend and beat.
+const startVessel = parseArtery(
+  local && location.hash === "#artery"
+    ? "#artery/" + local.loss + "/" + (local.inside ? "inside" : "length") + "/" + local.part
+    : location.hash,
+);
 const bodyBeat = beatAt(inputQuery);
 const chamberView = inputQuery.get("view")?.split("~");
 const chamberFromBody = chamberView?.[0] === "chambers" ? chamberView[2] : chamberView?.[1];
@@ -760,9 +783,11 @@ export default function Pulse() {
           <div className="eyebrow">
             <i />
             {view === "Artery"
-              ? example?.loss && example.loss === loss
-                ? "Fictional scan"
-                : "Coronary · what-if"
+              ? local
+                ? "Straight model · what-if"
+                : example?.loss && example.loss === loss
+                  ? "Fictional scan"
+                  : "Coronary · what-if"
               : "Circulation"}
           </div>
           {valve ? (
@@ -775,7 +800,13 @@ export default function Pulse() {
           ) : (
             <>
               {view === "Artery" ? (
-                <ArteryPanel part={vesselPart} select={selectVessel} mode={direction} model={model} />
+                <ArteryPanel
+                  branch={local?.name}
+                  part={vesselPart}
+                  select={selectVessel}
+                  mode={direction}
+                  model={model}
+                />
               ) : view === "Chambers" ? (
                 volumes ? (
                   <>
@@ -941,9 +972,11 @@ export default function Pulse() {
               {compare
                 ? "Restore " + settings.narrowing + "%"
                 : loss === 0
-                  ? exampleLoss
-                    ? "Show scan"
-                    : "Try 60%"
+                  ? local?.loss
+                    ? "Try " + local.loss + "%"
+                    : exampleLoss
+                      ? "Show scan"
+                      : "Try 60%"
                   : "Open fully"}
             </button>
           </div>
