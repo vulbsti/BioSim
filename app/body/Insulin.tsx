@@ -163,6 +163,30 @@ export type SensitivityChoice = {
   both: boolean;
   pair: () => void;
 };
+export function SensitivityControls({ s, onRoute = false }: { s: SensitivityChoice; onRoute?: boolean }) {
+  return (
+    <div
+      className={onRoute ? "mealSwitch responseChoice" : "responseChoice"}
+      role="group"
+      aria-label="Insulin sensitivity"
+      aria-busy={s.pending}
+    >
+      {[false, true].map((half) => (
+        <button
+          key={String(half)}
+          disabled={s.pending}
+          aria-pressed={!s.both && s.half === half}
+          onClick={() => (s.both || half !== s.half) && s.change(half)}
+        >
+          {half ? "Half sensitivity" : "Usual"}
+        </button>
+      ))}
+      <button aria-pressed={s.both} disabled={s.pending} onClick={() => !s.both && s.pair()}>
+        Compare both
+      </button>
+    </div>
+  );
+}
 export function InsulinControls({
   s,
   frame,
@@ -176,23 +200,7 @@ export function InsulinControls({
 }) {
   return (
     <div className="liveReadings">
-      {s && (
-        <div className="responseChoice" role="group" aria-label="Insulin sensitivity" aria-busy={s.pending}>
-          {[false, true].map((half) => (
-            <button
-              key={String(half)}
-              disabled={s.pending}
-              aria-pressed={!s.both && s.half === half}
-              onClick={() => (s.both || half !== s.half) && s.change(half)}
-            >
-              {half ? "Half sensitivity" : "Usual"}
-            </button>
-          ))}
-          <button aria-pressed={s.both} disabled={s.pending} onClick={() => !s.both && s.pair()}>
-            Compare both
-          </button>
-        </div>
-      )}
+      {s && <SensitivityControls s={s} />}
       {!s?.both && (
         <div className="comparisonChain" role="group" aria-label="Follow insulin">
           {(

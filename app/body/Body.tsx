@@ -567,8 +567,8 @@ export default function Body() {
   const pairMode = paired && compareInsulin;
   const signalReplay = useSignalReplay(
     initialSignal,
-    watch && config.id === "meal" && !pairMode,
-    !focus,
+    watch && config.id === "meal",
+    !focus && !pairMode,
     moving,
     metric,
     (m) => {
@@ -579,6 +579,7 @@ export default function Body() {
       run(false);
       animate(go);
     },
+    pairMode,
   );
   const shown = pairMode && !focus ? { ...config, trial: "sensitivity" as const } : config;
   const usual = compareInsulin && shown.trial === null;
@@ -668,6 +669,13 @@ export default function Body() {
     pick(null);
   }
   function compare(next: Trial) {
+    if (!focus && (next === null || next === "sensitivity")) {
+      if (signalReplay.active) signalReplay.seek(signalReplay.clock.current);
+      if (signalReplay.suspended) {
+        pick(signalReplay.stage.metric);
+        saveMetric(signalReplay.stage.metric);
+      }
+    }
     if (!focus || (next !== null && next !== "sensitivity")) setPaired(false);
     // The comparison changes one condition at this instant. The timeline
     // offers separate jumps for recovery, walking and each reading's peak.
@@ -2611,7 +2619,12 @@ export default function Body() {
     pick(metric);
   }
   const effectAction =
-    !focus && signalReplay.active ? (
+    !focus && signalReplay.suspended ? (
+      <button className="launch" disabled={pending} onClick={() => compare(config.trial)}>
+        Back to route
+        <ChevronRight size={15} />
+      </button>
+    ) : !focus && signalReplay.active ? (
       <button className="launch" disabled={pending} onClick={openSignalStudy}>
         {signalReplay.stage.inside.label}
         <ChevronRight size={15} />
@@ -3584,7 +3597,8 @@ export default function Body() {
                     if (preview) choose(null);
                     setPaired(true);
                     run(false);
-                    trace("glucose");
+                    if (signalReplay.active) signalReplay.seek(signalReplay.clock.current);
+                    else trace("glucose");
                   },
                   change: (half: boolean) => compare(half ? "sensitivity" : null),
                   pending,

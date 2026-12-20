@@ -152,6 +152,7 @@ import { sinusWindow } from "./calfSection";
 import { mealWindows, insulinWindows, waterWindows, oxygenWindows, emptyingWindows } from "./mealWindows";
 import {
   InsulinControls,
+  SensitivityControls,
   type SensitivityChoice,
   ResponseWindows,
   WaterControls,
@@ -11834,51 +11835,58 @@ export function BodyView(props: Props) {
       )}
       {props.watch && !organ && state === "ready" && (
         <>
-          {!inspectingMuscle && !lungWindow && !heartWindow && !localArea && (
-            <div
-              className={arteryExample ? "mealSwitch arteryMenu" : "mealSwitch"}
-              role="group"
-              aria-label={oxygenResponse ? "Exercise view" : waterResponse ? "Water view" : "Meal view"}
-            >
-              {arteryExample && (
-                <button
-                  onClick={() => {
-                    showAll(null);
-                    props.watch?.switch(false);
-                    props.trace("branchSupply");
-                  }}
-                  aria-pressed={!!branch}
-                >
-                  Artery
-                </button>
-              )}
-              {props.id !== "heat" && !oxygenResponse && (
-                <button
-                  onClick={() => {
-                    showAll(null);
-                    props.watch?.switch(false);
-                  }}
-                  aria-pressed={detail}
-                >
-                  {props.id === "drink" ? "Zoom to organs" : "Digestion"}
-                </button>
-              )}
-              <button onClick={() => props.watch?.switch(true)} aria-pressed={monitoring && !branch}>
-                {oxygenResponse ? "Oxygen transfer" : waterResponse ? "ADH response" : "Insulin response"}
-              </button>
-              {props.id === "heat" && <button onClick={() => study("heat-path~body")}>Sweat signal</button>}
-              {oxygenResponse && <button onClick={() => props.select("vessels")}>Blood split</button>}
-              {oxygenResponse && <button onClick={() => study("stride~body")}>Walk</button>}
-              <button
-                onClick={() => {
-                  showAll(props.id);
-                  props.watch?.switch(false);
-                }}
-                aria-pressed={!detail && !monitoring}
+          {props.signalReplay?.active && props.sensitivity ? (
+            <SensitivityControls s={props.sensitivity} onRoute />
+          ) : (
+            !inspectingMuscle &&
+            !lungWindow &&
+            !heartWindow &&
+            !localArea && (
+              <div
+                className={arteryExample ? "mealSwitch arteryMenu" : "mealSwitch"}
+                role="group"
+                aria-label={oxygenResponse ? "Exercise view" : waterResponse ? "Water view" : "Meal view"}
               >
-                {props.id === "heat" ? "Cooling" : "Full body"}
-              </button>
-            </div>
+                {arteryExample && (
+                  <button
+                    onClick={() => {
+                      showAll(null);
+                      props.watch?.switch(false);
+                      props.trace("branchSupply");
+                    }}
+                    aria-pressed={!!branch}
+                  >
+                    Artery
+                  </button>
+                )}
+                {props.id !== "heat" && !oxygenResponse && (
+                  <button
+                    onClick={() => {
+                      showAll(null);
+                      props.watch?.switch(false);
+                    }}
+                    aria-pressed={detail}
+                  >
+                    {props.id === "drink" ? "Zoom to organs" : "Digestion"}
+                  </button>
+                )}
+                <button onClick={() => props.watch?.switch(true)} aria-pressed={monitoring && !branch}>
+                  {oxygenResponse ? "Oxygen transfer" : waterResponse ? "ADH response" : "Insulin response"}
+                </button>
+                {props.id === "heat" && <button onClick={() => study("heat-path~body")}>Sweat signal</button>}
+                {oxygenResponse && <button onClick={() => props.select("vessels")}>Blood split</button>}
+                {oxygenResponse && <button onClick={() => study("stride~body")}>Walk</button>}
+                <button
+                  onClick={() => {
+                    showAll(props.id);
+                    props.watch?.switch(false);
+                  }}
+                  aria-pressed={!detail && !monitoring}
+                >
+                  {props.id === "heat" ? "Cooling" : "Full body"}
+                </button>
+              </div>
+            )
           )}
           {branch && (
             <ArteryComparisonPanel

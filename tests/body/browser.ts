@@ -12407,6 +12407,57 @@ try {
     const href = await p.getByLabel("View link", { exact: true }).inputValue();
     assert.equal(new URL(href).searchParams.get("phase"), "0.5");
   }
+  {
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=901&still=1&compare=sensitivity",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    const rail = p.getByLabel("Follow insulin through blood");
+    const step = p.locator('canvas[data-signal-at="0.901"][data-highlight=action]');
+    await step.waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    const verify = async (half: boolean) => {
+      await ready();
+      await step.waitFor();
+      const choice = p.getByRole("group", { name: "Insulin sensitivity", exact: true });
+      await choice
+        .getByRole("button", { name: half ? "Half sensitivity" : "Usual", exact: true, pressed: true })
+        .waitFor();
+      assert.equal(await rail.inputValue(), "901");
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+      assert.equal(await p.locator(".signalHeadline b").innerText(), half ? "2.35×" : "2.90×");
+    };
+    await verify(true);
+    const glass = p.locator('[data-loupe="muscle"] .glass');
+    const half = await glass.screenshot();
+    await click("Usual");
+    await verify(false);
+    assert.ok(!half.equals(await glass.screenshot()), "transporters change with sensitivity");
+    await click("Compare both");
+    await p.locator("canvas[data-paired=true]").waitFor();
+    await click("New stores");
+    await click("Back to route");
+    await verify(false);
+    await click("Compare both");
+    await p.locator("canvas[data-paired=true]").waitFor();
+    await click("Half sensitivity");
+    await verify(true);
+    await rail.fill("347");
+    await p.locator('canvas[data-signal-at="0.347"][data-beat]').waitFor();
+    await click("Compare both");
+    await p.locator("canvas[data-paired=true]").waitFor();
+    await click("Usual");
+    await p.locator('canvas[data-signal-at="0.347"][data-beat]').waitFor();
+    await click("Resume insulin route");
+    await click("Half sensitivity");
+    await p.getByRole("button", { name: "Resume insulin route" }).waitFor();
+    const held = await rail.inputValue();
+    await p.waitForTimeout(330);
+    assert.equal(await rail.inputValue(), held);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

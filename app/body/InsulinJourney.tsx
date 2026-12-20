@@ -87,7 +87,7 @@ export const signalStops = [
     metric: "mealMuscle",
     organ: "muscle",
     title: "Sugar stored in muscle",
-    note: "Gold branches show sugar joined into glycogen. The reading counts new stores from this meal across skeletal muscle. Close the replay and choose Compare both to change insulin sensitivity.",
+    note: "Gold branches show sugar joined into glycogen. The reading counts new stores from this meal across skeletal muscle. Choose Compare both to compare storage at the same minute.",
   },
 ] as const satisfies ReadonlyArray<{
   at: number;
@@ -154,13 +154,14 @@ export function useSignalReplay(
   metric: Metric | null,
   select: (k: Metric) => void,
   motion: (run: boolean) => void,
+  comparing = false,
 ) {
   const [index, show] = useState(initial === undefined ? -1 : signalIndex(initial));
   const [running, play] = useState(false);
   const clock = useRef(initial ?? 0),
     dial = useRef<HTMLInputElement>(null);
   const stage = signalStops[index];
-  const active = enabled && !!stage;
+  const active = enabled && !!stage && !comparing;
   const playing = active && visible && moving && running;
   useEffect(() => {
     if (!enabled || (visible && stage && metric !== stage.metric)) {
@@ -190,6 +191,7 @@ export function useSignalReplay(
   };
   return {
     active,
+    suspended: enabled && !!stage && comparing,
     chest: active ? valveAt(index) : undefined,
     playing,
     stage,
