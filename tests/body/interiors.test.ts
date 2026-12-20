@@ -7989,3 +7989,50 @@ test("every reference podocyte has a neighbouring capillary region and a way bac
     scene.dispose();
   }
 });
+test("vessel windows reveal opposite currents and each red cell stays inside its own wall", async () => {
+  await prepareGlomerulus();
+  const scene = glomerulusScene(),
+    f = timeline("drink", 600)[45];
+  try {
+    scene.update(f, 0, 0, "", 1);
+    const probes = ["inlet", "exit"].map((id) => {
+      const wall = scene.group.getObjectByName(id) as T.Mesh;
+      const cells = wall.parent!.children.find(
+        (m) => m.name === id && m instanceof T.InstancedMesh,
+      ) as T.InstancedMesh;
+      const matrix = new T.Matrix4();
+      const at = (i: number) => {
+        cells.getMatrixAt(i, matrix);
+        return new T.Vector3().setFromMatrixPosition(matrix);
+      };
+      return { wall, cells, at, before: at(2), dir: id === "inlet" ? -1 : 1 };
+    });
+    scene.update(f, 0.025, 0, "", 1);
+    for (const { at, before, dir } of probes) assert.ok((at(2).y - before.y) * dir > 0.04);
+    for (let step = 0; step < 10; step++) {
+      // Four transverse rays must meet the actual reference wall before
+      // leaving the vessel. Sample the centres before and after each wrap.
+      for (const { wall, at, dir, cells } of probes) {
+        const axis = dir === -1 ? new T.Vector3(0.5, 0.866, 0.02) : new T.Vector3(0.369, 0.66, 0.653);
+        const right = new T.Vector3().crossVectors(axis, new T.Vector3(1, 0, 0)).normalize();
+        const up = new T.Vector3().crossVectors(axis, right).normalize();
+        for (let i = step % 3; i < cells.count; i += 3) {
+          const p = at(i);
+          for (const d of [right, up, right.clone().negate(), up.clone().negate()]) {
+            const hit = new T.Raycaster(p, d).intersectObject(wall, false)[0];
+            assert.ok(
+              hit && hit.distance > 0.58 && hit.distance < 6.1,
+              wall.name + " " + i + " " + hit?.distance,
+            );
+          }
+        }
+      }
+      scene.update(f, 0.21, 0, "", 1);
+    }
+    const still = probes[0].at(3);
+    scene.update(f, 0, 0, "inlet", 0.5);
+    assert.deepEqual(probes[0].at(3), still);
+  } finally {
+    scene.dispose();
+  }
+});

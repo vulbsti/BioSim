@@ -7,7 +7,7 @@ const sites: Site[] = [
     name: "Blood in",
     trace: "gfr",
     color: "#f86b56",
-    note: "The afferent arteriole carries blood into the knot of capillaries. Watch the bright pulse travel in toward the centre.",
+    note: "The afferent arteriole carries blood into the knot of capillaries. Open the cup fully and watch the red cells move down into the filter.",
   },
   {
     id: "loops",
@@ -28,7 +28,7 @@ const sites: Site[] = [
     name: "Blood out",
     trace: "gfr",
     color: "#e36a6b",
-    note: "The efferent arteriole carries the remaining blood away. Red cells stay in circulation. The blood next supplies vessels around the tubule.",
+    note: "The efferent arteriole carries the remaining blood away. Watch red cells move up. This blood supplies vessels around the tubule.",
   },
   {
     id: "cup",
