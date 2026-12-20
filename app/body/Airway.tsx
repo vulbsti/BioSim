@@ -1,4 +1,5 @@
 import { useMemo, useState, type RefObject } from "react";
+import { PassageTravel } from "./PassageTravel";
 import { chamber, limitNarrowing, inspiration, type Airway } from "../simulation/smallAirway";
 export function useSmallAirway(active: boolean, params: URLSearchParams, rate: number) {
   const [tight, constrict] = useState(() => {
@@ -26,6 +27,35 @@ export function Narrow({ unit, change }: { unit: Airway; change: (n: number) => 
         Air per breath <b>{Math.round(100 * unit.excursion)}%</b> of open
       </small>
     </label>
+  );
+}
+export function BoreTravel({ at, move }: { at: number; move: (n: number) => void }) {
+  return (
+    <div className="opening boreTravel">
+      <span>Entry</span>
+      <input
+        type="range"
+        aria-label="Travel through the small airway"
+        min={0}
+        max={100}
+        step={1}
+        value={at}
+        aria-valuetext={
+          at === 0
+            ? "Entry"
+            : at === 100
+              ? "Fork"
+              : at < 24
+                ? "Near the entrance"
+                : at < 82
+                  ? "Middle of the airway"
+                  : "Toward the fork"
+        }
+        onChange={(e) => move(Number(e.currentTarget.value))}
+      />
+      <span>Fork</span>
+      <PassageTravel read={() => at} move={move} view="bore" />
+    </div>
   );
 }
 export function UnitCompare({ unit, marker }: { unit: Airway; marker: RefObject<SVGCircleElement | null> }) {
@@ -70,10 +100,12 @@ export function UnitCompare({ unit, marker }: { unit: Airway; marker: RefObject<
 }
 export function BreathStrip({
   label = "Airway breath phase",
+  compare = false,
   control,
   seek,
 }: {
   label?: string;
+  compare?: boolean;
   control: RefObject<HTMLDivElement | null>;
   seek: (phase: number) => void;
 }) {
@@ -87,6 +119,7 @@ export function BreathStrip({
         aria-label={label}
         onInput={(e) => seek(Number(e.currentTarget.value) / 100)}
       />
+      {compare && <span className="openFlow">Open · in</span>}
       <output>Phase</output>
     </div>
   );

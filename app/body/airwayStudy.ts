@@ -29,7 +29,7 @@ const parts: Site[] = [
     id: "stream",
     name: "Air",
     color: "#78deff",
-    note: "Air moves in and out. Blue shows entry and amber shows exit. The moving haze marks flow through this passage. Watch it lag when you tighten the wall.",
+    note: "Air moves in and out. Blue sweeps inward, amber outward. This colour traces the air’s direction. Watch it lag when you tighten the wall.",
   },
   {
     id: "sacs",
@@ -54,7 +54,7 @@ export function airwayStudy(parent: string, target: string): Study {
     note: arm
       ? "Follow the narrowing passage from the fork into the air sacs. Both branches share this region’s breath. Duct shows one example in detail, skipping the intervening branches."
       : (s?.note ??
-        "Narrow the opening. Watch the folds push inward and the air sacs change size less with each breath. Look down the passage or inspect the cilia clearing dust."),
+        "Narrow the tube. See the lining fold inward and the sacs expand less with each breath. Choose Look down and expand the view to travel. This example skips several generations of branches."),
     back: parent.startsWith("air-entry~") ? "Back to branch" : "Back to lungs",
     metrics: ["breaths", "tidal", "ventilation"],
     scope: "Both lungs",

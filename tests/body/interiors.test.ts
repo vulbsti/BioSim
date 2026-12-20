@@ -10226,3 +10226,36 @@ test("In the same patch of bronchiole, dust travels upstream on both halves of a
     model.dispose();
   }
 });
+import { bronchioleEye } from "../../app/body/bronchiole";
+test("The small-airway route stays inside the folded tube and the fork can be picked on either side", () => {
+  const f = timeline("run", 60)[48],
+    local = bronchioleScene();
+  const d = studyFor("lungs", "bronchiole~activity!FJ2458", "run")!;
+  d.lumen = true;
+  d.branch = chamber(f.breaths, 50);
+  const move = (u: number, phase: number) => {
+    local.update(f, 0, 0, "", u, 0, false, d, breathAt(f, phase));
+    local.group.updateMatrixWorld();
+    return local.group.matrixWorld.clone();
+  };
+  try {
+    const eye = new T.Vector3(0, 0, 0.23);
+    for (const at of [0, 0.23, 0.43, 0.66, 0.8, 1]) {
+      const origin = bronchioleEye(at);
+      const transform = move(at, 0.03);
+      const u = (origin.x + 72) / 111;
+      assert.ok(origin.applyMatrix4(transform).distanceTo(eye) < 1e-6);
+      for (let a = 0; a < 2 * Math.PI; a += 0.025) assert.ok(lumen(u, a, 50) > 5);
+      assert.deepEqual(move(at, 0.77), transform);
+    }
+    for (const phase of [0.05, 0.34, 0.45, 0.86]) {
+      move(1, phase);
+      for (const side of [1, -1]) {
+        const ray = new T.Raycaster(eye, new T.Vector3(0, side * 0.25, -1).normalize());
+        assert.equal(local.pick(ray), side === 1 ? "upper" : "lower");
+      }
+    }
+  } finally {
+    local.dispose();
+  }
+});

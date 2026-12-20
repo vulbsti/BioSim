@@ -11799,6 +11799,78 @@ try {
     assert.equal(await cv.getAttribute("data-camera"), before);
     assert.equal(await p.getByLabel("Airway diameter loss").inputValue(), "40");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=air-entry~activity!FJ2458~~to-FJ2458&phase=.45&angle=air-inside&cut=83&pose=0,0,1,0,0,0&still=1&narrow=40&full=1",
+    );
+    await ready();
+    await click("Small airway");
+    const room = p.locator(".immersed.ductBranch"),
+      cv = room.locator("canvas[data-camera][data-extent=bore]");
+    const travel = p.getByLabel("Travel through the small airway"),
+      narrow = p.getByLabel("Airway diameter loss"),
+      breath = p.getByLabel("Airway breath phase");
+    await cv.waitFor();
+    await room.locator(".airwayFlow[data-phase='0.45'][data-flow=in] .openFlow[data-flow=out]").waitFor();
+    assert.equal(await travel.inputValue(), "0");
+    assert.equal(await narrow.inputValue(), "40");
+    await p.waitForTimeout(310);
+    const start = await cv.getAttribute("data-camera");
+    const image = await cv.screenshot();
+    await narrow.fill("0");
+    await room.locator(".airwayFlow[data-flow=out] .openFlow[data-flow=out]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), start);
+    assert.ok(!image.equals(await cv.screenshot()));
+    await narrow.fill("40");
+    await click("Travel forward");
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>(".boreTravel input")?.value) > 3,
+    );
+    await click("Stop travel");
+    await travel.fill("100");
+    await p.waitForTimeout(350);
+    assert.ok(!image.equals(await cv.screenshot()));
+    assert.equal(await breath.inputValue(), "45");
+    const b = (await cv.boundingBox())!,
+      x = b.x + b.width * 0.5,
+      mid = b.y + b.height * 0.5 - (b.width <= 740 ? 72 : 0);
+    for (const [sign, target] of [
+      [-1, "upper"],
+      [1, "lower"],
+      [-1, "upper"],
+    ] as const) {
+      const y = mid + sign * b.height * (b.width <= 740 ? 0.13 : 0.18);
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await room.locator("canvas[data-target=" + target + "]").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), start);
+      assert.equal(await travel.inputValue(), "100");
+    }
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("cut"), "100");
+    await p.keyboard.press("Escape");
+    await click("Back to branch");
+    await p.locator(".bronchialMap").waitFor();
+    assert.equal(await p.getByLabel("Travel along the bronchus").inputValue(), "83");
+    await p.goto(link);
+    await ready();
+    await cv.waitFor();
+    assert.equal(await travel.inputValue(), "100");
+    assert.equal(await narrow.inputValue(), "40");
+    assert.equal(await breath.inputValue(), "45");
+    assert.equal(await p.getByLabel("Inspect airway branch").inputValue(), "upper");
+    if (p.viewportSize()!.width < 741) {
+      await p.getByLabel("About Upper branch", { exact: true }).click();
+      await room.locator(".spotInfo[open] p").waitFor();
+    }
+    await p.getByLabel("Airway viewpoint").selectOption("lining");
+    await p.locator("canvas[data-extent=lining]").waitFor();
+    await p.getByLabel("Airway viewpoint").selectOption("bore");
+    await cv.waitFor();
+    assert.equal(await travel.inputValue(), "100");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
