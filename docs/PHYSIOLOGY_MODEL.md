@@ -524,6 +524,12 @@ A [representative section](../app/body/olfaction.ts) shows the air below the epi
 
 The [slow replay](../app/body/olfactionSignal.ts) samples the flavor replay between fractions 0.294 and 0.924. The same **Pinch nose** setting interrupts the pictured exhale at either scale. The response follows delivery in this example. All odor marks stay in air or mucus. A separate tint summarizes receptor transduction and a pulse travels along the highlighted axon. The model shows neither the full receptor population nor a measured pattern of action potentials. The section compresses the distance to the bone and enlarges the axons and odor symbols.
 
+## Through the bone into the olfactory bulb
+
+The [bulb view](../app/body/olfactoryBulb.ts) reuses the right tract and six nerve bundles from the nasal view. Its illustrative cut surface has openings registered to the bundles. The [three-dimensional human reconstruction](https://www.nature.com/articles/s42003-024-07017-4) shows the arrangement of the bulb, clusters of nerve endings and sensory axons in this region. The replay represents a few [glomeruli and their contacts](https://www.ncbi.nlm.nih.gov/books/NBK11158/). Output fibers run along the [tract to cortical areas](https://pmc.ncbi.nlm.nih.gov/articles/PMC12931680/).
+
+[Bulb timing](../app/body/bulbSignal.ts) stretches the final part of the smell-cell replay and appends an illustrative response. The pinched comparison removes only additional activity due to this bite. The anterior, middle and posterior pairs describe atlas position. Cluster locations, response and number do not encode specific odors. The pathway has no measured times, full population of fibers or prediction of perception.
+
 ## Chewing and collecting a bite
 
 In the oral replay the lower jaw rotates and translates around a pivot between the reference condyles. Nineteen neighbouring regions of one irregular bite compress between sampled crown surfaces. A shallow tongue groove and the working edge support the pieces during collection. A slope limit bridges the steep transition at the edge of the tongue. The upper row fades to make this visible, including when viewing from above.

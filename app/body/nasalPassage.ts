@@ -12,6 +12,10 @@ export const prepareNose = () =>
     source = data.default;
   }));
 
+// Return independent meshes. A visitor can open a bulb section while the
+// larger nasal section retains its fitted camera and surface materials.
+export const nerveSurfaces = () => source!.olfactory.map((part) => packedSurface(part, 1));
+
 export const panelZ = (open: number) => 57 - 113 * open;
 // Inward-facing wall from a standardized air space. Open the medial
 // side of that space from the nostril back toward the throat.
@@ -74,9 +78,8 @@ export function nasalPassage(s: Section, g: T.Group, ending?: (sheet: ReturnType
   cover.customProgramCacheKey = () => "nasal-section";
   const septum = s.add("passage", new T.Mesh(wall, cover), g);
   septum.userData.septum = true;
-  const nerves = ref.olfactory.map((data, i) => {
-    const n = packedSurface(data, 1),
-      m = tissue(i ? 0xffcc7a : 0xf1af77, "vessel", 0.43, 1.85, 0.075);
+  const nerves = nerveSurfaces().map((n, i) => {
+    const m = tissue(i ? 0xffcc7a : 0xf1af77, "vessel", 0.43, 1.85, 0.075);
     const bundle = s.add("nerve", new T.Mesh(n, m), g);
     bundle.userData.reference = "FJ" + (4012 + i);
     return m;

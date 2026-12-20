@@ -157,6 +157,7 @@ import {
   releaseAddress,
   studyFor,
   variant,
+  toggleAroma,
   coronaryAddress,
   turnAddress,
   receptorAddress,
@@ -1351,6 +1352,7 @@ export function BodyView(props: Props) {
     mark?.zone === "calf-view" || props.depth?.kind === "calf-section",
   );
   const lastChannel = useRef("calf");
+  const [closeBulb, seeBulb] = useState(mark?.zone === "bulb-detail");
   const [smellView, placeSmell] = useState(
     mark?.zone === "cilia" || mark?.zone === "cribriform" ? mark.zone : "smell-cells",
   );
@@ -1523,23 +1525,28 @@ export function BodyView(props: Props) {
                                                                                                   : "mineral-duct"
                                                                                                 : locationView;
   const [aboveJaw, viewJaw] = useState(mark?.zone === "above-jaw");
-  const zone = branch
-    ? atBed
-      ? cellClock
-        ? "cell-pair"
-        : "muscle-pair"
-      : "artery-pair"
-    : nasal
-      ? "air-" + depth.airwayView
-      : depth?.kind === "chew" && depth.cheek
-        ? "cheek"
-        : depth?.kind === "chew" && aboveJaw
-          ? "above-jaw"
-          : heartVisit
-            ? heartVisit.zone
-            : atSac && seat
-              ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
-              : viewpoint;
+  const zone =
+    depth?.kind === "smell-bulb"
+      ? closeBulb
+        ? "bulb-detail"
+        : "smell-bulb"
+      : branch
+        ? atBed
+          ? cellClock
+            ? "cell-pair"
+            : "muscle-pair"
+          : "artery-pair"
+        : nasal
+          ? "air-" + depth.airwayView
+          : depth?.kind === "chew" && depth.cheek
+            ? "cheek"
+            : depth?.kind === "chew" && aboveJaw
+              ? "above-jaw"
+              : heartVisit
+                ? heartVisit.zone
+                : atSac && seat
+                  ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
+                  : viewpoint;
   const treadmill =
     props.id === "run" &&
     !props.focus &&
@@ -1750,7 +1757,7 @@ export function BodyView(props: Props) {
     [percent, progress] = useState(0);
   const [nasalState, setNasalState] = useState(noseReady() ? "ready" : "loading");
   useEffect(() => {
-    if (depth?.kind !== "flavor" && depth?.kind !== "air-entry") return;
+    if (depth?.kind !== "flavor" && depth?.kind !== "air-entry" && depth?.kind !== "smell-bulb") return;
     let here = true;
     // Reaching a branch from the windpipe reuses the same scene. The
     // map and waypoints still need a render when their own data arrives.
@@ -1836,7 +1843,9 @@ export function BodyView(props: Props) {
     };
   }, [depth?.kind]);
   const loadingModel =
-    context === "ready" && (depth?.kind === "flavor" || nasal) && nasalState !== "ready"
+    context === "ready" &&
+    (depth?.kind === "flavor" || depth?.kind === "smell-bulb" || nasal) &&
+    nasalState !== "ready"
       ? nasalState
       : context === "ready" && depth?.kind === "nerves" && nerveState !== "ready"
         ? nerveState
@@ -2740,6 +2749,12 @@ export function BodyView(props: Props) {
         size = Math.max(3.38, 5.45 / camera.aspect);
         center.set(0.014, 0.13, 0.36);
         camera.near = 0.015;
+      } else if (mode === "smell-bulb") {
+        const near = live.current.zone === "bulb-detail";
+        size = near ? Math.max(13.1, 21.7 / camera.aspect) : Math.max(30.9, 32 / camera.aspect);
+        if (near) center.set(1.46, 4.71, 0.61);
+        else center.set(4.65, -4, 0);
+        camera.near = 0.043;
       } else if (mode === "smell-cells") {
         const cilia = live.current.zone === "cilia",
           bone = live.current.zone === "cribriform";
@@ -3126,6 +3141,7 @@ export function BodyView(props: Props) {
       else if (mode === "brush") camera.position.set(0.051, 0.068, 1).setLength(distance).add(center);
       else if (mode === "amylase" || mode === "pan-amylase")
         camera.position.set(0.22, 0.55, 1).setLength(distance).add(center);
+      else if (mode === "smell-bulb") camera.position.set(0.184, 0.181, 1).setLength(distance).add(center);
       else if (mode === "smell-cells") {
         camera.position
           .copy(
@@ -4163,7 +4179,12 @@ export function BodyView(props: Props) {
       )
         return;
       if (live.current.depth?.kind === "kidney" && !renalReady()) return;
-      if ((live.current.depth?.kind === "flavor" || live.current.depth?.kind === "air-entry") && !noseReady())
+      if (
+        (live.current.depth?.kind === "flavor" ||
+          live.current.depth?.kind === "air-entry" ||
+          live.current.depth?.kind === "smell-bulb") &&
+        !noseReady()
+      )
         return;
       if (live.current.depth?.bronchus && !castReady()) return;
       if (live.current.depth?.kind === "nerves" && !nervesReady()) return;
@@ -6077,6 +6098,7 @@ export function BodyView(props: Props) {
               "depthTop" +
               (nasal ||
               depth.kind === "chew" ||
+              depth.kind === "smell-bulb" ||
               depth.kind === "smell-cells" ||
               depth.kind === "taste-bud" ||
               depth.kind === "flavor"
@@ -6219,6 +6241,7 @@ export function BodyView(props: Props) {
                                                 depth.kind === "principal" ||
                                                 depth.kind === "pept1" ||
                                                 depth.kind === "brush" ||
+                                                depth.kind === "smell-bulb" ||
                                                 depth.kind === "smell-cells" ||
                                                 depth.kind === "taste-bud" ||
                                                 nasal ||
@@ -7645,8 +7668,34 @@ export function BodyView(props: Props) {
                   Trypsin
                 </button>
               )}
+            {depth.kind === "smell-bulb" && (
+              <>
+                <button className="depthBack" onClick={() => seeBulb(!closeBulb)}>
+                  {closeBulb ? "All bundles" : "At bulb"}
+                </button>
+                <button
+                  className="depthBack pinchNose"
+                  aria-pressed={!!depth.blocked}
+                  onClick={() => {
+                    passed?.pause();
+                    study(toggleAroma(depth));
+                  }}
+                >
+                  {depth.blocked ? "Open nose" : "Pinch nose"}
+                </button>
+              </>
+            )}
             {depth.kind === "smell-cells" && (
               <>
+                <button
+                  className="depthBack"
+                  onClick={() => {
+                    passed?.pause();
+                    study(address("smell-bulb", props.view));
+                  }}
+                >
+                  To bulb
+                </button>
                 <button
                   className="depthBack"
                   onClick={() => placeSmell(smellView === "cilia" ? "smell-cells" : "cilia")}
@@ -7664,9 +7713,7 @@ export function BodyView(props: Props) {
                   aria-pressed={!!depth.blocked}
                   onClick={() => {
                     passed?.pause();
-                    const parent = studyFor("stomach", depth.parent, "meal")!;
-                    const next = variant(parent, depth.blocked ? "" : "pinched", parent.target);
-                    study(address("smell-cells", next, depth.target));
+                    study(toggleAroma(depth));
                   }}
                 >
                   {depth.blocked ? "Open nose" : "Pinch nose"}
@@ -9246,6 +9293,7 @@ export function BodyView(props: Props) {
               depth.selection ||
               depth.evening ||
               depth.calcium ||
+              depth.kind === "smell-bulb" ||
               depth.kind === "smell-cells" ||
               depth.kind === "taste-bud" ||
               depth.kind === "flavor" ||
