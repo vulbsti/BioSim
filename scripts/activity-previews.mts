@@ -4,7 +4,7 @@ import { chromium } from "@playwright/test";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { sep, resolve, relative } from "node:path";
 import { destinations, sampleFor } from "../app/body/activities";
-import { previewId, stopPicture } from "../app/body/gallery";
+import { previewId, stopPicture, localPicture } from "../app/body/gallery";
 import { pathsFor } from "../app/body/paths";
 
 function captures() {
@@ -13,6 +13,25 @@ function captures() {
     view: d.view,
     href: sampleFor(d).href,
   }));
+  // In-place Water shortcuts must show the drink, even though the
+  // corresponding standalone examples open the meal.
+  for (const d of destinations) {
+    const key = localPicture(d, "drink");
+    if (key === previewId(d)) continue;
+    const q =
+      d.preset === "filling"
+        ? "angle=inside-filling&swallow=330&filling=165&cut=58"
+        : "angle=gastric-cavity&cut=86&phase=.61";
+    entries.push({
+      key,
+      view: d.view,
+      href:
+        "/body/?case=drink&dose=600&t=12&organ=stomach&still=1&pose=0,0,1,0,0,0&view=" +
+        encodeURIComponent(d.view) +
+        "&" +
+        q,
+    });
+  }
   const samples = {
     meal: "dose=75&food=mixed&t=48",
     drink: "dose=600&t=24",

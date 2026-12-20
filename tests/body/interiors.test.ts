@@ -7849,3 +7849,34 @@ test("Selectable mouthfuls intersect the surface in both views and soften on the
   assert.ok(all.every((o) => !o.visible));
   s.dispose();
 });
+import { localPicture } from "../../app/body/gallery";
+import { localTitle } from "../../app/body/activities";
+test("Meal and Water distinguish the filling replay and a visit to the current contents", () => {
+  const drink = timeline("drink", 550),
+    meal = timeline("meal", 60, false, null, "mixed");
+  const local = (water: boolean) =>
+    organEntries("stomach", water ? "drink" : "meal", !water, water ? drink[26] : meal[32], "Carbs");
+  const here = local(false),
+    other = local(true);
+  assert.deepEqual(
+    here.map((x) => sceneKey(x.place)),
+    ["cavity", "filling"],
+  );
+  assert.deepEqual(
+    other.map((x) => sceneKey(x.place)),
+    ["cavity", "filling"],
+  );
+  assert.equal(entryViews("meal", false, null, meal[32])[0].key, here[0].key);
+  for (const { key, place } of other) {
+    assert.equal(key, localPicture(place, "drink"));
+    assert.notEqual(key, previewId(place));
+    assert.doesNotMatch(localTitle(place, "drink"), /food|bite|meal/);
+    for (const c of ids) assert.equal(available(place, c), c === "drink" || c === "meal");
+  }
+  const [c, f] = here.map(({ place }) => new URL(sampleFor(place).href, "http://localhost").searchParams);
+  assert.equal(c.get("angle"), "gastric-cavity");
+  assert.equal(c.get("cut"), "95");
+  assert.equal(f.get("angle"), "inside-filling");
+  assert.equal(f.get("filling"), "165");
+  assert.ok(nearOrgan(here[1].place, "stomach", "swallow"));
+});

@@ -4043,7 +4043,9 @@ try {
       q = p.getByLabel("Search activities");
     const entries = p.locator("dialog.explorer .destination");
     await area.selectOption("Stomach");
-    assert.equal(await entries.count(), 9);
+    assert.equal(await entries.count(), 11);
+    assert.equal(await entries.filter({ hasText: "Watch the stomach fill" }).count(), 1);
+    assert.equal(await entries.filter({ hasText: "See food break apart" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "Watch pepsin cut protein" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "Microbes in gastric juice" }).count(), 1);
     assert.match(await entries.first().innerText(), /Open the stomach wall/);
@@ -11803,6 +11805,70 @@ try {
     assert.equal(await tilt.inputValue(), "95");
     assert.equal(await time.inputValue(), "24");
     await heading("Bite 7");
+  }
+  {
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    await p.goto(url + "?case=meal&food=mixed&dose=60&t=32&still=1&pose=0,0,1,0,0,0");
+    await ready();
+    await click("Go inside · Inside stomach");
+    await p.locator("canvas[data-extent=gastric-cavity]").waitFor();
+    await heading("Through the stomach");
+    const time = p.getByLabel("Experiment time"),
+      rail = p.getByLabel("Travel inside stomach");
+    assert.equal(await rail.inputValue(), "95");
+    assert.equal(await time.inputValue(), "32");
+    await click("Explore Stomach activities");
+    const list = p.locator(".explorer.fromSelection");
+    await list.locator(".destination[aria-current=location] [data-scene=stomach-cavity]").waitFor();
+    await list.getByRole("button", { name: /Watch the stomach fill/ }).click();
+    const fill = p.getByLabel("Stomach filling"),
+      tilt = p.getByLabel("Look around the filling stomach");
+    await p.locator("canvas[data-extent=inside-filling]").waitFor();
+    assert.equal(await fill.inputValue(), "165");
+    assert.equal(await tilt.inputValue(), "58");
+    await fill.fill("122");
+    await click("Explore Stomach activities");
+    const here = list.locator(".destination[aria-current=location]");
+    await here.locator("[data-scene=stomach-filling]").waitFor();
+    await here.click();
+    assert.equal(await fill.inputValue(), "122");
+    await click("Back to body");
+    assert.equal(await time.inputValue(), "32");
+    const current = new URL(p.url()).searchParams;
+    assert.equal(current.get("dose"), "60");
+    assert.equal(current.get("food"), "mixed");
+    await p.goto(
+      url + "?case=drink&dose=550&t=26&organ=stomach&scope=body&still=1&pose=0,.015,1,0,0,0&angle=surface",
+    );
+    await ready();
+    await p.waitForTimeout(700);
+    const pose = await cv.getAttribute("data-camera");
+    await click("Go inside · Sip arriving");
+    await p.locator("canvas[data-extent=inside-filling]").waitFor();
+    await heading("From sip to drink");
+    assert.equal(await fill.inputValue(), "165");
+    await click("Back to body");
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    await p.waitForTimeout(540);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await time.inputValue(), "26");
+    assert.equal(new URL(p.url()).searchParams.get("dose"), "550");
+    await click("Go inside · Inside stomach");
+    await rail.waitFor();
+    assert.equal(await rail.inputValue(), "95");
+    await click("Back to body");
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    await click("Explore");
+    const area = p.getByLabel("Browse by area");
+    await area.selectOption("Stomach");
+    const arrival = p.locator(".explorer a.destination").filter({ hasText: "Watch the stomach fill" });
+    const link = await arrival.getAttribute("href");
+    assert.ok(link);
+    await p.goto(new URL(link, url).href);
+    await ready();
+    await heading("From bite to meal");
+    assert.equal(await fill.inputValue(), "165");
+    assert.equal(await tilt.inputValue(), "58");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

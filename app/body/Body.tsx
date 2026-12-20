@@ -1855,7 +1855,8 @@ export default function Body() {
     const next = nerveVisit(depth, sameBite(depth, d.view));
     study(next);
     enterInside.current?.prepare(next);
-    if (d.view === "swallow") {
+    if (d.preset === "filling") replay.arrive();
+    else if (d.view === "swallow") {
       replay.lookAt("throat");
       if (!swallowing) replay.seek(42);
     }
@@ -1962,7 +1963,14 @@ export default function Body() {
         : pumping
           ? pumpName(view.split("~")[1])
           : whatIsSelected(focus, displayView));
-  const activeView = !preview && stage < 0 ? (depth?.kind ?? view.split("~")[0]) : "";
+  const activeView =
+    preview || stage >= 0
+      ? ""
+      : depth?.arrival !== undefined
+        ? "filling"
+        : depth?.kind === "cutaway" && depth.lumen
+          ? "cavity"
+          : (depth?.kind ?? view.split("~")[0]);
   const siteName = viewedAt(activeView);
   const activityCount =
     focus && stage < 0
@@ -2673,9 +2681,7 @@ export default function Body() {
                 watch={watch}
                 enter={(d) => {
                   pauseClocks();
-                  if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
-                  choose(d.region);
-                  study(d.view);
+                  visitScene(d, false);
                 }}
               />
             ))}

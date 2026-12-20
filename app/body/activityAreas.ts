@@ -14,7 +14,7 @@ export const areas = [
   area(
     "Stomach",
     ["stomach"],
-    "cutaway antrum gastric-fluid reflux gland parietal acid-gate barrier pepsin",
+    "cutaway cavity filling antrum gastric-fluid reflux gland parietal acid-gate barrier pepsin",
     "gastric",
   ),
   area(
@@ -75,6 +75,7 @@ export const areas = [
   area("Adrenal glands", ["adrenals"], "adrenal chromaffin", "adrenaline"),
 ];
 export function sceneKey(d: Destination) {
+  if (d.preset === "filling" || d.preset === "cavity") return d.preset;
   const kind = d.view.split("~")[0];
   return kind === "activity" ? d.region + "-" + kind : kind;
 }
@@ -137,7 +138,9 @@ export function nearOrgan(d: Destination, organ: Region, active?: string) {
   if (organ === "brain" && (active === "nerves" || active === "axon"))
     return ["nerves", "axon", "touch", "fingertip", "tap", "spinal", "stride"].includes(sceneKey(d));
   if (organ === "stomach" && active && biteViews.includes(active))
-    return biteViews.includes(sceneKey(d)) || sceneKey(d) === "cutaway" || sceneKey(d) === "reflux";
+    return (
+      biteViews.includes(sceneKey(d)) || ["cutaway", "reflux", "filling", "cavity"].includes(sceneKey(d))
+    );
 
   return related[organ]?.includes(sceneKey(d)) || (areaOf(d)?.organs.includes(organ) ?? d.region === organ);
 }

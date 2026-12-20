@@ -57,6 +57,14 @@ const examples = {
     "One bite · side view",
     meal + "&t=48&swallow=42&pose=.5793,.1303,.8047,0,0,0&angle=throat&cut=92&still=1",
   ],
+  cavity: [
+    "Mixed meal · 6 min",
+    meal + "&t=12&angle=gastric-cavity&pose=0,0,1,0,0,0&phase=.61&cut=95&still=1",
+  ],
+  filling: [
+    "Before the meal clock",
+    meal + "&t=0&angle=inside-filling&swallow=330&filling=165&cut=58&pose=0,0,1,0,0,0&still=1",
+  ],
   portion: [
     "Inside the first bend",
     meal + "&t=48&angle=in-bend&pose=0,0,1,0,0,0&phase=.257&cut=100&still=1",
@@ -764,6 +772,24 @@ export const destinations: Destination[] = [
   },
   {
     subject: "Digestion",
+    title: "See food break apart inside the stomach",
+    region: "stomach",
+    view: "cutaway~cutaway~~inside",
+    preset: "cavity",
+    words:
+      "gastric lining folds secretions juice contents mixing meal bites surface look inside churning stomach cavity",
+  },
+  {
+    subject: "Digestion",
+    title: "Watch the stomach fill",
+    region: "stomach",
+    view: "swallow~body",
+    preset: "filling",
+    words:
+      "stomach swallow drop food filling stomach inlet water drink sipping mouthful bite arrive inside landing",
+  },
+  {
+    subject: "Digestion",
     title: "Inside an acid pump",
     region: "stomach",
     view: "acid-gate~parietal!gland%21cutaway%21parietal!pump",
@@ -1190,6 +1216,11 @@ export function sampleFor(d: Destination) {
       : "/body/?" + q + "&organ=" + d.region + "&view=" + encodeURIComponent(d.view);
   return { label, href };
 }
+export function localTitle(d: Destination, id: Case) {
+  if (d.preset === "portion") return "Inside the first bend";
+  if (d.preset === "cavity" && id === "drink") return "Look across the water in the stomach";
+  return d.title;
+}
 export function available(d: Destination, id: Case, mixed = false) {
   if (d.preset === "pepsin") return id === "meal" && mixed;
   if (d.preset === "flavor" || d.preset === "smell" || d.preset === "taste") return id === "meal";
@@ -1212,7 +1243,8 @@ export function available(d: Destination, id: Case, mixed = false) {
   )
     return id === "meal";
   if (d.preset === "colon" || d.preset === "fibre" || d.preset === "transit") return id === "meal";
-  if (d.preset === "swallow" || d.preset === "throat") return id === "meal" || id === "drink";
+  if (d.preset === "filling" || d.preset === "cavity" || d.preset === "swallow" || d.preset === "throat")
+    return id === "meal" || id === "drink";
   // The scan is a separate input, never imported by a jump within the current body.
   return d.preset !== "artery";
 }

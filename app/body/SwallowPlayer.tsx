@@ -92,6 +92,15 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
   return {
     frame,
     filling,
+    arrive() {
+      // A shortcut to the local replay must leave the body clock alone.
+      if (!filling) prior.current = active ? { frame, zone } : { frame: end, zone: "route" };
+      setZone("filling");
+      seeInside(true);
+      slow(false);
+      setFrame(motion ? end / 2 - 15 : end / 2);
+      play(motion);
+    },
     inside: filling && inside,
     seeInside,
     previous: prior.current.zone,

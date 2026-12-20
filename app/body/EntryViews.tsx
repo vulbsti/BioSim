@@ -1,8 +1,8 @@
 import { ChevronRight } from "lucide-react";
 import type { Region } from "./organs";
 import { sceneKey } from "./activityAreas";
-import { destinations, available, type Destination } from "./activities";
-import { previewId, usePreviews, Placeholder, stopPicture } from "./gallery";
+import { destinations, available, localTitle, type Destination } from "./activities";
+import { previewId, localPicture, usePreviews, Placeholder, stopPicture } from "./gallery";
 import type { Case, Trial, Frame } from "./model";
 import { atLining } from "./paths";
 import { inTransit, type Crossing } from "./absorptionStudy";
@@ -18,7 +18,7 @@ const breathing = inside("air-sac", "Air sac");
 const saving = [inside("pituitary-pituitary", "ADH release"), inside("kidneys-collecting", "Water return")];
 const pairs = {
   run: [breathing, inside("muscle-fibres", "Muscle fibres")],
-  meal: [inside("cutaway", "Stomach"), inside("villus", "Gut lining")],
+  meal: [inside("stomach-cavity", "Inside stomach"), inside("villus", "Gut lining")],
   drink: [inside("kidneys-nephron", "Kidney tubule"), inside("bladder-reservoir", "Bladder")],
   heat: [inside("sweat", "Sweat gland"), inside("skin-sweat-duct", "Sweat duct")],
 };
@@ -60,6 +60,8 @@ export function entryViews(
       return [pairs.meal[0], { key: stopPicture(id, stop), label: stop.name, place }];
     }
   }
+  if (id === "meal" && frame && frame.stomach <= 0.05)
+    return [inside("cutaway", "Stomach wall"), pairs.meal[1]];
   return pairs[id];
 }
 type Choice = ReturnType<typeof inside>;
@@ -169,10 +171,11 @@ function localChoices(region: Region, id: Case, mixed: boolean, frame: Frame): D
         ["air-entry", "Air passage"],
       ];
   }
-  if (region === "stomach" && id === "meal" && frame.stomach > 0.05) {
+  if (region === "stomach" && (id === "meal" || id === "drink")) {
+    const filled = id === "meal" ? frame.stomach > 0.05 : frame.water > 0.2;
     return [
-      ["cutaway", "Mixing"],
-      ["antrum", "Stomach exit"],
+      filled ? ["cavity", id === "meal" ? "Mixing" : "Inside stomach"] : ["cutaway", "Open wall"],
+      ["filling", id === "meal" ? "Bite arriving" : "Sip arriving"],
     ];
   }
   if (region === "muscle") {
@@ -226,7 +229,7 @@ export function organEntries(
     const place = scenes.get(name);
     if (!place || !available(place, id, mixed)) return [];
     if (name === "villus" && id === "meal") return [entryViews(id, false, null, frame, nutrient)[1]];
-    return [{ label, place, key: previewId(place) }];
+    return [{ label, place, key: localPicture(place, id) }];
   });
 }
 
@@ -262,7 +265,10 @@ export function EntryViews({
           type="button"
           key={key}
           onClick={() => enter(place)}
-          title={place.title + " · Open at the current time"}
+          title={
+            localTitle(place, id) +
+            (place.preset === "filling" ? " · Replay before minute zero" : " · Open at the current time")
+          }
           aria-label={"Go inside · " + label}
         >
           <span aria-hidden="true">
