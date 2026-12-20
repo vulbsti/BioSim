@@ -426,6 +426,7 @@ export type Study = {
   tipFlow?: "blood" | "lymph";
   tipCell?: TipCell;
   branch?: import("../simulation/smallAirway").Airway;
+  atLining?: boolean;
   lumen?: boolean;
   cheek?: boolean;
   airwayView?: NasalStop;

@@ -11767,6 +11767,38 @@ try {
     await click("Restore panels");
     assert.ok(await travel.isVisible());
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458&narrow=40&angle=lining&phase=.34&still=1&pose=.2685,.091,0.959,0,0,0",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=lining][data-camera]");
+    await cv.waitFor();
+    const before = await cv.getAttribute("data-camera");
+    const b = (await cv.boundingBox())!;
+    // One trapped fleck above a ridge at this instant, in view on a phone too.
+    const x = b.x + b.width / 2 - 0.5643 * b.height,
+      y = b.y + b.height * 0.667;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await cv.and(p.locator("[data-target=mucus]")).waitFor();
+    const phase = p.getByLabel("Airway breath phase");
+    await click("Cilia");
+    await cv.and(p.locator("[data-target=cilia]")).waitFor();
+    await p.waitForTimeout(300);
+    const still = await cv.screenshot();
+    await phase.fill("72");
+    await p.locator(".airwayFlow[data-flow=out]").waitFor();
+    await p.waitForTimeout(240);
+    assert.ok(!still.equals(await cv.screenshot()));
+    await phase.fill("34");
+    await p.locator(".airwayFlow[data-flow=in]").waitFor();
+    await p.waitForTimeout(240);
+    assert.ok(still.equals(await cv.screenshot()), "same stroke, dust and fluid on rewind");
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    assert.equal(await p.getByLabel("Airway diameter loss").inputValue(), "40");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

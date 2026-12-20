@@ -10182,3 +10182,47 @@ test("The explanation distinguishes resting muscle from the same meal at two sen
   assert.match(matchNote(carrier, meal.reference[120], meal.frames[120]), /more insulin.*fewer carriers/);
   assert.match(matchNote(stores, meal.reference[120], meal.frames[120]), /4\.15 g.*2\.87 g/);
 });
+test("In the same patch of bronchiole, dust travels upstream on both halves of a replay", () => {
+  const model = bronchioleScene(),
+    f = timeline("run", 60)[48];
+  const study = studyFor("lungs", "bronchiole~activity!FJ2458~cilia", "run")!;
+  study.branch = chamber(f.breaths, 40);
+  const dust = model.group.getObjectByName("mucus") as T.InstancedMesh;
+  const tips = model.group.getObjectByName("cilia") as T.InstancedMesh;
+  const samples = (p: number) => {
+    model.update(f, 0.09, 0, "cilia", 1, 0, false, study, breathAt(f, p));
+    const puffs = Array.from({ length: dust.count }, (_, i) => {
+      const a = new T.Matrix4();
+      dust.getMatrixAt(i, a);
+      return a.elements[12];
+    });
+    return { puffs, stroke: tips.instanceMatrix.array.slice(0, 16 * 32) };
+  };
+  try {
+    const a = samples(0.28),
+      b = samples(0.33),
+      c = samples(0.65),
+      d = samples(0.7);
+    assert.ok(tips.count > 0 && dust.count > 0);
+    assert.ok((dust.material as T.Material).opacity >= 0.5);
+    model.update(f, 0, 0, "mucus", 1, 0, false, study, breathAt(f, 0.7));
+    assert.ok((tips.material as T.Material).opacity >= 0.5);
+    assert.equal((dust.material as T.Material).opacity, 1);
+    assert.ok(regionAt(study.branch, 0.28).flow > 0 && regionAt(study.branch, 0.65).flow < 0);
+    for (const [from, to] of [
+      [a, b],
+      [c, d],
+    ]) {
+      assert.notDeepEqual(from.stroke, to.stroke);
+      const inside = from.puffs.flatMap((x, i) => (x > -54 && x < 12 ? [to.puffs[i] - x] : []));
+      assert.ok(inside.length > 20 && inside.every((dx) => dx < -0.8 && dx > -1.05));
+    }
+    assert.deepEqual(samples(0.28), a);
+    const positions = (p: number) => samples(p).puffs.sort((x, y) => x - y);
+    const before = positions(0),
+      after = positions(1);
+    assert.ok(before.every((v, i) => Math.abs(after[i] - v) < 0.0001));
+  } finally {
+    model.dispose();
+  }
+});
