@@ -781,6 +781,13 @@ export default function Body() {
   }
   if (depth?.kind === "swallow" && replay.filling) {
     receivingStudy(depth, id, mixed, replay.frame / lastSwallowFrame, view.split("~")[2] ?? "");
+    if (replay.inside) {
+      depth.lumen = true;
+      depth.opening = "Look around the filling stomach";
+      if (!depth.target)
+        depth.note =
+          "Tilt up to the inlet or look down to the rising surface. Use the filling replay to follow each arrival before the meal clock starts.";
+    }
   } else if (
     depth?.kind === "swallow" &&
     !depth.target &&

@@ -1,5 +1,5 @@
 import type { Frame } from "./model";
-import { sat, smooth, sheet, v3, pi, sin, cos } from "./tissue";
+import { sat, smooth, bump, sheet, v3, pi, sin, cos } from "./tissue";
 
 // Compress the intervals between swallows. These are representative
 // batches, never a measured number of mouthfuls or a swallowing rate.
@@ -33,6 +33,28 @@ export function arrivalPoint(out: ReturnType<typeof v3>, at: number, y: number) 
     79 - 40 * smooth(0, 0.3, u) + (y - 39) * fall,
     -4 + 10 * smooth(0.1, 0.83, u),
   );
+}
+
+// A short depression and a crest travel away from the actual end of
+// arrivalPoint. The same disturbance moves both the section and the
+// surface seen from above. Motion is illustrative, in local model units.
+export function arrivalWave(through: number, water: boolean) {
+  const hit = smooth(water ? 0.605 : 0.631, water ? 0.688 : 0.705, through) * smooth(1, 0.799, through);
+  if (!hit) return;
+  const { x, z } = arrivalPoint(v3(), 1, 0);
+  const radius = (water ? 3.1 : 5.5) + (water ? 75 : 57) * (through - 0.68);
+  const rebound = 1 - smooth(0.74, 0.884, through);
+  return (px: number, pz: number) => {
+    const dx = px - x,
+      dz = pz - z;
+    if (dx * dx + dz * dz > 1600) return 0;
+    const distance = Math.sqrt(dx * dx + dz * dz);
+    const front = distance - radius + 0.43 * sin(dx * 0.55 + dz * 0.8) + 0.25 * cos(dz * 0.77);
+    const ring = bump(front / (water ? 1.72 : 2.45));
+    const trough = bump((front + 3.3) / 3.5);
+    const hollow = bump(distance / (water ? 3.5 : 5.1));
+    return hit * ((water ? 3.75 : 3.12) * ring - 1.17 * trough + (1.7 - 4.7 * rebound) * hollow);
+  };
 }
 
 export function incomingWater() {

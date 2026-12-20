@@ -23,6 +23,7 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
     return active && v && views.includes(v) ? v : "route";
   });
   const filling = zone === "filling";
+  const [inside, seeInside] = useState(beginFilling && params.get("angle") === "inside-filling");
   function lookAt(name: string) {
     if (name === zone) return;
     if (name === "filling") {
@@ -44,6 +45,7 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
     setFrame(value);
   }
   function start(collected = false) {
+    seeInside(false);
     setZone(collected ? "follow" : "route");
     setFrame(0);
     slow(false);
@@ -90,6 +92,8 @@ export function useSwallow(active: boolean, params: URLSearchParams, motion: boo
   return {
     frame,
     filling,
+    inside: filling && inside,
+    seeInside,
     previous: prior.current.zone,
     zone,
     lookAt,
