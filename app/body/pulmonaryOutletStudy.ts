@@ -2,11 +2,8 @@ import type { Site, Study } from "./depth";
 import { display } from "./model";
 import { lungStudy } from "./pulmonaryStudy";
 
-export const cuspNames = [
-  ["FJ2434", "Right anterior"],
-  ["FJ2417", "Left anterior"],
-  ["FJ2427", "Posterior"],
-] as const;
+import { valveParts } from "../pulse/valveParts";
+export const cuspNames = valveParts.pulmonary;
 export function outletStudy(parent: string, target: string): Study {
   const sites: Site[] = [
     {
@@ -22,11 +19,12 @@ export function outletStudy(parent: string, target: string): Study {
     ...cuspNames.map(([id, label], i) => ({
       id,
       name: label + " cusp",
-      note: [
-        "This pocket opens against the artery wall. Choose Relax and see its free edge meet the other two across the opening.",
-        "As ventricular pressure rises above trunk pressure, this pocket flattens toward the wall to let blood through.",
-        "When pressure falls on the ventricular side, the three cusps meet and block the way back. Blood farther along the trunk keeps moving.",
-      ][i],
+      note:
+        [
+          "This pocket opens against the artery wall. Choose Relax and see its free edge meet the other two across the opening.",
+          "As ventricular pressure rises above trunk pressure, this pocket flattens toward the wall to let blood through.",
+          "When pressure falls on the ventricular side, the three cusps meet and block the way back. Blood farther along the trunk keeps moving.",
+        ][i] + " The gold edge moves while the teal hinge stays attached.",
     })),
     ...lungStudy("", "").sites.filter((s) => s.id === "leftA" || s.id === "rightA"),
   ];

@@ -1,14 +1,7 @@
 import type { Valve } from "../simulation/heart";
 import { across } from "./valveTiming";
 
-// The blade order follows valveSeat.ts. Use the atlas names, as views
-// from opposite sides of the heart reverse screen left and right.
-const blades: Record<Valve, string[]> = {
-  mitral: ["Anterior", "Posterior"],
-  tricuspid: ["Anterior", "Posterior", "Septal"],
-  aortic: ["Left rear", "Right rear", "Front"],
-  pulmonary: ["Left front", "Rear", "Right front"],
-};
+import { valveParts } from "./valveParts";
 const lining = "Lining",
   support = "Cords",
   muscle = "Muscle";
@@ -24,7 +17,8 @@ export function ValveDetails({
   const inlet = valve === "mitral" || valve === "tricuspid";
   const [, , from, to] = across[valve];
   const pump = inlet ? to : from;
-  const label = blades[valve][part - 1];
+  const names: string[] = valveParts[valve].map(([, label]) => label);
+  const label = names[part - 1];
   const where = valve === "mitral" || valve === "aortic" ? "left" : "right";
   const name = valve[0].toUpperCase() + valve.slice(1) + " valve";
   const statement = () => {
@@ -70,7 +64,6 @@ export function ValveDetails({
           pump.toLowerCase() +
           ". Tap a cusp, then scrub the beat.";
   };
-  const names = [...blades[valve]];
   if (valve === "mitral") names.push("");
   names.push(inlet ? support : "", lining, muscle);
   return (

@@ -409,6 +409,8 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+[Follow one mitral leaflet](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~FJ2420&beat=.279&still=1&angle=in-lv-mitral&cut=93&pose=0.498348,-0.496996,0.710383,0,0,0). Compare the gold free edge with the teal attachment. Try **Filling**, then **Ejection**. Tap the other flap next to the seam and choose **Other side** to face the same selection from the atrium. Switch the viewpoint to **Left ventricle → aortic** or **Right ventricle → pulmonary** to look through a different valve. The section still selects whole valves.
+
 [Look back through the aortic valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=aorta~chambers&beat=.74&still=1&pose=-.5130285,.8520472,.1040058,0,0,0&angle=coronary-root&cut=100). Find the Y where three edges meet. Choose **Ejection** and look past those edges into the left ventricle. **Recoil** closes the seam. Look at the two flow readings as it closes.
 
 [Face the aortic valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.24&still=1&angle=in-lv-aortic&cut=93&pose=0.514718,-0.854339,0.071900,0,0,0). Change to **Other side** to look back into the ventricle. Compare the flow at the valve and into tissues. Press **Recoil**. The first falls to zero while the second continues. Go **Look ahead** to travel along the artery or **Heart** to face the valve again. From **Right ventricle → pulmonary**, try **Other side** and **Face split** to see both lung arteries. Inside either atrium, **Other side** takes you into its ventricle.

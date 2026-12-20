@@ -116,7 +116,7 @@ export function pulmonaryOutlet(): InteriorScene {
       body.matrixWorldNeedsUpdate = true;
       lamp.intensity = side === "pulmonary-root" ? 190 - 92 * position : 184;
       wall.morphTargetInfluences![0] = smooth(7, 48, flow.pressure);
-      valve(aperture);
+      valve(aperture, target);
       cells(flow, aperture, eye, Math.min(1, f.venousContent / 210));
       for (const [i, m] of wall.material.entries()) {
         const dim = !!target && target !== regions[i];

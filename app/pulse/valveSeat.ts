@@ -1,4 +1,6 @@
 import * as T from "three";
+import { idsFor } from "./valveParts";
+export { leafletIds, leafletGroup } from "./valveParts";
 import type { Valve } from "../simulation/heart";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
@@ -14,7 +16,7 @@ const roots = {
     radius: [14.3, 15.6, 16.4, 16.6, 15.8, 13.2, 12.6, 14.4, 16.4, 19.9, 21.3, 19.6, 17.6, 15.6, 14.7, 14],
     z: [-7, -7, -7.5, -9, -9.4, -9.6, -9.4, -8.7, -7.5, -6.6, -5, -5.8, -6.6, -6.6, -7.6, -7.8],
     boundaries: [45, 225, 405],
-    ids: ["FJ2420", "FJ2432"],
+    ids: idsFor("mitral"),
     muscles: [
       [10.2, 6.4, 17],
       [-13.5, 2.8, 24],
@@ -28,7 +30,7 @@ const roots = {
       -12.8, -12.9, -13.2, -12, -11.8, -10.5, -9, -9.2, -10.2, -10, -10.6, -11.8, -12.1, -11.4, -11.8, -12.5,
     ],
     boundaries: [91, 224, 326, 451],
-    ids: ["FJ2421", "FJ2433", "FJ2436"],
+    ids: idsFor("tricuspid"),
     muscles: [
       [11, 10, 9],
       [-6, -8, 29],
@@ -40,20 +42,16 @@ const roots = {
     normal: [-0.513, 0.852, 0.104],
     radius: [10.7, 9.7, 9.5, 10.5, 11.1, 12.2, 13.4, 14.3, 15.1, 15.6, 15.4, 14.9, 14, 13.4, 12.1, 11.3],
     boundaries: [39, 159, 267, 399],
-    ids: ["FJ2426", "FJ2431", "FJ2435"],
+    ids: idsFor("aortic"),
   },
   pulmonary: {
     origin: [7.07, 3.98, 21.44],
     normal: [0.279, 0.96, 0.003],
     radius: [15.1, 11.7, 13.3, 15.9, 17.4, 16.5, 15.7, 14.5, 14.8, 16.1, 16.4, 15.6, 15.1, 15.7, 16.9, 16.4],
     boundaries: [22, 156, 283, 382],
-    ids: ["FJ2434", "FJ2417", "FJ2427"],
+    ids: idsFor("pulmonary"),
   },
 };
-export const leafletIds = Object.values(roots).flatMap((root) => root.ids);
-export function leafletGroup(id: string): Valve | undefined {
-  return (Object.keys(roots) as Valve[]).find((k) => roots[k].ids.includes(id));
-}
 export type FillingValve = "mitral" | "tricuspid";
 export const valveOrigin = (k: Valve) => new T.Vector3().fromArray(roots[k].origin);
 export const valveNormal = (k: Valve) => new T.Vector3().fromArray(roots[k].normal).normalize();

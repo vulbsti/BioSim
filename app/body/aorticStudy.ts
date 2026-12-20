@@ -1,4 +1,5 @@
 import type { Study, Site } from "./depth";
+import { valveParts } from "../pulse/valveParts";
 const sites: Site[] = [
   {
     id: "lv",
@@ -10,6 +11,11 @@ const sites: Site[] = [
     name: "Aortic valve",
     note: "Three thin pockets part when pressure in the ventricle exceeds arterial pressure. They meet to stop blood flowing back as the ventricle relaxes.",
   },
+  ...valveParts.aortic.map(([id, which]) => ({
+    id,
+    name: "Aortic valve · " + which.toLowerCase() + " cusp",
+    note: "Look down from the aorta. The gold edge moves away from the other cusps during ejection and meets them again during recoil. The teal hinge stays attached to the wall.",
+  })),
   {
     id: "left-main",
     name: "Left coronary artery",

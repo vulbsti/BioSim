@@ -4,6 +4,7 @@ import { diorama, tissue, v3, noise, smooth, sheet, pi, type InteriorScene } fro
 import { disc, scatter, type Section } from "./cells";
 import { chamberCasts } from "./pump";
 import { moveCast } from "../pulse/chambers";
+import { leafletGroup } from "../pulse/valveParts";
 import { semilunar } from "./semilunar";
 import { arteryWalls } from "./arteryWalls";
 import { station, archLength, ports, daughter } from "./archPath";
@@ -226,13 +227,19 @@ export function aorticArch(body?: BodyMeshes): InteriorScene {
   lv.material.depthWrite = false;
   const context = d.group.children.filter(
     (o): o is T.Mesh<T.BufferGeometry, T.Material> =>
-      o instanceof T.Mesh && ["aortic", "ascending"].includes(o.name),
+      o instanceof T.Mesh && (leafletGroup(o.name) === "aortic" || o.name === "ascending"),
   );
+  const cusps = context.filter((o) => leafletGroup(o.name) === "aortic");
+  const shared = new Set(cusps.map((o) => o.material));
+  let lookBack = false;
   const place = positionInArch(d.group);
   return {
     group: d.group,
     pick(ray) {
-      return d.pick(ray) ?? (ray.intersectObject(lv, false).length ? "lv" : undefined);
+      if (lookBack) return ray.intersectObjects(cusps, false)[0]?.object.name ?? "lv";
+      const part = d.pick(ray);
+      if (part && leafletGroup(part) === "aortic") return "aortic";
+      return part ?? (ray.intersectObject(lv, false).length ? "lv" : undefined);
     },
     update(f, time, breath, target, opening, phase = 0.28, _late, study) {
       const c = study?.pulse;
@@ -251,7 +258,8 @@ export function aorticArch(body?: BodyMeshes): InteriorScene {
       heartSupply(c, phase, flow.stretch);
       wall(eye ? 0 : opening, flow.stretch);
       blood(flow, eye, study?.aboveCusps);
-      leaf(flow.aperture);
+      lookBack = study?.aboveCusps === "aortic-root";
+      leaf(flow.aperture, target);
       // Keep the blood cast for the exterior and its hit area. From
       // the coronary openings it would cover the chamber behind the valve.
       lv.visible = !study?.aboveCusps;
@@ -259,7 +267,7 @@ export function aorticArch(body?: BodyMeshes): InteriorScene {
       seal();
       lv.material.uniforms.alpha.value = target === "lv" ? 1 : target ? 0.14 : 0.79;
 
-      d.focus(target);
+      d.focus(target, target === "aortic" ? shared : undefined);
       if (target === "left-main" || target === "right-coronary") {
         // Looking into a neck needs the inner lining. Otherwise the far
         // side of the same vessel projects through the wall as a cap.
