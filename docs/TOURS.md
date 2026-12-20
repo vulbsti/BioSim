@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+[Follow a mixed meal](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed). Choose **Follow this meal** to watch the outlet and then enter the first bend. Or select **Protein** or **Fat** before following. The next step changes to acid and enzyme release or the duct opening. **Inside stomach** and **Emptying** let you explore without a guide. The × on the route returns the layer controls without moving you.
+
 Run `npm ci` and `npm run dev`, then open [Body](http://localhost:3016/body/). The same view opens at `/`. The original atlas is at [Atlas](http://localhost:3016/atlas/). See [implementation progress, verification and gaps](BUILD.md).
 
 **On a phone.** [Start here with a mixed meal](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=12&still=1&pose=0,.015,1,0,0,0&angle=surface). Tap a picture below the clock to look inside. For a different view, tap **Stomach** on the body and choose **Bite arriving**. Back at the overview, switch between **Exercise**, **Meal**, **Water** and **Heat** beside the button for the guided path. Each switch starts the chosen experiment at its usual time and amount. Tap the current experiment to adjust its settings. **Hide controls** returns to the body.

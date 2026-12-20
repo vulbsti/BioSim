@@ -120,7 +120,7 @@ import {
 } from "./InsulinResponse";
 import { intervalMetric } from "./paths";
 import { Paths, PathBar } from "./Paths";
-import { readPath, pathAt, onPath, type PathPosition } from "./paths";
+import { pathSelection, readPath, pathAt, onPath, type PathPosition } from "./paths";
 import { layerName, ribTarget, ribWork } from "./chestWall";
 import { BodyView, type InsideView } from "./BodyView";
 import { isLayer, type Detail } from "./explore";
@@ -1897,6 +1897,16 @@ export default function Body() {
     if (!next) {
       returnToBodyOnOverview();
       return;
+    }
+    // "Follow" from the meal overview keeps the nutrient's route
+    // available through the outlet, the intestine and its destinations.
+    // Direct inspection and the stomach shortcut stay free of a guide.
+    if (id === "meal" && !focus && !position && !watch && next[0] === "stomach") {
+      const start = pathSelection(id, mixed, "stomach", "cutaway", following, false);
+      if (start.index >= 0) {
+        takeStop(start);
+        return;
+      }
     }
     choose(next[0]);
     if (id === "heat" && next?.[0] === "skin") study("sweat");
