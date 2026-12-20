@@ -94,7 +94,7 @@ test("each visible current follows its own forward pressure interval at rest and
 
 import * as THREE from "three";
 import { artery } from "../../app/pulse/artery";
-import { contour, parseArtery, throat } from "../../app/pulse/coronary";
+import { contour, lumenView, parseArtery, throat } from "../../app/pulse/coronary";
 test("a one-sided coronary narrowing changes area and local velocity at the same flow", () => {
   const q = circulation({ effort: 2, narrowing: 60 });
   assert.ok(Math.abs(throat(q).area - 0.16) < 1e-9);
@@ -399,4 +399,28 @@ test("A nearby visible cord wins only over background muscle in the valve view",
     assert.equal(valveHit(square, 3), id);
   }
   assert.equal(valveHit(Uint8Array.of(6, 0, 0, 255), 0), 6);
+});
+test("the straight artery keeps the full orbit inside the current opening", () => {
+  for (let loss = 0; loss <= 80; loss += 2) {
+    const radius = 1 - loss / 100;
+    for (let i = 0; i <= 100; i++) {
+      const seat = lumenView(i, radius);
+      assert.equal(seat.x < 0, i < 60);
+      assert.equal(seat.x > 0, i > 60);
+      assert.ok(Number.isFinite(seat.angle));
+      if (i === 60) assert.ok(Math.abs(seat.width - radius) < 1e-6);
+      // At most 0.101 units from the pivot plus 0.009 near plane.
+      // Check the whole ball, including a turn toward the rising shoulder.
+      for (let j = -11; j <= 11; j++) {
+        const d = j * 0.01,
+          opening = radiusAt(seat.x + d, radius);
+        assert.ok(Math.abs(1 - opening - seat.y) + Math.sqrt(Math.max(0, 0.112 ** 2 - d * d)) < opening);
+      }
+    }
+  }
+  assert.equal(parseArtery("#artery/80/inside/at60").position, 60);
+  assert.equal(parseArtery("#artery/40/inside/blood/at73").part, "blood");
+  assert.equal(parseArtery("#artery/40/inside/blood/at73").position, 73);
+  assert.equal(parseArtery("#artery/40/inside/at999").position, 100);
+  assert.equal(parseArtery("#artery/40/length/at88").position, undefined);
 });

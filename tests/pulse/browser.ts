@@ -250,6 +250,39 @@ try {
   await matches(".branchQuick label", "What-if");
   await click("Restore assumption");
   await matches("output", "^0%");
+  {
+    await page.setViewportSize({ width: 350, height: 740 });
+    await page.goto(url.split("#")[0] + "?case=run&dose=60&t=48&beat=.64&still=1#artery/60/inside");
+    const depth = page.getByLabel("Move through the artery");
+    const tunnel = page.locator("canvas[data-direction=inside]");
+    await tunnel.waitFor();
+    await matches(".stationSpeed", "100% area · 1×");
+    await matches(".branchNumbers", "16%");
+    await page.waitForTimeout(720);
+    const inlet = await tunnel.screenshot();
+    const box = await tunnel.boundingBox();
+    await click("At gap");
+    await page.locator("canvas[data-tunnel='60']").waitFor();
+    await matches(".stationSpeed", "16% area · 6\\.25×");
+    assert.deepEqual(await tunnel.boundingBox(), box);
+    assert.ok(!inlet.equals(await tunnel.screenshot()));
+    await page.locator("#localNarrow").fill("80");
+    await matches(".stationSpeed", "4% area · 25×");
+    assert.equal(await depth.inputValue(), "60");
+    await click("Lining");
+    assert.deepEqual(await tunnel.boundingBox(), box);
+    await page.waitForFunction(() => location.hash === "#artery/80/inside/lining/at60");
+    await page.reload();
+    await page.locator("canvas[data-tunnel='60'][data-structure=lining]").waitFor();
+    await click("Lining");
+    await click("Outlet");
+    await matches(".stationSpeed", "^Here · 95");
+    await click("Open fully");
+    await matches(".stationSpeed", "100% area · 1×");
+    await click("Inlet");
+    assert.equal(await depth.inputValue(), "0");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 350);
+  }
   assert.deepEqual(errors, []);
   console.log("Walkthrough, scrub, chambers, comparison, reset and responsive views passed");
 } finally {
