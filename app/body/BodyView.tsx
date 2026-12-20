@@ -157,6 +157,7 @@ import {
   releaseAddress,
   studyFor,
   variant,
+  coronaryAddress,
   turnAddress,
   receptorAddress,
   sodiumAddress,
@@ -384,7 +385,13 @@ export function BodyView(props: Props) {
     [openings, setOpenings] = useState<
       Partial<
         Record<
-          StudyKind | "air-travel" | "branch-travel" | "gastric-travel" | "arrival-view" | "colon-travel",
+          | StudyKind
+          | "air-travel"
+          | "branch-travel"
+          | "gastric-travel"
+          | "arrival-view"
+          | "colon-travel"
+          | "coronary-travel",
           number
         >
       >
@@ -396,17 +403,19 @@ export function BodyView(props: Props) {
               : {}),
             [props.swallow?.inside
               ? "arrival-view"
-              : props.depth.kind === "colon-path" && props.depth.lumen
-                ? "colon-travel"
-                : props.depth.kind === "cutaway" && props.depth.lumen
-                  ? "gastric-travel"
-                  : props.depth.bronchus
-                    ? "branch-travel"
-                    : props.depth.airwayView === "inside"
-                      ? "air-travel"
-                      : props.swallow?.filling
-                        ? "cutaway"
-                        : props.depth.kind]: mark.cut,
+              : props.depth.kind === "coronary-slice" && props.depth.lumen
+                ? "coronary-travel"
+                : props.depth.kind === "colon-path" && props.depth.lumen
+                  ? "colon-travel"
+                  : props.depth.kind === "cutaway" && props.depth.lumen
+                    ? "gastric-travel"
+                    : props.depth.bronchus
+                      ? "branch-travel"
+                      : props.depth.airwayView === "inside"
+                        ? "air-travel"
+                        : props.swallow?.filling
+                          ? "cutaway"
+                          : props.depth.kind]: mark.cut,
           }
         : {},
     ),
@@ -621,37 +630,42 @@ export function BodyView(props: Props) {
   }
   const inAirway = depth?.airwayView === "inside";
   const alongBranch = depth?.bronchus;
+  const throughCoronary = onSection && !!depth.lumen;
   const inColon = depth?.kind === "colon-path" && !!depth.lumen;
   const inStomach = depth?.kind === "cutaway" && !!depth.lumen;
   const receivingView = !!props.swallow?.inside;
-  const startingDepth = inColon
-    ? 23
-    : receivingView
-      ? 58
-      : inStomach
-        ? 26
-        : alongBranch
-          ? 0
-          : inAirway
-            ? 3
-            : depth?.kind === "chambers"
-              ? 93
-              : depth?.kind === "hemoglobin" && depth.parent.startsWith("capacity~")
-                ? 0
-                : 100;
-  const openingKey = inColon
-    ? "colon-travel"
-    : receivingView
-      ? "arrival-view"
-      : inStomach
-        ? "gastric-travel"
-        : alongBranch
-          ? "branch-travel"
-          : inAirway
-            ? "air-travel"
-            : props.swallow?.filling
-              ? "cutaway"
-              : depth?.kind;
+  const startingDepth = throughCoronary
+    ? 28
+    : inColon
+      ? 23
+      : receivingView
+        ? 58
+        : inStomach
+          ? 26
+          : alongBranch
+            ? 0
+            : inAirway
+              ? 3
+              : depth?.kind === "chambers"
+                ? 93
+                : depth?.kind === "hemoglobin" && depth.parent.startsWith("capacity~")
+                  ? 0
+                  : 100;
+  const openingKey = throughCoronary
+    ? "coronary-travel"
+    : inColon
+      ? "colon-travel"
+      : receivingView
+        ? "arrival-view"
+        : inStomach
+          ? "gastric-travel"
+          : alongBranch
+            ? "branch-travel"
+            : inAirway
+              ? "air-travel"
+              : props.swallow?.filling
+                ? "cutaway"
+                : depth?.kind;
   const opening = depth?.transfer
     ? 100
     : depth?.bladderView
@@ -1397,7 +1411,9 @@ export function BodyView(props: Props) {
                                                         ? "renal-cava"
                                                         : "caval"
                                                     : onSection
-                                                      ? "coronary-bend"
+                                                      ? throughCoronary
+                                                        ? "coronary-stream"
+                                                        : "coronary-bend"
                                                       : cardiac
                                                         ? "four-chambers"
                                                         : survey
@@ -2036,6 +2052,7 @@ export function BodyView(props: Props) {
           : (rootLook(live.current.zone) ?? (live.current.zone === "aortic-root" ? rootEye : undefined));
       const inBend = mode === "bend" && live.current.zone === "in-bend";
       const inTube =
+        live.current.zone === "coronary-stream" ||
         live.current.zone === "in-colon" ||
         live.current.zone === "gastric-cavity" ||
         live.current.zone === "inside-filling" ||
@@ -2189,6 +2206,10 @@ export function BodyView(props: Props) {
         size = Math.max(camera.aspect < 1.55 ? 365 : 337, 396 / camera.aspect);
         center.set(0, camera.aspect < 1.55 ? 1284 : 1294, -4);
         camera.near = 0.18;
+      } else if (mode === "coronary-slice" && inTube) {
+        size = 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360);
+        center.set(0, 0, 0);
+        camera.near = 0.08;
       } else if (mode === "coronary-slice") {
         size = Math.max(79, 141 / camera.aspect);
         center.set(0, camera.aspect < 1.4 ? 8 : 0, 0);
@@ -4380,15 +4401,17 @@ export function BodyView(props: Props) {
                           ? new T.Fog(0x2e070b, 9, 48)
                           : zone === "under-folds"
                             ? new T.Fog(0x46100e, 10, 29)
-                            : zone === "in-colon"
-                              ? new T.Fog(0x370b0e, 12, 85)
-                              : zone === "in-bend"
-                                ? new T.Fog(0x421417, 6, 44)
-                                : mode === "antrum"
-                                  ? new T.Fog(0x391011, 48, 157)
-                                  : mode === "tunnel"
-                                    ? new T.Fog(0x2a0d0b, 23, 162)
-                                    : null;
+                            : zone === "coronary-stream"
+                              ? new T.Fog(0x410510, 7, 44)
+                              : zone === "in-colon"
+                                ? new T.Fog(0x370b0e, 12, 85)
+                                : zone === "in-bend"
+                                  ? new T.Fog(0x421417, 6, 44)
+                                  : mode === "antrum"
+                                    ? new T.Fog(0x391011, 48, 157)
+                                    : mode === "tunnel"
+                                      ? new T.Fog(0x2a0d0b, 23, 162)
+                                      : null;
         oldDepth = mode;
 
         oldStage = stage;
@@ -4428,6 +4451,7 @@ export function BodyView(props: Props) {
         zone === "in-aorta" ||
         atVeins(zone) ||
         inTrunk(zone) ||
+        zone === "coronary-stream" ||
         zone === "in-colon" ||
         zone === "in-bend" ||
         zone === "air-inside" ||
@@ -4435,6 +4459,7 @@ export function BodyView(props: Props) {
         zone === "with-bite"
       ) {
         const seat =
+          zone === "coronary-stream" ||
           zone === "in-colon" ||
           zone === "in-bend" ||
           zone === "in-aorta" ||
@@ -8369,7 +8394,11 @@ export function BodyView(props: Props) {
                   Inside heart
                 </button>
               </>
-            ) : onSection ? null : cardiac ? (
+            ) : onSection ? (
+              <button className="depthBack" onClick={() => study(coronaryAddress(depth, !throughCoronary))}>
+                {throughCoronary ? "Open wall" : "Ride inside"}
+              </button>
+            ) : cardiac ? (
               <>
                 <button className="depthBack" onClick={() => inspectValve(true)}>
                   Filling
@@ -9618,25 +9647,27 @@ export function BodyView(props: Props) {
             !(depth.esophagus && insideJunction) && (
               <label className={nasal || atSac || airDuct ? "opening pinching" : "opening"}>
                 <span>
-                  {inColon
-                    ? "Behind"
-                    : receivingView
-                      ? "Inlet"
-                      : alongBranch
-                        ? "Fork"
-                        : inAirway
-                          ? "Nose"
-                          : nasal || depth.kind === "flavor"
-                            ? "Wall"
-                            : depth.kind === "hemoglobin"
-                              ? "Surface"
-                              : depth.kind === "pelvis"
-                                ? "Surroundings"
-                                : depth.kind === "barrier"
-                                  ? "Juice"
-                                  : returning || branchMap || lungLoop
-                                    ? "Tissue"
-                                    : "Closed"}
+                  {throughCoronary
+                    ? "Inlet"
+                    : inColon
+                      ? "Behind"
+                      : receivingView
+                        ? "Inlet"
+                        : alongBranch
+                          ? "Fork"
+                          : inAirway
+                            ? "Nose"
+                            : nasal || depth.kind === "flavor"
+                              ? "Wall"
+                              : depth.kind === "hemoglobin"
+                                ? "Surface"
+                                : depth.kind === "pelvis"
+                                  ? "Surroundings"
+                                  : depth.kind === "barrier"
+                                    ? "Juice"
+                                    : returning || branchMap || lungLoop
+                                      ? "Tissue"
+                                      : "Closed"}
                 </span>
                 <input
                   type="range"
@@ -9651,29 +9682,31 @@ export function BodyView(props: Props) {
                   }}
                 />
                 <span>
-                  {inColon
-                    ? "Ahead"
-                    : receivingView
-                      ? "Pool"
-                      : alongBranch
-                        ? "Branch"
-                        : inAirway
-                          ? "Fork"
-                          : nasal || depth.kind === "flavor"
-                            ? "Section"
-                            : depth.kind === "hemoglobin"
-                              ? "Ribbons"
-                              : depth.kind === "pelvis"
-                                ? "Organs"
-                                : depth.kind === "barrier"
-                                  ? "Cells"
-                                  : lungLoop
-                                    ? "Vessels"
-                                    : branchMap
-                                      ? "Arteries"
-                                      : returning
-                                        ? "Veins"
-                                        : "Open"}
+                  {throughCoronary
+                    ? "Outlet"
+                    : inColon
+                      ? "Ahead"
+                      : receivingView
+                        ? "Pool"
+                        : alongBranch
+                          ? "Branch"
+                          : inAirway
+                            ? "Fork"
+                            : nasal || depth.kind === "flavor"
+                              ? "Section"
+                              : depth.kind === "hemoglobin"
+                                ? "Ribbons"
+                                : depth.kind === "pelvis"
+                                  ? "Organs"
+                                  : depth.kind === "barrier"
+                                    ? "Cells"
+                                    : lungLoop
+                                      ? "Vessels"
+                                      : branchMap
+                                        ? "Arteries"
+                                        : returning
+                                          ? "Veins"
+                                          : "Open"}
                 </span>
               </label>
             )}
@@ -11331,6 +11364,7 @@ export function BodyView(props: Props) {
                   <Rotate3D size={16} />
                   {receivingView ||
                   inStomach ||
+                  zone === "coronary-stream" ||
                   zone === "in-colon" ||
                   zone === "in-bend" ||
                   zone === "air-inside" ||

@@ -11925,3 +11925,15 @@ body:has(.whereAtlas[open]) {
     align-content: center;
   }
 }
+
+@media (max-width: 710px) {
+  .whole .bodyScene.study.cavity:not(.maximized):has(> .coronaryParts) {
+    height: clamp(408px, calc(100svh - 344px), 568px);
+  }
+  .whole .bodyScene.study.cavity:has(> .coronaryParts > button:nth-child(2):last-child) > canvas {
+    height: calc(100% - 158px);
+  }
+  .whole .bodyScene.study.cavity > .coronaryParts:not(:has(:nth-child(3))) {
+    min-height: 32px;
+  }
+}

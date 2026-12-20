@@ -1,9 +1,11 @@
 import * as T from "three";
+import { coronaryRide } from "./insideCoronary";
 import { coronaryBend, type Bend } from "./coronaryBend";
 import { coronaryMotion } from "./coronaryTiming";
 import { diorama, sheet, tissue, cos, sin, pi, noise, sat, type InteriorScene } from "./tissue";
 import { sectionProfile, reach, type Profile } from "./coronaryProfile";
-import { disc, scatter } from "./cells";
+import { endothelium, coronaryDisc, bloodPaint } from "./arteryLining";
+import { scatter } from "./cells";
 import type { VesselGraph } from "../physical/vessel-flow";
 
 // An opened sector removes only the near wall. Each coat wraps around
@@ -60,6 +62,7 @@ function coats(d: ReturnType<typeof diorama>) {
     const ends = [patch(k, 4, edge, true), patch(k, 4, edge, true)];
     const back = patch(n, k, color),
       front = patch(n, k, color);
+    if (i === 0) endothelium(back.obj.material);
     return { inner, outer, i, lips, ends, back, front };
   });
   const tmp = new T.Vector3();
@@ -93,6 +96,7 @@ function coats(d: ReturnType<typeof diorama>) {
           };
           const pattern = 0.81 + 0.16 * hoop + 0.07 * wave + 0.12 * noise(row * 65 + col);
           const idx = row * (k + 1) + col;
+          if (i === 0) back.g.getAttribute("uv").setY(idx, a / (2 * pi));
           set(back, idx, inner, i ? pattern : 1 + 0.08 * wave);
           set(front, idx, outer, i === 1 ? pattern : 1 + 0.08 * wave, 1);
           if (col === 0 || col === k) {
@@ -119,6 +123,7 @@ function coats(d: ReturnType<typeof diorama>) {
           }
         }
       }
+      if (i === 0) back.g.getAttribute("uv").needsUpdate = true;
       if (i >= 3) {
         for (const a of ends) a.obj.visible = false;
         for (const a of [front, back]) trimDeposit(a, profile, (t) => gap + (2 * pi - 2 * gap) * t);
@@ -127,33 +132,6 @@ function coats(d: ReturnType<typeof diorama>) {
       }
       for (const patch of [front, back, ...lips, ...ends]) patch.finish();
     }
-  };
-}
-function innerWall(d: ReturnType<typeof diorama>) {
-  const nuclei = scatter(
-    d,
-    "lining",
-    new T.SphereGeometry(1, 10, 7),
-    tissue(0x812e42, "vessel", 0.3, 0.55),
-    1250,
-  );
-  return (bend: Bend, gap: number, profile: Profile) => {
-    for (let i = 0; i < 36; i++) {
-      const a = ((i + 0.2 * noise(i)) * 2 * pi) / 36;
-      if (a < gap + 0.042 || a > 2 * pi - gap - 0.042) continue;
-      for (let j = 0; j < 32; j++) {
-        const t = (j + 0.32 + 0.35 * (i % 2) + 0.2 * noise(i * 40 + j)) / 32;
-        const { p, up, front } = bend.at(t);
-        const q = a + 0.024 * cos(10 * t + i);
-        const width = profile.radius(t);
-        p.addScaledVector(front, 0.992 * bend.radius * width * cos(q)).addScaledVector(
-          up,
-          bend.radius * (1 - width + 0.992 * width * sin(q)),
-        );
-        nuclei.put(p.x, p.y, p.z, 0.91 + 0.35 * noise(j * 33 + i), 0.265, 0.265, Math.atan2(-up.x, up.y));
-      }
-    }
-    nuclei.end();
   };
 }
 // The exposed column meets the wall and the transverse cuts. Use a
@@ -237,9 +215,9 @@ export function arterialTracks(bend: Bend, volume = 1) {
 export function coronarySection(): InteriorScene {
   const d = diorama(),
     wall = coats(d),
-    nuclei = innerWall(d),
     fluid = column(d);
-  const red = scatter(d, "blood", disc(22), tissue(0xc7202a, "vessel", 0.26, 0.48, 0.07), 410);
+  const red = scatter(d, "blood", coronaryDisc(), bloodPaint(), 410);
+  const ride = coronaryRide(d);
   let graph: VesselGraph | undefined,
     curve: Bend | undefined,
     profile: Profile | undefined,
@@ -274,12 +252,13 @@ export function coronarySection(): InteriorScene {
         if (red.mesh.instanceColor) red.mesh.instanceColor.needsUpdate = true;
         gap = -1;
       }
-      const angle = pi * 0.49 * sat(opening);
+      const inside = !!study?.lumen;
+      const angle = inside ? 0 : pi * 0.49 * sat(opening);
       if (gap !== angle) {
         gap = angle;
         wall(curve, gap, profile);
-        nuclei(curve, gap, profile);
       }
+      const seat = ride(inside, curve, profile, opening);
       const c = study?.pulse;
       const advance = c ? coronaryMotion(c, curve.right ? 1 : 0, phase) : phase;
       const met = reach(_f.output, profile.narrow).met;
@@ -297,7 +276,10 @@ export function coronarySection(): InteriorScene {
           front,
           r * padding * (side + 0.031 * cos(arc)),
         );
-        const a = r * size * (1 + 0.076 * sin(arc + 1)) * (0.55 + 0.45 * width);
+        const a = (inside ? 0.68 : 1) * r * size * (1 + 0.076 * sin(arc + 1)) * (0.55 + 0.45 * width);
+        // A cell just at the eye would otherwise occlude the whole
+        // field of view. Treat the near plane as a small clear sphere.
+        if (seat && p.distanceToSquared(seat.eye) < (a * 2.8) ** 2) continue;
         red.put(
           p.x,
           p.y,
