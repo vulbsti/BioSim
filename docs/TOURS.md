@@ -270,6 +270,8 @@ Try [a meal after 90 minutes](http://localhost:3016/body/?case=meal&dose=75&t=18
 
 ## Insulin and storage
 
+- [Pause at membrane fusion](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=867&still=1&compare=sensitivity). Scrub a few steps in either direction. In the muscle circle the vesicle rises and joins the surface. The purple carriers spread and gold glucose crosses. Choose **Glucose uptake** to scrub the same event up close. [Watch the liver take up insulin](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=253&still=1&compare=sensitivity) to see a cell surface fold the other way, carrying bound insulin inside.
+
 - [Inspect muscle uptake](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=830&still=1&compare=sensitivity). The meal is held at minute 60 with half the usual insulin sensitivity. Select the name of a route stop to locate it on the body. Choose **Glucose uptake** to open the muscle cell surface. Move the delivery slider to see where the purple carriers arrive. **Back to insulin route** restores the stop. Move forward to **Muscle storage** to see what happens after entry.
 
 - [Pause at the right heart](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=427&still=1). Drag back a little to watch the right ventricle fill. Drag forward to see it pump blood towards the lungs. The number below **Right heart** is the amount of blood in that ventricle. Tap the picture to locate it in the chest or the arrow beside its name to see inside. Use **Back to insulin route** to continue from the same place. The two windows change again as blood returns to the left heart.
