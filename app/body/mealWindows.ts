@@ -166,6 +166,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         axis?: T.Vector3;
         center?: T.Vector3;
         posed?: boolean;
+        below?: boolean;
       }[],
       get: (key: Key) => InteriorScene,
       blood = false,
@@ -177,11 +178,13 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const swallow = !!items[0]?.axis;
       const emptying = items[0]?.kind === "bend";
       const side = Math.round(
-        swallow
-          ? Math.min(w * 0.267, h * 0.374, 246)
-          : blood
-            ? Math.min(w * 0.226, h * 0.317, 184)
-            : Math.min(w * 0.295, h * 0.432, 268),
+        items[0]?.below
+          ? Math.min(w * 0.347, h * 0.418, 242)
+          : swallow
+            ? Math.min(w * 0.267, h * 0.374, 246)
+            : blood
+              ? Math.min(w * 0.226, h * 0.317, 184)
+              : Math.min(w * 0.295, h * 0.432, 268),
       );
       const res = Math.round(side * renderer.getPixelRatio());
       target.setSize(res, res);
@@ -193,24 +196,28 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         if (!el) continue;
         const detail = get(item.kind);
         const cx = Math.round(
-            w / 2 +
-              (i ? 1 : -1) *
-                (swallow
-                  ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
-                  : blood
-                    ? w * 0.305
-                    : emptying
-                      ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
-                      : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
+            item.below
+              ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
+              : w / 2 +
+                  (i ? 1 : -1) *
+                    (swallow
+                      ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
+                      : blood
+                        ? w * 0.305
+                        : emptying
+                          ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
+                          : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
-            swallow
-              ? h * (i ? 0.64 : 0.305)
-              : blood
-                ? h * (i ? 0.566 : 0.38)
-                : i
-                  ? Math.min(h * 0.573, h - 60 - side * 0.5)
-                  : h * 0.306,
+            item.below
+              ? h * 0.63
+              : swallow
+                ? h * (i ? 0.64 : 0.305)
+                : blood
+                  ? h * (i ? 0.566 : 0.38)
+                  : i
+                    ? Math.min(h * 0.573, h - 60 - side * 0.5)
+                    : h * 0.306,
           );
         const x = Math.round(cx - side / 2),
           y = Math.round(cy - side / 2);

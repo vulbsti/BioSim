@@ -1,4 +1,6 @@
 import * as T from "three";
+import { foodProtein } from "./foodProtein";
+import { portionNumber, cutShare } from "./glandStudy";
 import { glandJuice } from "./glandJuice";
 import { squeezeSeconds } from "./gastricTiming";
 import { releaseAt } from "./gastricPits";
@@ -36,9 +38,8 @@ export function glandSignal(f: Frame) {
   return {
     supply,
     action,
-    split: f.stomachProtein > 0 ? sat(f.stomachPeptides / f.stomachProtein) : 0,
+    split: cutShare(f),
     protein: f.stomachProtein > 0.025,
-    weight: sqrt(sat(f.stomachProtein / 24)),
   };
 }
 export function glandScene(): InteriorScene {
@@ -48,7 +49,6 @@ export function glandScene(): InteriorScene {
   const obj = new T.Object3D(),
     yAxis = v3(0, 1, 0);
   const axis = v3(),
-    dir = v3(),
     tmp = v3();
   const nucleus = new T.SphereGeometry(1, 12, 9),
     sphere = new T.SphereGeometry(1, 22, 14);
@@ -464,75 +464,12 @@ export function glandScene(): InteriorScene {
     instancedEnd(enzymes, active);
   }
 
-  // Magnified protein ribbon above the surface. Peptide links separate
-  // in the fluid. The viewer never sees a strand cross into a gland.
-  const ribbon = tissue(0xffe9dd, "fluid", 0.27);
-  const protein = add("protein", new T.InstancedMesh(shape, ribbon, 100));
-  const bonds = add(
-    "protein",
-    new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 9), tissue(0xd87273, "fluid", 0.36), 102),
-  );
-  const previous = v3();
-  const intact = new T.Color(0xf48872),
-    short = new T.Color(0xffdd98),
-    hue = new T.Color();
-  function strands(t: number, s: ReturnType<typeof glandSignal>) {
-    let b = 0,
-      n = 0;
-    if (s.protein)
-      for (let i = 0; i < 80; i++) {
-        // One continuous chain passes the pit. Separate pale pieces drift
-        // apart at the downstream end, covering the current short-chain share.
-        const slot = Math.floor(i / 4),
-          where = i % 4,
-          u = (slot / 20 + 0.06 * t) % 1;
-        const fade = smooth(0, 0.061, u) * smooth(1, 0.939, u) * (0.56 + 0.44 * s.weight);
-        const split = smooth(0, 0.12, s.split - 0.98 + u);
-        const flow = u + 0.011 * where,
-          angle = flow * 100 + i * 0.62 + t;
-        const fold = smooth(0.48, 0.12, u);
-        const x = -105 + 201 * flow;
-        const piece = slot % 2 === 0 ? 1 : -1;
-        const wave = sin(flow * 31 - 3 * t);
-        // Pleats give way to an extended strand before the first split.
-        tmp.set(
-          x +
-            fold * (5.2 * cos(19 * flow) + 4.8 * cos(64 * flow + t)) +
-            (1 - 0.31 * split) * 1.11 * sin(angle) -
-            split * (where - 1.5) * 0.76,
-          59.5 +
-            (2.02 + 1.52 * fold) * wave +
-            (1.72 + 4.5 * fold) * sin(angle) +
-            split * piece * (5 + 2 * sin(slot + t)),
-          2 + (7 - 2 * split) * cos(flow * 42 - 3 * t) + 4.8 * fold * sin(angle),
-        );
-        const size = fade * (1.72 + 0.72 * noise(135 + i)) * (1 - 0.15 * split);
-        obj.position.copy(tmp);
-        obj.rotation.set(0.21 * i, t + i, i * 1.56 + t);
-        obj.scale.set(size, size * 1.12, size * 1.14);
-        obj.updateMatrix();
-        protein.setColorAt(
-          n,
-          hue
-            .copy(intact)
-            .lerp(short, split)
-            .multiplyScalar(0.84 + 0.36 * noise(i + 316)),
-        );
-        protein.setMatrixAt(n++, obj.matrix);
-        if (i && Math.abs(tmp.x - previous.x) < 17 && (where > 0 || split < 0.31)) {
-          dir.copy(tmp).sub(previous);
-          const length = dir.length();
-          obj.position.copy(previous).lerp(tmp, 0.5);
-          obj.quaternion.setFromUnitVectors(yAxis, dir.normalize());
-          obj.scale.set(1.19 * fade, length, 1.19 * fade);
-          obj.updateMatrix();
-          bonds.setMatrixAt(b++, obj.matrix);
-        }
-        previous.copy(tmp);
-      }
-    if (protein.instanceColor) protein.instanceColor.needsUpdate = true;
-    instancedEnd(protein, n);
-    instancedEnd(bonds, b);
+  const strands = foodProtein(scene);
+  function pick(ray: T.Raycaster) {
+    const hit = scene.firstHit(ray);
+    if (!hit) return;
+    const number = hit.object.userData.coils?.[hit.instanceId ?? 0];
+    return number ? "coil-" + number : hit.object.name;
   }
   group.rotation.set(0.06, -0.108, -0.019);
   let t = 0;
@@ -548,7 +485,7 @@ export function glandScene(): InteriorScene {
   ) {
     t = elapsed ?? t + dt;
     const signal = glandSignal(f);
-    focus(target);
+    focus(portionNumber(target) ? "one-coil" : target);
     blade.normal.set(0, -1, -0.16).normalize().applyQuaternion(group.quaternion);
     blade.constant = 52 - 125 * opening;
     for (const part of frontParts) part.visible = opening < 1;
@@ -556,7 +493,7 @@ export function glandScene(): InteriorScene {
     film(t, pit);
     barrier(t);
     secrete(t + releaseAt(pit, 0) * squeezeSeconds, signal);
-    strands(t, signal);
+    strands(t, f, target);
   }
-  return { group, pick: scene.pick, dispose, update };
+  return { group, pick, dispose, update };
 }

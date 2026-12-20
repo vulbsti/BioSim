@@ -1,6 +1,21 @@
 import { pitNumber } from "./gastricPits";
-import { display, type Case } from "./model";
+import { display, type Case, type Frame } from "./model";
 import type { Site, Study } from "./depth";
+
+// Ten equal portions represent the share of the current stomach
+// protein in each pool. The rank is illustrative and held fixed when
+// changing the assumed pH. The local wave only moves these examples.
+export const samples = 10;
+export function portionNumber(target: string) {
+  const i = Number(target.slice(5));
+  return Number.isInteger(i) && i > 0 && i <= samples && target === "coil-" + i ? i : 0;
+}
+export function cutShare(f: Frame) {
+  return f.stomachProtein > 0.025 ? Math.max(0, Math.min(1, f.stomachPeptides / f.stomachProtein)) : 0;
+}
+export function splitAt(share: number, portion: number) {
+  return share * samples >= samples - portion + 0.5;
+}
 
 export function glandStudy(id: Case, mixed: boolean, parent: string, target: string): Study {
   const meal = id === "meal";
@@ -45,43 +60,55 @@ export function glandStudy(id: Case, mixed: boolean, parent: string, target: str
       trace: "intactProtein",
       name: "Protein",
       color: "#f8b6ac",
-      note: "The pink strand opens up. Pepsin cuts it into shorter gold chains. Only the intestinal step puts amino acids into the blood. The strand is enlarged.",
+      note: "Pink coils are intact. Gold pairs are shorter chains after pepsin acts. Their share follows the protein still here. Try pH 4, then pH 2 at the same minute.",
     });
-  const choice = sites.find((s) => s.id === target);
+  const coil = meal && mixed ? portionNumber(target) : 0;
+  const choice = sites.find((s) => s.id === (coil ? "protein" : target));
   return {
     kind: "gland",
     opening: "Open gastric gland",
     gastricPit: pit || undefined,
     parent: parent || "cutaway",
     back: parent.startsWith("antrum") ? "Back inside" : "Back to cutaway",
-    target: choice?.id ?? "",
+    target: coil ? target : (choice?.id ?? ""),
+    targetGroup: coil ? "protein" : undefined,
     sites,
-    title: choice?.name ?? (pit ? "Gastric gland · Pit " + pit : "Gastric gland"),
-    note:
-      choice?.note ??
-      (pit
-        ? "Watch juice rise through the opening. The round view shows Pit " +
-          pit +
-          " from inside the stomach at the same instant. Tap it to return to the fold. The cells below are an enlarged example."
-        : mixed
-          ? "Compare two fixed pH settings. Follow the pink strand above the lining. Gold marks shorter chains after pepsin cuts the protein."
-          : meal
-            ? "The glands are working, but the meal contains no protein. Add protein and fat to see what pepsin acts on."
-            : "This is a gland in the stomach body. Choose Meal and add protein to watch it break down."),
+    title: coil
+      ? "Protein · Sample " + coil
+      : (choice?.name ?? (pit ? "Gastric gland · Pit " + pit : "Gastric gland")),
+    note: coil
+      ? "Ten enlarged samples illustrate the protein still here. This one is pink when joined and gold when split. Choose pH 4 to compare both settings at the same minute."
+      : (choice?.note ??
+        (pit
+          ? "Juice rises from these glands to Pit " +
+            pit +
+            ". The cells are an enlarged example. " +
+            (mixed
+              ? "At food level, try Sample 5 at 24 min. Compare pH 2 and 4."
+              : "Tap the round view to return to the fold.")
+          : mixed
+            ? "Choose Food level and compare two fixed pH settings. Gold marks shorter chains formed by pepsin. Tap a pink coil or a gold pair to inspect it."
+            : meal
+              ? "The glands are working, but the meal contains no protein. Add protein and fat to see what pepsin acts on."
+              : "This is a gland in the stomach body. Choose Meal and add protein to watch it break down.")),
     scope: "Model · stomach and intestine",
     metrics: mixed
       ? ["activePepsin", "intactProtein", "stomachPeptides", "proteinUptake"]
       : ["pepsin", "activePepsin", "stomachProtein"],
     reading: (f) =>
-      !mixed
-        ? "No protein in this experiment. The glands can still secrete."
-        : f.time === 0
-          ? "The protein just arrived. Move the clock forward to see shorter chains accumulate."
-          : display(f, "cutProtein") +
-            " g of the original " +
-            f.proteinIn +
-            " g has been partly split so far. " +
-            display(f, "stomachPeptides") +
-            " g of that is still here.",
+      coil
+        ? (splitAt(cutShare(f), coil) ? "Two shorter pieces. " : "Still joined. ") +
+          Math.round(100 * cutShare(f)) +
+          "% of the protein still here is in shorter chains."
+        : !mixed
+          ? "No protein in this experiment. The glands can still secrete."
+          : f.time === 0
+            ? "The protein just arrived. Move the clock forward to see shorter chains accumulate."
+            : display(f, "cutProtein") +
+              " g of the original " +
+              f.proteinIn +
+              " g has been partly split so far. " +
+              display(f, "stomachPeptides") +
+              " g of that is still here.",
   };
 }

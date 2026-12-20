@@ -11810,6 +11810,61 @@ try {
     await click("Back inside");
     await p.locator("canvas[data-extent=gastric-pits][data-target=pit-1]").waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gland~antrum!cutaway!pit-1&angle=food-level&phase=.12&still=1&pose=-.082,.131,.988,0,0,0&cut=59&compare=acidity",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=food-level]"),
+      sample = p.getByLabel("Inspect a protein sample");
+    await cv.waitFor();
+    await p.waitForTimeout(540);
+    const pose = await cv.getAttribute("data-camera");
+    const bounds = (await cv.boundingBox())!;
+    const hit = { position: { x: 0.452 * bounds.width, y: bounds.height / 2 - 0.125 * bounds.width } };
+    if (p.viewportSize()!.width < 711) await cv.tap(hit);
+    else await cv.click(hit);
+    await heading("Protein · Sample 5");
+    assert.equal(await sample.inputValue(), "5");
+    const ref = p.locator("[data-loupe=coil2] .glass"),
+      actual = p.locator("[data-loupe=coil4] .glass");
+    await actual.waitFor();
+    assert.match(await ref.innerText(), /Split/);
+    assert.match(await actual.innerText(), /Joined/);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await p.getByLabel("Experiment time").fill("0");
+    await ready();
+    await ref.filter({ hasText: "Joined" }).waitFor();
+    await p.getByLabel("Experiment time").fill("48");
+    await ready();
+    await ref.filter({ hasText: "Split" }).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await actual.click();
+    await p.getByLabel("One pepsin cut").fill("64");
+    await click("Back to gland");
+    await actual.waitFor();
+    await p.waitForTimeout(470);
+    assert.equal(await sample.inputValue(), "5");
+    assert.equal(await p.getByLabel("Scrub gastric secretion").inputValue(), "12");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await sample.selectOption("10");
+    await actual.filter({ hasText: "Split" }).waitFor();
+    await sample.selectOption("5");
+    await click("Link to this view");
+    const shared = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(shared);
+    await ready();
+    await actual.filter({ hasText: "Joined" }).waitFor();
+    assert.equal(await sample.inputValue(), "5");
+    await click("pH 2");
+    await ready();
+    await actual.waitFor({ state: "detached" });
+    assert.match(await ref.innerText(), /Split/);
+    await click("Whole gland");
+    assert.equal(await p.getByLabel("Open gastric gland").inputValue(), "59");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
