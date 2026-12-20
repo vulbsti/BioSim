@@ -8844,6 +8844,23 @@ try {
         bowel = () => tissue(0.49, -0.058);
       const a = await stomach(),
         b = await bowel();
+      if (q.startsWith("case=meal")) {
+        const cargo = p.locator(".tag[aria-label='Portal vein'] .travelName");
+        assert.equal(await cargo.textContent(), "Sugar → liver");
+        await time.fill("0");
+        await cargo.filter({ hasText: "No uptake yet" }).waitFor();
+        await p.waitForTimeout(220);
+        assert.ok(!a.equals(await stomach()), "The stomach changes with mixing and emptying");
+        assert.ok(!b.equals(await bowel()), "The bowel changes after the meal arrives");
+        await time.fill("48");
+        await cargo.filter({ hasText: "Sugar → liver" }).waitFor();
+        await click("Protein");
+        await cargo.filter({ hasText: "Amino acids → liver" }).waitFor();
+        await click("Carbs");
+        await cargo.filter({ hasText: "Sugar → liver" }).waitFor();
+        assert.equal(await pose(), camera);
+        assert.equal(await walls.inputValue(), "100");
+      }
       await click("Show outer wall");
       await p.waitForTimeout(240);
       assert.equal(await walls.inputValue(), "0");

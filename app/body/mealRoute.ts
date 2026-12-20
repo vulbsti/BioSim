@@ -27,7 +27,7 @@ export function mealRoute(portion: Intake, site?: Territory) {
       pin: "Gut veins",
       title: site ? sectionName[site] : "Gut veins",
       action: "Enter one villus",
-      destination: "Into blood",
+      label: (f: Frame) => display(f, "waterUptake") + " mL/min",
       view: "",
       note(f: Frame) {
         const where =
@@ -42,7 +42,7 @@ export function mealRoute(portion: Intake, site?: Territory) {
             : "Almost all the drink has crossed the lining. Its water has mixed with body water. The kidneys continue to filter blood.";
         return (
           where +
-          "water crosses the lining into blood. The green branches converge on the portal vein to the liver. After mixing, a particular sip can’t be traced."
+          "water crosses the lining into blood. Green pulses travel along the veins that lead to the liver. After mixing, a particular sip can’t be traced."
         );
       },
       reading(f: Frame) {
@@ -66,7 +66,11 @@ export function mealRoute(portion: Intake, site?: Territory) {
     title: site ? sectionName[site] : pin,
     trace,
     readings,
-    destination: fat ? "Fat → vein" : protein ? "Amino acids → liver" : "Sugar → liver",
+    label(f: Frame) {
+      if (!f[trace]) return f.time === 0 ? "No uptake yet" : "None from meal";
+      if (fat) return f.lymphOutflow > 0 ? "Fat → vein" : "Fat in lymph";
+      return protein ? "Amino acids → liver" : "Sugar → liver";
+    },
     action: site ? "Enter one villus" : fat ? "Follow the duct" : "Open liver branches",
     view: fat ? "lymph~fat-body" : protein ? "liver-cut~protein-body~portal" : "liver-cut~sugar-body~portal",
     note(f: Frame) {
@@ -96,8 +100,8 @@ export function mealRoute(portion: Intake, site?: Territory) {
         return "The pale branches collect packaged fat from the intestinal lining. The duct empties into a vein near the left collarbone. The readings cover all the intestinal lymph in the model.";
       return (
         (protein
-          ? "The peach branches carry amino acids from digested protein."
-          : "The gold branches carry sugar from the intestine.") +
+          ? "Peach pulses on the veins show amino acids from digested protein."
+          : "Gold pulses on the veins show sugar moving from the intestine.") +
         " The portal vein takes them to the liver. The concentration counts only this meal."
       );
     },
