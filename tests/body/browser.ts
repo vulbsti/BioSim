@@ -12687,6 +12687,69 @@ try {
     await p.locator('canvas[data-part="surface~lad"]').waitFor();
     assert.equal(await beat.inputValue(), "360");
   }
+  {
+    // Carry this artery and its local what-if to muscle and back. The
+    // moving mark remains on the cell, and the clock survives a reload.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=coronary-slice~surface!lad~~through-narrow&beat=.64&still=1&angle=coronary-stream&pose=0,0,1,0,0,0&cut=28",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      phase = p.getByLabel("Scrub one heartbeat");
+    const test = p.locator(".branchExample button"),
+      go = p.getByLabel("Travel along the coronary artery");
+    const where = () => cv.getAttribute("data-camera");
+    await go.fill("41");
+    await phase.fill("940");
+    await click("To muscle");
+    await p.locator("canvas[data-extent=coronary-bed][data-beat='0.94']").waitFor();
+    await p.waitForTimeout(450);
+    const home = await where(),
+      narrow = await cv.screenshot();
+    const box = (await test.boundingBox())!,
+      area = (await p.locator(".bedParts").boundingBox())!;
+    assert.ok(box.y + box.height <= area.y + 2);
+    assert.match(await p.locator(".branchExample").innerText(), /64%/);
+    await test.click();
+    await p.waitForTimeout(450);
+    assert.ok(!narrow.equals(await cv.screenshot()));
+    assert.equal(await where(), home);
+    assert.equal(await phase.inputValue(), "940");
+    await test.click();
+    await p.waitForTimeout(280);
+    const r = (await cv.boundingBox())!,
+      x = r.x + 0.5 * r.width,
+      y = r.y + 0.5 * r.height;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=myocardium]").waitFor({ timeout: 5400 });
+    assert.equal(await where(), home);
+    await p.locator(".bedParts button").filter({ hasText: "Red cell" }).click();
+    await p.locator("canvas[data-target=erythrocyte]").waitFor();
+    await click("To artery");
+    await go.waitFor();
+    assert.equal(await go.inputValue(), "41");
+    assert.equal(await phase.inputValue(), "940");
+    await click("To muscle");
+    await test.click();
+    await phase.fill("360");
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    const keep = new URL(href).searchParams;
+    assert.equal(keep.get("angle"), "coronary-bed");
+    assert.equal(keep.get("t"), "48");
+    await p.goto(href);
+    await ready();
+    await p.locator("canvas[data-extent=coronary-bed][data-beat='0.36']").waitFor();
+    assert.equal(await test.getAttribute("aria-pressed"), "false");
+    await click("To artery");
+    await go.waitFor();
+    assert.equal(await test.getAttribute("aria-pressed"), "false");
+    await click("On heart");
+    await p.locator('canvas[data-part="surface~lad"]').waitFor();
+    assert.equal(await phase.inputValue(), "360");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

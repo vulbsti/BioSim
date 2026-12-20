@@ -6,7 +6,7 @@ import { biteId } from "./receiving";
 import { outletStudy } from "./pulmonaryOutletStudy";
 import { lungStudy, inletStudy } from "./pulmonaryStudy";
 import { headSupplyStudy } from "./headSupplyStudy";
-import { coronaryStudy } from "./coronaryStudy";
+import { coronaryStudy, deliveryStudy } from "./coronaryStudy";
 import { aorticStudy } from "./aorticStudy";
 import { cavalStudy, insideCavae } from "./cavalStudy";
 import { withCrossing, type Crossing } from "./absorptionStudy";
@@ -112,6 +112,7 @@ export type StudyKind =
   | "pituitary"
   | "rhythm"
   | "aorta"
+  | "coronary-bed"
   | "coronary-slice"
   | "head-supply"
   | "lung-loop"
@@ -316,6 +317,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "branch-tip": "Glycogen · one enlarged end",
   "beta-release": "Islet · one enlarged granule",
   aorta: "Aorta · one beat",
+  "coronary-bed": "Heart muscle · one beat",
   "coronary-slice": "Coronary artery · one beat",
   "head-supply": "Head and arms · one beat",
   "lung-loop": "Pulmonary circulation · one beat",
@@ -527,7 +529,12 @@ export function coronaryAddress(
   inside = !!d.lumen,
   narrow = !!d.coronaryExample,
   target = d.target,
-) {
+): string {
+  if (d.kind === "coronary-bed") {
+    const section = studyFor("heart", d.parent, "run");
+    if (section?.kind === "coronary-slice")
+      return address("coronary-bed", coronaryAddress(section, !!section.lumen, narrow), target);
+  }
   const hard = ["cap", "plaque"].includes(target);
   const buried = hard || ["muscle", "outer"].includes(target);
   return variant(
@@ -719,6 +726,14 @@ export function studyFor(
   if (focus === "heart" && name === "vein-mouths") return inletStudy(parent, target);
   if (focus === "heart" && name === "lung-loop") return lungStudy(parent, target);
   if (focus === "heart" && name === "head-supply") return headSupplyStudy(parent, target);
+  if (focus === "heart" && name === "coronary-bed") {
+    const section = studyFor(
+      "heart",
+      parent.startsWith("coronary-slice~") ? parent : "coronary-slice~surface!lad",
+      id,
+    )!;
+    return deliveryStudy(section, coronaryAddress(section), target);
+  }
   if (focus === "heart" && name === "coronary-slice")
     return coronaryStudy(
       parent,

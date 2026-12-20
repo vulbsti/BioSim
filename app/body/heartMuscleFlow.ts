@@ -1,5 +1,4 @@
 import * as T from "three";
-import { type Circulation } from "../pulse/model";
 import { downstreamOpening } from "../simulation/coronary";
 import { noise, tissue, pi, cos, sin, diorama, v3, sheet, bump, smooth } from "./tissue";
 import { type Section, scatter, spot, disc } from "./cells";
@@ -193,6 +192,19 @@ export function muscleBed() {
   ring.name = "erythrocyte";
   ring.userData.cellIndex = 2 * 31;
   ring.visible = false;
+  // In a single sample the thin broken circle shows where the same
+  // marked cell would be if the upstream artery were open.
+  const reference = s.add(
+    "erythrocyte",
+    new T.Mesh(
+      new T.RingGeometry(0.46, 0.535, 48),
+      new T.MeshBasicMaterial({ color: 0x93ffff, side: T.DoubleSide, depthWrite: false }),
+    ),
+  );
+  reference.userData.openReference = true;
+  reference.visible = false;
+  const arc = reference.geometry.index!.array;
+  reference.geometry.setIndex(Array.from(arc).filter((_, i) => i % 24 < 15));
   // Mark a single real instance in the upper central capillary. Start
   // both cells at its first junction. One unit of distance reaches the
   // next junction, independent of the different upstream diameters.
@@ -201,9 +213,24 @@ export function muscleBed() {
   const approach = laneOfInterest[0].len + laneOfInterest[1].len;
   const laneOffset = (lane: number, j: number) => (j + 0.43 * noise(j + 0.6 * lane) + 0.2 * lane) / 31;
   const original = laneOffset(2, 0) * laneOfInterest.reduce((sum, q) => sum + q.len, 0);
-  function update(model: Circulation, travel: number, phase: number, target: string, progress?: number) {
+  function update(
+    model: Parameters<typeof downstreamOpening>[0],
+    travel: number,
+    phase: number,
+    target: string,
+    progress?: number,
+    open?: number,
+  ) {
     s.focus(target);
     ring.visible = progress !== undefined;
+    reference.visible = open !== undefined && progress !== undefined && open > progress + 0.01;
+    if (reference.visible) {
+      const path = laneOfInterest[2].points,
+        v = open! * (path.length - 1);
+      const i = Math.min(path.length - 2, Math.floor(v));
+      reference.position.copy(path[i]).lerp(path[i + 1], v - i);
+      reference.position.z += 0.45;
+    }
     const offsetTravel = progress === undefined ? travel * 1.71 : approach + run * progress - original;
     const widening = downstreamOpening(model);
     const beat = smooth(0.025, 0.235, phase) * (1 - smooth(0.245, 0.57, phase));

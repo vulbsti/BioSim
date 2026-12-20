@@ -8378,3 +8378,62 @@ test("Travel stays inside each moving coronary view and the lining is continuous
     s.dispose();
   }
 });
+import { coronaryDelivery } from "../../app/body/coronaryDelivery";
+test("The marked red cell falls behind the open reference under effort and catches up at rest", () => {
+  const trip = coronaryDelivery(),
+    frames = timeline("run", 60);
+  const ring = trip.group.children.find((m) => m.userData.cellIndex !== undefined)!;
+  const outline = trip.group.children.find((m) => m.userData.openReference)!;
+  const blood = trip.group.children.find(
+    (m) => m.name === "erythrocyte" && (m as T.InstancedMesh).isInstancedMesh,
+  ) as T.InstancedMesh;
+  try {
+    for (const { id } of supplyMap)
+      for (const through of [true, false]) {
+        const wall = studyFor(
+          "heart",
+          address("coronary-slice", "surface~" + id, through ? "lining" : "plaque") +
+            "~" +
+            (through ? "through-narrow" : "narrow"),
+          "run",
+        )!;
+        const parent = coronaryAddress(wall);
+        const view = studyFor("heart", address("coronary-bed", parent), "run")!;
+        const marked = studyFor("heart", targetAddress(view, "erythrocyte"), "run")!;
+        assert.ok(marked.coronaryExample);
+        assert.equal(marked.parent, parent);
+        const control = studyFor("heart", coronaryAddress(marked, false, false), "run")!;
+        assert.equal(control.target, "erythrocyte");
+        assert.equal(control.coronaryExample, false);
+        const back = studyFor("heart", control.parent, "run")!;
+        assert.equal(back.parent, "surface~" + id);
+        assert.equal(back.lumen, through);
+        assert.equal(back.target, through ? "lining" : "");
+        for (const i of [0, 48]) {
+          const f = frames[i],
+            pulse = heartCycle(f);
+          let prev = -9;
+          for (const t of [0, 0.21, 0.45, 0.65, 0.94, 1]) {
+            trip.update(f, 0, 0, "erythrocyte", 1, t, false, { ...control, pulse });
+            assert.ok(!outline.visible);
+            const ideal = ring.position.clone();
+            trip.update(f, 0, 0, "erythrocyte", 1, t, false, { ...marked, pulse });
+            assert.ok(ring.visible && ring.position.x >= prev);
+            prev = ring.position.x;
+            const mat = new T.Matrix4();
+            blood.getMatrixAt(ring.userData.cellIndex, mat);
+            assert.ok(Math.abs(mat.elements[12] - ring.position.x) < 1e-5);
+            assert.ok(Math.abs(mat.elements[13] - ring.position.y) < 1e-5);
+            if (!i || t === 0) {
+              assert.ok(!outline.visible && ring.position.distanceTo(ideal) < 0.0001);
+            } else if (t > 0.44) {
+              assert.ok(outline.visible && ring.position.x < ideal.x - 0.3);
+              assert.ok(outline.position.distanceTo(ideal) < 0.04);
+            }
+          }
+        }
+      }
+  } finally {
+    trip.dispose();
+  }
+});
