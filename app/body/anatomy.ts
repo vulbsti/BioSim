@@ -128,8 +128,8 @@ ${tubeVertex}
  uniform vec4 transit;
  attribute vec4 channel;
  varying float signalPosition;
- attribute vec2 traffic;
- varying float onPath;
+ attribute vec3 traffic;
+ varying float onPath,caliber;
  varying vec4 circulation;
 #endif
 #ifdef BRONCHUS
@@ -180,7 +180,7 @@ void main(){
  #ifdef CIRCULATION
  circulation=vec4(channel.xyz,traffic.x);
  signalPosition=channel.w;
- onPath=traffic.y;
+ onPath=traffic.y;caliber=traffic.z;
  #endif
  #ifdef ORGAN_PATH
  bloodway=organPath;
@@ -245,7 +245,8 @@ mainSupply=coronaryPath;
  if((workload>0.|| (transit.x==3.&&traffic.y>.5))&&traffic.x>0.){
    // Consistent display width even at low flow. This only makes
    // the named atlas walls legible at the scale of the body.
-   p+=normal*(.51+.82*(1.-smoothstep(742.,1220.,p.y)));
+   float width=workload>0.?smoothstep(.7,2.9,traffic.z):1.;
+      p+=normal*(.51+.82*(1.-smoothstep(742.,1220.,p.y)))*width;
  }
  #endif
  #ifdef CHEST
@@ -285,7 +286,7 @@ varying vec2 bloodway;
 #endif
 #ifdef CIRCULATION
 uniform vec4 transit;
-varying float onPath;
+varying float onPath,caliber;
 varying vec4 circulation;
 #endif
 ${insulinLight}
@@ -378,6 +379,19 @@ void main(){
  }
  #endif
  #ifdef EPIDERMIS
+ if(workload>0.&&context>=0.){
+  // A muted, continuous contour keeps the limbs and head readable.
+  // The torso stays transparent over the working heart and lung.
+  float area=max(1.-smoothstep(801.,1020.,P.y),smoothstep(133.,202.,abs(P.x)));
+  float head=smoothstep(1402.,1512.,P.y);
+  float light=max(0.,dot(n,normalize(vec3(-.41,.68,.77))));
+  float edgeLight=pow(edge,.73);
+  vec3 shade=mix(vec3(.105,.186,.252),vec3(.545,.71,.76),light*.63+edgeLight*.41);
+  shade*=1.-.62*ao;
+  float alpha=mix(.19,.062,area)+.29*edgeLight;
+  gl_FragColor=vec4(shade+vec3(.10,.15,.17)*edgeLight,mix(alpha,.901+.093*edgeLight,head));
+  return;
+ }
  if(skinHeat.x>=0.){
    float spot=distance(P,skinSpot.xyz)/max(.1,skinSpot.w);
    float fade=skinSpot.w>0.?smoothstep(.72,1.,spot):0.;
@@ -523,7 +537,16 @@ if(context<0.){
    float central=1.-smoothstep(17.,51.,abs(P.x));
    float core=(.42-.24*chest)+central*(.2+.12*shoulder);
    float alpha=mix(visible,visible*mix(core,1.,limbs)+limbs*amount*(.084+.15*work),gain);
-   gl_FragColor=vec4(c,alpha);
+   if(gain>.5){
+     float primary=smoothstep(.67,2.98,caliber);
+     float torso=smoothstep(1.24,4.31,caliber);
+     float strength=mix(torso,primary,limbs);
+     float head=1.-.77*smoothstep(1380.,1505.,P.y);
+     alpha=head*mix(alpha*.075,max(.94*alpha,visible*.73),strength);
+     c=mix(blood*.72,c,.48+.43*strength);
+     c+=light*.32*line*strength;
+    }
+    gl_FragColor=vec4(c,alpha);
   }else{
    float strength=smoothstep(.0,.31,amount);
    vec3 low=mix(blood*(.53+.28*d),vec3(.18,.32,.5)*(.64+.35*d),transit.w);
@@ -733,6 +756,20 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
  if(abs(vesselNow.x)>1.5&&bloodway.y>9.5)
     alpha*=smoothstep(1030.,1059.,P.y)*(1.-smoothstep(1150.,1176.,P.y));
  if(vesselNow.x<0.&&bloodway.y>1.5&&bloodway.y<2.5&&shell>0.)alpha*=smoothstep(1030.,1110.,P.y);
+ #endif
+ #if defined(SURFACE) || defined(LUNG)
+ if(workload>0.&&context>=0.) {
+   #ifdef CORONARY
+    c=c*vec3(1.32,1.02,.91)+beat*vec3(.14,.058,.035);
+   #else
+    float luma=dot(c,vec3(.32,.52,.16));
+    vec3 cool=vec3(.47,.758,.91)*luma;
+    c=mix(c,cool,.62);
+    #ifdef LUNG
+     c=mix(c,vec3(.16,.33,.39)*(.85+.46*air.y),.46);
+    #endif
+   #endif
+ }
  #endif
  if(signalCue.y>0.){
    vec3 light=vec3(.09,.93,.82)*(.26+.32*max(0.,dot(n,normalize(vec3(-.43,.6,.74))))+.5*edge);
@@ -1574,7 +1611,10 @@ export function paint(
         shell = 1;
         obj.renderOrder = k === "veins" ? 3 : 4;
       } else if (k === "skin") {
-        ghost = 0.42;
+        // A few muscles sit just beyond the animated surface. Draw the
+        // translucent outer contour last, over the mapped vessels as well.
+        ghost = 1;
+        shell = 1;
         obj.renderOrder = 5;
       } else if (k === "lungs") {
         ghost = 1;
@@ -1928,7 +1968,7 @@ export function paint(
       ghost = 1;
       shell = 0.47;
     }
-    m.depthTest = !(exercising && !preview && (k === "vessels" || k === "veins"));
+    m.depthTest = !(exercising && !preview && (k === "vessels" || k === "veins" || k === "skin"));
     u.workload.value = exercising && !selection ? f.muscleFlow : 0;
     if (!obj.visible && !selectedSurface) continue;
     if (k === "pancreaticPouch") {
@@ -2062,7 +2102,7 @@ export function paint(
       !ghost ||
       (renalWall(k) && shell === 1 && !dim) ||
       (k === "skin" && u.skinHeat.value.x >= 0) ||
-      (exercising && !selection && k === "muscle");
+      (exercising && !selection && (k === "muscle" || k === "lungs" || !!m.defines.SURFACE));
     m.blending = ghost && shell < 0 && !dim ? T.AdditiveBlending : T.NormalBlending;
     u.ghost.value = ghost;
     u.signal.value =

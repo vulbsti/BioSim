@@ -14,14 +14,14 @@ vec4 perfusion(vec3 p,vec3 n,vec3 v,vec3 axis,float shadow,float flow,float expo
   float shine=pow(max(0.,dot(n,normalize(vec3(-.48,.61,.72)+v))),15.);
   float running=clamp((sqrt(flow)-.90)/2.36,0.,1.);
   float color=clamp(running*(.58+.62*fascicle+.35*grain),0.,1.);
-  vec3 cool=vec3(.259,.267,.356);
-  vec3 warm=mix(vec3(.67,.135,.087),vec3(.982,.373,.162),smoothstep(.38,.93,color));
+  vec3 cool=vec3(.201,.317,.439);
+  vec3 warm=mix(vec3(.49,.097,.091),vec3(.962,.332,.135),smoothstep(.37,1.04,color));
   vec3 tissue=mix(cool,warm,smoothstep(-.08,.63,color));
-  tissue=mix(tissue,vec3(.979,.687,.536),.215*seam);
-  tissue*=.67+.386*fascicle+.255*grain+.12*fibre;
-  tissue*=.446+.59*light+.14*rim;
-  tissue*=1.-.29*shadow;
-  tissue+=vec3(.988,.734,.616)*(.123*shine+.08*rim+.142*color*color);
-  return vec4(tissue,mix(.125,.76+.125*running,exposed)+selected*.27);
+  tissue=mix(tissue,vec3(.979,.687,.536),.27*seam);
+  tissue*=.51+.52*fascicle+.38*grain+.16*fibre;
+  tissue*=.316+.752*light+.226*rim;
+  tissue*=1.-.55*shadow;
+  tissue+=vec3(.988,.734,.616)*(.163*shine+.051*rim+.089*color*color*light);
+  return vec4(tissue,mix(.104,.9+.095*running,exposed)+selected*.27);
 }
 #endif`;

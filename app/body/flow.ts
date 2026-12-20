@@ -86,7 +86,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       index = g.index!;
     const part = new Int32Array(points.count).fill(-1);
     const channel = new T.BufferAttribute(new Float32Array(4 * points.count), 4);
-    const traffic = new T.BufferAttribute(new Float32Array(2 * points.count), 2).setUsage(T.DynamicDrawUsage);
+    const traffic = new T.BufferAttribute(new Float32Array(3 * points.count), 3).setUsage(T.DynamicDrawUsage);
     const p = new T.Vector3();
     for (const { id, start, count } of detailsFor(g)) {
       const route = paths.get(id);
@@ -96,6 +96,8 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
         if (part[v] !== -1) continue;
         const { segment, mm } = locate(p.fromBufferAttribute(points, v), route);
         part[v] = segment;
+        // Static atlas caliber controls legibility only at whole-body scale.
+        traffic.setZ(v, graph.segments[segment].radiusMm);
         const c = graph.segments[segment].circuit;
         mapped[segment] = 1;
         channel.setXYZW(
