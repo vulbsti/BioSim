@@ -58,7 +58,7 @@ import { HeatProgress, heatRead, SignalSites, signalSites } from "./SweatSignal"
 import { NightSites } from "./EveningTrace";
 import { entryAt } from "./inlet";
 import { prepareCast, castReady } from "./bronchialCast";
-import { branchTo } from "./bronchialRoutes";
+import { alternateBranch, branchTo } from "./bronchialRoutes";
 import { BronchialMap, BronchialRoutes, BranchStops } from "./BronchialMap";
 import { atAirway, airLandmarks } from "./nasalStudy";
 import { ColonLocator } from "./ColonPlayer";
@@ -747,6 +747,7 @@ export function BodyView(props: Props) {
   }
   const inAirway = depth?.airwayView === "inside";
   const alongBranch = depth?.bronchus;
+  const alternate = alongBranch && depth?.target ? alternateBranch(alongBranch, depth.target) : "";
   const throughCoronary = onSection && !!depth.lumen;
   const inColon = depth?.kind === "colon-path" && !!depth.lumen;
   const submerged = !!depth?.submerged;
@@ -1905,11 +1906,12 @@ export function BodyView(props: Props) {
     !!depth &&
     ((depth.kind === "antrum" && !withBite && !atPits) ||
       depth.kind === "tunnel" ||
+      inAirway ||
       inStomach ||
       inColon ||
       zone === "in-bend");
   const immersed = maximized && surrounds;
-  const Opening = immersed && (inColon || submerged) ? "div" : "label";
+  const Opening = immersed && (inColon || submerged || inAirway) ? "div" : "label";
   useEffect(() => {
     hideTools(false);
   }, [immersed, props.view]);
@@ -2073,8 +2075,8 @@ export function BodyView(props: Props) {
     let here = true;
     // Reaching a branch from the windpipe reuses the same scene. The
     // map and waypoints still need a render when their own data arrives.
-    if (alongBranch && !castReady()) setNasalState("loading");
-    Promise.all([prepareNose(), ...(alongBranch ? [prepareCast()] : [])]).then(
+    if (inAirway && !castReady()) setNasalState("loading");
+    Promise.all([prepareNose(), ...(inAirway ? [prepareCast()] : [])]).then(
       () => {
         if (here) setNasalState("ready");
       },
@@ -2085,7 +2087,7 @@ export function BodyView(props: Props) {
     return () => {
       here = false;
     };
-  }, [depth?.kind, !!alongBranch]);
+  }, [depth?.kind, inAirway]);
   const [nerveState, setNerveState] = useState(nervesReady() ? "ready" : "loading");
   useEffect(() => {
     if (depth?.kind !== "nerves" && depth?.kind !== "taste-path") return;
@@ -4693,7 +4695,7 @@ export function BodyView(props: Props) {
         !noseReady()
       )
         return;
-      if (live.current.depth?.bronchus && !castReady()) return;
+      if (live.current.depth?.airwayView === "inside" && !castReady()) return;
       if (
         (live.current.depth?.kind === "nerves" || live.current.depth?.kind === "taste-path") &&
         !nervesReady()
@@ -5071,7 +5073,10 @@ export function BodyView(props: Props) {
         if (seat) {
           // Vary magnification instead of pushing through a beating wall.
           const zoom = orbit.getDistance() / seat.radius;
-          const fov = (360 / Math.PI) * Math.atan(Math.tan((seat.fov * Math.PI) / 360) * zoom * zoom);
+          // Keep both main openings in reach in a portrait viewport.
+          const spread = zone === "air-inside" ? Math.max(1, Math.min(2.08, 1.05 / camera.aspect)) : 1;
+          const fov =
+            (360 / Math.PI) * Math.atan(Math.tan((seat.fov * Math.PI) / 360) * zoom * zoom * spread);
           if (Math.abs(fov - camera.fov) > 0.001) {
             camera.fov = fov;
             camera.updateProjectionMatrix();
@@ -10967,8 +10972,12 @@ export function BodyView(props: Props) {
                                                   ? "Veins"
                                                   : "Open"}
                 </span>
-                {immersed && (submerged || inColon) && (
-                  <PassageTravel read={() => opening} move={cut} view={props.view} />
+                {immersed && (submerged || inColon || inAirway) && (
+                  <PassageTravel
+                    read={() => opening}
+                    move={inAirway ? travelAir : cut}
+                    view={inAirway ? openingKey + (alongBranch ?? "") : props.view}
+                  />
                 )}
               </Opening>
             )}
@@ -11248,8 +11257,11 @@ export function BodyView(props: Props) {
                   <button aria-pressed={true} onClick={() => study(targetAddress(depth, depth.target))}>
                     {depth.title} ×
                   </button>
-                  {depth.target !== alongBranch && branchTo(depth.target) === depth.target && (
-                    <button className="airTravel" onClick={() => takeAirway(depth.target, opening)}>
+                  {alternate && (
+                    <button
+                      className="airTravel"
+                      onClick={() => takeAirway(alternate, alternate === depth.target ? opening : 0)}
+                    >
                       Follow branch
                     </button>
                   )}

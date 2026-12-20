@@ -11,13 +11,13 @@ const places: Record<string, Site> = {
     id: "left-main",
     name: "Left bronchus",
     color: "#ffa899",
-    note: "From this ridge, the left main bronchus takes air toward the two lobes of the left lung. Choose Inspect lungs to see the same branch in the chest.",
+    note: "From this ridge, the left main bronchus takes air toward the two lobes of the left lung. Choose Enter branch to follow it from the fork.",
   },
   "right-main": {
     id: "right-main",
     name: "Right bronchus",
     color: "#ffa899",
-    note: "The right main bronchus descends more steeply. Its branches supply the three lobes on the right. Inspect lungs to see the route.",
+    note: "The right main bronchus descends more steeply. Its branches supply the three lobes on the right. Choose Enter branch to follow it from the fork.",
   },
   passage: {
     id: "passage",
@@ -104,7 +104,7 @@ const visible: Record<NasalStop, string[]> = {
 const intro: Record<NasalStop, [string, string]> = {
   inside: [
     "Inside a breath",
-    "Move from the nose to the fork. Pause above the pale folds or look down a branch. Blue travels in, amber travels out. The travel and breath sliders move independently.",
+    "Move from the nose to the fork. Tap either opening, then choose Enter branch. Blue travels in, amber travels out. Move or pause independently of the breath.",
   ],
   profile: [
     "Where does the air turn?",

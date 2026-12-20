@@ -508,7 +508,7 @@ test("the assembled body retains every selectable range, group and connection", 
   await t.test(
     "Travel follows the nasal opening through the folds and arrives at two joined, selectable bronchi",
     async () => {
-      await prepareNose();
+      await Promise.all([prepareNose(), prepareCast()]);
       const f = snapshot(createBody()),
         view = nasalBreath(body);
       const inside = studyFor("lungs", "air-entry~air-entry!activity~~inside", "run")!;
@@ -549,15 +549,55 @@ test("the assembled body retains every selectable range, group and connection", 
         assert.equal(view.pick(ray(-0.33)), "right-main");
         assert.equal(view.pick(ray(0.33)), "left-main");
       }
-      const a = view.group.getObjectByName("left-main") as T.Mesh;
-      const b = view.group.getObjectByName("right-main") as T.Mesh;
-      const p = a.geometry.getAttribute("position"),
-        q = b.geometry.getAttribute("position");
-      for (let i = 22; i <= 44; i++)
-        assert.ok(
-          new T.Vector3().fromBufferAttribute(p, i).distanceTo(new T.Vector3().fromBufferAttribute(q, i)) <
-            0.001,
-        );
+      // Look into both routes from the last station in the windpipe.
+      // The cast and the view at the fork are the same on both sides.
+      const cast = view.group.getObjectByName("bronchial lumen") as T.Mesh;
+      const held = cast.matrixWorld.clone();
+      for (const id of ["FJ2458", "FJ2443"]) {
+        const route = studyFor("lungs", "air-entry~activity~~to-" + id, "run")!;
+        const b = breathAt(f, 0.71);
+        view.update(f, 0, b.full, "", 0, 0, false, route, b);
+        view.group.updateMatrixWorld(true);
+        assert.equal(view.group.getObjectByName("bronchial lumen"), cast);
+        assert.ok(held.elements.every((x, i) => Math.abs(x - cast.matrixWorld.elements[i]) < 1e-6));
+        assert.equal(view.pick(ray(-0.33)), "FJ2539");
+        assert.equal(view.pick(ray(0.33)), "FJ2450");
+      }
+      // The cast has a single open rim here, exactly on the end of
+      // the tracheal lining. The join must have no other open edges.
+      see(1);
+      const p = cast.geometry.getAttribute("position"),
+        faces = cast.geometry.getIndex()!.array,
+        edges = new Map<number, number>();
+      for (let i = 0; i < faces.length; i += 3)
+        for (let j = 0; j < 3; j++) {
+          const a = faces[i + j],
+            b = faces[i + ((j + 1) % 3)];
+          if (p.getY(a) < 1384 || p.getY(b) < 1384 || Math.abs(p.getX(a)) > 16 || Math.abs(p.getX(b)) > 16)
+            continue;
+          const edge = Math.min(a, b) * p.count + Math.max(a, b);
+          edges.set(edge, (edges.get(edge) ?? 0) + 1);
+        }
+      const rim = [...edges].filter(([, n]) => n === 1);
+      assert.equal(rim.length, 44);
+      const lining = view.group
+        .getObjectsByProperty("name", "airway")
+        .filter((o): o is T.Mesh => o instanceof T.Mesh && o.visible)
+        .map((o) => o.geometry.getAttribute("position"));
+      assert.ok(
+        lining.some((points) =>
+          Array.from({ length: 44 }, (_, j) => j).every(
+            (j) =>
+              new T.Vector3()
+                .fromBufferAttribute(points, j)
+                .distanceTo(new T.Vector3().fromBufferAttribute(p, p.count - 44 + j)) < 1e-5,
+          ),
+        ),
+      );
+      for (const [edge] of rim) {
+        assert.equal(p.getY(Math.floor(edge / p.count)), 1394);
+        assert.equal(p.getY(edge % p.count), 1394);
+      }
       view.update(
         f,
         0,
@@ -570,8 +610,8 @@ test("the assembled body retains every selectable range, group and connection", 
         breathAt(f, 0.2),
       );
       view.group.updateMatrixWorld(true);
-      assert.ok(!a.visible && !b.visible);
-      assert.ok(a.localToWorld(new T.Vector3()).length() < 0.001);
+      assert.ok(!cast.visible);
+      assert.ok(cast.localToWorld(new T.Vector3()).length() < 0.001);
       view.dispose();
     },
   );

@@ -11692,6 +11692,81 @@ try {
     await scene.locator(".matchName").first().click();
     await scene.locator('canvas[data-match=""]').waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=50&t=48&organ=lungs&view=air-entry~air-entry!activity~~inside&phase=.71&angle=air-inside&cut=100&pose=0,0,1,0,0,0&still=1&full=1",
+    );
+    await ready();
+    const room = p.locator(".bodyScene.immersed"),
+      cv = room.locator("canvas[data-camera]");
+    const travel = p.getByLabel("Travel from nose to bronchi"),
+      phase = p.getByLabel("Upper airway breath phase"),
+      arm = p.getByLabel("Travel along the bronchus");
+    await travel.waitFor();
+    await phase.waitFor();
+    await p.waitForTimeout(370);
+    const before = await cv.getAttribute("data-camera");
+    const touch = async (sign: number) => {
+      const a = (await cv.boundingBox())!;
+      const x = a.x + a.width / 2 + sign * Math.min(0.3 * a.width, 0.31 * a.height);
+      const y = a.y + a.height / 2;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    await click("Hide controls");
+    await touch(1);
+    await room.locator("canvas[data-target=left-main]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    await touch(-1);
+    await room.locator("canvas[data-target=right-main]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    await click("Enter branch");
+    await room.locator(".bronchialMap[data-bronchus=FJ2458]").waitFor();
+    assert.equal(await phase.inputValue(), "71");
+    assert.equal(await arm.inputValue(), "0");
+    await touch(1);
+    await room.locator("canvas[data-target=FJ2450]").waitFor();
+    await click("Follow branch");
+    await room.locator(".bronchialMap[data-bronchus=FJ2443]").waitFor();
+    assert.equal(await arm.inputValue(), "0");
+    const position = () => room.locator(".bronchialMap circle").getAttribute("cy");
+    const fork = await position();
+    await click("Travel forward");
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>(".opening input")?.value) > 3,
+    );
+    await click("Stop travel");
+    await p.waitForTimeout(300);
+    assert.notEqual(await position(), fork);
+    const held = await position();
+    await phase.fill("20");
+    await p.waitForTimeout(340);
+    assert.equal(held, await position());
+    await click("Branch");
+    await p.keyboard.down("s");
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>(".opening input")?.value) < 97,
+    );
+    await p.keyboard.up("s");
+    await p.waitForTimeout(300);
+    assert.equal(await phase.inputValue(), "20");
+    await click("Back to fork");
+    await travel.waitFor();
+    assert.equal(await travel.inputValue(), "100");
+    assert.equal(await phase.inputValue(), "20");
+    await click("Travel backward");
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>(".opening input")?.value) < 95,
+    );
+    await click("Stop travel");
+    await click("Folds");
+    assert.equal(await travel.inputValue(), "61");
+    assert.equal(await phase.inputValue(), "20");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Restore panels");
+    assert.ok(await travel.isVisible());
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

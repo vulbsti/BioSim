@@ -83,6 +83,14 @@ export function branchTo(id: string) {
   );
 }
 
+// A main opening is a choice of lung. Allow the opposite one to be
+// followed from the shared fork, without replacing a route on this side.
+export function alternateBranch(current: string, picked: string) {
+  const next = branchTo(picked);
+  if (current === next || branches.find((b) => b.id === current)?.main === picked) return "";
+  return next;
+}
+
 function part(key: string): Site | undefined {
   const found = branches.find((p) => p.id === key);
   const paired = key === "FJ2450" || key === "FJ2539";

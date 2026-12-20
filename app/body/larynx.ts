@@ -135,7 +135,7 @@ export function voiceBox(
       root,
     ),
   );
-  const air = new T.Vector2();
+  const air = new T.Vector3();
   const lining = cuts[0].material,
     finish = lining.onBeforeCompile;
   lining.customProgramCacheKey = () => "tissue-trachea";
@@ -143,14 +143,15 @@ export function voiceBox(
     finish.call(lining, shader, renderer);
     shader.uniforms.swallowAir = { value: air };
     shader.fragmentShader =
-      "uniform vec2 swallowAir;\n" +
+      "uniform vec3 swallowAir;\n" +
       shader.fragmentShader.replace(
         "#include <color_fragment>",
         `
      #include <color_fragment>
      float distanceDown=1474.-posLocal.y;
      float current=clamp(1.5*abs(swallowAir.y),0.,1.)*smoothstep(0.,23.,distanceDown);
-     float wave=pow(.5+.5*cos(distanceDown*.147-22.*swallowAir.x),4.);
+     if(swallowAir.z>0.)current*=smoothstep(1394.,1403.,posLocal.y);
+        float wave=pow(.5+.5*cos(distanceDown*.147-22.*swallowAir.x),4.);
      vec3 stream=swallowAir.y<0.?vec3(.59,.22,.048)+vec3(.42,.41,.19)*wave:vec3(.04,.46,.5)+vec3(.18,.52,.39)*wave;
      diffuseColor.rgb=mix(diffuseColor.rgb,stream,current);
     `,
@@ -168,7 +169,7 @@ export function voiceBox(
     inside = false,
     breathing?: { fill: number; flow: number; gentleClosure?: number; tunnel?: boolean },
   ) {
-    air.set(breathing?.fill ?? 0, breathing?.flow ?? 0);
+    air.set(breathing?.fill ?? 0, breathing?.flow ?? 0, breathing?.tunnel ? 1 : 0);
     const rise = 8.42 * f,
       forward = 5.18 * f;
     lifted.position.set(0, rise, forward);
@@ -211,7 +212,7 @@ export function voiceBox(
         end = k >= 2;
       cuts[k].visible = !end || cut > 0;
       for (let i = 0; i <= g.rows; i++) {
-        const h = tunnel ? 1377 + (106.8 * i) / g.rows : 1361 + (128 * i) / g.rows;
+        const h = tunnel ? 1394 + (89.8 * i) / g.rows : 1361 + (128 * i) / g.rows;
         const top = smooth(1464, 1482, h),
           lift = smooth(1394, 1474, h);
         const y = h + lift * rise;

@@ -342,6 +342,8 @@ At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=me
 
 ## Lungs and oxygen
 
+[Choose a lung at the fork](http://localhost:3016/body/?case=run&dose=50&t=48&organ=lungs&view=air-entry~air-entry!activity~~inside&phase=.71&angle=air-inside&cut=100&pose=0,0,1,0,0,0&still=1&full=1). Look down the windpipe with the breath held still. Touch one opening, then the other. **Enter branch** starts from that same spot. At the fork, touch the other side and choose **Follow branch** to switch. Move with the arrows or hold **W** or **S**. Stop before a split and drag the breath. The wall shows air changing direction while the camera stays put. **Back to fork** leads back toward the nose.
+
 [Follow cell 2 from air pocket 17](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=alveoli~bronchiole!activity%2521FJ2458!sacs~pocket-17-red-2&narrow=40&cut=100&phase=.45&still=1&angle=at-rim-side-17&pose=0,0,1,0,0,0). The circle marks one sample in the wall. Drag the breath and watch the oxygen value. **Enlarge** opens that same sample in a cut through the wall. **Follow** rides with it. Choose **Back to duct** to return. At any rim, tap a cell along the larger crossing vessel or choose **Blood**.
 
 [Watch blood in the air pocket wall](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=alveoli~bronchiole!activity%2521FJ2458!sacs~pocket-17&narrow=40&cut=100&phase=.45&still=1&angle=at-rim-side-17&pose=0,0,1,0,0,0). Drag the breath from 15% to 61%. Watch the red cells in the lining, then go back to 45% and change **Diameter loss**. Air can change direction while blood keeps moving forward. **Air sac** shows an enlarged example at the same instant. **Back to duct** restores the wall.
