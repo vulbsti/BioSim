@@ -12498,6 +12498,77 @@ try {
     assert.equal(minute(), "120");
     assert.equal(await p.getByLabel("Follow filtered glucose").inputValue(), "31");
   }
+  {
+    // Four branches reuse the surface clock. Click on the blood and
+    // stretch the cut independently of the camera, beat and body time.
+    await p.goto(url + "?case=run&dose=60&t=48&organ=heart&view=surface~lad&beat=.64&still=1");
+    await ready();
+    const beat = p.getByLabel("Scrub one heartbeat"),
+      canvas = p.locator(".bodyScene canvas");
+    await p.locator("canvas[data-beat='0.64'][data-part='surface~lad']").waitFor();
+    const camera = () => canvas.getAttribute("data-camera"),
+      home = await camera();
+    const cut = p.getByLabel("Open the coronary artery");
+    await click("Open branch");
+    await p.locator("canvas[data-extent=coronary-bend][data-beat='0.64']").waitFor();
+    await p.waitForTimeout(400);
+    assert.equal(await beat.inputValue(), "640");
+    const pose = await camera();
+    assert.notEqual(pose, home);
+    const box = (await canvas.boundingBox())!,
+      x = box.x + box.width / 2,
+      y = box.y + box.height * 0.52;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=blood]").waitFor({ timeout: 4000 });
+    await click("Muscle");
+    await p.locator("canvas[data-target=muscle]").waitFor();
+    assert.equal(await camera(), pose);
+    await cut.fill("59");
+    await beat.fill("240");
+    await p.locator("canvas[data-beat='0.24'][data-wall-opening='59']").waitFor();
+    await click("On heart");
+    await p.locator('canvas[data-part="surface~lad"]').waitFor();
+    assert.equal(await camera(), home);
+    for (const [name, key] of [
+      ["right artery", "right-coronary"],
+      ["circumflex", "circumflex"],
+      ["left main", "left-main"],
+    ]) {
+      await click("Locate " + name);
+      const surface = p.locator('canvas[data-part="surface~' + key + '"]');
+      await surface.waitFor();
+      assert.equal(await camera(), home);
+      await click("Open branch");
+      await cut.waitFor();
+      await p.locator("canvas[data-extent=coronary-bend]").waitFor();
+      assert.equal(await beat.inputValue(), "240");
+      assert.equal(await cut.inputValue(), "59");
+      assert.ok(new URL(p.url()).searchParams.get("view")?.includes("!" + key));
+      await click("On heart");
+      await surface.waitFor();
+    }
+    await click("Open branch");
+    await click("Lining");
+    await p.locator("canvas[data-target=lining]").waitFor();
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(href).searchParams.get("beat"), "0.24");
+    await p.goto(href);
+    await ready();
+    await p.locator("canvas[data-extent=coronary-bend][data-target=lining]").waitFor();
+    assert.equal(await cut.inputValue(), "59");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Play beat");
+    await p.waitForFunction(
+      () => document.querySelector(".bodyScene canvas")?.getAttribute("data-beat") !== "0.24",
+    );
+    await click("Pause beat");
+    await p.waitForTimeout(350);
+    const paused = await beat.inputValue();
+    await p.waitForTimeout(240);
+    assert.equal(await beat.inputValue(), paused);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -12,6 +12,19 @@ export function supplySelected(id?: string) {
   return id === "surface~coronary" || supplyMap.some((s) => id === "surface~" + s.id);
 }
 export type BranchMark = { id: string; point: T.Vector3 };
+export function supplyPoints(graph: VesselGraph, branch: (typeof supplyMap)[number]) {
+  const root = branch.id === "left-main" || branch.id === "right-coronary";
+  const path: T.Vector3[] = [],
+    radii: number[] = [];
+  for (const s of graph.segments) {
+    if (s.part !== branch.part) continue;
+    for (let j = path.length || root ? 3 : 0; j < s.points.length; j += 3) {
+      path.push(new T.Vector3().fromArray(s.points, j).multiplyScalar(0.1));
+      radii.push(s.radiusMm);
+    }
+  }
+  return { path, radii };
+}
 // Trace only the intact atlas trunks. The first point on each origin is
 // inside the aorta. Start at the next station on the actual artery.
 export function connectSupply(g: T.BufferGeometry, graph: VesselGraph) {
@@ -23,16 +36,11 @@ export function connectSupply(g: T.BufferGeometry, graph: VesselGraph) {
     near = new T.Vector3();
   const marks: BranchMark[] = [];
   let fork = 0;
-  for (const { id, part, at } of supplyMap) {
+  for (const branch of supplyMap) {
+    const { id, at } = branch;
     const right = id === "right-coronary";
     const root = right || id === "left-main";
-    const path: T.Vector3[] = [];
-    for (const s of graph.segments) {
-      if (s.part !== part) continue;
-      for (let j = path.length || root ? 3 : 0; j < s.points.length; j += 3) {
-        path.push(new T.Vector3().fromArray(s.points, j).multiplyScalar(0.1));
-      }
-    }
+    const { path } = supplyPoints(graph, branch);
     if (path.length < 2 || (!root && !fork)) continue;
     const start = root ? 0 : fork;
     let length = 0;

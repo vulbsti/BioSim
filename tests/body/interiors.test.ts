@@ -8176,3 +8176,71 @@ test("The colon ride and both renal interiors have unique, reversible examples",
     }
   }
 });
+import { readFileSync as readCoronaryGraph } from "node:fs";
+import { coronaryBend } from "../../app/body/coronaryBend";
+import { supplyMap } from "../../app/body/coronarySurface";
+import { coronarySection } from "../../app/body/coronarySection";
+
+test("A coronary section keeps its labelled station and all cells within the fitted bend", () => {
+  const graph = JSON.parse(readCoronaryGraph("public/models/vessel-graph.json", "utf8"));
+  const s = coronarySection(),
+    f = timeline("run", 60)[48];
+  const c = heartCycle({
+    heartRate: f.heartRate,
+    map: f.map,
+    sympathetic: f.sympathetic,
+    strokeVolume: f.strokeVolume,
+  });
+  const blood = s.group.children.find(
+    (m) => m.name === "blood" && m instanceof T.InstancedMesh,
+  ) as T.InstancedMesh;
+  s.connect!(graph);
+  const mat = new T.Matrix4(),
+    p = new T.Vector3(),
+    scale = new T.Vector3();
+  try {
+    for (const { id } of supplyMap) {
+      const bend = coronaryBend(graph, id)!;
+      const parent = "surface~" + id;
+      const study = studyFor("heart", address("coronary-slice", parent), "run")!;
+      assert.equal(study.parent, parent);
+      assert.ok(bend.station >= 0.4 && bend.station <= 0.6);
+      assert.ok(bend.curve.some((p) => p.y > 1) && bend.curve.some((p) => p.y < -1));
+      const update = (t: number, opening: number) =>
+        s.update(f, 0, 0, "", opening, t, false, { ...study, pulse: c });
+      const capture = () => Array.from(blood.instanceMatrix.array.slice(0, 16 * blood.count));
+      for (const phase of [0.07, 0.29, 0.78]) {
+        update(phase, 1);
+        assert.equal(s.group.userData.branch, id);
+        assert.ok(blood.count > 150);
+        for (let j = 0; j < blood.count; j++) {
+          blood.getMatrixAt(j, mat);
+          p.setFromMatrixPosition(mat);
+          scale.setFromMatrixScale(mat);
+          const closest = Math.min(...bend.curve.map((q) => p.distanceTo(q)));
+          assert.ok(closest + scale.x < 0.98 * bend.radius, id + " outside lumen");
+        }
+        const snapshot = capture();
+        update(phase, 0);
+        assert.deepEqual(capture(), snapshot);
+        assert.equal(s.pick(new T.Raycaster(new T.Vector3(0, 0, 65), new T.Vector3(0, 0, -1))), "outer");
+        update(phase + 0.02, 0.91);
+        assert.notDeepEqual(capture(), snapshot);
+      }
+      update(0, 1);
+      const seam = capture();
+      update(1, 1);
+      // Lane instances exchange indices at the edge. There is no flash on reset.
+      const order = (a: number[]) =>
+        Array.from({ length: blood.count }, (_, i) =>
+          a
+            .slice(i * 16, i * 16 + 16)
+            .map((x) => Math.round(x * 1000))
+            .join("/"),
+        ).sort();
+      assert.deepEqual(order(capture()), order(seam));
+    }
+  } finally {
+    s.dispose();
+  }
+});

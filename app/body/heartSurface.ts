@@ -98,7 +98,7 @@ const sites: Record<string, Site> = {
     "lad",
     "Front coronary artery",
     "The left anterior descending artery runs in the groove between the ventricles. It supplies part of the muscular wall and the partition inside the heart.",
-    ["Open artery ↗", "#artery"],
+    ["Heart lab ↗", "#artery"],
   ),
 };
 
