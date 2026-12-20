@@ -129,6 +129,38 @@ const examples = {
   dilution: ["Water · 12 min", "case=drink&dose=600&t=24"],
   drink: ["Water · 1 h", water],
   heat: ["36°C · 48 min", "case=heat&dose=36&t=192"],
+  elbow: [
+    "Right arm · 72°",
+    "case=run&dose=60&t=48&curl=72&cut=0&still=1&angle=right-arm&pose=0,.05,1,0,0,0",
+  ],
+  palm: [
+    "Follow the thumb",
+    "case=run&dose=60&t=48&curl=72&cut=29&palm=54&still=1&angle=right-arm-turn&pose=0,.05,1,0,0,0",
+  ],
+  drops: [
+    "Less lipase · 24 min",
+    "case=meal&dose=75&food=mixed&t=48&still=1&phase=.78&angle=paired-drops&pose=0,0,1,0,0,0&compare=lipase",
+  ],
+  split: [
+    "Two cuts · one enzyme",
+    "case=meal&dose=75&food=mixed&t=48&still=1&phase=.26&angle=lipase-fold&pose=0,0,1,0,0,0",
+  ],
+  packet: [
+    "Mixed meal · 24 min",
+    "case=meal&dose=75&food=mixed&t=48&still=1&phase=.075&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0",
+  ],
+  valveJoin: [
+    "Left collarbone",
+    "case=meal&dose=75&food=mixed&t=120&phase=.47&still=1&cut=100&angle=lymph-wall&pose=.045,-.05,.998,0,0,0",
+  ],
+  colonWall: [
+    "Lining · 6 h",
+    "case=meal&food=mixed&dose=75&t=120&later=360&still=1&cut=100&pose=0,0,1,0,0,0",
+  ],
+  crossing: [
+    "Salt and water · 6 h",
+    "case=meal&food=mixed&dose=75&t=120&later=360&still=1&cut=46&angle=one-crossing&pose=0,0,1,0,0,0",
+  ],
   knee: ["2 kg cuff", run + "&bend=72&cuff=2"],
   tap: ["Tendon tap · 0 ms", run + "&ms=0"],
   nerve: ["Spindle · 5 ms", run + "&ms=5"],
@@ -1334,6 +1366,70 @@ export const destinations: Destination[] = [
     preset: "tap",
     words: "leg knee kick reflex nerve stretch thigh hammer",
   },
+  {
+    subject: "Movement",
+    title: "Bend the elbow",
+    region: "muscle",
+    view: "elbow~FJ1478",
+    preset: "elbow",
+    words: "biceps triceps hinge tendons arms muscles humerus forearm motion curl elbow",
+  },
+  {
+    subject: "Movement",
+    title: "Turn the palm over",
+    region: "muscle",
+    view: "elbow~elbow!FJ1478~~turn",
+    preset: "palm",
+    words: "forearm pronation rotation supination radius ulna elbow hand wrist palm thumb finger pronator",
+  },
+  {
+    subject: "Digestion",
+    title: "Compare two fat droplets",
+    region: "pancreas",
+    view: "mixing~biliary~~pair",
+    preset: "drops",
+    words: "lipid lipase pancreatic enzyme oil fat bile duodenum digestion comparison",
+  },
+  {
+    subject: "Digestion",
+    title: "See lipase split a fat molecule",
+    region: "pancreas",
+    view: "lipase-cut~mixing!biliary!!pair",
+    preset: "split",
+    words: "fat pancreatic lipase digestion enzyme duodenum triglyceride fat oil cleavage pocket",
+  },
+  {
+    subject: "Digestion",
+    title: "Follow fat through a lining cell",
+    region: "gut",
+    view: "tunnel~tunnel!passage~uptake~fat",
+    preset: "packet",
+    words: "lipid fat absorption intestinal wall micelle chylomicron lymph villus gut nutrient",
+  },
+  {
+    subject: "Fuel",
+    title: "Watch lymph join blood",
+    region: "gut",
+    view: "lymph-valve~lymph!fat-body!angle",
+    preset: "valveJoin",
+    words: "lymph duct chyle valve subclavian vein neck chylomicron fat lymphatic",
+  },
+  {
+    subject: "Digestion",
+    title: "Look into the colon glands",
+    region: "gut",
+    view: "colon-wall~colon!!water",
+    preset: "colonWall",
+    words: "colon crypts glands bowel mucus goblet cells water lining",
+  },
+  {
+    subject: "Digestion",
+    title: "See how the colon absorbs water",
+    region: "gut",
+    view: "colon-wall~colon-wall!colon%21%21water~~cross",
+    preset: "crossing",
+    words: "colon water balance absorption sodium salt epithelium lining blood large intestine",
+  },
 ];
 export function sampleFor(d: Destination) {
   const [label, q] = examples[d.preset];
@@ -1356,7 +1452,10 @@ export function localTitle(d: Destination, id: Case) {
   if (d.preset === "cavity" && id === "drink") return "Look across the water in the stomach";
   return d.title;
 }
-export function available(d: Destination, id: Case, mixed = false) {
+export function available(d: Destination, id: Case, mixed = false, comparingLipase = false) {
+  if (d.preset === "drops") return id === "meal" && mixed && comparingLipase;
+  if (["split", "packet", "valveJoin"].includes(d.preset)) return id === "meal" && mixed;
+  if (d.preset === "colonWall" || d.preset === "crossing") return id === "meal";
   if (d.preset === "submerged") return id === "meal";
   if (d.preset === "pepsin") return id === "meal" && mixed;
   if (
@@ -1401,11 +1500,19 @@ function matches(d: Destination, query: string) {
   if (query.toLowerCase() === d.subject.toLowerCase()) return true;
   return wordMatch(query, [d.title, area?.name, area?.terms, d.words].join(" "));
 }
-export function findScenes(query: string, category: Subject | null, current?: Case, mixed = false) {
+export function findScenes(
+  query: string,
+  category: Subject | null,
+  current?: Case,
+  mixed = false,
+  comparingLipase = false,
+) {
   const q = query.trim().toLowerCase();
   const found = destinations.filter(
     (d) =>
-      (!category || d.subject === category) && matches(d, q) && (!current || available(d, current, mixed)),
+      (!category || d.subject === category) &&
+      matches(d, q) &&
+      (!current || available(d, current, mixed, comparingLipase)),
   );
   // Typing "red cell" should open that cell before other scenes that mention it.
   const score = (d: Destination) =>

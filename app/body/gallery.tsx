@@ -28,6 +28,7 @@ export const firstLook = [
   "stomach-swallow",
   "air-sac",
   "gut-bend",
+  "muscle-elbow",
   "heart-coronary-slice",
   "islet",
   "stomach-filling",
@@ -39,6 +40,8 @@ export const firstLook = [
   "villus",
   "island",
   "ear",
+  "pancreas-lipase-cut",
+  "gut-crossing",
   "stomach-pepsin",
   "stomach-taste-bud",
   "kidneys-glomerulus",
@@ -179,6 +182,8 @@ export function localPicture(d: Destination, id: Case) {
 export function previewId(d: Destination) {
   if (d.preset === "coating") return "stomach-reflux-wall";
   if (d.preset === "ride") return "gut-ride";
+  if (d.preset === "drops" || d.preset === "palm" || d.preset === "packet" || d.preset === "crossing")
+    return d.region + "-" + sceneKey(d);
   if (d.preset === "submerged" || d.preset === "filling" || d.preset === "cavity")
     return "stomach-" + d.preset;
   return pictureOf(d) ?? d.region + "-" + d.view.split("~")[0].replace(/[^a-z0-9-]/g, "-");

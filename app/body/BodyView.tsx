@@ -574,7 +574,9 @@ export function BodyView(props: Props) {
   const organ = props.stage < 0 ? props.focus : null;
   const layer = isLayer(organ);
   const { depth, study, sensitivity } = props;
-  const actualPlace = !props.preview ? viewedAt(depth?.kind) : undefined;
+  const actualPlace = !props.preview
+    ? viewedAt(depth?.elbow?.turn !== undefined ? "palm" : depth?.kind)
+    : undefined;
   const nutrients =
     depth?.kind === "villus" || depth?.kind === "tunnel" || depth?.kind === "bend"
       ? opportunities(props.frame)

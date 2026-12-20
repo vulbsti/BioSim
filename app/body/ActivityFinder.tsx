@@ -16,6 +16,7 @@ export function Explore({
   ref,
   selected,
   activeView,
+  comparingLipase,
   mixed,
   id,
   clock,
@@ -27,6 +28,7 @@ export function Explore({
   ref: Ref<BrowseHere>;
   selected: Region | null;
   activeView?: string;
+  comparingLipase: boolean;
   mixed: boolean;
   id: Case;
   clock: string;
@@ -86,7 +88,8 @@ export function Explore({
     if (results.current) results.current.scrollTop = 0;
   }, [q, category, local, mapping, place]);
   const scoped = place === "near" && !!selected;
-  const found = !shown || mapping ? [] : findScenes(q, category, local ? id : undefined, mixed);
+  const found =
+    !shown || mapping ? [] : findScenes(q, category, local ? id : undefined, mixed, comparingLipase);
   const visible = scoped
     ? found.filter((d) => nearOrgan(d, selected, activeView))
     : place
@@ -102,7 +105,9 @@ export function Explore({
     local && scoped && activeView
       ? others.find(
           (d) =>
-            d.region === selected &&
+            (d.region === selected ||
+              ((activeView === "elbow" || activeView === "palm") && selected === "bones") ||
+              ["lipase-cut", "mixing", "drops", "lymph-valve"].includes(activeView)) &&
             (sceneKey(d) === activeView || (d.view === "activity" && activeView === "activity")),
         )
       : undefined;

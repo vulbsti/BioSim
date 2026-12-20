@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Follow the thumb](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=elbow~elbow!FJ1478~~turn&curl=72&cut=86&palm=132&still=1&angle=right-arm-turn&pose=0,.05,1,0,0,0) · [PR 396](https://github.com/vulbsti/BioSim/pull/396). **Turn palm** opens a separate forearm study from either arm. Trace the thumb, compare each bone and inspect the muscle sheet near the wrist. The guided elbow bend stays where you left it.
+**Current work.** [Choose the left biceps](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&scope=body&view=FJ1478M&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1) · [PR 397](https://github.com/vulbsti/BioSim/pull/397). Find the elbow and palm by name in **Explore**. Eight additional entries cover the arm, digestion, lymph and colon. **This experiment** retains the current side and offers the paired fat droplets locally only when that comparison is active.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Refresh Explore with the working inner views. Check if a visitor can find an active process, tell where they are and move back to the whole body. Revisit the four experiments and fix the largest visible gaps.
+**Next visible work.** Check whether someone can step into a scene and keep investigating while the side panels are hidden. Compare the digestive and movement views on desktop and phone. Preserve selection, the clock, depth and a visible way out.
 
-**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 377, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 396 all 351 Body checks passed. Pulse passed 15 checks and its browser walkthrough at PR 385. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 370 all 186 previews decoded. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 377, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 397 all 352 Body checks passed. Pulse passed 15 checks and its browser walkthrough at PR 385. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 397 all 194 previews decoded, including 149 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Reach a working structure from Explore · [PR 397](https://github.com/vulbsti/BioSim/pull/397)
+
+- Added eight examples and local destinations. Search by structure or action. The forearm returns to the chosen side and bend. Colon water transport returns to its parent gland view, preserving the late meal clock.
+- Rebuilt 36 example and path images. Checked mappings for 149 activities, availability across experiments and entry from the selected left biceps. Tested both widths with the colon crossing and the arm.
 
 ### 21 December · What turns the palm? · [PR 396](https://github.com/vulbsti/BioSim/pull/396)
 
