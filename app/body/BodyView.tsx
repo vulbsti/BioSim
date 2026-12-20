@@ -157,6 +157,7 @@ import {
   releaseAddress,
   studyFor,
   variant,
+  toggleTaste,
   toggleAroma,
   coronaryAddress,
   turnAddress,
@@ -1352,6 +1353,7 @@ export function BodyView(props: Props) {
     mark?.zone === "calf-view" || props.depth?.kind === "calf-section",
   );
   const lastChannel = useRef("calf");
+  const [atEar, inspectTaste] = useState(mark?.zone === "taste-ear");
   const [closeBulb, seeBulb] = useState(mark?.zone === "bulb-detail");
   const [smellView, placeSmell] = useState(
     mark?.zone === "cilia" || mark?.zone === "cribriform" ? mark.zone : "smell-cells",
@@ -1526,31 +1528,35 @@ export function BodyView(props: Props) {
                                                                                                 : locationView;
   const [aboveJaw, viewJaw] = useState(mark?.zone === "above-jaw");
   const zone =
-    depth?.kind === "smell-contact"
-      ? "smell-contact"
-      : depth?.kind === "smell-relay"
-        ? "smell-relay"
-        : depth?.kind === "smell-bulb"
-          ? closeBulb
-            ? "bulb-detail"
-            : "smell-bulb"
-          : branch
-            ? atBed
-              ? cellClock
-                ? "cell-pair"
-                : "muscle-pair"
-              : "artery-pair"
-            : nasal
-              ? "air-" + depth.airwayView
-              : depth?.kind === "chew" && depth.cheek
-                ? "cheek"
-                : depth?.kind === "chew" && aboveJaw
-                  ? "above-jaw"
-                  : heartVisit
-                    ? heartVisit.zone
-                    : atSac && seat
-                      ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
-                      : viewpoint;
+    depth?.kind === "taste-path"
+      ? atEar
+        ? "taste-ear"
+        : "taste-path"
+      : depth?.kind === "smell-contact"
+        ? "smell-contact"
+        : depth?.kind === "smell-relay"
+          ? "smell-relay"
+          : depth?.kind === "smell-bulb"
+            ? closeBulb
+              ? "bulb-detail"
+              : "smell-bulb"
+            : branch
+              ? atBed
+                ? cellClock
+                  ? "cell-pair"
+                  : "muscle-pair"
+                : "artery-pair"
+              : nasal
+                ? "air-" + depth.airwayView
+                : depth?.kind === "chew" && depth.cheek
+                  ? "cheek"
+                  : depth?.kind === "chew" && aboveJaw
+                    ? "above-jaw"
+                    : heartVisit
+                      ? heartVisit.zone
+                      : atSac && seat
+                        ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
+                        : viewpoint;
   const treadmill =
     props.id === "run" &&
     !props.focus &&
@@ -1780,7 +1786,7 @@ export function BodyView(props: Props) {
   }, [depth?.kind, !!alongBranch]);
   const [nerveState, setNerveState] = useState(nervesReady() ? "ready" : "loading");
   useEffect(() => {
-    if (depth?.kind !== "nerves") return;
+    if (depth?.kind !== "nerves" && depth?.kind !== "taste-path") return;
     let active = true;
     prepareNerves().then(
       () => {
@@ -1851,7 +1857,9 @@ export function BodyView(props: Props) {
     (depth?.kind === "flavor" || depth?.kind === "smell-bulb" || nasal) &&
     nasalState !== "ready"
       ? nasalState
-      : context === "ready" && depth?.kind === "nerves" && nerveState !== "ready"
+      : context === "ready" &&
+          (depth?.kind === "nerves" || depth?.kind === "taste-path") &&
+          nerveState !== "ready"
         ? nerveState
         : context === "ready" && depth?.kind === "touch" && armState !== "ready"
           ? armState
@@ -2779,6 +2787,12 @@ export function BodyView(props: Props) {
         else if (bone) center.set(0, 29.5, 1.3);
         else center.set(0, 1.7, 0);
         camera.near = 0.08;
+      } else if (mode === "taste-path") {
+        const near = live.current.zone === "taste-ear";
+        size = near ? Math.max(61.6, 85.2 / camera.aspect) : Math.max(149, 192 / camera.aspect);
+        if (near) center.set(-29.2, 1579.61, -12.5);
+        else center.set(-13, 1559, 15.32);
+        camera.near = 0.18;
       } else if (mode === "taste-bud") {
         const pore = live.current.zone === "taste-pore",
           nerve = live.current.zone === "taste-fiber";
@@ -3153,6 +3167,13 @@ export function BodyView(props: Props) {
       else if (mode === "brush") camera.position.set(0.051, 0.068, 1).setLength(distance).add(center);
       else if (mode === "amylase" || mode === "pan-amylase")
         camera.position.set(0.22, 0.55, 1).setLength(distance).add(center);
+      else if (mode === "taste-path")
+        (live.current.zone === "taste-ear"
+          ? camera.position.set(-0.194, 0.713, 0.674)
+          : camera.position.set(-1, 0.247, 0.376)
+        )
+          .setLength(distance)
+          .add(center);
       else if (mode === "smell-contact") camera.position.set(0.071, 0.064, 1).setLength(distance).add(center);
       else if (mode === "smell-relay") camera.position.set(0.077, 0.069, 1).setLength(distance).add(center);
       else if (mode === "smell-bulb") camera.position.set(0.184, 0.181, 1).setLength(distance).add(center);
@@ -4201,7 +4222,11 @@ export function BodyView(props: Props) {
       )
         return;
       if (live.current.depth?.bronchus && !castReady()) return;
-      if (live.current.depth?.kind === "nerves" && !nervesReady()) return;
+      if (
+        (live.current.depth?.kind === "nerves" || live.current.depth?.kind === "taste-path") &&
+        !nervesReady()
+      )
+        return;
       if (live.current.depth?.kind === "touch" && !touchReady()) return;
       if (!meshes.size && live.current.requiresAtlas) {
         if (!requested) requestAtlas();
@@ -5328,6 +5353,7 @@ export function BodyView(props: Props) {
         );
       }
       renderer.localClippingEnabled =
+        mode === "taste-path" ||
         mode === "swallow" ||
         mode === "sinusoid-wall" ||
         mode === "filter-wall" ||
@@ -6112,6 +6138,7 @@ export function BodyView(props: Props) {
               "depthTop" +
               (nasal ||
               depth.kind === "chew" ||
+              depth.kind === "taste-path" ||
               depth.kind === "smell-contact" ||
               depth.kind === "smell-relay" ||
               depth.kind === "smell-bulb" ||
@@ -6257,6 +6284,7 @@ export function BodyView(props: Props) {
                                                 depth.kind === "principal" ||
                                                 depth.kind === "pept1" ||
                                                 depth.kind === "brush" ||
+                                                depth.kind === "taste-path" ||
                                                 depth.kind === "smell-contact" ||
                                                 depth.kind === "smell-relay" ||
                                                 depth.kind === "smell-bulb" ||
@@ -7776,26 +7804,35 @@ export function BodyView(props: Props) {
                 </button>
               </>
             )}
-            {depth.kind === "taste-bud" && (
+            {(depth.kind === "taste-bud" || depth.kind === "taste-path") && (
               <>
-                <button
-                  className="depthBack"
-                  onClick={() => placeBud(budView === "taste-pore" ? "taste-bud" : "taste-pore")}
-                >
-                  {budView === "taste-pore" ? "Whole bud" : "At pore"}
-                </button>
-                <button
-                  className="depthBack"
-                  onClick={() => placeBud(budView === "taste-fiber" ? "taste-bud" : "taste-fiber")}
-                >
-                  {budView === "taste-fiber" ? "Whole bud" : "At nerve"}
-                </button>
+                {depth.kind === "taste-path" && (
+                  <button className="depthBack" onClick={() => inspectTaste(!atEar)}>
+                    {atEar ? "Whole route" : "At ear"}
+                  </button>
+                )}
+                {depth.kind === "taste-bud" && (
+                  <>
+                    <button
+                      className="depthBack"
+                      onClick={() => placeBud(budView === "taste-pore" ? "taste-bud" : "taste-pore")}
+                    >
+                      {budView === "taste-pore" ? "Whole bud" : "At pore"}
+                    </button>
+                    <button
+                      className="depthBack"
+                      onClick={() => placeBud(budView === "taste-fiber" ? "taste-bud" : "taste-fiber")}
+                    >
+                      {budView === "taste-fiber" ? "Whole bud" : "At nerve"}
+                    </button>
+                  </>
+                )}
                 <button
                   className="depthBack pinchNose"
                   aria-pressed={!!depth.blocked}
                   onClick={() => {
                     passed?.pause();
-                    study(variant(depth, depth.blocked ? "" : "held", depth.target));
+                    study(toggleTaste(depth));
                   }}
                 >
                   {depth.blocked ? "Restore ATP" : "Hold ATP"}
@@ -9349,6 +9386,7 @@ export function BodyView(props: Props) {
               depth.selection ||
               depth.evening ||
               depth.calcium ||
+              depth.kind === "taste-path" ||
               depth.kind === "smell-contact" ||
               depth.kind === "smell-relay" ||
               depth.kind === "smell-bulb" ||

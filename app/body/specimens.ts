@@ -46,6 +46,7 @@ import { smellContact } from "./smellContact";
 import { olfactoryRelay } from "./olfactoryRelay";
 import { olfactoryBulb } from "./olfactoryBulb";
 import { smellCells } from "./olfaction";
+import { tasteRoute } from "./tasteRoute";
 import { tasteBud } from "./tasteBud";
 import { flavorScene } from "./flavor";
 import { chewingScene } from "./chewing";
@@ -216,6 +217,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   "smell-relay": olfactoryRelay,
   "smell-contact": smellContact,
   "taste-bud": tasteBud,
+  "taste-path": tasteRoute,
   antrum: gastricVista,
   "acid-gate": gastricPumpScene,
   "filter-wall": filterScene,
@@ -303,6 +305,7 @@ const anatomical = new Set<StudyKind>([
   "joint",
   "drainage",
   "lymph",
+  "taste-path",
   "chew",
   "flavor",
   "swallow",
