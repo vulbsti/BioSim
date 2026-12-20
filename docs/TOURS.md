@@ -213,6 +213,8 @@ At the gland, choose [Protection](http://localhost:3016/body/?case=meal&dose=75&
 
 ## Intestines and digestion
 
+[Look along the wet folds](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1&full=1). Pick one projection above the liquid, choose **Inside this villus**, then slide from **Surface** to **Inside**. Tap the central green channel or one of the red loops. **Back to lining** keeps the same site selected. From the passage, **Where food crosses** chooses a projection in contact with the liquid for a separate replay.
+
 [Compare the meal with portal blood](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&still=1). Compare **Start** with minute 24. The stomach, liquid in the coils and pulses in the portal vein change together. Switch to **Protein** for amino acids, or **Fat** to find the lymph duct. Choose the vessel to see what the model counts.
 
 [Travel with fat](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!passage~uptake~fat&trace=fatUptake&path=Fat.contact&still=1&phase=.075&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&compare=lipase). The green carrier stays behind as three products leave it. Drag through the cell to see a new gold package in the lymph vessel. [Check the first bend](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-26947!open~leaf-26947~fat-1000000&angle=gut-contact-track-bend&pose=-.108,.121,.986,0,0,0&phase=.19&still=1&cut=100) for another angle on release.

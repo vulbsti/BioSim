@@ -260,10 +260,14 @@ export function washContact(
       release.copy(sample);
       release.y += 0.156 * smooth(0, 0.42, d);
     }
+    // The fold is enlarged until one villus fills the view. Compensate
+    // for that scale so the three products stay legible at a taller site.
+    // The bend uses a separate specimen and magnification.
+    const packetScale = surface ? 1 / body.scale.x : 1.62;
     const lipidRadius = (u: number) => {
       const wall = smooth(0.105, 0.213, u) * smooth(0.571, 0.434, u);
       const radius = (0.14 - 0.051 * smooth(0.16, 0.45, u)) * (1 - 0.376 * wall);
-      return radius * (surface ? 1 : 1.62) * (1 - 0.17 * smooth(0.52, 0.685, u));
+      return radius * packetScale * (1 - 0.17 * smooth(0.52, 0.685, u));
     };
     packet(fat ? t : undefined, cursor, release, lipidRadius(t) * fade, lipidRadius(0.165));
     paint.color.setHex(k === "amino" ? 0xff8761 : water ? 0x62ddfb : 0xffeeaf);

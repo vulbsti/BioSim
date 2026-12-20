@@ -15,6 +15,7 @@ import {
   cos,
   sqrt,
   sat,
+  smooth,
   min,
   max,
   type InteriorScene,
@@ -121,7 +122,9 @@ export function intestineScene(tunnel = false): InteriorScene {
       u,
       x,
       y: 5 * cos(6.12 * u) + 8 * sin(5.7 * u) - 2,
-      z: 7 * cos(6.3 * u) - 1,
+      // The passage continues around a bend. Keep its near section
+      // aligned with the saved approach and the fluid contact camera.
+      z: 7 * cos(6.3 * u) - 1 - 35 * smooth(0.38, 0.8, u),
       r: 34,
       wave: 0,
       pool: 0,
@@ -133,7 +136,10 @@ export function intestineScene(tunnel = false): InteriorScene {
     const choose = sin(a * 4 + u * 14) + 0.5 * sin(7 * a - 32 * u);
     const g = (17 * u + 0.142 * choose + 0.14 * sin(38 * u) + 0.042 * cos(11 * a + 78 * u)) * pi;
     const l = 0.46 + 0.5 * cos(u * 25 + 3 * a);
-    return (4.8 + 2.8 * l) * cos(g) ** 6 + 1.7 * cos(1.54 * g + sin(9 * a)) ** 4 + 0.6 * choose;
+    // Vary the prominence of each circular fold around the passage and
+    // across the bend. A softer shoulder meets the smaller corrugations.
+    const crest = (4.6 + 3.25 * l + 1.65 * cos(27 * u + a * 2)) * cos(g) ** 4;
+    return crest + 1.26 * cos(1.54 * g + sin(9 * a)) ** 4 + 0.54 * choose;
   }
   let previousAngle = -1;
   const elevations = new Float32Array((rows + 1) * (cols + 1));
@@ -156,7 +162,7 @@ export function intestineScene(tunnel = false): InteriorScene {
         const r = s.r - 3.15 - elevations[k];
         inner.points.setXYZ(k, s.x, s.y + r * cos(a), s.z - r * sin(a));
         if (changed) {
-          const b = 0.5 + 0.067 * elevations[k] + 0.13 * cos(a + 4);
+          const b = 0.27 + 0.049 * elevations[k] + 0.085 * cos(a + 4);
           inner.color.setXYZ(k, b, b * 0.86, b * 0.74);
         }
       }
@@ -317,9 +323,11 @@ export function intestineScene(tunnel = false): InteriorScene {
   if (tunnel) {
     body.rotation.set(0, pi / 2, 0);
     for (const obj of group.children) if (obj instanceof T.Light) obj.intensity *= 0.46;
-    const light = new T.PointLight(0xffd8bb, 490, 142, 1.85);
+    const light = new T.PointLight(0xffdec8, 550, 142, 1.85);
     light.position.set(2, 6, 42);
-    group.add(light);
+    const deeper = new T.PointLight(0xffbc86, 640, 55, 1.85);
+    deeper.position.set(-12, 6, -10);
+    group.add(light, deeper);
   } else body.rotation.set(0.22, -0.13, -0.12);
   return { group, update, pick, dispose, follow: lining.follow };
 }
