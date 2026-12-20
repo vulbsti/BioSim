@@ -102,6 +102,7 @@ const local: Partial<Record<StudyKind, Site>> = {
   brush: "small",
   colon: "colon",
   "colon-path": "colon",
+  "colon-wall": "colon",
   flora: "colon",
   "lipase-cut": "bend",
   "lymph-valve": "leftVeins",

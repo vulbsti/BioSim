@@ -2961,6 +2961,10 @@ export function BodyView(props: Props) {
         size = Math.max(813, 1160 / camera.aspect);
         center.set(0, -137, 0);
         camera.near = 1;
+      } else if (mode === "colon-wall") {
+        size = Math.max(124, 186 / camera.aspect);
+        center.set(0, -3, -2);
+        camera.near = 0.1;
       } else if (mode === "flora") {
         size = Math.max(125, 206 / camera.aspect);
         center.set(0, 3, 0);
@@ -3823,21 +3827,23 @@ export function BodyView(props: Props) {
                         ? -0.09
                         : mode === "knee"
                           ? 0.12
-                          : mode === "flora"
-                            ? 0.22
-                            : mode === "colon"
-                              ? 0.31
-                              : mode
-                                ? 0
-                                : focus === "brain"
-                                  ? 0.89
-                                  : focus === "liver"
-                                    ? live.current.zone === "portal"
-                                      ? -0.12
-                                      : -0.56
-                                    : focus === "heart"
-                                      ? 0.16
-                                      : 0.015,
+                          : mode === "colon-wall"
+                            ? 0.175
+                            : mode === "flora"
+                              ? 0.22
+                              : mode === "colon"
+                                ? 0.31
+                                : mode
+                                  ? 0
+                                  : focus === "brain"
+                                    ? 0.89
+                                    : focus === "liver"
+                                      ? live.current.zone === "portal"
+                                        ? -0.12
+                                        : -0.56
+                                      : focus === "heart"
+                                        ? 0.16
+                                        : 0.015,
             1,
           )
           .setLength(distance)
@@ -6459,23 +6465,25 @@ export function BodyView(props: Props) {
               ? " spinalView lightStudy"
               : depth?.kind === "spinal"
                 ? " spinalView"
-                : depth?.kind === "flora"
-                  ? " floraView"
-                  : depth?.kind === "colon" || depth?.kind === "colon-path"
-                    ? depth.kind === "colon-path"
-                      ? " colView colonAtlas" + (inColon ? " ridingColon" : "")
-                      : " colView"
-                    : depth?.kind === "antrum"
-                      ? " inPassage inStomach"
-                      : depth?.kind === "tunnel"
-                        ? " inPassage"
-                        : depth?.kind === "villus"
-                          ? " villous"
-                          : depth?.kind === "adipose"
-                            ? " cellular fatCells"
-                            : cellular
-                              ? " cellular"
-                              : "") +
+                : depth?.kind === "colon-wall"
+                  ? " colView absorbingWall"
+                  : depth?.kind === "flora"
+                    ? " floraView"
+                    : depth?.kind === "colon" || depth?.kind === "colon-path"
+                      ? depth.kind === "colon-path"
+                        ? " colView colonAtlas" + (inColon ? " ridingColon" : "")
+                        : " colView openSample"
+                      : depth?.kind === "antrum"
+                        ? " inPassage inStomach"
+                        : depth?.kind === "tunnel"
+                          ? " inPassage"
+                          : depth?.kind === "villus"
+                            ? " villous"
+                            : depth?.kind === "adipose"
+                              ? " cellular fatCells"
+                              : cellular
+                                ? " cellular"
+                                : "") +
         (depth
           ? " depthStudy" +
             (onBed ||
@@ -8866,6 +8874,11 @@ export function BodyView(props: Props) {
             ) : props.colon ? (
               depth.kind === "flora" ? (
                 <>
+                  {!depth.parent.startsWith("colon-wall") && (
+                    <button className="depthBack" onClick={() => study(address("colon-wall", props.view))}>
+                      Water uptake
+                    </button>
+                  )}
                   <button className="depthBack" onClick={props.colon.tag}>
                     {props.colon.f.withFibre ? "Remove fibre" : "Add fibre"}
                   </button>
@@ -8877,7 +8890,20 @@ export function BodyView(props: Props) {
                 </>
               ) : (
                 <>
-                  {depth.kind === "colon-path" ? (
+                  {depth.kind === "colon-wall" ? (
+                    <>
+                      {!depth.parent.startsWith("flora") && (
+                        <button className="depthBack" onClick={() => study(address("flora", props.view))}>
+                          Microbes
+                        </button>
+                      )}
+                      {!props.colon.f.uptake && (
+                        <button className="depthBack" onClick={() => props.colon?.seek(360)}>
+                          Go to 6h
+                        </button>
+                      )}
+                    </>
+                  ) : depth.kind === "colon-path" ? (
                     inColon ? (
                       <button className="depthBack" onClick={() => study(address("flora", props.view))}>
                         Microbes
@@ -8909,6 +8935,15 @@ export function BodyView(props: Props) {
                         Microbes
                       </button>
                     </>
+                  )}
+                  {(inColon || depth.kind === "colon") && (
+                    <button
+                      aria-label="Water uptake"
+                      className="depthBack waterWay"
+                      onClick={() => study(address("colon-wall", props.view))}
+                    >
+                      <span>Water </span>uptake
+                    </button>
                   )}
                   <div className="responseChoice" role="group" aria-label="Time in colon">
                     {[false, true].map((short) => (

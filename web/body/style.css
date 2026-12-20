@@ -12874,3 +12874,28 @@ body:has(.whereAtlas[open]) {
 .bodyScene canvas[data-pointing="hover"] {
   cursor: pointer;
 }
+.whole .waterWay {
+  color: #98eee5;
+  border-color: #58847d;
+}
+@media (max-width: 480px) {
+  .whole .colView .waterWay span {
+    display: none;
+  }
+  .whole .colView .waterWay {
+    text-transform: capitalize;
+  }
+  .whole .bodyScene.colView.openSample .depthTop,
+  .whole .bodyScene.absorbingWall .depthTop {
+    gap: 3px;
+  }
+  .whole .bodyScene.colView.openSample .depthBack,
+  .whole .bodyScene.absorbingWall .depthBack {
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+  .whole .bodyScene.colView.openSample .responseChoice button,
+  .whole .bodyScene.absorbingWall .responseChoice button {
+    padding-inline: 6px;
+  }
+}

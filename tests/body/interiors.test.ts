@@ -9828,3 +9828,52 @@ test("Colon water rests in the pouches without fibre. Uptake colour stops at the
   assert.deepEqual(frame(6), wet);
   scene.dispose();
 });
+import { colonExchangeScene } from "../../app/body/colonExchange";
+test("The crypt field opens into circulation. Tagged water stops at exit and perfusion continues", () => {
+  const scene = colonExchangeScene();
+  const frames = timeline("meal", 75),
+    pulses = arrivals(frames);
+  const parent = address("colon", "large", "water"),
+    view = address("colon-wall", parent);
+  assert.equal(studyFor("gut", view, "drink"), null);
+  const wall = studyFor("gut", view, "meal", true)!;
+  assert.equal(wall.parent, parent);
+  const named = (id: string) =>
+    scene.group.children.filter((o) => o.name === id && o instanceof T.Mesh) as T.Mesh[];
+  const cells = (id: string) => named(id).filter((o) => o instanceof T.InstancedMesh) as T.InstancedMesh[];
+  const showing = (id: string) => named(id).some((o) => o.visible);
+  const draw = (hour: number, fast = false, fibre = true, second = 1, opening = 1) => {
+    const f = colonAt(pulses, hour, fast, fibre);
+    atSample(wall, f);
+    scene.update(frames[48], 0, 0, "", opening, second, false, wall);
+    const red = cells("blood").find((m) => m.geometry.type === "LatheGeometry")!;
+    return {
+      red: red.instanceMatrix.array.slice(),
+      flow: showing("water"),
+      ions: showing("salt"),
+      pieces: cells("crypt")[0].count,
+    };
+  };
+  const before = draw(4),
+    wet = draw(6);
+  assert.ok(before.pieces > 0 && !before.flow && !before.ions);
+  assert.ok(wet.flow && wet.ions && wet.red.some((n) => !!n));
+  assert.ok(draw(6, false, true, 1, 0).pieces > wet.pieces);
+  assert.deepEqual(draw(6, false, false), wet);
+  const late = draw(16, true);
+  assert.ok(!late.flow && !late.ions && draw(16).flow);
+  assert.notDeepEqual(late.red, draw(16, true, false, 1.8).red);
+  assert.deepEqual(draw(6), wet);
+  for (const site of wall.sites) {
+    assert.ok(showing(site.id), site.name);
+    const selected = studyFor("gut", targetAddress(wall, site.id), "meal", true)!;
+    assert.equal(selected.target, site.id);
+    assert.equal(selected.parent, parent);
+  }
+  for (const mesh of scene.group.children)
+    if (mesh instanceof T.InstancedMesh) {
+      assert.ok(mesh.count <= mesh.instanceMatrix.count);
+      assert.ok(mesh.instanceMatrix.array.every(Number.isFinite));
+    }
+  scene.dispose();
+});
