@@ -5889,6 +5889,10 @@ try {
     const cv = p.locator(".bodyScene canvas[data-camera]");
     await cv.waitFor();
     await click("Freeze motion");
+    await click("Show walking example");
+    await p.locator(".bodyScene canvas:not([data-stride])").waitFor();
+    await p.getByTitle("Reset camera").click();
+    await p.waitForTimeout(350);
     const clock = p.getByLabel("Experiment time");
     const pose = await cv.getAttribute("data-camera"),
       bounds = (await cv.boundingBox())!;
@@ -9928,6 +9932,47 @@ try {
     await click("Restore node");
     await click("Back to nerves");
     await p.locator('[aria-valuetext="right cortex"]').waitFor();
+  }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&angle=surface&pose=.274,.014,.961,0,0,0&phase=.74972&still=1");
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    const frame = () => cv.getAttribute("data-stride"),
+      here = () => cv.getAttribute("data-camera");
+    await p.locator('canvas[data-stride="0.74972"]').waitFor();
+    await p.waitForTimeout(450);
+    const c = (await cv.boundingBox())!,
+      pose = await here(),
+      x = c.x + c.width * 0.5 - c.height * 0.049,
+      y = c.y + c.height * 0.617;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await heading("Right vastus medialis");
+    await p.locator("canvas[data-part=FJ1443]").waitFor();
+    assert.equal(await here(), pose);
+    await click("Resume motion");
+    await p.waitForTimeout(500);
+    assert.equal(await frame(), "0.74972", "An inspection holds this step while the heart keeps beating");
+    await click("Link to this view");
+    const share = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
+    assert.equal(share.searchParams.get("phase"), "0.74972");
+    assert.equal(share.searchParams.get("view"), "FJ1443");
+    await p.goto(share.href);
+    await ready();
+    await heading("Right vastus medialis");
+    await p.locator('canvas[data-stride="0.74972"]').waitFor();
+    await click("Enter muscles");
+    await click("Close-up");
+    await p.locator("canvas[data-extent=close]:not([data-stride])").waitFor();
+    await click("Back to body");
+    await p.locator('canvas[data-stride="0.74972"]').waitFor();
+    assert.equal(await here(), pose);
+    await click("Show all");
+    await p.locator(".muscleChoice").getByRole("button", { name: "Full body", exact: true }).click();
+    await click("Resume motion");
+    await p.locator('canvas[data-stride]:not([data-stride="0.74972"])').waitFor();
+    await click("See recovery · 20:30");
+    await p.locator("canvas[data-camera]:not([data-stride])").waitFor();
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

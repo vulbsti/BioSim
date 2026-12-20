@@ -344,6 +344,10 @@ The pale wrapping follows [the relation between transverse tubes and calcium sto
 
 ## Walking and muscle activity
 
+The Exercise overview repeats one 4 km/h example from the recordings below. At rest and during recovery the figure stands. Footprints switch off the stride without changing the experiment. Selection holds the stride and leaves circulation and breathing free to run. Freeze motion holds them all. A saved view includes the stride phase or the standing choice.
+
+The skeleton, muscle and connective tissues share the walking rig. Atlas skin and vessel trees follow two nearby joints per vertex. Internal organs move with an illustrated torso, pelvis or head transform, retaining local motions such as breathing. Contact light follows the feet. The arterial and venous signals still use the paths on the original vessel surfaces. Limb color shows aggregate muscle perfusion. This view cannot infer local muscle activation, individual gait or precise sliding between tissues.
+
 **Walk** illustrates a stride during the exercise experiment. The short slider runs from right heel contact to the next right heel contact. The lower experiment timeline covers 40 minutes. Step timing comes from the selected reference speed. The effort control drives the existing workload and oxygen calculations. The replay stops at rest. Blood flow, muscle oxygen use and heart rate continue to follow the whole-body experiment.
 
 We use [Moreira et al. 2021](https://www.nature.com/articles/s41597-021-00881-3) and their [open walking data](https://doi.org/10.6084/m9.figshare.13169240.v1). At 2, 3 and 4 km/h, 13 contributors had usable trials at all three speeds. The reducer takes medians within each contributor, then across contributors at each phase. The 244, 242 and 234 right-leg strides yield reference durations of 2.115, 1.410 and 1.070 seconds. Curves are sampled every 1% of a stride. Angles and muscle signals have a short centered average across 11 of the original 1001 samples. The first and last point share a boundary at heel strike. We use the first vertical force sample below 20 N after midstride for an illustrative toe-off marker.

@@ -20,6 +20,7 @@ export function readView(params: URLSearchParams) {
     wide: params.get("wide") === "1",
     expanded: params.get("full") === "1",
     frozen: params.get("still") === "1",
+    ...(params.get("stance") === "stand" ? { stand: true } : {}),
   };
 }
 export type ViewMark = NonNullable<ReturnType<typeof readView>>;
@@ -32,6 +33,7 @@ export function viewLink(url: string, mark: ViewMark) {
   if (mark.fade !== undefined && mark.fade !== 75) q.set("fade", String(mark.fade));
   if (mark.moment !== undefined) q.set("phase", String(Number(mark.moment.toFixed(6))));
   if (mark.wide) q.set("wide", "1");
+  if (mark.stand) q.set("stance", "stand");
   if (mark.expanded) q.set("full", "1");
   if (mark.frozen) q.set("still", "1");
   return href.href;

@@ -31,7 +31,7 @@ function segment(p: Detail, k: Limb) {
   if (c.y > 1470) return head;
   return -1;
 }
-function attach(g: T.BufferGeometry) {
+export function strideWeights(g: T.BufferGeometry) {
   const index = g.index!,
     p = g.getAttribute("position");
   const joints = new Uint8Array(p.count * 4),
@@ -48,7 +48,10 @@ function attach(g: T.BufferGeometry) {
       k = centre.x < 0 ? right : left;
     const fixed = segment(part, k);
     const upper =
-      Math.abs(centre.x) > 142 ||
+      // At hip height a lateral muscle (tensor fasciae latae) is as
+      // far from the midline as the upper arm. Only the wrist and
+      // hand lie beyond the pelvis here.
+      Math.abs(centre.x) > (centre.y < 990 ? 188 : 142) ||
       /teres |deltoid|triceps brachii|biceps brachii|subscapularis/i.test(part.name);
     const quad = /vastus/.test(part.name);
     const calf = /gastrocnemius/.test(part.name);
@@ -122,7 +125,7 @@ function paint(muscle: boolean) {
 }
 // Shadow positions follow the posed atlas. The warm accent follows
 // measured vertical loading for the whole foot. It is not a pressure map.
-function ground() {
+export function strideFloor() {
   const heel = [v3(), v3()],
     toe = [v3(), v3()],
     load = new T.Vector2();
@@ -170,7 +173,7 @@ type Draw = T.SkinnedMesh<T.BufferGeometry, T.MeshStandardMaterial>;
 export function walkingScene(parts?: BodyMeshes): InteriorScene {
   const d = diorama();
   const { rig, pose } = strideRig();
-  const floor = ground();
+  const floor = strideFloor();
   let network: ReturnType<typeof walkingReturn> | undefined;
   let venous = false;
   d.group.matrixAutoUpdate = false;
@@ -182,7 +185,7 @@ export function walkingScene(parts?: BodyMeshes): InteriorScene {
   for (const kind of ["muscle", "bones"] as const) {
     const geo = parts?.get(kind)?.geometry;
     if (!geo) continue;
-    const attrs = attach(geo),
+    const attrs = strideWeights(geo),
       index = geo.index!.array as Uint32Array;
     function add(name: string, indices: Uint32Array) {
       const g = new T.BufferGeometry();
