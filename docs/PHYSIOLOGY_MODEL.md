@@ -412,6 +412,12 @@ The motion illustrates net uptake and clearance for both lungs. Pair and triplet
 
 Following slows the passage and holds at the outlet. One displayed passage covers the stretched central portion of the vessel, excluding the ends where cells fade in and out. Leaving the camera on a cell and selecting a different structure keeps the current cell as the camera reference. There is no measured transit time, local gradient calculation or individual molecule tracking. When entered through a small airway, expansion and direction of air movement follow the local filling example. The blood readouts still cover the original experiment. A local restriction alone cannot establish total gas exchange.
 
+## Face and throat in the body
+
+The facial sites share the standing BodyParts3D frame with the skull and jaw. Each site comprises one or more named meshes. The atlas contains both outer ears in FJ2811, separated here at the midline. A small patch across the midline is excluded from the right cornea (FJ1340). The corneal material suggests an iris and pupil at shallow depth. Colours, iris fibres and surface veins are illustrative. The model leaves out facial soft tissue and many structures, including the third molars. In this view the labels describe function. The geometry does not measure performance, secretion or disease.
+
+The [National Eye Institute on sight](https://www.nei.nih.gov/eye-health-information/healthy-vision/how-eyes-work) and [tear flow](https://www.nei.nih.gov/eye-health-information/healthy-vision/how-eyes-work/how-tears-work), [a review of lacrimal anatomy](https://pmc.ncbi.nlm.nih.gov/articles/PMC10996330/), [NIDCD on hearing](https://www.nidcd.nih.gov/health/how-do-we-hear) and [voice](https://www.nidcd.nih.gov/health/taking-care-your-voice), [NIDCR on saliva](https://www.nidcr.nih.gov/health-info/saliva-salivary-gland-disorders) and [Cleveland Clinic on teeth](https://my.clevelandclinic.org/health/body/24655-teeth) inform the site descriptions.
+
 ## Two routes to flavor
 
 With the [same bite](../app/body/flavor.ts) at the end of chewing, dissolved sugar can reach taste cells in the mouth. Aroma compounds travel in air behind the palate. The amber cloud represents one [retronasal exhalation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4664350/) between swallows. The [soft palate](https://www.ncbi.nlm.nih.gov/books/NBK557817/) rises during swallowing, a different event. [Taste and smell](https://www.nidcd.nih.gov/health/taste-disorders) make different contributions to flavor.

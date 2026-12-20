@@ -40,6 +40,11 @@ export const organs = {
     "Each kidney has a gland above it. The outer cortex makes hormones including cortisol and aldosterone. The centre releases adrenaline during stress.",
     [],
   ],
+  face: [
+    "Face & throat",
+    "Trace the tear ducts into the nose, or turn the head to see where the mouth meets the throat. Tap a part to reveal its neighbors.",
+    [],
+  ],
   brain: [
     "Brain",
     "Tap a fold or an artery. Choose Activity to see the vessels beneath the surface. The readings cover the whole brain.",

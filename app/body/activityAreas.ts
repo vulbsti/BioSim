@@ -9,8 +9,8 @@ function area(name: string, organs: Region[], views: string, terms = ""): Area {
   return { name, organs, views: views.split(" "), terms };
 }
 export const areas = [
-  area("Mouth & throat", [], "chew amylase swallow", "saliva oesophagus esophagus"),
-  area("Taste & smell", ["brain"], "flavor taste-bud smell-cells", "flavour flavor senses"),
+  area("Mouth & throat", ["face"], "chew amylase swallow", "saliva oesophagus esophagus"),
+  area("Taste & smell", ["brain", "face"], "flavor taste-bud smell-cells", "flavour flavor senses"),
   area(
     "Stomach",
     ["stomach"],
@@ -65,9 +65,9 @@ export const areas = [
   area("Brain", ["brain"], "brain-barrier", "cortex cerebral blood"),
   area("Nerves", ["brain"], "nerves axon", "nervous system sensory tibial"),
   area("Touch", ["brain"], "touch fingertip", "hand finger nerves"),
-  area("Eyes", ["brain"], "eyes optic focus", "eye sight vision"),
-  area("Hearing", ["brain"], "ear cochlea hair", "ears sound ear"),
-  area("Balance", ["brain"], "balance canals otolith", "ear ears vestibular"),
+  area("Eyes", ["brain", "face"], "eyes optic focus", "eye sight vision"),
+  area("Hearing", ["brain", "face"], "ear cochlea hair", "ears sound ear"),
+  area("Balance", ["brain", "face"], "balance canals otolith", "ear ears vestibular"),
   area("Pineal gland", ["pineal"], "night pineal", "melatonin"),
   area("Pituitary gland", ["pituitary"], "pituitary thyroid-axis", "brain"),
   area("Thyroid", ["thyroid"], "thyroid follicle thyrocyte", "thyroid gland"),

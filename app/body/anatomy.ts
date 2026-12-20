@@ -30,6 +30,7 @@ import { airwaySurface, type Breath } from "./breathing";
 import { opticIds } from "./visualStudy";
 import { rightLegIds } from "./movement";
 import { loadLayers, loadSurface, surfaces, type Surface } from "../surfaces/data";
+import { faceDetails, faceMember, faceMeshes, faceShade } from "./faceAssets";
 import { bowelCoordinates, gutVertex } from "./gutWaves";
 import { abdominalSignal, transportLight, transportDefines } from "./abdominal";
 import { atlasField, pigmentVolume } from "./atlasField";
@@ -59,6 +60,7 @@ import { refine } from "../pulse/refine";
 import type { Frame, Case } from "./model";
 
 const colors: Record<Exclude<Region, import("./landmarks").Landmark>, string> = {
+  face: "#d69e82",
   brain: "#e9ae94",
   heart: "#fc5f4b",
   lungs: "#ce8178",
@@ -137,6 +139,10 @@ uniform float beat,breath,fill,meal,travel,workload;
 uniform vec3 deform;
 uniform vec4 stomachWave;
 varying float squeeze;
+#ifdef FACIAL
+attribute float faceTissue;
+varying float facial;
+#endif
 attribute float lobe;
 #ifdef SHADED
  attribute float contact;
@@ -156,6 +162,9 @@ void main(){
  #ifdef CEREBRAL
  // Enlarge the change in radius while keeping the atlas branches in place.
  p+=normal*(.088*beat+.021);
+ #endif
+ #ifdef FACIAL
+ facial=faceTissue;
  #endif
  squeeze=0.;
  #ifdef CIRCULATION
@@ -272,6 +281,9 @@ uniform vec4 skinSpot;
 uniform vec2 skinHeat;
 #endif
 uniform vec3 base;
+#ifdef FACIAL
+varying float facial;
+#endif
 uniform float ghost,signal,beat,shell,context,workload;
 #ifdef BOWEL
 uniform float drained;
@@ -348,6 +360,18 @@ if(vesselNow.x>0. && abs(mainSupply)>.5){
 #endif
 if(context<0.){
   float l=clamp(dot(n, normalize(vec3(.25,.55,.85))),0.,1.);
+ #ifdef BONE
+ // The cranium and jaw hold the eyes and teeth in context. Keep a
+ // translucent foreground so a nerve or a duct remains visible behind it.
+ if(context<=-3.){
+   float strength=context < -3.5?.19:.72;
+   float ambient=1.-.72*ao;
+   vec3 skull=mix(vec3(.23,.221,.205),vec3(.88,.79,.66),l*.81+.12*edge);
+   float fade=smoothstep(1420.,1510.,P.y);
+   fade*=1.-.62*smoothstep(44.,79.,P.z)*(1.-smoothstep(0.,41.,abs(P.y-1537.)));
+   gl_FragColor=vec4(skull*ambient,strength*fade*(.52+.21*edge+.18*l));return;
+ }
+ #endif
   // Tissue adjacent to a selected piece keeps a trace of its own
   // material. Distant organs recede further into the body.
   if(context>-.55){
@@ -490,6 +514,9 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
  #else
  vec3 color=base;
  float shadow=0.;
+ #ifdef FACIAL
+ ${faceShade}
+ #endif
  #ifdef SHADED
  shadow=ao;
  #endif
@@ -761,6 +788,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
       /^(Right|Left) .*tooth$/.test(part.name)
     )
       chunks[part.chunk].parts.push([part, null]);
+    if (faceMember(part.id)) chunks[part.chunk].parts.push([part, "face"]);
     const link = liverPiece(part.id);
     if (link) chunks[part.chunk].parts.push([part, link]);
     for (const extra of connections(part)) if (extra !== link) chunks[part.chunk].parts.push([part, extra]);
@@ -804,6 +832,26 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         g.setIndex(new T.BufferAttribute(new Uint32Array(data, p.indices, p.indexCount), 1));
         if (k === null) {
           structures.set(p.id, g);
+          continue;
+        }
+        if (k === "face") {
+          if (!bins.has(k)) bins.set(k, []);
+          if (!sources.has(k)) sources.set(k, []);
+          for (const { source, geo } of faceMeshes(p.id, g)) {
+            const { min, max } = geo.boundingBox!;
+            sources
+              .get(k)!
+              .push({
+                ...p,
+                id: source,
+                indexCount: geo.index!.count,
+                bounds: [
+                  min.clone().multiplyScalar(0.001).toArray(),
+                  max.clone().multiplyScalar(0.001).toArray(),
+                ],
+              });
+            bins.get(k)!.push(geo);
+          }
           continue;
         }
         if (urinaryTube(k)) {
@@ -918,13 +966,16 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     if (sources.has(k)) {
       const groups = catalog(sources.get(k)!, k);
       if (hasOrganPath(k)) organPaths(g, groups);
-      g.userData.details = hepaticTree(k)
-        ? liverLinks(groups)
-        : k === "cerebral"
-          ? arteryParts(groups)
-          : isLandmark(k)
-            ? glandEntries(k, groups)
-            : surfaceParts(k, groups);
+      g.userData.details =
+        k === "face"
+          ? faceDetails(groups)
+          : hepaticTree(k)
+            ? liverLinks(groups)
+            : k === "cerebral"
+              ? arteryParts(groups)
+              : isLandmark(k)
+                ? glandEntries(k, groups)
+                : surfaceParts(k, groups);
     }
     if (k === "ureters")
       g.userData.tubes = Object.fromEntries(gs.map((m) => [m.userData.side, m.userData.axis]));
@@ -961,6 +1012,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
       defines: {
         ...transportDefines(k),
         ...(urinaryTube(k) ? { URINARY_TUBE: 1 } : {}),
+        ...(k === "face" ? { FACIAL: 1 } : {}),
         ...(k === "stomach" ? { STOMACH: 1 } : {}),
         ...(k === "skin" ? { EPIDERMIS: 1 } : {}),
         ...(k === "cerebral" ? { CEREBRAL: 1 } : {}),
@@ -1480,6 +1532,11 @@ export function paint(
         obj.visible = false;
       else if (obj.visible) dim = true;
     }
+    const headFrame = !close && (preview === "face" || (focus === "face" && !alone));
+    if (headFrame && (k === "bones" || k === "skin" || k === "esophagus" || k === "airway")) {
+      obj.visible = true;
+      dim = true;
+    }
     if (isLandmark(focus) && !alone && !close && landmarks[focus].neighbors.includes(k)) {
       obj.visible = true;
       dim = true;
@@ -1663,25 +1720,30 @@ export function paint(
     }
     u.air.value.set(breathing ? 1 : 0, breath, ventilation?.flow ?? 0);
     u.shell.value = shell;
-    u.context.value = dim
-      ? selection?.site && preview && preview !== "lungs" && preview !== "heart"
-        ? r === preview
-          ? -0.45
-          : -2
-        : preview === "heart"
-          ? r === "heart"
-            ? -0.8
-            : -2
+    u.context.value =
+      headFrame && k === "bones"
+        ? selection
+          ? -4
+          : -3
+        : dim
+          ? selection?.site && preview && preview !== "lungs" && preview !== "heart"
+            ? r === preview
+              ? -0.45
+              : -2
+            : preview === "heart"
+              ? r === "heart"
+                ? -0.8
+                : -2
+              : lungWindow
+                ? r !== "lungs"
+                  ? -2
+                  : -0.8
+                : -1
           : lungWindow
-            ? r !== "lungs"
-              ? -2
-              : -0.8
-            : -1
-      : lungWindow
-        ? 0
-        : preview === r || isolate === k
-          ? 0.16
-          : 0;
+            ? 0
+            : preview === r || isolate === k
+              ? 0.16
+              : 0;
     m.transparent = !!ghost;
     m.depthWrite =
       !ghost ||

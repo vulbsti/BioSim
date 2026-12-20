@@ -3021,7 +3021,10 @@ export default function Body() {
           }
           focus={preview ? null : focus}
           preview={preview ? focus : null}
-          inspect={inspect}
+          inspect={(r, site) => {
+            inspect(r, !!site);
+            if (site) study(site);
+          }}
           nutrient={nutrient}
           routeActive={!!transfer}
           territory={transfer ? territory : undefined}
