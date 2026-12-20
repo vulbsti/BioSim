@@ -49,7 +49,7 @@ export function flavorStudy(parent: string, target: string, blocked: boolean): S
   return {
     kind: "flavor",
     target: site?.id ?? "",
-    parent: parent.startsWith("chew") ? parent : "chew~body",
+    parent: parent.startsWith("chew") || parent.startsWith("surface~face-") ? parent : "chew~body",
     blocked,
     sites,
     title: site?.name ?? (blocked ? "Still sweet" : "Where flavor comes from"),

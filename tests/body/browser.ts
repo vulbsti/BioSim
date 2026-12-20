@@ -10418,6 +10418,55 @@ try {
     assert.equal(await cv.getAttribute("data-camera"), camera);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=face&scope=body&still=1&angle=body-head&pose=0,.0149983,.9998875,0,0,0&view=surface~face-left-eye",
+    );
+    await ready();
+    const menu = p.getByLabel("Face & throat structures"),
+      cv = p.locator(".bodyScene canvas");
+    const back = p.locator(".depthBack[aria-label='Back to face']");
+    await p.locator("canvas[data-extent=body-head][data-part='surface~face-left-eye']").waitFor();
+    const head = await cv.getAttribute("data-camera");
+    for (const [part, label, name] of [
+      ["left-eye", "Shine a light", "Why do both pupils shrink?"],
+      ["right-ear", "Sound path", "How does sound reach fluid?"],
+      ["molars", "Grind food", "Back teeth"],
+      ["flap", "Watch it fold", "Epiglottis"],
+      ["tongue", "Taste a bite", "Tongue"],
+    ]) {
+      const site = "surface~face-" + part;
+      await menu.selectOption(site);
+      await click(label);
+      await back.waitFor();
+      await heading(name);
+      if (part === "left-eye")
+        await p.getByRole("button", { name: "Left light", exact: true }).first().waitFor();
+      if (part === "flap") await p.locator('canvas[data-extent="throat"]').waitFor();
+      if (part === "tongue") {
+        await click("Taste bud");
+        await p.locator(".depthBack[aria-label='Back to flavor']").waitFor();
+        await click("Back to flavor");
+      }
+      await back.click();
+      await p.locator('canvas[data-extent="body-head"][data-part="' + site + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), head);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    }
+    await click("Enter face & throat");
+    await click("Isolate");
+    await menu.selectOption("surface~face-nose~solo");
+    await click("Smell a bite");
+    await back.waitFor();
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(saved);
+    await ready();
+    await back.click();
+    await p.locator("canvas[data-part='surface~face-nose~solo']").waitFor();
+    assert.equal(await menu.inputValue(), "surface~face-nose~solo");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

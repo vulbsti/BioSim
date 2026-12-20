@@ -7073,3 +7073,36 @@ test("The two open valve seats look into bending arterial walls, including under
     m.dispose();
   }
 });
+import { faceActivity } from "../../app/body/faceActivity";
+test("An activity entered from the face preserves its surface and respects the current experiment", () => {
+  for (const id of ["run", "meal", "drink", "heat"] as const) {
+    for (const site of [
+      "left-eye",
+      "right-ear",
+      "right-optic",
+      "chiasm",
+      "nose",
+      "tongue",
+      "lips",
+      "molars",
+      "voice",
+      "flap",
+      "submandibular",
+    ]) {
+      for (const location of ["", "~solo", "~body"]) {
+        const parent = "surface~face-" + site + location;
+        const jump = faceActivity(parent.replace(/~body$/, ""), id, location === "~body");
+        const senses = /eye|ear|optic|chiasm/.test(site);
+        const allowed =
+          senses || id === "meal" || (id === "drink" && ["lips", "tongue", "voice", "flap"].includes(site));
+        assert.equal(!!jump, allowed, parent + " " + id);
+        if (!jump) continue;
+        assert.equal(jump.organ, senses ? "brain" : "stomach");
+        const result = studyFor(jump.organ, jump.view, id)!;
+        assert.equal(result.kind, jump.kind);
+        assert.equal(result.parent, parent);
+        assert.equal(result.target, jump.view.split("~")[2] ?? "");
+      }
+    }
+  }
+});
