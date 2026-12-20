@@ -2562,6 +2562,9 @@
   box-shadow: 0 12px 28px #0006;
   white-space: normal;
 }
+.whole .spotInfo section .toBody {
+  margin-top: 10px;
+}
 .spotInfo p {
   color: #cad8e8;
   margin: 5px 0 12px;

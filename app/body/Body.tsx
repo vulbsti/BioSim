@@ -21,7 +21,7 @@ import { SodiumBalance } from "./SodiumBalance";
 import { RateComparison } from "./RateComparison";
 import { adrenalComparison } from "./explanation";
 import { readView, viewLink } from "./viewLink";
-import { airwayNote } from "./surfaceParts";
+import { airwayNote, partEntry } from "./surfaceParts";
 import { aboutSkin } from "./skinSite";
 import { SweatPatchReading } from "./SweatPatchReading";
 import { DuplexTrace } from "./DuplexTrace";
@@ -982,6 +982,136 @@ export default function Body() {
     }
     study(facial.view);
   }
+  function navigateStudy(next: string) {
+    if (facial && next === facial.view) {
+      enterActivity();
+      return;
+    }
+    if (depth?.kind === "caval-return" && (next.startsWith("chambers") || next.startsWith("caval-mouths")))
+      select("heart");
+    if ((focus === "pancreas" || focus === "liver" || focus === "gallbladder") && next.startsWith("bend~"))
+      select("gut");
+    if (
+      (id === "meal" || id === "drink") &&
+      depth?.kind === "villus" &&
+      (next === "absorption-route" || territoryIn(next))
+    ) {
+      inspectRoute(territoryIn(next));
+      return;
+    }
+    if (
+      ["sugar-body", "fat-body", "protein-body"].includes(next) &&
+      id === "meal" &&
+      (depth?.kind === "liver-cut" || depth?.kind === "lymph")
+    ) {
+      inspectRoute();
+      return;
+    }
+    if (next === "heat-path~body" && (!focus || preview)) {
+      choose("skin");
+      study(next);
+      run(false);
+      pick("sweat");
+      return;
+    }
+    if (next === "stride~body" && (!focus || preview)) {
+      choose("muscle");
+      study(next);
+      run(false);
+      pick("muscleUse");
+      return;
+    }
+    if (
+      (swallowing ||
+        depth?.kind === "chew" ||
+        depth?.kind === "stride" ||
+        depth?.kind === "capacity" ||
+        depth?.kind === "heat-path" ||
+        depth?.kind === "sinusoids" ||
+        depth?.kind === "nerves") &&
+      next === "body"
+    ) {
+      choose(null);
+      if (depth?.kind === "sinusoids" && id === "meal") {
+        setWatch(true);
+        const m = wholeMetric === "portalInsulin" ? "portalInsulin" : "liverInsulin";
+        saveMetric(m);
+        pick(m);
+      }
+      return;
+    }
+    if (next.split("~")[0] === "chew") {
+      run(false);
+      expand(false);
+      if (!focus || preview) choose("stomach");
+    }
+    if (!hearing && next.split("~")[0] === "ear") {
+      run(false);
+      sound.run(moving);
+    }
+    if (next.split("~")[0] === "focus") light.seek(light.f.time);
+    if (!sight && next.split("~")[0] === "eyes") {
+      run(false);
+      light.start();
+    }
+    if (!involuntary && next.split("~")[0] === "tap") {
+      knee.seek(knee.f.flexion);
+      tap.start();
+    }
+    if (
+      [
+        "amylase",
+        "reflux",
+        "pept1",
+        "principal",
+        "balance",
+        "canals",
+        "ampulla",
+        "thyroid",
+        "follicle",
+        "thyrocyte",
+        "thyroid-axis",
+        "acid-gate",
+        "pepsin",
+        "barrier",
+        "parietal",
+        "collector",
+        "duplex",
+        "ureter",
+        "axon",
+        "nerves",
+        "touch",
+        "fingertip",
+        "drainage",
+        "node",
+        "thymus",
+        "night",
+        "pineal",
+        "parathyroid",
+        "distal",
+        "remodel",
+        "chromaffin",
+        "brush",
+        "v2",
+        "pore",
+        "pan-amylase",
+        "uptake",
+        "colon",
+        "colon-path",
+        "flora",
+        "knee",
+        "joint",
+        "tap",
+        "spinal",
+      ].includes(next.split("~")[0])
+    )
+      run(false);
+    if (focus === "vessels" && next.startsWith("activity~") && traceRegion(next) !== traceRegion(view))
+      pick(routeMetric[traceRegion(next)]);
+    const selectedTrace = siteTrace(studyFor(focus, next, id, mixed));
+    if (selectedTrace) pick(selectedTrace);
+    backTo(next);
+  }
   function backTo(next: string) {
     if (depth && fromFace(next)) {
       clip?.pause();
@@ -1777,17 +1907,28 @@ export default function Body() {
     (part.id === displayView || part.pieces?.some((p) => p.id === displayView))
       ? part
       : null;
-  const bendAction = currentPart?.id === "surface~duodenum~activity" ? currentPart.site?.action : undefined;
+  const direct = preview && currentPart ? partEntry(focus, currentPart, id, mixed) : undefined;
   const returnToBody = () => (entered && focus ? inspect(entered, true) : choose(null));
-  const siteAction = bendAction
+  const siteAction = direct
     ? {
-        label: bendAction[0],
+        label: direct.label,
         open: () => {
           enter();
-          study(bendAction[1]);
+          navigateStudy(direct.destination);
         },
       }
-    : undefined;
+    : currentPart && facial
+      ? { label: facial.label, open: enterActivity }
+      : currentPart && focus === "muscle" && id === "run"
+        ? {
+            label: "See oxygen",
+            open: () => {
+              enter();
+              study(address("fibres", view));
+              pick("muscleUse");
+            },
+          }
+        : undefined;
   const bodySelection =
     (focus === "skin" && aboutSkin(view)) ||
     (currentPart && (focus === "muscle" || currentPart.site)) ||
@@ -2562,25 +2703,6 @@ export default function Body() {
                   {siteAction.label} <ChevronRight size={14} />
                 </button>
               )}
-              {currentPart && facial && (
-                <button className="organScenes" onClick={enterActivity}>
-                  {facial.label}
-                  <ChevronRight size={14} />
-                </button>
-              )}
-              {currentPart && focus === "muscle" && id === "run" && (
-                <button
-                  className="organScenes"
-                  onClick={() => {
-                    enter();
-                    study(address("fibres", view));
-                    pick("muscleUse");
-                  }}
-                >
-                  See oxygen
-                  <ChevronRight size={14} />
-                </button>
-              )}
               {activityCount > 0 && (
                 <button
                   aria-haspopup="dialog"
@@ -2933,146 +3055,7 @@ export default function Body() {
           depth={depth}
           follow={follow}
           view={guided ?? view}
-          study={(next) => {
-            if (facial && next === facial.view) {
-              enterActivity();
-              return;
-            }
-            if (
-              depth?.kind === "caval-return" &&
-              (next.startsWith("chambers") || next.startsWith("caval-mouths"))
-            )
-              select("heart");
-            if (
-              (focus === "pancreas" || focus === "liver" || focus === "gallbladder") &&
-              next.startsWith("bend~")
-            )
-              select("gut");
-            if (
-              (id === "meal" || id === "drink") &&
-              depth?.kind === "villus" &&
-              (next === "absorption-route" || territoryIn(next))
-            ) {
-              inspectRoute(territoryIn(next));
-              return;
-            }
-            if (
-              ["sugar-body", "fat-body", "protein-body"].includes(next) &&
-              id === "meal" &&
-              (depth?.kind === "liver-cut" || depth?.kind === "lymph")
-            ) {
-              inspectRoute();
-              return;
-            }
-            if (next === "heat-path~body" && (!focus || preview)) {
-              choose("skin");
-              study(next);
-              run(false);
-              pick("sweat");
-              return;
-            }
-            if (next === "stride~body" && (!focus || preview)) {
-              choose("muscle");
-              study(next);
-              run(false);
-              pick("muscleUse");
-              return;
-            }
-            if (
-              (swallowing ||
-                depth?.kind === "chew" ||
-                depth?.kind === "stride" ||
-                depth?.kind === "capacity" ||
-                depth?.kind === "heat-path" ||
-                depth?.kind === "sinusoids" ||
-                depth?.kind === "nerves") &&
-              next === "body"
-            ) {
-              choose(null);
-              if (depth?.kind === "sinusoids" && id === "meal") {
-                setWatch(true);
-                const m = wholeMetric === "portalInsulin" ? "portalInsulin" : "liverInsulin";
-                saveMetric(m);
-                pick(m);
-              }
-              return;
-            }
-            if (next.split("~")[0] === "chew") {
-              run(false);
-              expand(false);
-              if (!focus || preview) choose("stomach");
-            }
-            if (!hearing && next.split("~")[0] === "ear") {
-              run(false);
-              sound.run(moving);
-            }
-            if (next.split("~")[0] === "focus") light.seek(light.f.time);
-            if (!sight && next.split("~")[0] === "eyes") {
-              run(false);
-              light.start();
-            }
-            if (!involuntary && next.split("~")[0] === "tap") {
-              knee.seek(knee.f.flexion);
-              tap.start();
-            }
-            if (
-              [
-                "amylase",
-                "reflux",
-                "pept1",
-                "principal",
-                "balance",
-                "canals",
-                "ampulla",
-                "thyroid",
-                "follicle",
-                "thyrocyte",
-                "thyroid-axis",
-                "acid-gate",
-                "pepsin",
-                "barrier",
-                "parietal",
-                "collector",
-                "duplex",
-                "ureter",
-                "axon",
-                "nerves",
-                "touch",
-                "fingertip",
-                "drainage",
-                "node",
-                "thymus",
-                "night",
-                "pineal",
-                "parathyroid",
-                "distal",
-                "remodel",
-                "chromaffin",
-                "brush",
-                "v2",
-                "pore",
-                "pan-amylase",
-                "uptake",
-                "colon",
-                "colon-path",
-                "flora",
-                "knee",
-                "joint",
-                "tap",
-                "spinal",
-              ].includes(next.split("~")[0])
-            )
-              run(false);
-            if (
-              focus === "vessels" &&
-              next.startsWith("activity~") &&
-              traceRegion(next) !== traceRegion(view)
-            )
-              pick(routeMetric[traceRegion(next)]);
-            const selectedTrace = siteTrace(studyFor(focus, next, id, mixed));
-            if (selectedTrace) pick(selectedTrace);
-            backTo(next);
-          }}
+          study={navigateStudy}
           pulse={pulse}
           stage={stage}
           shares={shares}

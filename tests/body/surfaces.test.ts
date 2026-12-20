@@ -17,7 +17,7 @@ import { sectionFromBody } from "../../app/pulse/anatomy";
 import { prepareTouch } from "../../app/body/touchPath";
 import { touchScene } from "../../app/body/touch";
 import { brainBlock } from "../../app/body/brainSurface";
-import { branchFamily, exteriorList, lobeView } from "../../app/body/surfaceParts";
+import { branchFamily, exteriorList, lobeView, partEntry } from "../../app/body/surfaceParts";
 import { transfers } from "../../app/body/transfers";
 import { landmarksOnSkin, chosenSkin, skinName, showSkin, pickSkin } from "../../app/body/skinSite";
 import { exercisePose } from "../../app/body/exercisePose";
@@ -479,6 +479,25 @@ test("the assembled body retains every selectable range, group and connection", 
       view.dispose();
     },
   );
+  await t.test("A selected surface opens the matching site and obeys the active experiment", () => {
+    const parts = [...body.values()].flatMap((m) => detailsFor(m.geometry));
+    for (const [region, id, expected] of [
+      ["kidneys", "kidney-right", "kidney~surface!kidney-right~ureter"],
+      ["kidneys", "renalA-left", "kidney~surface!renalA-left~blood"],
+      ["thyroid", "FJ3671", "thyroid~surface!FJ3671~left"],
+      ["parathyroids", "FJ3674", "parathyroid~surface!FJ3674~upper-left"],
+      ["brain", "FJ1770", "eyes~surface!FJ1770"],
+      ["liver", "lateral", "liver-cut~surface!lateral~FJ3126"],
+      ["pancreas", "tail", "pancreas-cut~surface!tail~cluster-12"],
+      ["pancreas", "pancreaticBend", "bend~surface!pancreaticBend"],
+    ] as const) {
+      const part = exteriorList(parts, region, false, true).find((p) => p.id === "surface~" + id)!;
+      assert.equal(partEntry(region, part, "meal", true)?.destination, expected);
+    }
+    const large = exteriorList(parts, "gut", true, true).find((p) => p.id === "surface~large~activity")!;
+    assert.ok(partEntry("gut", large, "meal", true)?.destination.startsWith("colon-path~"));
+    assert.equal(partEntry("gut", large, "drink", false), undefined);
+  });
   await t.test("An organ stays distinct while nearby walls and connections remain visible", () => {
     const f = snapshot(createBody());
     for (const [trial, id, others] of [

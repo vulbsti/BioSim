@@ -181,6 +181,8 @@ In the [mixed meal](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=1
 
 ## Pancreas and liver
 
+- [Tail of the pancreas](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=pancreas&scope=body&view=surface~tail&pose=0,.015,1,0,0,0&angle=surface&still=1). Choose **Find islet**. After **Back to body**, switch **Pancreas regions** to **Head and neck** and **Open ducts**. Return and choose **Duodenum** and **Open outlet** to follow food past the duct openings. Each study starts at the selected place. **Enter pancreas** opens the general organ view.
+
 - [Meet at the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&trace=portalInsulin). Pick **Portal vein** or **Artery** in the inlet diagram. Follow the path to **Mixed blood** in the enlarged tissue. **Back to insulin → Liver out** switches from mixing to removal. Select the percentage to see the cells. Move time to the start to see why this reading needs an interval.
 
 - [Follow blood out](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=liver&view=draining~activity) and choose **To heart**. Pick the large blue vein behind the liver. Under **At inlet**, select the right atrium and move the heartbeat slider. Compare its volume with the same instant in **Inside heart**. **Back to veins** returns to the inlet. Liver outflow is only part of all the blood returning to that chamber.

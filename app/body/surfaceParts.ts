@@ -4,7 +4,10 @@ import { pancreasConnection, pancreaticLink, pancreaticOrder, pancreaticParts } 
 import { brainSite } from "./brainSurface";
 import { pancreaticSite } from "./pancreasSites";
 import { liverSite } from "./liverSurface";
-import { address } from "./depth";
+import { address, entry, studyFor } from "./depth";
+import { isLandmark } from "./landmarks";
+import { glandTarget } from "./glandSurface";
+import type { Case } from "./model";
 import { Box3, type BufferGeometry } from "three";
 import { surfaceRanges, mergeSites } from "./surfaceRanges";
 import type { Region } from "./organs";
@@ -193,6 +196,23 @@ function bowelSite(id: string, code: string, meal: boolean): Site {
     action: ["Enter colon", address("colon-path", id)],
   };
 }
+// A choice on the body can open the same local study as the magnified
+// surface. Other choices (a branch selector, a link to Pulse, an arterial
+// viewpoint) have their own navigation and stay in their existing menus.
+export function partEntry(organ: Region | null, part: Detail, trial: Case, mixed: boolean) {
+  if (!organ || organ === "heart") return;
+  let action = part.site?.action;
+  if (!action && isLandmark(organ)) {
+    const lesson = entry(organ);
+    if (lesson) action = [lesson[1], address(lesson[0], part.id, glandTarget(part.id))];
+  }
+  if (!action) return;
+  const [label, destination] = action;
+  const owner = organ === "pancreas" && destination.startsWith("bend~") ? "gut" : organ;
+  if (!studyFor(owner, destination, trial, mixed)) return;
+  return { label, destination };
+}
+
 export function lobeView(branch: Detail | null) {
   if (!branch || branch.key !== "bronchi") return;
   const lobe = lobes.find(

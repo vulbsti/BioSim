@@ -11395,6 +11395,35 @@ try {
     await p.locator(".spot .toBody").click();
     await active("lungs");
   }
+  {
+    // A surface selection on the same body can refer to the inside of an
+    // organ or an adjacent passage. Both must keep the way back.
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=pancreas&scope=body&view=surface~tail&pose=0,.015,1,0,0,0&angle=surface&still=1",
+    );
+    await ready();
+    const sel = p.getByLabel("Pancreas regions"),
+      cv = p.locator(".bodyScene canvas[data-camera]");
+    await cv.waitFor();
+    const eye = await cv.getAttribute("data-camera");
+    for (const [key, action, kind, target] of [
+      ["tail", "Find islet", "pancreas-cut", "cluster-12"],
+      ["head", "Open ducts", "pancreas-cut", "juice"],
+      ["pancreaticBend", "Open outlet", "bend", ""],
+    ]) {
+      await sel.selectOption("surface~" + key);
+      await click(action);
+      await p
+        .locator("canvas[data-tissue=" + kind + "]" + (target ? '[data-target="' + target + '"]' : ""))
+        .waitFor();
+      await click("Back to body");
+      await p.locator("canvas[data-preview=pancreas]").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), eye);
+      assert.equal(await sel.inputValue(), "surface~" + key);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
