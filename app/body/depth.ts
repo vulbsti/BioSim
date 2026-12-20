@@ -107,6 +107,7 @@ import { bladderStudy, kidneyStudy, nephronStudy, collectingStudy } from "./wate
 import { swallowStudy } from "./swallow";
 import { pepsinStudy } from "./pepsinStudy";
 import { lipaseStudy } from "./lipaseStudy";
+import { lymphValveStudy } from "./lymphValveStudy";
 import { glandStudy } from "./glandStudy";
 import { heatStudy } from "./heatControl";
 import { sweatDuctStudy } from "./sweatDuctStudy";
@@ -219,6 +220,7 @@ export type StudyKind =
   | "gland"
   | "pepsin"
   | "lipase-cut"
+  | "lymph-valve"
   | "passage"
   | "tunnel"
   | "villus"
@@ -351,6 +353,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   parietal: "Parietal cell · enlarged section",
   pepsin: "Stomach · one molecule",
   "lipase-cut": "Duodenum · one molecule",
+  "lymph-valve": "Left collarbone · example valve",
   gland: "Stomach body · representative gland",
   glomerulus: "Kidney filter · HRA model",
   proximal: "First coil · enlarged section",
@@ -906,6 +909,8 @@ export function studyFor(
     name === "biliary"
   )
     return biliaryStudy(focus, mixed, parent, target);
+  if ((focus === "gut" || focus === "vessels") && name === "lymph-valve" && id === "meal" && mixed)
+    return lymphValveStudy(parent, target);
   if ((focus === "gut" || focus === "vessels") && (name === "lymph" || name === "adipose"))
     return fatStudy(name, focus === "gut", mixed, parent, target);
   if (

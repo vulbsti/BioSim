@@ -469,6 +469,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Immune system and lymph
 
+[Open the lymph junction](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=lymphOutflow&organ=gut&view=lymph-valve~lymph!fat-body!angle&path=Fat.8&phase=.47&still=1&cut=100&angle=lymph-wall&pose=.045,-.05,.998,0,0,0). Select **At the valve** and move the replay from **Closed** to **Join blood**. Tap either flap, the gold package or the blood cells. The wall slider reveals the same opening at any moment.
+
 [Fit the lymph duct](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=lymphFat&organ=vessels&scope=body&view=absorption-route&path=Fat.drainage). Select a regional branch without moving the body. **Follow the duct** and **Junction view** bring the arch near the left collarbone into view. Select **Junction** to see where the illustrated duct enters an atlas vein.
 
 [Follow a developing T cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=thymus&view=thymus). Choose **One lobule**, then **Back to blood**. Try **Strong** and **No match** and scrub backward to find where the mint cell was lost. These three examples illustrate selection. They skip divisions and do not represent an individual immune profile.

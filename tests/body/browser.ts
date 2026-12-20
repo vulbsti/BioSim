@@ -13080,6 +13080,52 @@ try {
     await overview.waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=120&trace=lymphOutflow&organ=gut&view=lymph~fat-body&path=Fat.8",
+    );
+    await ready();
+    await click("Junction view");
+    await click("Junction");
+    await click("Open junction");
+    const cv = p.locator(".bodyScene canvas"),
+      wall = p.getByLabel("Open junction wall"),
+      bar = p.getByLabel("One lymph pulse");
+    await p.locator("canvas[data-extent=lymph-wall]").waitFor();
+    await bar.fill("6");
+    await wall.fill("0");
+    await p.waitForTimeout(380);
+    const whole = await cv.screenshot();
+    await wall.fill("98");
+    await p.waitForTimeout(350);
+    assert.ok(!whole.equals(await cv.screenshot()));
+    await click("At the valve");
+    await p.locator("canvas[data-extent=lymph-mouth]").waitFor();
+    await p.waitForTimeout(420);
+    const pose = await cv.getAttribute("data-camera");
+    await click("Left flap");
+    await p.locator("canvas[data-target=near]").waitFor();
+    await bar.fill("47");
+    await click("Right flap");
+    await p.locator("canvas[data-target=far]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Package");
+    await p.locator("canvas[data-target=fat]").waitFor();
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-extent=lymph-mouth][data-target=fat]").waitFor();
+    assert.equal(await bar.inputValue(), "47");
+    assert.equal(await wall.inputValue(), "98");
+    await click("Back to duct");
+    await p.locator("canvas[data-tissue=lymph][data-target=angle]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+    await click("Open junction");
+    await bar.fill("83");
+    await click("See fat storage");
+    await p.locator("canvas[data-tissue=adipose]").waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
