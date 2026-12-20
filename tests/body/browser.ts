@@ -13056,6 +13056,59 @@ try {
     await p.setViewportSize(original);
   }
 
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&compare=ldl&organ=heart&view=coronary-slice~surface!right-coronary~~through-narrow&beat=.64&still=1&angle=coronary-stream&pose=0,0,1,0,0,0&cut=28",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=coronary-stream][data-beat='0.64']");
+    const bend = p.getByRole("link", { name: "Vary narrowing" }).first();
+    await cv.waitFor();
+    const pos = p.getByLabel("Travel along the coronary artery");
+    await pos.fill("35");
+    await p.waitForTimeout(460);
+    const pose = await cv.getAttribute("data-camera");
+    assert.match(await p.locator(".branchExample").innerText(), /64%/);
+    await bend.click();
+    const artery = p.locator('canvas[data-view="Artery"]');
+    await artery.waitFor();
+    const narrow = p.locator(p.viewportSize()!.width > 710 ? "#narrow" : "#localNarrow");
+    await narrow.waitFor();
+    await p.locator(".snapshot").filter({ hasText: "8:00" }).waitFor({ state: "attached" });
+    assert.equal(await narrow.inputValue(), "60");
+    assert.equal(await p.locator(".coronary h1").innerText(), "Right artery");
+    assert.equal(await p.locator(".branchNumbers strong").first().innerText(), "16%");
+    assert.match((await p.locator(".finding").textContent()) || "", /Straight model/);
+    await narrow.fill("47");
+    await p.waitForFunction(() => location.hash === "#artery/47/inside");
+    await p.reload();
+    await artery.waitFor();
+    assert.equal(await narrow.inputValue(), "47");
+    assert.equal(await p.locator(".branchNumbers strong").first().innerText(), "28.1%");
+    await p.getByRole("link", { name: "Body" }).click();
+    await ready();
+    await cv.waitFor();
+    await p.waitForTimeout(400);
+    assert.equal(await pos.inputValue(), "35");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await p.locator(".branchExample button").getAttribute("aria-pressed"), "true");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    // Even a scan at an unspecified site must leave this local branch open.
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&compare=scan&organ=heart&view=coronary-slice~surface!lad&beat=.64&still=1",
+    );
+    await ready();
+    await p.locator("canvas[data-extent=coronary-bend]").waitFor();
+    await bend.click();
+    await artery.waitFor();
+    await narrow.waitFor();
+    assert.equal(await narrow.inputValue(), "0");
+    assert.match((await p.locator(".finding").textContent()) || "", /open branch/);
+    assert.ok(await p.getByRole("button", { name: "Plaque", exact: true }).isDisabled());
+  }
+
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

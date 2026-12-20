@@ -6,6 +6,9 @@ import { biteId } from "./receiving";
 import { outletStudy } from "./pulmonaryOutletStudy";
 import { lungStudy, inletStudy } from "./pulmonaryStudy";
 import { headSupplyStudy } from "./headSupplyStudy";
+import { address, unpackStudy } from "./studyAddress";
+export { address } from "./studyAddress";
+import { sectionView } from "./coronaryLink";
 import { coronaryStudy, deliveryStudy } from "./coronaryStudy";
 import { aorticStudy } from "./aorticStudy";
 import { cavalStudy, insideCavae } from "./cavalStudy";
@@ -449,15 +452,7 @@ export function entry(focus: Region | null): [StudyKind, string] | undefined {
   if (focus === "muscle") return ["fibres", "Fibres"];
 }
 // Keep parent selection in the address. Picks and controls open the same view.
-export function address(kind: StudyKind, parent: string, target = "") {
-  return (
-    kind +
-    (target || parent
-      ? "~" + parent.replaceAll("%", "%25").replaceAll("!", "%21").replaceAll("~", "!")
-      : "") +
-    (target ? "~" + target : "")
-  );
-}
+
 export function motorAddress(d: Study, flat: boolean, target = d.target) {
   const path = address(d.kind, d.parent, target);
   return flat ? path + (target ? "~flat" : "~~flat") : path;
@@ -632,8 +627,7 @@ export function studyFor(
   mixed = false,
   volume = 0,
 ): Study | null {
-  const [name, encoded = "", target = "", sample] = view.split("~");
-  const parent = encoded.replaceAll("!", "~").replaceAll("%21", "!").replaceAll("%25", "%");
+  const { name, parent, target, sample, encoded } = unpackStudy(view);
   if (focus === "vessels" && id === "run" && name === "capacity")
     return capacityStudy(parent, target, sample === "return");
   if (focus === "muscle" && name === "calf-section" && id === "run") return calfStudy(parent, target, sample);
@@ -739,13 +733,10 @@ export function studyFor(
     )!;
     return deliveryStudy(section, coronaryAddress(section), target);
   }
-  if (focus === "heart" && name === "coronary-slice")
-    return coronaryStudy(
-      parent,
-      target,
-      sample === "narrow" || sample === "through-narrow",
-      sample === "through" || sample === "through-narrow",
-    );
+  if (focus === "heart" && name === "coronary-slice") {
+    const { narrow, inside } = sectionView(sample);
+    return coronaryStudy(parent, target, narrow, inside);
+  }
   if (focus === "heart" && name === "aorta") return aorticStudy(parent, target);
   if (focus === "heart" && name === "chambers") return chamberStudy(parent, target);
   if (focus === "heart" && name === "rhythm")

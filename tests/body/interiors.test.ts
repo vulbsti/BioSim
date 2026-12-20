@@ -8489,3 +8489,37 @@ test("The distal patch survives rinsing. A probe or a symptom cannot put it on t
     s.dispose();
   }
 });
+import { selectedBranch } from "../../app/body/coronaryLink";
+test("Pulse receives only an explicit local branch, even in a scan comparison", () => {
+  const q = new URLSearchParams("case=run&organ=heart&compare=scan");
+  const lookup = (view: string) => {
+    q.set("view", view);
+    return selectedBranch(new URLSearchParams(q.toString()));
+  };
+  for (const item of supplyMap) {
+    const d = studyFor("heart", address("coronary-slice", "surface~" + item.id), "run")!;
+    for (const inside of [true, false])
+      for (const narrow of [true, false]) {
+        const section = coronaryAddress(d, inside, narrow, "blood");
+        const stem = lookup(section)!;
+        assert.equal(stem.loss, narrow ? 60 : 0);
+        assert.equal(stem.inside, inside);
+        assert.equal(stem.part, "blood");
+        assert.equal(stem.name, d.scope.split(" · ")[0]);
+        assert.deepEqual(lookup(address("coronary-bed", section, "fibre")), {
+          ...stem,
+          part: "",
+          inside: false,
+        });
+      }
+  }
+  for (const invalid of [
+    "",
+    "surface~right-coronary",
+    "coronary-slice~surface!unknown~~narrow",
+    "coronary-bed~chambers!lad",
+  ])
+    assert.equal(lookup(invalid), undefined);
+  q.set("organ", "lungs");
+  assert.equal(lookup("coronary-slice~surface!lad~~narrow"), undefined);
+});
