@@ -3538,6 +3538,7 @@ try {
     const canvas = p.locator(".bodyScene canvas");
     await p.locator(".bodyScene[data-state=ready]").waitFor();
     const original = await canvas.getAttribute("data-camera");
+    await click("Show all organ labels");
     await click("Stomach");
     await p.locator("canvas[data-preview=stomach]").waitFor();
     assert.equal(await canvas.getAttribute("data-camera"), original);
@@ -10638,6 +10639,7 @@ try {
       await p.goto(url + "?case=run&dose=60&t=48");
       await ready();
       const tag = p.locator('.tag[aria-label="Face & throat"]');
+      await click("Show all organ labels");
       await tag.click();
       await p.getByLabel("Face & throat structures").waitFor();
       await heading("Face & throat");
@@ -13125,6 +13127,86 @@ try {
     await bar.fill("83");
     await click("See fat storage");
     await p.locator("canvas[data-tissue=adipose]").waitFor();
+  }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&still=1");
+    await ready();
+    const expand = p.getByRole("button", { name: "Show all organ labels" });
+    await expand.waitFor();
+    const canvas = p.locator(".bodyScene canvas");
+    const camera = await canvas.getAttribute("data-camera");
+    const visible = () =>
+      p
+        .locator(".bodyScene .tag:visible")
+        .evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")).sort());
+    assert.deepEqual(await visible(), ["Heart", "Lungs", "Muscles"]);
+    const leg = p.locator(".bodyScene .tag[aria-label=Muscles]");
+    const muscle = leg.locator(".pumpRate");
+    const split = (a: number, b: number) =>
+      p.locator(".pumpSplit").evaluateAll(
+        (bars, s) => {
+          return (
+            bars.length === 2 &&
+            bars.every((bar, i) => {
+              const width = parseFloat(bar.querySelector("i")!.style.width);
+              return Math.round(width) === s[i] && bar.querySelector("b")?.textContent === s[i] + "%";
+            })
+          );
+        },
+        [a, b],
+      );
+    assert.equal(await muscle.innerText(), "62% of output");
+    assert.equal(await p.locator(".tag[aria-label=Heart] .pumpRate").innerText(), "12.46 L/min");
+    assert.ok(await split(62, 19));
+    await p.locator("canvas[data-stride]").waitFor();
+    await click("Rest before exercise");
+    await p.locator("canvas[data-camera]:not([data-stride])").waitFor();
+    assert.equal(await muscle.innerText(), "19% of output");
+    assert.ok(await split(19, 19));
+    assert.equal(await canvas.getAttribute("data-camera"), camera);
+    await click("Exercise at 8:00");
+    await p.locator("canvas[data-stride]").waitFor();
+    assert.ok(await split(62, 19));
+    if (p.viewportSize()!.width >= 1120) {
+      await click("Try lighter effort");
+      await ready();
+      await p.locator(".pumpSplit b").first().filter({ hasText: "49%" }).waitFor();
+      assert.ok(await split(49, 62));
+      await click("Undo · back to 60 %");
+      await ready();
+      await p.locator(".pumpSplit b").first().filter({ hasText: "62%" }).waitFor();
+      assert.ok(await split(62, 19));
+    }
+    await expand.click();
+    assert.equal((await visible()).length, 10);
+    await p.waitForTimeout(260);
+    const clashes = await p.locator(".bodyScene .tag:visible,.labelChoice:visible").evaluateAll((els) =>
+      els.flatMap((a, i) => {
+        const r = a.getBoundingClientRect();
+        const name = a.getAttribute("aria-label");
+        if (r.left < 0 || r.right > innerWidth) return [name + " outside"];
+        return els.slice(i + 1).flatMap((b) => {
+          const s = b.getBoundingClientRect();
+          return r.left + 1 < s.right && s.left + 1 < r.right && r.top + 1 < s.bottom && s.top + 1 < r.bottom
+            ? [name + " over " + b.getAttribute("aria-label")]
+            : [];
+        });
+      }),
+    );
+    assert.deepEqual(clashes, []);
+    await expand.click();
+    assert.deepEqual(await visible(), ["Heart", "Lungs", "Muscles"]);
+    await expand.press("Enter");
+    await p.locator(".bodyScene .tag[aria-label=Stomach]").click();
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), camera);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Clear");
+    await expand.waitFor();
+    assert.equal((await visible()).length, 10);
+    await expand.click();
+    assert.deepEqual(await visible(), ["Heart", "Lungs", "Muscles"]);
+    assert.equal(await canvas.getAttribute("data-camera"), camera);
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

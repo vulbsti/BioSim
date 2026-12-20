@@ -87,6 +87,13 @@ export function question(data: Series, f: Frame) {
   if (typeof data.trial === "number")
     return data.id === "run" ? "What changes with effort?" : "Does drink size matter?";
 }
+// Each instant has its own total output, including in a matched effort comparison.
+export function muscleShare(f: Frame) {
+  return f.output > 0 ? (100 * f.muscleFlow) / f.output : 0;
+}
+export function showPump(data: Series, k: Metric) {
+  return data.id === "run" && k === "muscleFlow" && (!data.trial || typeof data.trial === "number");
+}
 export function explain(data: Series, i: number, k: Metric) {
   const f = data.frames[i],
     r = data.reference[i];
@@ -95,7 +102,7 @@ export function explain(data: Series, i: number, k: Metric) {
     return "Aldosterone asks the kidneys to recover more sodium. Compare the usual delay with holding the kidneys at their resting response.";
   if (data.trial === "adrenaline")
     return "Keep the same effort. Hold adrenaline release at its resting rate from the start. Compare the blood level, pulse and output with the usual response.";
-  const share = (a: Frame) => Math.round((100 * a.muscleFlow) / a.output) + "%";
+  const share = (a: Frame) => Math.round(muscleShare(a)) + "%";
   if (data.trial === "ldl")
     return `LDL is ${coronaryFinding(data.trial)?.ldl} mg/dL. No location or narrowing was supplied. Both runs assume an open artery. Add the fictional scan to see what changes.`;
   if (data.trial === "scan")
@@ -134,12 +141,13 @@ export function explain(data: Series, i: number, k: Metric) {
     if (k === "muscleUse")
       return "Working muscles use oxygen to release energy from fuel. Follow oxygen into a muscle fibre to see the exchange.";
     return (
-      "Arm and leg color shows the total blood flow to muscle. Tap a thigh to explore. Muscles get " +
+      "Muscles receive " +
       share(f) +
-      " here versus " +
+      " of the blood the heart pumps, compared with " +
       share(r) +
       " " +
-      (data.trial ? "in the other run." : "at rest.")
+      (data.trial ? "in the other run." : "at rest.") +
+      " Brighter limbs show more flow. Tap a thigh."
     );
   }
   if (data.id === "meal") {

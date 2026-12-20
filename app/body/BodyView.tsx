@@ -192,7 +192,7 @@ import {
   type StudyKind,
 } from "./depth";
 import { bloodInput } from "../simulation/prepared";
-import { links } from "./explanation";
+import { links, showPump, muscleShare } from "./explanation";
 import { SkinControls } from "./SkinControls";
 import { chosenSkin, pickSkin } from "./skinSite";
 import { transfers } from "./transfers";
@@ -361,6 +361,20 @@ const pins: [Region, number, number][] = [
   ["vessels", -1, 0],
   ["face", -1, 7],
 ];
+// Keep a fingertip of space around the two chest readings when the
+// neighbouring names are visible, even on a short phone.
+const runPins: Partial<Record<Region, number>> = {
+  brain: 6,
+  face: 6,
+  lungs: 19,
+  heart: 20,
+  liver: 33,
+  stomach: 34,
+  kidneys: 43,
+  gut: 45,
+  bladder: 53,
+  muscle: 61,
+};
 // A full-body view has less room between organs than a torso view.
 const mealPins: Partial<Record<Region, number>> = {
   brain: 7,
@@ -1499,6 +1513,8 @@ export function BodyView(props: Props) {
         : 0.08,
   );
   const [standing, stand] = useState(!!mark?.stand);
+  const [allLabels, labelAnatomy] = useState(false);
+  const showOutput = showPump(props.series, props.metric);
   const stepAt = useRef(props.depth?.pace ? (mark?.moment ?? (props.depth.veins ? 0.44 : 0.08)) : 0.08);
   const stepBar = useRef<HTMLDivElement>(null);
   const [walkingLegs, seeLegs] = useState(mark?.zone === "walking-legs");
@@ -1732,11 +1748,22 @@ export function BodyView(props: Props) {
     !branch &&
     !survey &&
     (inStep || zone === "surface") &&
+    // The initial sample already carries the requested workload. The
+    // first step belongs to the interval after this resting sample.
+    props.frame.time > 0 &&
     props.frame.exercise > 0;
   useLayoutEffect(() => {
     if (!props.focus) holdStride(props.preview === "muscle" && treadmill);
   }, [props.focus, props.preview, treadmill]);
   const stepping = treadmill && !standing;
+  const runningLabels =
+    props.id === "run" &&
+    !props.focus &&
+    !props.preview &&
+    !depth &&
+    !survey &&
+    zone === "surface" &&
+    props.stage < 0;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -1758,6 +1785,7 @@ export function BodyView(props: Props) {
     if (formerExperiment.current === props.experiment) return;
     formerExperiment.current = props.experiment;
     setOpenings({});
+    labelAnatomy(false);
     seeInlets(false);
     seeCava(false);
     seeAtrialWall(false);
@@ -6255,9 +6283,11 @@ export function BodyView(props: Props) {
                   ? placement[id]?.[k]
                   : id === "meal"
                     ? (live.current.nutrient === "Fat" ? lymphPins : mealPins)[k]
-                    : i < 9 || k === "face"
-                      ? baseY
-                      : undefined,
+                    : id === "run"
+                      ? runPins[k]
+                      : i < 9 || k === "face"
+                        ? baseY
+                        : undefined,
             mesh = meshes!.get(k);
           button.hidden =
             (!!slice && dir > 0) ||
@@ -12232,8 +12262,21 @@ export function BodyView(props: Props) {
           )}
         </>
       )}
+      {runningLabels && state === "ready" && (
+        <button
+          className="labelChoice"
+          aria-label="Show all organ labels"
+          aria-pressed={allLabels}
+          onClick={() => labelAnatomy(!allLabels)}
+        >
+          {allLabels ? <Minus /> : <Plus />}
+          {allLabels ? "Fewer labels" : "All labels"}
+        </button>
+      )}
       {pins.map(([k, dir]) => {
         const m = k === "vessels" ? undefined : k === marked ? props.metric : markers[k];
+        const share = runningLabels && showOutput && k === "muscle";
+        const rate = runningLabels && showOutput && k === "heart";
         return (
           <button
             key={k}
@@ -12242,6 +12285,7 @@ export function BodyView(props: Props) {
               "tag " + (dir < 0 ? "left" : "right") + (k === (props.preview ?? marked) ? " marked" : "")
             }
             aria-pressed={props.preview === k}
+            data-label={runningLabels ? (m ? "reading" : allLabels ? "organ" : "quiet") : undefined}
             data-locate={
               props.preview && !outside && (localArea || heartWindow || lungWindow) ? "organ" : undefined
             }
@@ -12280,10 +12324,28 @@ export function BodyView(props: Props) {
                       ? "ADH " + display(props.frame, m) + "×"
                       : display(props.frame, m) + " " + (m === "insulin" ? "×" : readings[m][1])}
                 </small>
-                <span className="level" aria-hidden="true">
-                  <span style={{ width: (100 * props.frame[m]) / levels[m]! + "%" }} />
-                  <b style={{ left: (100 * props.reference[m]) / levels[m]! + "%" }} />
-                </span>
+                {rate ? (
+                  <b className="pumpRate">{props.frame.output.toFixed(2)} L/min</b>
+                ) : (
+                  <>
+                    {share && <b className="pumpRate">{Math.round(muscleShare(props.frame))}% of output</b>}
+                    <span className="level" aria-hidden="true">
+                      <span
+                        style={{
+                          width:
+                            (share ? muscleShare(props.frame) : (100 * props.frame[m]) / levels[m]!) + "%",
+                        }}
+                      />
+                      <b
+                        style={{
+                          left:
+                            (share ? muscleShare(props.reference) : (100 * props.reference[m]) / levels[m]!) +
+                            "%",
+                        }}
+                      />
+                    </span>
+                  </>
+                )}
               </>
             )}
           </button>
