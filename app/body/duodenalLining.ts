@@ -183,5 +183,5 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
     leaves.instanceMatrix.needsUpdate = true;
     if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;
   }
-  return { site, move };
+  return { site, move, pinned, leaves, ids };
 }

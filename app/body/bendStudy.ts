@@ -1,8 +1,8 @@
-import { bendIndex } from "./villusSite";
+import { bendIndex, villusPart, describeVillus } from "./villusSite";
 import type { Site, Study } from "./depth";
 import { display, type Case } from "./model";
 
-export function bendStudy(id: Case, mixed: boolean, parent: string, target: string): Study {
+export function bendStudy(id: Case, mixed: boolean, parent: string, target: string, open = false): Study {
   const water = id === "drink",
     meal = id === "meal";
   const rate = water ? "drinkOutflow" : "emptying";
@@ -80,11 +80,14 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
       },
     );
   const single = bendIndex(target) !== undefined;
+  const part = villusPart(target);
+  const detail = single ? describeVillus(part, water, mixed) : undefined;
   const site = sites.find((s) => s.id === (single ? "villi" : target));
   const uptake = site?.id === "villi";
   const from = parent.split("~")[0];
   return {
     kind: "bend",
+    atTip: single && open,
     sites,
     parent,
     target: single ? target : (site?.id ?? ""),
@@ -104,20 +107,26 @@ export function bendStudy(id: Case, mixed: boolean, parent: string, target: stri
               : from === "passage"
                 ? "Back to passage"
                 : "Back to intestine",
-    title: single ? "Selected villus" : (site?.name ?? "The first bend"),
-    note: single
-      ? (water
-          ? "Water crosses the lining here and enters small blood vessels."
-          : mixed
-            ? "Sugar and amino acids reach small blood vessels here. Much of the fat takes a different route, through lymph."
-            : "Sugar crosses the lining here into small blood vessels on its way to the liver.") +
-        " Choose Follow uptake to see a crossing in a representative villus."
-      : (site?.note ??
-        (water
-          ? "Water passes through the outlet in pulses. Follow one through the first bend of the intestine to the folds in its lining."
-          : meal
-            ? "Watch the pale flake pass through while the coarse piece rolls back. Follow the food around the bend to see where bile and pancreatic juice arrive."
-            : "The duodenum is the first bend of the small intestine. Select a duct or open the wall. Try a mixed meal for the meeting of the fluids.")),
+    tipFlow: single ? part.flow : undefined,
+    tipCell: single ? part.cell : undefined,
+    title: detail?.title ?? site?.name ?? "The first bend",
+    note:
+      detail?.note ??
+      (single && open
+        ? "Slide toward Surface to close the lining. Open it to compare the branching blood vessels with the central lymph vessel. This is an illustrated section of the tip you picked."
+        : single
+          ? (water
+              ? "Water crosses the lining here and enters small blood vessels."
+              : mixed
+                ? "Sugar and amino acids reach small blood vessels here. Much of the fat takes a different route, through lymph."
+                : "Sugar crosses the lining here into small blood vessels on its way to the liver.") +
+            " Open this villus to explore the lining and vessels."
+          : (site?.note ??
+            (water
+              ? "Water passes through the outlet in pulses. Follow one through the first bend of the intestine to the folds in its lining."
+              : meal
+                ? "Watch the pale flake pass through while the coarse piece rolls back. Follow the food around the bend to see where bile and pancreatic juice arrive."
+                : "The duodenum is the first bend of the small intestine. Select a duct or open the wall. Try a mixed meal for the meeting of the fluids."))),
     metrics: uptake
       ? water
         ? ["waterUptake", "intestinalWater"]

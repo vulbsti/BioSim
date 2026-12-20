@@ -994,7 +994,7 @@ export function studyFor(
               : "Look down the folds toward the narrow outlet. Choose Meal or Water to see material arriving at the ring.")),
     };
   }
-  if (focus === "gut" && name === "bend") return bendStudy(id, mixed, parent, target);
+  if (focus === "gut" && name === "bend") return bendStudy(id, mixed, parent, target, sample === "open");
   if (focus === "gut" && (name === "passage" || name === "tunnel" || name === "villus"))
     return withCrossing(gutStudy(id, name, parent, target, mixed), id, mixed, sample);
   if (
@@ -1260,7 +1260,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean, 
               " per minute passed through the outlet over the last interval.",
   };
 }
-import { wallIndex, villusPart, type TipCell } from "./villusSite";
+import { wallIndex, villusPart, describeVillus, type TipCell } from "./villusSite";
 function gutStudy(
   id: Case,
   kind: "passage" | "tunnel" | "villus",
@@ -1352,6 +1352,7 @@ function gutStudy(
   );
   const part = villusPart(target);
   const single = inside && wallIndex(part.key) !== undefined;
+  const detail = single ? describeVillus(part, water, mixed) : undefined;
   const flow = single ? part.flow : undefined;
   const cell = single ? part.cell : undefined;
   const site = sites.find((s) => s.id === (single ? "villi" : target));
@@ -1364,41 +1365,19 @@ function gutStudy(
     scope: "Whole intestine",
     parent: villus ? parent || "passage" : parent,
     title:
-      flow === "lymph"
-        ? "Central lacteal"
-        : flow === "blood"
-          ? "Blood capillaries"
-          : cell === "epithelium"
-            ? "Absorptive cells"
-            : cell === "goblet"
-              ? "Goblet cells"
-              : single
-                ? "Selected villus"
-                : (site?.name ?? (villus ? "One villus" : inside ? "Inside the intestine" : "Intestine")),
+      detail?.title ?? site?.name ?? (villus ? "One villus" : inside ? "Inside the intestine" : "Intestine"),
     target: single ? target : (site?.id ?? ""),
-    note:
-      flow === "lymph"
-        ? mixed
-          ? "The green lymph vessel collects fat packaged by lining cells. Look for pale droplets leaving through the base. Follow uptake shows how they got here."
-          : "The central lymph vessel carries much of the long-chain fat in a meal. No added meal fat enters in this example."
-        : flow === "blood"
-          ? water
-            ? "Red cells circulate under the lining. Water that crosses the surface can join the liquid part of the blood."
-            : "A small artery supplies the tip. The returning blood carries absorbed sugars and amino acids toward the liver. Red cells keep circulating between meals."
-          : single
-            ? cell === "epithelium"
-              ? "The tall cells form a continuous lining. Nutrients cross them on the way to blood or lymph. See cells opens a magnified example of the lining."
-              : cell === "goblet"
-                ? "The pale pockets in the lining release mucins. These form part of the protective mucus that covers the cells. See cells opens a magnified example."
-                : "Tap the surface to inspect its cells. Slide inside for the red blood vessels and green lymph vessel. One villus opens a separate teaching section."
-            : (site?.note ??
-              (empty
-                ? "No food or drink was added in this experiment. Choose Meal or Water to follow the contents."
-                : villus
-                  ? "Slide the cut closed to see the lining. Open it to follow what enters the vessels. Select Brush border to look closer."
-                  : inside
-                    ? "Tap one projection on the wall. Choose At the lining for a closer view or Uptake to see what crosses into the tissue."
-                    : "The contents travel along the passage. Watch the lining take some up into blood, then enter the passage or inspect one villus.")),
+    note: single
+      ? (detail?.note ??
+        "Tap the surface to inspect its cells. Slide inside for the red blood vessels and green lymph vessel. One villus opens a separate teaching section.")
+      : (site?.note ??
+        (empty
+          ? "No food or drink was added in this experiment. Choose Meal or Water to follow the contents."
+          : villus
+            ? "Slide the cut closed to see the lining. Open it to follow what enters the vessels. Select Brush border to look closer."
+            : inside
+              ? "Tap one projection on the wall. Choose At the lining for a closer view or Uptake to see what crosses into the tissue."
+              : "The contents travel along the passage. Watch the lining take some up into blood, then enter the passage or inspect one villus.")),
     back:
       villus && (parent === "absorption-route" || parent.startsWith("absorption-route~"))
         ? "Back to branches"

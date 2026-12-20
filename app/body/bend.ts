@@ -1,5 +1,6 @@
 import * as T from "three";
 import { pylorusPieces } from "./pylorus";
+import { bendVillus } from "./bendVillus";
 import { movingBend } from "./insideBend";
 import { mucosalLeaves, duodenalPapilla } from "./duodenalLining";
 import { extendedBend, followingAllowed, portionRing } from "./outletPortion";
@@ -200,6 +201,8 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
     fluidColor = new T.Color(0x95d8aa);
   const pieces = atBodyScale ? undefined : pylorusPieces(scene, currentPaint);
   const turn = atBodyScale ? undefined : movingBend(scene.group);
+  let patch: ReturnType<typeof bendVillus> | undefined;
+  let held: { site: number; time: number; frame: import("./model").Frame } | undefined;
   let aboard = false;
   let time = 0;
   function meniscus(h: ReturnType<typeof passing>, x: number) {
@@ -386,16 +389,26 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
     group: scene.group,
     follow,
     dispose() {
+      patch?.dispose();
       scene.dispose();
       waterPaint.dispose();
       currentPaint.dispose();
     },
     pick(ray) {
+      if (patch?.group.visible) return patch.pick(ray);
       const hit = scene.firstHit(ray);
       return hit ? (leaves?.site(hit) ?? hit.object.name) : undefined;
     },
     update(f, dt, _breath, target, opening, elapsed, _late, info) {
       time = elapsed ?? time + dt;
+      const site = info?.lumen ? bendIndex(target) : undefined;
+      // Hold the fold and passing meal still while the local circulation runs.
+      if (info?.atTip && patch && held && held.site === site && held.time === time && held.frame === f) {
+        patch.draw(f, dt, opening, info);
+        return;
+      }
+      held = undefined;
+      if (patch) patch.group.visible = false;
       const extended = !!info?.followPortion;
       const a = entryAt(f, time, extended);
       for (const g of [wall, lining, ...cuts, liquid]) {
@@ -409,7 +422,6 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       const max = aboard ? 0 : opening * 1.32;
       const recut = lastCut !== max;
       lastCut = max;
-      const site = aboard ? bendIndex(target) : undefined;
       scene.focus(
         site !== undefined ? "selected-villus" : target === "villi" ? "folds" : target,
         site !== undefined
@@ -503,6 +515,17 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       pieces?.(a, aboard, meniscus);
       leaves?.move(portionRing(time / squeezeSeconds).s, aboard, site);
       secretion(a);
+      if (info?.atTip && leaves?.pinned.visible && site !== undefined) {
+        if (!patch) {
+          patch = bendVillus(leaves, lining);
+          scene.group.add(patch.group);
+        }
+        turn?.(a, true, true);
+        patch.group.visible = true;
+        patch.fit(site);
+        patch.draw(f, dt, opening, info);
+        held = { site, time, frame: f };
+      }
     },
   };
 }

@@ -44,7 +44,7 @@ function projections(close = false) {
   return g;
 }
 
-function wallMaterial(detail = false) {
+export function wallMaterial(detail = false) {
   const m = tissue(0xffb698, "mucosa", detail ? 0.29 : 0.345, 7.15, detail ? 0.004 : 0.012);
   m.side = detail ? T.DoubleSide : T.FrontSide;
   const compile = m.onBeforeCompile;

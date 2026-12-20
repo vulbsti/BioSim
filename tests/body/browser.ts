@@ -11571,6 +11571,72 @@ try {
     await heading("Chest wall");
     assert.equal(await p.getByLabel("Scrub one breath").inputValue(), "42");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~antrum!cutaway~leaf-26947&angle=in-bend&pose=0,0,1,0,0,0&phase=1&still=1&cut=100",
+    );
+    await ready();
+    const cvTip = p.locator('canvas[data-tissue="bend"]');
+    const camera = () => cvTip.getAttribute("data-camera");
+    const target = () => cvTip.getAttribute("data-target");
+    const cut = p.getByLabel("Open selected villus");
+    await cvTip.waitFor();
+    await p.waitForTimeout(450);
+    const start = await camera();
+    const inPlace = (await cvTip.boundingBox())!;
+    await click("Villi");
+    await heading("The first bend");
+    await p.waitForTimeout(350);
+    assert.deepEqual(await cvTip.boundingBox(), inPlace);
+    await click("Villi");
+    await heading("Selected villus");
+    await p.waitForTimeout(320);
+    assert.equal(await camera(), start);
+    const site = await target();
+    assert.match(site!, /^leaf-\d+$/);
+    await click("Open this villus");
+    await cut.waitFor();
+    await p.waitForTimeout(500);
+    const near = await camera(),
+      box = (await cvTip.boundingBox())!;
+    assert.notEqual(near, start);
+    assert.equal(await target(), site);
+    const tap = (u: number, v: number) =>
+      cvTip.click({ position: { x: box.width * 0.5 + (u - 0.5) * box.height, y: box.height * v } });
+    await tap(0.481, 0.52);
+    await heading("Central lacteal");
+    await tap(0.423, 0.4);
+    await heading("Blood capillaries");
+    assert.equal(await camera(), near);
+    await cut.fill("0");
+    await p.waitForTimeout(300);
+    await tap(0.5, 0.5);
+    await heading("Absorptive cells");
+    await click("Goblet");
+    await heading("Goblet cells");
+    assert.equal(await target(), site + "-goblet");
+    await cut.fill("37");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await click("Back to folds");
+    await p.getByLabel("Follow one portion").waitFor();
+    await p.waitForTimeout(460);
+    assert.equal(await camera(), start);
+    assert.equal(await target(), site);
+    assert.equal(await p.getByLabel("Follow one portion").inputValue(), "1000");
+    await click("Show section");
+    assert.equal(await p.getByLabel("Open the duodenum").inputValue(), "100");
+    await p.goto(link);
+    await ready();
+    await heading("Goblet cells");
+    await cut.waitFor();
+    await p.waitForTimeout(430);
+    assert.equal(await cut.inputValue(), "37");
+    assert.equal(await target(), site + "-goblet");
+    assert.equal(await camera(), near);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
