@@ -13,7 +13,14 @@ type Sheet = ReturnType<typeof sheet>;
 
 // Intersect the liquid surface, including its ripples and the different
 // widths of consecutive rows. This is the same diagonal used for drawing.
-export function liquidPoint(surface: Sheet, rows: IntestinalRow[], x: number, z: number) {
+export function liquidPoint(
+  surface: Sheet,
+  rows: IntestinalRow[],
+  x: number,
+  z: number,
+  uv?: T.Vector2,
+  point?: T.Vector3,
+) {
   const u = (x - rows[0].x) / (rows[1].x - rows[0].x);
   if (u < 0 || u >= surface.rows) return;
   const i = Math.floor(u),
@@ -37,7 +44,8 @@ export function liquidPoint(surface: Sheet, rows: IntestinalRow[], x: number, z:
     p.getY(base) * (1 - Math.max(s, t)) +
     p.getY(base + stride + 1) * Math.min(s, t) +
     p.getY(base + (s > t ? stride : 1)) * Math.abs(s - t);
-  return v3(x, y, z);
+  uv?.set(u / surface.rows, (j + t) / cols);
+  return (point ?? v3()).set(x, y, z);
 }
 export const portalPoint = () => v3(0, 1, 0).applyMatrix4(entryCell().pose);
 
