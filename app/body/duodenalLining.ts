@@ -26,7 +26,7 @@ export function duodenalPapilla() {
       const z =
         -0.17 +
         1.33 * smooth(0.09, 0.26, u) -
-        3.5 * t * t +
+        6.7 * t * t +
         0.53 * hood +
         0.58 * flap +
         0.77 * wrinkle -
@@ -35,6 +35,7 @@ export function duodenalPapilla() {
       g.points.setXYZ(k, x, y, z);
       c.copy(recess)
         .lerp(rose, smooth(0.085, 0.267, u))
+        .multiplyScalar(1 - 0.44 * smooth(0.5, 0.93, u))
         .lerp(rim, 0.42 * hood + 0.32 * bump((u - 0.3) / 0.081) + 0.38 * flap);
       g.color.setXYZ(k, c.r, c.g, c.b);
     }

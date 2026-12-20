@@ -9460,3 +9460,42 @@ test("Following an absorption route keeps its place on either branch and leaves 
     assert.equal(path.stops[index].view.split("~")[0], kind);
   }
 });
+test("Both pancreatic juice and bile leave the papilla and reach the meal in section and from inside", () => {
+  const meals = timeline("meal", 75, false, null, "mixed"),
+    s = bendScene();
+  const papilla = s.group.getObjectByName("papilla")!;
+  const streams = s.group.children.filter(
+    (e): e is T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> =>
+      e instanceof T.Mesh && ["bile", "pancreas"].includes(e.name) && !(e.geometry instanceof T.TubeGeometry),
+  );
+  assert.equal(streams.length, 2);
+  const food = (s.group.getObjectByName("portion") as T.Mesh).geometry.getAttribute("position");
+  const sample = new T.Vector3(),
+    tip = new T.Vector3();
+  for (const lumen of [false, true]) {
+    const study = { ...studyFor("gut", "bend~cutaway~papilla", "meal", true)!, followPortion: lumen, lumen };
+    for (const minute of [1, 48, 120]) {
+      s.update(meals[minute], 0, 0, "papilla", 1, stops[1].at * squeezeSeconds, false, study);
+      for (const jet of streams) {
+        const points = jet.geometry.getAttribute("position");
+        assert.ok(jet.visible && jet.material.opacity > 0.9);
+        assert.ok(
+          sample.fromBufferAttribute(points, 0).distanceTo(papilla.position) < 0.5,
+          "starts in opening",
+        );
+        tip.fromBufferAttribute(points, points.count - 1);
+        let distance = Infinity;
+        for (let j = 0; j < food.count; j++)
+          distance = Math.min(distance, sample.fromBufferAttribute(food, j).distanceTo(tip));
+        assert.ok(distance < 0.55, "reaches moving meal surface");
+      }
+    }
+    for (const jet of streams) {
+      s.update(meals[48], 0, 0, jet.name, 1, 3, false, study);
+      assert.ok(jet.material.opacity > 3 * streams.find((other) => other !== jet)!.material.opacity);
+    }
+    s.update(meals[0], 0, 0, "papilla", 1, 1, false, study);
+    assert.ok(streams.every((jet) => !jet.visible));
+  }
+  s.dispose();
+});

@@ -2140,6 +2140,7 @@ export default function Body() {
       const prior = resume && lastStop.current.get(pathAt(place));
       if (!prior && (destination === "bend~antrum!cutaway" || destination === "bend~cutaway"))
         enterInside.current?.prepare(destination, true);
+      if (!prior && destination === "bend~cutaway~papilla") enterInside.current?.prepare(destination);
       study(label === "Flavor" ? sameBite(depth, prior || destination) : prior || destination);
     }
     pick(metric ?? record);
