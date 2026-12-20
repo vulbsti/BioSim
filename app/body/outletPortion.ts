@@ -1,13 +1,14 @@
 import { CubicBezierCurve3, Vector3 } from "three";
 import { jejunum } from "./gutWaves";
-import { crossSection, papillaAt, pylorusAt, type Inlet } from "./inlet";
-import { pulseSpan, squeezeSeconds } from "./gastric";
+import type { Inlet } from "./inlet";
+import { crossSection, papillaAt, pylorusAt, bendLength } from "./inletGeometry";
+import { pulseSpan, squeezeSeconds } from "./gastricTiming";
 import { sat } from "./tissue";
 
 // One visual pulse. This follows the crest used by the gastric cut and
 // the facing view. The distance across the bend is from the atlas curve.
 // Display seconds have no interpretation as a regional transit measurement.
-const length = crossSection(1).s;
+const length = bendLength;
 export const releasePhase = 0.68;
 const ductPhase = releasePhase + (papillaAt - pylorusAt) / pulseSpan;
 export const endPhase = releasePhase + (length - pylorusAt - 16) / pulseSpan;

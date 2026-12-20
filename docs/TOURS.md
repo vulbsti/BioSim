@@ -469,6 +469,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Immune system and lymph
 
+[Fit the lymph duct](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=lymphFat&organ=vessels&scope=body&view=absorption-route&path=Fat.drainage). Select a regional branch without moving the body. **Follow the duct** and **Junction view** bring the arch near the left collarbone into view. Select **Junction** to see where the illustrated duct enters an atlas vein.
+
 [Follow a developing T cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=thymus&view=thymus). Choose **One lobule**, then **Back to blood**. Try **Strong** and **No match** and scrub backward to find where the mint cell was lost. These three examples illustrate selection. They skip divisions and do not represent an individual immune profile.
 
 [Follow the T cell in a lymph node](http://localhost:3016/body/?case=run&dose=60&t=48&organ=vessels&view=node~activity). Choose **Blood wall** and **Squeeze through**. **Let it pass** keeps that cell in blood. At the last step choose **Both exits** to compare. Select **Allow entry** to see the mint cell in lymph. This is a representative visit to a node after circulation, without activation.

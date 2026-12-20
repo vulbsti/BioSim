@@ -9612,3 +9612,28 @@ test("The micelle stays on the fluid side while two fatty acids and a monoglycer
     gut.dispose();
   }
 });
+test("The selectable lymph outlet shares a complete ring with the duct and opens onto the venous return", () => {
+  const route = lymphScene();
+  try {
+    const arch = route.group.getObjectByName("duct") as T.Mesh<T.TubeGeometry>;
+    const [outlet, plume] = route.group.children.filter(
+      (o) => o.name === "angle",
+    ) as T.Mesh<T.TubeGeometry>[];
+    const start = outlet.geometry.drawRange.start;
+    assert.ok(start > 0 && start === arch.geometry.drawRange.count);
+    assert.equal(start + outlet.geometry.drawRange.count, arch.geometry.getIndex()!.count);
+    for (let i = 0; i < 18; i++) {
+      const j = (start / (6 * 18)) * 19 + i;
+      const at = (obj: T.Mesh) =>
+        new T.Vector3().fromBufferAttribute(obj.geometry.getAttribute("position"), j);
+      assert.deepEqual(at(arch), at(outlet));
+    }
+    assert.ok(plume.geometry.parameters.path.getPointAt(0).distanceTo(thoracic.getPointAt(1)) < 1e-6);
+    route.update(timeline("meal", 75, false, null, "mixed")[120], 0, 0, "angle", 1);
+    assert.ok((arch.material as T.Material).opacity < 0.2);
+    assert.equal((outlet.material as T.Material).opacity, 1);
+    assert.equal(plume.visible, true);
+  } finally {
+    route.dispose();
+  }
+});
