@@ -522,9 +522,23 @@ export function acidGateAddress(d: Study, occupied: boolean, target = d.target) 
     target,
   );
 }
+export function coronaryAddress(
+  d: Study,
+  inside = !!d.lumen,
+  narrow = !!d.coronaryExample,
+  target = d.target,
+) {
+  const hard = ["cap", "plaque"].includes(target);
+  const buried = hard || ["muscle", "outer"].includes(target);
+  return variant(
+    d,
+    inside ? (narrow ? "through-narrow" : "through") : narrow ? "narrow" : "",
+    (hard && !narrow) || (buried && inside) ? "" : target,
+  );
+}
 export function targetAddress(d: Study, target: string) {
   if (d.kind === "coronary-slice")
-    return variant(d, d.coronaryExample ? "narrow" : "", d.target === target ? "" : target);
+    return coronaryAddress(d, !!d.lumen, !!d.coronaryExample, d.target === target ? "" : target);
   if (d.kind === "glomerulus" && target === d.targetGroup) return address(d.kind, d.parent);
   if ((d.kind === "cutaway" || d.kind === "colon-path") && d.lumen)
     return variant(d, "inside", d.target === target ? "" : target);
@@ -706,7 +720,12 @@ export function studyFor(
   if (focus === "heart" && name === "lung-loop") return lungStudy(parent, target);
   if (focus === "heart" && name === "head-supply") return headSupplyStudy(parent, target);
   if (focus === "heart" && name === "coronary-slice")
-    return coronaryStudy(parent, target, sample === "narrow");
+    return coronaryStudy(
+      parent,
+      target,
+      sample === "narrow" || sample === "through-narrow",
+      sample === "through" || sample === "through-narrow",
+    );
   if (focus === "heart" && name === "aorta") return aorticStudy(parent, target);
   if (focus === "heart" && name === "chambers") return chamberStudy(parent, target);
   if (focus === "heart" && name === "rhythm")

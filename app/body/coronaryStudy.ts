@@ -3,7 +3,7 @@ import { supplyMap } from "./coronarySurface";
 import { reach } from "./coronaryProfile";
 import { display } from "./model";
 
-export function coronaryStudy(parent: string, target: string, narrow = false): Study {
+export function coronaryStudy(parent: string, target: string, narrow = false, inside = false): Study {
   const branch =
     supplyMap.find((b) => "surface~" + b.id === parent) ?? supplyMap.find((b) => b.id === "lad")!;
   const right = branch.id === "right-coronary";
@@ -52,26 +52,32 @@ export function coronaryStudy(parent: string, target: string, narrow = false): S
         note: "Here a deposit pushes the lining inward. A 60% loss of diameter leaves 40% across, or 16% of the original area. The location and shape are hypothetical.",
       },
     );
-  const site = sites.find((s) => s.id === target);
+  const visible = inside ? sites.filter((s) => s.id === "blood" || s.id === "lining") : sites;
+  const site = visible.find((s) => s.id === target);
   const name = branch.id === "lad" ? "Front artery" : branch.name;
   return {
     kind: "coronary-slice",
     coronaryExample: narrow,
     parent: "surface~" + branch.id,
     target: site?.id ?? "",
-    sites,
-    opening: "Open the coronary artery",
+    sites: visible,
+    lumen: inside,
+    opening: inside ? "Travel along the coronary artery" : "Open the coronary artery",
     back: "On heart",
     scope: name + (narrow ? " · what if" : " · enlarged model"),
-    title: site?.name ?? "Inside the " + name.toLowerCase(),
+    title: site?.name ?? (inside ? "Through the " : "Inside the ") + name.toLowerCase(),
     note:
       site?.note ??
-      (narrow
-        ? "Suppose plaque narrowed this branch by 60% across. Watch the cells speed up in the gap. How much blood can reach the muscle during effort?"
-        : "This bend comes from the selected artery. Flow starts on the left of this view. " +
-          (right
-            ? "Watch the stream during ejection."
-            : "Watch the stream slow during ejection and pick up during filling.")),
+      (inside
+        ? narrow
+          ? "The wall rises ahead. Pass through the gap, then switch off the narrowing. The cap and plaque are under the lining in the open section."
+          : "Look through the artery. Drag to look around or move along it with the slider. Compare the same bend with a narrower opening."
+        : narrow
+          ? "Suppose plaque narrowed this branch by 60% across. Watch the cells speed up in the gap. How much blood can reach the muscle during effort?"
+          : "This bend comes from the selected artery. Flow starts on the left of this view. " +
+            (right
+              ? "Watch the stream during ejection."
+              : "Watch the stream slow during ejection and pick up during filling.")),
     metrics: ["heartRate", "output"],
     reading: (f) =>
       narrow

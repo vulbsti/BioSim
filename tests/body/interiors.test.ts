@@ -8317,3 +8317,64 @@ test("Only a local what-if narrows the selected bend and creates a pickable ecce
     s.dispose();
   }
 });
+import { coronarySeat } from "../../app/body/insideCoronary";
+import { coronaryAddress } from "../../app/body/depth";
+test("Travel stays inside each moving coronary view and the lining is continuous past the section", () => {
+  const graph = JSON.parse(readCoronaryGraph("public/models/vessel-graph.json", "utf8"));
+  const s = coronarySection(),
+    f = timeline("run", 60)[48];
+  s.connect!(graph);
+  const eye = new T.Vector3(0, 0, 0.23);
+  try {
+    for (const { id } of supplyMap)
+      for (const narrow of [true, false]) {
+        const bend = coronaryBend(graph, id)!;
+        const profile = sectionProfile(bend, narrow);
+        const parent = "surface~" + id;
+        const section = studyFor("heart", address("coronary-slice", parent), "run")!;
+        const d = studyFor("heart", coronaryAddress(section, true, narrow, "plaque"), "run")!;
+        assert.equal(d.target, "");
+        assert.ok(d.lumen);
+        assert.deepEqual(
+          d.sites.map((s) => s.id),
+          ["blood", "lining"],
+        );
+        const selected = studyFor("heart", targetAddress(d, "lining"), "run")!;
+        assert.ok(selected.lumen && selected.coronaryExample === narrow && selected.parent === parent);
+        let prev: T.Vector3 | undefined;
+        for (let i = 0; i <= 100; i++) {
+          const { t, frame, eye: p } = coronarySeat(bend, profile, i / 100);
+          const { p: center, up } = bend.at(t),
+            w = profile.radius(t);
+          center.addScaledVector(up, bend.radius * (1 - w));
+          assert.ok(p.distanceTo(center) < 0.24 * bend.radius * w);
+          assert.ok(p.clone().applyMatrix4(frame).distanceTo(eye) < 1e-5);
+          if (prev) assert.ok(prev.distanceTo(p) < 2.1);
+          prev = p;
+        }
+        for (const n of [0, 0.5, 1]) {
+          s.update(f, 0, 0, "", n, 0.645, false, d);
+          s.group.updateMatrixWorld(true);
+          const facing = (dir: T.Vector3) => s.pick(new T.Raycaster(eye, dir.normalize()));
+          for (const dir of [
+            [0, 0, -1],
+            [0, 0, 1],
+            [1, 0, -1],
+            [-1, 0, -1],
+            [0, -1, 0],
+            [0, 1, 0],
+          ]) {
+            assert.ok(
+              ["lining", "blood"].includes(facing(new T.Vector3(...dir)) ?? ""),
+              id + " " + n + " " + dir,
+            );
+          }
+        }
+        s.update(f, 0, 0, "", 0, 0.645, false, section);
+        s.group.updateMatrixWorld(true);
+        assert.equal(s.pick(new T.Raycaster(new T.Vector3(0, 0, 65), new T.Vector3(0, 0, -1))), "outer");
+      }
+  } finally {
+    s.dispose();
+  }
+});

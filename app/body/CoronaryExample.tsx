@@ -1,5 +1,5 @@
 import { reach, localLoss } from "./coronaryProfile";
-import { variant, type Study } from "./depth";
+import { coronaryAddress, type Study } from "./depth";
 
 export function CoronaryExample({
   d,
@@ -12,10 +12,7 @@ export function CoronaryExample({
 }) {
   const narrow = !!d.coronaryExample;
   const rate = reach(output, narrow);
-  const toggle = () =>
-    change(
-      variant(d, narrow ? "" : "narrow", narrow && ["cap", "plaque"].includes(d.target) ? "" : d.target),
-    );
+  const toggle = () => change(coronaryAddress(d, !!d.lumen, !narrow));
   return (
     <div className="branchExample" role="group" aria-label="Local narrowing example">
       <button aria-pressed={narrow} onClick={toggle}>
