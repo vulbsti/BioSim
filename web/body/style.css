@@ -10745,3 +10745,233 @@
     height: 46px;
   }
 }
+.whole .camera button.whereBody {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: auto;
+  flex: none;
+  padding: 0 10px;
+  border-radius: 20px;
+  border: 1px solid #638fa779;
+  background: #10212ceb;
+  color: #c5e1f0;
+}
+.whole .camera button.whereBody svg {
+  width: 13px;
+  height: 25px;
+}
+.whole .camera button.whereBody em {
+  font-style: normal;
+  font-size: 12px;
+}
+.whole .camera button.whereBody:hover {
+  background: #1e4151;
+  border-color: #a8e2ee;
+}
+@media (max-width: 650px), (min-width: 961px) and (max-width: 1399px) {
+  .whole .camera:has(.whereBody) > span,
+  .whole .camera button.whereBody em {
+    display: none;
+  }
+  .whole .camera button.whereBody {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 460px), (min-width: 961px) and (max-width: 1110px) {
+  .whole .camera:has(.whereBody) {
+    gap: 1px;
+  }
+  .whole .camera:has(.whereBody) .viewHistory button,
+  .whole .camera:has(.whereBody) > button[title^="Zoom"],
+  .whole .camera:has(.whereBody) > button[title="Reset camera"] {
+    width: 31px;
+  }
+}
+body:has(.whereAtlas[open]) {
+  overflow: hidden;
+}
+.whereAtlas {
+  width: min(526px, calc(100% - 20px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  color: #edf7fa;
+  background: #101d29;
+  border: 1px solid #335060;
+  border-radius: 21px;
+  box-shadow: 0 20px 70px #0008;
+  overscroll-behavior: contain;
+}
+.whereAtlas::backdrop {
+  background: #02070cb5;
+  backdrop-filter: blur(4px);
+}
+.whereFrame {
+  padding: 19px;
+}
+.whereFrame .whereHeading,
+.whereFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+.whereFrame .whereHeading span {
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: #8dc2d3;
+}
+.whereFrame h2 {
+  margin: 4px 0 0;
+  font-size: 21px;
+  line-height: 1.18;
+  letter-spacing: -0.024em;
+}
+.whereFrame button {
+  cursor: pointer;
+  border: 1px solid #344c5d;
+  background: #172a39;
+  border-radius: 18px;
+  color: #c1d9e7;
+  text-align: center;
+  align-items: center;
+  justify-content: center;
+  display: inline-flex;
+  font-size: 13px;
+  font-weight: 550;
+  min-height: 36px;
+  padding: 6px 12px;
+}
+.whereFrame .whereHeading button {
+  width: 36px;
+  flex: none;
+  padding: 0;
+}
+.whereDrawing {
+  display: grid;
+  grid-template-columns: 24% 1fr;
+  align-items: center;
+  justify-items: center;
+  gap: 8px;
+  margin: 15px 0 0;
+}
+.whereDrawing svg {
+  display: block;
+  max-width: 100%;
+  height: clamp(175px, 39vh, 258px);
+  background: #09131d;
+  border: 1px solid #2c4558;
+  border-radius: 14px;
+  width: 100%;
+}
+.whereDrawing svg + svg {
+  background: radial-gradient(ellipse, #244155, #0c1721);
+  overflow: hidden;
+}
+.whereDrawing .neighbor {
+  fill: #91bed5;
+  fill-opacity: 0.29;
+  stroke: #95c2d3;
+  stroke-opacity: 0.7;
+  cursor: pointer;
+}
+.whereDrawing .neighbor.originSite {
+  stroke: #8deddb;
+  stroke-width: 1.5;
+  stroke-opacity: 0.94;
+  fill: #41ab9f;
+  fill-opacity: 0.46;
+}
+.whereDrawing .neighbor:hover {
+  fill: #b4e8ff;
+  fill-opacity: 0.62;
+}
+.whereDrawing .here {
+  fill: #52ddbd;
+  fill-opacity: 0.82;
+  stroke-width: 1.5;
+  stroke: #a5ffed;
+}
+.whereNote {
+  font-size: 12px;
+  text-align: center;
+  margin: 8px 0 17px;
+  color: #a1b6c4;
+}
+.whereSites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.whereSites button[aria-current]:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: #78e2d0;
+  display: block;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+.whereFrame button:hover {
+  border-color: #88c0d2;
+}
+.whereSites button[aria-pressed="true"] {
+  background: #10403f;
+  border-color: #76dbc6;
+  color: #a6faeb;
+}
+.wherePlace {
+  font-size: 15px;
+  margin: 15px 0 17px;
+  line-height: 1.35;
+  color: #cddfea;
+}
+.wherePlace strong {
+  color: #84e3d1;
+}
+.whereFoot {
+  border-top: 1px solid #2f4350;
+  padding-top: 14px;
+}
+.whereFoot span {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #a5b6c4;
+  max-width: 207px;
+}
+.whereFoot button {
+  color: #0b272b;
+  background: #81e0d0;
+  min-height: 40px;
+  gap: 3px;
+  border: none;
+}
+.whereFoot button:hover {
+  background: #a3f5e7;
+}
+@media (max-width: 510px) {
+  .whereFrame {
+    padding: 14px;
+  }
+  .whereFrame h2 {
+    font-size: 18px;
+  }
+  .whereDrawing svg {
+    height: clamp(160px, 52vw, 224px);
+  }
+  .whereFoot {
+    display: grid;
+    gap: 10px;
+  }
+  .whereFoot span {
+    max-width: none;
+  }
+  .whereFrame button {
+    padding: 6px 10px;
+  }
+}

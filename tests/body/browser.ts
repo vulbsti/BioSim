@@ -10890,6 +10890,50 @@ try {
     assert.equal(await wall.inputValue(), "0");
     await p.getByRole("button", { name: "Cutaway", exact: true }).waitFor();
   }
+  {
+    let downloads = 0;
+    const record = (r: import("@playwright/test").Request) => {
+      if (new URL(r.url()).pathname.startsWith("/models/")) downloads++;
+    };
+    p.on("request", record);
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway!!juice~pit-1&phase=.3&still=1&angle=gastric-pits&pose=-.92358,.29555,.24937,0,0,0",
+    );
+    await ready();
+    const cv = p.locator(
+        '.bodyScene[data-state=ready] canvas[data-extent="gastric-pits"][data-target="pit-1"]',
+      ),
+      map = p.getByRole("dialog", { name: "Where in the body?" }),
+      trigger = p.getByRole("button", { name: "Where in the body?" }),
+      wave = p.getByLabel("Scrub gastric secretion");
+    await cv.waitFor();
+    await wave.fill("42");
+    const camera = await cv.getAttribute("data-camera");
+    await trigger.click();
+    await map.waitFor();
+    assert.match(await map.innerText(), /Stomach · Below the diaphragm/);
+    await map.getByRole("button", { name: "Pancreas", exact: true }).click();
+    assert.match(await map.innerText(), /Pancreas · Behind the stomach/);
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await p.keyboard.press("Escape");
+    await map.waitFor({ state: "hidden" });
+    assert.ok(await trigger.evaluate((el) => document.activeElement === el));
+    await trigger.click();
+    await map.getByRole("button", { name: "Show stomach on body" }).waitFor();
+    assert.equal(downloads, 0, "Opening the map should not load large models");
+    await map.getByRole("button", { name: "Pancreas", exact: true }).click();
+    await click("Show pancreas on body");
+    await heading("Pancreas");
+    await p.locator('.bodyScene[data-state=ready] canvas[data-tissue=""]').waitFor();
+    await click("Previous view");
+    await cv.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    assert.equal(await wave.inputValue(), "42");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    assert.ok(await p.locator(".camera").evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+    p.off("request", record);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

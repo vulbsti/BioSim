@@ -7224,3 +7224,38 @@ test("Every pit retains its own highlighted film, contact and phase on the same 
     v.dispose();
   }
 });
+import { describeSite, locateSite, neighborhood } from "../../app/body/locationGuide";
+import mapOutlines from "../../app/body/locations.json" with { type: "json" };
+test("A tissue opened independently has a surrounding region, including studies entered through another organ", () => {
+  assert.equal(locateSite("stomach", "amylase"), "mouth");
+  assert.equal(locateSite("stomach", "gastric-fluid"), "stomach");
+  assert.equal(locateSite("gut", "villus"), "small");
+  assert.equal(locateSite("gut", "flora"), "colon");
+  assert.equal(locateSite("brain", "hair"), "ears");
+  assert.equal(locateSite("bladder", "ovarian"), "pelvic");
+  assert.equal(locateSite("pancreas", "mixing"), "bend");
+  let studied = 0;
+  for (const d of destinations) {
+    const q = new URL(sampleFor(d).href, "http://localhost").searchParams;
+    const depth = studyFor(d.region, d.view, settings(q).id, q.has("food"));
+    if (!depth) continue;
+    studied++;
+    const key = locateSite(d.region, depth.kind);
+    const {
+      sites,
+      height,
+      center: [x, y],
+    } = neighborhood(key);
+    assert.ok(sites.includes(key), d.title);
+    assert.equal(new Set(sites).size, sites.length);
+    for (const s of sites) {
+      assert.ok(describeSite(s).region);
+      const pts = [...mapOutlines[s].matchAll(/(\d+),(\d+)/g)];
+      assert.ok(
+        pts.some(([, a, b]) => Math.abs(+a - x) < height * 0.66 && Math.abs(+b - y) < height * 0.5),
+        s + " visible on " + d.title,
+      );
+    }
+  }
+  assert.ok(studied > 100);
+});

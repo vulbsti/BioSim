@@ -1,0 +1,158 @@
+import type { StudyKind } from "./depth";
+import { locations, type MapKey } from "./landmarks";
+import outlines from "./locations.json" with { type: "json" };
+import { organs, type Region } from "./organs";
+
+type Shape = keyof typeof outlines;
+const references = {
+  nose: ["Nose", "Between the eyes and mouth", "face"],
+  eyes: ["Eyes", "At the front of the skull", "face"],
+  ears: ["Ears", "On each side of the head · outer ears for orientation", "face"],
+  mouth: ["Mouth", "Inside the jaw · tongue for orientation", "face"],
+  windpipe: ["Airway", "From the windpipe into the two lungs", "lungs"],
+  esophagus: ["Esophagus", "Behind the windpipe, leading to the stomach", "stomach"],
+  bend: ["Duodenum", "First bend after the stomach", "gut"],
+  small: ["Small intestine", "Inside the frame of the colon", "gut"],
+  colon: ["Colon", "Around the small intestine", "gut"],
+  ureters: ["Ureters", "From the kidneys to the bladder", "kidneys"],
+  thighs: ["Thighs", "Between hip and knee · example muscle groups", "muscle"],
+  calves: ["Calves", "Behind the lower legs", "muscle"],
+  knees: ["Knees", "Between thigh and lower leg · kneecaps for orientation", "bones"],
+  sternum: ["Breastbone", "At the front of the rib cage", "bones"],
+  pelvic: ["Pelvis", "Between the hips · bony landmarks only", "bones"],
+  spine: ["Spine", "Behind the organs of the chest and abdomen", "bones"],
+  digits: ["Hands", "Finger bones for orientation", "bones"],
+  forearms: ["Forearms", "Between the elbows and wrists · bones for orientation", "bones"],
+  arteries: ["Circulation", "Throughout the body · selected arteries for orientation", "vessels"],
+  limbs: ["Limb bones", "Long bones of the arms and legs", "bones"],
+} satisfies Partial<Record<Shape, [string, string, Region]>>;
+export type Site = MapKey | keyof typeof references;
+export function describeSite(key: Site) {
+  if (Object.hasOwn(references, key)) {
+    const [name, place, region] = references[key as keyof typeof references];
+    return { name, place, region };
+  }
+  const region = key as MapKey;
+  return { name: organs[region][0], place: locations[region][1], region };
+}
+
+// A study can live under an organ for navigation but take place
+// somewhere else. Small-scale and distributed samples get landmarks,
+// never point coordinates for individual cells or fictional lesions.
+const local: Partial<Record<StudyKind, Site>> = {
+  chew: "mouth",
+  amylase: "mouth",
+  "taste-bud": "mouth",
+  flavor: "mouth",
+  "smell-cells": "nose",
+  swallow: "esophagus",
+  reflux: "esophagus",
+  "air-entry": "windpipe",
+  eyes: "eyes",
+  optic: "eyes",
+  focus: "eyes",
+  tears: "eyes",
+  ear: "ears",
+  cochlea: "ears",
+  hair: "ears",
+  balance: "ears",
+  ampulla: "ears",
+  otolith: "ears",
+  canals: "ears",
+  "thyroid-axis": "thyroid",
+  principal: "kidneys",
+  distal: "kidneys",
+  ureter: "ureters",
+  pelvis: "pelvic",
+  ovarian: "pelvic",
+  marrow: "sternum",
+  island: "sternum",
+  heme: "sternum",
+  drainage: "calves",
+  collector: "calves",
+  duplex: "knees",
+  knee: "knees",
+  joint: "knees",
+  tap: "knees",
+  spinal: "spine",
+  nerves: "calves",
+  axon: "calves",
+  "calf-section": "calves",
+  fingertip: "digits",
+  touch: "digits",
+  "sweat-duct": "forearms",
+  lymph: "small",
+  passage: "small",
+  tunnel: "small",
+  villus: "small",
+  pept1: "small",
+  brush: "small",
+  colon: "colon",
+  "colon-path": "colon",
+  flora: "colon",
+  proteolysis: "bend",
+  "pan-amylase": "bend",
+  mixing: "bend",
+  bend: "bend",
+  biliary: "gallbladder",
+  capacity: "arteries",
+  hemoglobin: "arteries",
+  adipose: "skin",
+  "head-supply": "heart",
+  "lung-loop": "lungs",
+  "lung-outlet": "heart",
+  "vein-mouths": "heart",
+  "caval-mouths": "heart",
+  "caval-return": "liver",
+};
+const regional = { face: "mouth", muscle: "thighs", bones: "limbs", vessels: "arteries" } as const;
+export function locateSite(focus: Region, kind: StudyKind): Site {
+  return local[kind] ?? (focus in regional ? regional[focus as keyof typeof regional] : (focus as MapKey));
+}
+
+type Neighborhood = {
+  // Window in mm, measured in the same projection as the full figure.
+  center: [number, number];
+  height: number;
+  sites: Site[];
+};
+const neighborhoods: Neighborhood[] = [
+  { center: [450, 111], height: 206, sites: ["pineal", "pituitary", "brain", "eyes"] },
+  { center: [450, 150], height: 240, sites: ["eyes", "ears", "mouth", "nose", "brain"] },
+  { center: [450, 260], height: 142, sites: ["thyroid", "parathyroids", "windpipe", "esophagus"] },
+  { center: [450, 368], height: 435, sites: ["esophagus", "windpipe", "lungs", "stomach"] },
+  { center: [450, 415], height: 330, sites: ["heart", "lungs", "thymus", "sternum", "windpipe"] },
+  { center: [450, 574], height: 255, sites: ["stomach", "liver", "pancreas", "gallbladder", "spleen"] },
+  { center: [450, 610], height: 235, sites: ["adrenals", "kidneys", "pancreas", "spleen"] },
+  { center: [450, 608], height: 225, sites: ["bend", "stomach", "pancreas", "gallbladder"] },
+  { center: [450, 708], height: 436, sites: ["gut", "stomach", "pancreas"] },
+  { center: [450, 724], height: 418, sites: ["colon", "small", "bend", "stomach"] },
+  { center: [450, 730], height: 412, sites: ["bladder", "ureters", "kidneys", "pelvic"] },
+  { center: [450, 1198], height: 950, sites: ["knees", "calves", "thighs", "pelvic"] },
+  { center: [450, 520], height: 758, sites: ["spine", "lungs", "kidneys", "pelvic"] },
+  { center: [450, 758], height: 570, sites: ["digits", "forearms"] },
+  { center: [450, 864], height: 1800, sites: ["limbs", "arteries", "skin", "heart"] },
+];
+// Always keep the same framing as the user compares neighbors.
+export function neighborhood(site: Site) {
+  const choices = neighborhoods.filter((n) => n.sites.includes(site));
+  if (site === "brain") return choices.find((n) => n.sites.includes("ears"))!;
+  if (site === "windpipe") return choices.find((n) => n.sites[0] === "esophagus")!;
+  if (site === "arteries" || site === "skin" || site === "limbs") return choices.at(-1)!;
+  return choices.find((n) => n.sites[0] === site) ?? choices.at(0)!;
+}
+export const referenceShapes: Shape[] = [
+  "limbs",
+  "cage",
+  "pelvic",
+  "spine",
+  "jaw",
+  "brain",
+  "lungs",
+  "heart",
+  "kidneys",
+  "liver",
+  "stomach",
+  "gut",
+  "bladder",
+];

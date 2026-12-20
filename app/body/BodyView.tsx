@@ -69,6 +69,7 @@ import { pitNumber, pitSites } from "./gastricPits";
 import { parathyroids } from "./calciumStudy";
 import { ThyroidSites } from "./ThyroidSites";
 import { InspectionHistory, type Visits } from "./InspectionHistory";
+import { BodyLocation } from "./BodyLocation";
 import { RhythmControl, showRhythm } from "./RhythmControl";
 import { pumpPhase, atEvent } from "./rhythm";
 import { viewLink, type ViewMark } from "./viewLink";
@@ -224,6 +225,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
 export type InsideView = { fromPreview: () => string; prepare: (view: string) => void };
 type Props = {
   enterInside: Ref<InsideView>;
+  locate: (region: Region) => void;
   otherRun: string;
   changeBlood: (known: boolean) => void;
   changeArtery: (key: "scan" | "ldl") => void;
@@ -10511,6 +10513,16 @@ export function BodyView(props: Props) {
         </div>
       ) : (
         <div className="camera">
+          {state === "ready" && depth && props.focus && (
+            <BodyLocation
+              pause={props.share.pause}
+              name={props.visits.here.name}
+              kind={depth.kind}
+              focus={props.focus}
+              locate={props.locate}
+            />
+          )}
+
           {props.related && state === "ready" && (
             <button
               className="insideViews"

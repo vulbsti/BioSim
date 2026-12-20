@@ -75,6 +75,32 @@ shapes = {
     "legSupply": project([3413, 3411, 1931, 1932, 3464, 3466, 3565, 3567,
                           2074, 2143, 2094, 2203, 2078, 2158, 2063, 2057, 2090, 2127], 1.6),
     "sternum": project([3178], 1.2),
+    # Reference outlines for the scale and location guide. Project each
+    # region separately so an anterior organ never hides its neighbor.
+    "jaw": project([3289,3269,3375], 1.8),
+    "eyes": project([1317,1368], .8),
+    "ears": project([2811], 1.2),
+    "windpipe": project([2541,2450,2539], 1),
+    "esophagus": project([2563], 1.15),
+    "bend": project([2573], 1.3),
+    "small": project([i for i in range(2573,2629) if i!=2599], 1.9),
+    "colon": project([2565,2566,2567,2571,2572,2599], 1.65),
+    "ureters": project([3144,3146], 1.05),
+    "calves": project([f"FJ{i}{s}" for i in [1394,1397,1437] for s in ["","M"]], 1.9),
+    "knees": project([3275,3381], 1.25),
+    "pelvic": project([3152,3288,3393], 2.6),
+    "nose": project([2556,2557,2558,3272,3378], 1),
+    "digits": project([key for key, (_,p) in parts.items()
+                       if p["system"]=="skeletal" and any(term in p["name"].lower()
+                       for term in ("finger", "thumb", "metacarpal bone"))], 2.1),
+    "forearms": project([3277,3349,3286,3391], 1.8),
+    "arteries": project([3413,3411,1931,1932,3464,3466,3565,3567,2074,2143,2086,2170,2065,2130,
+                         3479,3579,3483,3564,2216,2268,2219,2271,2242,2294], 1.75),
+    "limbs": project([3259,3365,3277,3349,3282,3387,3286,3391,3262,3368],2.8),
+    "cage": project([key for key, (_,p) in parts.items()
+                     if p["system"]=="skeletal" and p["name"].lower().endswith((" rib"," clavicle"))], 2.6),
+    "spine": project([key for key, (_,p) in parts.items()
+                      if p["system"]=="skeletal" and p["name"].lower().endswith(" vertebra")], 2.2),
 }
 assert all(shapes.values())
 print(json.dumps(shapes, indent=2))

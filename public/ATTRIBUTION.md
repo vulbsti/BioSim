@@ -138,7 +138,7 @@ Two human structures are drawn from [Protein Data Bank coordinates under CC0](ht
 
 ## Body location picker
 
-The [projector](../scripts/surfaces/locations.py) creates the front-facing [outlines](../app/body/locations.json) from the supplied BodyParts3D reference anatomy. Projected triangles form a union for each region, simplified in millimetres and shown without depth. Small targets have an enlarged highlight. The sources and licensing above apply to these derivatives. The spleen, thymus, gallbladder, adrenals, pineal and pituitary use the 4.0 assembly. The thyroid and parathyroids come from 4.3, and lung outlines use the 3.0 surfaces. Interactive close views subdivide the original surfaces for shading. Neither the small-scale texture nor the color comes from a patient scan.
+The [projector](../scripts/surfaces/locations.py) creates the front-facing [outlines](../app/body/locations.json) from the supplied BodyParts3D reference anatomy. Projected triangles form a union for each region, simplified in millimetres and shown without depth. Small targets have an enlarged highlight. The body map uses the same projection for its overview, close view and adjacent structures. The reference bones, arteries, muscle groups and digestive segments use the supplied 4.0 assembly. The sources and licensing above apply to these derivatives. The spleen, thymus, gallbladder, adrenals, pineal and pituitary use the 4.0 assembly. The thyroid and parathyroids come from 4.3, and lung outlines use the 3.0 surfaces. Interactive close views subdivide the original surfaces for shading. Neither the small-scale texture nor the color comes from a patient scan.
 
 ## Iron export and transport
 
