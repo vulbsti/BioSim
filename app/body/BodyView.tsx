@@ -1030,6 +1030,9 @@ export function BodyView(props: Props) {
     },
     prepare(destination: string) {
       if (destination === "chambers") goInHeart("in-lv-mitral");
+      if (destination === "cutaway~cutaway~~inside")
+        setOpenings((prev) => ({ ...prev, "gastric-travel": 95 }));
+      if (destination === "swallow~body") setOpenings((prev) => ({ ...prev, "arrival-view": 58 }));
       if (destination.startsWith("air-entry~") && destination.endsWith("~~inside"))
         setOpenings((prev) => ({ ...prev, "air-travel": 61 }));
       if (destination.startsWith("bend~"))

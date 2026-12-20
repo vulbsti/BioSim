@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Destination } from "./activities";
 import { destinations, sampleFor } from "./activities";
+import { sceneKey } from "./activityAreas";
 import type { Stop } from "./paths";
 import type { Case } from "./model";
 import { Activity, ArrowUpRight, AudioLines, Droplet, Dna, Waves } from "lucide-react";
@@ -28,6 +29,8 @@ export const firstLook = [
   "air-sac",
   "gut-bend",
   "islet",
+  "stomach-filling",
+  "stomach-cavity",
   "stomach-flavor",
   "sweat",
   "sarcomere",
@@ -41,7 +44,7 @@ export const firstLook = [
 export type Picture = (typeof featured)[number];
 type Pics = Partial<Record<string, string>>;
 export function pictureOf(d: Destination) {
-  return featured.find((k) => k === d.view.split("~")[0]);
+  return featured.find((k) => k === sceneKey(d));
 }
 
 export function usePreviews(active: boolean, renderMissing = true) {
@@ -141,7 +144,12 @@ export function Placeholder({ entry }: { entry: Destination }) {
     }[key];
   return Mark ? <Mark strokeWidth={1.18} /> : <SystemMark subject={entry.subject} />;
 }
+export function localPicture(d: Destination, id: Case) {
+  if (id === "drink" && (d.preset === "cavity" || d.preset === "filling")) return "drink-stomach-" + d.preset;
+  return previewId(d);
+}
 export function previewId(d: Destination) {
+  if (d.preset === "filling" || d.preset === "cavity") return "stomach-" + d.preset;
   return pictureOf(d) ?? d.region + "-" + d.view.split("~")[0].replace(/[^a-z0-9-]/g, "-");
 }
 // Stops are addresses in the current experiment. A saved preview can

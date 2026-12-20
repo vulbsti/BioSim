@@ -1,12 +1,12 @@
 import { createPortal } from "react-dom";
-import { firstLook, usePreviews, PictureLink, previewId } from "./gallery";
+import { firstLook, usePreviews, PictureLink, previewId, localPicture } from "./gallery";
 import { type Ref, useImperativeHandle, useEffect, useRef, useState } from "react";
 import { ChevronRight, Compass, Grid2x2, Search, X } from "lucide-react";
-import { subjects, sampleFor, findScenes, type Destination, type Subject } from "./activities";
+import { subjects, sampleFor, localTitle, findScenes, type Destination, type Subject } from "./activities";
 import type { Case } from "./model";
 import { experiments } from "./model";
 import { organs, type Region } from "./organs";
-import { areaOf, areas, anatomicalOrder, nearOrgan, viewedAt } from "./activityAreas";
+import { sceneKey, areaOf, areas, anatomicalOrder, nearOrgan, viewedAt } from "./activityAreas";
 import { AnatomyMap, LocationRow, findLocations } from "./Locations";
 import { type MapKey } from "./landmarks";
 import { SystemMark } from "./Systems";
@@ -100,7 +100,11 @@ export function Explore({
   const others = q.trim() ? rest : anatomicalOrder(rest);
   const current =
     local && scoped && activeView
-      ? others.find((d) => d.region === selected && d.view.split("~")[0] === activeView)
+      ? others.find(
+          (d) =>
+            d.region === selected &&
+            (sceneKey(d) === activeView || (d.view === "activity" && activeView === "activity")),
+        )
       : undefined;
   if (scoped) {
     const primary = current && areaOf(current);
@@ -287,7 +291,7 @@ export function Explore({
                       {others.map((d, i) => {
                         const area = areaOf(d)?.name ?? organs[d.region][0];
                         const section = !place && !q.trim() && (!i || areaOf(others[i - 1]) !== areaOf(d));
-                        const src = pics[previewId(d)];
+                        const src = pics[local ? localPicture(d, id) : previewId(d)];
                         const { label, href } = sampleFor(d);
                         const content = (
                           <>
@@ -299,9 +303,7 @@ export function Explore({
                               )}
                             </div>
                             <div className="resultTitle">
-                              <strong>
-                                {local && d.preset === "portion" ? "Inside the first bend" : d.title}
-                              </strong>
+                              <strong>{local ? localTitle(d, id) : d.title}</strong>
                               <span>
                                 {d === current
                                   ? "You’re here · " + area
