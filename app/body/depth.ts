@@ -513,6 +513,7 @@ export function acidGateAddress(d: Study, occupied: boolean, target = d.target) 
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.kind === "cutaway" && d.lumen) return variant(d, "inside", d.target === target ? "" : target);
   if (d.bronchus) return variant(d, "to-" + d.bronchus, d.target === target ? "" : target);
   if (d.kind === "air-entry")
     return variant(d, d.airwayView === "profile" ? "" : d.airwayView!, d.target === target ? "" : target);
@@ -852,7 +853,11 @@ export function studyFor(
       kind: name,
       sites,
       title: pit ? "Juice · Pit " + pit : (site?.name ?? "Inside the stomach"),
-      back: parent.startsWith("activity") ? "Back to transfer" : "Back to cutaway",
+      back: parent.startsWith("activity")
+        ? "Back to transfer"
+        : parent.startsWith("cutaway~") && parent.endsWith("~inside")
+          ? "Back inside"
+          : "Back to cutaway",
       parent: parent || "cutaway",
       target: pit ? target : cut.targetGroup === "meal" ? cut.target : (site?.id ?? ""),
       targetGroup: pit ? "juice" : cut.targetGroup,
@@ -890,7 +895,7 @@ export function studyFor(
   if (option[0] === "sweat") return sweatStudy(parent, target);
   if (option[0] === "reservoir") return bladderStudy(parent, target);
   if (option[0] === "kidney") return kidneyStudy(parent, target);
-  if (option[0] === "cutaway") return gastricStudy(id, parent, target, mixed);
+  if (option[0] === "cutaway") return gastricStudy(id, parent, target, mixed, sample === "inside");
   const kind = option[0],
     muscle = kind === "fibres";
   const sites: Site[] = [
@@ -1034,7 +1039,7 @@ export function studyFor(
                 " mL/min of CO₂ entered the air sacs.",
   };
 }
-function gastricStudy(id: Case, parent: string, target: string, mixed: boolean): Study {
+function gastricStudy(id: Case, parent: string, target: string, mixed: boolean, inside = false): Study {
   const water = id === "drink",
     meal = id === "meal",
     empty = !water && !meal;
@@ -1042,7 +1047,9 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean):
     {
       id: "entry",
       name: "Inlet",
-      note: "Muscle in the esophagus pushes each mouthful down to this inlet. Open Swallow to replay one bite or sip before the clock starts.",
+      note: inside
+        ? "The esophagus pushes each mouthful through this inlet. Move toward the folds to see where it arrives."
+        : "Muscle in the esophagus pushes each mouthful down to this inlet. Open Swallow to replay one bite or sip before the clock starts.",
     },
     {
       id: "muscle",
@@ -1058,7 +1065,9 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean):
       id: "juice",
       name: "Gastric juice",
       color: "#ffdf9a",
-      note: "Step inside to follow the pale glints of juice down the folds. One gland shows which cells release acid and enzymes.",
+      note: inside
+        ? "The pale streams show juice emerging at openings in the folds. One gland shows the cells that supply acid and enzymes. The colour helps you track the liquid."
+        : "Step inside to follow the pale glints of juice down the folds. One gland shows which cells release acid and enzymes.",
     },
     {
       id: "gate",
@@ -1081,31 +1090,38 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean):
       color: water ? "#60def1" : "#ffaf5c",
       note: water
         ? "Liquid leaves the stomach for the intestine. Watch the water level fall as you scrub forward."
-        : "Step inside to see which pieces turn back at the outlet. Compare the bread-like pieces at 1 and 12 minutes.",
+        : inside
+          ? "The surface ripples with the mixing wave. Pieces float in the liquid and break down over time. Outlet view shows which pieces turn back."
+          : "Step inside to see which pieces turn back at the outlet. Compare the bread-like pieces at 1 and 12 minutes.",
     });
   const site = sites.find((s) => s.id === target);
   return {
     kind: "cutaway",
-    parent,
+    lumen: inside,
+    parent: inside ? parent || "cutaway" : parent,
     target: meal && biteId(target) ? target : (site?.id ?? ""),
     targetGroup: meal && biteId(target) ? "meal" : undefined,
     sites,
-    title: site?.name ?? "Stomach",
+    title: site?.name ?? (inside ? "Through the stomach" : "Stomach"),
     note:
       site?.note ??
-      (empty
-        ? "No food or drink was added in this experiment. Choose Meal or Water to see contents."
-        : water
-          ? "Follow water through the narrowing outlet. Drag the timeline to see the pool drain."
-          : "Drag the wall open. Select Gastric juice, Contents or Outlet, then Step inside to see it at work."),
+      (inside
+        ? empty
+          ? "Move through the inlet and turn toward the folded lining. No food or drink was added in this experiment."
+          : "Slide from the inlet to the folds and down to the pool. Watch the pale gastric juice run down the lining. Choose Outlet view to see the next squeeze."
+        : empty
+          ? "No food or drink was added in this experiment. Choose Meal or Water to see contents."
+          : water
+            ? "Follow water through the narrowing outlet. Drag the timeline to see the pool drain."
+            : "Drag the wall open. Select Gastric juice, Contents or Outlet, then Step inside to see it at work."),
     metrics: water
       ? ["water", "drinkOutflow", "intestinalWater"]
       : mixed
         ? ["stomach", "stomachProtein", "stomachFat", "emptying"]
         : ["stomach", "emptying", "gut"],
     scope: "Stomach & intestine",
-    back: parent.startsWith("activity") ? "Back to transfer" : "Back to stomach",
-    opening: "Open stomach wall",
+    back: inside ? "Back to cutaway" : parent.startsWith("activity") ? "Back to transfer" : "Back to stomach",
+    opening: inside ? "Travel inside stomach" : "Open stomach wall",
     reading: (f) =>
       mixed && meal && site?.id === "meal"
         ? display(f, "intactProtein") +

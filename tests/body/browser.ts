@@ -11607,6 +11607,77 @@ try {
     await p.locator("canvas[data-extent=gut-passage]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=36&organ=stomach&view=cutaway&cut=69&phase=.36&still=1&angle=surface&pose=0,.01,1,0,0,0",
+    );
+    await ready();
+    const distance = p.getByLabel("Travel inside stomach"),
+      open = p.getByLabel("Open stomach wall"),
+      wave = p.getByLabel("Scrub stomach contraction");
+    const cv = p.locator("canvas[data-extent=gastric-cavity]");
+    const old = p.locator(".bodyScene canvas[data-camera]");
+    await old.waitFor();
+    await p.waitForTimeout(450);
+    const original = await old.getAttribute("data-camera");
+    await click("Through inlet");
+    await heading("Through the stomach");
+    await cv.waitFor();
+    await p.waitForTimeout(410);
+    assert.equal(await wave.inputValue(), "36");
+    await click("At top");
+    await p.waitForTimeout(500);
+    const inlet = await cv.screenshot();
+    await click("By folds");
+    await p.waitForTimeout(410);
+    const folds = await cv.screenshot();
+    assert.ok(!inlet.equals(folds));
+    assert.equal(await distance.inputValue(), "57");
+    const eye = await cv.getAttribute("data-camera");
+    const bounds = (await cv.boundingBox())!;
+    await click("Gastric juice");
+    await heading("Gastric juice");
+    await wave.fill("72");
+    await p.waitForTimeout(530);
+    const streams = await cv.screenshot();
+    await wave.fill("25");
+    await p.waitForTimeout(540);
+    assert.ok(!streams.equals(await cv.screenshot()));
+    await click("Contents");
+    await heading("Contents");
+    await p.waitForTimeout(405);
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.deepEqual(await cv.boundingBox(), bounds);
+    assert.equal(await distance.inputValue(), "57");
+    await click("Over pool");
+    await p.waitForTimeout(490);
+    assert.equal(await distance.inputValue(), "95");
+    const close = await cv.screenshot();
+    assert.ok(!folds.equals(close));
+    await click("Outlet view");
+    await p.getByLabel("Approach the stomach outlet").waitFor();
+    await click("Back inside");
+    await cv.waitFor();
+    assert.equal(await distance.inputValue(), "95");
+    assert.equal(await wave.inputValue(), "25");
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await click("Back to cutaway");
+    await open.waitFor();
+    await p.waitForTimeout(600);
+    assert.equal(await old.getAttribute("data-camera"), original);
+    assert.equal(await open.inputValue(), "69");
+    assert.equal(await wave.inputValue(), "25");
+    await p.goto(href);
+    await ready();
+    await cv.waitFor();
+    assert.equal(await distance.inputValue(), "95");
+    assert.equal(await wave.inputValue(), "25");
+    await heading("Contents");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "36");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

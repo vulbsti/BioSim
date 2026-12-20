@@ -11278,3 +11278,65 @@ body:has(.whereAtlas[open]) {
     font-size: 11px;
   }
 }
+.whole .bodyScene .opening.stomachTravel button {
+  color: #aef7e4;
+  border: 1px solid #43776e;
+  border-radius: 22px;
+  padding: 6px 10px;
+  background: #142b30;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.whole .bodyScene .opening.stomachTravel input {
+  min-width: 49px;
+  flex: 1;
+}
+.whole .bodyScene .opening.stomachTravel button:is(:hover, :focus-visible) {
+  color: #102923;
+  background: #90ead8;
+}
+@media (max-width: 540px) {
+  .whole .bodyScene .opening.stomachTravel {
+    width: 100%;
+    gap: 6px;
+  }
+  .whole .bodyScene .opening.stomachTravel button {
+    padding: 6px 7px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 520px) {
+  .whole .bodyScene.study.gastricInside > .depthTop {
+    grid-template-columns: 1.18fr 1fr 0.9fr;
+    min-height: 42px;
+    width: 100%;
+  }
+  .whole .bodyScene.study.gastricInside > .depthTop button {
+    padding-inline: 3px;
+    font-size: clamp(10px, 3vw, 12px);
+  }
+  .whole .bodyScene.study.gastricInside > .sites {
+    min-height: 41px;
+    width: 100%;
+    gap: 3px;
+  }
+  .whole .bodyScene.study.gastricInside > .sites button {
+    font-size: 11px;
+    padding-inline: 6px;
+  }
+}
+
+.whole .gastricInside > .sites .airPocketPicker {
+  font-size: 11px;
+  max-width: 89px;
+}
+@media (max-width: 375px) {
+  .whole .bodyScene.study.gastricInside > .sites button {
+    font-size: 10.5px;
+    padding-inline: 4px;
+  }
+  .whole .gastricInside > .sites .airPocketPicker {
+    max-width: 78px;
+  }
+}
