@@ -104,12 +104,33 @@ const panels = [
 ] as const;
 
 // Light catches a thin wet coating on the folds and pit mouths.
-function gastricLining(color: number, pit = false) {
+function gastricLining(color: number, pit = false, area?: T.Vector3) {
   const coat = tissue(color, "mucosa", pit ? 0.225 : 0.248, 1.23, 0.042);
   const prepare = coat.onBeforeCompile;
-  coat.customProgramCacheKey = () => "gastric-lining";
+  coat.customProgramCacheKey = () => (area ? "gastric-panel" : "gastric-lining");
   coat.onBeforeCompile = (s, renderer) => {
     prepare.call(coat, s, renderer);
+    if (area) {
+      s.uniforms.inspectBand = { value: area };
+      s.fragmentShader =
+        "uniform vec3 inspectBand;\n" +
+        s.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          `
+        // Feather the transition at a shared ring. A sharp change in
+        // opacity reads as the edge of a second, much larger opening.
+        if(inspectBand.z>0.){
+          float away=max(inspectBand.x-posLocal.z,posLocal.z-inspectBand.y);
+          float edge=1.-smoothstep(.0,7.,away);
+          float centre=1.-smoothstep(-3.,4.,away);
+          diffuseColor.a=mix(diffuseColor.a,1.,edge);
+          outgoingLight*=.82+.28*centre;
+          outgoingLight+=vec3(.084,.039,.013)*centre;
+        }
+        #include <opaque_fragment>
+      `,
+        );
+    }
     s.fragmentShader = s.fragmentShader.replace(
       "#include <roughnessmap_fragment>",
       `
@@ -361,10 +382,11 @@ export function gastricVista(): InteriorScene {
     cols = 204;
   // Cache circumferential detail once. Only the silhouette at each
   // distance changes during a contraction.
+  const band = new T.Vector3();
   const layers = panels.map(([part, start, stop, rows, color]) => {
     const grid = sheet(rows, cols);
     const geom = grid.g;
-    add(part, new T.Mesh(geom, gastricLining(color)));
+    const skin = add(part, new T.Mesh(geom, gastricLining(color, false, band)));
     const offsets = new Float32Array((rows + 1) * (cols + 1) * 2);
     let n = 0;
     for (let i = 0; i <= rows; i++) {
@@ -385,7 +407,7 @@ export function gastricVista(): InteriorScene {
         n++;
       }
     }
-    return { grid, offsets, start, stop };
+    return { grid, offsets, start, stop, skin };
   });
   // The far surface sits beyond the distal opening, so the viewer never
   // sees the background through the pylorus.
@@ -580,11 +602,39 @@ export function gastricVista(): InteriorScene {
       juice = pit > 0 || target === "juice";
     const picked = bites.focus(pit ? "juice" : target) || pit !== lastPit;
     lastPit = pit;
+    if (picked || lastDive < 0 !== dive < 0) {
+      const focus = dive < 0 ? layers.find((l) => l.skin.name === target) : undefined;
+      if (focus) band.set(focus.start, focus.stop, 1);
+      else band.set(0, 0, 0);
+      if (dive < 0 && (focus || target === "meal")) {
+        for (const { skin } of layers) {
+          if (skin.name === target) continue;
+          // Leave enough of the moving outlet and its contents to judge
+          // the opening. Keep the far wall visible through a selected exit.
+          skin.material.opacity =
+            target === "duodenum" && skin.name === "gate" ? 0.39 : target === "meal" ? 0.55 : 0.71;
+          skin.material.depthWrite = target !== "duodenum";
+        }
+        if (target !== "meal") {
+          food.material.opacity = 0.64;
+          drink.material.opacity = 0.53;
+          food.material.depthWrite = true;
+          chunks.material.opacity = 0.43;
+          foam.material.opacity = 0.32;
+          oil.material.opacity = 0.42;
+        }
+      }
+    }
     if (picked && !juice)
       for (const part of group.children) {
         if (part instanceof T.Mesh && part.userData.pitNumber) part.material.emissive.setHex(0);
       }
     if (picked && juice) {
+      for (const { skin } of layers)
+        if (skin.name === "gate" || skin.name === "duodenum") {
+          skin.material.opacity = 0.6;
+          skin.material.depthWrite = true;
+        }
       // Keep the surfaces that carry the secretion readable, including
       // both sides of the meniscus, while the nearby pieces fade.
       for (const part of group.children) {

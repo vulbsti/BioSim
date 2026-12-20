@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Approach the outlet](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=2&organ=stomach&view=antrum~cutaway&pose=0,0,0.757,0,0,0&angle=surface&phase=0.68&still=1&full=1) · [PR 401](https://github.com/vulbsti/BioSim/pull/401). When expanded, tap either arrow beside the slider or hold W or S. Move through a paused event, stop and pick something. The controls also work through the inlet, below the meal and inside the small intestine and colon.
+**Current work.** [Look through the moving outlet](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=17&organ=stomach&view=antrum~cutaway&pose=0,0,0.757,0,0,0&angle=surface&phase=.72&still=1&full=1) · [PR 402](https://github.com/vulbsti/BioSim/pull/402). From the surface of a meal, switch from Wave to Outlet. The ring, liquid and fragments stay visible at the same contraction phase. Choose Juice and then At the pits to turn to the source.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Improve inspection at the stomach outlet. The camera stays in place but the surrounding liquid and gate can fade enough to make the passage look empty. Inspect the inside during a squeeze and an opening. Then revisit the insulin response across scales.
+**Next visible work.** Return to the insulin response. Try the overview, its side-by-side comparison and the membrane at the same minute of a mixed meal. Look for any point where the reason for the change disappears when crossing scales.
 
-**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 377, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 401 all 355 Body checks passed. Pulse passed 15 checks and its browser walkthrough at PR 385. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 397 all 194 previews decoded, including 149 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 377, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 402 all 356 Body checks passed. Pulse passed 15 checks and its browser walkthrough at PR 385. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 397 all 194 previews decoded, including 149 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Keep the opening visible during selection · [PR 402](https://github.com/vulbsti/BioSim/pull/402)
+
+- On an open or closed outlet, select a section of the wall. A soft transition across connected panels retains the far lining and moving contents. At tablet widths the explanation now sits to one side. Narrow screens use a shorter panel above the passage.
+- Compared the ring at two phases with five selections. The camera, surface vertices, contraction phase and experiment time stay fixed. Turning towards the pits deliberately changes the camera. Color and wetness are illustrative.
 
 ### 21 December · Travel independently of the experiment · [PR 401](https://github.com/vulbsti/BioSim/pull/401)
 

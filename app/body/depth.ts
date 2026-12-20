@@ -1008,7 +1008,7 @@ export function studyFor(
               ? {
                   ...s,
                   name: "Juice",
-                  note: "Pale streaks trace clear juice from enlarged pits. Choose One gland to see the cells that release acid and enzymes.",
+                  note: "Pale streaks trace clear juice leaving the wall. At the pits you can see it enter the meal. Choose One gland to inspect the cells that release acid and enzymes.",
                 }
               : s,
       );

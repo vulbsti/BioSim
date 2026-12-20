@@ -97,6 +97,8 @@ Choose **Paths** next to Explore. Open [a mixed meal](http://localhost:3016/body
 
 ## Mouth and stomach
 
+[Look through the moving outlet](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=17&organ=stomach&view=antrum~cutaway&pose=0,0,0.757,0,0,0&angle=surface&phase=.72&still=1&full=1). Select **Wave** and **Outlet**, then move the contraction between **Open** and **Close**. Watch the gap between the folds above the same meal. Choose **Juice** and **At the pits** to turn towards an illustrated source of the liquid.
+
 [Watch the opening](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&phase=.68&still=1&angle=surface&pose=0,0,1,0,0,0&path=Carbs.3). **Watch the outlet** puts the camera close to the ring. **Round the bend** travels behind the pale flake when food is crossing. Drag the lower slider from **Outlet** through **Ducts** to **Folds**, or resume motion. **Show section** shows where the camera is along the curve. Changing this replay leaves the meal clock alone.
 
 - [Hold the stomach partly open](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=68&phase=.36&still=1). This view uses the fitted camera and holds the contraction 36% of the way through its cycle. Choose **Resume motion** to see the folds and contents move at this same meal time.
