@@ -1192,6 +1192,7 @@ export function BodyView(props: Props) {
       return "cutaway";
     },
     prepare(destination: string, fromOutlet = false) {
+      if (destination.startsWith("tunnel~") && destination.endsWith("~uptake~fat")) followContact(true);
       if (destination === "chambers") goInHeart("in-lv-mitral");
       if (destination.startsWith("proximal~")) seeCoil(true);
       if (destination.startsWith("glomerulus~")) seePole(false);

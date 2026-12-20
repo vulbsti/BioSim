@@ -201,6 +201,8 @@ At the gland, choose [Protection](http://localhost:3016/body/?case=meal&dose=75&
 
 ## Intestines and digestion
 
+[Travel with fat](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!passage~uptake~fat&trace=fatUptake&path=Fat.contact&still=1&phase=.075&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&compare=lipase). The green carrier stays behind as three products leave it. Drag through the cell to see a new gold package in the lymph vessel. [Check the first bend](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-26947!open~leaf-26947~fat-1000000&angle=gut-contact-track-bend&pose=-.108,.121,.986,0,0,0&phase=.19&still=1&cut=100) for another angle on release.
+
 [Open lipase](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=pancreas&view=lipase-cut~mixing!biliary!!pair&trace=fatUptake&path=Fat.6&still=1&phase=.26&angle=lipase-fold&pose=0,0,1,0,0,0&compare=lipase). Choose **At the pocket**. Drag from **First cut** to **Second cut** and tap **Middle**. Look for the pink backbone that keeps a chain. **Back to drop** restores the comparison.
 
 [Compare two drops](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=pancreas&view=mixing~biliary~~pair&trace=fatUptake&path=Fat.6&still=1&phase=.78&angle=paired-drops&pose=0,0,1,0,0,0&compare=lipase). The same drop starts on both sides. Drag **One drop** to the beginning, then choose **See split**. Where does more oil remain? The numbers at the top cover the whole meal. Tap either drop to isolate the same material in both runs. The right side and the experiment panel follow **Half lipase**.

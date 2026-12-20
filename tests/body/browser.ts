@@ -12997,6 +12997,43 @@ try {
     assert.equal(await side.getAttribute("data-target"), "lipase");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=pancreas&view=mixing~biliary~~pair&trace=fatUptake&path=Fat.6&still=1&phase=.78&angle=paired-drops&pose=0,0,1,0,0,0&compare=lipase",
+    );
+    await ready();
+    await click("Open lipase");
+    await p.getByLabel("Two lipase cuts").fill("92");
+    await click("Travel with fat");
+    await ready();
+    const phase = p.getByLabel("Scrub contact");
+    const canvas = p.locator("canvas[data-extent=gut-contact-track]");
+    await canvas.waitFor();
+    assert.ok(Number(await phase.inputValue()) <= 8);
+    await p.locator(".currentStep").filter({ hasText: "Mixed micelle" }).waitFor();
+    await phase.fill("19");
+    await p.locator(".currentStep").filter({ hasText: "Leave the carrier" }).waitFor();
+    await phase.fill("40");
+    await p.locator(".currentStep").filter({ hasText: "Pack inside a cell" }).waitFor();
+    await phase.fill("76");
+    await p.locator(".currentStep").filter({ hasText: "Into lymph" }).waitFor();
+    assert.equal(new URL(p.url()).searchParams.get("path"), "Fat.contact");
+    assert.equal(new URL(p.url()).searchParams.get("compare"), "lipase");
+    await click("Previous stop");
+    await p.locator("canvas[data-extent=paired-drops]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-26947!open~leaf-26947~fat-1000000&angle=gut-contact-track-bend&pose=-.108,.121,.986,0,0,0&phase=.19&still=1&cut=100",
+    );
+    await ready();
+    await p.locator(".currentStep").filter({ hasText: "Leave the carrier" }).waitFor();
+    await phase.fill("81");
+    await p.locator(".currentStep").filter({ hasText: "Into lymph" }).waitFor();
+    await click("Back to selected villus");
+    await p.locator("canvas[data-extent=bend-tip][data-target=leaf-26947]").waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

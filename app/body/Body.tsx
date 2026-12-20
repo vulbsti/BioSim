@@ -1123,9 +1123,15 @@ export default function Body() {
         : undefined;
   const secretions = depth?.kind === "biliary" || depth?.kind === "mixing";
   const atGuidedDrop = position?.path.label === "Fat" && !position.detour && depth?.kind === "mixing";
+  const toLipids =
+    depth?.kind === "lipase-cut" && data.frames[i].fatUptake > 0
+      ? readPath(id, mixed, "Fat.contact")
+      : undefined;
   const fatAction =
     depth?.kind === "lipase-cut"
-      ? "Show products"
+      ? toLipids
+        ? "Travel with fat"
+        : "Show products"
       : atGuidedDrop
         ? undefined
         : secretions
@@ -1912,6 +1918,14 @@ export default function Body() {
       return;
     }
     if (depth?.kind === "lipase-cut") {
+      if (toLipids) {
+        const destination = toLipids.path.stops[toLipids.index].view;
+        takeStop(toLipids);
+        enterInside.current?.prepare(destination);
+        clockFor(replays, studyFor("gut", destination, id, mixed), false)?.seek(0.075);
+        expand(false);
+        return;
+      }
       const drop = studyFor(focus, depth.parent, id, mixed);
       if (drop) study(targetAddress(drop, "products"));
       expand(false);
@@ -2269,7 +2283,10 @@ export default function Body() {
     focus && stage < 0
       ? destinations.filter((d) => nearOrgan(d, focus, activeView) && available(d, id, mixed)).length
       : 0;
-  const inspecting = !!(depth?.target || currentPart || localInfo || preview || landmarkView);
+  // Uptake on a selected fold names the route. During the crossing the
+  // changing step explains what the visitor sees on narrow screens.
+  const tracingFold = depth?.transfer && (depth.kind !== "villus" || depth.target === "uptake");
+  const inspecting = !tracingFold && !!(depth?.target || currentPart || localInfo || preview || landmarkView);
   const title =
     transfer?.title ??
     (atStop ? step?.heading : depth?.title) ??
@@ -3870,7 +3887,7 @@ export default function Body() {
               d={depth}
               clock={clip}
               reading={depth.reading(frame, k)}
-              next={locateAction}
+              next={locateAction ?? (depth.kind === "lipase-cut" ? fatAction : undefined)}
               follow={() => {
                 expand(false);
                 follow();

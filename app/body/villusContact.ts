@@ -1,3 +1,4 @@
+import { fatParcel } from "./fatParcel";
 import * as T from "three";
 import { sheet, tissue, v3, sat, smooth, noise, sin, cos, pi } from "./tissue";
 import { scatter, spot, type Section } from "./cells";
@@ -153,8 +154,9 @@ export function washContact(
   const paint = clusters.mesh.material as T.MeshStandardMaterial;
   active.add(clusters.mesh);
   clusters.mesh.raycast = () => {};
-  const drop = add(new T.Mesh(new T.SphereGeometry(0.112, 20, 14), trace(0xffe0a1, 0.34)));
-  for (const obj of [sugar, oxygen, drop, clusters.mesh]) obj.renderOrder = 5;
+  const packet = fatParcel(scene, active, "selectedVillus"),
+    release = v3();
+  for (const obj of [sugar, oxygen, clusters.mesh]) obj.renderOrder = 5;
   const center = v3(),
     sample = v3(),
     cursor = v3(),
@@ -231,7 +233,7 @@ export function washContact(
     close(m, t, k);
     active.userData.material = k;
     active.userData.position = cursor;
-    const collecting = smooth(0.31, 0.435, t);
+
     const fade = smooth(1, 0.948, t);
     const wall = smooth(0.105, 0.213, t) * smooth(0.571, 0.434, t);
     // The bend uses these symbols on a smaller section. Keep the
@@ -252,15 +254,24 @@ export function washContact(
     oxygen.scale.copy(sugar.scale);
     oxygen.rotation.copy(sugar.rotation);
     oxygen.visible = sugar.visible;
-    drop.visible = fat && collecting * size > 0.001;
-    drop.position.copy(cursor);
-    drop.scale.setScalar(1.33 * collecting * size);
+    if (fat) {
+      const d = 1 - 0.165 / 0.21;
+      stream(-1.71 * d, 0.42 * d);
+      release.copy(sample);
+      release.y += 0.156 * smooth(0, 0.42, d);
+    }
+    const lipidRadius = (u: number) => {
+      const wall = smooth(0.105, 0.213, u) * smooth(0.571, 0.434, u);
+      const radius = (0.14 - 0.051 * smooth(0.16, 0.45, u)) * (1 - 0.376 * wall);
+      return radius * (surface ? 1 : 1.62) * (1 - 0.17 * smooth(0.52, 0.685, u));
+    };
+    packet(fat ? t : undefined, cursor, release, lipidRadius(t) * fade, lipidRadius(0.165));
     paint.color.setHex(k === "amino" ? 0xff8761 : water ? 0x62ddfb : 0xffeeaf);
     paint.emissive.copy(paint.color);
-    const count = k === "glucose" ? 0 : water ? 6 : fat ? 5 : 2;
+    const count = k === "glucose" || fat ? 0 : water ? 6 : 2;
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * 2 * pi + t * 11;
-      const w = size * (fat ? 1 - collecting : 1);
+      const w = size;
       const dy = 0.06 * cos(2.8 * angle) * w;
       const r = (k === "amino" ? 0.089 : 0.063) * w;
       if (r > 0.001)
