@@ -1,0 +1,71 @@
+import { address, type StudyKind } from "./depth";
+import type { Case } from "./model";
+
+// A face selection can be made on the whole body, in context or with
+// the skull hidden. Record which one the visitor is leaving in the link.
+export const fromFace = (view: string) => view.startsWith("surface~face-");
+
+export function faceActivity(view: string, id: Case, preview = false) {
+  if (!fromFace(view)) return;
+  const key = view.split("~")[1].slice(5);
+  const site = key.replace(/^(left|right)-/, "");
+  function visit(label: string, organ: "brain" | "stomach", kind: StudyKind, target = "") {
+    return {
+      label,
+      organ,
+      kind,
+      view: address(kind, view + (preview ? "~body" : ""), target),
+      left: key.startsWith("left-"),
+    };
+  }
+  switch (site) {
+    case "eye":
+    case "lid":
+      return visit("Shine a light", "brain", "eyes");
+    case "muscles":
+      return visit("Pupil control", "brain", "eyes", "motion");
+    case "optic":
+      return visit("Light signal", "brain", "optic", "optic");
+    case "chiasm":
+      return visit("Crossing", "brain", "optic", "cross");
+    case "ear":
+      return visit("Sound path", "brain", "ear");
+  }
+  if (id !== "meal" && id !== "drink") return;
+  const water = id === "drink";
+  switch (site) {
+    case "larynx":
+      return visit("Protect airway", "stomach", "swallow", "airway");
+    case "voice":
+      return visit("Close the folds", "stomach", "swallow", "cords");
+    case "flap":
+      return visit("Watch it fold", "stomach", "swallow", "flap");
+    case "pharynx":
+      return visit(water ? "Follow a sip" : "Follow a bite", "stomach", "swallow", "upper");
+    case "tongue":
+      return water
+        ? visit("Move a sip", "stomach", "swallow", "tongue")
+        : visit("Taste a bite", "stomach", "flavor", "tongue");
+    case "lips":
+      return water ? visit("Follow a sip", "stomach", "swallow") : visit("Watch a bite", "stomach", "chew");
+  }
+  if (water) return;
+  switch (site) {
+    case "nose":
+    case "conchae":
+      return visit("Smell a bite", "stomach", "flavor", "smell");
+    case "palate":
+      return visit("Open passage", "stomach", "flavor", "palate");
+    case "sublingual":
+    case "submandibular":
+      return visit("Add saliva", "stomach", "chew", "saliva");
+    case "molars":
+    case "premolars":
+      return visit("Grind food", "stomach", "chew", "back");
+    case "incisors":
+    case "canines":
+      return visit("Watch chewing", "stomach", "chew", "front");
+    case "gums":
+      return visit("Watch chewing", "stomach", "chew", "jaw");
+  }
+}

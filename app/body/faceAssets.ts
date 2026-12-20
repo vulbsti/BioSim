@@ -250,8 +250,10 @@ if(type==1){
  float d=length(uv);
  vec2 radial=uv/max(.01,d);
  float rays=field(vec3(radial*32.,.77*d))*.67+field(vec3(radial*53.,d*1.5))*.33;
- color=mix(vec3(.08,.048,.035),vec3(.65,.42,.28),rays*.83+.13);
- color=mix(color,vec3(.085,.043,.031),smoothstep(4.7,6.15,d));
+ // Teal radial fibres and the gold collar continue into the light replay.
+ float collar=1.-smoothstep(2.53,3.38,d+.32*(rays-.5));
+ color=mix(vec3(.193,.442,.421),vec3(.61,.403,.151),collar)*(.45+1.13*rays);
+ color=mix(color,vec3(.067,.101,.092),smoothstep(4.78,6.1,d));
  color=mix(color,vec3(.028,.017,.018),1.-smoothstep(1.78,1.93,d));
  color=mix(color,vec3(.66,.55,.47),smoothstep(5.89,6.85,length(off)));
  float spot=max(0.,dot(n,normalize(v+vec3(-.42,.55,.69))));

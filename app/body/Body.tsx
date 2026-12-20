@@ -1,3 +1,4 @@
+import { faceActivity, fromFace } from "./faceActivity";
 import { followingAllowed } from "./outletPortion";
 import { entryAt } from "./inlet";
 import { usesHeartbeat } from "./beatTrace";
@@ -941,7 +942,40 @@ export default function Body() {
     replay.start(parent.startsWith("chew"));
     study(address("swallow", parent));
   }
+  const facial = focus === "face" ? faceActivity(view, id, preview) : undefined;
+  function enterActivity() {
+    if (!facial) return;
+    run(false);
+    expand(false);
+    if (preview) {
+      enteredPatch.current = view;
+      rememberEntry("face");
+      previewAt(false);
+    }
+    select(facial.organ);
+    if (facial.kind === "eyes" || facial.kind === "optic") {
+      light.point(facial.left ? "left" : "right");
+      light.start();
+    } else if (facial.kind === "ear") sound.run(moving);
+    else if (facial.kind === "swallow") {
+      const oral = facial.view.endsWith("~tongue") || view.startsWith("surface~face-lips");
+      replay.start();
+      replay.lookAt(oral ? "oral" : "throat");
+      if (!moving) replay.seek(oral ? 16 : 42);
+    }
+    study(facial.view);
+  }
   function backTo(next: string) {
+    if (depth && fromFace(next)) {
+      clip?.pause();
+      const whole = next.endsWith("~body");
+      select("face");
+      previewAt(whole);
+      if (whole) rememberEntry(null);
+      pick(wholeMetric);
+      study(whole ? next.slice(0, -5) : next);
+      return;
+    }
     if ((depth?.kind === "lung-loop" || depth?.kind === "lung-outlet") && next.startsWith("air-sac~")) {
       select("lungs");
       pick("uptake");
@@ -1434,7 +1468,7 @@ export default function Body() {
     }
     if (depth?.kind === "flavor") {
       clip?.pause();
-      study(
+      backTo(
         !depth.target || depth.target === "tongue"
           ? address("taste-bud", view)
           : depth.target === "smell" || depth.target === "nerve"
@@ -1496,7 +1530,7 @@ export default function Body() {
       return;
     }
     if ((leg || sight || hearing) && depth) {
-      study(depth.parent);
+      backTo(depth.parent);
       expand(false);
       return;
     }
@@ -1895,139 +1929,145 @@ export default function Body() {
         ? "Test the lining"
         : undefined;
   const locateAction =
-    depth?.kind === "taste-bud" || depth?.kind === "smell-cells"
-      ? "Return to the bite"
-      : depth?.kind === "flavor"
-        ? !depth.target || depth.target === "tongue"
-          ? "Inside taste bud"
-          : depth.target === "smell" || depth.target === "nerve"
-            ? "Smell receptors"
-            : "Back to bite"
-        : depth?.transfer
-          ? id === "meal"
-            ? depth.transfer === "fat"
-              ? "See lymph route"
-              : "See portal route"
-            : id === "drink"
-              ? "See gut veins"
-              : next?.[2]
-          : depth?.kind === "fingertip"
-            ? "Follow touch"
-            : depth?.kind === "axon"
-              ? "See body effect"
-              : depth?.kind === "nerves"
-                ? "Follow finger"
-                : depth?.kind === "touch" && depth.target === "finger"
-                  ? "Open fingertip"
-                  : depth?.kind === "touch"
-                    ? depth.hand === "right"
-                      ? "Find left fold"
-                      : "Find right fold"
-                    : depth?.motion
-                      ? depth.motion === "slide"
-                        ? "Compare tilt"
-                        : "Compare slide"
-                      : depth?.outflow
-                        ? applyOutflow
-                          ? "Apply emptying"
-                          : "Back to filling"
-                        : (inGland?.label ??
-                          surfaceAction ??
-                          thyroidAction ??
-                          (depth?.kind === "ampulla"
-                            ? "Follow to head"
-                            : depth?.kind === "canals"
-                              ? "Compare ears"
-                              : depth?.kind === "balance"
-                                ? "See pupil reflex"
-                                : saltPore
-                                  ? "See salt control"
-                                  : depth?.kind === "rhythm"
-                                    ? "See the pump"
-                                    : depth?.kind === "chromaffin"
-                                      ? depth.blocked
-                                        ? "Restore calcium"
-                                        : "At the heart"
-                                      : depth?.kind === "adrenal"
-                                        ? depth.metrics.includes("aldo")
-                                          ? "At the kidneys"
+    depth &&
+    fromFace(depth.parent) &&
+    (sight || hearing || (depth.kind === "flavor" && depth.target === "palate"))
+      ? "Back to face"
+      : depth?.kind === "taste-bud" || depth?.kind === "smell-cells"
+        ? "Return to the bite"
+        : depth?.kind === "flavor"
+          ? !depth.target || depth.target === "tongue"
+            ? "Inside taste bud"
+            : depth.target === "smell" || depth.target === "nerve"
+              ? "Smell receptors"
+              : "Back to bite"
+          : depth?.transfer
+            ? id === "meal"
+              ? depth.transfer === "fat"
+                ? "See lymph route"
+                : "See portal route"
+              : id === "drink"
+                ? "See gut veins"
+                : next?.[2]
+            : depth?.kind === "fingertip"
+              ? "Follow touch"
+              : depth?.kind === "axon"
+                ? "See body effect"
+                : depth?.kind === "nerves"
+                  ? "Follow finger"
+                  : depth?.kind === "touch" && depth.target === "finger"
+                    ? "Open fingertip"
+                    : depth?.kind === "touch"
+                      ? depth.hand === "right"
+                        ? "Find left fold"
+                        : "Find right fold"
+                      : depth?.motion
+                        ? depth.motion === "slide"
+                          ? "Compare tilt"
+                          : "Compare slide"
+                        : depth?.outflow
+                          ? applyOutflow
+                            ? "Apply emptying"
+                            : "Back to filling"
+                          : (inGland?.label ??
+                            surfaceAction ??
+                            thyroidAction ??
+                            (depth?.kind === "ampulla"
+                              ? "Follow to head"
+                              : depth?.kind === "canals"
+                                ? "Compare ears"
+                                : depth?.kind === "balance"
+                                  ? "See pupil reflex"
+                                  : saltPore
+                                    ? "See salt control"
+                                    : depth?.kind === "rhythm"
+                                      ? "See the pump"
+                                      : depth?.kind === "chromaffin"
+                                        ? depth.blocked
+                                          ? "Restore calcium"
                                           : "At the heart"
-                                        : landmarkView && !preview && focus === "adrenals"
-                                          ? "Open gland"
-                                          : depth?.kind === "bend"
-                                            ? depth.targetGroup === "villi" || depth.target === "villi"
-                                              ? "Inside a villus"
-                                              : ["bile", "pancreas", "papilla"].includes(depth.target)
-                                                ? "Trace the ducts"
-                                                : "Continue to folds"
-                                            : depth?.kind === "principal"
-                                              ? depth.blocked
-                                                ? "Restore ATP"
-                                                : "See the duct"
-                                              : depth?.kind === "collecting" && depth.target === "cell"
-                                                ? "Salt pump"
-                                                : depth?.kind === "pept1"
-                                                  ? depth.blocked
-                                                    ? "Release the pair"
-                                                    : "See the villus"
-                                                  : depth?.kind === "proteolysis"
-                                                    ? "Reach the lining"
-                                                    : depth?.kind === "reflux"
-                                                      ? "Stomach entry"
-                                                      : depth?.kind === "v2"
-                                                        ? "Inside AQP2"
-                                                        : depth?.kind === "collecting" &&
-                                                            (depth.target === "gate" ||
-                                                              depth.target === "cell" ||
-                                                              depth.target === "return")
+                                        : depth?.kind === "adrenal"
+                                          ? depth.metrics.includes("aldo")
+                                            ? "At the kidneys"
+                                            : "At the heart"
+                                          : landmarkView && !preview && focus === "adrenals"
+                                            ? "Open gland"
+                                            : depth?.kind === "bend"
+                                              ? depth.targetGroup === "villi" || depth.target === "villi"
+                                                ? "Inside a villus"
+                                                : ["bile", "pancreas", "papilla"].includes(depth.target)
+                                                  ? "Trace the ducts"
+                                                  : "Continue to folds"
+                                              : depth?.kind === "principal"
+                                                ? depth.blocked
+                                                  ? "Restore ATP"
+                                                  : "See the duct"
+                                                : depth?.kind === "collecting" && depth.target === "cell"
+                                                  ? "Salt pump"
+                                                  : depth?.kind === "pept1"
+                                                    ? depth.blocked
+                                                      ? "Release the pair"
+                                                      : "See the villus"
+                                                    : depth?.kind === "proteolysis"
+                                                      ? "Reach the lining"
+                                                      : depth?.kind === "reflux"
+                                                        ? "Stomach entry"
+                                                        : depth?.kind === "v2"
                                                           ? "Inside AQP2"
-                                                          : depth?.kind === "nephron" &&
+                                                          : depth?.kind === "collecting" &&
                                                               (depth.target === "gate" ||
-                                                                depth.target === "duct")
-                                                            ? "Open collecting duct"
-                                                            : depth?.kind === "pituitary"
-                                                              ? "At the kidneys"
-                                                              : depth?.kind === "amylase"
-                                                                ? "Later in the intestine"
-                                                                : depth?.kind === "brush"
-                                                                  ? depth.blocked
-                                                                    ? "Restore sodium"
-                                                                    : "See the villus"
-                                                                  : depth?.kind === "pan-amylase"
+                                                                depth.target === "cell" ||
+                                                                depth.target === "return")
+                                                            ? "Inside AQP2"
+                                                            : depth?.kind === "nephron" &&
+                                                                (depth.target === "gate" ||
+                                                                  depth.target === "duct")
+                                                              ? "Open collecting duct"
+                                                              : depth?.kind === "pituitary"
+                                                                ? "At the kidneys"
+                                                                : depth?.kind === "amylase"
+                                                                  ? "Later in the intestine"
+                                                                  : depth?.kind === "brush"
                                                                     ? depth.blocked
-                                                                      ? "Restore the cut"
-                                                                      : "Follow maltose"
-                                                                    : depth?.kind === "chew"
-                                                                      ? "Swallow this bite"
-                                                                      : depth?.kind === "heme"
-                                                                        ? "Carry oxygen"
-                                                                        : depth?.kind === "island"
-                                                                          ? "Make heme"
-                                                                          : depth?.kind === "marrow"
-                                                                            ? "Inside marrow"
-                                                                            : depth?.kind === "iron-export"
-                                                                              ? depth.blocked
-                                                                                ? "Try free gate"
-                                                                                : "To red marrow"
-                                                                              : depth?.kind === "clearance"
-                                                                                ? "Trace iron export"
-                                                                                : depth?.kind === "slit"
-                                                                                  ? "Iron recycling"
-                                                                                  : depth?.kind === "splenic"
-                                                                                    ? "Follow a red cell"
-                                                                                    : landmarkView
-                                                                                      ? preview
-                                                                                        ? "Whole body"
-                                                                                        : focus ===
-                                                                                            "pituitary"
-                                                                                          ? "ADH release"
-                                                                                          : focus === "spleen"
-                                                                                            ? "Open section"
+                                                                      ? "Restore sodium"
+                                                                      : "See the villus"
+                                                                    : depth?.kind === "pan-amylase"
+                                                                      ? depth.blocked
+                                                                        ? "Restore the cut"
+                                                                        : "Follow maltose"
+                                                                      : depth?.kind === "chew"
+                                                                        ? "Swallow this bite"
+                                                                        : depth?.kind === "heme"
+                                                                          ? "Carry oxygen"
+                                                                          : depth?.kind === "island"
+                                                                            ? "Make heme"
+                                                                            : depth?.kind === "marrow"
+                                                                              ? "Inside marrow"
+                                                                              : depth?.kind === "iron-export"
+                                                                                ? depth.blocked
+                                                                                  ? "Try free gate"
+                                                                                  : "To red marrow"
+                                                                                : depth?.kind === "clearance"
+                                                                                  ? "Trace iron export"
+                                                                                  : depth?.kind === "slit"
+                                                                                    ? "Iron recycling"
+                                                                                    : depth?.kind ===
+                                                                                        "splenic"
+                                                                                      ? "Follow a red cell"
+                                                                                      : landmarkView
+                                                                                        ? preview
+                                                                                          ? "Whole body"
+                                                                                          : focus ===
+                                                                                              "pituitary"
+                                                                                            ? "ADH release"
                                                                                             : focus ===
-                                                                                                "gallbladder"
-                                                                                              ? "See bile flow"
-                                                                                              : "Locate in body"
-                                                                                      : undefined));
+                                                                                                "spleen"
+                                                                                              ? "Open section"
+                                                                                              : focus ===
+                                                                                                  "gallbladder"
+                                                                                                ? "See bile flow"
+                                                                                                : "Locate in body"
+                                                                                        : undefined));
   const offer =
     step || clip || locateAction || fatAction || next || coronary
       ? undefined
@@ -2449,6 +2489,12 @@ export default function Body() {
               <button className="enterOrgan" onClick={enter}>
                 {transfer?.action ?? "Enter " + organs[focus][0].toLowerCase()} <ChevronRight size={16} />
               </button>
+              {currentPart && facial && (
+                <button className="organScenes" onClick={enterActivity}>
+                  {facial.label}
+                  <ChevronRight size={14} />
+                </button>
+              )}
               {currentPart && focus === "muscle" && id === "run" && (
                 <button
                   className="organScenes"
@@ -2782,6 +2828,10 @@ export default function Body() {
           follow={follow}
           view={guided ?? view}
           study={(next) => {
+            if (facial && next === facial.view) {
+              enterActivity();
+              return;
+            }
             if (
               depth?.kind === "caval-return" &&
               (next.startsWith("chambers") || next.startsWith("caval-mouths"))

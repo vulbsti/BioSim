@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Frame the head](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=face&scope=body&still=1&angle=body-head&pose=0,.0149983,.9998875,0,0,0) · [PR 275](https://github.com/vulbsti/BioSim/pull/275). Touch an eye and then the lips. Enter face & throat. Choose Isolate, compare the lower nasal shelves with the tear ducts, then go back to the same spot.
+**Current work.** [Shine a light from the left eye](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=face&scope=body&still=1&angle=body-head&pose=0,.0149983,.9998875,0,0,0&view=surface~face-left-eye) · [PR 276](https://github.com/vulbsti/BioSim/pull/276). Use Face to return. Choose Molars → Grind food or Tongue → Taste a bite. In Water, select the epiglottis and choose Watch it fold.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Connect the structures on the face to their working activities. Enter a sense or follow a bite, then check that returning restores the selected anatomy, pose and experiment.
+**Next visible work.** Show what the lids and tear glands do. Let a visitor follow a blink and the path into the nose. Compare normal drainage with the same amount of water and closed openings.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 256 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 272 all 124 gallery previews and the additional 36 path illustrations decoded on the production build, with every route checked at 340 pixels. At PR 274 all 261 Body checks and the Pulse browser scenario passed. The PR 266 walkthrough exposed a chest framing change. That sequence passed at PR 270. Repeat the full walk before advancing this baseline. The 11 Pulse unit checks passed at PR 254. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 256 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 272 all 124 gallery previews and the additional 36 path illustrations decoded on the production build, with every route checked at 340 pixels. At PR 275 all 262 Body checks passed. The Pulse browser scenario passed at PR 274. The PR 266 walkthrough exposed a chest framing change. That sequence passed at PR 270. Repeat the full walk before advancing this baseline. The 11 Pulse unit checks passed at PR 254. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Touch the face to follow a sense or a bite · [PR 276](https://github.com/vulbsti/BioSim/pull/276)
+
+- Light follows the side you chose. The optic nerves and chiasm open the circuit. The ear opens the sound example. During Meal or Water the structures of the throat open the corresponding swallow. Meal adds routes to the jaw, teeth, saliva, taste and smell.
+- Verified the selected surface and camera on return from the eye, ear, teeth, tongue and epiglottis. On a phone viewport, entered a taste bud, returned through the tongue, and reopened a smell scene from a saved link to recover the nose in isolation. The hearing section uses a common reference ear. These are local examples at held body time.
 
 ### 20 December · The face in the body · [PR 275](https://github.com/vulbsti/BioSim/pull/275)
 
