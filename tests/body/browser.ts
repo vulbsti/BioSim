@@ -9880,6 +9880,55 @@ try {
     await heading("Thalamus");
     assert.equal(await track.inputValue(), "89");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=brain&view=nerves~body&phase=.33&still=1&angle=nerve-cortex&pose=-.16,.42,-.92,0,0,0",
+    );
+    await ready();
+    const toe = p.getByLabel("Toe signal", { exact: true }),
+      axon = p.getByLabel("Scrub nerve impulse");
+    await toe.waitFor();
+    await click("Inside nerve");
+    await axon.waitFor();
+    const cv = p.locator("canvas[data-tissue=axon]");
+    await cv.waitFor();
+    const cut = p.getByLabel("Open nerve layers"),
+      scope = p.getByLabel("Nerve magnification");
+    await cut.fill("30");
+    await axon.fill("52");
+    await cut.fill("97");
+    await scope.selectOption("axon-bundle");
+    await p.locator("canvas[data-extent=axon-bundle]").waitFor();
+    await click("See node");
+    await p.locator("canvas[data-extent=axon-node]").waitFor();
+    const camera = () => cv.getAttribute("data-camera");
+    const here = await camera();
+    await click("Inspect channels");
+    await heading("Channels");
+    assert.equal(await camera(), here);
+    await click("Block node");
+    await p.locator('[aria-valuetext="Pulse lost"]').waitFor();
+    assert.equal(await axon.inputValue(), "52");
+    assert.equal(await camera(), here);
+    await click("Link to this view");
+    const link = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
+    assert.equal(link.searchParams.get("angle"), "axon-node");
+    assert.equal(link.searchParams.get("cut"), "97");
+    assert.match(link.searchParams.get("view")!, /left-held~gates/);
+    await p.goto(link.href);
+    await ready();
+    await axon.waitFor();
+    await p.locator('[aria-valuetext="Pulse lost"]').waitFor();
+    await click("See body effect");
+    await toe.waitFor();
+    await p.locator('[aria-valuetext="Stopped in calf"]').waitFor();
+    assert.equal(await toe.inputValue(), "98");
+    await click("Inside nerve");
+    await click("Restore node");
+    await click("Back to nerves");
+    await p.locator('[aria-valuetext="right cortex"]').waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -1,4 +1,5 @@
 import { Vector3, type Camera } from "three";
+import { axonCentre } from "./nerveWall";
 import { soleSignal } from "./plantarSignal";
 import { toeArea, footRelay, firstRelay } from "./ascendingTouch";
 import { touchSignal } from "./touchSignal";
@@ -52,6 +53,32 @@ function labels(d: Study, view: string) {
     top,
     flip,
   });
+  if (d.kind === "axon") {
+    const point = (
+      id: string,
+      label: string,
+      x: number,
+      y: number,
+      z: number,
+      top: number,
+      right = false,
+    ) => {
+      const p = axonCentre(x);
+      return tag(id, label, p.x, p.y + y, p.z + z, top, right);
+    };
+    if (view === "axon-node")
+      return [
+        point("myelin", "Myelin", -0.171, 0.077, 0, 0.17),
+        point("gates", d.blocked ? "Blocked" : "Channels", 0.023, 0.049, 0.026, 0.2, true),
+        point("node", "Node", -0.01, -0.046, 0.013, 0.849),
+      ];
+    if (view === "axon-fibre" || view === "axon-bundle")
+      return [
+        point("axon", "Axon", -0.79, 0, 0.048, 0.76),
+        point("node", "Middle node", 0, 0.048, 0, 0.21, true),
+      ];
+    return [];
+  }
   if (d.foot) {
     const foot = (k: string) => d.foot + "-" + k;
     const tp = (id: string, label: string, p: Vector3, top: number, flip = false) =>
@@ -139,21 +166,28 @@ export function alignTouch(
     h = canvas.clientHeight,
     rows = labels(d, zone);
   const cue = touchSignal(t, d.hand ?? "left", !!d.blocked);
-  const target = d.foot
-    ? soleSignal(t, d.foot, !!d.blocked).branch
-    : cue.stopped
-      ? "median"
-      : cue.cortex
-        ? "cortex"
-        : cue.thalamus
-          ? "relay"
-          : cue.medulla
-            ? "crossing"
-            : t > 0.47
-              ? "cord"
-              : t < 0.18
-                ? "finger"
-                : "";
+  const target =
+    d.kind === "axon"
+      ? t >= 0.444 && (d.blocked || t < 0.587)
+        ? zone === "axon-node"
+          ? "gates"
+          : "node"
+        : "axon"
+      : d.foot
+        ? soleSignal(t, d.foot, !!d.blocked).branch
+        : cue.stopped
+          ? "median"
+          : cue.cortex
+            ? "cortex"
+            : cue.thalamus
+              ? "relay"
+              : cue.medulla
+                ? "crossing"
+                : t > 0.47
+                  ? "cord"
+                  : t < 0.18
+                    ? "finger"
+                    : "";
   for (const tag of board.querySelectorAll<HTMLButtonElement>(".touchTag")) {
     const a = rows[Number(tag.dataset.tap)];
     if (!a) continue;

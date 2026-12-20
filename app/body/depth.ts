@@ -62,6 +62,7 @@ import { vasopressinStudy } from "./adhStudy";
 import { poreStudy } from "./poreStudy";
 import { pituitaryStudy } from "./vasopressin";
 import { fingerStudy } from "./fingerStudy";
+import { axonStudy } from "./axonStudy";
 import { nerveStudy } from "./nerveStudy";
 import { touchStudy } from "./touchStudy";
 import { ureterStudy } from "./ureterStudy";
@@ -202,6 +203,7 @@ export type StudyKind =
   | "lobule"
   | "reserve"
   | "fingertip"
+  | "axon"
   | "nerves"
   | "touch"
   | "ureter"
@@ -288,6 +290,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   fingertip: "Finger pad · enlarged section",
   touch: "Fine touch · illustrative route",
   nerves: "Nervous system · two references",
+  axon: "Tibial nerve · enlarged sample",
   ureter: "Ureter · enlarged segment",
   "acid-gate": "Gastric pump · 5YLU + 6JXH",
   "pancreas-cut": "Pancreas · curved section",
@@ -657,6 +660,7 @@ export function studyFor(
   if (focus === "spleen" && name === "slit") return slitStudy(parent, target, sample === "held");
   if (focus === "brain" && name === "brain-barrier") return brainBarrierStudy(id, parent, target);
   if (focus === "brain" && name === "fingertip") return fingerStudy(parent, target);
+  if (focus === "brain" && name === "axon") return axonStudy(parent, target);
   if (focus === "brain" && name === "nerves") return nerveStudy(parent, target, sample);
   if (focus === "brain" && name === "touch") return touchStudy(parent, target, sample);
   if (focus === "brain" && name === "ampulla") {

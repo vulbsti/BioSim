@@ -8,6 +8,7 @@ import { brainSteps } from "./brainBarrierStudy";
 import { juiceSteps } from "./juiceStudy";
 import { crossingSteps } from "./absorptionStudy";
 import { fingerSteps } from "./fingerStudy";
+import { axonMoments } from "./axonSignal";
 import { soleMoments } from "./plantarSignal";
 import { touchSteps } from "./touchStudy";
 import { ureterSteps } from "./ureterStudy";
@@ -74,6 +75,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.kind === "gastric-fluid") return juiceSteps;
   if (d.transfer) return crossingSteps(d.transfer);
   if (d.kind === "fingertip") return fingerSteps;
+  if (d.kind === "axon") return axonMoments(!!d.blocked);
   if (d.foot) return soleMoments(d.foot, !!d.blocked);
   if (d.hand) return touchSteps(d.hand, !!d.blocked);
   if (d.kind === "ureter") return ureterSteps(!!d.blocked);

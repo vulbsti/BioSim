@@ -1,4 +1,4 @@
-import { type Study, variant, targetAddress } from "./depth";
+import { type Study, address, variant, targetAddress } from "./depth";
 import { nerveZones } from "./nerveGeometry";
 import { nerveGroups, wires } from "./nerveStudy";
 interface Props {
@@ -47,6 +47,12 @@ export function NerveTools({ d, zone, move, visit }: Props) {
       ))}
       <button className="depthBack" onClick={() => set(d.foot!, !d.blocked)}>
         {d.blocked ? "Let through" : "Stop in calf"}
+      </button>
+      <button
+        className="depthBack"
+        onClick={() => visit(address("axon", variant(d, d.foot + (d.blocked ? "-held" : ""), d.target)))}
+      >
+        Inside nerve
       </button>
     </>
   );

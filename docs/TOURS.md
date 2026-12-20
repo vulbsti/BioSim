@@ -15,6 +15,7 @@ These links open the [local development server](../README.md#run-locally). To fo
 - [Immune system and lymph](#immune-system-and-lymph)
 - [Water, heat and salt](#water-heat-and-salt)
 - [Pelvis](#pelvis)
+- [Nerves and touch](#nerves-and-touch)
 - [Eyes, ears and balance](#eyes-ears-and-balance)
 - [Hormones and feedback](#hormones-and-feedback)
 - [Original atlas](#original-atlas)
@@ -371,6 +372,8 @@ At the duct choose [Salt pump](http://localhost:3016/body/?case=heat&dose=36&t=1
 ## Nerves and touch
 
 Choose **Nerves** in the top row during any experiment. [Look under one foot](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=nerves~body&phase=.092&still=1&angle=nerve-sole&pose=-.115,-.984,.142,0,0,0) and play. Pick a nerve, watch surrounding tissue fade, then choose **Close-up**. Try the other foot. [Stop the signal in the calf](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=nerves~body~~left-held&phase=.69&still=1&angle=nerve-calf&pose=.42,.02,-.9,0,0,0) and return to **Whole body**. Move the slider into the last third and choose **Let through**. Which new part responds? Check the [roots below the spinal cord](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=nerves~body&phase=.568&still=1&angle=nerve-roots&pose=.19,.12,-1,0,0,0), the [crossing low in the brainstem](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=nerves~body&phase=.789&still=1&angle=nerve-cross&pose=-.056,.11,1,0,0,0) and the [patch near the midline of the opposite hemisphere](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=nerves~body&phase=.975&still=1&angle=nerve-cortex&pose=-.16,.42,-.92,0,0,0). Try the other foot at that exact instant. **Follow finger** opens a second example that ends farther out on the fold.
+
+[Open the tibial nerve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=axon~nerves!body!left-tibial-nerve&phase=.52&cut=96&angle=axon&pose=.713,.214,.668,0,0,0&still=1). Drag **Closed** to **Open** slowly. The outer coat gives way to a bundle and a fibre within it. Choose **One fibre**, then [See node](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=axon~nerves!body!left-tibial-nerve&phase=.52&cut=96&angle=axon-node&pose=.286,.264,.921,0,0,0&still=1). Pause on **Signal renewed**, choose **Block node** and scrub back to the first node. Which one still fires? **See body effect** checks for arrival in the brain. Return through **Inside nerve** to restore the middle node.
 
 [Press a fingertip](http://localhost:3016/body/?case=run&dose=60&t=48&organ=brain&view=fingertip~touch). In **Both endings**, pause on **Press**. The two nerves respond together. Change to **Hold**. The skin stays indented. Follow the marks for the gold and turquoise fibres as the tip lifts off. Select an ending and use its close-up. Move **Open fingertip** to close the cut. This representative example contrasts [adaptation to touch](https://www.ncbi.nlm.nih.gov/books/NBK10895/). See also [layers of the corpuscle](https://pmc.ncbi.nlm.nih.gov/articles/PMC8959428/) and [Merkel cell–neurite complexes](https://pmc.ncbi.nlm.nih.gov/articles/PMC8485761/). **Follow touch** starts a slower illustration of the route beyond the finger.
 
