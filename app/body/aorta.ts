@@ -222,7 +222,6 @@ export function aorticArch(body?: BodyMeshes): InteriorScene {
   const lighting = d.group.children
     .filter((o): o is T.Light => o instanceof T.Light && o !== glow)
     .map((l) => [l, l.intensity] as const);
-  const outer = lv.material.side;
   lv.material.transparent = true;
   lv.material.depthWrite = false;
   const context = d.group.children.filter(
@@ -253,14 +252,13 @@ export function aorticArch(body?: BodyMeshes): InteriorScene {
       wall(eye ? 0 : opening, flow.stretch);
       blood(flow, eye, study?.aboveCusps);
       leaf(flow.aperture);
+      // Keep the blood cast for the exterior and its hit area. From
+      // the coronary openings it would cover the chamber behind the valve.
+      lv.visible = !study?.aboveCusps;
       moveCast(lv, "lv", c, phase, target === "lv");
       seal();
       lv.material.uniforms.alpha.value = target === "lv" ? 1 : target ? 0.14 : 0.79;
-      const surface = study?.aboveCusps ? T.BackSide : outer;
-      if (lv.material.side !== surface) {
-        lv.material.side = surface;
-        lv.material.needsUpdate = true;
-      }
+
       d.focus(target);
       if (target === "left-main" || target === "right-coronary") {
         // Looking into a neck needs the inner lining. Otherwise the far

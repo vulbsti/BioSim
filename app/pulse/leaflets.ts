@@ -279,12 +279,17 @@ ${pickGLSL}
       shortening: T.Vector2,
       lens: Valve | null = null,
       outlet?: Valve,
+      externalRoot = false,
     ) {
       pose.closeView.value = +!!lens;
       for (const r of rings) {
         // Looking back from above an outlet uses a short join. From inside
         // the chambers the body viewer supplies the complete artery walls.
-        r.visible = !!outlet && shared.roomKey.value > 0 && r.material.uniforms.ring.value === partId(outlet);
+        r.visible =
+          !externalRoot &&
+          !!outlet &&
+          shared.roomKey.value > 0 &&
+          r.material.uniforms.ring.value === partId(outlet);
         const fade = shared.focus.value > 0 && r.material.uniforms.ring.value !== shared.focus.value;
         r.material.transparent = fade;
         r.material.depthWrite = !fade;
@@ -308,7 +313,7 @@ ${pickGLSL}
       pose.planeNormal.value.copy(normal);
       pose.shortening.value.copy(shortening);
       for (const [key, set] of sets) {
-        set.visible = !lens || key === lens;
+        set.visible = externalRoot ? key === "mitral" : !lens || key === lens;
         openings.get(key)!.value = swing(cycle, key, phase);
       }
     },

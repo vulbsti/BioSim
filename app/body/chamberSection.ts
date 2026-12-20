@@ -176,10 +176,16 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
       deep.visible = inside = !!info.inRoom;
       const focus = target === info.inRoom ? null : (parts.find((part) => part === target) ?? null);
       const room = info.kind === "chambers" ? info.inRoom : undefined;
-      blood.update(info.pulse, phase, info.inRoom, target);
+      blood.update(info.pulse, phase, info.aboveCusps ? undefined : info.inRoom, target);
       linings.update(info.pulse, phase, room, target);
       model.update(
-        { met: 1, gases: f, inRoom: info.inRoom, outlet: info.kind === "aorta" ? "aortic" : undefined },
+        {
+          met: 1,
+          gases: f,
+          inRoom: info.inRoom,
+          outlet: info.kind === "aorta" ? "aortic" : undefined,
+          externalRoot: !!info.aboveCusps,
+        },
         info.pulse,
         phase,
         0,

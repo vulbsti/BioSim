@@ -12542,6 +12542,30 @@ try {
     await p.locator('canvas[data-signal-at="0.901"]').waitFor();
     assert.equal(await p.getByLabel("Follow insulin through blood").inputValue(), "901");
   }
+  {
+    await p.goto(
+      url + "?case=run&dose=60&t=48&organ=heart&view=aorta~chambers&beat=.74&still=1&angle=coronary-root",
+    );
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-extent=coronary-root]");
+    await cv.waitFor();
+    await ready();
+    const beat = p.getByLabel("Scrub one heartbeat");
+    assert.equal(await beat.inputValue(), "740");
+    const flow = p.locator(".flowRates b").first();
+    await p.waitForFunction(() => document.querySelector(".flowRates b")?.textContent === "0");
+    await p.waitForTimeout(450);
+    const pose = await cv.getAttribute("data-camera");
+    assert.equal(await flow.innerText(), "0");
+    const closed = await cv.screenshot();
+    await beat.fill("240");
+    await p.waitForTimeout(380);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.ok(Number(await flow.innerText()) > 0);
+    assert.ok(!closed.equals(await cv.screenshot()), "the coronary view changes when the ventricle ejects");
+    await beat.fill("740");
+    await p.waitForTimeout(380);
+    assert.ok(closed.equals(await cv.screenshot()), "closing the valve restores the same view");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
