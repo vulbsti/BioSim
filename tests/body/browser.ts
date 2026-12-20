@@ -12269,6 +12269,45 @@ try {
     await click("Back to nephron");
     await p.locator('canvas[data-tissue="nephron"][data-target="filter"]').waitFor();
   }
+  {
+    await p.goto(url + "?case=drink&dose=600&t=45&organ=kidneys&view=glomerulus~nephron!kidney!filter");
+    await ready();
+    await click("See blood");
+    const cv = p.locator('canvas[data-extent="filter-blood"]');
+    await cv.waitFor();
+    const pose = await cv.getAttribute("data-camera"),
+      first = await cv.screenshot();
+    await p.waitForTimeout(400);
+    assert.ok(!first.equals(await cv.screenshot()));
+    const box = (await cv.boundingBox())!;
+    const scale = box.height / 422;
+    const xy: [number, number] = [box.x + box.width / 2 + 149 * scale, box.y + box.height * 0.39];
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(...xy);
+    else await p.mouse.click(...xy);
+    await p.locator('canvas[data-target="inlet"]').waitFor({ timeout: 5500 });
+    await click("Blood out");
+    await p.locator('canvas[data-target="exit"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Freeze motion");
+    await p.waitForTimeout(260);
+    const frozen = await cv.screenshot();
+    await p.waitForTimeout(300);
+    assert.ok(frozen.equals(await cv.screenshot()));
+    const cut = p.getByLabel("Open Bowman’s capsule");
+    await cut.fill("60");
+    await p.waitForTimeout(250);
+    assert.ok(!frozen.equals(await cv.screenshot()));
+    await cut.fill("100");
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(href);
+    await ready();
+    await cv.waitFor();
+    assert.equal(await cv.getAttribute("data-target"), "exit");
+    await click("Full filter");
+    await cv.waitFor({ state: "detached" });
+    await p.locator('canvas[data-tissue="glomerulus"][data-target="exit"]').waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

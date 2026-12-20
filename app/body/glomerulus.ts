@@ -2,6 +2,7 @@ import * as T from "three";
 import { unzlibSync } from "three/examples/jsm/libs/fflate.module.js";
 import { cos, sin, pi, smooth, diorama, tissue, sheet, type InteriorScene } from "./tissue";
 import { packedSurface } from "./packedSurface";
+import { filterBlood } from "./filterBlood";
 import { podocytes } from "./glomerulusStudy";
 
 let data: typeof import("./glomerulusAtlas.json") | undefined;
@@ -170,11 +171,14 @@ export function glomerulusScene(): InteriorScene {
     drain = { value: 0 };
   const cells = new Set<T.Material>(),
     loops = new Set<T.Material>();
+  const vessels = [] as ReturnType<typeof filterBlood>[];
   for (const [name, encoded, dir, color] of [
     ["inlet", data.inlet, -1, 0xd9503a],
     ["exit", data.exit, 1, 0xb32d3c],
-  ] as const)
-    scene.add(name, new T.Mesh(packedSurface(encoded, 0), vessel(color, pulse, dir)), atlas);
+  ] as const) {
+    const wall = scene.add(name, new T.Mesh(packedSurface(encoded, 0), vessel(color, pulse, dir)), atlas);
+    vessels.push(filterBlood(scene, atlas, name, wall.geometry, wall.material));
+  }
   const bed = packedSurface(data.bed, 0);
   patches(bed, data.adjacent).forEach((g, i) => {
     const mat = vessel(0xb5373a, pulse, 0);
@@ -194,6 +198,7 @@ export function glomerulusScene(): InteriorScene {
       pulse.value += (dt * f.heartRate) / 60;
       drain.value += (dt * f.gfr) / 138;
       open(opening);
+      for (const show of vessels) show(pulse.value, opening);
       if (selected === target) return;
       selected = target;
       scene.focus(target, target === "loops" ? loops : target === "cells" ? cells : undefined);
