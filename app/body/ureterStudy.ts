@@ -20,6 +20,14 @@ const sites: Site[] = [
     note: "This amber pocket represents urine already made by a kidney. The tube carries it to the bladder. The experiment rate combines both kidneys.",
   },
 ];
+// Only a visit that started on a known side can identify one inlet.
+// An unlocated example section still leads to the pair.
+export function ureterDestination(scene: Study) {
+  const located =
+    scene.parent.startsWith("surface~ureter-") ||
+    /^kidney~surface!(?:kidney|renalA|renalV|ureter)-(?:left|right)(?:!activity)?(?:~|$)/.test(scene.parent);
+  return located && scene.kidneySide ? scene.kidneySide + "-inlet" : "ureters";
+}
 export function ureterStudy(parent: string, target: string, hold: boolean): Study {
   const inlet =
     parent.endsWith("-inlet") && ["reservoir", "surface", "activity"].includes(parent.split("~")[0]);

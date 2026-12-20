@@ -7,17 +7,30 @@ import { hepaticBranches, namedBranch } from "./hepaticBranches";
 import type { InteriorScene } from "./tissue";
 import { liverReadings } from "./liverConnections";
 import { pancreasReadings } from "./pancreasConnections";
+import { renalIllustration } from "./kidneyAtlas";
+import { Vector3 } from "three";
+import type { Detail } from "./explore";
 
 // Only atlas-space sections can replace the organ in the whole body.
 // Use the close view's address and pick IDs. Scope determines the camera.
 export const sectionFor = (organ?: Region | null) =>
-  organ === "pancreas" ? "pancreas-cut" : organ === "liver" ? "liver-cut" : undefined;
+  organ === "pancreas"
+    ? "pancreas-cut"
+    : organ === "liver"
+      ? "liver-cut"
+      : organ === "kidneys"
+        ? "kidney"
+        : undefined;
 export function bodySection(organ: Region | null, view: string, id: Case) {
   const kind = sectionFor(organ);
   if (!kind || view.split("~")[0] !== kind) return;
   const scene = studyFor(organ, view, id);
   if (scene?.kind !== kind) return;
   const role = scene.targetGroup ?? scene.target;
+  if (kind === "kidney") {
+    if (scene.target.startsWith("pyramid-")) scene.metrics = ["urine", "gfr", "reclaimed", "adh"];
+    return scene;
+  }
   if (id === "meal") {
     if (kind === "liver-cut") {
       scene.metrics = liverReadings(role) ?? scene.metrics;
@@ -40,6 +53,15 @@ export function bodySection(organ: Region | null, view: string, id: Case) {
   return scene;
 }
 export function fromSection(scene: Study, view: string) {
+  if (scene.kind === "kidney") {
+    if (scene.target.startsWith("pyramid-") || scene.target === "ureter" || scene.target === "cups")
+      return { label: "Follow urine", short: "Follow urine", view: address("ureter", view) };
+    return {
+      label: "One nephron",
+      short: "One nephron",
+      view: address("nephron", view, scene.target === "medulla" ? "duct" : "filter"),
+    };
+  }
   if (scene.kind === "liver-cut") {
     const tree = scene.targetGroup ?? scene.target;
     if (tree === "ducts")
@@ -69,7 +91,31 @@ export function fromSection(scene: Study, view: string) {
   }
 }
 
-export function sectionLens(section: Study, drawing?: InteriorScene) {
+export function sectionLens(section: Study, drawing?: InteriorScene, selected?: Detail | null) {
+  if (section.kind === "kidney") {
+    // HRA and the body are separate people. The line points to the
+    // selected atlas kidney and the separate view uses its own frame.
+    const right = section.kidneySide === "right";
+    const side = drawing?.group.children.find((part) => part.visible);
+    const mark = section.target.startsWith("pyramid-")
+      ? side?.getObjectByName(section.target)?.userData.tip?.toArray()
+      : undefined;
+    const point = selected?.bounds.getCenter(new Vector3()).toArray() ?? [
+      right ? -62 : 62,
+      right ? 1104 : 1121,
+      -24,
+    ];
+    return {
+      key: "section",
+      kind: section.kind,
+      posed: true,
+      scale: right ? 157 : 167,
+      point,
+      mark,
+      offset: [0, -1, 0],
+      direction: [0, 0, 1],
+    };
+  }
   if (section.kind === "liver-cut") {
     const offset = [-12, 1187, 32];
     const mark = drawing?.follow?.toArray();
@@ -99,6 +145,7 @@ export function sectionLens(section: Study, drawing?: InteriorScene) {
   };
 }
 export function sectionHint(section: Study) {
+  if (section.kind === "kidney") return (section.kidneySide === "right" ? "Right" : "Left") + " · reference";
   if (section.target.startsWith("cluster-")) return section.title.split(" · ")[0];
   const name = namedBranch(section.target);
   return section.sites.find((s) => s.id === (name?.[1] ?? section.target))?.name ?? "Tap inside";
@@ -123,20 +170,39 @@ export function BranchChoices({ section, compact }: { section: Study; compact?: 
 }
 export function SectionPicker({ section, choose }: { section: Study; choose: (id: string) => void }) {
   const liver = section.kind === "liver-cut";
-  const title = liver ? "Open liver" : "Open pancreas";
+  const renal = section.kind === "kidney";
+  const right = section.kidneySide === "right";
+  const title = renal ? (right ? "Right kidney" : "Left kidney") : liver ? "Open liver" : "Open pancreas";
   return (
     <select
       aria-label={"Inspect " + title.toLowerCase()}
       value={section.target}
-      onChange={(e) => choose(address(section.kind, section.parent, e.target.value))}
+      onChange={(e) =>
+        choose(
+          renal && e.target.value === "swap"
+            ? address("kidney", "surface~kidney-" + (right ? "left" : "right"))
+            : address(section.kind, section.parent, e.target.value),
+        )
+      }
     >
       <option value="">{title}</option>
+      {renal && <option value="swap">{right ? "See left kidney" : "See right kidney"}</option>}
       {section.sites.map((s) => (
         <option key={s.id} value={s.id}>
           {s.name}
         </option>
       ))}
-      {liver ? (
+      {renal ? (
+        !renalIllustration() && (
+          <optgroup label="Renal pyramids">
+            {Array.from({ length: right ? 10 : 11 }, (_, i) => (
+              <option key={i} value={"pyramid-" + (i + 1)}>
+                Pyramid {i + 1}
+              </option>
+            ))}
+          </optgroup>
+        )
+      ) : liver ? (
         <BranchChoices section={section} compact />
       ) : (
         <optgroup label="Illustrative islets">

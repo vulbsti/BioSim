@@ -59,7 +59,7 @@ export function kidneyBranch(right: boolean, index: number) {
 }
 export function kidneyStudy(parent: string, target: string): Study {
   const site = kidney.find((s) => s.id === target);
-  const right = /^surface~(kidney|renalA|renalV)-right(?:~activity)?$/.test(parent);
+  const right = /^surface~(kidney|renalA|renalV|ureter)-right(?:~activity)?$/.test(parent);
   const number = Number(target.match(/^pyramid-([1-9]|10|11)$/)?.[1]);
   const pyramid = number > 0 && number <= (right ? 10 : 11);
   return {

@@ -24,6 +24,7 @@ import { adrenalComparison } from "./explanation";
 import { readView, viewLink } from "./viewLink";
 import { airwayNote, partEntry } from "./surfaceParts";
 import { bodySection, fromSection } from "./BodySection";
+import { ureterDestination } from "./ureterStudy";
 import { aboutSkin } from "./skinSite";
 import { SweatPatchReading } from "./SweatPatchReading";
 import { DuplexTrace } from "./DuplexTrace";
@@ -1003,7 +1004,7 @@ export default function Body() {
   const keys: Metric[] =
     transfer?.readings ??
     bowel?.metrics ??
-    (id === "meal" && inPlace ? inPlace.metrics : undefined) ??
+    (inPlace && (id === "meal" || inPlace.kind === "kidney") ? inPlace.metrics : undefined) ??
     (brainBlood ? ["brainDelivery", "brainFlow", "content"] : undefined) ??
     (focus === "kidneys" && !depth && !preview && !step ? renalReadings(view) : undefined) ??
     (focus === "liver" && !depth && !preview && !step ? liverReadings(view) : undefined) ??
@@ -1398,14 +1399,7 @@ export default function Body() {
       : depth?.kind === "ureter"
         ? {
             label: "Follow into bladder",
-            view:
-              focus === "bladder"
-                ? depth.parent
-                : address(
-                    "reservoir",
-                    view,
-                    depth.parent.startsWith("surface~ureter-") ? depth.kidneySide + "-inlet" : "ureters",
-                  ),
+            view: focus === "bladder" ? depth.parent : address("reservoir", view, ureterDestination(depth)),
           }
         : depth?.patch
           ? { label: "Follow to pore", view: address("sweat", view) }
@@ -1912,7 +1906,14 @@ export default function Body() {
     if (id === "meal" && next?.[0] === "muscle") study("reserve~inside");
     pick(next[1]);
   }
-  const shares = depth ? [] : balance(id, preview ? null : focus, data.frames[i], wholeMetric);
+  const shares = depth
+    ? []
+    : balance(
+        id,
+        preview && !(id === "drink" && inPlace?.kind === "kidney") ? null : focus,
+        data.frames[i],
+        wholeMetric,
+      );
   const pickingOnBody = !focus || preview;
   const linked = !focus && (id !== "heat" || waterOverview);
   const labels = usual ? ["Usual sensitivity", "Half sensitivity"] : comparison(data);
@@ -2964,10 +2965,17 @@ export default function Body() {
               {transfer.fat ? "Illustrated lymph vessels" : "Atlas veins · small branches illustrated"}
             </div>
           )}
-          {(currentPart || inPlace?.target) && focus && (
+          {inPlace?.kind === "kidney" ? (
             <div className="partOrigin">
-              {wallTarget !== undefined ? "Chest wall" : organs[focus][0]} · Selected
+              <KidneyLabel right={inPlace.kidneySide === "right"} />
             </div>
+          ) : (
+            (currentPart || inPlace?.target) &&
+            focus && (
+              <div className="partOrigin">
+                {wallTarget !== undefined ? "Chest wall" : organs[focus][0]} · Selected
+              </div>
+            )
           )}
           <h1 aria-live="polite">{title}</h1>
           <p>{momentNote ?? note}</p>

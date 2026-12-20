@@ -463,6 +463,7 @@ export function BodyView(props: Props) {
     (props.id === "meal" || props.id === "drink");
   const { bodySection } = props;
   const sectionKind = props.stage < 0 && !props.watch?.active ? sectionFor(props.preview) : undefined;
+  const renalSection = bodySection?.kind === "kidney";
   const [bodyCut, setBodyCut] = useState(bodySection ? Math.max(1, mark?.cut ?? 100) : 100);
   const [tractCut, setTractCut] = useState(tractOpen ? (mark?.cut ?? 100) : 100);
   const openInPlace =
@@ -493,7 +494,13 @@ export function BodyView(props: Props) {
   const openDigestiveWall = (amount: number) => {
     if (sectionKind) {
       setBodyCut(amount);
-      if (amount > 0 && !bodySection) props.study(address(sectionKind, props.view || "surface"));
+      if (amount > 0 && !bodySection) {
+        const parent =
+          sectionKind === "kidney" && !/^surface~(kidney|renalA|renalV|ureter)-(right|left)/.test(props.view)
+            ? "surface~kidney-left"
+            : props.view || "surface";
+        props.study(address(sectionKind, parent));
+      }
       if (!amount && bodySection) props.study(bodySection.parent);
       return;
     }
@@ -906,10 +913,11 @@ export function BodyView(props: Props) {
     if (beneath) return list.filter((p) => !outerFace(p.id)).map((p) => ({ ...p, id: beneathView(p.id) }));
     return alone ? list.map((p) => ({ ...p, id: glandView(p.id, true) })) : list;
   }, [parts, surfaceRegion, onActivity, props.id, alone, beneath]);
+  const surfaceChoice = renalSection ? "surface~kidney-" + bodySection.kidneySide : view;
   const outside = useMemo(() => {
-    const part = !depth ? surfaces.find((entry) => entry.id === view) : undefined;
+    const part = !depth ? surfaces.find((entry) => entry.id === surfaceChoice) : undefined;
     return part?.key === "heart" ? heartNetwork(part, surfaces) : part;
-  }, [surfaces, view, depth]);
+  }, [surfaces, surfaceChoice, depth]);
   const tree = useMemo(
     () => (surfaceRegion === "lungs" ? branchFamily(options, airTarget || view) : undefined),
     [options, surfaceRegion, airTarget, view],
@@ -1865,13 +1873,15 @@ export function BodyView(props: Props) {
   };
   const total = props.shares.reduce((a, [key]) => a + props.frame[key], 0);
   const showBar = onTube || (props.shares.length > 0 && !inside && !monitoring);
-  const heading = props.focus
-    ? "Both kidneys filter"
-    : props.id === "meal"
-      ? "This meal"
-      : props.id === "drink"
-        ? "This drink"
-        : "Water lost";
+  const renalSplit = props.id === "drink" && renalSection;
+  const heading =
+    props.focus || renalSplit
+      ? "Both kidneys filter"
+      : props.id === "meal"
+        ? "This meal"
+        : props.id === "drink"
+          ? "This drink"
+          : "Water lost";
   const [atlasState, setAtlasState] = useState("loading"),
     [context, setContext] = useState("loading"),
     [percent, progress] = useState(0);
@@ -1927,9 +1937,10 @@ export function BodyView(props: Props) {
     };
   }, [depth?.kind]);
   const [kidneyLoaded, setKidneyLoaded] = useState(renalReady);
+  const needsKidney = depth?.kind === "kidney" || renalSection;
   useEffect(() => {
-    if (depth?.kind === "kidney" && !kidneyLoaded) prepareKidneys().then(() => setKidneyLoaded(true));
-  }, [depth?.kind, kidneyLoaded]);
+    if (needsKidney && !kidneyLoaded) prepareKidneys().then(() => setKidneyLoaded(true));
+  }, [needsKidney, kidneyLoaded]);
   const [pelvicState, setPelvicState] = useState(pelvicReady() ? "ready" : "loading");
   useEffect(() => {
     if (depth?.kind !== "pelvis") return;
@@ -1973,7 +1984,7 @@ export function BodyView(props: Props) {
         ? nerveState
         : context === "ready" && depth?.kind === "touch" && armState !== "ready"
           ? armState
-          : context === "ready" && depth?.kind === "kidney" && !kidneyLoaded
+          : context === "ready" && needsKidney && !kidneyLoaded
             ? "loading"
             : context === "ready" && depth?.kind === "pelvis"
               ? pelvicState
@@ -3918,7 +3929,7 @@ export function BodyView(props: Props) {
           return;
         }
         const slice = live.current.bodySection;
-        if (slice) {
+        if (slice && slice.kind !== "kidney") {
           const site = details.get(slice.kind)?.pick(ray);
           if (site) {
             study(targetAddress(slice, site));
@@ -3936,7 +3947,9 @@ export function BodyView(props: Props) {
               item.id,
               r === "gut" && (live.current.id === "meal" || live.current.id === "drink"),
             );
-            study(key === selection?.id ? "" : key);
+            if (slice?.kind === "kidney" && key.startsWith("surface~kidney-") && key !== selection?.id)
+              study(address("kidney", key));
+            else study(key === selection?.id ? "" : key);
             return;
           }
         }
@@ -4416,7 +4429,11 @@ export function BodyView(props: Props) {
         !glomerulusReady()
       )
         return;
-      if (live.current.depth?.kind === "kidney" && !renalReady()) return;
+      if (
+        (live.current.depth?.kind === "kidney" || live.current.bodySection?.kind === "kidney") &&
+        !renalReady()
+      )
+        return;
       if (
         (live.current.depth?.kind === "flavor" ||
           live.current.depth?.kind === "air-entry" ||
@@ -4692,7 +4709,7 @@ export function BodyView(props: Props) {
           scene.add(specimen.group);
           details.set(kind, specimen);
         }
-        for (const [n, d] of details) d.group.visible = n === kind;
+        for (const [n, d] of details) d.group.visible = n === kind && specimenKind !== "kidney";
         scene.fog =
           mode === "flora"
             ? new T.Fog(0x281319, 0, 120)
@@ -5496,8 +5513,20 @@ export function BodyView(props: Props) {
       if (slice && live.current.preview) {
         // The section shares atlas coordinates with the body. Keep the
         // surrounding anatomy and replace only its opaque outer organ.
-        meshes.get(slice.kind === "liver-cut" ? "liver" : "pancreas")!.visible = false;
-        details.get(slice.kind)!.update(f, moving ? dt : 0, breath, slice.target, live.current.opening / 100);
+        if (slice.kind !== "kidney")
+          meshes.get(slice.kind === "liver-cut" ? "liver" : "pancreas")!.visible = false;
+        details
+          .get(slice.kind)!
+          .update(
+            f,
+            moving ? dt : 0,
+            breath,
+            slice.target,
+            live.current.opening / 100,
+            undefined,
+            undefined,
+            slice,
+          );
       }
       if (pancreaticOutlet) pancreaticOutlet.group.visible = false;
       const connecting =
@@ -5647,8 +5676,14 @@ export function BodyView(props: Props) {
       if (!showPair) renderer.render(scene, camera);
       if (slice) {
         loupes ??= mealWindows(renderer, canvas);
-        loupes.draw(camera, board, f, 0, null, [sectionLens(slice, details.get(slice.kind))], (kind) =>
-          details.get(kind)!,
+        loupes.draw(
+          camera,
+          board,
+          f,
+          0,
+          null,
+          [sectionLens(slice, details.get(slice.kind), selection)],
+          (kind) => details.get(kind)!,
         );
       }
       if (zone === "head-supply") alignHead(board, canvas, camera);
@@ -6382,7 +6417,7 @@ export function BodyView(props: Props) {
         (!bowelOpen || !selection?.id.includes("~large")) && (
           <div
             role="group"
-            aria-label="Digestive wall"
+            aria-label={sectionKind === "kidney" ? "Separate kidney reference" : "Digestive wall"}
             className={"mealPeek digestivePeek" + (bowelOpen && showSurface ? " deeperPeek" : "")}
           >
             <button
@@ -6400,7 +6435,9 @@ export function BodyView(props: Props) {
               value={wallAmount}
               aria-label={
                 sectionKind
-                  ? "Open " + props.preview + " in place"
+                  ? sectionKind === "kidney"
+                    ? "Open kidney reference"
+                    : "Open " + props.preview + " in place"
                   : tractOpen
                     ? "Open stomach and intestine together"
                     : bowelOpen
@@ -6414,11 +6451,17 @@ export function BodyView(props: Props) {
             />
             <button
               type="button"
-              aria-label={sectionKind ? "Open " + props.preview + " section" : "Show contents"}
+              aria-label={
+                sectionKind === "kidney"
+                  ? "Show kidney reference"
+                  : sectionKind
+                    ? "Open " + props.preview + " section"
+                    : "Show contents"
+              }
               aria-pressed={wallAmount === 100}
               onClick={() => openDigestiveWall(100)}
             >
-              {sectionKind ? "Section" : "Contents"}
+              {sectionKind === "kidney" ? "Reference" : sectionKind ? "Section" : "Contents"}
             </button>
           </div>
         )}
@@ -11622,9 +11665,9 @@ export function BodyView(props: Props) {
       {bodySection && state === "ready" && (
         <div className="liveTissue" data-loupe="section" aria-hidden="true">
           <i />
-          {(bodySection.target.startsWith("cluster-") || namedBranch(bodySection.target)) && (
-            <span data-crosshair="" />
-          )}
+          {(bodySection.target.startsWith("cluster-") ||
+            (bodySection.target.startsWith("pyramid-") && !renalIllustration()) ||
+            namedBranch(bodySection.target)) && <span data-crosshair="" />}
           <span className="sectionHint">{sectionHint(bodySection)}</span>
         </div>
       )}
@@ -11854,6 +11897,16 @@ export function BodyView(props: Props) {
                     : routePin.destination}
                 </small>
               </>
+            ) : renalSection && k === "kidneys" ? (
+              m === "gfr" ? (
+                "Filtered"
+              ) : m === "urine" ? (
+                "Urine"
+              ) : m === "reclaimed" ? (
+                "Returned"
+              ) : (
+                "Kidneys"
+              )
             ) : (
               organs[k][0]
             )}
@@ -11921,7 +11974,8 @@ export function BodyView(props: Props) {
               </div>
             ) : (
               <b>
-                {heading} · {total.toFixed(props.focus ? 1 : 0)} {readings[props.shares[0][0]][1]}
+                {heading} · {total.toFixed(props.focus || renalSplit ? 1 : 0)}{" "}
+                {readings[props.shares[0][0]][1]}
               </b>
             )}
             {props.id === "heat" && !props.focus && !props.preview && (
@@ -11943,16 +11997,22 @@ export function BodyView(props: Props) {
                 Chew
               </button>
             )}
-            {state === "ready" && !props.focus && (props.id === "meal" || props.id === "drink") && (
-              <button className="replayBite" onClick={() => props.startSwallow("body")}>
-                Swallow
-              </button>
-            )}
-            {state === "ready" && !props.focus && (props.id === "meal" || props.id === "drink") && (
-              <button className="replayBite" onClick={props.seeEmptying}>
-                Emptying
-              </button>
-            )}
+            {state === "ready" &&
+              !props.focus &&
+              !renalSplit &&
+              (props.id === "meal" || props.id === "drink") && (
+                <button className="replayBite" onClick={() => props.startSwallow("body")}>
+                  Swallow
+                </button>
+              )}
+            {state === "ready" &&
+              !props.focus &&
+              !renalSplit &&
+              (props.id === "meal" || props.id === "drink") && (
+                <button className="replayBite" onClick={props.seeEmptying}>
+                  Emptying
+                </button>
+              )}
             {state === "ready" && !props.focus && props.id !== "heat" && !props.watch && (
               <button onClick={() => showAll(detail ? props.id : null)}>
                 {detail ? "Full body" : "Zoom to organs"}

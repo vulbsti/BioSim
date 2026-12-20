@@ -9194,3 +9194,19 @@ test("A liver route in the body opens the corresponding lobule port or common du
   assert.equal(bodySection("pancreas", "pancreas-cut~surface~cluster-8", "meal")!.metrics[0], "release");
   assert.equal(bodySection("pancreas", "pancreas-cut~surface~juice", "meal")!.metrics[0], "lipaseSupply");
 });
+import { ureterDestination } from "../../app/body/ureterStudy";
+test("Located kidney sections follow one side through the urine wave. Unlocated views retain both inlets", () => {
+  for (const side of ["right", "left"]) {
+    const source = address("kidney", "surface~kidney-" + side, "pyramid-4");
+    const k = bodySection("kidneys", source, "drink")!;
+    assert.equal(k.kidneySide, side);
+    const next = studyFor("kidneys", fromSection(k, source)!.view, "drink")!;
+    assert.equal(next.kind, "ureter");
+    assert.equal(next.parent, source);
+    assert.equal(ureterDestination(next), side + "-inlet");
+    const known = studyFor("kidneys", address("ureter", "surface~ureter-" + side + "~activity"), "drink")!;
+    assert.equal(ureterDestination(known), side + "-inlet");
+  }
+  const example = studyFor("kidneys", address("ureter", "kidney~~ureter"), "drink")!;
+  assert.equal(ureterDestination(example), "ureters");
+});
