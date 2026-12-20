@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Touch the intestinal lining](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~~villus-5673&angle=gut-tip-wall&pose=.2105,.2009,.9569,0,0,0&still=1&cut=0) · [PR 303](https://github.com/vulbsti/BioSim/pull/303). Pick a pale pocket or an absorptive cell. Open the fold to the two vessels, then select a different part without moving the camera.
+**Current work.** [Open the lungs](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs) · [PR 304](https://github.com/vulbsti/BioSim/pull/304). On a phone select a lobe, then clear it. Enter branch shares a row with the other actions so the lobes stay at the same point on screen.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Preserve the drawing area on small phones when a selected lobe gains the option to enter its bronchus. Then pass a nutrient through a visible absorptive cell with a camera that can follow it.
+**Next visible work.** Tie the intestinal contact replay to an absorptive cell at the visible cut. Offer a camera that follows glucose into the cell, across tissue fluid and into a vessel. Check the other three materials at the same phase.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 291 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 293 all 128 gallery previews and the additional 36 path illustrations decoded on the production build. At PR 272 each guided path was also checked at 340 pixels. At PR 303 all 286 Body checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined run at PR 302 caught a 32 pixel loss of canvas height when selecting a lobe on a phone. The new branch action wraps to a third line. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 291 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 293 all 128 gallery previews and the additional 36 path illustrations decoded on the production build. At PR 272 each guided path was also checked at 340 pixels. At PR 303 all 286 Body checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. After the mobile lung fix, a complete combined run is underway at PR 304. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Preserve the selected lobe’s position · [PR 304](https://github.com/vulbsti/BioSim/pull/304)
+
+- The full run caught a 32 pixel jump at 360 pixels wide. At 521 pixels the button text wrapped. At 711 pixels the experiment panel obscured Air sac. Layout now keeps the extra action in a second row or fits all seven actions on one line.
+- Compared drawing position and height before and after at phone, tablet and desktop sizes. Added repeated production checks at 320, 521, 711 and 820 pixels alongside the seven organ checks at 360.
 
 ### 20 December · Inspect the lining on its own fold · [PR 303](https://github.com/vulbsti/BioSim/pull/303)
 

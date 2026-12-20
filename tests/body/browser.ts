@@ -5319,15 +5319,20 @@ try {
     await p.setViewportSize({ width: 360, height: 800 });
     // Keep a stable drawing area while moving from the surface to a
     // named part. On phones the grid already accounts for both toolbars.
-    for (const q of [
-      "case=run&dose=60&t=48&organ=brain",
-      "case=meal&dose=75&food=mixed&t=120&organ=liver",
-      "case=meal&dose=75&food=mixed&t=120&organ=pancreas",
-      "case=run&dose=60&t=48&organ=heart",
-      "case=meal&food=mixed&dose=75&t=90&organ=gut",
-      "case=drink&dose=600&t=48&organ=kidneys",
-      "case=run&dose=60&t=48&organ=lungs",
-    ]) {
+    for (const [q, width] of [
+      ["case=run&dose=60&t=48&organ=brain", 360],
+      ["case=meal&dose=75&food=mixed&t=120&organ=liver", 360],
+      ["case=meal&dose=75&food=mixed&t=120&organ=pancreas", 360],
+      ["case=run&dose=60&t=48&organ=heart", 360],
+      ["case=meal&food=mixed&dose=75&t=90&organ=gut", 360],
+      ["case=drink&dose=600&t=48&organ=kidneys", 360],
+      ["case=run&dose=60&t=48&organ=lungs", 360],
+      ["case=run&dose=60&t=48&organ=lungs", 320],
+      ["case=run&dose=60&t=48&organ=lungs", 521],
+      ["case=run&dose=60&t=48&organ=lungs", 711],
+      ["case=run&dose=60&t=48&organ=lungs", 820],
+    ] as const) {
+      await p.setViewportSize({ width, height: 800 });
       await p.goto(url + "?" + q);
       await ready();
       const cv = p.locator(".outerInspection[data-state=ready] canvas[data-camera]");
@@ -5344,6 +5349,8 @@ try {
           );
           return {
             height: c.height,
+            top: c.top,
+            reach: Math.max(c.left - tab.left, tab.right - c.right),
             before: c.y - tab.bottom,
             after: menu.top - c.bottom,
             end: camera.top - menu.bottom,
@@ -5357,6 +5364,7 @@ try {
       const next = await rect();
       for (const layout of [start, next]) {
         assert.equal(layout.over, 0, q);
+        if (q.endsWith("lungs")) assert.ok(layout.reach <= 2, JSON.stringify({ width, layout }));
         if (p.viewportSize()!.width <= 710) {
           assert.ok(
             layout.before >= -1 && layout.after >= -1 && layout.after <= 8 && layout.end >= -1,
@@ -5365,7 +5373,10 @@ try {
           assert.ok(layout.height >= 222, JSON.stringify({ q, layout }));
         }
       }
-      assert.ok(Math.abs(start.height - next.height) <= 2, JSON.stringify({ q, start, next }));
+      assert.ok(
+        Math.abs(start.top - next.top) <= 2 && Math.abs(start.height - next.height) <= 2,
+        JSON.stringify({ q, start, next }),
+      );
     }
     await p.setViewportSize(previous);
   }
