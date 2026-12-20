@@ -5,10 +5,12 @@ import { display, type Frame, type Metric } from "./model";
 export type WatchResponse = {
   active: boolean;
   liver?: "in" | "out";
+  replay?: import("./InsulinJourney").SignalReplay;
   signal: "insulin" | "adh" | "oxygen";
   switch: (show: boolean) => void;
   open: (
-    organ: "pancreas" | "liver" | "muscle" | "pituitary" | "kidneys" | "bladder" | "lungs" | "vessels",
+    organ:
+      "pancreas" | "liver" | "heart" | "muscle" | "pituitary" | "kidneys" | "bladder" | "lungs" | "vessels",
     half?: boolean,
   ) => void;
 };
@@ -33,10 +35,14 @@ export function ResponseWindows({
 }) {
   const water = watch.signal === "adh";
   const oxygen = watch.signal === "oxygen";
-  const items = oxygen ? oxygenWindows : water ? waterWindows : insulinWindows(watch.liver);
+  const items = oxygen
+    ? oxygenWindows
+    : water
+      ? waterWindows
+      : insulinWindows(watch.liver, watch.replay?.chest);
   return (
     <>
-      {items.map(({ key, name }, i) => (
+      {items.map(({ key, name, kind }, i) => (
         <div
           key={key}
           data-loupe={key}
@@ -60,11 +66,13 @@ export function ResponseWindows({
                   ? i
                     ? "Enter collecting duct"
                     : "Enter pituitary"
-                  : key === "muscle"
-                    ? "Enter muscle storage"
-                    : key === "liver"
-                      ? "Enter liver lobule"
-                      : "Enter pancreatic islet"
+                  : kind === "caval-return" || kind === "chambers" || kind === "lung-loop"
+                    ? "Enter " + name.toLowerCase()
+                    : key === "muscle"
+                      ? "Enter muscle storage"
+                      : key === "liver"
+                        ? "Enter liver lobule"
+                        : "Enter pancreatic islet"
             }
             onClick={() => watch.open(key)}
           >
@@ -73,23 +81,45 @@ export function ResponseWindows({
               <ArrowUpRight size={13} />
             </span>
             <b>
-              {oxygen
-                ? i
-                  ? display(frame, "muscleOutlet") + " mL/L out"
-                  : display(frame, "content") + " mL/L in arteries"
-                : water
-                  ? i
-                    ? display(frame, "urine") + " mL/min"
-                    : display(frame, "adhRelease") + "× release"
-                  : key === "muscle"
-                    ? display(frame, "mealMuscle") + " g stored"
-                    : key === "liver"
-                      ? watch.liver === "in"
-                        ? display(frame, "liverIn") + "× mixed"
-                        : frame.insulinBalance
-                          ? display(frame, "removedInsulin") + "% removed"
-                          : "See inside"
-                      : display(frame, "release") + "× release"}
+              {oxygen ? (
+                i ? (
+                  display(frame, "muscleOutlet") + " mL/L out"
+                ) : (
+                  display(frame, "content") + " mL/L in arteries"
+                )
+              ) : water ? (
+                i ? (
+                  display(frame, "urine") + " mL/min"
+                ) : (
+                  display(frame, "adhRelease") + "× release"
+                )
+              ) : kind === "caval-return" ? (
+                display(frame, "liverInsulin") + "× leaving liver"
+              ) : kind === "chambers" ? (
+                <>
+                  {watch.replay?.chest === "tricuspid" || watch.replay?.chest === "mitral"
+                    ? "Filling"
+                    : "Ejecting"}
+                  <span
+                    data-ventricle=""
+                    style={{ display: "inline", fontSize: "inherit", color: "inherit" }}
+                  />
+                </>
+              ) : kind === "lung-loop" ? (
+                display(frame, "lungInsulin") + "× in lungs"
+              ) : key === "muscle" ? (
+                display(frame, "mealMuscle") + " g stored"
+              ) : key === "liver" ? (
+                watch.liver === "in" ? (
+                  display(frame, "liverIn") + "× mixed"
+                ) : frame.insulinBalance ? (
+                  display(frame, "removedInsulin") + "% removed"
+                ) : (
+                  "See inside"
+                )
+              ) : (
+                display(frame, "release") + "× release"
+              )}
             </b>
             {oxygen && (
               <span className="loadBar" aria-hidden="true">
@@ -103,7 +133,7 @@ export function ResponseWindows({
                 )}
               </span>
             )}
-            {reference && key !== "liver" && (
+            {reference && key !== "liver" && kind !== "chambers" && kind !== "lung-loop" && (
               <small>
                 {oxygen
                   ? i

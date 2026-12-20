@@ -1,4 +1,4 @@
-import { useSignalReplay, signalBookmark, signalIndex, signalStops } from "./InsulinJourney";
+import { useSignalReplay, signalBookmark, signalIndex, signalStops, signalPart } from "./InsulinJourney";
 import { faceActivity, fromFace } from "./faceActivity";
 import { followingAllowed } from "./outletPortion";
 import { entryAt } from "./inlet";
@@ -2362,6 +2362,7 @@ export default function Body() {
     </button>
   );
   const backInQuick =
+    !signalReplay.active &&
     !offer &&
     !!focus &&
     !entered &&
@@ -2601,7 +2602,11 @@ export default function Body() {
           {focus ? (
             <button className="back" onClick={returnToBody}>
               <ArrowLeft size={15} />
-              {entered ? "Back to body" : "Whole body"}
+              {entered
+                ? "Back to body"
+                : !preview && signalReplay.active
+                  ? "Back to insulin route"
+                  : "Whole body"}
             </button>
           ) : (
             <div className="eyebrow">
@@ -3040,6 +3045,7 @@ export default function Body() {
             !step
               ? {
                   active: watch && (!focus || preview),
+                  replay: signalReplay.active ? signalReplay : undefined,
                   liver:
                     id !== "meal"
                       ? undefined
@@ -3065,6 +3071,21 @@ export default function Body() {
                     pick(next);
                   },
                   open(organ, half) {
+                    const valve = signalReplay.chest;
+                    if (signalReplay.active) {
+                      run(false);
+                      animate(false);
+                      if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+                    }
+                    if (valve && (organ === "heart" || organ === "lungs" || organ === "liver")) {
+                      choose(organ === "liver" ? "liver" : "heart");
+                      if (organ === "heart") study(address("chambers", "", signalPart(valve, organ)));
+                      else if (organ === "lungs")
+                        study(address("lung-loop", "chambers", signalPart(valve, organ)));
+                      else study(address("caval-return", "draining~activity", "hepatic"));
+                      pick(organ === "liver" ? "liverInsulin" : "heartRate");
+                      return;
+                    }
                     if (half !== undefined) set({ ...config, trial: half ? "sensitivity" : null });
                     choose(organ);
                     if (id === "run") {

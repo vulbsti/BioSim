@@ -79,7 +79,7 @@ import { liverCellNumber, liverCells } from "./liverSites";
 import { betaNames, betaNumber } from "./isletSites";
 import { RhythmControl, showRhythm } from "./RhythmControl";
 import { pumpPhase, atEvent } from "./rhythm";
-import { RouteToggle, RoutePlayer, type SignalReplay } from "./InsulinJourney";
+import { RouteToggle, RoutePlayer, signalBeat, signalPart, type SignalReplay } from "./InsulinJourney";
 import { viewLink, type ViewMark } from "./viewLink";
 import { ViewLinkButton } from "./ViewLinkButton";
 import type { SceneClock } from "./SceneReplay";
@@ -87,7 +87,7 @@ import { passageSeconds, passageLabel } from "./fibreExchange";
 import { pullLabel, repeatSeconds } from "./contraction";
 import { isHead, heads } from "../pulse/supports";
 import { inSight, heartSeat, seatFor, viewsInHeart } from "./heartVisit";
-import { sectionAt, chamberIn, valveIn, insideHeart } from "./chamberSection";
+import { sectionAt, chamberIn, valveIn, insideHeart, localHeartReading } from "./chamberSection";
 import { CoronaryLabels, alignSupply } from "./CoronaryLabels";
 import { connectSupply, forkView, supplySelected, type BranchMark } from "./coronarySurface";
 import { coronaryMotion } from "./coronaryTiming";
@@ -706,7 +706,10 @@ export function BodyView(props: Props) {
   const heartWindow = props.preview === "heart" && !props.watch?.active;
   const pumpWindow = heartWindow && view.split("~")[0] === "activity";
   const heartSurface = organ === "heart" && !depth && !pumping;
-  const beatCycle = useCycle(heartWindow || pumping || conduction || heartSurface || cardiac, props.frame);
+  const beatCycle = useCycle(
+    heartWindow || pumping || conduction || heartSurface || cardiac || !!props.watch?.replay,
+    props.frame,
+  );
   const sectionBar = useRef<HTMLDivElement>(null);
   const beatPhase = useRef(props.resumeBeat ?? 0.72);
   const signalArrived = useRef(false);
@@ -4041,7 +4044,12 @@ export function BodyView(props: Props) {
       const { branch, selectedLayer, cellClock } = live.current;
       const showPair = !!branch || (zone === "insulin" && !!live.current.sensitivity?.both);
       const routeInsulin = zone === "insulin" && !showPair && !live.current.preview;
+      const routeClock = zone === "insulin" && !showPair ? live.current.watch?.replay : undefined;
       const journeyAt = routeInsulin ? (live.current.signalReplay?.advance(dt) ?? -1) : -1;
+      const beatOnRoute =
+        routeClock?.chest && beatCycle.current
+          ? signalBeat(beatCycle.current, routeClock.index, routeClock.clock.current)
+          : undefined;
       const swallow = live.current.swallow;
       const depth = live.current.depth;
       // Looking back through the outlet uses the very same moving
@@ -4378,6 +4386,7 @@ export function BodyView(props: Props) {
             canvas.dataset.cellInterval === (cellClock ? String(cellClock.value) : ""))) &&
         (zone !== "insulin" ||
           (canvas.dataset.highlight === live.current.metric &&
+            (!routeClock?.chest || oldCycle === beatCycle.current) &&
             canvas.dataset.signalAt === String(journeyAt))) &&
         (!sweatMetric || branch || canvas.dataset.highlight === sweatMetric) &&
         oldResp === airPhase.current &&
@@ -4739,9 +4748,10 @@ export function BodyView(props: Props) {
           );
         canvas.dataset.wallOpening = String(live.current.opening);
         canvas.dataset.beat = String(oldBeat);
-      } else if (onHeart) {
+      } else if (onHeart || beatOnRoute !== undefined) {
         const c = beatCycle.current;
-        if (moving)
+        if (beatOnRoute !== undefined) beatPhase.current = beatOnRoute;
+        else if (moving)
           beatPhase.current =
             (beatPhase.current + (live.current.heartWindow || coronary ? dt / 4 : (dt * f.heartRate) / 60)) %
             1;
@@ -5415,14 +5425,49 @@ export function BodyView(props: Props) {
         );
       } else if (zone === "insulin" || zone === "adh" || zone === "oxygen") {
         const obtain = (
-          kind: "islet" | "sinusoids" | "reserve" | "pituitary" | "collecting" | "air-sac" | "fibres",
+          kind:
+            | "islet"
+            | "sinusoids"
+            | "reserve"
+            | "pituitary"
+            | "collecting"
+            | "air-sac"
+            | "fibres"
+            | "chambers"
+            | "lung-loop"
+            | "caval-return",
         ) => {
           let q = details.get(kind);
           if (!q) {
             q = specimens[kind](meshes);
+            if (vessels) q.connect?.(vessels);
             q.group.visible = false;
             scene.add(q.group);
             details.set(kind, q);
+          }
+
+          if (routeClock?.chest && (kind === "chambers" || kind === "lung-loop" || kind === "caval-return")) {
+            const target = signalPart(
+              routeClock.chest,
+              kind === "chambers" ? "heart" : kind === "lung-loop" ? "lungs" : "liver",
+            );
+            const view = studyFor(
+              kind === "caval-return" ? "liver" : "heart",
+              address(kind, "", target),
+              "meal",
+            )!;
+            q.update(f, 0, breath, target, kind === "chambers" ? 0.93 : 1, beatPhase.current, false, {
+              ...view,
+              pulse: beatCycle.current ?? undefined,
+            });
+            q.group.visible = false;
+            if (kind === "chambers" && beatCycle.current) {
+              const value = board.querySelector("[data-ventricle]");
+              if (value) {
+                const volume = " · " + localHeartReading(beatCycle.current, beatPhase.current, target).amount;
+                if (value.textContent !== volume) value.textContent = volume;
+              }
+            }
           }
           return q;
         };
@@ -5450,7 +5495,7 @@ export function BodyView(props: Props) {
               ? oxygenWindows
               : zone === "adh"
                 ? waterWindows
-                : insulinWindows(live.current.watch?.liver),
+                : insulinWindows(live.current.watch?.liver, routeClock?.chest),
             obtain,
             false,
             breath,

@@ -19,7 +19,45 @@ export const portalWindows = [
   windows[0],
   { ...liverWindows[0], offset: [40.5, -1.57, 0], scale: 34.8 },
 ] as const;
-export function insulinWindows(liver?: "in" | "out") {
+const veins = {
+  key: "liver",
+  kind: "caval-return",
+  point: [-25, 1222, 8],
+  name: "Hepatic veins",
+  offset: [-22, 1240, 13],
+  direction: [-0.72, -0.12, 1],
+  scale: 204,
+  posed: true,
+} as const;
+const rightHeart = {
+  key: "heart",
+  kind: "chambers",
+  point: [6, 1297, 12],
+  name: "Right heart",
+  offset: [-3, -15, -1],
+  direction: [0.37, 0.88, 0.39],
+  scale: 159,
+  posed: true,
+} as const;
+const leftHeart = { ...rightHeart, name: "Left heart", point: [40, 1297, 12] } as const;
+const pulmonary = {
+  key: "lungs",
+  kind: "lung-loop",
+  point: [-69, 1350, -27],
+  name: "Lung vessels",
+  offset: [0, 1302, -4],
+  direction: [0.1, 0.14, 1],
+  scale: 292,
+  posed: true,
+} as const;
+const chestWindows = {
+  tricuspid: [veins, rightHeart],
+  pulmonary: [rightHeart, pulmonary],
+  mitral: [pulmonary, leftHeart],
+  aortic: [leftHeart, windows[1]],
+} as const;
+export function insulinWindows(liver?: "in" | "out", valve?: keyof typeof chestWindows) {
+  if (valve) return chestWindows[valve];
   return liver === "in" ? portalWindows : liver === "out" ? liverWindows : windows;
 }
 // The bend already sits in the atlas at FJ2573. The antrum is a
@@ -81,7 +119,9 @@ export const waterWindows = [
   },
 ] as const;
 export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement) {
-  const target = new T.WebGLRenderTarget(1, 1, { samples: 2 });
+  // chamberContents masks blood to the exposed chamber with stencil bits.
+  // The offscreen lens needs the same stencil as the main renderer.
+  const target = new T.WebGLRenderTarget(1, 1, { samples: 2, stencilBuffer: true });
   const lens = new T.PerspectiveCamera(27, 1, 0.1, 900);
   const plane = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2);
   const face = new T.Mesh(
