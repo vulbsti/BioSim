@@ -153,7 +153,8 @@ export function groupBranches(parts: Detail[]) {
 export function selectedPart(options: Detail[], id: string) {
   return options.find((p) => p.id === id || p.pieces?.some((piece) => piece.id === id)) ?? null;
 }
-export function catalog(parts: Part[], key: Piece): Detail[] {
+export type SourceRange = Pick<Part, "id" | "name" | "indexCount" | "bounds">;
+export function catalog(parts: SourceRange[], key: Piece): Detail[] {
   let cursor = 0;
   return parts.map((p) => {
     const start = cursor;

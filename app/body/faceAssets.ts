@@ -1,3 +1,4 @@
+import { expressions } from "./expressionAtlas";
 import { plateOffsets } from "./bodyBlink";
 import * as T from "three";
 import { refine } from "../pulse/refine";
@@ -184,6 +185,12 @@ part(
   [2787, 2788, 2805, 2806],
 );
 
+for (const { id, code, tissue, name, text } of expressions) {
+  const site = { name, text };
+  sites.set(code, site);
+  members.set(id, { code, site, tissue });
+}
+
 export const faceMember = (id: string) => id === "FJ2811" || members.has(id);
 
 export function faceMeshes(id: string, raw: T.BufferGeometry) {
@@ -280,6 +287,19 @@ else if(type==12){
 } else if(type==13){
  color=mix(vec3(.59,.134,.119),vec3(.95,.48,.46),grain*.76+tissue*.2);
 } else if(type==14)color=vec3(.9,.51,.42);
-else color=vec3(.94,.703,.598);
+else if(type>=16){
+ float x=abs(P.x+.65);
+ float across=x+.35*P.z;
+ if(type==17)across=length(vec2(x-30.5,.92*(P.y-1595.5)));
+ if(type==18)across=length(vec2(.59*x,P.y-1535.));
+ if(type==19)across=42.*atan(P.z-28.,max(.2,P.y-1554.));
+ if(type==20)across=x-.53*(P.y-1534.);
+ float strand=across+.32*tissue+.055*grain;
+ float band=field(vec3(.53*strand,.038*P.y,.047*P.z));
+ float thread=.5+.5*sin(strand*5.2+.78*grain);
+ float fiber=mix(.45,thread,1.-smoothstep(.2,1.,fwidth(strand)));
+ color=mix(vec3(.39,.069,.06),vec3(.9,.415,.35),.7*band+.22*fiber+.12*tissue);
+ if(type==19 || type==16)color+=vec3(.04,.05,.043)*smoothstep(.47,.83,band);
+} else color=vec3(.94,.703,.598);
 color*=.94+.095*tissue+.057*grain;
 `;

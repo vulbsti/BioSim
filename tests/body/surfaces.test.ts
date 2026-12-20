@@ -1,3 +1,4 @@
+import { expressions, showFaceLayer } from "../../app/body/expressionAtlas";
 import { headBlink, moveLids } from "../../app/body/bodyBlink";
 import { colonAt } from "../../app/simulation/colon";
 import { largeIntestine } from "../../app/body/largeIntestine";
@@ -218,7 +219,7 @@ test("the assembled body retains every selectable range, group and connection", 
     const g = body.get("face")!.geometry,
       ranges = detailsFor(g),
       list = exteriorList(ranges, "face");
-    assert.equal(list.length, 31);
+    assert.equal(list.length, 83);
     assert.equal(new Set(list.map((p) => p.id)).size, list.length);
     assert.equal(
       list.reduce((a, p) => a + p.count, 0),
@@ -242,6 +243,37 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.ok(body.get("bones")!.visible && body.get("bones")!.material.transparent);
     assert.ok(body.get("face")!.visible && !body.get("face")!.material.transparent);
   });
+  await t.test(
+    "Chewing and expression have matching surfaces in both layers, with working picks underneath",
+    () => {
+      const face = body.get("face")!,
+        g = face.geometry;
+      const layer = detailsFor(body.get("muscle")!.geometry);
+      const list = exteriorList(detailsFor(g), "face");
+      assert.equal(layer.length, 461);
+      for (const e of expressions) {
+        const part = list.find((p) => p.id === "surface~face-" + e.code)!;
+        assert.equal(part.name, e.name);
+        assert.equal(part.site!.text, e.text);
+        const m = layer.find((p) => p.id === e.id);
+        if (!e.muscle) {
+          assert.equal(m, undefined);
+          continue;
+        }
+        assert.ok(m);
+        assert.ok(m.bounds.equals(part.bounds));
+        assert.equal(functionOf(m), e.text);
+      }
+      const ray = new T.Raycaster(new T.Vector3(145, 1549, 36), new T.Vector3(-1, 0, 0));
+      const hits = () => ray.intersectObject(face).map((h) => picked(g, h.faceIndex!)!.id);
+      assert.equal(hits()[0], "surface~face-left-masseter");
+      showFaceLayer(g, true);
+      assert.equal(hits()[0], "surface~face-gums");
+      assert.ok(hits().includes("surface~face-molars"));
+      showFaceLayer(g, false);
+      assert.equal(hits()[0], "surface~face-left-masseter");
+    },
+  );
   await t.test("Whole-body steps keep skin, vessels, bones and muscle together under a pick", () => {
     const scene = new T.Scene(),
       walk = exercisePose(body, scene);
@@ -1739,7 +1771,7 @@ test("the assembled body retains every selectable range, group and connection", 
     }
     assert.equal(cursor, g.index!.count);
   }
-  assert.equal(ids.size, 1798);
+  assert.equal(ids.size, 1846);
   // Digestive overlays use atlas vessel walls. Check the upstream/downstream
   // meshes overlap in height at their junction and respond to the tracer.
   const gutVeins = body.get("mesenteric")!,

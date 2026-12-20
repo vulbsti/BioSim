@@ -1,3 +1,4 @@
+import { beneathFace, beneathView, outerFace, showFaceLayer } from "./expressionAtlas";
 import { headBlink, moveLids } from "./bodyBlink";
 import { faceActivity, fromFace } from "./faceActivity";
 import { villusPart } from "./villusSite";
@@ -697,10 +698,12 @@ export function BodyView(props: Props) {
     (props.preview === "gut" && bowelOpen) ||
     (!!active && !depth && activeExterior(organ) && (view === "activity" || view.endsWith("~activity")));
   const alone = (isLandmark(organ) || organ === "face") && isolatedGland(view);
+  const beneath = organ === "face" && beneathFace(view);
   const surfaces = useMemo(() => {
     const list = exteriorList(parts, surfaceRegion, onActivity, props.id === "meal");
+    if (beneath) return list.filter((p) => !outerFace(p.id)).map((p) => ({ ...p, id: beneathView(p.id) }));
     return alone ? list.map((p) => ({ ...p, id: glandView(p.id, true) })) : list;
-  }, [parts, surfaceRegion, onActivity, props.id, alone]);
+  }, [parts, surfaceRegion, onActivity, props.id, alone, beneath]);
   const outside = useMemo(() => {
     const part = !depth ? surfaces.find((entry) => entry.id === view) : undefined;
     return part?.key === "heart" ? heartNetwork(part, surfaces) : part;
@@ -1787,9 +1790,8 @@ export function BodyView(props: Props) {
                   ? 1.16
                   : 1.34);
         if (focus === "face" && zone !== "close") {
-          center.y += 21;
-          center.z -= 17;
-          size *= 1.11;
+          center.set(-0.71, 1572, 9);
+          size = Math.max(274, 222 / camera.aspect);
         }
         if (isLandmark(focus) && zone !== "close")
           size = Math.max(size, landmarks[focus].span, (landmarks[focus].span * 0.86) / camera.aspect);
@@ -3517,6 +3519,11 @@ export function BodyView(props: Props) {
             )
               continue;
             if (isLandmark(focus) || focus === "face") {
+              if (focus === "face" && beneathFace(live.current.view)) {
+                const id = beneathView(item.id);
+                study(id === selection?.id ? "beneath" : id);
+                return;
+              }
               const alone = isolatedGland(live.current.view);
               const id = glandView(item.id, alone);
               study(id === selection?.id ? glandView("", alone) : id);
@@ -3535,7 +3542,9 @@ export function BodyView(props: Props) {
           if (selection?.site)
             study(
               isLandmark(focus) || focus === "face"
-                ? glandView("", isolatedGland(live.current.view))
+                ? beneathFace(live.current.view)
+                  ? "beneath"
+                  : glandView("", isolatedGland(live.current.view))
                 : exteriorId("", lens === "Activity"),
             );
           return;
@@ -4677,6 +4686,7 @@ export function BodyView(props: Props) {
         );
       const face = meshes.get("face");
       if (face && !mode && !showPair && (face.visible || selection?.key === "face")) {
+        showFaceLayer(face.geometry, focus === "face" && beneathFace(live.current.view));
         const amount = headBlink(travel);
         moveLids(face.geometry, amount);
         if (selection?.key === "face" && enlarged && selection.id.includes("-lid"))
@@ -9369,12 +9379,17 @@ export function BodyView(props: Props) {
           >
             {isLandmark(organ) || organ === "face" ? (
               <>
-                <button aria-pressed={!alone} onClick={() => study(glandView(view, false))}>
+                <button aria-pressed={!alone && !beneath} onClick={() => study(glandView(view, false))}>
                   In context
                 </button>
                 <button aria-pressed={alone} onClick={() => study(glandView(view, true))}>
                   Isolate
                 </button>
+                {organ === "face" && (
+                  <button aria-pressed={beneath} onClick={() => study(beneathView(view))}>
+                    Beneath
+                  </button>
+                )}
               </>
             ) : (
               (["Surface", "Activity"] as const)
@@ -9613,9 +9628,11 @@ export function BodyView(props: Props) {
                   next ||
                     (organ === "liver" && onActivity
                       ? liverAddress(liverMode(view))
-                      : alone
-                        ? "solo"
-                        : exteriorId("", onActivity)),
+                      : beneath
+                        ? "beneath"
+                        : alone
+                          ? "solo"
+                          : exteriorId("", onActivity)),
                 );
               }}
               ride={onTube}

@@ -414,9 +414,15 @@ Following slows the passage and holds at the outlet. One displayed passage cover
 
 ## Face and throat in the body
 
-The facial sites share the standing BodyParts3D frame with the skull and jaw. Each site comprises one or more named meshes. The atlas contains both outer ears in FJ2811, separated here at the midline. A small patch across the midline is excluded from the right cornea (FJ1340). The corneal material suggests an iris and pupil at shallow depth. Colours, iris fibres and surface veins are illustrative. The model leaves out facial soft tissue and many structures, including the third molars. In this view the labels describe function. The geometry does not measure performance, secretion or disease.
+The facial sites share the standing BodyParts3D frame with the skull and jaw. Each site comprises one or more named meshes. The atlas contains both outer ears in FJ2811, separated here at the midline. A small patch across the midline is excluded from the right cornea (FJ1340). The corneal material suggests an iris and pupil at shallow depth. Colours, iris fibres and surface veins are illustrative. There are gaps in the soft tissue, and the third molars are absent. In this view the labels describe function. The geometry does not measure performance, secretion or disease.
 
 The [National Eye Institute on sight](https://www.nei.nih.gov/eye-health-information/healthy-vision/how-eyes-work) and [tear flow](https://www.nei.nih.gov/eye-health-information/healthy-vision/how-eyes-work/how-tears-work), [a review of lacrimal anatomy](https://pmc.ncbi.nlm.nih.gov/articles/PMC10996330/), [NIDCD on hearing](https://www.nidcd.nih.gov/health/how-do-we-hear) and [voice](https://www.nidcd.nih.gov/health/taking-care-your-voice), [NIDCR on saliva](https://www.nidcr.nih.gov/health-info/saliva-salivary-gland-disorders) and [Cleveland Clinic on teeth](https://my.clevelandclinic.org/health/body/24655-teeth) inform the site descriptions.
+
+### Which structures move the jaw and cheek?
+
+The [facial expression table](https://www.ncbi.nlm.nih.gov/books/NBK603755/table/article-156219.table1/), [mastication overview](https://www.ncbi.nlm.nih.gov/books/NBK557988/), [cheek anatomy](https://www.ncbi.nlm.nih.gov/sites/books/NBK546659/) and [parotid anatomy](https://www.ncbi.nlm.nih.gov/books/NBK534225/) inform the descriptions of movement, cheek pressure and salivary flow. The muscles of mastication move the jaw. The buccinator helps keep food against the teeth. The parotid duct crosses the masseter, passes through the cheek and opens near the second upper molar.
+
+The added [facial atlas](../public/ATTRIBUTION.md#muscles-of-the-face-jaw-and-scalp) includes both sides of the face in a common fit to the skull. The two heads of the lateral pterygoid and two parts of the masseter have separate entries. The ring shown around the eye is its outer orbital portion. Only the inner eyelid plates in the standing atlas move with the example blink. Beneath hides the extra tissues to expose the original eye, mouth and throat structures. The face and muscle layer use identical triangles for each new muscle.
 
 ### One blink and a route to the nose
 
