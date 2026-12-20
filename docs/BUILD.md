@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Compare two drops](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=pancreas&view=mixing~biliary~~pair&trace=fatUptake&path=Fat.6&still=1&phase=.78&angle=paired-drops&pose=0,0,1,0,0,0&compare=lipase) · [PR 374](https://github.com/vulbsti/BioSim/pull/374). One shared clock shows the same drop dispersing in both views. Less enzyme activity leaves more oil after contact. Tap either side. Reopening a link retains the exact selection and phase.
+**Current work.** [Open lipase](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=pancreas&view=lipase-cut~mixing!biliary!!pair&trace=fatUptake&path=Fat.6&still=1&phase=.26&angle=lipase-fold&pose=0,0,1,0,0,0&compare=lipase) · [PR 375](https://github.com/vulbsti/BioSim/pull/375). Enter from a single drop or a side-by-side comparison. Follow the outer chains as they come free, see what stays attached and return to the drop. The measured protein folds and illustrative food are identified separately.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open a surface enzyme directly from a drop. Ground the protein and cofactor in published geometry. Keep the positions of the meal, glyceride products and their movement clearly illustrative.
+**Next visible work.** Connect the three products to the intestinal surface. Show what goes through the wall, what remains in the passage and what goes on to lymph.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed at PR 365, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 370 all 141 gallery previews, 40 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 374 all 336 Body checks passed. At PR 366 the Pulse browser walkthrough and all 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed at PR 365, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 370 all 141 gallery previews, 40 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 375 all 337 Body checks passed. At PR 366 the Pulse browser walkthrough and all 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Two cuts in fat · [PR 375](https://github.com/vulbsti/BioSim/pull/375)
+
+- Follow a triglyceride at the surface of a drop. Tap lipase, colipase, the pocket, the outer chains and the middle without moving the camera. A closer view reveals both cuts. The whole meal stays at the same minute.
+- Reduced [1LPB](https://www.rcsb.org/structure/1LPB) to two protein traces and three side chains, preserving missing stretches. The food and two successful encounters are schematic. Tested the parent address through the duct opening, return to paired drops, share and reopen, and clearance for the two labels on phones.
 
 ### 21 December · Compare fat splitting · [PR 374](https://github.com/vulbsti/BioSim/pull/374)
 

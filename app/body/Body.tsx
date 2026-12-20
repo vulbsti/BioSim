@@ -1123,19 +1123,22 @@ export default function Body() {
         : undefined;
   const secretions = depth?.kind === "biliary" || depth?.kind === "mixing";
   const atGuidedDrop = position?.path.label === "Fat" && !position.detour && depth?.kind === "mixing";
-  const fatAction = atGuidedDrop
-    ? undefined
-    : secretions
-      ? mixed
-        ? depth?.kind === "biliary"
-          ? "Watch mixing"
-          : "Follow into lymph"
-        : "Enter intestine"
-      : fatPath === "lymph"
-        ? "Follow into blood"
-        : fatPath === "adipose"
-          ? "See fat storage"
-          : undefined;
+  const fatAction =
+    depth?.kind === "lipase-cut"
+      ? "Show products"
+      : atGuidedDrop
+        ? undefined
+        : secretions
+          ? mixed
+            ? depth?.kind === "biliary"
+              ? "Watch mixing"
+              : "Follow into lymph"
+            : "Enter intestine"
+          : fatPath === "lymph"
+            ? "Follow into blood"
+            : fatPath === "adipose"
+              ? "See fat storage"
+              : undefined;
   function startSwallow(parent: string) {
     run(false);
     expand(false);
@@ -1257,6 +1260,7 @@ export default function Body() {
         "thyroid-axis",
         "acid-gate",
         "pepsin",
+        "lipase-cut",
         "barrier",
         "parietal",
         "collector",
@@ -1904,6 +1908,12 @@ export default function Body() {
       study(depth?.targetGroup === "meal" ? address("cutaway", "", depth.target) : "cutaway");
       seek(0);
       pick(id === "drink" ? "water" : "stomach");
+      expand(false);
+      return;
+    }
+    if (depth?.kind === "lipase-cut") {
+      const drop = studyFor(focus, depth.parent, id, mixed);
+      if (drop) study(targetAddress(drop, "products"));
       expand(false);
       return;
     }

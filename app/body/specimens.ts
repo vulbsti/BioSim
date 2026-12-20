@@ -81,6 +81,7 @@ import { bendScene } from "./bend";
 import { principalScene } from "./principal";
 import { pept1Scene } from "./pept1";
 import { pepsinScene } from "./pepsin";
+import { lipaseScene } from "./lipase";
 import { proteaseScene } from "./trypsin";
 import { mixingScene } from "./duodenum";
 import { biliaryScene } from "./biliary";
@@ -197,6 +198,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   pept1: pept1Scene,
   proteolysis: proteaseScene,
   pepsin: pepsinScene,
+  "lipase-cut": lipaseScene,
   lymph: (m) => lymphScene(m),
   adipose: adiposeScene,
   capacity: capacityScene,
