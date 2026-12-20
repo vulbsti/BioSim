@@ -201,7 +201,7 @@ const bladder: Site[] = [
     trace: "bladder",
     note: "This upper wall rises as urine collects. Compare it with the position of the neck at the bottom. Drag the experiment time back to see the smaller, wrinkled wall.",
   },
-  ...(["left", "right"] as const).map((side): Site => ({
+  ...(["right", "left"] as const).map((side): Site => ({
     id: side + "-inlet",
     trace: "urine",
     name: (side === "left" ? "Left" : "Right") + " inlet",
@@ -263,7 +263,7 @@ export function bladderStudy(parent: string, target: string, bladderView?: "surf
         ? "The wall fades so you can see urine accumulating. Watch a pulse move down either ureter, then open the wall to see the two inlets."
         : bladderView
           ? "Watch the two ureters squeeze urine toward the bladder. Scrub forward to watch its dome rise. Open the wall to see the lining and the arriving fluid."
-          : "Scrub forward to see the dome stretch. Choose Empty now to release the stored urine at this instant. Both runs keep making urine."),
+          : "Choose Inlets to see urine arrive from each kidney. Scrub forward to watch the dome stretch. Empty now releases stored urine at this instant."),
     metrics: ["bladder", "urine", "urineTotal", "voided"],
     reading: (f) =>
       f.bladder > 640
