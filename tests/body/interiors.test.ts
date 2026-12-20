@@ -7684,3 +7684,60 @@ test("The tracer enters a visible absorptive cell and reaches the correct side o
   assert.ok(!patch.visible);
   passage.dispose();
 });
+import { stomachEye } from "../../app/body/stomachCavity";
+test("Through the inlet uses the opened stomach’s own folds, fluid, secretion and wave", () => {
+  const food = timeline("meal", 75, false, null, "mixed")[36],
+    water = timeline("drink", 600)[36],
+    empty = timeline("run", 60)[36];
+  const s = stomachScene();
+  const d = studyFor("stomach", "cutaway~cutaway~~inside", "meal", true)!;
+  assert.equal(d.lumen, true);
+  const picked = studyFor("stomach", targetAddress(d, "juice"), "meal", true)!;
+  assert.equal(picked.target, "juice");
+  assert.equal(picked.lumen, true);
+  assert.equal(picked.parent, "cutaway");
+  const mesh = s.group.getObjectByName("lining") as T.Mesh;
+  const liquid = s.group.children.filter(
+    (o) => o.name === "meal" && !(o instanceof T.InstancedMesh) && !o.userData.intake,
+  ) as T.Mesh[];
+  const [front, top, , waterTop] = liquid;
+  const trail = s.group.children.find((o) => o.userData.stream === 1) as T.Mesh;
+  const coords = (m: T.Mesh) => m.geometry.getAttribute("position").array.slice();
+  const visit = (u: number, phase = 0.55, f = food) => {
+    s.update(f, 0, 0, "", u, squeezeSeconds * phase, false, d);
+    s.group.updateMatrixWorld(true);
+  };
+  const outer = () => {
+    s.update(food, 0, 0, "", 0, squeezeSeconds * 0.55);
+    s.group.updateMatrixWorld(true);
+  };
+  outer();
+  const shut = coords(mesh),
+    normal = s.group.matrixWorld.clone();
+  assert.ok(front.visible && top.visible);
+  visit(0.27);
+  assert.ok(!front.visible && top.visible && !waterTop.visible);
+  assert.deepEqual(coords(mesh), shut);
+  const a = coords(top),
+    bead = coords(trail);
+  for (const u of [0, 0.18, 0.35, 0.6, 0.8, 1]) {
+    visit(u);
+    const { eye, aim } = stomachEye(u, gastricState(food).fill);
+    const world = eye.applyMatrix4(s.group.matrixWorld);
+    assert.ok(world.distanceTo(new T.Vector3(0, 0, 0.23)) < 1e-6);
+    assert.ok(aim.applyMatrix4(s.group.matrixWorld).z < 0);
+    assert.deepEqual(coords(top), a);
+    assert.deepEqual(coords(trail), bead);
+  }
+  visit(0.6, 0.62);
+  assert.notDeepEqual(coords(top), a);
+  assert.notDeepEqual(coords(trail), bead);
+  visit(0.6, 0.55, water);
+  assert.ok(waterTop.visible && !top.visible);
+  visit(0.6, 0.55, empty);
+  assert.ok(!s.group.children.some((o) => o.name === "meal" && o.visible));
+  outer();
+  assert.deepEqual(s.group.matrixWorld, normal);
+  assert.deepEqual(coords(mesh), shut);
+  s.dispose();
+});

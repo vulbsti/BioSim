@@ -1,3 +1,5 @@
+import { gastricFilm } from "./gastricFilm";
+import { cavity, onPool } from "./stomachCavity";
 import { biteId, receiving, atArrival, incomingWater } from "./receiving";
 import { biteState, boluses, mixingPool } from "./bolus";
 import { serosa, serosaMap } from "./serosa";
@@ -165,10 +167,10 @@ export function stomachScene(): InteriorScene {
   const base = diorama(),
     { group, add } = base;
   const rows = Array.from({ length: count + 1 }, (_, i) => crossSection(i));
-  const lumen = sheet(160 - 23, 120),
+  const lumen = sheet(160 - 23, 224),
     skin = sheet(count, 108);
   const side = [sheet(count, 18), sheet(count, 18)];
-  const lips = [sheet(8, 120), sheet(8, 120)];
+  const lips = [sheet(8, 224), sheet(8, 224)];
   const mucosa = tissue(0xd9584c, "mucosa", 0.31);
   const map = serosaMap();
   const border = tissue(0xffffff, "edge", 0.44);
@@ -188,11 +190,11 @@ export function stomachScene(): InteriorScene {
   add("lining", new T.Mesh(lumen.g, mucosa));
   for (const g of [...side, ...lips]) add("muscle", new T.Mesh(g.g, border));
 
-  const flange = sheet(14, 120);
+  const flange = sheet(14, 224);
   add("gate", new T.Mesh(flange.g, tissue(0xf18e6d, "muscle", 0.39)));
-  const intestine = sheet(30, 120);
+  const intestine = sheet(30, 224);
   add("duodenum", new T.Mesh(intestine.g, tissue(0xe08b65, "mucosa", 0.34)));
-  const entry = sheet(23, 120);
+  const entry = sheet(23, 224);
   add("entry", new T.Mesh(entry.g, tissue(0xd68573, "mucosa", 0.4)));
   // Cache the folded section in wall coordinates. Only the plane of
   // the cut changes that shape. The contraction propagates across rows.
@@ -306,9 +308,7 @@ export function stomachScene(): InteriorScene {
   const spout = sheet(74, 18);
   const foodStream = add("meal", new T.Mesh(spout.g, syrup));
   const waterStream = add("meal", new T.Mesh(spout.g, lightWater));
-  const drops = add("juice", new T.InstancedMesh(sphere, tissue(0xffdea2, "fluid", 0.16), 120));
-  const drips = add("juice", new T.InstancedMesh(sphere, tissue(0xf3ae65, "fluid", 0.24), 120));
-  const pits = add("juice", new T.InstancedMesh(sphere, tissue(0x832520, "fluid", 0.48), 50));
+  const film = gastricFilm(base, lumen);
   const scratch = v3();
   let seconds = 0,
     phase = 0;
@@ -436,13 +436,18 @@ export function stomachScene(): InteriorScene {
     out.z = surface + 0.13 * bite.scale * amount;
     return amount;
   });
-  function pool(load: ReturnType<typeof gastricState>, arrival?: number) {
+  const moveThrough = cavity(base),
+    float = onPool(base, meniscus);
+  function pool(load: ReturnType<typeof gastricState>, arrival?: number, inside = false) {
     const { water, particles, amountVisible, fill, mix } = load;
     const batch = arrival === undefined ? null : receiving(arrival);
     sip.visible = !!(batch && water && batch.through > 0 && batch.through < 0.98);
     if (sip.visible && batch) intake.move(batch.through, -63 + 52 * fill);
-    front.visible = top.visible = amountVisible && !water;
-    waterFront.visible = waterTop.visible = amountVisible && water;
+    front.visible = !inside && amountVisible && !water;
+    top.visible = amountVisible && !water;
+    waterFront.visible = !inside && amountVisible && water;
+    waterTop.visible = amountVisible && water;
+    if (!inside || !amountVisible) float(load, false, phase);
     if (!amountVisible) {
       bites(load, phase);
       reset(crumbs, 0);
@@ -499,7 +504,7 @@ export function stomachScene(): InteriorScene {
         const ambient = 0.68 + 0.31 * sin((pi * j) / cross);
         liquid.color.setXYZ(k, ambient, ambient, ambient);
       }
-      const lip = liquid.points.getZ(j);
+      const lip = inside ? position(start, c, depth * 0.987, scratch).z : liquid.points.getZ(j);
       for (let i = 0; i <= meniscus.rows; i++) {
         const v = i / meniscus.rows;
         position(start, c, -depth * 0.99, scratch);
@@ -514,6 +519,7 @@ export function stomachScene(): InteriorScene {
     liquid.finish();
     bites(load, phase, arrival);
     meniscus.finish();
+    if (inside) float(load, true, phase);
     const bubbles = min(96, Math.round(fill * (water ? 36 : 104)));
     const flecks = water ? ripples : foam;
     let pieces = 0,
@@ -558,56 +564,8 @@ export function stomachScene(): InteriorScene {
     reset(ripples, water ? bubble : 0);
   }
 
-  function secretion(load: ReturnType<typeof gastricState>) {
-    // Enlarged beads mark gastric juice emerging along folds. This is a
-    // qualitative teaching cue. There is no acid concentration in the model.
-    const active = load.amountVisible && !load.water;
-    const streams = active ? 8 + Math.round(12 * load.fill) : 3;
-    let n = 0;
-    for (let j = 0; j < streams; j++) {
-      const a = 0.65 + 1.83 * noise(j + 812),
-        c = cos(a),
-        z = sin(a);
-      const origin = 3 + 2.27 * noise(j * 2 + 134);
-      const source = rows[Math.round(origin * 12)];
-      const r = radius(source, fold(source.t, a, source.stomach));
-      tmp.position.set(
-        source.x + c * source.dx * r,
-        source.y + c * source.dy * r,
-        source.z - z * source.r * r,
-      );
-      tmp.rotation.set(0.39, 0.45, 0.1);
-      tmp.scale.set(0.85, 0.58, 0.46);
-      tmp.updateMatrix();
-      pits.setMatrixAt(j, tmp.matrix);
-      const u = (phase * 2 + noise(j + 45)) % 1;
-      const size = (active ? 0.98 : 0.55) * min(1, u * 7, (1 - u) * 8);
-      for (let k = 0; k < 6; k++) {
-        const v = max(0, u - 0.013 * k);
-        const s = rows[Math.round(12 * (origin + v * (7.8 - origin)))];
-        const w = a + 0.071 * sin(v * 7 + 5 * j),
-          d = radius(s, fold(s.t, w, s.stomach)) - 0.04;
-        const next = rows[s.i + 1];
-        const x = s.x + cos(w) * s.dx * d,
-          y = s.y + cos(w) * s.dy * d;
-        const step = 12 * (origin + v * (7.8 - origin)) - s.i;
-        tmp.position.set(
-          x + step * (next.x + cos(w) * next.dx * d - x),
-          y + step * (next.y + cos(w) * next.dy * d - y),
-          s.z - sin(w) * s.r * d + 0.38,
-        );
-        const l = size * (1 - 0.132 * k);
-        tmp.scale.set(l, 0.96 * l * (k === 0 ? 1.48 : 2.32), l * 0.92);
-        tmp.updateMatrix();
-        if (!k) drops.setMatrixAt(j, tmp.matrix);
-        else drips.setMatrixAt(n++, tmp.matrix);
-      }
-    }
-    reset(drops, streams);
-    reset(drips, n);
-    reset(pits, streams);
-  }
   let previousArrival: number | undefined;
+  let travelling = false;
   let previous: Frame | undefined,
     previousCut = -1;
   function update(
@@ -622,8 +580,17 @@ export function stomachScene(): InteriorScene {
   ) {
     bites.focus(target);
     const arrival = study?.arrival;
+    const inside = study?.kind === "cutaway" && !!study.lumen;
     const clock = elapsed ?? seconds + dt;
-    if (clock === seconds && f === previous && opening === previousCut && arrival === previousArrival) return;
+    if (
+      clock === seconds &&
+      f === previous &&
+      opening === previousCut &&
+      arrival === previousArrival &&
+      travelling === inside
+    )
+      return;
+    travelling = inside;
     previousArrival = arrival;
     previous = f;
     previousCut = opening;
@@ -648,11 +615,12 @@ export function stomachScene(): InteriorScene {
       s.fold = (0.07 + 0.11 * s.stomach) * (1 - 0.22 * load.fill);
       s.throat = 1 - (0.78 - 0.66 * gate) * s.gate;
     }
-    carve(((1 - opening) * pi) / 2);
+    moveThrough(inside, opening, load);
+    carve(inside ? pi / 2 : ((1 - opening) * pi) / 2);
     move(load, phase);
-    pool(load, arrival);
+    pool(load, arrival, inside);
     stream(load);
-    secretion(load);
+    film(load, phase, lastAngle);
   }
   group.position.set(17, -4, 0);
   group.rotation.set(0.075, -0.095, -0.025);
