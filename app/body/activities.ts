@@ -63,6 +63,10 @@ const examples = {
     "One bite · side view",
     meal + "&t=48&swallow=42&pose=.5793,.1303,.8047,0,0,0&angle=throat&cut=92&still=1",
   ],
+  submerged: [
+    "Mixed meal · 24 min",
+    meal + "&t=48&angle=meal-current&pose=0,0,1,0,0,0&phase=.08&cut=72&still=1",
+  ],
   cavity: [
     "Mixed meal · 6 min",
     meal + "&t=12&angle=gastric-cavity&pose=0,0,1,0,0,0&phase=.61&cut=95&still=1",
@@ -216,6 +220,15 @@ export const destinations: Destination[] = [
     preset: "blood",
     words:
       "cerebral capillary oxygen glucose GLUT1 red blood cells pericyte glia astrocyte endothelial tight junction",
+  },
+  {
+    subject: "Digestion",
+    title: "Below the meal surface",
+    region: "stomach",
+    view: "antrum~cutaway!cutaway!!inside~~below",
+    preset: "submerged",
+    words:
+      "pale flake food stomach pool mixing coarse piece sorting gastric churning liquid pylorus ring return",
   },
   {
     subject: "Digestion",
@@ -1344,6 +1357,7 @@ export function localTitle(d: Destination, id: Case) {
   return d.title;
 }
 export function available(d: Destination, id: Case, mixed = false) {
+  if (d.preset === "submerged") return id === "meal";
   if (d.preset === "pepsin") return id === "meal" && mixed;
   if (
     ["flavor", "smell", "taste", "tasteRoute", "olfactoryBulb", "glomerulusRelay", "synapticGap"].includes(

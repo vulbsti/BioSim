@@ -45,7 +45,10 @@ export function underMealStudy(cut: Study, parent: string, target: string): Stud
     kind: "antrum",
     submerged: true,
     sites,
-    parent: parent.split("~")[0] === "antrum" ? parent : "antrum~cutaway",
+    parent:
+      parent.split("~")[0] === "antrum" || (parent.startsWith("cutaway~") && parent.endsWith("~inside"))
+        ? parent
+        : "antrum~cutaway",
     target: site?.id ?? "",
     targetGroup: undefined,
     title: site?.name ?? "Below the meal",

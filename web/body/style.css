@@ -12111,3 +12111,9 @@ body:has(.whereAtlas[open]) {
     font-size: clamp(10px, 3.05vw, 12px);
   }
 }
+@media (max-width: 520px) {
+  .whole .bodyScene.study.gastricInside > .depthTop:has(button:nth-of-type(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(100%, 316px);
+  }
+}

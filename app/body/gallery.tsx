@@ -158,7 +158,8 @@ export function localPicture(d: Destination, id: Case) {
 export function previewId(d: Destination) {
   if (d.preset === "coating") return "stomach-reflux-wall";
   if (d.preset === "ride") return "gut-ride";
-  if (d.preset === "filling" || d.preset === "cavity") return "stomach-" + d.preset;
+  if (d.preset === "submerged" || d.preset === "filling" || d.preset === "cavity")
+    return "stomach-" + d.preset;
   return pictureOf(d) ?? d.region + "-" + d.view.split("~")[0].replace(/[^a-z0-9-]/g, "-");
 }
 // Stops are addresses in the current experiment. A saved preview can

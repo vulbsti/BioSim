@@ -8861,10 +8861,12 @@ export function BodyView(props: Props) {
                         : "Step inside"}
                   </button>
                 )}
-                {depth.kind === "antrum" && props.id === "meal" && !atPits && !withBite && (
+                {(inStomach || depth.kind === "antrum") && props.id === "meal" && !atPits && !withBite && (
                   <button
                     className="depthBack"
-                    onClick={() => study(variant({ ...depth, parent: props.view }, "below", ""))}
+                    onClick={() =>
+                      study(variant({ ...depth, kind: "antrum", parent: props.view }, "below", ""))
+                    }
                   >
                     Under surface
                   </button>

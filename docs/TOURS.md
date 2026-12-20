@@ -55,6 +55,8 @@ On a wide screen, open [a smell relay in the expanded view](http://localhost:301
 
 **Branch out from inside.** Try **Enter stomach**, slide the wall partly open, select **Outlet** and zoom. Open the small grid beside the camera controls. **You’re here** identifies the active scene. Visit **Look down the stomach**, then use **Previous view** beside the grid to return to the outlet with the same opening and angle. The grid also works with anatomy expanded on a phone.
 
+[Start with the whole meal](http://localhost:3016/body/?case=meal&food=mixed&dose=90&t=34&still=1&pose=0,.015,1,0,0,0&angle=surface). Choose **Inside stomach → Under surface**. Pick the pale flake and follow it, or choose **Back above** to return to your previous depth. Search **pale flake** in Explore to open the illustrated example. **This experiment** keeps your own meal and time.
+
 **Start at any organ.** For example, [select the stomach during exercise](http://localhost:3016/body/?case=run&dose=70&t=37&compare=hemoglobin&organ=stomach&scope=body). Choose **Enter stomach** and open the wall. No meal was added to this run. Choose **Try a mixed meal** to see food 12 minutes into digestion. The arrow beside **Exercise** brings back the original time, settings and view. This temporary return lasts in the tab until you start a new experiment.
 
 Use **Link to this view** beside the camera buttons to save an angle, a partial cut or a pause in a local replay. Open the copied URL on another screen to resume at that structure. The angle adapts to its screen and continuous tissue motion may restart.

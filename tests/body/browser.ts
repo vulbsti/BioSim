@@ -4053,7 +4053,8 @@ try {
       q = p.getByLabel("Search activities");
     const entries = p.locator("dialog.explorer .destination");
     await area.selectOption("Stomach");
-    assert.equal(await entries.count(), 12);
+    assert.equal(await entries.count(), 13);
+    assert.equal(await entries.filter({ hasText: "Below the meal surface" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "See what stays on the esophagus" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "Watch the stomach fill" }).count(), 1);
     assert.equal(await entries.filter({ hasText: "See food break apart" }).count(), 1);
@@ -4109,12 +4110,13 @@ try {
           "cutaway",
           "stomach-filling",
           "stomach-cavity",
+          "stomach-submerged",
           "stomach-antrum",
           "stomach-reflux",
           "stomach-reflux-wall",
         ])
           assert.ok(scenes.includes(expected), expected);
-        assert.equal(scenes.length, 15);
+        assert.equal(scenes.length, 16);
       } else assert.equal(scenes.length, 2);
       if (organ === "Stomach")
         assert.equal(await list.getByRole("button", { name: /Microbes in gastric juice/ }).count(), 1);
@@ -11334,6 +11336,55 @@ try {
     await ready();
     await heading("No food crossing");
     assert.equal(await p.getByRole("button", { name: "Ride flake" }).count(), 0);
+  }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=90&t=34&still=1&pose=0,.015,1,0,0,0&angle=surface");
+    await ready();
+    await click("Go inside · Inside stomach");
+    const height = p.getByLabel("Travel inside stomach"),
+      dive = p.getByLabel("Move below the meal surface");
+    const cv = p.locator(".bodyScene canvas"),
+      wave = p.getByLabel("Scrub stomach contraction");
+    await height.fill("81");
+    await wave.fill("17");
+    await p.waitForTimeout(480);
+    const seat = await cv.getAttribute("data-camera");
+    await click("Under surface");
+    await dive.waitFor({ timeout: 4500 });
+    assert.equal(await wave.inputValue(), "17");
+    await dive.fill("78");
+    await wave.fill("29");
+    await click("Back above");
+    await height.waitFor({ timeout: 5000 });
+    await p.waitForTimeout(425);
+    assert.equal(await height.inputValue(), "81");
+    assert.equal(await cv.getAttribute("data-camera"), seat);
+    assert.equal(await wave.inputValue(), "29");
+    await click("Explore Stomach activities");
+    const list = p.locator(".explorer.fromSelection");
+    const card = list.locator(".destination").filter({ hasText: "Below the meal surface" });
+    assert.equal(await card.count(), 1);
+    await card.click();
+    await dive.waitFor({ timeout: 4800 });
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "34");
+    assert.equal(new URL(p.url()).searchParams.get("dose"), "90");
+    await click("Explore Stomach activities");
+    assert.equal(await card.getAttribute("aria-current"), "location");
+    await click("Close explorer");
+    await click("Back above");
+    await height.waitFor({ timeout: 4500 });
+    await click("Explore");
+    await p.getByLabel("Search activities").fill("pale flake");
+    const example = p.locator(".explorer a.destination").filter({ hasText: "Below the meal surface" });
+    const href = await example.getAttribute("href");
+    assert.ok(href);
+    await p.goto(new URL(href, url).href);
+    await ready();
+    await dive.waitFor();
+    assert.equal(await dive.inputValue(), "72");
+    assert.equal(await wave.inputValue(), "8");
+    await click("Back above");
+    await height.waitFor({ timeout: 4200 });
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

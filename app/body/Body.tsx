@@ -1978,6 +1978,14 @@ export default function Body() {
   // An example can include a fictional finding. A local visit keeps the
   // observations and selected anatomy already under inspection.
   function visitAddress(d: Destination) {
+    if (
+      d.preset === "submerged" &&
+      depth &&
+      !depth.submerged &&
+      (depth.kind === "antrum" || (depth.kind === "cutaway" && depth.lumen))
+    )
+      return variant({ ...depth, kind: "antrum", parent: view }, "below", "");
+    if (depth?.submerged && d.preset === "cavity" && depth.parent.startsWith("cutaway~")) return depth.parent;
     if (d.preset === "stream" || d.preset === "perfusion") {
       const current = depth?.kind === "coronary-bed" ? studyFor("heart", depth.parent, id) : depth;
       const section =
@@ -2131,17 +2139,19 @@ export default function Body() {
   const activeView =
     preview || stage >= 0
       ? ""
-      : depth?.esophagus?.wall
-        ? "reflux-wall"
-        : depth?.kind === "coronary-slice" && !depth.lumen
-          ? "coronary-section"
-          : depth?.arrival !== undefined
-            ? "filling"
-            : depth?.kind === "cutaway" && depth.lumen
-              ? "cavity"
-              : depth?.kind === "colon-path" && depth.lumen
-                ? "ride"
-                : (depth?.kind ?? view.split("~")[0]);
+      : depth?.submerged
+        ? "submerged"
+        : depth?.esophagus?.wall
+          ? "reflux-wall"
+          : depth?.kind === "coronary-slice" && !depth.lumen
+            ? "coronary-section"
+            : depth?.arrival !== undefined
+              ? "filling"
+              : depth?.kind === "cutaway" && depth.lumen
+                ? "cavity"
+                : depth?.kind === "colon-path" && depth.lumen
+                  ? "ride"
+                  : (depth?.kind ?? view.split("~")[0]);
   const siteName = viewedAt(activeView);
   const activityCount =
     focus && stage < 0
