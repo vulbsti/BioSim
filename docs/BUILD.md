@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Compare the two muscle membranes](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&pair=1&compare=sensitivity&trace=action&phase=.88&still=1&pose=0,.015,1,0,0,0&angle=insulin) · [PR 364](https://github.com/vulbsti/BioSim/pull/364). Move a single slider to see carrier delivery and glucose entry at two sensitivities. Either sample opens at the same phase.
+**Current work.** [Hold the stomach partly open](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=68&phase=.36&still=1) · [PR 365](https://github.com/vulbsti/BioSim/pull/365). A short link can now hold the local event and opening with the fitted camera. The requested insulin stop survives a reload.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Preserve pause, local phase and depth in links that use the default camera. Exercise the short examples and check that moving, complete view links and ordinary launches still work.
+**Next visible work.** Look back at the closed aortic valve from the coronary openings. Remove the unwanted band of ventricular blood that overlaps the wall, keep the deeper ventricle visible as the valve opens, and check the three margins from both directions.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 356 app with the PR 357 browser wait, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 340 all 141 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 364 all 328 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 356 app with the PR 357 browser wait, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 340 all 141 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 365 all 329 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Honor short paused links · [PR 365](https://github.com/vulbsti/BioSim/pull/365)
+
+- Separate a request to freeze motion, hold a local phase or open a wall from the optional camera coordinates. Keep rejecting malformed coordinates. Retain the active insulin stop in the address during a return or reload.
+- Confirmed the prior issue in all four experiments. Checked the 22 distinct camera-free paused addresses then present in the guide. Six use the separate beat control and held the requested phase. The others offered Resume motion. At both widths checked a static image at a requested stomach depth, visible motion on resume and an insulin reload.
 
 ### 20 December · Both membranes at once · [PR 364](https://github.com/vulbsti/BioSim/pull/364)
 

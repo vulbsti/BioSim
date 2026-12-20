@@ -83,6 +83,8 @@ Choose **Paths** next to Explore. Open [a mixed meal](http://localhost:3016/body
 
 ## Mouth and stomach
 
+- [Hold the stomach partly open](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=68&phase=.36&still=1). This view uses the fitted camera and holds the contraction 36% of the way through its cycle. Choose **Resume motion** to see the folds and contents move at this same meal time.
+
 [Follow Flavor](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=flavor~chew!body&phase=.71&cut=100&still=1&pose=.9922471,.0773953,.0972402,0,0,0&angle=surface&path=Flavor.2) from a bite to two sensory sites. At the second stop, pinch the nose. Use **Next** twice. You can still inspect a working taste bud. The smell lining receives no aroma from this breath. Open the nose, then go back with the previous arrow. The new nose setting follows you. With illustrated previews, the **Smell** and **Taste** labels on the profile jump directly to those sites.
 
 [Watch one portion leave the stomach](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&scope=body&phase=.7&angle=surface&pose=0,.064,.53,0,.064,.024) or [follow water](http://localhost:3016/body/?case=drink&dose=600&t=18&organ=stomach&scope=body&phase=.7&angle=surface&pose=0,.064,.53,0,.064,.024). Tap the curved passage at the outlet to select the duodenum. **Open bend** keeps the same part of the contraction. Choose **Open**, then **Close**. The ring closes while the portion beyond it keeps moving. **Back to body** keeps your selection.

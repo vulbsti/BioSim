@@ -766,6 +766,7 @@ export default function Body() {
     "&t=" +
     i +
     (watch ? (id === "run" ? "&watch=oxygen" : id === "meal" ? "&watch=insulin" : "&watch=adh") : "") +
+    (!focus && signalReplay.active ? "&signalAt=" + Math.floor(signalReplay.clock.current) : "") +
     (pairMode ? "&pair=1" : "") +
     (position ? "&path=" + encodeURIComponent(pathAt(position)) : "") +
     (emptyAt ? "&empty=" + emptyAt + (emptyMode === "open" ? "" : "&void=" + emptyMode) : "") +

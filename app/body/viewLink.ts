@@ -10,17 +10,22 @@ function bounded(params: URLSearchParams, name: string, max: number) {
 }
 export function readView(params: URLSearchParams) {
   const pose = cameraOrbit(params.get("pose"));
-  if (!pose) return;
+  const frozen = params.get("still") === "1";
+  const moment = bounded(params, "phase", 1);
+  const cut = bounded(params, "cut", 100);
+  // A link may ask to hold an event using the normal fitted camera.
+  // Keep rejecting a pose that was supplied but cannot be restored.
+  if (!pose && (params.has("pose") || (!frozen && moment === undefined && cut === undefined))) return;
   return {
     pose,
     zone: params.get("angle") ?? "",
-    cut: bounded(params, "cut", 100),
+    cut,
     fade: bounded(params, "fade", 100),
-    moment: bounded(params, "phase", 1),
+    moment,
     ...(bounded(params, "stride", 1) !== undefined ? { stride: bounded(params, "stride", 1) } : {}),
     wide: params.get("wide") === "1",
     expanded: params.get("full") === "1",
-    frozen: params.get("still") === "1",
+    frozen,
     ...(params.get("stance") === "stand" ? { stand: true } : {}),
   };
 }
@@ -28,7 +33,7 @@ export type ViewMark = NonNullable<ReturnType<typeof readView>>;
 export function viewLink(url: string, mark: ViewMark) {
   const href = new URL(url);
   const q = href.searchParams;
-  q.set("pose", mark.pose.map((x) => Number(x.toFixed(8))).join(","));
+  if (mark.pose) q.set("pose", mark.pose.map((x) => Number(x.toFixed(8))).join(","));
   if (mark.zone) q.set("angle", mark.zone);
   if (mark.cut !== undefined) q.set("cut", String(mark.cut));
   if (mark.fade !== undefined && mark.fade !== 75) q.set("fade", String(mark.fade));

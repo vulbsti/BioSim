@@ -4793,7 +4793,7 @@ export function BodyView(props: Props) {
           });
           initialOrbit = undefined;
         }
-        if (initialView && initialView.zone === zone) {
+        if (initialView?.pose && initialView.zone === zone) {
           const v = initialView.pose;
           restore({ position: new T.Vector3().fromArray(v), target: new T.Vector3().fromArray(v, 3) });
           initialView = undefined;

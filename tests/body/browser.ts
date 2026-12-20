@@ -12514,6 +12514,34 @@ try {
     await click("Back to route");
     await p.locator('canvas[data-signal-at="0.901"]').waitFor();
   }
+  {
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=68&phase=.36&still=1",
+    );
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-tissue=cutaway]");
+    await cv.waitFor();
+    await ready();
+    const cut = p.getByLabel("Open stomach wall");
+    assert.equal(await cut.inputValue(), "68");
+    const link = new URL(p.url()).searchParams;
+    assert.equal(link.get("still"), "1");
+    assert.equal(link.has("pose"), false);
+    assert.equal(link.get("phase"), "0.36");
+    const frame = await cv.screenshot();
+    await p.waitForTimeout(380);
+    assert.ok(frame.equals(await cv.screenshot()), "a short paused link holds the gastric surface");
+    await click("Resume motion");
+    await p.waitForTimeout(510);
+    assert.ok(!frame.equals(await cv.screenshot()), "the same surface moves on resume");
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=901&still=1&compare=sensitivity",
+    );
+    await p.locator('canvas[data-signal-at="0.901"]').waitFor();
+    await p.reload();
+    await ready();
+    await p.locator('canvas[data-signal-at="0.901"]').waitFor();
+    assert.equal(await p.getByLabel("Follow insulin through blood").inputValue(), "901");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
