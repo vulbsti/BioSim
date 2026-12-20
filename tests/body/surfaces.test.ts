@@ -2696,11 +2696,17 @@ test("the assembled body retains every selectable range, group and connection", 
         { start, count } = detailsFor(g).find((p) => p.id === id)!;
       const channel = g.getAttribute("channel"),
         traffic = g.getAttribute("traffic");
+      assert.equal(traffic.itemSize, 3);
       const values = [];
       for (let i = start; i < start + count; i++) {
         const v = g.index!.getX(i);
-        if (traffic.getX(v) > 0)
+        if (traffic.getX(v) > 0) {
+          assert.ok(
+            traffic.getZ(v) > 0 && Number.isFinite(traffic.getZ(v)),
+            "A mapped route retains the atlas radius after a flow update",
+          );
           values.push([channel.getX(v), channel.getY(v), channel.getZ(v), traffic.getY(v), channel.getW(v)]);
+        }
       }
       return values;
     }
@@ -3166,6 +3172,9 @@ test("the assembled body retains every selectable range, group and connection", 
   paint(body, null, { ...rest, muscleFlow: 7.68 }, rest, 0, 0, -1, "run", false);
   assert.equal(activeLeg.uniforms.workload.value, 7.68);
   assert.equal(activeLeg.depthWrite, true);
+  assert.equal(body.get("lungs")!.material.depthWrite, true);
+  assert.equal(body.get("heart")!.material.depthWrite, true);
+  assert.equal(body.get("skin")!.material.depthTest, false);
   assert.equal(activeArtery.depthTest, false);
   paint(body, null, { ...rest, muscleFlow: 0.96 }, stimulated, 0, 0, -1, "run", false);
   assert.equal(
@@ -3177,6 +3186,7 @@ test("the assembled body retains every selectable range, group and connection", 
   assert.equal(portal.visible, false);
   assert.equal(activeArtery.depthTest, true);
   assert.equal(activeLeg.uniforms.workload.value, 0);
+  assert.equal(body.get("skin")!.material.depthTest, true);
   assert.ok(body.get("ureters")!.material.uniforms.transfer.value.y > 0);
   paint(body, "liver", loaded, rest, 0, 0, -1, "meal", false, "Surface");
   assert.equal(body.get("liver")!.material.uniforms.transfer.value.y, 0);
