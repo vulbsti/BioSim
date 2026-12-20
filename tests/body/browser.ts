@@ -3845,10 +3845,13 @@ try {
     const trail = p.getByRole("navigation", { name: "Following a path" });
     const scene = p.locator(".bodyScene canvas");
     await trail.waitFor();
-    assert.match(await trail.innerText(), /Carbs.*8 of 12/);
+    assert.match(await trail.innerText(), /Carbs.*8 of 13/);
     await p.locator("canvas[data-tissue=villus]").waitFor();
     if ((p.viewportSize()?.width ?? 0) > 960)
       assert.match(await p.locator(".whole").innerText(), /blood bound for the liver/);
+    await click("Next stop");
+    await heading("Portal vein");
+    assert.match(await trail.innerText(), /9 of 13/);
     await click("Next stop");
     const cut = p.getByLabel("Dissect the liver");
     await cut.fill("88");
@@ -3878,7 +3881,7 @@ try {
     await p.goto(share);
     await ready();
     await p.locator("canvas[data-tissue=sinusoids][data-target=portal]").waitFor();
-    assert.match(await trail.innerText(), /10 of 12/);
+    assert.match(await trail.innerText(), /11 of 13/);
     const returned = await scene.getAttribute("data-camera");
     await click("Leave path");
     await p.getByRole("navigation", { name: "Body layers" }).waitFor();
@@ -12702,6 +12705,66 @@ try {
     await click("Go inside · Inside stomach");
     await p.locator("canvas[data-extent=gastric-cavity]").waitFor();
     assert.equal(await trail.count(), 0, "the direct interior still allows free exploration");
+  }
+  {
+    const trail = p.getByRole("navigation", { name: "Following a path" });
+    const at = async (label: string, title: string, trace: string) => {
+      await heading(title);
+      await trail.waitFor();
+      await p.waitForFunction(
+        ([label, trace]) => {
+          const query = new URL(location.href).searchParams;
+          return (
+            query.get("path") === label + ".drainage" &&
+            query.get("trace") === trace &&
+            query.get("scope") === "body"
+          );
+        },
+        [label, trace],
+      );
+      assert.ok((await trail.innerText()).includes(label));
+      assert.ok(!(await trail.innerText()).includes("Resume here"));
+    };
+    await p.goto(url + "?case=meal&dose=75&t=48&food=mixed&organ=gut&view=villus~passage&path=Carbs.7");
+    await ready();
+    await click("Next stop");
+    await at("Carbs", "Portal vein", "taggedPortal");
+    await click("Fat");
+    await at("Fat", "Lymph duct", "lymphFat");
+    await click("Follow the duct");
+    await p.locator("canvas[data-tissue=lymph]").waitFor();
+    assert.match(await trail.innerText(), /Return to veins/);
+    await click("Back to route");
+    await at("Fat", "Lymph duct", "lymphFat");
+    await click("Protein");
+    await at("Protein", "Portal vein", "proteinPortal");
+    await click("Open liver branches");
+    await p.locator("canvas[data-tissue=liver-cut]").waitFor();
+    assert.match(await trail.innerText(), /Enter the liver/);
+    await click("Back to route");
+    await at("Protein", "Portal vein", "proteinPortal");
+    await click("Ileum");
+    await heading("Ileum");
+    await click("Next stop");
+    await p.locator("canvas[data-tissue=liver-cut]").waitFor();
+    await click("Previous stop");
+    await at("Protein", "Ileum", "proteinPortal");
+    await click("Previous stop");
+    await p.locator("canvas[data-tissue=villus]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=24&organ=vessels&scope=body&trace=waterUptake&view=absorption-route&path=Water.drainage",
+    );
+    await ready();
+    await at("Water", "Gut veins", "waterUptake");
+    await click("Next stop");
+    await p.locator("canvas[data-tissue=nephron]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "24");
+    await click("Previous stop");
+    await at("Water", "Gut veins", "waterUptake");
+    await click("Previous stop");
+    await p.locator("canvas[data-tissue=villus]").waitFor();
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

@@ -1811,6 +1811,11 @@ test("Process paths only visit supported views in the current experiment", () =>
             continue;
           }
           if (view === "activity" || view === "delivery") continue;
+          if (view === "absorption-route") {
+            assert.equal(region, "vessels");
+            assert.equal(stop.key, "drainage");
+            continue;
+          }
           const d = studyFor(region, view, id, mixed);
           assert.ok(d, id + "/" + path.label + "/" + view);
           assert.equal(d.target, view.split("~")[2] || "", view);
@@ -9422,4 +9427,36 @@ test("a picked lining sample keeps its identity in the open exchange wall across
   }
   for (const key of ["pocket-12-red-12", "pocket-12-red-0", "pocket-49-red-1", "pocket-1-red-01"])
     assert.equal(pocketCell(key), 0);
+});
+test("Following an absorption route keeps its place on either branch and leaves old numeric links alone", () => {
+  const pictures = new Set<string>();
+  for (const label of ["Carbs", "Protein", "Fat", "Water"] as const) {
+    const id = label === "Water" ? "drink" : "meal";
+    const code = label + ".drainage";
+    const saved = readPath(id, true, code)!;
+    const { index, path } = saved,
+      stop = path.stops[index];
+    assert.equal(stop.region, "vessels");
+    assert.equal(stop.metric, mealRoute(label).trace);
+    const picture = stopPicture(id, stop);
+    assert.match(picture, /^path-flow-/);
+    pictures.add(picture);
+    assert.match(path.stops[index - 1].view, /^villus/);
+    for (const view of ["absorption-route", "absorption-route~ileum", "absorption-route~jejunum"]) {
+      const here = onPath(saved, "vessels", view, false)!;
+      assert.equal(here.detour, false);
+      assert.equal(pathAt(here), code);
+    }
+    const next = path.stops[index + 1];
+    if (label !== "Water") assert.equal(next.view, mealRoute(label).view);
+    else assert.equal(next.region, "kidneys");
+  }
+  assert.equal(pictures.size, 4);
+  for (const [id, key, kind] of [
+    ["meal", "Carbs.8", "liver-cut"],
+    ["meal", "Carbs.9", "sinusoids"],
+  ] as const) {
+    const { path, index } = readPath(id, true, key)!;
+    assert.equal(path.stops[index].view.split("~")[0], kind);
+  }
 });

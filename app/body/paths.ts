@@ -94,6 +94,26 @@ const flavor: Path = {
     },
   ],
 };
+// Each transfer reuses the in-place vessel view. A named step keeps
+// the numbered links on both sides stable as the route grows.
+function drainage(metric: "taggedPortal" | "proteinPortal" | "lymphFat" | "waterUptake"): Stop {
+  const fat = metric === "lymphFat",
+    water = metric === "waterUptake";
+  return {
+    region: "vessels",
+    view: "absorption-route",
+    key: "drainage",
+    metric,
+    name: fat ? "Follow the lymph duct" : water ? "Trace gut veins" : "Follow portal blood",
+    measure: fat
+      ? "Meal fat in lymph"
+      : water
+        ? "Water crossing"
+        : "Meal " + (metric === "proteinPortal" ? "amino acids" : "sugar") + " in portal blood",
+    area: "small",
+  };
+}
+
 const sugar: Path = {
   label: "Carbs",
   title: "Where does the sugar go?",
@@ -137,9 +157,10 @@ const sugar: Path = {
       measure: "In blood + tissues",
       metric: "mealCirculating",
     },
+    drainage("taggedPortal"),
     {
       region: "liver",
-      view: "liver-cut~~portal",
+      view: "liver-cut~sugar-body~portal",
       name: "Open the liver",
       measure: "Portal glucose",
       metric: "portal",
@@ -225,6 +246,15 @@ const protein: Path = {
       measure: "Meal amino acids in portal blood",
       metric: "proteinPortal",
     },
+    drainage("proteinPortal"),
+    {
+      region: "liver",
+      key: "liver",
+      view: "liver-cut~protein-body~portal",
+      name: "Enter the liver",
+      measure: "Meal amino acids in liver fluid",
+      metric: "proteinLiver",
+    },
   ],
 };
 const fat: Path = {
@@ -282,9 +312,10 @@ const fat: Path = {
       measure: "Fat now in lymph",
       metric: "lymphFat",
     },
+    drainage("lymphFat"),
     {
       region: "gut",
-      view: "lymph~villus!passage!lymph",
+      view: "lymph~fat-body",
       name: "Return to veins",
       measure: "Fat leaving lymph",
       metric: "lymphOutflow",
@@ -528,6 +559,7 @@ const drink: Path = {
       measure: "Absorbed so far",
       metric: "absorbed",
     },
+    drainage("waterUptake"),
     {
       region: "kidneys",
       view: "nephron~kidney",

@@ -458,7 +458,7 @@ export default function Body() {
   const currentTag = position ? pathAt(position) : null;
   useEffect(() => {
     if (!currentTag) lastStop.current.clear();
-    else if (!position?.detour && focus && !preview) {
+    else if (!position?.detour && focus && (!preview || view.split("~")[0] === "absorption-route")) {
       lastStop.current.set(currentTag, view);
       if (pathTag !== currentTag) setPathTag(currentTag);
     }
@@ -510,9 +510,14 @@ export default function Body() {
       choose(null);
       return;
     }
-    if (!transfer) inspect("vessels", true);
+    if (!transfer) {
+      inspect("vessels", true);
+      if (position?.path.stops.some((s) => s.key === "drainage")) setPathTag(pathAt(position));
+    }
     study(branchView(next));
-    pick(mealRoute(id === "drink" ? "Water" : nutrient).trace);
+    const crossingMetric = mealRoute(id === "drink" ? "Water" : nutrient).trace;
+    if (position?.path.stops.some((stop) => stop.key === "drainage")) saveMetric(crossingMetric);
+    pick(crossingMetric);
   }
   function enter() {
     if (focus) {
@@ -530,6 +535,10 @@ export default function Body() {
           select("gut");
           study(address("villus", view, transfer.fat ? "lymph" : "blood"));
           pick(transfer.fat ? "lymphFat" : transfer.protein ? "proteinUptake" : "absorption");
+          return;
+        }
+        if (position && !position.detour && position.path.stops[position.index].key === "drainage") {
+          takeStop({ path: position.path, index: position.index + 1 }, false, true);
           return;
         }
         select(transfer.fat ? "vessels" : "liver");
@@ -652,6 +661,23 @@ export default function Body() {
     if (!focus && signalReplay.active && signalReplay.jump(m)) return;
     pick(m);
     if (!focus || transfer || bowel) saveMetric(m);
+    if (
+      id === "meal" &&
+      data &&
+      transfer &&
+      position &&
+      !position.detour &&
+      position.path.stops[position.index].key === "drainage"
+    ) {
+      const choice = tracing(data.frames[i], m);
+      if (choice !== position.path.label) {
+        const route = pathSelection("meal", mixed, "vessels", "absorption-route", choice, false);
+        const next = mealRoute(choice).trace;
+        saveMetric(next);
+        pick(next);
+        setPathTag(pathAt(route));
+      }
+    }
   }
   function startCase(id: typeof config.id) {
     setPaired(false);
@@ -1433,6 +1459,7 @@ export default function Body() {
       rememberCrossing(view);
       setWatch(false);
       inspect("vessels", true);
+      if (position?.path.label === (id === "drink" ? "Water" : following)) setPathTag(pathAt(position));
       saveMetric(route.trace);
       pick(route.trace);
       study(branchView(territoryIn(depth.parent)));
@@ -2092,6 +2119,15 @@ export default function Body() {
             : label === "Carbs"
               ? "absorption"
               : null;
+    if (destination === "absorption-route" && metric) {
+      const saved = resume && lastStop.current.get(pathAt(place));
+      const site = saved ? territoryIn(saved) : undefined;
+      previewAt(true);
+      saveMetric(metric);
+      pick(metric);
+      study(branchView(site));
+      return;
+    }
     saveMetric(record);
     if (region) {
       if (destination === "swallow~body") replay.start();
@@ -3545,7 +3581,7 @@ export default function Body() {
           shares={shares}
           metric={k}
           trace={(m) => {
-            if (preview && id === "meal" && !watch) {
+            if (preview && id === "meal" && !watch && !transfer) {
               pick(m);
               saveMetric(m);
             } else if (watch && preview) {
