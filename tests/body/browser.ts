@@ -12766,6 +12766,62 @@ try {
     await click("Previous stop");
     await p.locator("canvas[data-tissue=villus]").waitFor();
   }
+  {
+    const approach = p.getByLabel("Approach the stomach outlet"),
+      ride = p.getByLabel("Follow one portion"),
+      wave = p.getByLabel("Scrub stomach contraction"),
+      clock = p.getByLabel("Experiment time");
+    const bend = async () => p.locator("canvas[data-extent=in-bend]").waitFor();
+    const level = async (label: string, n: number) =>
+      p.waitForFunction(
+        ([label, n]) =>
+          document.querySelector<HTMLInputElement>('input[aria-label="' + label + '"]')?.value === n,
+        [label, String(n)],
+      );
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&phase=.68&still=1&angle=surface&pose=0,0,1,0,0,0&path=Carbs.3",
+    );
+    await ready();
+    await wave.waitFor();
+    await click("Next stop");
+    await level("Approach the stomach outlet", 78);
+    assert.equal(await wave.inputValue(), "68");
+    await approach.fill("61");
+    await click("Next stop");
+    await bend();
+    assert.match((await ride.getAttribute("aria-valuetext"))!, /open pylorus/);
+    await click("Reach the duct opening");
+    await p.locator('input[aria-label="Follow one portion"][aria-valuetext*="duct"]').waitFor();
+    const atDuct = await ride.inputValue();
+    assert.match((await ride.getAttribute("aria-valuetext"))!, /duct/i);
+    await click("Previous stop");
+    await level("Approach the stomach outlet", 61);
+    await click("Next stop");
+    await bend();
+    await level("Follow one portion", Number(atDuct));
+    await click("Reach the downstream folds");
+    await level("Follow one portion", 1000);
+    await click("Next stop");
+    await p.locator("canvas[data-tissue=tunnel]").waitFor();
+    assert.equal(await clock.inputValue(), "48");
+    await p.goto(url + "?case=drink&dose=600&t=24&organ=stomach&view=cutaway&path=Water.2&still=1");
+    await ready();
+    await wave.waitFor();
+    await click("Next stop");
+    await bend();
+    await ride.waitFor();
+    assert.equal(await clock.inputValue(), "24");
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=0&organ=stomach&view=antrum~cutaway&path=Carbs.4&still=1",
+    );
+    await ready();
+    await approach.waitFor();
+    await click("Next stop");
+    await p.locator("canvas[data-tissue=bend][data-extent=duodenum]").waitFor();
+    assert.equal(await ride.count(), 0);
+    assert.equal(await clock.inputValue(), "0");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

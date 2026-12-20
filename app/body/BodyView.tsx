@@ -268,9 +268,10 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
   drink: { stomach: "water", gut: "intestinalWater", kidneys: "urine", bladder: "bladder" },
   heat: { heart: "heartRate", skin: "sweat", kidneys: "urine" },
 };
-export type InsideView = { fromPreview: () => string; prepare: (view: string) => void };
+export type InsideView = { fromPreview: () => string; prepare: (view: string, fromOutlet?: boolean) => void };
 type Props = {
   enterInside: Ref<InsideView>;
+  guidedPassage: boolean;
   locate: (region: Region) => void;
   otherRun: string;
   changeBlood: (known: boolean) => void;
@@ -724,7 +725,9 @@ export function BodyView(props: Props) {
       mark?.zone === "pylorus" ||
       (mark?.zone !== undefined && onPortion(mark.zone) && canFollowPortion)
       ? mark.zone
-      : "duodenum",
+      : props.guidedPassage && canFollowPortion && !mark?.zone
+        ? "in-bend"
+        : "duodenum",
   );
   const bendTip = canFollowPortion && depth?.atTip && depth.targetGroup === "villi";
   const bendSeat = bendTip
@@ -1185,7 +1188,7 @@ export function BodyView(props: Props) {
       setOpenings((prev) => ({ ...prev, cutaway: mealCut }));
       return "cutaway";
     },
-    prepare(destination: string) {
+    prepare(destination: string, fromOutlet = false) {
       if (destination === "chambers") goInHeart("in-lv-mitral");
       if (destination.startsWith("proximal~")) seeCoil(true);
       if (destination.startsWith("glomerulus~")) seePole(false);
@@ -1194,8 +1197,13 @@ export function BodyView(props: Props) {
       if (destination === "swallow~body") setOpenings((prev) => ({ ...prev, "arrival-view": 58 }));
       if (destination.startsWith("air-entry~") && destination.endsWith("~~inside"))
         setOpenings((prev) => ({ ...prev, "air-travel": 61 }));
-      if (destination.startsWith("bend~"))
-        moveInBend(followingAllowed(entryAt(props.frame, 0)) ? "in-bend" : "duodenum");
+      if (destination.startsWith("bend~")) {
+        // The contraction repeats. Start the longer passage on the same
+        // phase of the current contraction, even after several waves.
+        const crossing = followingAllowed(entryAt(props.frame, 0));
+        if (fromOutlet && crossing) gastricTime.current = onWave(gastricTime.current);
+        moveInBend(crossing ? "in-bend" : "duodenum");
+      }
     },
   }));
   const [atBond, showBond] = useState(mark?.zone === "peptide-bond");
@@ -4793,6 +4801,8 @@ export function BodyView(props: Props) {
         if (reframe || resized || (movedLeg && zone === "close"))
           frame(focus, !reframe || (carryLens && !back));
         if (back) restore(back);
+        else if (reframe && mode === "antrum" && live.current.guidedPassage && approach.current)
+          travelTo.current(78);
         // Shared views take precedence over a locally remembered pose.
         if (initialOrbit && (zone === "pump" || mode === "rhythm" || usesHeartbeat(mode))) {
           restore({
