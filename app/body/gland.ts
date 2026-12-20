@@ -1,6 +1,6 @@
 import * as T from "three";
 import { glandJuice } from "./glandJuice";
-import { squeezeSeconds } from "./gastric";
+import { squeezeSeconds } from "./gastricTiming";
 import { releaseAt } from "./gastricPits";
 import {
   tissue,
@@ -43,7 +43,7 @@ export function glandSignal(f: Frame) {
 }
 export function glandScene(): InteriorScene {
   const scene = diorama();
-  const { group, add, pick, focus, dispose } = scene;
+  const { group, add, focus, dispose } = scene;
   const film = glandJuice(scene, center);
   const obj = new T.Object3D(),
     yAxis = v3(0, 1, 0);
@@ -89,6 +89,29 @@ export function glandScene(): InteriorScene {
     chief: batch("chief", 362),
     mucus: batch("mucus", 350),
   };
+  // Slice the near half downwards. The mouth opens first, then
+  // the fork and finally the lower ends. The rear cells stay fixed.
+  const blade = new T.Plane();
+  const closeCells = {
+    pit: batch("pit", 48),
+    parietal: batch("parietal", 150),
+    chief: batch("chief", 180),
+    mucus: batch("mucus", 300),
+  };
+  const frontParts: T.Mesh[] = [];
+  function near<M extends T.Mesh>(part: M) {
+    (part.material as T.Material).clippingPlanes = [blade];
+    part.userData.nearGland = true;
+    const hit = part.raycast;
+    part.raycast = function (ray, hits) {
+      const start = hits.length;
+      hit.call(this, ray, hits);
+      for (let i = hits.length - 1; i >= start; --i)
+        if (blade.distanceToPoint(hits[i].point) < 0) hits.splice(i, 1);
+    };
+    frontParts.push(part);
+    return part;
+  }
   const soma = new T.Color();
   function cell(
     k: Kind,
@@ -103,8 +126,9 @@ export function glandScene(): InteriorScene {
     depth: number,
     seed: number,
     shade = 1,
+    closing = false,
   ) {
-    const b = cells[k],
+    const b = (closing ? closeCells : cells)[k],
       idx = b.n++;
     const n = axis.set(nx + 0.12 * cos(8 * seed), ny + 0.18 * sin(seed), nz).normalize();
     obj.position.set(x, y, z);
@@ -146,8 +170,9 @@ export function glandScene(): InteriorScene {
       const w =
         (8.8 + 1.1 * sin(i * 0.8 + side) + 1.5 * smooth(-30, -50, y)) * (1 - 0.78 * smooth(13, 16, i));
       const cols = i === 15 ? 5 : 9;
-      for (let j = 0; j < cols; j++) {
+      for (let j = 0; j < 2 * (cols - 1); j++) {
         const a = (pi * j) / (cols - 1);
+        const closing = j >= cols;
         const seed = 301 + 33 * (side + 2) + i * 47 + j,
           front = j === 0 || j === cols - 1;
         const main = noise(seed) > 0.24;
@@ -170,11 +195,12 @@ export function glandScene(): InteriorScene {
           -cos(a),
           0.07 * sin(i),
           sin(a),
-          front ? 2.85 : 2.35,
+          closing ? 2.86 : front ? 2.85 : 2.35,
           h,
-          2.82,
+          closing ? 3.1 : 2.82,
           seed,
-          0.19 + 0.83 * (1 - sin(a)),
+          closing ? 0.83 + 0.21 * cos(a) : 0.19 + 0.83 * (1 - sin(a)),
+          closing,
         );
         if (front && (kind === "chief" || kind === "parietal"))
           sources.push({ side, x: x - (h - 0.64) * cos(a), y, z: z + 1.8, kind });
@@ -182,21 +208,23 @@ export function glandScene(): InteriorScene {
     }
     for (let i = 0; i < 16; i++) {
       const x = side * (18 + 5 * i);
-      for (let j = 0; j < 5; j++) {
-        const y = crown(x) - 0.55 * j;
+      for (let j = -5; j < 5; j++) {
+        const seed = 84 + i * 11 + j + 181 * side;
+        const y = crown(x) - 0.29 * Math.abs(j) + 0.52 * sin(89 * seed);
         cell(
           "mucus",
-          x,
+          x + 1.24 * sin(seed * 0.31),
           y,
-          1 - j * 5,
-          0,
+          1 - j * 5 + 0.81 * cos(11 * seed),
+          0.09 * sin(i),
           1,
-          0.08,
-          2.92,
+          0.12,
+          3.42,
           5.6 + 0.63 * cos(i * 5),
-          3.08,
-          84 + i * 5 + j,
-          0.97 - j * 0.062,
+          3.57,
+          seed,
+          0.97 - Math.abs(j) * 0.058,
+          j < 0,
         );
       }
     }
@@ -205,7 +233,7 @@ export function glandScene(): InteriorScene {
   for (let i = 0; i < 6; i++) {
     const y = 12 + i * 4.9;
     const r = 10 + 0.78 * sin(i) + 4.5 * smooth(2, 5, i);
-    for (let j = 0; j <= 10; j++) {
+    for (let j = 0; j < 20; j++) {
       const a = (j * pi) / 10;
       cell(
         i >= 2 ? "mucus" : "pit",
@@ -219,16 +247,45 @@ export function glandScene(): InteriorScene {
         4.26,
         3.43,
         i * 61 + j,
-        0.29 + 0.71 * (1 - sin(a)),
+        j > 10 ? 0.93 : 0.29 + 0.71 * (1 - sin(a)),
+        j > 10,
       );
     }
   }
-  for (const k of kinds) {
-    const b = cells[k];
-    instancedEnd(b.body, b.n);
-    instancedEnd(b.core, b.n);
-    instancedEnd(b.granules, b.count);
-  }
+  // Bridge the surface outside the opening, including over the two
+  // glands. The opening remains hollow even at a zero cut.
+  for (let i = -3; i <= 3; i++)
+    for (let j = -5; j <= 5; j++) {
+      const x = i * 5 + 1,
+        z = 3.6 + 5 * j;
+      if (Math.hypot(i * 5, (z - 3.6) / 1.19) < 17.5) continue;
+      cell(
+        "mucus",
+        x + 0.64 * cos(i * 23 + j),
+        crown(x) - 0.3 * Math.abs(j),
+        z + 0.78 * sin(0.82 * i + j),
+        0,
+        1,
+        0.08,
+        3.4,
+        5.4,
+        3.56,
+        898 + i * 11 + j,
+        0.75,
+        j > 0,
+      );
+    }
+  for (const k of kinds)
+    for (const b of [cells[k], closeCells[k]]) {
+      if (b === closeCells[k]) {
+        near(b.body);
+        near(b.core);
+        near(b.granules);
+      }
+      instancedEnd(b.body, b.n);
+      instancedEnd(b.core, b.n);
+      instancedEnd(b.granules, b.count);
+    }
 
   // Lamina with deeper neighboring glands and small vessel loops.
   const matrix = sheet(54, 84);
@@ -299,34 +356,52 @@ export function glandScene(): InteriorScene {
       add("pit", new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(cap), 28, 0.45, 6), vessels));
     }
   }
-  const gel = tissue(0x92f0cc, "fluid", 0.17, 0.83, 0.045);
-  gel.transparent = true;
-  gel.opacity = 0.76;
-  gel.depthWrite = false;
+  // Build both halves of the surface around the same ellipse as the
+  // funnel. A continuous membrane closes the gaps between the cells.
   const layers = [-1, 1].map((side) => {
-    const pool = sheet(44, 11);
-    add("mucus", new T.Mesh(pool.g, gel));
-    return { pool, side };
+    const pool = sheet(29, 88);
+    const lining = sheet(29, 88);
+    const gel = tissue(0x79b49d, "fluid", 0.16, 0.78, 0.088);
+    gel.transparent = true;
+    gel.opacity = 0.41;
+    gel.depthWrite = false;
+    const water = add("mucus", new T.Mesh(pool.g, gel));
+    const membrane = add("mucus", new T.Mesh(lining.g, tissue(0x658d76, "fluid", 0.38, 1.07)));
+    if (side === 1) {
+      near(water);
+      near(membrane);
+    }
+    for (let i = 0, k = 0; i <= pool.rows; i++)
+      for (let j = 0; j <= pool.columns; j++, k++) {
+        const a = (j * pi) / pool.columns,
+          u = i / pool.rows;
+        const r = (Math.pow(Math.abs(cos(a)) / 96, 8) + Math.pow(Math.abs(sin(a)) / 22.3, 8)) ** (-1 / 8);
+        const mouth = 10.65 + 0.57 * sin(7 * a) + 0.38 * cos(14 * a);
+        const radius = mouth + (r - mouth) * u;
+        const x = 1 + radius * cos(a),
+          z = 3.6 + side * 1.19 * radius * sin(a);
+        const y =
+          crown(x) +
+          3.7 -
+          0.061 * Math.abs(z - 3.6) +
+          0.58 * sin(0.39 * z + 0.83 * x) +
+          0.35 * cos(0.97 * z + 0.76 * x) -
+          7.16 * Math.exp(-0.58 * (radius - mouth));
+        lining.points.setXYZ(k, x, y, z);
+      }
+    lining.finish();
+    return { pool, lining };
   });
   function barrier(t: number) {
-    for (const { pool, side } of layers) {
-      let n = 0;
-      for (let i = 0; i <= pool.rows; i++)
-        for (let j = 0; j <= pool.columns; j++) {
-          const u = i / pool.rows,
-            v = j / pool.columns;
-          const x = side * (10 + 85 * u),
-            z = 6 - 30 * v;
-          const y =
-            crown(x) +
-            7.2 +
-            1.13 * sin(14 * u + 5 * v + t) +
-            0.6 * cos(38 * u - 2 * t) -
-            11 * Math.exp(-45 * u) -
-            2 * Math.exp(-46 * (1 - u)) -
-            1.1 * v;
-          pool.points.setXYZ(n++, x, y, z);
-        }
+    for (const { pool, lining } of layers) {
+      const p = lining.points;
+      for (let k = 0; k < p.count; k++) {
+        const x = p.getX(k),
+          z = p.getZ(k);
+        const y =
+          p.getY(k) + 2.8 + 0.77 * sin(0.24 * x + 0.31 * z + t) + 0.48 * cos(0.15 * z - 0.33 * x - 2 * t);
+        pool.points.setXYZ(k, x, y, z);
+      }
       pool.finish();
     }
   }
@@ -466,7 +541,7 @@ export function glandScene(): InteriorScene {
     dt: number,
     _b: number,
     target: string,
-    _c: number,
+    opening: number,
     elapsed?: number,
     _late?: boolean,
     info?: import("./depth").Study,
@@ -474,11 +549,14 @@ export function glandScene(): InteriorScene {
     t = elapsed ?? t + dt;
     const signal = glandSignal(f);
     focus(target);
+    blade.normal.set(0, -1, -0.16).normalize().applyQuaternion(group.quaternion);
+    blade.constant = 52 - 125 * opening;
+    for (const part of frontParts) part.visible = opening < 1;
     const pit = info?.gastricPit ?? 1;
     film(t, pit);
     barrier(t);
     secrete(t + releaseAt(pit, 0) * squeezeSeconds, signal);
     strands(t, signal);
   }
-  return { group, pick, dispose, update };
+  return { group, pick: scene.pick, dispose, update };
 }

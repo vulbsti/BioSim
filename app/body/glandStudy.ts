@@ -50,6 +50,7 @@ export function glandStudy(id: Case, mixed: boolean, parent: string, target: str
   const choice = sites.find((s) => s.id === target);
   return {
     kind: "gland",
+    opening: "Open gastric gland",
     gastricPit: pit || undefined,
     parent: parent || "cutaway",
     back: parent.startsWith("antrum") ? "Back inside" : "Back to cutaway",

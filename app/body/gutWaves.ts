@@ -1,5 +1,5 @@
 import * as T from "three";
-import { pulseSpan, squeezeSeconds } from "./gastric";
+import { pulseSpan, squeezeSeconds } from "./gastricTiming";
 import { crossSection, pylorusAt } from "./inlet";
 
 // Guides for the *illustrated* stomach pulse and local mixing. Atlas

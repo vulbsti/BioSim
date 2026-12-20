@@ -1,7 +1,7 @@
 import * as T from "three";
 import { cos, sin, pi, bump, v3, smooth, sheet, tissue, type diorama } from "./tissue";
 import { releaseAt, pitSites } from "./gastricPits";
-import { squeezeSeconds } from "./gastric";
+import { squeezeSeconds } from "./gastricTiming";
 
 // A moving scope on the same rim and pool as the parent view.
 // Both landmarks move with the current squeeze. Keep the near wall

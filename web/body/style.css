@@ -12279,3 +12279,23 @@ body:has(.whereAtlas[open]) {
     font-size: 15px;
   }
 }
+.opening.gastricCut {
+  width: min(95%, 398px);
+  gap: 9px;
+}
+.gastricCut button {
+  padding: 6px 10px;
+  background: #12232f;
+  color: #96e4d2;
+  border: 1px solid #365e68;
+  border-radius: 18px;
+  font-size: 12px;
+  min-height: 28px;
+}
+.gastricCut button:is(:focus-visible, :hover) {
+  color: white;
+  border-color: #7edfc9;
+}
+.whole .gastricPanel .gastricCut {
+  bottom: 84px;
+}
