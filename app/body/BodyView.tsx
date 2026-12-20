@@ -1,3 +1,4 @@
+import { PassageTravel } from "./PassageTravel";
 import { viewedAt } from "./activityAreas";
 import { beneathFace, beneathView, outerFace, showFaceLayer } from "./expressionAtlas";
 import { headBlink, moveLids } from "./bodyBlink";
@@ -1907,6 +1908,7 @@ export function BodyView(props: Props) {
       inColon ||
       zone === "in-bend");
   const immersed = maximized && surrounds;
+  const Opening = immersed && (inColon || submerged) ? "div" : "label";
   useEffect(() => {
     hideTools(false);
   }, [immersed, props.view]);
@@ -1970,6 +1972,7 @@ export function BodyView(props: Props) {
     dropLabel = useRef<HTMLSpanElement>(null),
     dropAt = useRef(resumePhase("mixing", 0.36));
   const approach = useRef<HTMLInputElement>(null),
+    approachValue = useRef(0),
     travelTo = useRef((percent: number) => {});
   const respiratoryBar = useRef<HTMLDivElement>(null),
     airPhase = useRef(
@@ -3955,8 +3958,10 @@ export function BodyView(props: Props) {
     };
     orbit.addEventListener("change", () => {
       dirty = true;
-      if (approach.current && distance > 0)
-        approach.current.value = String(Math.round((1 - orbit.getDistance() / distance) / 0.0075));
+      if (approach.current && distance > 0) {
+        approachValue.current = Math.max(0, Math.min(100, (1 - orbit.getDistance() / distance) / 0.0075));
+        approach.current.value = String(Math.round(approachValue.current));
+      }
     });
     const ray = new T.Raycaster();
     nearestVillus.current = () => {
@@ -10616,7 +10621,7 @@ export function BodyView(props: Props) {
           )}
           {((depth.kind === "antrum" && !submerged && !atPits && !withBite) ||
             (depth.kind === "tunnel" && !atLining && !onTip && !atContact)) && (
-            <label className="opening">
+            <div className="opening">
               <span>{depth.kind === "tunnel" ? "Near" : "Folds"}</span>
               <input
                 ref={approach}
@@ -10630,7 +10635,14 @@ export function BodyView(props: Props) {
                 onChange={(e) => travelTo.current(Number(e.target.value))}
               />
               <span>{depth.kind === "tunnel" ? "Far" : "Outlet"}</span>
-            </label>
+              {immersed && (
+                <PassageTravel
+                  read={() => approachValue.current}
+                  move={(n) => travelTo.current(n)}
+                  view={props.view}
+                />
+              )}
+            </div>
           )}
           {depth.kind === "ampulla" && passed && depth.turn && (
             <NervePair
@@ -10860,7 +10872,7 @@ export function BodyView(props: Props) {
             depth.kind !== "cutaway" &&
             !(depth.kind === "thyroid-axis" && axisAngle === "head-neck") &&
             !(depth.esophagus && !atFolds && insideJunction) && (
-              <label className={nasal || atSac || airDuct ? "opening pinching" : "opening"}>
+              <Opening className={nasal || atSac || airDuct ? "opening pinching" : "opening"}>
                 <span>
                   {depth.elbow
                     ? "Muscles"
@@ -10951,7 +10963,10 @@ export function BodyView(props: Props) {
                                                   ? "Veins"
                                                   : "Open"}
                 </span>
-              </label>
+                {immersed && (submerged || inColon) && (
+                  <PassageTravel read={() => opening} move={cut} view={props.view} />
+                )}
+              </Opening>
             )}
           {depth.pace && (
             <WalkControl
@@ -11529,6 +11544,7 @@ export function BodyView(props: Props) {
       )}
       {state === "ready" && (stomachSurface || depth?.kind === "cutaway") && (
         <div className={"opening stomachTravel" + (inStomach ? " travelling" : "")}>
+          {inStomach && immersed && <PassageTravel read={() => opening} move={cut} view={props.view} />}
           {inStomach ? <button onClick={() => cut(0)}>At top</button> : <span>Closed</span>}
           <input
             type="range"
