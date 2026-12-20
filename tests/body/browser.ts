@@ -11589,6 +11589,45 @@ try {
     await click("Restore panels");
     assert.equal(await p.getByRole("button", { name: "Travel forward", exact: true }).count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=17&organ=stomach&view=antrum~cutaway&pose=0,0,0.757,0,0,0&angle=surface&phase=.72&still=1&full=1",
+    );
+    await ready();
+    const stage = p.locator(".bodyScene.immersed"),
+      cv = p.locator(".bodyScene canvas[data-camera]"),
+      phase = p.getByLabel("Scrub stomach contraction");
+    await phase.waitFor();
+    await p.waitForTimeout(360);
+    const before = await cv.getAttribute("data-camera");
+    for (const [label, id] of [
+      ["Wave", "wall"],
+      ["Contents", "meal"],
+      ["Outlet", "gate"],
+      ["Duodenum", "duodenum"],
+      ["Juice", "juice"],
+    ]) {
+      await stage.locator(".sites").getByRole("button", { name: label, exact: true }).click();
+      await stage.locator("canvas[data-target=" + id + "]").waitFor();
+      const info = await stage.locator(".spotInfo[open] section").boundingBox(),
+        a = (await cv.boundingBox())!;
+      if (info)
+        assert.ok(
+          info.x + info.width < a.x + a.width / 2 || info.y + info.height < a.y + a.height / 2,
+          label + " covers the passage",
+        );
+      assert.equal(before, await cv.getAttribute("data-camera"));
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "17");
+      assert.equal(await phase.inputValue(), "72");
+    }
+    await click("At the pits");
+    await p.getByRole("button", { name: "Face outlet", exact: true }).waitFor();
+    await p.waitForTimeout(420);
+    assert.notEqual(before, await cv.getAttribute("data-camera"));
+    assert.equal(await cv.getAttribute("data-target"), "juice");
+    assert.equal(await phase.inputValue(), "72");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

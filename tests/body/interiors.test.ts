@@ -10110,3 +10110,42 @@ test("Inspecting the current reveals the active crossings in place and pausing k
     passage.dispose();
   }
 });
+test("Picking a stomach structure preserves the moving boundary and the level of the contents", () => {
+  const v = gastricVista();
+  const meshes = v.group.children.filter(
+    (x) => x instanceof T.Mesh && !(x instanceof T.InstancedMesh),
+  ) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[];
+  const at = (name: string) => meshes.find((m) => m.name === name)!;
+  const gate = at("gate"),
+    wall = at("wall"),
+    level = at("meal");
+  const shape = () => [gate, wall, level].map((m) => [...m.geometry.getAttribute("position").array]);
+  const meal = timeline("meal", 75, false, null, "mixed")[17];
+  try {
+    for (const phase of [0.2, 0.72]) {
+      const show = (name: string) => v.update(meal, 0, 0, name, 1, phase * squeezeSeconds);
+      show("");
+      const view = shape();
+      assert.ok(level.visible);
+      show("wall");
+      assert.equal(wall.material.opacity, 1);
+      for (const part of [level, gate]) assert.ok(part.material.opacity > 0.5 && part.material.opacity < 0.9);
+      assert.deepEqual(shape(), view);
+      show("duodenum");
+      assert.ok(gate.material.opacity > 0.3 && gate.material.opacity < 0.5);
+      assert.equal(at("duodenum").material.opacity, 1);
+      show("meal");
+      assert.equal(level.material.opacity, 1);
+      assert.ok(wall.material.opacity > 0.5 && wall.material.opacity < 0.9);
+      show("gate");
+      assert.equal(gate.material.opacity, 1);
+      show("juice");
+      assert.ok(gate.material.opacity > 0.4);
+      show("");
+      assert.deepEqual(shape(), view);
+      for (const part of [wall, level, gate]) assert.equal(part.material.opacity, 1);
+    }
+  } finally {
+    v.dispose();
+  }
+});

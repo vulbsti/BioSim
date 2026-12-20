@@ -486,9 +486,11 @@
       max-width: none;
     }
     & > .spot .spotInfo section {
-      left: 50%;
+      /* Keep the mouth of a passage in view even at tablet widths. */
+      left: 0;
       top: 88px;
-      transform: translateX(-50%);
+      width: min(32vw, 308px);
+      max-height: min(268px, calc(100svh - 374px));
     }
     & > :is(.sites, .depthTop) {
       right: var(--gap);
@@ -570,10 +572,16 @@
     }
     & > .spot .spotInfo section {
       top: 40px;
-      max-height: min(29svh, 210px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(350px, calc(100vw - 28px));
+      max-height: clamp(104px, calc(50svh - 245px), 200px);
       font-size: 13px;
       line-height: 1.36;
-      padding: 12px 14px;
+      padding: 9px 12px;
+      & > strong {
+        display: none;
+      }
     }
     & > .spot .spotInfo p {
       font-size: 13px;
