@@ -10811,6 +10811,53 @@ try {
     assert.equal(await cv.getAttribute("data-camera"), camera);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "192");
   }
+  {
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=48&organ=stomach&scope=body&still=1&phase=.47&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    const at = p.getByLabel("Open stomach in place");
+    await at.fill("48");
+    const before = await cv.getAttribute("data-camera");
+    await click("Enter stomach");
+    await p.locator("canvas[data-tissue=cutaway]").waitFor();
+    const wall = p.getByLabel("Open stomach wall"),
+      squeeze = p.getByLabel("Scrub stomach contraction");
+    assert.equal(await wall.inputValue(), "48");
+    await wall.fill("83");
+    await squeeze.fill("68");
+    const cut = await cv.getAttribute("data-camera");
+    for (const [pick, here, there] of [
+      ["Gastric juice", "juice", "juice"],
+      ["Contents", "meal", "meal"],
+      ["Wall", "muscle", "wall"],
+      ["Outlet", "gate", "gate"],
+    ]) {
+      await click(pick);
+      await p.locator("canvas[data-target=" + here + "]").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), cut);
+      await click("Step inside");
+      await p.locator("canvas[data-tissue=antrum][data-target=" + there + "]").waitFor();
+      if (here === "juice") assert.equal(await cv.getAttribute("data-extent"), "gastric-pits");
+      else assert.notEqual(await cv.getAttribute("data-extent"), "gastric-pits");
+      assert.equal(await squeeze.inputValue(), "68");
+      await click("Back to cutaway");
+      await p.locator("canvas[data-tissue=cutaway][data-target=" + here + "]").waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), cut);
+      assert.equal(await wall.inputValue(), "83");
+    }
+    await click("Back to body");
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    assert.equal(await at.inputValue(), "48");
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await at.fill("0");
+    await click("Enter stomach");
+    assert.equal(await wall.inputValue(), "0");
+    await p.getByRole("button", { name: "Cutaway", exact: true }).waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

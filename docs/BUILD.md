@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Where the sweat goes](http://localhost:3016/body/?case=heat&dose=36&t=192&still=1&pose=0,0,1,0,0,0) · [PR 284](https://github.com/vulbsti/BioSim/pull/284). Select **Evaporated**, **Runoff**, then **Runoff** again to see the combined view. Switch to 25% at the same minute. The surface is warmer in color because more blood reaches it. The mist thins and more liquid travels down the body even though the glands release more sweat.
+**Current work.** [Step through the stomach wall](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&scope=body&still=1&phase=.47&pose=0,0,1,0,0,0) · [PR 285](https://github.com/vulbsti/BioSim/pull/285). Stop the wall halfway open and enter. The enlarged section inherits the opening. Select **Gastric juice → Step inside** and follow it from a pit. Try **Contents** or **Outlet** on return.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Revisit the first visit to a mixed meal from body to outlet. Can a visitor open the stomach and follow one mouthful from mixing to release without understanding the scene names? Check where the geometry, clock or selection stops making sense as the scale changes.
+**Next visible work.** Inspect the pit close-up with Juice both selected and clear. In the current view secretions read as isolated strings and selecting them obscures the wall. Make their emergence, spreading on folds and meeting the meal legible. Keep the same contraction and preserve direct taps on the pit, lining and pool.
 
 **Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 273 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 272 all 124 gallery previews and the additional 36 path illustrations decoded on the production build, with every route checked at 340 pixels. At PR 282 all 269 Body checks passed. The Pulse browser scenario passed at PR 274. The full walk included the chest framing and zero inventory checks. Repeat it after the new sensory and breathing routes. The 11 Pulse unit checks passed at PR 254. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · A continuous choice of what to inspect · [PR 285](https://github.com/vulbsti/BioSim/pull/285)
+
+- The body preview already had a wall slider. Entering previously closed the wall and stepping inside dropped most selections. An open wall now leads into a matching cutaway. A closed wall still brings you to Surface. The cutaway is an illustrated enlargement with its own local adjustments.
+- Juice leads to the lining. Contents, wall, folds, individual bites and the outlet remain selected across the change of scale. One squeeze phase and the meal clock continue through both.
+- Checked a 48% opening, changed the local cut to 83%, stepped through four selections, then returned to the original body pose and opening. The journey still uses separate models at the different scales.
 
 ### 20 December · Sweat on the whole body · [PR 284](https://github.com/vulbsti/BioSim/pull/284)
 
