@@ -3496,6 +3496,11 @@ export default function Body() {
             id === "meal"
               ? {
                   higher: trial === "acidity",
+                  addFood: () => {
+                    run(false);
+                    expand(false);
+                    set({ ...config, recipe: "mixed" });
+                  },
                   time: (minute: number) => seek(Math.round((steps * minute) / experiments.meal.minutes)),
                   change: (higher: boolean) => compare(higher ? "acidity" : null),
                   pending,

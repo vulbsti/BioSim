@@ -1,3 +1,4 @@
+import { address, unpackStudy } from "./studyAddress";
 import { pitNumber } from "./gastricPits";
 import { display, type Case, type Frame } from "./model";
 import type { Site, Study } from "./depth";
@@ -17,9 +18,22 @@ export function splitAt(share: number, portion: number) {
   return share * samples >= samples - portion + 0.5;
 }
 
+// Keep the position in the full cavity as the direct way back.
+// Its lining and the straightened fold have different coordinates.
+// If the visitor hasn't chosen a numbered pit, label the first one
+// as an example. Never infer a correspondence from a glint.
+export function pitOnFold(d: Study) {
+  const prev = unpackStudy(d.parent);
+  return prev.name === "antrum" && pitNumber(prev.target)
+    ? d.parent
+    : address("antrum", prev.name === "antrum" ? prev.parent : d.parent, "pit-" + d.gastricPit);
+}
 export function glandStudy(id: Case, mixed: boolean, parent: string, target: string): Study {
   const meal = id === "meal";
-  const pit = parent.startsWith("antrum~") ? pitNumber(parent.split("~")[2] ?? "") : 0;
+  const from = unpackStudy(parent);
+  const inCavity = from.name === "cutaway" && from.sample === "inside";
+  const selected = from.name === "antrum" ? pitNumber(from.target) : 0;
+  const pit = selected || (inCavity || from.name === "antrum" ? 1 : 0);
   const sites: Site[] = [
     {
       id: "mucus",
@@ -69,7 +83,7 @@ export function glandStudy(id: Case, mixed: boolean, parent: string, target: str
     opening: "Open gastric gland",
     gastricPit: pit || undefined,
     parent: parent || "cutaway",
-    back: parent.startsWith("antrum") ? "Back inside" : "Back to cutaway",
+    back: inCavity || from.name === "antrum" ? "Back inside" : "Back to cutaway",
     target: coil ? target : (choice?.id ?? ""),
     targetGroup: coil ? "protein" : undefined,
     sites,
@@ -80,12 +94,14 @@ export function glandStudy(id: Case, mixed: boolean, parent: string, target: str
       ? "Ten enlarged samples illustrate the protein still here. This one is pink when joined and gold when split. Choose pH 4 to compare both settings at the same minute."
       : (choice?.note ??
         (pit
-          ? "Juice rises from these glands to Pit " +
-            pit +
-            ". The cells are an enlarged example. " +
+          ? (selected
+              ? "Juice rises from these glands to Pit " + pit + ". The cells are enlarged. "
+              : "The circle follows juice from an example pit along a fold. Tap it to inspect the opening. ") +
             (mixed
               ? "At food level, try Sample 5 at 24 min. Compare pH 2 and 4."
-              : "Tap the round view to return to the fold.")
+              : meal
+                ? "Add protein and fat to watch digestion."
+                : "The lining can still secrete without food.")
           : mixed
             ? "Choose Food level and compare two fixed pH settings. Gold marks shorter chains formed by pepsin. Tap a pink coil or a gold pair to inspect it."
             : meal
