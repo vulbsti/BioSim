@@ -6,21 +6,26 @@ import { capillaries, betweenCrypts } from "./colonPerfusion";
 
 function uptakeFront(d: Section) {
   const phase = { value: 0 },
-    strength = { value: 0 };
+    strength = { value: 0 },
+    tracing = { value: 0 };
   const done = new Set<T.MeshStandardMaterial>();
   d.group.traverse((node) => {
     if (!(node instanceof T.Mesh) || !["cells", "goblet", "blood", "mucus", "water"].includes(node.name))
       return;
     const paint = node.material;
     if (!(paint instanceof T.MeshStandardMaterial) || done.has(paint)) return;
+    // Keep erythrocytes red as the water cue enters the plasma.
+    const lumen = node.name === "blood";
+    if (lumen && !paint.transparent) return;
     done.add(paint);
     const prepare = paint.onBeforeCompile.bind(paint),
       id = paint.customProgramCacheKey();
-    paint.customProgramCacheKey = () => id + "-colonic-fronts";
+    paint.customProgramCacheKey = () => id + (lumen ? "-colon-plasma" : "-colonic-fronts");
     paint.onBeforeCompile = (shader, renderer) => {
       prepare(shader, renderer);
       shader.uniforms.stepAt = phase;
       shader.uniforms.uptake = strength;
+      shader.uniforms.tracing = tracing;
       shader.vertexShader =
         "varying vec3 transferAt;\n" +
         shader.vertexShader.replace(
@@ -35,27 +40,44 @@ function uptakeFront(d: Section) {
      `,
         );
       shader.fragmentShader =
-        "varying vec3 transferAt;uniform float stepAt;uniform float uptake;\n" +
+        "varying vec3 transferAt;uniform float stepAt;uniform float uptake;uniform float tracing;\n" +
         shader.fragmentShader.replace(
           "#include <opaque_fragment>",
           `
        {vec3 q=transferAt;
        float dx=abs(q.x)-26.;
        float u=fract(stepAt+step(0.,q.x)*.5+.014*sin(q.z*.86+q.x*.27));
-       float cover=uptake*exp(-dx*dx*.016)*smoothstep(5.,9.,q.y);
+       float cover=uptake*exp(-dx*dx*.020)*smoothstep(3.,8.,q.y);
        float salt=cover*exp(-pow(abs(q.y-(27.-u*25.))*.51,2.))*smoothstep(.0,.09,u);
-       float blue=cover*exp(-pow(abs(q.y-(34.-u*28.))*.32,2.))*smoothstep(.02,.27,u)*(1.-smoothstep(.8,1.,u));
+       float blue=cover*exp(-pow(abs(q.y-(34.-u*29.5))*.36,2.))*smoothstep(.02,.25,u)*(1.-smoothstep(.92,1.,u));
        outgoingLight=mix(outgoingLight,outgoingLight*.75+vec3(.89,.48,.05),.81*salt);
-       outgoingLight=mix(outgoingLight,outgoingLight*.48+vec3(.023,.67,.94),blue);
+       ${
+         lumen
+           ? `
+       float drift=smoothstep(.75,.97,u);
+       float lengthwise=dx-4.5*drift;
+       blue=uptake*exp(-lengthwise*lengthwise*.056)*smoothstep(3.,7.,q.y)*smoothstep(.68,.83,u)*(1.-smoothstep(.92,1.,u));
+       diffuseColor.a*=1.+blue;
+       `
+           : ""
+       }
+       if(tracing!=0.) {
+         float level=tracing>0.?blue:salt;
+         float emphasis=level*smoothstep(-6.,-.5,q.z);
+         diffuseColor.a=max(diffuseColor.a,.96*sqrt(emphasis));
+         outgoingLight=mix(outgoingLight,tracing>0.?vec3(.025,.75,1.2):vec3(1.,.59,.08),emphasis);
+       }
+       outgoingLight=mix(outgoingLight,outgoingLight*.33+vec3(.013,.62,1.),blue);
        }
        #include <opaque_fragment>
      `,
         );
     };
   });
-  return (t: number, rate: number) => {
+  return (t: number, rate: number, target: string) => {
     phase.value = t * 0.227 + 0.18;
     strength.value = rate;
+    tracing.value = target === "water" ? 1 : target === "salt" ? -1 : 0;
   };
 }
 function stroma(d: Section) {
@@ -240,16 +262,20 @@ export function colonExchangeScene(): InteriorScene {
     update(_frame, _dt, _breath, target, opening, t = 0, _delay, study) {
       const f = study?.colon;
       if (!f) return;
-      const z = 35.5 - 35.45 * opening;
+      // In the enlargement the slider scrubs the right loop in this same section.
+      // Keep blood motion independent so stopping sample uptake never stops perfusion.
+      const section = study.waterStep ? 1 : opening;
+      const at = study.waterStep ? (0.38 + 0.86 * opening) / 0.227 : t;
+      const z = 35.5 - 35.45 * section;
       const uptake = Math.sqrt(sat(f.uptake / 16));
-      bed(opening);
+      bed(section);
       field.cut(z);
       blood(t);
       film(t, z, uptake);
-      frontCue(t, uptake);
+      frontCue(at, uptake, target);
       if (uptake) {
         for (const [i, x] of betweenCrypts.entries()) {
-          const u = (t * 0.227 + 0.18 + i * 0.5) % 1;
+          const u = (at * 0.227 + 0.18 + i * 0.5) % 1;
 
           const front = Math.max(0, z - 2.8);
           for (let j = -2; j <= 2; j++) {

@@ -248,6 +248,8 @@ This is a local teaching model. The inputs, delay, residence times and time cons
 
 [Gold then blue](../app/body/colonExchange.ts) stages the relationship between [salt absorption and osmosis](https://www.ncbi.nlm.nih.gov/books/NBK507857/). These colors and the sequence make the invisible process readable. The displayed mL per hour applies to the entire tracked sample. Its uptake controls the intensity, with no claim to predict a particular cell's flux or ion concentration. After the sample passes, its fluid and uptake cues stop. Blood continues to circulate.
 
+**One crossing** holds the section open at a short strip of absorptive cells. Scrub the illustrative salt and water sequence while the other clock still describes the sample's transit. Gold and blue follow the same tissue and vessel surfaces seen in the wider field. Red cells circulate independently. The replay spans an illustrative sequence of events, so the slider has no time units. The sample must still be present to replay it.
+
 For anatomy, fluid recovery, fermentation and the change of structure at the rectum see [Physiology of lower gastrointestinal tract](https://pmc.ncbi.nlm.nih.gov/articles/PMC12278992/), [Physiology of intestinal absorption and secretion](https://pmc.ncbi.nlm.nih.gov/articles/PMC4956471/) and [Anatomy of the rectum](https://www.ncbi.nlm.nih.gov/sites/books/NBK537245/). [Methods for the assessment of small bowel and colonic transit](https://pmc.ncbi.nlm.nih.gov/articles/PMC3270312/) describes how transit estimates depend on the test and marker. The two residence times here illustrate the effect of contact duration.
 
 ## Hormones

@@ -13767,6 +13767,62 @@ try {
     assert.equal(await passage.getAttribute("data-camera"), camera);
     assert.equal(await time.inputValue(), "720");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-wall~colon!!water&later=360&still=1&cut=100&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const wall = p.locator("canvas[data-tissue=colon-wall]"),
+      cut = p.getByLabel("Open colon glands"),
+      time = p.getByLabel("Time after meal");
+    await cut.fill("74");
+    await click("Salt");
+    await wall.waitFor();
+    await p.waitForTimeout(300);
+    const home = await wall.getAttribute("data-camera");
+    await click("One crossing");
+    const step = p.getByLabel("Trace water across the lining", { exact: true });
+    await step.fill("17");
+    await p.locator("canvas[data-extent=one-crossing]").waitFor();
+    await p.waitForTimeout(330);
+    const close = await wall.getAttribute("data-camera"),
+      start = await wall.screenshot();
+    assert.notEqual(home, close);
+    assert.equal(await step.getAttribute("aria-valuetext"), "Salt absorption");
+    await step.fill("57");
+    await p.waitForTimeout(250);
+    assert.equal(await step.getAttribute("aria-valuetext"), "Water follows");
+    assert.ok(!start.equals(await wall.screenshot()));
+    await click("Water");
+    await p.locator("canvas[data-target=water][data-extent=one-crossing]").waitFor();
+    await step.fill("94");
+    assert.equal(await step.getAttribute("aria-valuetext"), "Water reaches blood");
+    assert.equal(await time.inputValue(), "360");
+    assert.equal(await wall.getAttribute("data-camera"), close);
+    await click("Glands");
+    await cut.waitFor();
+    await p.locator("canvas[data-target=salt]").waitFor();
+    assert.equal(await cut.inputValue(), "74");
+    assert.equal(await wall.getAttribute("data-camera"), home);
+    await click("One crossing");
+    await step.fill("62");
+    await click("Blood");
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-target=blood][data-extent=one-crossing]").waitFor();
+    assert.equal(await step.inputValue(), "62");
+    await time.fill("960");
+    await click("8 hours");
+    assert.ok(await step.isDisabled());
+    await click("Go to 6h");
+    assert.ok(await step.isEnabled());
+    assert.equal(await step.inputValue(), "62");
+    await click("Glands");
+    await p.locator("canvas[data-target=salt]").waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

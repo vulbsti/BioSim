@@ -12899,3 +12899,21 @@ body:has(.whereAtlas[open]) {
     padding-inline: 6px;
   }
 }
+/* Keep contrast during the pressed-state change. */
+.sites button {
+  transition-property: border-color, box-shadow;
+}
+.whole .depthTop .waterStage {
+  min-width: 106px;
+  text-align: center;
+  color: #8adef5;
+  font-size: 12px;
+}
+.whole .depthTop .waterStage.saltStage {
+  color: #f9c96a;
+}
+@media (min-width: 481px) {
+  .whole .waterWay > span {
+    margin-right: 0.23em;
+  }
+}

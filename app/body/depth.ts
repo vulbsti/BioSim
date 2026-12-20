@@ -431,6 +431,7 @@ export type Study = {
   swallowView?: string;
   arrival?: number;
   submerged?: boolean;
+  waterStep?: boolean;
   followBite?: number;
   archPosition?: number;
   aboveCusps?: string;
@@ -617,6 +618,7 @@ export function coronaryAddress(
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.waterStep) return variant(d, "cross", d.target === target ? "" : target);
   if (d.oilPair) return variant(d, "pair", d.target === target ? "" : target);
   if (d.submerged) return variant(d, "below", d.target === target ? "" : target);
   if (d.kind === "smell-contact") return variant(d, d.held ? "held" : "", d.target === target ? "" : target);
@@ -896,7 +898,8 @@ export function studyFor(
     return kneeStudy(name === "joint", focus === "bones", parent, target);
   if ((focus === "gut" || focus === "pancreas") && id === "meal" && name === "proteolysis")
     return proteinCuts(mixed, parent, target);
-  if (focus === "gut" && id === "meal" && name === "colon-wall") return colonWallStudy(parent, target);
+  if (focus === "gut" && id === "meal" && name === "colon-wall")
+    return colonWallStudy(parent, target, sample === "cross" && parent.startsWith("colon-wall~"));
   if (focus === "gut" && id === "meal" && name === "flora") return floraStudy(parent, target);
   if (focus === "gut" && id === "meal" && name === "colon-path")
     return colonPathStudy(parent, target, sample === "inside");

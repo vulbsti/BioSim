@@ -9877,3 +9877,29 @@ test("The crypt field opens into circulation. Tagged water stops at exit and per
     }
   scene.dispose();
 });
+test("One water crossing holds the section open and keeps the selected parent", () => {
+  const parent = address("colon-wall", address("colon", "", "water"), "cells");
+  const at = address("colon-wall", parent) + "~~cross";
+  const d = studyFor("gut", at, "meal", true)!;
+  assert.ok(d.waterStep);
+  const selected = studyFor("gut", targetAddress(d, "salt"), "meal", true)!;
+  assert.equal(selected.parent, parent);
+  assert.equal(targetAddress(selected, "salt"), at);
+  const scene = colonExchangeScene();
+  const m = timeline("meal", 75);
+  atSample(d, colonAt(arrivals(m), 6, false, true));
+  const shapes = scene.group.children.filter((o) => o instanceof T.InstancedMesh) as T.InstancedMesh[];
+  const snapshot = (position: number) => {
+    scene.update(m[48], 0, 0, "", position, 1, false, d);
+    const read = (key: string) =>
+      shapes.filter((o) => o.name === key).map((o) => o.instanceMatrix.array.slice(0, 16 * o.count));
+    return { lining: read("cells"), blood: read("blood"), gold: read("salt") };
+  };
+  const first = snapshot(0.1),
+    next = snapshot(0.4);
+  assert.deepEqual(first.lining, next.lining);
+  assert.deepEqual(first.blood, next.blood);
+  assert.notDeepEqual(first.gold, next.gold);
+  assert.deepEqual(first, snapshot(0.1));
+  scene.dispose();
+});
