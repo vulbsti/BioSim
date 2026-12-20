@@ -29,6 +29,7 @@ import { acinusSteps } from "./acinusStudy";
 import { barrierSteps } from "./barrierStudy";
 import { pepsinSteps } from "./pepsinStudy";
 import { lipaseSteps } from "./lipaseStudy";
+import { lymphPulse } from "./lymphValveStudy";
 import { acidGateSteps } from "./gastricPumpStudy";
 import { parietalSteps } from "./parietalStudy";
 import { duplexSteps } from "./duplexStudy";
@@ -97,6 +98,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.kind === "distal") return distalSteps(d.calcium!);
   if (d.kind === "pepsin") return pepsinSteps;
   if (d.kind === "lipase-cut") return lipaseSteps;
+  if (d.kind === "lymph-valve") return lymphPulse;
   if (d.kind === "acid-gate") return acidGateSteps(!!d.blocked);
   if (d.patch) return sweatDuctSteps(d.patch);
   if (d.kind === "sweat-coil") return coilSteps(!!d.blocked);

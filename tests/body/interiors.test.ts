@@ -9637,3 +9637,67 @@ test("The selectable lymph outlet shares a complete ring with the duct and opens
     route.dispose();
   }
 });
+import { lymphValveScene } from "../../app/body/lymphValve";
+test("A meal particle reaches blood through an open junction and both margins meet behind it", () => {
+  const valve = lymphValveScene(),
+    f = timeline("meal", 75, false, null, "mixed")[120];
+  const read = studyFor("gut", address("lymph-valve", "lymph~fat-body~angle"), "meal", true)!;
+  assert.equal(read.parent, "lymph~fat-body~angle");
+  assert.equal(studyFor("gut", "lymph-valve", "meal", false), null);
+  const leaflet = (name: string) =>
+    (valve.group.getObjectByName(name) as T.Mesh).geometry.getAttribute("position");
+  const packet = valve.group.getObjectByName("arriving-fat")!,
+    left = leaflet("near"),
+    right = leaflet("far");
+  const xyz = (p: typeof left, i: number) => new T.Vector3().fromBufferAttribute(p, i);
+  function position(t: number, open = 1, target = "") {
+    valve.update(f, 0, 0, target, open, t, false, read);
+    valve.group.updateMatrixWorld(true);
+    return packet.position.clone();
+  }
+  try {
+    const ahead = position(0.05);
+    assert.ok(ahead.y > 6 && ahead.x > 2);
+    assert.ok(xyz(left, left.count - 1).distanceTo(xyz(right, right.count - 1)) < 1e-5);
+    const cells = valve.group.getObjectByName("blood") as T.InstancedMesh,
+      mat = new T.Matrix4(),
+      c = new T.Vector3(),
+      v = new T.Vector3();
+    for (let t = 0; t <= 1; t += 0.025) {
+      position(t);
+      for (let n = 0; n < cells.count; n++) {
+        cells.getMatrixAt(n, mat);
+        c.setFromMatrixPosition(mat);
+        if (Math.abs(c.x) > 3.4 || c.y < -0.75) continue;
+        for (const flap of [left, right])
+          for (let j = 0; j < flap.count; j += 2) {
+            assert.ok(
+              v.fromBufferAttribute(flap, j).distanceTo(c) > mat.getMaxScaleOnAxis(),
+              "Blood must clear the valve",
+            );
+          }
+      }
+    }
+    const through = position(0.48);
+    assert.ok(Math.abs(through.x) < 0.4);
+    assert.ok(xyz(left, left.count - 1).distanceTo(xyz(right, right.count - 1)) > 2.2);
+    assert.ok(through.distanceTo(position(0.48, 0.55, "near")) < 1e-7);
+    for (let i = 29; i <= 75; i++) {
+      const center = position(i / 100, 1);
+      for (const side of [left, right])
+        for (let j = 0; j < side.count; j++) {
+          const point = xyz(side, j);
+          assert.ok(point.distanceTo(center) > 0.546, "Clear both leaflets at " + i);
+        }
+    }
+    const past = position(0.91);
+    assert.ok(past.y < 0 && past.x < -6);
+    for (let i = left.count - 55; i < left.count; i++)
+      assert.ok(xyz(left, i).distanceTo(xyz(right, i)) < 1e-5);
+    assert.deepEqual(position(0.05), ahead);
+    valve.update({ ...f, lymphOutflow: 0 }, 0, 0, "", 1, 0.48);
+    assert.ok(packet.children.every((o) => !o.visible));
+  } finally {
+    valve.dispose();
+  }
+});

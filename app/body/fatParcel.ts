@@ -17,7 +17,7 @@ function tail() {
   }
   return combined(pieces);
 }
-function coat(n: number, r: number, bile = false) {
+export function lipidCoat(n: number, r: number, bile = false) {
   const pieces: T.BufferGeometry[] = [];
   for (let i = 0; i < n; i++) {
     const y = ((i + 0.5) * 2) / n - 1,
@@ -58,7 +58,7 @@ export function fatParcel(room: Section, holder: T.Group, part: string) {
     o.renderOrder = order;
     return o;
   }
-  const ribbons = add(salts, coat(43, 1.05, true), 0x69cd6b, 6);
+  const ribbons = add(salts, lipidCoat(43, 1.05, true), 0x69cd6b, 6);
   const side = tail(),
     chains = [-1, 0, 1].map((i) => add(cargo, side, i ? 0xffdf88 : 0xe6780e, 8));
   const backbone = add(
@@ -71,7 +71,7 @@ export function fatParcel(room: Section, holder: T.Group, part: string) {
     9,
   );
   const core = add(packet, new T.SphereGeometry(0.856, 24, 20), 0xe88424, 9, 0.9);
-  const jacket = add(packet, coat(112, 0.92), 0xffda74, 10);
+  const jacket = add(packet, lipidCoat(112, 0.92), 0xffda74, 10);
   // The release point is sampled from the trajectory, not the last frame.
   // This also works if the visitor scrubs backward or jumps directly inside.
   const offset = v3(),
