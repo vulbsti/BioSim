@@ -10171,6 +10171,58 @@ try {
     await heading("Central lacteal");
     assert.equal(await open.inputValue(), "83");
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&still=1&phase=.46");
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    await click("Where food crosses");
+    await heading("Glucose at the lining");
+    const phase = p.getByLabel("Scrub contact"),
+      material = p.getByLabel("Follow at the lining");
+    await phase.fill("8");
+    await p.waitForTimeout(790);
+    const start = await cv.screenshot();
+    await phase.fill("74");
+    await p.waitForTimeout(540);
+    const inBlood = await cv.screenshot();
+    assert.ok(!inBlood.equals(start));
+    const angle = await cv.getAttribute("data-camera");
+    await material.selectOption("fat");
+    await heading("Food fat at the lining");
+    await p.waitForTimeout(385);
+    assert.equal(await phase.inputValue(), "74");
+    assert.equal(await cv.getAttribute("data-camera"), angle);
+    assert.ok(!inBlood.equals(await cv.screenshot()));
+    await click("At cell scale");
+    await heading("Food fat into lymph");
+    await click("Back inside");
+    await heading("Food fat at the lining");
+    assert.equal(await phase.inputValue(), "74");
+    await material.selectOption("amino");
+    await heading("Amino acid at the lining");
+    await phase.fill("37");
+    await click("Link to this view");
+    const url2 = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(url2);
+    await ready();
+    await heading("Amino acid at the lining");
+    assert.equal(await phase.inputValue(), "37");
+    await click("Back to folds");
+    await p.locator('canvas[data-extent="gut-passage"]').waitFor();
+    const time = p.getByLabel("Experiment time");
+    assert.equal(await time.inputValue(), "48");
+    await time.fill("0");
+    await p.waitForTimeout(530);
+    assert.equal(await p.getByRole("button", { name: "Where food crosses" }).count(), 0);
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=48&organ=gut&view=tunnel~tunnel~uptake~water&angle=gut-contact&phase=.08&pose=.21,.2,.957,0,0,0&still=1",
+    );
+    await ready();
+    await heading("Water at the lining");
+    await phase.fill("73");
+    assert.equal(await material.count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

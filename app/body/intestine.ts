@@ -1,3 +1,4 @@
+import { inTransit } from "./absorptionStudy";
 import { wallIndex, villusPart } from "./villusSite";
 import { intestinalWall } from "./intestinalWall";
 import { intestinalContents } from "./intestinalContents";
@@ -127,7 +128,7 @@ export function intestineScene(tunnel = false): InteriorScene {
     };
   });
   type Row = (typeof contour)[number];
-  const lining = intestinalWall(base, body, inner, contour, tunnel);
+  const lining = intestinalWall(base, body, inner, contour, tunnel, surface);
   function ridge(u: number, a: number) {
     const choose = sin(a * 4 + u * 14) + 0.5 * sin(7 * a - 32 * u);
     const g = (17 * u + 0.142 * choose + 0.14 * sin(38 * u) + 0.042 * cos(11 * a + 78 * u)) * pi;
@@ -245,7 +246,9 @@ export function intestineScene(tunnel = false): InteriorScene {
     }
     for (const g of [mush, surface, section]) g.finish();
   }
-  let time = 0,
+  let mixingTime = 0,
+    held = false,
+    activeIndex: number | undefined,
     prev: Frame | undefined,
     oldOpen = -1;
   let close = false;
@@ -266,14 +269,28 @@ export function intestineScene(tunnel = false): InteriorScene {
     _late?: boolean,
     study?: import("./depth").Study,
   ) {
-    close = !!study?.atTip;
-    const index = tunnel ? wallIndex(villusPart(target).key) : undefined;
-    focus(index === undefined ? target : "selectedVillus");
-    if (!dt && prev === f && opening === oldOpen) {
-      lining.select(index, f, time, close, opening, study?.tipFlow);
+    const material = tunnel && study?.transfer && inTransit(f, study.transfer) ? study.transfer : undefined;
+    close = !!study?.atTip || !!material;
+    let index = tunnel ? wallIndex(villusPart(target).key) : undefined;
+    focus(material || index !== undefined ? "selectedVillus" : target);
+    // Hold the illustrated wave during a slow crossing. A return to the
+    // wider field restores the same contractions, even after scrubbing.
+    if (!material) mixingTime += dt;
+    const time = material ? 0 : mixingTime;
+    if ((!dt || material) && held === !!material && prev === f && opening === oldOpen) {
+      lining.select(
+        material ? activeIndex : index,
+        f,
+        time,
+        close,
+        opening,
+        study?.tipFlow,
+        material,
+        _elapsed,
+      );
       return;
     }
-    time += dt;
+    held = !!material;
     prev = f;
     oldOpen = opening;
     const state = intestinalState(f);
@@ -292,7 +309,9 @@ export function intestineScene(tunnel = false): InteriorScene {
     fluid(state, time, open);
     contents(f, state, time);
     lining.update(f, state, time, open);
-    lining.select(index, f, time, close, opening, study?.tipFlow);
+    activeIndex = material && state.visible ? lining.nearestWash() : undefined;
+    if (material) index = activeIndex;
+    lining.select(index, f, time, close, opening, study?.tipFlow, material, _elapsed);
   }
   if (tunnel) {
     body.rotation.set(0, pi / 2, 0);

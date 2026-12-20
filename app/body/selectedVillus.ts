@@ -127,7 +127,7 @@ export function nearbyTissue(body: T.Group) {
   return enabled;
 }
 
-function network() {
+export function villusNetwork() {
   const supply = new T.CatmullRomCurve3([
     inVillus(-0.14, -0.19, 0.06),
     inVillus(-0.122, 0.21, 0.06),
@@ -178,7 +178,8 @@ export function villusCore(scene: Section, body: T.Group) {
   core.name = "villus-core";
   core.visible = false;
   body.add(core);
-  const { supply, drain, lymph, branches } = network();
+  const paths = villusNetwork();
+  const { supply, drain, lymph, branches } = paths;
   const coat = (hex: number, opacity: number) =>
     new T.MeshStandardMaterial({
       color: hex,
@@ -286,5 +287,5 @@ export function villusCore(scene: Section, body: T.Group) {
     }
     droplets.end();
   }
-  return { move, core, pick };
+  return { move, core, pick, paths };
 }

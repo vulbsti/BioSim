@@ -1,3 +1,5 @@
+import { washContact, closestWash } from "./villusContact";
+import type { Crossing } from "./absorptionStudy";
 import { inVillus, villusCore, villusSleeve, nearbyTissue } from "./selectedVillus";
 import { passageGrid } from "./villusSite";
 import * as T from "three";
@@ -94,6 +96,7 @@ export function intestinalWall(
   inner: ReturnType<typeof sheet>,
   contour: IntestinalRow[],
   inside: boolean,
+  surface: ReturnType<typeof sheet>,
 ) {
   const { across, along } = inside ? passageGrid : { across: 60, along: 125 };
   const pile = scene.add("villi", new T.InstancedMesh(projections(), wallMaterial(), across * along), body);
@@ -253,6 +256,7 @@ export function intestinalWall(
     for (const set of [sugar, amino, lipid, water]) set.end();
   };
   const nearby = inside ? nearbyTissue(body) : undefined;
+  const contact = core ? washContact(scene, body, surface, contour, core.paths) : undefined;
   function select(
     index: number | undefined,
     f: Frame,
@@ -260,8 +264,11 @@ export function intestinalWall(
     close: boolean,
     opening: number,
     flow?: "blood" | "lymph",
+    material?: Crossing,
+    phase = 0,
   ) {
     if (!selected || !core) return;
+    contact!.active.visible = false;
     nearby!.value = Number(close);
     selected.visible = index !== undefined;
     core.core.visible = selected.visible;
@@ -278,17 +285,18 @@ export function intestinalWall(
     }
     selected.material.opacity = close ? 1 : 0.29;
     pile.material.opacity = close ? 0.265 : 0.06;
-    core.move(m, f, time, flow);
+    core.move(m, f, material ? 3.2 * phase : time, flow);
+    if (material) contact!.draw(m, material, phase);
     if (close) {
       // Turn this one patch towards the lens. Rotate its neighbours
       // with it so the root remains embedded in the same moving fold.
       const e = m.elements;
       const h = Math.hypot(e[5], e[6]);
-      const mag = 2.54 / Math.hypot(h, e[4]);
+      const mag = (material ? 2.82 : 2.54) / Math.hypot(h, e[4]);
       body.rotation.set(Math.atan2(-e[6], e[5]), 0, 0.86 * Math.atan2(e[4], h), "ZXY");
       body.scale.setScalar(mag);
       body.position
-        .set(0.04, 0.41, 0.01)
+        .set(material ? -0.44 : 0.04, material ? 0.52 : 0.41, 0.01)
         .applyMatrix4(m)
         .applyQuaternion(body.quaternion)
         .multiplyScalar(-mag);
@@ -301,6 +309,7 @@ export function intestinalWall(
   return {
     update,
     select,
+    nearestWash: () => closestWash(surface, contour, pile),
     pick: (ray: T.Raycaster) => (core && selected ? core.pick(ray, selected) : undefined),
   };
 }
