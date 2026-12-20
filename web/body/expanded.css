@@ -627,3 +627,57 @@
     }
   }
 }
+.whole:has(.immersed) > main > .bodyScene.study.depthStudy.maximized.immersed {
+  & > .opening:has(.travelButton) {
+    gap: 8px;
+    padding: 4px;
+    border-radius: 22px;
+    width: min(448px, 44%);
+    & .travelButton {
+      display: grid;
+      place-items: center;
+      padding: 0;
+      margin: 0;
+      width: 34px;
+      min-width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid #80eed478;
+      color: #b5f8ea;
+      background: #16383f;
+    }
+    & .travelButton:is(:focus-visible, :hover, [data-travelling="true"]) {
+      background: #89e2ca;
+      color: #0a1b25;
+    }
+    & .backward {
+      order: -1;
+    }
+    & .forward {
+      order: 1;
+    }
+    @media (max-width: 740px) {
+      width: min(100%, 424px);
+      gap: 6px;
+    }
+    @media (max-width: 420px) {
+      &.stomachTravel button:not(.travelButton) {
+        font-size: 11px;
+        padding: 5px 4px;
+      }
+    }
+    @media (max-width: 355px) {
+      &.stomachTravel {
+        gap: 3px;
+        & .travelButton {
+          min-width: 30px;
+          width: 30px;
+          height: 32px;
+        }
+        & input {
+          min-width: 35px;
+        }
+      }
+    }
+  }
+}

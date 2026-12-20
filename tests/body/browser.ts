@@ -11525,6 +11525,70 @@ try {
     assert.notEqual(await cv.getAttribute("data-target"), "uptake");
     assert.equal(await clock.inputValue(), "0");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=2&organ=stomach&view=antrum~cutaway&pose=0,0,0.757,0,0,0&angle=surface&phase=0.68&still=1&full=1",
+    );
+    await ready();
+    const scene = p.locator(".bodyScene.immersed"),
+      camera = scene.locator("canvas[data-camera]");
+    const distance = p.getByLabel("Approach the stomach outlet"),
+      time = p.getByLabel("Experiment time");
+    await distance.waitFor();
+    await p.waitForTimeout(340);
+    const start = Number(await distance.inputValue()),
+      eye = async () => camera.getAttribute("data-camera"),
+      before = await eye();
+    const phase = p.getByLabel("Scrub stomach contraction");
+    await click("Travel forward");
+    await p.waitForFunction(
+      (n) => Number(document.querySelector<HTMLInputElement>(".opening input")?.value) > n + 2,
+      start,
+    );
+    await click("Stop travel");
+    await p.waitForTimeout(290);
+    const held = await eye(),
+      offset = Number(await distance.inputValue());
+    assert.ok(offset > start);
+    assert.notEqual(before, held);
+    await p.waitForTimeout(400);
+    assert.equal(await eye(), held);
+    await p.keyboard.down("s");
+    await p.waitForFunction(
+      (n) => Number(document.querySelector<HTMLInputElement>(".opening input")?.value) < n - 2,
+      offset,
+    );
+    await p.keyboard.up("s");
+    await p.waitForTimeout(360);
+    const back = await eye();
+    assert.notEqual(back, held);
+    assert.equal(await phase.inputValue(), "68");
+    assert.equal(await time.inputValue(), "2");
+    await click("Travel forward");
+    await p.waitForTimeout(470);
+    await click("Hide controls");
+    const a = (await camera.boundingBox())!;
+    await camera.click({ position: { x: a.width * 0.305, y: a.height * 0.244 } });
+    await scene.locator(".spotInfo[open] section").waitFor();
+    assert.equal(await p.getByRole("button", { name: "Stop travel", exact: true }).count(), 0);
+    await p.waitForTimeout(275);
+    const picked = await eye();
+    await p.waitForTimeout(500);
+    assert.equal(await eye(), picked);
+    assert.equal(await phase.inputValue(), "68");
+    assert.equal(await time.inputValue(), "2");
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(saved);
+    await ready();
+    await distance.waitFor();
+    await p.waitForTimeout(475);
+    assert.equal(await eye(), picked);
+    assert.equal(await phase.inputValue(), "68");
+    await click("Restore panels");
+    assert.equal(await p.getByRole("button", { name: "Travel forward", exact: true }).count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
