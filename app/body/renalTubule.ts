@@ -5,8 +5,8 @@ import { type Point, conduit, current } from "./ducts";
 import type { waterState } from "./water";
 
 const turns: Point[] = [
-  [-38, 24, 1],
-  [-28, 24, 2],
+  [-30.32, 23.69, 1.53],
+  [-26.3, 27.3, 1.97],
   [-21, 31, 2],
   [-22, 45, 2],
   [-13, 51, 3],
@@ -84,7 +84,7 @@ function profile(t: number, duct: boolean) {
   const thin = smooth(9, 11, t),
     thick = smooth(15, 17, t);
   return (
-    (6.15 - 0.58 * smooth(5, 9, t) - 2.8 * thin + 2.53 * thick) *
+    (4.46 + 1.69 * smooth(0, 2, t) - 0.58 * smooth(5, 9, t) - 2.8 * thin + 2.53 * thick) *
     (1 + 0.027 * sin(5.3 * t) + 0.018 * cos(3.15 * t))
   );
 }
@@ -188,5 +188,24 @@ export function transport(scene: Section, duct: boolean, parts: Set<T.Material>)
     previous = opening;
     prevSize = side;
   }
-  return { path, update };
+  // Supply the geometry of the first open rim to the cup, including the
+  // moving cut. The unfolded view can now share that boundary exactly.
+  function mouth(toLocal: T.Matrix4) {
+    const center = path.getPoint(0),
+      d = path.getTangent(0);
+    const left = v3(-d.y, d.x, 0).normalize(),
+      out = d.clone().cross(left);
+    const point = v3();
+    return (opening: number, u: number, fluid: boolean) => {
+      const half = 1.24 * smooth(0, 0.18, 1.18 * opening);
+      const angle = half + u * (2 * pi - 2 * half);
+      const r = profile(0, false) * (fluid ? 0.607 : 1);
+      return point
+        .copy(center)
+        .addScaledVector(left, r * sin(angle))
+        .addScaledVector(out, r * cos(angle))
+        .applyMatrix4(toLocal);
+    };
+  }
+  return { path, update, mouth };
 }

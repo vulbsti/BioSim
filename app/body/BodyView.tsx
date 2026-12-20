@@ -1775,7 +1775,7 @@ export function BodyView(props: Props) {
   }, [depth?.kind]);
   const [glomerulusState, setGlomerulusState] = useState(glomerulusReady() ? "ready" : "loading");
   useEffect(() => {
-    if (depth?.kind !== "glomerulus") return;
+    if (depth?.kind !== "glomerulus" && depth?.kind !== "nephron") return;
     let alive = true;
     prepareGlomerulus().then(
       () => {
@@ -1800,7 +1800,7 @@ export function BodyView(props: Props) {
             ? "loading"
             : context === "ready" && depth?.kind === "pelvis"
               ? pelvicState
-              : context === "ready" && depth?.kind === "glomerulus"
+              : context === "ready" && (depth?.kind === "glomerulus" || depth?.kind === "nephron")
                 ? glomerulusState
                 : context === "ready" && requiresAtlas
                   ? atlasState
@@ -4082,7 +4082,11 @@ export function BodyView(props: Props) {
       const dt = last ? Math.min(0.1, (now - last) * 0.001) : 0;
       last = now;
       if (live.current.depth?.kind === "pelvis" && !pelvicReady()) return;
-      if (live.current.depth?.kind === "glomerulus" && !glomerulusReady()) return;
+      if (
+        (live.current.depth?.kind === "glomerulus" || live.current.depth?.kind === "nephron") &&
+        !glomerulusReady()
+      )
+        return;
       if (live.current.depth?.kind === "kidney" && !renalReady()) return;
       if ((live.current.depth?.kind === "flavor" || live.current.depth?.kind === "air-entry") && !noseReady())
         return;
@@ -8934,27 +8938,45 @@ export function BodyView(props: Props) {
               </>
             ) : depth.kind === "glomerulus" ? (
               <>
-                <select
-                  className="kneeParts tuftCells"
-                  value={tuftPart(depth.target)?.n ?? 0}
-                  aria-label="Wrapping cell"
-                  onChange={(e) =>
-                    study(
-                      address(
-                        "glomerulus",
-                        depth.parent,
-                        Number(e.target.value) ? "cell-" + e.target.value : "cells",
-                      ),
-                    )
-                  }
-                >
-                  <option value={0}>All cells</option>
-                  {podocytes.map((n) => (
-                    <option value={n} key={n}>
-                      Cell {n}
-                    </option>
-                  ))}
-                </select>
+                {["fluid", "exit"].includes(depth.target) ? (
+                  <button
+                    className="depthBack"
+                    onClick={() => {
+                      const next = studyFor("kidneys", depth.parent, props.id);
+                      study(
+                        address(
+                          "nephron",
+                          next?.kind === "nephron" ? next.parent : "kidney",
+                          depth.target === "fluid" ? "proximal" : "blood",
+                        ),
+                      );
+                    }}
+                  >
+                    {depth.target === "fluid" ? "To tubule" : "To vessels"}
+                  </button>
+                ) : (
+                  <select
+                    className="kneeParts tuftCells"
+                    value={tuftPart(depth.target)?.n ?? 0}
+                    aria-label="Wrapping cell"
+                    onChange={(e) =>
+                      study(
+                        address(
+                          "glomerulus",
+                          depth.parent,
+                          Number(e.target.value) ? "cell-" + e.target.value : "cells",
+                        ),
+                      )
+                    }
+                  >
+                    <option value={0}>All cells</option>
+                    {podocytes.map((n) => (
+                      <option value={n} key={n}>
+                        Cell {n}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 {(atPole || !tuftPart(depth.target)) && (
                   <button className="depthBack" onClick={() => seePole(!atPole)}>
                     {atPole ? "Full filter" : "See blood"}
@@ -8982,9 +9004,21 @@ export function BodyView(props: Props) {
               </>
             ) : depth.kind === "nephron" ? (
               <>
-                {["", "filter", "blood", "recovery"].includes(depth.target) && (
+                {["", "filter", "blood", "recovery", "proximal"].includes(depth.target) && (
                   <>
-                    <button className="depthBack" onClick={() => study(address("glomerulus", props.view))}>
+                    <button
+                      className="depthBack"
+                      onClick={() => {
+                        seePole(false);
+                        study(
+                          address(
+                            "glomerulus",
+                            props.view,
+                            depth.target === "proximal" ? "fluid" : depth.target === "blood" ? "exit" : "",
+                          ),
+                        );
+                      }}
+                    >
                       Glomerulus
                     </button>
                     <button className="depthBack" onClick={() => study(address("filter-wall", props.view))}>

@@ -1,4 +1,5 @@
 import * as T from "three";
+import type { Frame } from "./model";
 import { unzlibSync } from "three/examples/jsm/libs/fflate.module.js";
 import { cos, sin, pi, smooth, diorama, tissue, sheet, type InteriorScene } from "./tissue";
 import { packedSurface } from "./packedSurface";
@@ -101,7 +102,8 @@ function clearFluid(drain: { value: number }) {
 
 // An illustrated cup wraps the atlas. The cut edge runs from the paired
 // blood vessels down to a continuous, hollow outlet at the opposite pole.
-function capsule(scene: ReturnType<typeof diorama>, drain: { value: number }) {
+type Mouth = (cut: number, u: number, fluid: boolean) => T.Vector3;
+function capsule(scene: ReturnType<typeof diorama>, drain: { value: number }, mouth?: Mouth) {
   const rows = 83,
     cols = 104;
   const outside = sheet(rows, cols),
@@ -137,14 +139,32 @@ function capsule(scene: ReturnType<typeof diorama>, drain: { value: number }) {
           dz = cos(b),
           k = i * (cols + 1) + j;
         const r = radius + ripple;
-        const x = cx + r * dx,
+        let x = cx + r * dx,
           z = cz + r * dz,
           y = cy + 0.45 * cos(b * 5 + theta) + out * dx * 3.6;
+        const space = 1.12 + 0.32 * sin(theta * 4 + b * 6) + 0.025 * cos(b * 23 + v * 40);
+        let fx = x - space * dx,
+          fy = y - 0.32 * cos(theta),
+          fz = z - space * dz;
+        if (mouth && out > 0) {
+          const w = smooth(0.03, 1, out);
+          // Keep the centreline moving smoothly toward the proximal coil.
+          const offsetX = cx - 8,
+            offsetY = cy - (29.4 * cos(2.92) - 9.8),
+            offsetZ = cz - 2.1;
+          const wall = mouth(cut, u, false);
+          x += w * (wall.x + offsetX - x);
+          y += w * (wall.y + offsetY - y);
+          z += w * (wall.z + offsetZ - z);
+          const stream = mouth(cut, u, true);
+          fx += w * (stream.x + offsetX - fx);
+          fy += w * (stream.y + offsetY - fy);
+          fz += w * (stream.z + offsetZ - fz);
+        }
         outside.points.setXYZ(k, x, y, z);
         const tone = 0.91 + 0.075 * sin(b * 19 + v * 7) + 0.071 * cos(b * 7 + v * 14);
         outside.color.setXYZ(k, tone, tone, tone);
-        const space = 1.12 + 0.32 * sin(theta * 4 + b * 6) + 0.025 * cos(b * 23 + v * 40);
-        fluid.points.setXYZ(k, x - space * dx, y - 0.32 * cos(theta), z - space * dz);
+        fluid.points.setXYZ(k, fx, fy, fz);
         if (j === 0 || j === cols) {
           const lip = edges[j === 0 ? 0 : 1];
           for (let n = 0; n <= lip.columns; n++) {
@@ -161,9 +181,8 @@ function capsule(scene: ReturnType<typeof diorama>, drain: { value: number }) {
   };
 }
 
-export function glomerulusScene(): InteriorScene {
+export function mountFilter(scene: ReturnType<typeof diorama>, mouth?: Mouth) {
   if (!data) throw Error("Load the reference before opening a glomerulus");
-  const scene = diorama();
   const atlas = new T.Group();
   atlas.rotation.y = -1.42;
   scene.group.add(atlas);
@@ -190,21 +209,28 @@ export function glomerulusScene(): InteriorScene {
     cells.add(mat);
     scene.add("cell-" + (i + 1), new T.Mesh(packedSurface(cell, 0), mat), atlas);
   });
-  const open = capsule(scene, drain);
+  const open = capsule(scene, drain, mouth);
   let selected = "";
+  return (f: Frame, dt: number, target: string, opening: number) => {
+    pulse.value += (dt * f.heartRate) / 60;
+    drain.value += (dt * f.gfr) / 138;
+    open(opening);
+    for (const show of vessels) show(pulse.value, opening);
+    if (selected === target) return;
+    selected = target;
+    if (!mouth) scene.focus(target, target === "loops" ? loops : target === "cells" ? cells : undefined);
+    // A back-facing cell can be behind dozens of vessel surfaces.
+    for (const m of cells) if (m.transparent) m.opacity = 0.067;
+    for (const m of loops) if (m.transparent) m.opacity = 0.026;
+  };
+}
+export function glomerulusScene(): InteriorScene {
+  const scene = diorama(),
+    update = mountFilter(scene);
   return {
     ...scene,
     update(f, dt, _b, target, opening) {
-      pulse.value += (dt * f.heartRate) / 60;
-      drain.value += (dt * f.gfr) / 138;
-      open(opening);
-      for (const show of vessels) show(pulse.value, opening);
-      if (selected === target) return;
-      selected = target;
-      scene.focus(target, target === "loops" ? loops : target === "cells" ? cells : undefined);
-      // A back-facing cell can be behind dozens of vessel surfaces.
-      for (const m of cells) if (m.transparent) m.opacity = 0.067;
-      for (const m of loops) if (m.transparent) m.opacity = 0.026;
+      update(f, dt, target, opening);
     },
   };
 }

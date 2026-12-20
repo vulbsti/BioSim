@@ -138,7 +138,7 @@ export const nephronSegments: Site[] = [
     id: "proximal",
     name: "Proximal tubule",
     trace: "reclaimed",
-    note: "This first coil recovers much of the filtered water. Its brush border gives the lining a large area to take back useful solutes.",
+    note: "The blue stream comes from the cup beside this first coil. The coil recovers much of the filtered water. Its brush border gives the lining a large area to take back useful solutes.",
   },
   {
     id: "descending",
