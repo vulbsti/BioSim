@@ -692,6 +692,11 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.equal(enlarged.material.uniforms.takingStep.value, true);
       assert.equal(enlarged.material.defines.STEP, 1);
       assert.equal(enlarged.frustumCulled, false);
+      assert.equal(
+        enlarged.material.uniforms.walkSignal.value,
+        0,
+        "No trace was recorded at the inner thigh",
+      );
       assert.ok(enlarged.geometry.hasAttribute("strideLink"));
       const positions = enlarged.geometry.getAttribute("position");
       const shown = new T.Box3();
@@ -707,6 +712,26 @@ test("the assembled body retains every selectable range, group and connection", 
     }
     enlarged.geometry.dispose();
     enlarged.material.dispose();
+    const entries = detailsFor(muscles.geometry);
+    for (const [id, peak, low] of [
+      ["FJ1442", 0.08, 0.82],
+      ["FJ1394", 0.46, 0.87],
+      ["FJ1439", 0.05, 0.53],
+      ["FJ1395", 0.99, 0.32],
+    ] as const) {
+      for (const mirrored of [false, true]) {
+        const part = entries.find((d) => d.id === id + (mirrored ? "M" : ""))!;
+        const muscle = new T.Mesh(closeUp(muscles.geometry, part, false), muscles.material.clone());
+        const sample = (phase: number, active = true) => {
+          walk.show(active, (phase + (mirrored ? 0.5 : 0)) % 1, muscle, "muscle", part);
+          return muscle.material.uniforms.walkSignal.value;
+        };
+        assert.ok(sample(peak) > sample(low) * 3, part.name);
+        assert.equal(sample(peak, false), 0, "Standing removes the example");
+        muscle.geometry.dispose();
+        muscle.material.dispose();
+      }
+    }
     assert.ok(traveled > 135);
     walk.show(false, 0);
     for (const part of group) assert.ok(part.position().equals(part.rest));

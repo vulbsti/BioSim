@@ -3,17 +3,9 @@ import { walkingReturn } from "./walkingReturn";
 import type { BodyMeshes } from "./anatomy";
 import { detailsFor, type Detail } from "./explore";
 import { right, left, head, pelvis, trunk, strideRig } from "./strideRig";
-import { signalMax, smooth, type Signal, type Pace } from "./walking";
+import { signalMax, walkingSignal, smooth, type Signal, type Pace } from "./walking";
 import { diorama, v3, type InteriorScene } from "./tissue";
 
-// Each EMG channel has one named anatomical target. The surface recording
-// over the biceps femoris is illustrated on its long head.
-const source: Record<string, Signal> = {
-  FJ1442: "quad",
-  FJ1395: "hamstring",
-  FJ1439: "shin",
-  FJ1394: "calf",
-};
 type Limb = typeof right;
 function segment(p: Detail, k: Limb) {
   const c = p.bounds.getCenter(v3()),
@@ -207,7 +199,7 @@ export function walkingScene(parts?: BodyMeshes): InteriorScene {
     const background = new Uint32Array(index.length);
     let cursor = 0;
     for (const p of detailsFor(geo)) {
-      const signal = source[p.id.replace(/M$/, "")];
+      const signal = walkingSignal(p.id);
       const section = index.subarray(p.start, p.start + p.count);
       if (signal) {
         const m = add(signal, section);

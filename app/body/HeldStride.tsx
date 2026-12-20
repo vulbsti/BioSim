@@ -1,40 +1,91 @@
 import { useState } from "react";
-import { phaseLabel, stride, wrap } from "./walking";
+import { phaseLabel, stride, wrap, walkingSignal, signalIntensity, strideProfile } from "./walking";
 
 /** Move the held walking example independently of the experiment clock. */
-export function HeldStride({ at, left, move }: { at: number; left: boolean; move: (t: number) => void }) {
+export function HeldStride({
+  at,
+  left,
+  id,
+  move,
+}: {
+  at: number;
+  left: boolean;
+  id: string;
+  move: (t: number) => void;
+}) {
   const [t, show] = useState(at);
   const side = left ? "Left" : "Right";
   const leg = stride(4, t)[left ? "left" : "right"];
   const bend = Math.round((leg.knee * 180) / Math.PI);
   const event = phaseLabel(4, wrap(t + (left ? 0.5 : 0)));
   const pct = Math.round(t * 100);
+  function seek(to: number) {
+    show(to);
+    move(to);
+  }
+  const channel = walkingSignal(id);
+  const track = channel ? strideProfile(4)[channel] : null;
+  const phase = (at: number) =>
+    track ? ((track.indexOf(at) + (left ? track.length / 2 : 0)) % track.length) / track.length : 0;
+  const peak = track ? phase(Math.max(...track)) : 0;
+  const low = track ? phase(Math.min(...track)) : 0;
+  const graph = (p: number) => (channel ? 36 - 33 * signalIntensity(channel, p, left) : 0);
+  const high = Math.abs(peak - t) < 0.003;
   return (
-    <label
-      className="strideRange"
-      title={"One illustrative 4 km/h stride. " + side + " knee bend in the animated pose."}
-    >
-      <span>
-        Stride <b>{pct}%</b>
-      </span>
-      <input
-        type="range"
-        aria-label="Move through one stride"
-        min="0"
-        max="1000"
-        step="1"
-        value={Math.round(t * 1000)}
-        aria-valuetext={pct + "% · " + event + " · " + side + " knee " + bend + "°"}
-        onChange={(e) => {
-          const v = Math.min(0.99999, e.currentTarget.valueAsNumber / 1000);
-          show(v);
-          move(v);
-        }}
-      />
-      <span>
-        {side} knee <b>{bend}°</b>
-      </span>
-      <em>{event}</em>
-    </label>
+    <>
+      {channel && track && (
+        <div
+          className="walkingTrace"
+          role="group"
+          aria-label="Walking muscle signal"
+          title="Amber follows example electrical activity measured over the muscle. The left side mirrors the right."
+        >
+          <span>{left ? "Mirrored" : "Example"} signal</span>
+          <svg
+            viewBox="0 0 100 40"
+            role="img"
+            aria-label={"Surface electrical signal at " + pct + "% of the stride"}
+          >
+            <path d="M0 36H100" stroke="#496270" />
+            <polyline
+              fill="none"
+              stroke="#ffbc5f"
+              strokeWidth="2"
+              points={Array.from({ length: 101 }, (_, i) => i + "," + graph(i / 100).toFixed(2)).join(" ")}
+            />
+            <path d={"M" + t * 100 + " 0V40"} stroke="#f1fafa" />
+            <circle cx={100 * t} cy={graph(t)} r="3" fill="#fff0cc" />
+          </svg>
+          <button type="button" onClick={() => seek(high ? low : peak)}>
+            {high ? "Show low" : "Show peak"}
+          </button>
+        </div>
+      )}
+      <label
+        className="strideRange"
+        title={"One illustrative 4 km/h stride. " + side + " knee bend in the animated pose."}
+      >
+        <span>
+          Stride <b>{pct}%</b>
+        </span>
+        <input
+          type="range"
+          aria-label="Move through one stride"
+          min="0"
+          max="1000"
+          step="1"
+          value={Math.round(t * 1000)}
+          aria-valuetext={pct + "% · " + event + " · " + side + " knee " + bend + "°"}
+          onChange={(e) => {
+            const v = Math.min(0.99999, e.currentTarget.valueAsNumber / 1000);
+            seek(v);
+          }}
+        />
+        <span>
+          {side} knee <b>{bend}°</b>
+        </span>
+        <em>{event}</em>
+      </label>
+    </>
   );
 }

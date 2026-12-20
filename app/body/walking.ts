@@ -4,6 +4,18 @@ export type Pace = 2 | 3 | 4;
 export const signals = ["quad", "hamstring", "shin", "calf"] as const;
 export type Signal = (typeof signals)[number];
 export const strideProfile = (pace: Pace) => profiles[pace];
+// Each EMG channel has one named anatomical target. The surface recording
+// over the biceps femoris is illustrated on its long head.
+const source: Partial<Record<string, Signal>> = {
+  FJ1442: "quad",
+  FJ1395: "hamstring",
+  FJ1439: "shin",
+  FJ1394: "calf",
+};
+export const walkingSignal = (id: string) => source[id.replace(/M$/, "")];
+export function signalIntensity(signal: Signal, t: number, mirror = false) {
+  return read(profiles[4][signal], t + (mirror ? 0.5 : 0)) / signalMax[signal];
+}
 const rad = Math.PI / 180;
 export const thigh = 436,
   shin = 385,
