@@ -3,6 +3,7 @@ import { chamber, regionAt, diameterFraction } from "../simulation/smallAirway";
 import { v3, smooth, sin, cos, pi, sheet, tissue, diorama, type InteriorScene } from "./tissue";
 import { type Section, scatter, spot } from "./cells";
 import { air, lining, type Surface, type Inside } from "./clearance";
+import { airwayLining } from "./airwayLining";
 import { respiratoryFork } from "./respiratoryFork";
 
 const point: Surface = (u, a, r, p) =>
@@ -20,8 +21,9 @@ function outer(u: number, a: number, tight: number) {
 
 function walls(scene: Section) {
   const axis = v3();
-  const inner = tissue(0xc56557, "mucosa", 0.42, 0.67, 0.18);
-  const film = tissue(0x9adad1, "fluid", 0.145, 0.82);
+  const inner = airwayLining();
+
+  const film = tissue(0x9adad1, "fluid", 0.182, 0.82);
   film.transparent = true;
   film.opacity = 0.2;
   film.depthWrite = false;
@@ -52,7 +54,7 @@ function walls(scene: Section) {
     return { grid, idx, mesh };
   });
   const elastin = scatter(scene, "muscle", new T.SphereGeometry(1, 7, 4), spot(0xb94849, 0.01), 5100);
-  const cells = scatter(scene, "lining", new T.IcosahedronGeometry(1, 0), spot(0xc27363, 0.03), 6700);
+  const uv = surface.g.getAttribute("uv");
   return (arc: number, narrow: number, r: Inside, time: number, target: string, changed: boolean) => {
     if (changed) {
       for (const g of [surface, coat]) {
@@ -67,12 +69,14 @@ function walls(scene: Section) {
               g === coat
                 ? 0.83 + 0.15 * sin(u * 51 + a * 2)
                 : 0.83 + 0.16 * (20 * diameterFraction(u, narrow) - radius);
+            if (g === surface) uv.setY(idx, 0.5 + a / (2 * pi));
             g.points.setXYZ(idx, axis.x, axis.y, axis.z);
             g.color.setXYZ(idx, factor, factor * 0.88, factor * 0.94);
           }
         }
         g.finish();
       }
+      uv.needsUpdate = true;
       for (const { grid, idx, mesh } of edges) {
         mesh.visible = idx !== 3 && (idx >= 2 || arc < pi);
         for (let i = 0; i <= grid.rows; i++) {
@@ -114,37 +118,33 @@ function walls(scene: Section) {
         }
       }
       elastin.end();
-      for (let i = 0; i < 78; i++) {
-        for (let j = 0; j < 78; j++) {
-          const u = (i + 0.5 + 0.21 * sin(j * 2 + i)) / 78;
-          const a = (((j + 0.48 + 0.19 * cos(i * 2 + j)) / 78) * 2 - 1) * arc;
-          point(u, a, r(u, a) + 0.39 + 0.26 * smooth(0.91, 1, u), axis);
-          cells.put(
-            axis.x,
-            axis.y,
-            axis.z,
-            0.88,
-            0.88 * diameterFraction(u, narrow),
-            0.52 + 0.11 * sin(3 * i + j),
-            0.28 * sin(i + j),
-            a,
-          );
-        }
-      }
-      cells.end();
       wall.visible = floor.visible = true;
     }
     for (let i = 0; i <= gel.rows; i++) {
       const u = i / gel.rows;
       for (let j = 0; j <= gel.columns; j++) {
         const a = arc * ((j / gel.columns) * 2 - 1);
-        point(u, a, r(u, a) - 1.66 + 0.11 * cos(11 * a + u * 43 + 2.51 * time), axis);
+        point(
+          u,
+          a,
+          r(u, a) -
+            1.66 +
+            0.15 * cos(11 * a + u * 43 + 2 * pi * time) +
+            0.085 * sin(3 * a + u * 72 + 4 * pi * time),
+          axis,
+        );
         gel.points.setXYZ(i * (gel.columns + 1) + j, axis.x, axis.y, axis.z);
       }
     }
     gel.finish();
+    // A hair needs a visible root even while the wall is translucent.
+    if (target === "mucus" || target === "cilia") {
+      inner.opacity = 0.54;
+      inner.depthWrite = true;
+      inner.color.setHex(0xa5574d);
+    } else inner.color.setHex(0xc57565);
     if (target && target !== "muscle") (elastin.mesh.material as T.Material).opacity = 0.042;
-    film.opacity = target === "mucus" ? 0.67 : target ? 0.032 : 0.215;
+    film.opacity = target === "mucus" ? 0.34 : target === "cilia" ? 0.115 : target ? 0.052 : 0.18;
   };
 }
 
@@ -155,7 +155,6 @@ export function bronchioleScene(): InteriorScene {
     split = respiratoryFork(scene, point, lumen, outer),
     flow = air(scene, point, split.trace);
   let prior = -1;
-  let time = 0;
   const { group, focus, dispose } = scene;
   return {
     group,
@@ -164,21 +163,29 @@ export function bronchioleScene(): InteriorScene {
       return part?.userData.fork ?? part?.name;
     },
     dispose,
-    update(f, dt, _breath, target, _opening, _elapsed, _late, study, cycle) {
+    update(f, _dt, _breath, target, _opening, _elapsed, _late, study, cycle) {
       const unit = study?.branch ?? chamber(f.breaths, 0),
         narrow = unit.narrow;
       const arc = study?.lumen ? pi : pi * 0.536;
-      const current = regionAt(unit, cycle?.phase ?? 0.22);
+      const time = cycle?.phase ?? 0.22;
+      const current = regionAt(unit, time);
       group.rotation.y = study?.lumen ? pi * 0.5 : 0;
       const r: Inside = (u, a) => lumen(u, a, narrow);
       focus(target, split.select(target));
-      time += dt;
       const key = narrow + (study?.lumen ? 100 : 0);
       structure(arc, narrow, r, time, target, key !== prior);
       prior = key;
-      clear(time, arc, r);
+      clear(time, arc, r, target);
       split.update(current.fill, f.tidal, !!study?.lumen);
-      flow(current.fill, current.flow, r, !!study?.lumen, target);
+      // A close-up sits at the film. Air cues nearer the camera would
+      // cover the tips, except when the visitor asks to see the air itself.
+      flow(
+        current.fill,
+        study?.atLining && target !== "stream" ? 0 : current.flow,
+        r,
+        !!study?.lumen,
+        target,
+      );
     },
   };
 }

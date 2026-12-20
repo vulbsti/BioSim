@@ -2540,9 +2540,9 @@ export function BodyView(props: Props) {
         size = downAirway
           ? 78
           : lining
-            ? Math.max(19, 28 / camera.aspect)
+            ? Math.max(12.8, 20 / camera.aspect)
             : Math.max(98, 202 / camera.aspect);
-        if (lining) center.set(-27, -3, -14);
+        if (lining) center.set(-30, -5, -12);
         else center.set(downAirway ? 0 : 13, 0, 0);
         camera.near = 0.12;
         if (downAirway) {
@@ -3849,7 +3849,7 @@ export function BodyView(props: Props) {
               ? live.current.zone === "section"
                 ? -0.14
                 : live.current.zone === "lining"
-                  ? 0.22
+                  ? 0.28
                   : 0
               : mode === "swallow" && live.current.zone === "entrance"
                 ? -1.37
@@ -3880,7 +3880,7 @@ export function BodyView(props: Props) {
               ? downAirway
                 ? 0
                 : live.current.zone === "lining"
-                  ? -0.31
+                  ? 0.095
                   : 0.09
               : mode === "uptake"
                 ? 0.125
@@ -5626,7 +5626,7 @@ export function BodyView(props: Props) {
                                       pocket: pocketId(zone.replace(/^at-rim-(?:end|side)-/, "pocket-")),
                                     }
                                   : mode === "bronchiole" && depth
-                                    ? { ...depth, lumen: zone === "bore" }
+                                    ? { ...depth, lumen: zone === "bore", atLining: zone === "lining" }
                                     : (depth ?? undefined),
           cycle,
         );

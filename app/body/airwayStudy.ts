@@ -17,13 +17,13 @@ const parts: Site[] = [
     id: "mucus",
     name: "Mucus",
     color: "#bde2cb",
-    note: "A thin film of mucus traps dust. Follow the brown flecks as the film carries them toward the throat, even when air enters the lung.",
+    note: "A thin film catches dust. In Lining view, drag the breath forward and track a brown fleck toward the throat. The film keeps going when air reverses.",
   },
   {
     id: "cilia",
     name: "Cilia",
     color: "#f6dca4",
-    note: "These fine hairs beat together. Their stronger stroke pushes the film toward the throat. Choose Lining view to see the sweep up close.",
+    note: "Choose Lining view and drag one breath. The hairs push the film toward the throat, then bend back low. Five slow sweeps stand in for many faster strokes.",
   },
   {
     id: "stream",
