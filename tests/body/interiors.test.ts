@@ -6795,3 +6795,48 @@ test("A gastric bite sheds into the moving pool. Aging and reversing one squeeze
   assert.deepEqual(snapshot(), dry);
   g.dispose();
 });
+import { sortingAt } from "../../app/body/pylorus";
+test("One squeeze turns a coarse piece back while a flake crosses into the first bend", () => {
+  const data = timeline("meal", 75, false, null, "mixed"),
+    water = timeline("drink", 600);
+  const s = bendScene(),
+    view = studyFor("gut", "bend~antrum", "meal", true)!;
+  const piece = (id: string) => s.group.getObjectByName(id) as T.Mesh;
+  const show = (frame: (typeof data)[number], p: number, continued = false, t = "") => {
+    s.update(frame, 0, 0, t, 1, p * squeezeSeconds, false, { ...view, followPortion: continued });
+    s.group.updateMatrixWorld(true);
+  };
+  for (const f of [data[0], water[48]]) {
+    show(f, 0.68);
+    assert.ok(!piece("flake").visible && !piece("coarse").visible);
+  }
+  const frame = data[48];
+  let prior = pylorusAt - 55;
+  for (let i = 1; i <= 100; i++) {
+    const a = entryAt(frame, (squeezeSeconds * i) / 100),
+      pair = sortingAt(a);
+    assert.ok(pair.visible && pair.coarse.s < pylorusAt - 8);
+    if (i <= 75) assert.ok(pair.coarse.s >= prior);
+    if (i > 76) assert.ok(pair.coarse.s <= prior);
+    prior = pair.coarse.s;
+    if (Math.abs(pair.flake.s - pylorusAt) < 2) assert.ok(a.motion.gate > 0.4);
+  }
+  show(frame, 0.68);
+  const flakePosition = piece("flake").position.clone();
+  for (const name of ["flake", "coarse"]) {
+    const p = piece(name).position.clone();
+    const eye = new T.Vector3(-36, 1140, 128);
+    assert.equal(s.pick(new T.Raycaster(eye, p.clone().sub(eye).normalize())), name);
+    show(frame, 0.68, false, name);
+    assert.ok(piece(name).position.equals(p));
+    assert.ok((piece("portion").material as T.Material).opacity < 0.5);
+  }
+  show(frame, 0.68, true, "flake");
+  assert.ok(flakePosition.equals(piece("flake").position));
+  show(frame, stops[1].at, true, "flake");
+  assert.ok(piece("flake").position.distanceTo(portionRing(stops[1].at).p) < 11);
+  show(frame, 0.68);
+  assert.ok(flakePosition.equals(piece("flake").position));
+  assert.equal(studyFor("gut", "bend~~flake", "drink", false)!.target, "");
+  s.dispose();
+});
