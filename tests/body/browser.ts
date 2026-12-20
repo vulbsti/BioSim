@@ -10980,6 +10980,69 @@ try {
     await click("Granules");
     await p.locator('canvas[data-target=""]').waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=72&still=1&organ=pancreas&view=islet~~beta-5&phase=.36&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const islet = p.locator('.bodyScene[data-state=ready] canvas[data-tissue=islet][data-target="beta-5"]');
+    await islet.waitFor();
+    await p.waitForTimeout(550);
+    const start = await islet.getAttribute("data-camera");
+    await click("One release");
+    const step = p.getByLabel("One insulin release", { exact: true }),
+      cv = p.locator('canvas[data-tissue="beta-release"]');
+    await heading("Cell 5 · one release");
+    await cv.waitFor();
+    await step.fill("24");
+    await p.waitForTimeout(550);
+    const camera = await cv.getAttribute("data-camera");
+    await click("Calcium");
+    await cv.and(p.locator("canvas[data-target=trigger]")).waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("Calcium");
+    await step.fill("47");
+    await p.waitForTimeout(250);
+    const released = await cv.screenshot();
+    await click("Hold this sac");
+    await p.getByRole("button", { name: "Allow fusion" }).first().waitFor();
+    await p.waitForTimeout(250);
+    assert.equal(await step.inputValue(), "47");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    assert.ok(!released.equals(await cv.screenshot()));
+    await click("Allow fusion");
+    await click("Ride along");
+    await p.locator('canvas[data-extent="insulin-release-ride"]').waitFor();
+    await p.waitForTimeout(300);
+    const near = await cv.getAttribute("data-camera");
+    assert.notEqual(near, camera);
+    await step.fill("64");
+    await p.waitForTimeout(350);
+    const atWall = await cv.getAttribute("data-camera");
+    assert.notEqual(atWall, near);
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await click("Back to islet");
+    await islet.waitFor();
+    await p.waitForTimeout(520);
+    assert.equal(await islet.getAttribute("data-camera"), start);
+    await p.goto(saved);
+    await ready();
+    await p.locator('canvas[data-extent="insulin-release-ride"]').waitFor();
+    await p.waitForTimeout(520);
+    assert.equal(await step.inputValue(), "64");
+    assert.equal(await cv.getAttribute("data-camera"), atWall);
+    await click("See route to liver");
+    await p.locator('.bodyScene[data-state=ready] canvas[data-extent="insulin"]').waitFor();
+    await click("Previous view");
+    await cv.waitFor();
+    assert.equal(await step.inputValue(), "64");
+    await click("Back to islet");
+    await islet.waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "72");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

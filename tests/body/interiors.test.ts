@@ -7319,3 +7319,57 @@ test("Picking a beta cell retains its neighbors and the local release phase on a
   assert.equal(studyFor("pancreas", "islet~~beta-19", "meal")!.target, "");
   scene.dispose();
 });
+import { betaEvent, packetPoint, source, windowY, floor as betaFloor } from "../../app/body/betaPacket";
+import { betaReleaseScene } from "../../app/body/betaRelease";
+test("A granule opens before its contents reach the capillary, and a held membrane leaves them all inside", () => {
+  for (let i = 0; i <= 200; i++) {
+    const t = i / 200,
+      a = betaEvent(t),
+      b = betaEvent(t, true);
+    assert.equal(a.calcium, b.calcium);
+    assert.equal(a.dock, b.dock);
+    assert.equal(b.radius, 0);
+    assert.equal(b.stored, 1);
+    assert.ok(a.radius >= 0 && a.stored >= 0 && a.gap >= 0 && a.blood >= 0 && a.downstream >= 0);
+    assert.ok(Math.abs(a.stored + a.gap + a.blood + a.downstream - 1) < 1e-9);
+    if (a.stored > 0 && a.stored < 1) assert.ok(a.radius > 0);
+    for (let j = 0; j < 42; j++) {
+      const p = packetPoint(t, j / 41, j * 2.4);
+      if (p.scale <= 0.01) continue;
+      if (Math.abs(p.y - betaFloor) < 0.27) assert.ok(Math.abs(p.x - source) < a.radius);
+      if (Math.abs(p.y - windowY) < 0.26) assert.ok(Math.abs(p.x - source) < 1.07);
+      if (p.x > source + 1.6) assert.ok(p.arrived);
+    }
+  }
+  const frame = timeline("meal", 75)[72],
+    d = studyFor("pancreas", "beta-release~islet!!beta-5", "meal")!;
+  const held = studyFor("pancreas", "beta-release~islet!!beta-5~~held", "meal")!;
+  const lower = studyFor("pancreas", "beta-release~islet!!beta-14", "meal")!;
+  assert.equal(d.parent, "islet~~beta-5");
+  assert.equal(held.blocked, true);
+  assert.equal(studyFor("pancreas", targetAddress(held, "trigger"), "meal")!.blocked, true);
+  const s = betaReleaseScene();
+  const sample = (t: number, study = d) => {
+    s.update(frame, 0, 0, "", 1, t, false, study);
+    s.group.updateMatrixWorld(true);
+    let count = 0;
+    s.group.traverseVisible((o) => {
+      if (o instanceof T.InstancedMesh) {
+        assert.ok(o.count <= o.instanceMatrix.count);
+        if (o.name === "insulin") count += o.count;
+      }
+    });
+    assert.ok(s.follow);
+    return { p: s.follow.clone(), count };
+  };
+  assert.equal(sample(0.32).count, 0);
+  assert.ok(sample(0.44).count > 0);
+  const open = sample(0.76);
+  assert.ok(open.p.y < windowY && open.p.x > source);
+  const stopped = sample(0.76, held);
+  assert.equal(stopped.count, 0);
+  assert.ok(stopped.p.y > betaFloor);
+  assert.equal(sample(0.76, lower).p.y, -open.p.y);
+  assert.deepEqual(sample(0.76), open);
+  s.dispose();
+});

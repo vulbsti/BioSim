@@ -15,6 +15,7 @@ import { voidStudy } from "./voidingStudy";
 import { outletMode, type OutletMode } from "../simulation/voiding";
 import { ovarianStudy } from "./ovarianStudy";
 import { pelvisStudy } from "./pelvisStudy";
+import { betaStudy } from "./betaReleaseStudy";
 import { acinusStudy } from "./acinusStudy";
 import { pancreasStudy } from "./pancreasStudy";
 import { lobularStudy } from "./lobuleStudy";
@@ -199,6 +200,7 @@ export type StudyKind =
   | "tunnel"
   | "villus"
   | "islet"
+  | "beta-release"
   | "sinusoid-wall"
   | "insulin-capture"
   | "sinusoids"
@@ -302,6 +304,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "acid-gate": "Gastric pump · 5YLU + 6JXH",
   "pancreas-cut": "Pancreas · curved section",
   acinus: "Pancreas · one acinus",
+  "beta-release": "Islet · one enlarged granule",
   aorta: "Aorta · one beat",
   "head-supply": "Head and arms · one beat",
   "lung-loop": "Pulmonary circulation · one beat",
@@ -547,7 +550,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.kind === "taste-bud") return variant(d, d.blocked ? "held" : "", d.target === target ? "" : target);
   if (d.kind === "tears") return variant(d, d.blocked ? "blocked" : "", d.target === target ? "" : target);
   if (d.kind === "flavor") return variant(d, d.blocked ? "pinched" : "", d.target === target ? "" : target);
-  if (d.kind === "acinus" || d.kind === "sweat-coil" || d.kind === "ureter")
+  if (d.kind === "beta-release" || d.kind === "acinus" || d.kind === "sweat-coil" || d.kind === "ureter")
     return variant(d, d.blocked ? "held" : "", d.target === target ? "" : target);
   if (d.kind === "barrier") return variant(d, d.blocked ? "low" : "", d.target === target ? "" : target);
   if (d.kind === "parietal" || d.kind === "principal" || d.kind === "pept1" || d.kind === "chromaffin")
@@ -602,6 +605,7 @@ export function studyFor(
   if (focus === "liver" && id === "meal" && name === "insulin-capture") return captureStudy(parent, target);
   if (focus === "liver" && id === "meal" && name === "sinusoid-wall") return sinusoidStudy(parent, target);
   if (focus === "liver" && name === "sinusoids") return lobularStudy(parent, target, id);
+  if (focus === "pancreas" && name === "beta-release") return betaStudy(parent, target, sample === "held");
   if (focus === "pancreas" && name === "acinus") return acinusStudy(parent, target, sample === "held");
   if (focus === "pancreas" && name === "pancreas-cut") return pancreasStudy(parent, target, id);
   if ((focus === "liver" || focus === "kidneys") && name === "caval-return")

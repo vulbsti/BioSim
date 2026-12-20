@@ -24,7 +24,7 @@ export const areas = [
     "gut bowel",
   ),
   area("Colon", ["gut"], "colon colon-path flora", "gut large intestine bowel"),
-  area("Pancreas", ["pancreas"], "pancreas-cut islet acinus", "pancreatic"),
+  area("Pancreas", ["pancreas"], "pancreas-cut islet beta-release acinus", "pancreatic"),
   area("Gallbladder & ducts", ["gallbladder", "pancreas", "liver"], "biliary mixing", "gall bladder bile"),
   area(
     "Liver",

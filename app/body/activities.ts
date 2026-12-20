@@ -522,6 +522,14 @@ export const destinations: Destination[] = [
     words: "islets beta cell release glucose hormone signal blood sugar",
   },
   {
+    subject: "Fuel",
+    title: "Open one insulin packet",
+    region: "pancreas",
+    view: "beta-release~islet!!beta-5",
+    preset: "insulin",
+    words: "pancreatic islet beta cell calcium insulin granule fusion pore blood capillary exocytosis",
+  },
+  {
     subject: "Senses",
     title: "Follow a toe signal to the brain",
     region: "brain",
