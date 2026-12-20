@@ -9323,3 +9323,26 @@ test("Short links preserve an event, a cut and a pause with a fitted camera", as
   assert.equal(readView(new URLSearchParams("case=run&still=0")), undefined);
   assert.equal(readView(new URLSearchParams("still=1&pose=invalid")), undefined);
 });
+import { leafletIds, leafletGroup, valveLeaflet } from "../../app/pulse/valveSeat";
+test("the three aortic pockets keep their attachments, close edge to edge and separate on ejection", () => {
+  const cusps = leafletIds
+    .filter((id) => leafletGroup(id) === "aortic")
+    .map((id) => valveLeaflet("aortic", id));
+  assert.equal(cusps.length, 3);
+  for (const [index, cusp] of cusps.entries()) {
+    const next = cusps[(index + 1) % 3];
+    const rim = cusp.getAttribute("rim");
+    const width = (rim.array as Float32Array).findIndex((t) => t > 0);
+    const at = (g: T.BufferGeometry, i: number, attribute = "position") =>
+      new T.Vector3().fromBufferAttribute(g.getAttribute(attribute), i);
+    for (let j = 0; j < width; j++) assert.ok(at(cusp, j).distanceTo(at(cusp, j, "opened")) < 1e-4);
+    for (let j = 0; j < width / 2; j++) {
+      const a = rim.count - 1 - j,
+        b = rim.count - width + j;
+      assert.ok(at(cusp, a).distanceTo(at(next, b)) < 1e-4, "no daylight along the paired seam");
+      if (j > width / 4)
+        assert.ok(at(cusp, a, "opened").distanceTo(at(next, b, "opened")) > 5, "open passage");
+    }
+  }
+  cusps.forEach((g) => g.dispose());
+});

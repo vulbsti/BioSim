@@ -15,7 +15,8 @@ export function semilunar(d: Section, key: "aortic" | "pulmonary", parent = d.gr
         width = (rim.array as Float32Array).findIndex((v) => v > 0);
       const color = new T.BufferAttribute(new Float32Array(rim.count * 3), 3);
       const tone = new T.Color(),
-        border = new T.Color(1.45, 1.41, 1.39);
+        border = new T.Color(1.45, 1.41, 1.39),
+        hinge = new T.Color(0.48, 0.213, 0.177);
       for (let i = 0; i < rim.count; i++) {
         const t = rim.getX(i),
           u = (i % width) / (width - 1);
@@ -28,6 +29,11 @@ export function semilunar(d: Section, key: "aortic" | "pulmonary", parent = d.gr
         tone
           .setRGB(0.89 + 0.1 * threads, 0.69 + 0.14 * threads, 0.59 + 0.115 * threads)
           .lerp(border, Math.min(1, 0.23 * t + 0.61 * band + 0.58 * middle));
+        if (key === "aortic") {
+          const lip = Math.exp(-((t - 0.886) ** 2) * 245);
+          tone.lerp(hinge, 1 - T.MathUtils.smoothstep(t, 0.04, 0.62)).lerp(border, 0.43 * lip + 0.4 * middle);
+          tone.multiplyScalar(1 - 0.8 * band);
+        }
         color.setXYZ(i, tone.r, tone.g, tone.b);
       }
       paint.vertexColors = true;

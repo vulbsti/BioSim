@@ -138,7 +138,7 @@ vec3 endocardium(vec3 p,vec3 E,vec3 N){
  c+=vec3(1.,.81,.79)*(.62*spark+.34*second+.13*pow(1.-facing,3.))*gloss;
  return mix(c,vec3(.096,.012,.019),smoothstep(12.,80.,length(E))*.89);
 }
-uniform float deficit,highlight,chest,section,sideGlow,lensOn,roomKey,fromOutlet;
+uniform float deficit,highlight,chest,section,sideGlow,lensOn,roomKey,outletDepth;
 uniform vec3 seatCenter,seatNormal;
 uniform vec3 selectedCenter;
 void main(){
@@ -157,7 +157,7 @@ void main(){
  if(roomKey>0.&&tissue>.5)discard;
  // From above the outlet, keep the inner arterial lining in place of
  // closed triangles on the outer atlas at the vessel attachment.
- if(fromOutlet>.5&&dot(pos-seatCenter,seatNormal)>-5.)discard;
+ if(outletDepth>.5&&dot(pos-seatCenter,seatNormal)>-outletDepth)discard;
  #ifdef SURFACE
  if(section>.5&&acrossCut(local)+retreat>0.)discard;
  #else
@@ -273,7 +273,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
   const uniforms = {
     picking: { value: 0 },
     lensOn: { value: 0 },
-    fromOutlet: { value: 0 },
+    outletDepth: { value: 0 },
     seatCenter: { value: new T.Vector3() },
     seatNormal: { value: new T.Vector3() },
     focus: { value: 0 },
@@ -515,7 +515,12 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     present,
     build,
     update(
-      model: Pick<Circulation, "met"> & { gases?: OxygenSides; inRoom?: Chamber; outlet?: Valve },
+      model: Pick<Circulation, "met"> & {
+        gases?: OxygenSides;
+        inRoom?: Chamber;
+        outlet?: Valve;
+        externalRoot?: boolean;
+      },
       cycle: HeartCycle,
       phase: number,
       breath: number,
@@ -529,7 +534,9 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       detail = 0,
     ) {
       uniforms.lensOn.value = +!!lens;
-      uniforms.fromOutlet.value = +!!model.outlet;
+      // The arch's intact sleeve ends 13 mm behind its valve. Stop
+      // the adjacent ventricular surface just inside that lining.
+      uniforms.outletDepth.value = model.outlet ? (model.externalRoot ? 12.5 : 5) : 0;
       const seat = lens ?? model.outlet;
       if (seat) {
         uniforms.seatCenter.value.copy(valveOrigin(seat));
@@ -579,6 +586,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
           uniforms.shortening.value,
           lens,
           model.outlet,
+          model.externalRoot,
         );
       uniforms.breath.value = (1 - Math.cos(breath * 2 * Math.PI)) * 0.5;
       uniforms.deficit.value = 1 - model.met;

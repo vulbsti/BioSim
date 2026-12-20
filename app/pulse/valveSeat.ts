@@ -338,10 +338,15 @@ function pocket(k: "aortic" | "pulmonary", i: number, open: boolean) {
       free.applyAxisAngle(new V(0, 0, 1), (k === "pulmonary" ? 0.16 : 0.212) * arch);
       free.z += (k === "pulmonary" ? 0.91 : 1.07) * Math.pow(u, 8) - (k === "pulmonary" ? 1.4 : 1.57) * arch;
     } else free.z += 0.46 * bell;
-    const p = base.lerp(free, t);
+    // Bow a closed aortic cusp into a shallow pocket. Move only
+    // its belly, keeping the matched seam and wall insertion fixed.
+    const closedAorta = k === "aortic" && !open;
     const curve = Math.sin(pi * t) * bell;
-    p.addScaledVector(dir, curve * span * (open ? 0.009 : 0.23));
-    p.z += curve * span * (open ? -0.016 : -0.134);
+    const z = T.MathUtils.lerp(base.z, free.z, t);
+    const p = base.lerp(free, closedAorta ? t + 0.2 * curve : t);
+    if (closedAorta) p.z = z;
+    p.addScaledVector(dir, curve * span * (open ? 0.009 : closedAorta ? 0.075 : 0.23));
+    p.z += curve * span * (open ? -0.016 : closedAorta ? -0.245 : -0.134);
     p.z += curve * (0.17 * Math.sin(29 * s + 2 * t) + 0.79 * Math.pow(t, 3));
     return p;
   };

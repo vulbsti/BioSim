@@ -4517,6 +4517,7 @@ export function BodyView(props: Props) {
           : live.current.stomachSurface || isReceiving(zone)
             ? "cutaway"
             : depth?.kind;
+      const showVentricle = mode === "aorta" && !!rootLook(zone);
       const deliveryNow = mode === "uptake" || (showPair && !branch && live.current.metric === "action");
       const replay = live.current.clip;
       const moving = replay?.playing ?? animation;
@@ -4737,12 +4738,14 @@ export function BodyView(props: Props) {
           }
         }
         const kind = mode ?? specimenKind;
-        if (kind && !details.has(kind)) {
-          const specimen = specimens[kind](meshes, depth?.glandSide);
+        const required: (StudyKind | undefined | null)[] = showVentricle ? [kind, "chambers"] : [kind];
+        for (const view of required) {
+          if (!view || details.has(view)) continue;
+          const specimen = specimens[view](meshes, depth?.glandSide);
           specimen.group.userData.side = depth?.glandSide;
           if (vessels) specimen.connect?.(vessels);
           scene.add(specimen.group);
-          details.set(kind, specimen);
+          details.set(view, specimen);
         }
         for (const [n, d] of details)
           d.group.visible = n === kind && (!specimenKind || !!inAtlas(specimenKind));
@@ -5395,6 +5398,18 @@ export function BodyView(props: Props) {
                                     : (depth ?? undefined),
           cycle,
         );
+        // Look back through the arch's moving cusps into the real
+        // chamber scene. Both views sample the same beat.
+        if (showVentricle && depth) {
+          details
+            .get("chambers")!
+            .update(f, 0, breath, "", 1, beatPhase.current, false, {
+              ...depth,
+              aboveCusps: zone,
+              inRoom: "lv",
+              pulse: beatCycle.current ?? undefined,
+            });
+        }
         const follow =
           rider ||
           zone === "one-portion" ||
