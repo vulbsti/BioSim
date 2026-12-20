@@ -138,6 +138,7 @@ import {
   turnAddress,
   releaseAddress,
   variant,
+  bendCrossing,
   type StudyKind,
   locationCaptions,
 } from "./depth";
@@ -837,7 +838,13 @@ export default function Body() {
             select("gut");
             rememberEntry(null);
             const dest = fromCrossing?.transfer
-              ? variant(fromCrossing, material, fromCrossing.transfer === material ? fromCrossing.target : "")
+              ? fromCrossing.kind === "bend"
+                ? bendCrossing(fromCrossing, material)
+                : variant(
+                    fromCrossing,
+                    material,
+                    fromCrossing.transfer === material ? fromCrossing.target : "",
+                  )
               : address("villus", view) + "~~" + material;
             study(dest);
             pick(

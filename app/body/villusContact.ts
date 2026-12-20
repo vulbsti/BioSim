@@ -91,8 +91,8 @@ export function onward(paths: Network, k: Crossing, t: number) {
 export function washContact(
   scene: Section,
   body: T.Group,
-  surface: Sheet,
-  rows: IntestinalRow[],
+  surface: Sheet | undefined,
+  rows: IntestinalRow[] | undefined,
   paths: Network,
 ) {
   const active = new T.Group();
@@ -167,13 +167,17 @@ export function washContact(
     center.copy(portalPoint()).applyMatrix4(m);
     // A small illuminated patch on the actual meniscus. Fade towards
     // the surrounding pool and leave the open face of the villus clear.
-    const contact = liquidPoint(surface, rows, center.x, center.z);
+    // In the long passage the camera finds an actual meniscus. At the
+    // first bend a visitor can pick a tip above the pool. In that case
+    // the replay illustrates a film touching it, on the same local axes.
+    const point = (x: number, z: number) => (surface && rows ? liquidPoint(surface, rows, x, z) : center);
+    const contact = point(center.x, center.z);
     if (!contact) {
       active.visible = false;
       return;
     }
     function stream(x: number, z: number) {
-      const root = liquidPoint(surface, rows, center.x + x, center.z + z);
+      const root = point(center.x + x, center.z + z);
       sample.set(center.x + x, root?.y ?? contact!.y, center.z + z);
       const eddy = 1.17 * cos(3 * x + 2 * z - 5 * t) + 0.58 * sin(3 * z + 8 * t);
       const wave =
@@ -230,10 +234,16 @@ export function washContact(
     const collecting = smooth(0.31, 0.435, t);
     const fade = smooth(1, 0.948, t);
     const wall = smooth(0.105, 0.213, t) * smooth(0.571, 0.434, t);
-    const size = (0.91 - 0.44 * smooth(0.235, 0.42, t)) * (1 - 0.695 * wall) * fade;
+    // The bend uses these symbols on a smaller section. Keep the
+    // material recognizable as it passes through the cut-open cell.
+    const size =
+      (0.91 - 0.44 * smooth(0.235, 0.42, t)) *
+      (1 - 0.695 * wall) *
+      fade *
+      (surface ? 1 : (k === "glucose" ? 2.18 : fat ? 1.58 : 1.72) * (1 + 0.4 * wall));
     light.color.setHex(water ? 0x6de7ff : 0xffdd78);
     light.position.copy(cursor);
-    light.intensity = (0.23 - 0.195 * wall) * size;
+    light.intensity = (0.23 - 0.195 * wall) * size * (surface ? 1 : 0.31);
     sugar.visible = k === "glucose" && size > 0.001;
     sugar.position.copy(cursor);
     sugar.scale.setScalar(size);

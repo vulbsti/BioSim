@@ -46,6 +46,7 @@ export function locatePortion(bar: HTMLDivElement, seconds: number) {
 }
 
 export function PortionCycle({
+  initial,
   bar,
   playing,
   water,
@@ -55,6 +56,7 @@ export function PortionCycle({
   bar: RefObject<HTMLDivElement | null>;
   playing: boolean;
   water: boolean;
+  initial: number;
   toggle: () => void;
   seek: (part: number) => void;
 }) {
@@ -87,7 +89,7 @@ export function PortionCycle({
           type="range"
           min={0}
           max={1000}
-          defaultValue={0}
+          defaultValue={Math.round(1000 * initial)}
           onInput={(e) => seek(+e.currentTarget.value / 1000)}
         />
       </div>

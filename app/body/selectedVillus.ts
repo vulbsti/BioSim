@@ -284,15 +284,24 @@ export function villusCore(scene: Section, body: T.Group) {
       cells.put(at.x, at.y, at.z, r, r * 0.64, r * 0.69, u * 5 + i, u * 8 + 3 * i, u * 6 - i);
     }
   };
-  function move(m: T.Matrix4, f: Frame, time: number, flow?: "blood" | "lymph", surfaceFocus = false) {
+  function move(
+    m: T.Matrix4,
+    f: Frame,
+    time: number,
+    flow?: "blood" | "lymph",
+    surfaceFocus = false,
+    tracing = false,
+  ) {
     materials.forEach((paint, i) => {
       const dim =
         surfaceFocus ||
         (!!flow && (flow === "lymph") !== (paint === milk || paint === droplets.mesh.material));
-      paint.opacity = opacity[i] * (dim ? 0.115 : 1);
-      if (i > 3 && paint.transparent !== dim) {
-        paint.transparent = dim;
-        paint.depthWrite = !dim;
+      const moving = paint === cells.mesh.material || paint === droplets.mesh.material;
+      const fade = dim || tracing;
+      paint.opacity = opacity[i] * (dim ? 0.115 : moving && tracing ? 0.39 : 1);
+      if (moving && paint.transparent !== fade) {
+        paint.transparent = fade;
+        paint.depthWrite = !fade;
         paint.needsUpdate = true;
       }
     });

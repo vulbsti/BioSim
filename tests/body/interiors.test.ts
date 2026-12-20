@@ -8945,3 +8945,51 @@ test("Magnifying an attached villus preserves its local axes, neighbors, cut and
     s.dispose();
   }
 });
+import { bendCrossing } from "../../app/body/depth";
+test("A held duodenal projection supplies one cell and two different exits during transfer", () => {
+  const s = bendScene(),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  const origin = address("bend", "antrum~cutaway", "leaf-26947-blood") + "~open";
+  const d = studyFor("gut", origin, "meal", true)!;
+  const key = bendCrossing(d, "glucose", 0.9923);
+  const back = studyFor("gut", key, "meal", true)!;
+  assert.equal(back.portionPhase, 0.9923);
+  assert.equal(back.parent, origin);
+  const change = bendCrossing(back, "fat");
+  assert.equal(studyFor("gut", change, "meal", true)?.parent, origin);
+  assert.equal(studyFor("gut", change, "meal", false)?.transfer, undefined);
+  assert.equal(studyFor("gut", key, "drink")?.transfer, undefined);
+  assert.equal(studyFor("gut", key.replace("-992300", "-1111111"), "meal", true)?.transfer, undefined);
+  assert.equal(studyFor("gut", key.replace("26947-blood", "26941-blood"), "meal", true)?.transfer, undefined);
+  const run = (kind: "glucose" | "amino" | "fat", t: number) => {
+    const view = studyFor("gut", bendCrossing(back, kind), "meal", true)!;
+    assert.equal(view.target, "leaf-26947");
+    assert.equal(view.transfer, kind);
+    s.update(f, 0, 0, view.target, 1, t, false, { ...view, followPortion: true, lumen: true });
+    s.group.updateMatrixWorld(true);
+    const core = s.group.getObjectByName("villus-core")!;
+    const v = s.follow!.clone();
+    assert.ok(v.distanceTo(onward(villusNetwork(), kind, t).applyMatrix4(core.matrixWorld)) < 1e-6);
+    return v;
+  };
+  try {
+    const cell = run("glucose", 0.31);
+    const lining = s.group.getObjectByName("absorbing-cell")!;
+    const local = lining.worldToLocal(cell.clone());
+    assert.ok(Math.abs(local.y) < 1 && Math.hypot(local.x, local.z) < 0.01);
+    assert.ok(cell.distanceTo(run("fat", 0.31)) < 1e-7);
+    const sugar = run("glucose", 0.81);
+    assert.ok(sugar.distanceTo(run("amino", 0.81)) < 1e-7);
+    const fat = run("fat", 0.81);
+    assert.ok(fat.distanceTo(sugar) > 0.16);
+    assert.ok(cell.distanceTo(run("glucose", 0.31)) < 1e-7);
+    s.update(f, 0, 0, d.target, 0.64, 0.9923 * portionSeconds, false, {
+      ...d,
+      lumen: true,
+      followPortion: true,
+    });
+    assert.ok(!s.group.getObjectByName("lining-contact")!.parent!.visible);
+  } finally {
+    s.dispose();
+  }
+});

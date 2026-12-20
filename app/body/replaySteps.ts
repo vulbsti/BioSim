@@ -82,7 +82,7 @@ export function stepsOf(d: Study): Moment[] {
           },
         ];
   if (d.kind === "gastric-fluid") return juiceSteps;
-  if (d.transfer) return crossingSteps(d.transfer, d.kind === "tunnel");
+  if (d.transfer) return crossingSteps(d.transfer, d.kind === "tunnel" || d.kind === "bend");
   if (d.kind === "fingertip") return fingerSteps;
   if (d.kind === "axon") return axonMoments(!!d.blocked);
   if (d.foot) return soleMoments(d.foot, !!d.blocked);

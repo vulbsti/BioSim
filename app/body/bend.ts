@@ -3,7 +3,7 @@ import { pylorusPieces } from "./pylorus";
 import { bendVillus } from "./bendVillus";
 import { movingBend } from "./insideBend";
 import { mucosalLeaves, duodenalPapilla } from "./duodenalLining";
-import { extendedBend, followingAllowed, portionRing } from "./outletPortion";
+import { extendedBend, followingAllowed, portionRing, portionSeconds } from "./outletPortion";
 import { squeezeSeconds } from "./gastric";
 import { refine } from "../pulse/refine";
 import { diorama, sheet, tissue, v3, noise, bump, smooth, pi, sin, cos, type InteriorScene } from "./tissue";
@@ -400,11 +400,11 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       return hit ? (leaves?.site(hit) ?? hit.object.name) : undefined;
     },
     update(f, dt, _breath, target, opening, elapsed, _late, info) {
-      time = elapsed ?? time + dt;
+      time = info?.portionPhase !== undefined ? info.portionPhase * portionSeconds : (elapsed ?? time + dt);
       const site = info?.lumen ? bendIndex(target) : undefined;
       // Hold the fold and passing meal still while the local circulation runs.
       if (info?.atTip && patch && held && held.site === site && held.time === time && held.frame === f) {
-        patch.draw(f, dt, opening, info);
+        patch.draw(f, dt, opening, info, elapsed ?? 0, follow);
         return;
       }
       held = undefined;
@@ -523,7 +523,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
         turn?.(a, true, true);
         patch.group.visible = true;
         patch.fit(site);
-        patch.draw(f, dt, opening, info);
+        patch.draw(f, dt, opening, info, elapsed ?? 0, follow);
         held = { site, time, frame: f };
       }
     },

@@ -2,7 +2,8 @@ import * as T from "three";
 import { diorama, v3, tissue, sheet } from "./tissue";
 import { villusCore, villusSleeve } from "./selectedVillus";
 import { wallMaterial } from "./intestinalWall";
-import { surfaceCells } from "./villusPatch";
+import { washContact } from "./villusContact";
+import { surfaceCells, entryCell } from "./villusPatch";
 import type { mucosalLeaves } from "./duodenalLining";
 import type { Frame } from "./model";
 import type { Study } from "./depth";
@@ -88,16 +89,38 @@ export function bendVillus(source: ReturnType<typeof mucosalLeaves>, lining: Ret
     around.instanceMatrix.needsUpdate = true;
     if (around.instanceColor) around.instanceColor.needsUpdate = true;
   }
+  // The film and the enlarged cell use the scale of the long-passage
+  // illustration. Transform both through this exact villus so the point
+  // of exchange and the vessel path stay fixed even at a different tilt.
+  const stream = new T.Group();
+  stream.matrixAutoUpdate = false;
+  body.add(stream);
+  const units = new T.Matrix4().makeScale(7.6, 7.6, 7.6);
+  const toFold = units.clone().invert();
+  let contact: ReturnType<typeof washContact> | undefined;
   let time = 0;
   return {
     group: scene.group,
     dispose: scene.dispose,
     fit,
-    draw(f: Frame, dt: number, opening: number, info: Study) {
-      time += dt;
+    draw(f: Frame, dt: number, opening: number, info: Study, phase: number, follow: T.Vector3) {
+      const material = info.transfer;
+      if (!material) time += dt;
+      stream.visible = !!material;
+      selected.material.userData.exchange.value = Number(!!material);
+      if (material) {
+        opening = 1;
+        selected.material.userData.cutCell.value.copy(entryCell().pose).invert();
+        stream.matrix.multiplyMatrices(m, toFold);
+        stream.matrixWorldNeedsUpdate = true;
+        contact ??= washContact(scene, stream, undefined, undefined, core.paths);
+        contact.draw(units, material, phase);
+        stream.localToWorld(follow.copy(contact.active.userData.position));
+      }
       sleeve.cut(opening);
-      core.move(m, f, time, info.tipFlow, !!info.tipCell);
-      layer.draw(m, opening, info.tipCell);
+      const flow = material ? (material === "fat" ? "lymph" : "blood") : info.tipFlow;
+      core.move(m, f, material ? 3.2 * phase : time, flow, !!info.tipCell, !!material);
+      layer.draw(m, opening, info.tipCell, !!material);
     },
     pick(ray: T.Raycaster) {
       return core.pick(ray, selected, layer.meshes);
