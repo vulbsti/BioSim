@@ -9262,3 +9262,16 @@ test("A travelling pocket reaches its own opening and pauses without adding volu
     scene.dispose();
   }
 });
+import { entryPictures } from "../../app/body/gallery";
+test("The default and signal views of each experiment have two distinct renderable examples", () => {
+  const canDraw = new Set<string>(entryPictures);
+  for (const id of ["meal", "run", "drink", "heat"] as const) {
+    const f = timeline(id, id === "meal" ? 75 : id === "run" ? 60 : id === "drink" ? 600 : 38)[48];
+    for (const watch of [true, false])
+      for (const nutrient of ["Carbs", "Protein", "Fat"] as const) {
+        const doors = entryViews(id, watch, null, f, nutrient);
+        assert.equal(new Set(doors.map((d) => d.key)).size, 2);
+        for (const d of doors) assert.ok(canDraw.has(d.key), d.key);
+      }
+  }
+});

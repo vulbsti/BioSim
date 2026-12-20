@@ -257,10 +257,10 @@ export function EntryViews({
   nutrient: Portion;
   enter: (d: Destination) => void;
 }) {
-  const pics = usePreviews(true, false);
   const cards = selected
     ? organEntries(selected, id, mixed, frame, nutrient)
     : entryViews(id, watch, trial, frame, nutrient);
+  const pics = usePreviews(cards.length > 0, cards.map((c) => c.key).join(" "));
   if (!cards.length) return null;
   return (
     <div className={"entryViews" + (selected ? " organEntries" : "")} role="group" aria-label="Look inside">

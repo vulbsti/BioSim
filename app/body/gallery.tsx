@@ -48,12 +48,30 @@ export const firstLook = [
   "heart-coronary-bed",
 ];
 export type Picture = (typeof featured)[number];
+// The active experiment needs only its two visible shortcuts. Other
+// catalog entries can still use their system symbol without a gallery.
+export const entryPictures = [
+  ...featured,
+  "muscle-fibres",
+  "muscle-reserve",
+  "muscle-mitochondrion",
+  "stomach-cavity",
+  "path-gut-contact-glucose",
+  "path-gut-contact-amino",
+  "path-gut-contact-fat",
+  "kidneys-nephron",
+  "bladder-reservoir",
+  "skin-sweat-duct",
+  "kidneys-collecting",
+  "pituitary-pituitary",
+] as const;
+export type PreviewKey = (typeof entryPictures)[number];
 type Pics = Partial<Record<string, string>>;
 export function pictureOf(d: Destination) {
   return featured.find((k) => k === sceneKey(d));
 }
 
-export function usePreviews(active: boolean, renderMissing = true) {
+export function usePreviews(active: boolean, renderMissing: boolean | string = true) {
   const urls = useRef<Pics>({});
   const [pics, show] = useState<Pics>({});
   useEffect(
@@ -64,7 +82,10 @@ export function usePreviews(active: boolean, renderMissing = true) {
     [],
   );
   useEffect(() => {
-    if (!active || featured.every((k) => urls.current[k])) return;
+    if (!active) return;
+    const requested = typeof renderMissing === "string" ? renderMissing.split(" ") : undefined;
+    const keys = requested ? entryPictures.filter((k) => requested.includes(k)) : featured;
+    if (Object.keys(urls.current).length && keys.every((k) => urls.current[k])) return;
     let closed = false;
     let start: number | undefined;
     let worker: Worker | undefined;
@@ -74,13 +95,13 @@ export function usePreviews(active: boolean, renderMissing = true) {
         if (closed) return;
         Object.assign(urls.current, previews);
         show({ ...urls.current });
-        const pending = featured.filter((k) => !urls.current[k]);
+        const pending = keys.filter((k) => !urls.current[k]);
         if (!renderMissing || !pending.length || typeof OffscreenCanvas === "undefined") return;
         start = window.setTimeout(() => {
           if (!document.querySelector(".bodyScene canvas") || !window.Worker) return;
           try {
             worker = new Worker(new URL("./scenePreviews.worker.ts", import.meta.url), { type: "module" });
-            worker.onmessage = ({ data }: { data: { key: Picture; blob?: Blob; done?: boolean } }) => {
+            worker.onmessage = ({ data }: { data: { key: PreviewKey; blob?: Blob; done?: boolean } }) => {
               if (data.done) {
                 worker?.terminate();
                 return;
@@ -134,7 +155,7 @@ export function PictureLink({
   );
 }
 export function Placeholder({ entry }: { entry: Destination }) {
-  const key = pictureOf(entry);
+  const key = entry.view.startsWith("tunnel~") ? "villus" : pictureOf(entry);
   const Mark =
     key &&
     {
