@@ -81,6 +81,22 @@ const examples = {
     "One exhale",
     meal + "&t=48&cut=100&phase=.71&angle=surface&pose=.9922471,.0773953,.0972402,0,0,0&still=1",
   ],
+  tasteRoute: [
+    "Taste nerve",
+    meal + "&t=48&phase=.476&cut=100&still=1&pose=-.912,.225,.343,0,0,0&angle=taste-path",
+  ],
+  olfactoryBulb: [
+    "From nose to brain",
+    meal + "&t=48&phase=.52&cut=100&still=1&pose=.178,.175,.969,0,0,0&angle=smell-bulb",
+  ],
+  glomerulusRelay: [
+    "One glomerulus",
+    meal + "&t=48&phase=.39&cut=100&still=1&pose=.077,.069,.995,0,0,0&angle=smell-relay",
+  ],
+  synapticGap: [
+    "One synapse",
+    meal + "&t=48&phase=.556&cut=100&still=1&pose=.071,.064,.995,0,0,0&angle=smell-contact",
+  ],
   taste: [
     "One sweetness signal",
     meal + "&t=48&cut=100&phase=.61&angle=taste-bud&pose=.176,.127,.976,0,0,0&still=1",
@@ -730,6 +746,42 @@ export const destinations: Destination[] = [
       "nose smell olfaction olfactory lining sensory neurons aroma mucus cilia nasal cavity odor odour air nerve cribriform plate",
   },
   {
+    subject: "Senses",
+    title: "Follow taste to the brainstem",
+    region: "stomach",
+    view: "taste-path~taste-bud",
+    preset: "tasteRoute",
+    words:
+      "tongue chorda tympani middle ear lingual facial nerve ATP gustatory medulla cranial VII signal sweet taste",
+  },
+  {
+    subject: "Senses",
+    title: "Open the olfactory bulb",
+    region: "stomach",
+    view: "smell-bulb~smell-cells",
+    preset: "olfactoryBulb",
+    words:
+      "smell nasal roof cribriform plate nerves bundles olfactory nerve glomeruli aroma smell odor scent olfaction tract",
+  },
+  {
+    subject: "Senses",
+    title: "Where smell changes cells",
+    region: "stomach",
+    view: "smell-relay~smell-bulb!smell-cells",
+    preset: "glomerulusRelay",
+    words:
+      "smell odor olfactory glomerulus glomeruli sensory fibers mitral cell brain dendrite tuft axon excite excitation signal",
+  },
+  {
+    subject: "Senses",
+    title: "Watch a smell signal cross a gap",
+    region: "stomach",
+    view: "smell-contact~smell-relay!smell-bulb%21smell-cells!contact",
+    preset: "synapticGap",
+    words:
+      "smell olfactory glutamate vesicle synapse synaptic cleft receptor mitral cell calcium release ending ions transmitter",
+  },
+  {
     subject: "Digestion",
     title: "Chew a bite",
     region: "stomach",
@@ -1293,7 +1345,12 @@ export function localTitle(d: Destination, id: Case) {
 }
 export function available(d: Destination, id: Case, mixed = false) {
   if (d.preset === "pepsin") return id === "meal" && mixed;
-  if (d.preset === "flavor" || d.preset === "smell" || d.preset === "taste") return id === "meal";
+  if (
+    ["flavor", "smell", "taste", "tasteRoute", "olfactoryBulb", "glomerulusRelay", "synapticGap"].includes(
+      d.preset,
+    )
+  )
+    return id === "meal";
   if (d.view.startsWith("capacity~")) return id === "run";
   if (d.view.startsWith("duplex~") || d.view.startsWith("stride~") || d.view.startsWith("calf-section"))
     return id === "run";

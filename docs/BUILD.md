@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Follow taste from the tongue to the brainstem](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=taste-path~taste-bud&phase=.476&cut=100&still=1&pose=-.912,.225,.343,0,0,0&angle=taste-path) · [PR 334](https://github.com/vulbsti/BioSim/pull/334). Open the jaw, follow the chorda tympani at the ear, then suppress and restore ATP at the same moment.
+**Current work.** [Explore the senses from a meal](http://localhost:3016/body/?case=meal&food=mixed&dose=60&t=75&still=1) · [PR 335](https://github.com/vulbsti/BioSim/pull/335). Choose **Explore → This experiment → Taste & smell** for seven entries. Search for chorda or glutamate, switch from the camera menu and check the location label.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the new taste and smell routes easy to find from the whole body. Keep the real location visible during each visit, use live previews and preserve the bite, time and perturbations when switching. Then audit the whole-body experience and its relationship to the detailed organ views.
+**Next visible work.** Make expanded anatomy visibly larger. At 1366 × 768 the expanded contact has 384 pixels of canvas height and the stomach cavity 345. Test whole body, a selected organ, opening depth, a mobile viewport, tap access, play and restoration to the same pose.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 324 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 327 all 136 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 334 all 310 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 324 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 335 all 140 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 335 all 311 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Find the working senses · [PR 335](https://github.com/vulbsti/BioSim/pull/335)
+
+- Four more destinations bring the gallery to 140 examples. Area filtering, local menus, search and the expanded anatomy picker use the current location. The existing four-stop Flavor journey remains available.
+- Opening a path from the current taste bud preserves its local ATP comparison. A 60 g mixed meal stayed at 37½ minutes across changes of location. Verified seven local choices and the pinched breath through to the synapse at 1366 and 360 pixels. All 181 prepared images decoded on the served build.
 
 ### 20 December · Taste and the brainstem · [PR 334](https://github.com/vulbsti/BioSim/pull/334)
 

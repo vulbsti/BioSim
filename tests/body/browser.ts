@@ -13414,6 +13414,69 @@ try {
     await click("Back to flavor");
     await p.getByRole("button", { name: "Open nose" }).waitFor();
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=60&t=75&still=1");
+    await ready();
+    const search = p.getByLabel("Search activities");
+    const picker = p.getByLabel("Inspect an organ");
+    const area = () => picker.evaluate((el: HTMLSelectElement) => el.selectedOptions[0]?.textContent);
+    await click("Explore");
+    await click("This experiment");
+    await p.getByLabel("Browse by area").selectOption("Taste & smell");
+    const all = p.locator(".explorer .destination");
+    assert.equal(await all.count(), 7);
+    await search.fill("chorda");
+    await all.filter({ hasText: "Follow taste to the brainstem" }).click();
+    const path = p.getByLabel("Scrub taste pathway");
+    await path.waitFor();
+    await ready();
+    assert.equal(await area(), "Taste nerve");
+    await click("Hold ATP");
+    await click("Explore Taste nerve activities");
+    const list = p.locator(".explorer.fromSelection");
+    await list
+      .locator(".destination[aria-current=location]")
+      .filter({ hasText: /Follow taste/ })
+      .waitFor();
+    await list.getByRole("button", { name: /Inside a taste bud/ }).click();
+    await p.getByLabel("Scrub sweetness").waitFor();
+    await p.getByRole("button", { name: "Restore ATP" }).waitFor();
+    await click("Explore Tongue activities");
+    await list.getByRole("button", { name: /Follow taste to the brainstem/ }).click();
+    await path.waitFor();
+    await p.getByRole("button", { name: "Restore ATP" }).waitFor();
+    await click("Explore Taste nerve activities");
+    await list.getByRole("button", { name: /Open the olfactory bulb/ }).click();
+    await p.getByLabel("Scrub olfactory signal").waitFor();
+    await ready();
+    await p.getByRole("button", { name: "Pinch nose" }).waitFor();
+    assert.equal(await area(), "Olfactory bulb");
+    await click("Pinch nose");
+    await click("Explore Olfactory bulb activities");
+    await list.getByRole("button", { name: /Where smell changes cells/ }).click();
+    await p.getByLabel("Scrub smell relay").waitFor();
+    await p.getByRole("button", { name: "Open nose" }).waitFor();
+    await click("Explore Olfactory bulb activities");
+    await list.getByRole("button", { name: /Watch a smell signal cross a gap/ }).click();
+    await p.getByLabel("Scrub synaptic release").waitFor();
+    assert.equal(await area(), "Smell synapse");
+    await click("Expand anatomy");
+    const label = await p
+      .getByLabel("Change anatomy")
+      .evaluate((el: HTMLSelectElement) => el.selectedOptions[0].textContent);
+    assert.equal(label, "Smell synapse");
+    await click("Restore panels");
+    await p.getByRole("button", { name: "Open nose" }).waitFor();
+    const q = new URL(p.url()).searchParams;
+    assert.equal(q.get("t"), "75");
+    assert.equal(q.get("dose"), "60");
+    assert.equal(q.get("food"), "mixed");
+    assert.equal(q.get("case"), "meal");
+    await click("Explore Smell synapse activities");
+    await list.getByRole("button", { name: /Taste with your nose pinched/ }).click();
+    await p.getByLabel("Scrub flavor").waitFor();
+    await p.getByRole("button", { name: "Open nose" }).waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

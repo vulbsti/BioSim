@@ -496,7 +496,11 @@ export function sameBite(current: Study | null, next: string): string {
   const kind = next.split("~")[0];
   if (kind === "taste-path") {
     const dest = studyFor("stomach", next, "meal")!;
-    return address("taste-path", sameBite(current, dest.parent), dest.target);
+    const parent =
+      current.kind === "taste-bud"
+        ? variant(current, current.blocked ? "held" : "", current.target)
+        : sameBite(current, dest.parent);
+    return address("taste-path", parent, dest.target);
   }
   if (kind === "smell-contact") {
     const dest = studyFor("stomach", next, "meal")!;
@@ -521,7 +525,13 @@ export function sameBite(current: Study | null, next: string): string {
     return fromBud ? current.parent : variant(root, root.blocked ? "pinched" : "", root.target);
   const parent = variant(root, root.blocked ? "pinched" : "", kind === "taste-bud" ? "tongue" : "smell");
   const child = studyFor("stomach", next, "meal")!;
-  return variant({ ...child, parent }, kind === "taste-bud" && child.blocked ? "held" : "", child.target);
+  return variant(
+    { ...child, parent },
+    kind === "taste-bud" && (child.blocked || (current.kind === "taste-bud" && current.blocked))
+      ? "held"
+      : "",
+    child.target,
+  );
 }
 export function toggleTaste(d: Study) {
   const bud = d.kind === "taste-path" ? studyFor("stomach", d.parent, "meal")! : d;
