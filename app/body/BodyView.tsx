@@ -1053,6 +1053,8 @@ export function BodyView(props: Props) {
     },
     prepare(destination: string) {
       if (destination === "chambers") goInHeart("in-lv-mitral");
+      if (destination.startsWith("proximal~")) seeCoil(true);
+      if (destination.startsWith("glomerulus~")) seePole(false);
       if (destination === "cutaway~cutaway~~inside")
         setOpenings((prev) => ({ ...prev, "gastric-travel": 95 }));
       if (destination === "swallow~body") setOpenings((prev) => ({ ...prev, "arrival-view": 58 }));

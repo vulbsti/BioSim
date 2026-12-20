@@ -133,7 +133,7 @@ const local = {
   ],
   kidneys: [
     ["nephron", "Kidney tubule"],
-    ["filter-wall", "Filter wall"],
+    ["glomerulus", "Blood filter"],
   ],
   bladder: [
     ["reservoir", "Open bladder"],
@@ -190,9 +190,14 @@ function localChoices(region: Region, id: Case, mixed: boolean, frame: Frame): D
         ["reserve", "Fuel storage"],
       ];
   }
+  if (region === "kidneys" && id === "meal")
+    return [
+      ["glomerulus", "Blood filter"],
+      ["proximal", "Recover glucose"],
+    ];
   if (region === "kidneys" && (id === "heat" || id === "drink"))
     return [
-      ["filter-wall", "Blood filter"],
+      ["glomerulus", "Blood filter"],
       ["collecting", "Water return"],
     ];
   if (region === "vessels" && id === "run")

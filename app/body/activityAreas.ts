@@ -23,7 +23,7 @@ export const areas = [
     "passage bend tunnel proteolysis pan-amylase villus brush pept1",
     "gut bowel",
   ),
-  area("Colon", ["gut"], "colon colon-path flora", "gut large intestine bowel"),
+  area("Colon", ["gut"], "colon-path ride colon flora", "gut large intestine bowel"),
   area("Pancreas", ["pancreas"], "pancreas-cut islet beta-release acinus", "pancreatic"),
   area("Gallbladder & ducts", ["gallbladder", "pancreas", "liver"], "biliary mixing", "gall bladder bile"),
   area(
@@ -59,7 +59,12 @@ export const areas = [
   area("Knee & reflexes", ["bones", "muscle"], "knee joint tap spinal", "leg"),
   area("Bone & marrow", ["bones"], "marrow remodel", "bones"),
   area("Skin", ["skin"], "heat-path sweat sweat-coil sweat-duct", "sweating"),
-  area("Kidneys", ["kidneys"], "kidney ureter nephron filter-wall collecting v2 pore distal", "renal water"),
+  area(
+    "Kidneys",
+    ["kidneys"],
+    "kidney nephron glomerulus filter-wall proximal distal collecting v2 pore ureter",
+    "renal water",
+  ),
   area("Bladder", ["bladder"], "reservoir voiding", "urinary"),
   area("Female pelvis", ["bladder"], "pelvis ovarian", "uterus ovary reproductive"),
   area("Brain", ["brain"], "brain-barrier", "cortex cerebral blood"),
@@ -75,7 +80,7 @@ export const areas = [
   area("Adrenal glands", ["adrenals"], "adrenal chromaffin", "adrenaline"),
 ];
 export function sceneKey(d: Destination) {
-  if (d.preset === "filling" || d.preset === "cavity") return d.preset;
+  if (d.preset === "filling" || d.preset === "cavity" || d.preset === "ride") return d.preset;
   const kind = d.view.split("~")[0];
   return kind === "activity" ? d.region + "-" + kind : kind;
 }
@@ -127,6 +132,7 @@ const at: Record<string, string> = {
   fingertip: "Finger",
   colon: "Colon",
   "colon-path": "Colon",
+  ride: "Colon",
   flora: "Colon",
   pelvis: "Pelvis",
   ovarian: "Pelvis",

@@ -1957,7 +1957,14 @@ export default function Body() {
       rememberEntry(entered ?? focus);
       if (preview) enteredPatch.current = bodySelection;
     }
-    const next = nerveVisit(depth, sameBite(depth, d.view));
+    // Keep the actual stretch under the visitor when switching between
+    // the fitted passage and its overview from the gallery.
+    const next =
+      depth?.kind === "colon-path" && d.preset === "ride" && !depth.lumen
+        ? variant({ ...depth, parent: view }, "inside", "")
+        : depth?.kind === "colon-path" && depth.lumen && d.view === "colon-path~large"
+          ? depth.parent
+          : nerveVisit(depth, sameBite(depth, d.view));
     study(next);
     enterInside.current?.prepare(next);
     if (d.preset === "filling") replay.arrive();
@@ -2079,7 +2086,9 @@ export default function Body() {
         ? "filling"
         : depth?.kind === "cutaway" && depth.lumen
           ? "cavity"
-          : (depth?.kind ?? view.split("~")[0]);
+          : depth?.kind === "colon-path" && depth.lumen
+            ? "ride"
+            : (depth?.kind ?? view.split("~")[0]);
   const siteName = viewedAt(activeView);
   const activityCount =
     focus && stage < 0
