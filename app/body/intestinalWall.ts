@@ -1,5 +1,6 @@
 import { nearbyVilli, surfaceCells, entryCell } from "./villusPatch";
-import { washContact, closestWash } from "./villusContact";
+import type { intestinalCurrent } from "./intestinalCurrent";
+import { washContact, closestWash, liquidPoint } from "./villusContact";
 import type { Crossing } from "./absorptionStudy";
 import { inVillus, villusCore, villusSleeve, nearbyTissue } from "./selectedVillus";
 import { passageGrid, type TipCell } from "./villusSite";
@@ -14,6 +15,7 @@ function projections(close = false) {
   // into a darker cleft between neighbours at the foot of each projection.
   const g = new T.LatheGeometry(
     [
+      [0.002, -0.35],
       [0.74, -0.24],
       [0.565, 0.105],
       [0.49, 0.27],
@@ -127,6 +129,7 @@ export function intestinalWall(
   contour: IntestinalRow[],
   inside: boolean,
   surface: ReturnType<typeof sheet>,
+  current: ReturnType<typeof intestinalCurrent>,
 ) {
   const { across, along } = inside ? passageGrid : { across: 60, along: 125 };
   const pile = scene.add("villi", new T.InstancedMesh(projections(), wallMaterial(), across * along), body);
@@ -149,6 +152,24 @@ export function intestinalWall(
     set.mesh.userData.form = shape;
     body.add(set.mesh);
   }
+  const markers = [sugar, amino, lipid, water];
+  let showing = false;
+  const explain = (value: boolean) => {
+    showing = value;
+    for (const set of markers) set.mesh.visible = value && set.mesh.count > 0;
+    if (value) {
+      // Keep the receiving surface visible. Fully fading it would make
+      // the illustrative markers appear to travel across empty space.
+      pile.material.opacity = 0.78;
+      pile.material.depthWrite = true;
+    }
+  };
+  const crown = inVillus(-0.19, 0.91, 0.02);
+  const terminal = new T.Vector3(),
+    puddle = new T.Vector3(),
+    scratch = new T.Vector3();
+  const head = new T.Vector2(),
+    tail = new T.Vector2();
   const m = new T.Matrix4(),
     tint = new T.Color();
   const sites = Array.from({ length: pile.count }, (_, i) => {
@@ -245,45 +266,59 @@ export function intestinalWall(
       const light = site.light * max(0.24, 0.41 + 0.121 * ridge - 0.06 * ca);
       tint.setRGB(light, light * (0.78 + 0.22 * site.phase), light * (0.74 + 0.16 * site.kind));
       if (state.visible && signal && ca < 0.15 && site.select < 0.32 * signal) {
-        const tx = x + height * tilt,
-          ty = y + (-ca + skew * sa) * height,
-          tz = z + (sa + skew * ca) * height;
+        terminal.copy(crown).applyMatrix4(m);
+        const { x: tx, y: ty, z: tz } = terminal;
+        // Sample the same moving triangle as the meal. Exclude dry sites
+        // and those far below the surface from this particular illustration.
         const h = s.y - s.r + 3.27 + s.pool;
-        const wet = smooth(-2, 0.45, h - ty) * smooth(5, 0.9, h - ty);
+        const at =
+          Math.abs(h - ty) < 5 ? liquidPoint(surface, contour, tx, tz, undefined, scratch) : undefined;
+        const wet = at ? smooth(-0.62, 0.31, at.y - ty) * smooth(3.5, 0.95, at.y - ty) : 0;
         if (wet > 0) {
-          const phase = (site.phase + time * 0.59) % 1,
-            meet = smooth(0.06, 0.73, phase),
-            enter = smooth(0.71, 1, phase);
-          // Material approaches in the meniscus. A short flush at the
-          // contact site follows arrival. The next scale shows the two
-          // destinations within one villus.
+          const phase = (site.phase + time * 0.59) % 1;
+          const meet = smooth(0.03, 0.77, phase),
+            enter = smooth(0.74, 1, phase);
           const kind = site.kind * signal;
-          const parcel = state.water
-            ? water
-            : kind < sugarRate
-              ? sugar
-              : kind < sugarRate + aminoRate
-                ? amino
-                : lipid;
-          const px = tx - (1 - meet) * (3.2 + 2 * site.phase) + (x - tx) * enter;
-          const py = h + 0.22 + (ty - h - 0.22) * meet + (y - ty) * enter;
-          const pz = tz + (1 - meet) * (5.6 + 1.5 * site.phase) * sa + (z - tz) * enter;
-          const w = wet * 0.49 * smooth(0, 0.22, phase) * (1 - enter);
-          parcel.put(
-            px,
-            py,
-            pz,
-            w,
-            w * (parcel === lipid ? 0.59 : 1),
-            w,
-            site.phase * 5 + 2 * phase,
-            0.4 * cos(phase * 4),
-            0.62 + phase * 0.81,
-          );
-          const pulse = smooth(0.48, 0.76, phase) * smooth(1, 0.8, phase) * wet;
-          tint.r += pulse * (state.water ? 0 : 1.5);
-          tint.g += pulse * 1.31;
-          tint.b += pulse * (state.water ? 3.32 : 0.22);
+          const channel = state.water ? 3 : kind < sugarRate ? 0 : kind < sugarRate + aminoRate ? 1 : 2;
+          const parcel = markers[channel];
+          const fade = wet * smooth(0, 0.19, phase) * (1 - enter);
+          const dx = 3.3 + 2.7 * site.phase,
+            dz = (4.6 + 1.4 * site.phase) * sa;
+          const sample = (t: number, uv: T.Vector2, p: T.Vector3) =>
+            liquidPoint(
+              surface,
+              contour,
+              tx - (1 - t) * dx,
+              tz + (1 - t) * (dz + 0.32 * sin(5 * t + site.phase)),
+              uv,
+              p,
+            );
+          const tip = sample(meet, head, puddle);
+          if (tip) {
+            if (sample(max(0, meet - 0.46), tail, scratch)) current.stroke(channel, tail, head, fade);
+            // Only the explicit Uptake view shows symbols. They stay on
+            // the stream until it touches this projection, then fade into it.
+            tip.y += 0.15;
+            tip.lerp(terminal, smooth(0.56, 0.79, phase));
+            tip.lerp(scratch.set(x, y, z), enter);
+            const { x: px, y: py, z: pz } = tip;
+            const w = fade * 0.49;
+            parcel.put(
+              px,
+              py,
+              pz,
+              w,
+              w * (parcel === lipid ? 0.59 : 1),
+              w,
+              site.phase * 5 + 2 * phase,
+              0.4 * cos(phase * 4),
+              0.62 + phase * 0.81,
+            );
+            const pulse = smooth(0.58, 0.8, phase) * smooth(1, 0.8, phase) * wet;
+            tint.r += pulse * (state.water ? 0 : 1.5);
+            tint.g += pulse * 1.31;
+            tint.b += pulse * (state.water ? 3.32 : 0.22);
+          }
         }
       }
       pile.setColorAt(i, tint);
@@ -292,7 +327,8 @@ export function intestinalWall(
     pile.instanceColor!.needsUpdate = true;
     pile.boundingSphere = null;
     lastAngle = open;
-    for (const set of [sugar, amino, lipid, water]) set.end();
+    for (const set of markers) set.end();
+    explain(showing);
   };
   let layer: ReturnType<typeof surfaceCells> | undefined;
   const next = inside ? nearbyVilli(scene, body, pile, projections(true), wallMaterial()) : undefined;
@@ -369,6 +405,7 @@ export function intestinalWall(
     update,
     select,
     follow,
+    explain,
     nearestWash: () => closestWash(surface, contour, pile),
     pick: (ray: T.Raycaster) =>
       core && selected

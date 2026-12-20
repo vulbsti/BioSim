@@ -4124,7 +4124,11 @@ try {
         ])
           assert.ok(scenes.includes(expected), expected);
         assert.equal(scenes.length, 16);
-      } else assert.equal(scenes.length, 2);
+      } else {
+        // The ordinary mixed meal includes lipase at the duct opening.
+        // The two-drop comparison needs its own active experiment.
+        assert.deepEqual([...scenes].sort(), ["pancreas-biliary", "pancreas-lipase-cut", "pancreas-mixing"]);
+      }
       if (organ === "Stomach")
         assert.equal(await list.getByRole("button", { name: /Microbes in gastric juice/ }).count(), 1);
       await click("Close explorer");
@@ -11481,6 +11485,45 @@ try {
     await p.locator(".bodyScene:not(.maximized) canvas").waitFor();
     assert.equal(await shot(), before);
     assert.equal(await time.inputValue(), t);
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1&full=1",
+    );
+    await ready();
+    const room = p.locator(".bodyScene.immersed"),
+      cv = room.locator('canvas[data-extent="gut-lining"]');
+    await cv.waitFor();
+    await click("Hide controls");
+    await p.waitForTimeout(420);
+    const before = await cv.getAttribute("data-camera"),
+      clock = p.getByLabel("Experiment time");
+    const b = (await cv.boundingBox())!;
+    // This point is a streak in the liquid, downstream of the visible fold.
+    // Project it relative to the camera axis and vertical field of view.
+    const x = b.x + b.width / 2 - b.height * 0.185,
+      y = b.y + b.height * 0.59;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await room.locator("canvas[data-target=uptake]").waitFor();
+    const note = room.locator(".spotInfo[open] section");
+    assert.match(await note.innerText(), /Enlarged symbols/);
+    assert.match(await note.innerText(), /Whole intestine/);
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    assert.equal(await clock.inputValue(), "48");
+    await room.locator(".sites").getByRole("button", { name: "Uptake", exact: true }).click();
+    await room.locator("canvas[data-target='']").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    await clock.fill("0");
+    await ready();
+    await p.waitForTimeout(420);
+    await click("Hide controls");
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.waitForTimeout(450);
+    assert.notEqual(await cv.getAttribute("data-target"), "uptake");
+    assert.equal(await clock.inputValue(), "0");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

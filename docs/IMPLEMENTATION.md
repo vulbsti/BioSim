@@ -1,6 +1,266 @@
-# Implementation record through PR 349
+# Implementation record through PR 399
 
 The [build plan](BUILD.md) has the current priorities, coverage, and restart instructions. This record preserves earlier verification notes, model limits and decisions at the time of each change. Old next steps may have been completed or superseded. See the [tours](TOURS.md) to explore the current app.
+
+### 21 December · Follow the living intestinal lining · [PR 399](https://github.com/vulbsti/BioSim/pull/399)
+
+- The passage curves around the next bend. Smaller projections spread over both shoulders of each circular fold. Their shape, wet surface, motion and attachment stay with the selected site. The fat products keep their illustrated size when a taller projection fills the frame.
+- Compared the passage, open section and contact with one villus. Checked picking, opening the tissue, both vessel types, the cell surface and uptake on desktop and phone. The larger browser run reached the esophagus and used the wrong region name. Rechecked that route under Esophagus, including the distinction between a symptom and an example finding.
+
+### 21 December · Inside a digestive passage · [PR 398](https://github.com/vulbsti/BioSim/pull/398)
+
+- The stomach, outlet, first bend, intestine and colon can use the full stage above the clock. Hide the tools with the eye button or H. Picking a new structure restores the tools. Escape backs out a step at a time.
+- The expanded outlet grew from 402 to 676 pixels high at 1366 × 768. Checked the camera, meal time, wave, explanation and return on desktop and 360px. Reviewed six phone views. Very short phones leave the note tucked behind the selected name so that tissue remains visible. This framing is specific to views which surround the camera.
+
+### 21 December · Reach a working structure from Explore · [PR 397](https://github.com/vulbsti/BioSim/pull/397)
+
+- Added eight examples and local destinations. Search by structure or action. The forearm returns to the chosen side and bend. Colon water transport returns to its parent gland view, preserving the late meal clock.
+- Rebuilt 36 example and path images. Checked mappings for 149 activities, availability across experiments and entry from the selected left biceps. Tested both widths with the colon crossing and the arm.
+
+### 21 December · What turns the palm? · [PR 396](https://github.com/vulbsti/BioSim/pull/396)
+
+- [Follow the thumb](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=elbow~elbow!FJ1478~~turn&curl=72&cut=86&palm=132&still=1&angle=right-arm-turn&pose=0,.05,1,0,0,0). Select either bone, the thumb, the forearm membrane or a muscle. Rotation moves the radius and hand about an estimated axis while holding the ulna fixed. The example has its own time control and angle.
+- Verified the fixed ulna and relative motion of the wrist, thumb and radius on both sides at three angles. Checked a left biceps, its joint view, the palm turn and the return through both views on desktop and phone. Surface contact during rotation remains approximate.
+
+### 21 December · Follow either arm through a bend · [PR 395](https://github.com/vulbsti/BioSim/pull/395)
+
+- [Bend the left elbow](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&scope=body&view=FJ1478M&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1). Select a structure without moving the camera. Full arm and joint framing are explicit choices. Slide to the bones while keeping one muscle clear.
+- The arm uses 21 groups of atlas surfaces per side with a guided hinge, a curved posterior tendon and a fixed wrist. This is an illustrative movement independent of the walking signal.
+- Checked source pairing, framing and surface proximity across four bends on each arm. Checked played and held motion, side switches and the exact return to the original stride at 1366 and 360 pixels.
+
+### 21 December · From a held stride to the working leg · [PR 394](https://github.com/vulbsti/BioSim/pull/394)
+
+- When a muscle is selected, quiet unrelated organ pins to keep the stride control readable. Right leg structures with an atlas match offer **Bend knee**. Oxygen use is still available. Clearing the selection restores the labels.
+- A selected deep muscle draws after the surrounding tissue. A tap on that visible surface clears it. At 360 and 1366 pixels, checked isolated selection, the joint, the original pose and timing on return and a left-side selection without a matching seated study.
+- The long walkthrough reached the colon return at PR 389 and read the inner camera while the same canvas was switching back. Replayed on both sizes and verified the exact outside camera, cut and time. The check now waits for the surface frame.
+
+### 21 December · See why the cuff feels lighter · [PR 393](https://github.com/vulbsti/BioSim/pull/393)
+
+- The side view projects a bracket from the knee to the vertical line through the cuff. At 60° the displayed reach and static cuff torque halve. The measurement stays attached from either side and hides when the angle makes it hard to read.
+- Checked the projected span, weight, joint transition, end-on view and no-cuff controls at 360 and 1366 pixels. The calculation omits the leg's own weight and any acceleration.
+
+### 21 December · A moving thigh, calf and ankle · [PR 392](https://github.com/vulbsti/BioSim/pull/392)
+
+- Added 22 selectable atlas structures to the right leg during seated extension and the tendon reflex, including individual heads of the hamstrings and gastrocnemius, the Achilles tendon and hip muscles. The close joint view exposes the ligaments and can reveal one crossing muscle.
+- Inspected front, back and oblique views, checked sampled attachments at 0°, 45° and 82° and tried a direct tap on the long head at 360 and 1366 pixels. The camera stays fixed when transferring selection. A guided pose does not establish muscle force.
+
+### 21 December · From a strip of surface cells into blood · [PR 391](https://github.com/vulbsti/BioSim/pull/391)
+
+- **One crossing** opens the same cells and loop at a useful scale on phones. The water cue reaches the vessel after salt absorption. Select either to isolate its movement. The scrubber stops when the sample passes.
+- Verified at 360 and 1366 pixels. Selecting a part preserves the viewpoint. Back restores the parent's selection and cut. Reload restores the highlighted part, phase and sample time. The model check isolates replay from the cut and red cell positions.
+
+### 21 December · Inspect an absorptive surface beneath the moving sample · [PR 390](https://github.com/vulbsti/BioSim/pull/390)
+
+- Enter **Water uptake** from the sample or the passage. Open the glands, select the tissue or the vessels directly and move to microbes and back. The time, transit choice and selected structure survive links.
+- The eight targets share one field of cells, mucus, supporting tissue and perfused loops. The sample drives the uptake cue, while local blood flow continues after exit. The rates are for the whole sample. Desktop and phone checks include picking cells and vessels on the canvas.
+
+### 21 December · See water leave a colon sample · [PR 389](https://github.com/vulbsti/BioSim/pull/389)
+
+- Fit the wet layer to the moving ridges and cut the front with the same slider as the wall. The hydration of the tracked sample controls the surface height. Pulse the contact zone while water is leaving. Removing the tracer clears the solids, strands and gas without losing the water. The model stops this transfer at the rectum.
+- A wider walkthrough stopped on a heart expectation from before individual leaflets were selectable. The center click on the closed valve now names and highlights its anterior leaflet. Check this first. Then select the whole mitral valve through the menu and inspect both phases without moving the camera.
+- At 6 hours the example has 129.9 mL of fluid in the colon and uptake of 14.4 mL per hour. At hour 26 the long and short transits leave 16.3 and 61.7 mL respectively. Check both on desktop and phone. The depth and blue tint illustrate the teaching model. Neither estimates a fluid level in a person.
+
+### 21 December · Step out of a shared close-up · [PR 388](https://github.com/vulbsti/BioSim/pull/388)
+
+- Use the current inspection’s parent addresses to offer nearby scales in the body map. Labels work with or without the optional gallery. Pictures are examples. The active selection, experiment and time come from the open scene. A jump to the gland selects the acid cell. A jump to the nephron selects the filter. The list stops where a local view has no recognized parent.
+- At desktop and phone widths, check the visible centers of all three level buttons and the whole-body action. Return to the acid pump with **Previous view** and compare the cut, camera and phase. Check a numbered pit independently.
+
+### 21 December · Locate the work site and keep the route · [PR 387](https://github.com/vulbsti/BioSim/pull/387)
+
+- The map, current organ label and history distinguish the site of digestive activity from the organ used to open the scene. The highlighted pancreatic duct is projected from the atlas. The thoracic duct is the same illustrated route used in the 3D example. Compare the junction against the neck veins and left collarbone.
+- Keep the path while looking up another structure on the body. Check the two transitions at 1366 and 360 pixels with a paused local replay. Compare the camera, path stop, local progress and experiment time before and after the round trip. The map shows a region. It cannot locate individual molecules.
+
+### 21 December · Name a part without losing the current selection · [PR 386](https://github.com/vulbsti/BioSim/pull/386)
+
+- Resolve a hit once and separate the name from the action. The same test covers a held finger and a quick tap on opposite sides of the mitral seam. Moving across the two thigh muscles names them independently. Dragging rotates without changing selection. Hovering over the opposite lung identifies another branch.
+- Checked at 1366 and 360 pixels. Touch was emulated. Small or hidden targets can still be selected through the name list.
+
+### 21 December · The same leaflet from either side · [PR 385](https://github.com/vulbsti/BioSim/pull/385)
+
+- Matched all eleven names to the atlas, correcting the order of the pulmonary labels in Pulse. Preserved whole-valve picking on the section. Inside a chamber a sheet, cord and muscle remain separate targets. The other edges stay visible when the valve closes.
+- Tapped both mitral leaflets without moving the camera, saved the reverse view, reopened it and followed all four valves across and back at a held beat on desktop and phone. Selecting a different cusp at the outlet now carries that cusp back to the ventricle. Motion between reference shapes illustrates the pressure cycle.
+
+### 21 December · Blood supply and sweat on the same surface · [PR 384](https://github.com/vulbsti/BioSim/pull/384)
+
+- Use the same scale for skin blood flow at every site, with highlights driven separately by sweat. Preserve the visible mist on warm surfaces. Show both rates on the same pin. The color is an illustration of whole-skin flow relative to rest. It cannot locate a hot spot.
+- Measured the hue change in the rendered chest at 24 and 36 °C with the same time and pose at 1366 and 360 pixels. The example at 36 °C and minute 48 shows less cooling despite more sweating when evaporation falls from 75% to 25%.
+- The longer walkthrough through PR 377 passed, including the fallbacks and both oxygen journey widths.
+
+### 21 December · Two rates on one clock · [PR 383](https://github.com/vulbsti/BioSim/pull/383)
+
+- For the 600 mL example, uptake peaks at 13:30 and urine production at 54:30. Plot them together with distinct marker shapes and labels. Match these to the organ readings and the time control. Explain the separation using the peak uptake rate even when the gut fills earlier.
+- Verified the two instants and selection and return at the same camera on phone and desktop. Checked widths either side of the tablet layout. These are modeled rates, not a measurement of how long a particular water molecule takes to reach the kidney.
+
+### 21 December · Seeing the far wall through a drink · [PR 382](https://github.com/vulbsti/BioSim/pull/382)
+
+- Sample the same registered cavity behind the liquid. The tint and glints illustrate depth and motion. They are independent of the volume balance. Reconstruct the separation between nearby loops using distance to both bends, with the longitudinal wave and fluid level attached to that compartment.
+- Check adjoining points in the open volume for jumps of a quarter cycle or more. Inspect the front, oblique view and close-ups. Check motion on the tissue itself, freeze, wall closure and retention of camera and time at 1366 and 360 pixels.
+
+### 21 December · Separating food and blood · [PR 381](https://github.com/vulbsti/BioSim/pull/381)
+
+- Shade the food and liquid together in each cavity. Use the existing mixing estimate for the fading relief of the fragments. Show directed pulses on darker veins and retain tissue shading under the slower liver storage signal. These are illustrative textures and wave speeds.
+- Check outer, half-open and open walls, before uptake and after 24 minutes, recovery of a bookmarked cut in both Meal and Water, and nutrient switching without moving the body.
+
+### 21 December · A quieter start to Exercise · [PR 380](https://github.com/vulbsti/BioSim/pull/380)
+
+- Give the three live readings space on the body. Retain the other labels on demand and the underlying 3D targets. Check the expanded names for collisions from 320 to 1920 pixels and exercise keyboard and touch selection from a paused link. Test entry into the stomach with a hemoglobin comparison active.
+- Compare each run against its own output. The 60% example sends 7.68 of 12.46 L/min to muscle, while the 30% example sends 4.12 of 8.49. Check 19% at rest, 62% during effort and 49% at lighter effort. Render the first resting sample before taking a step.
+
+### 21 December · Reading the moving body · [PR 379](https://github.com/vulbsti/BioSim/pull/379)
+
+- Use the atlas radius to subdue smaller branch overlays at whole-body scale. Retain the detailed vessel view. Use existing aggregate muscle flow for the fibre shading. The overlay describes the bed as a whole, with no inferred local perfusion.
+- Compare front, side, back, rest and walking views. Check the fixed camera across changes between neighbouring thigh muscles and return from a close-up at desktop and phone widths.
+
+### 21 December · Where lymph meets blood · [PR 378](https://github.com/vulbsti/BioSim/pull/378)
+
+- A moving section keeps blood on the venous side and passes one enlarged package from lymph through a shared opening. A wall cut and closer angle work at any replay point. The amount in the inspector is the whole-meal rate. This is one illustrated configuration, with [documented human variation](https://pmc.ncbi.nlm.nih.gov/articles/PMC7219621/).
+- Checked both free edges during closure and sampled clearance from the passing package and red cells. Tested selection, sharing, return and the jump to fat tissue on desktop and phone.
+
+### 21 December · One continuous lymph route · [PR 377](https://github.com/vulbsti/BioSim/pull/377)
+
+- Both the chest and the intestinal branches fit after an explicit trip. Direct selection still stays in place. The old outlet marker sat clear of the highlighted return. A complete shared ring now joins the two selectable pieces of one tube. Sampled the outlet and return centerline against the atlas branches and vena cava. This is a teaching path.
+- The isolated import of lymph exposed an initialization cycle in the gut. The outlet now reads the fitted inlet geometry and timing independently of the scenes. The isolated test passes. A wider walkthrough stopped at the former 12-stop assumption. The Paths check now counts displayed entries and requires the portal stop. That segment passed on retry.
+
+### 21 December · Products at the lining · [PR 376](https://github.com/vulbsti/BioSim/pull/376)
+
+- The same micelle illustration works at a selected tip, a wet fold and the enlarged villus. Its green bile salts stay on the fluid side as the products separate. Their three chains match the earlier lipase close-up. The reassembled fat leaves in a new particle. Both carriers are enlarged symbols.
+- Tested release relative to the cell surface, formation in the cell, the lymph destination, seeking backward and switching to water. The desktop and phone route from the pocket keeps the comparison and the minute, with dynamic step explanations on phones.
+
+### 21 December · Two cuts in fat · [PR 375](https://github.com/vulbsti/BioSim/pull/375)
+
+- Follow a triglyceride at the surface of a drop. Tap lipase, colipase, the pocket, the outer chains and the middle without moving the camera. A closer view reveals both cuts. The whole meal stays at the same minute.
+- Reduced [1LPB](https://www.rcsb.org/structure/1LPB) to two protein traces and three side chains, preserving missing stretches. The food and two successful encounters are schematic. Tested the parent address through the duct opening, return to paired drops, share and reopen, and clearance for the two labels on phones.
+
+### 21 December · Compare fat splitting · [PR 374](https://github.com/vulbsti/BioSim/pull/374)
+
+- The camera travels with a single drop. Mirror its angle, phase and selected material across two runs. Keep a separate whole-meal reading over each panel.
+- Check the two pointer projections, a held selection after reopening a link, the shortcut to splitting and the return trip from uptake. Both sizes use the existing worker outputs and a single renderer.
+
+### 20 December · From one opening to the effect of secretion · [PR 373](https://github.com/vulbsti/BioSim/pull/373)
+
+- Connect the papilla to the droplet and the meal to the lining without losing the guided path. Return to the correct organ when a scene is shared. Store the entrance with the local selection.
+- Check the detour from the opening, replay progress, the chosen enzyme activity and backtracking from the lining on desktop and phone.
+
+### 20 December · At the intestinal duct opening · [PR 372](https://github.com/vulbsti/BioSim/pull/372)
+
+- Start the fat guide's second stop at the opening. The fold covers both atlas terminals. Preserve part of the wall when opening a section. Follow the two sources in place, with the food surface still visible. The pancreatic shell fades around the duct.
+- The yellow-green stream tracks release from storage. The mint one tracks pancreatic supply. See the [model limits](PHYSIOLOGY_MODEL.md). Check the contact in both views at three meal times, absence at the start and return from the gallbladder on phone and desktop.
+
+### 20 December · Through the outlet · [PR 371](https://github.com/vulbsti/BioSim/pull/371)
+
+- Look down the stomach towards the open ring on guided carbohydrate and protein visits. Start the ride at the same contraction phase. Respect shared camera positions and free exploration. With no outflow, show the full section without a rider.
+- Check the selected approach distance on return, the duct opening and the folds, a drink in transit, minute zero and the unchanged meal clock.
+
+### 20 December · See the journey between organs · [PR 370](https://github.com/vulbsti/BioSim/pull/370)
+
+- Carbohydrate and protein now go through the portal tree on the way to the liver. Fat enters lymph before it rejoins the bloodstream. Water joins mixed blood before kidney filtration. Reuse the existing intestinal tree and readings. Branch labels locate a section. Values refer to the whole route.
+- Preserve numeric links. Add named stops, four path previews, the downstream liver stop for protein and a return to the same chosen branch. Check changing nutrients, the two ways into the destination and the path back through the villus.
+
+### 20 December · Follow the chosen nutrient · [PR 369](https://github.com/vulbsti/BioSim/pull/369)
+
+- Connect the overview's follow action to the existing path for carbohydrates, protein or fat. Keep the minute, route and nutrient across stops. Distinguish watching the stomach outlet from travelling past it. Preserve the quick organ sequence after the visitor leaves the path.
+- Check the three routes, forward and back through carbohydrate uptake, and direct entry without a path at 360 and 1366 pixels. First-time comprehension still needs human review.
+
+### 20 December · From an air pocket to one red cell · [PR 368](https://github.com/vulbsti/BioSim/pull/368)
+
+- Pick a cell in the curved lining or use **Blood** at any rim. Register the sample number, replay position and estimated oxygen content with the enlarged wall. Keep the capillary legible on a small screen.
+- Test center taps in all 48 pockets. Check the 11 identities across the replay boundary. Exercise tap, share, enlarge, return, scrub and back out at both widths. This enlarged channel represents a sample. Its position is illustrative.
+
+### 20 December · Capillaries in the lining · [PR 367](https://github.com/vulbsti/BioSim/pull/367)
+
+- Anchor connected channels and spaced red cells to the curved surface of the selected pocket. Share the edge displacement across adjacent rims. Drive passage from the breath replay so a held frame can be restored.
+- Compare scrubbing, changing the branch and a trip to the exchange wall at 360 and 1366 pixels. The visible network illustrates an example and has no measured local flow.
+
+### 20 December · Through the aortic valve · [PR 366](https://github.com/vulbsti/BioSim/pull/366)
+
+- Reuse the chamber interior and phase from the other side. Keep the arch lining and one valve. Bow the closed pockets between their fixed hinges and matching free margins. Remove the overlapping outer blood volume in this view.
+- Check matched points and hinge positions on all three pockets. Inspect the moving wall at both extremes through a 32 × 32 grid of rays. Check closed, open and closed again without moving the camera at two widths. Cusp shape and shading remain illustrative.
+
+### 20 December · Honor short paused links · [PR 365](https://github.com/vulbsti/BioSim/pull/365)
+
+- Separate a request to freeze motion, hold a local phase or open a wall from the optional camera coordinates. Keep rejecting malformed coordinates. Retain the active insulin stop in the address during a return or reload.
+- Confirmed the prior issue in all four experiments. Checked the 22 distinct camera-free paused addresses then present in the guide. Six use the separate beat control and held the requested phase. The others offered Resume motion. At both widths checked a static image at a requested stomach depth, visible motion on resume and an insulin reload.
+
+### 20 December · Both membranes at once · [PR 364](https://github.com/vulbsti/BioSim/pull/364)
+
+- Compare the same 3D membrane model in the two runs, with the same camera, event phase and meal time. Enter either membrane and switch back to the paired storage result. The illustrations amplify changes in carrier recruitment. The numbers report the model's response relative to baseline, not protein counts.
+- Checked both rows changing shape, local entry and return, a shared view at 55%, and a detour from the insulin route at 1366 and 360 pixels. Also completed the full browser run on the PR 356 app with the later wait for a colon canvas update. Body including the fallback, Pulse and both oxygen sizes passed.
+
+### 20 December · Compare sensitivity during the insulin journey · [PR 363](https://github.com/vulbsti/BioSim/pull/363)
+
+- With a route open, the top controls switch sensitivity and compare the two runs. End route returns to the regular meal controls. The same pair of computed series supplies both switches. A sensitivity change pauses playback at its current position.
+- Compared the transporter pixels and response values on both layouts. Returned from paired storage results at the same camera, time and step. Checked the two choices during a chamber visit and while playing. The held stop belongs to this session. A direct link to a comparison opens that comparison independently.
+
+### 20 December · Match the cellular event across scales · [PR 362](https://github.com/vulbsti/BioSim/pull/362)
+
+- Move the existing liver and muscle cell surfaces with the route. Show the response and comparison in the muscle lens before switching to stored grams. The comparison at minute 60 of the mixed meal shows a 19% smaller response and 31% less stored in muscle. These are model outputs for this example.
+- Checked the changing shapes and close-up entry at 60% of transporter delivery and 66% of liver capture. Scrubbing locally and stepping back restores the original pose in the sequence. The islet view saved the halfway point on a link. Event lengths here illustrate order. They do not measure molecular timing.
+
+### 20 December · Enter the process at each insulin stop · [PR 361](https://github.com/vulbsti/BioSim/pull/361)
+
+- Give each stop a specific destination. Separate the portal inlet from insulin uptake in the liver and sugar crossing a muscle membrane from glycogen storage. Keep the two venous stops distinct despite their shared blood reading.
+- Verified all nine visits and both uptake shortcuts at 1366 and 360 pixels with half sensitivity. Return restored the camera, route position, meal time and comparison. The entering tissue still has its own default replay position outside the chest.
+
+### 20 December · Earlier first frame · [PR 360](https://github.com/vulbsti/BioSim/pull/360)
+
+- Link the visible experiment's shader variants in parallel with the downloads. Real geometry and lighting take over on the first paint. The temporary materials hold no model data.
+- With separate cold Chromium profiles, two Meal loads fell from 10.67 and 9.65 seconds to 8.13 and 7.74. Exercise fell from 11.66 and 11.25 to 9.16 and 8.92. One Water and one Heat run each saved about two seconds. These local figures include concurrent work. Each run still requested 36 model resources and transferred 48.4 MB in total.
+- Matched paused captures were identical for Meal, Water and Heat. Around 1,500 pixels varied at the pelvis during Exercise. Two unchanged runs also differed there. Verified selecting the stomach, clearing it, entering the cavity and restoring the pose and time on desktop and phone.
+
+### 20 December · A useful entry without the gallery · [PR 359](https://github.com/vulbsti/BioSim/pull/359)
+
+- Render only missing supported shortcuts in a temporary worker. Keep the existing prepared images first and retain the working buttons if offscreen graphics are unavailable. Load the kidney filter reference on demand before drawing the nephron.
+- In a build without prepared images, all four experiment pairs and the insulin pair rendered and held their positions. Rechecked Sugar uptake and Kidney tubule at 24 and 60 minutes. Startup timings varied with server load. A separate profile found a roughly four-second first-draw task on a cold Meal view.
+
+### 20 December · Hold one arrival · [PR 358](https://github.com/vulbsti/BioSim/pull/358)
+
+- Added direct controls to the close view of both inlets. Scrubbing preserves the selected part. A side button moves an inlet selection to the matching side. The replay gives way to a wall-opening action or low-volume information when the stream cannot be seen.
+- Tested both arrivals, local play and pause, a cut, an empty frame, restoration of the held phase and the return to the organ on phone and desktop. The experiment stayed at 60 minutes during local playback.
+- Reviewing the four entry screens revealed two identical digestive icons in a development build without the complete gallery. The production gallery already includes two distinct images.
+
+### 20 December · From a travelling wave to a local stream · [PR 357](https://github.com/vulbsti/BioSim/pull/357)
+
+- Matched the in-body and open bladder illustrations to the registered ureters' clock. The ripples start from the two real positions in the folding illustration. The stream broadens and fades. The fluid color follows approximate depth, with no air gap.
+- At 60 minutes the right and left arrivals showed different streams in the same frame. Held phase during selection, a round trip and saved links on desktop and phone. Verified that a stopped source or empty bladder removes the plume. The timing is illustrative.
+- The longer browser replay read an old cell selection between a React update and the following WebGL frame. Wait for the requested goblet cell on the canvas. Rechecked the pick, link and return.
+
+### 20 December · See what remains after emptying · [PR 356](https://github.com/vulbsti/BioSim/pull/356)
+
+- Added a selectable bladder cut to the body, with a visible split of all urine made into stored and released amounts. The event comes from the existing model. A weak squeeze or a full emptying changes the drawing and the timeline together. Body navigation preserves the event.
+- At minute 60 of the 600 mL fictional drink, the weak example left 115.8 mL and released 188.9 mL. Rewinding one step removed the release. Full emptying and advancing to minute 100 showed 115.7 mL of new urine. Verified undo, an inlet visit, slider position and the camera on both screen sizes.
+
+### 20 December · A kidney stays on its side · [PR 355](https://github.com/vulbsti/BioSim/pull/355)
+
+- Kept the source kidney in the body while the independent HRA section shows the selected side. The ring points to a papilla. Changing sides clears the old pyramid. One side has ten choices, the other eleven.
+- Compared three times in Water. The two colored portions show fluid returned to blood and urine produced each minute by both kidneys. Scrubbing preserves the section. Tapping the right pyramid and choosing a left pyramid each reached the matching inlet. An unlocated example still leads to the pair.
+- Replayed the earlier right kidney route through the held ureter wave and back. Verified the closed surface, the 79% cut, same camera and experiment time on phone and desktop.
+
+### 20 December · Trace a liver branch from the abdomen · [PR 354](https://github.com/vulbsti/BioSim/pull/354)
+
+- Selected one of 67 named vessels and ducts in the body, in the magnifier and from the same branch groups as the full liver. The amber overlay shows broad reference regions. A circle sits on the selected mesh, even on curved branches.
+- A tap at a crossing can hit a neighboring vessel. Checked a visible stretch of the left portal vein on phone and desktop, then verified an artery, an outflow vein and a bile duct by number. Verified the target, 78% cut and same camera after each visit. The lobule is illustrative.
+- Matched the pancreas and liver readings to the selected route. Bile release covers gallbladder storage. We have no rate for an individual branch.
+
+### 20 December · Pick inside a pancreas in place · [PR 353](https://github.com/vulbsti/BioSim/pull/353)
+
+- The first phone check left the gland about 45 pixels wide. Added a live magnifier that uses its own camera for taps and the same section for geometry, lighting and feedback. The selection also works by name. A ring identifies the selected illustrative cluster.
+- Opened the section from the tail, tapped Islet 12 and followed it into tissue. Changed a cut at 82% to 58% in close-up and checked that the original cut, target, camera and meal time came back. Reopened a saved link, followed the main duct and closed back to the tail on both screens. The model still estimates release across the gland.
+
+### 20 December · Find a working gland from the first visit · [PR 352](https://github.com/vulbsti/BioSim/pull/352)
+
+- Made **One gland** accessible at any height inside the cavity. The numbered pit belongs to the separate illustrated fold. Visiting a particular pit first still takes precedence.
+- Kept the choice of acidity, carbohydrate amount, experiment time and contraction phase when adding 24 g of protein and 18 g of fat. A meal with no protein never offers a sample until the food changes.
+- Replayed both returns from a cavity depth of 73 on a phone layout and desktop. Checked camera, phase and time after the round trip.
+
+### 20 December · Protein above the lining · [PR 351](https://github.com/vulbsti/BioSim/pull/351)
+
+- **Food level** shows ten samples. The share split depends on the modeled contents. Secretion phase only moves them. The pH 4 comparison magnifies the same sample in both runs. The pH 2 lens uses the paired model at the same instant. See [the assumption and limits](PHYSIOLOGY_MODEL.md).
+- At 24 minutes, Sample 5 is split at pH 2 and joined at pH 4. Sample 10 is split in both. Checked the reference at zero, matched geometry and retention of the same units after cleavage. Desktop and touch tests tapped the fifth sample directly and covered a round trip through the enzyme, selection by number and link restoration.
+
+### 20 December · Through the pit opening · [PR 350](https://github.com/vulbsti/BioSim/pull/350)
+
+- A sloping cut removes the near surface of the gland first and reaches the deeper cells later. Both halves of the film wrap the aperture. **Over pit** changes the eye only. The clock values shared by the stomach and intestine load independently of their meshes.
+- Tested picking at the upper channel, fork and base as the section opens and closes. Checked matched partial and full sections, acid cell return, target and viewing direction and links on desktop and narrow touch. The two branches are illustrative. The cross-section does not represent measured tissue dimensions.
 
 ### 20 December · From the gland to its fold · [PR 349](https://github.com/vulbsti/BioSim/pull/349)
 

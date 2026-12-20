@@ -1385,8 +1385,8 @@ function gutStudy(
       name: "Contents",
       color: water ? "#67ddea" : "#f4ae59",
       note: water
-        ? "Water arrives from the stomach. Compare what enters the intestine with how much crosses the wall."
-        : "Food mixed with digestive juices moves along the intestine. Sugars released by digestion can cross the lining.",
+        ? "Water arrives from the stomach. Watch the ripples reach the folds. Select Uptake to see examples of water crossing the lining."
+        : "Digestive juices carry broken-down food along the folds. Brief streaks near the lining mark uptake. Select Uptake for enlarged symbols.",
     });
   sites.push(
     {
@@ -1399,7 +1399,7 @@ function gutStudy(
         : mixed
           ? villus
             ? "Gold rings represent glucose and peach shapes represent amino acids entering blood. Pale fat packages enter the central lymph vessel."
-            : "Gold rings mark glucose, peach shapes mark amino acids and cream shapes mark fat products. Inspect One villus to see their routes."
+            : "Enlarged symbols show where nutrients cross the lining. Gold rings mark glucose, peach shapes mark amino acids and cream shapes mark fat products."
           : "Gold marks sugar moving through the lining into the tiny blood vessels. This rate covers the entire intestine.",
     },
     {
@@ -1437,7 +1437,7 @@ function gutStudy(
           : villus
             ? "Slide the cut closed to see the lining. Open it to follow what enters the vessels. Select Brush border to look closer."
             : inside
-              ? "Tap one projection on the wall. Choose At the lining for a closer view or Uptake to see what crosses into the tissue."
+              ? "Tap a projection on the wall to inspect it. Short streaks at the liquid surface mark uptake. Pick one or choose Uptake to see enlarged examples."
               : "The contents travel along the passage. Watch the lining take some up into blood, then enter the passage or inspect one villus.")),
     back:
       villus && (parent === "absorption-route" || parent.startsWith("absorption-route~"))

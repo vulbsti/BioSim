@@ -1,3 +1,4 @@
+import { intestinalCurrent } from "./intestinalCurrent";
 import { inTransit } from "./absorptionStudy";
 import { wallIndex, villusPart } from "./villusSite";
 import { intestinalWall } from "./intestinalWall";
@@ -101,8 +102,16 @@ export function intestineScene(tunnel = false): InteriorScene {
   drink.transparent = !tunnel;
   drink.opacity = tunnel ? 1 : 0.7;
   drink.depthWrite = tunnel;
-  const waterMeshes = [mush, surface, section].map((g) => add("contents", new T.Mesh(g.g, drink), body));
-  const mealMeshes = [mush, surface, section].map((g) => add("contents", new T.Mesh(g.g, meal), body));
+  const current = intestinalCurrent();
+  current.water.transparent = drink.transparent;
+  current.water.depthWrite = drink.depthWrite;
+  current.water.opacity = drink.opacity;
+  const waterMeshes = [mush, surface, section].map((g) =>
+    add("contents", new T.Mesh(g.g, g === surface ? current.water : drink), body),
+  );
+  const mealMeshes = [mush, surface, section].map((g) =>
+    add("contents", new T.Mesh(g.g, g === surface ? current.meal : meal), body),
+  );
   const cell = new T.SphereGeometry(1, 12, 9);
   const contents = intestinalContents(base, body, surface);
   // A chain of collecting vessels under the lining. A thin cut edge exposes
@@ -131,7 +140,7 @@ export function intestineScene(tunnel = false): InteriorScene {
     };
   });
   type Row = (typeof contour)[number];
-  const lining = intestinalWall(base, body, inner, contour, tunnel, surface);
+  const lining = intestinalWall(base, body, inner, contour, tunnel, surface, current);
   function ridge(u: number, a: number) {
     const choose = sin(a * 4 + u * 14) + 0.5 * sin(7 * a - 32 * u);
     const g = (17 * u + 0.142 * choose + 0.14 * sin(38 * u) + 0.042 * cos(11 * a + 78 * u)) * pi;
@@ -261,6 +270,13 @@ export function intestineScene(tunnel = false): InteriorScene {
   function pick(ray: T.Raycaster) {
     if (close) return lining.pick(ray);
     const hit = firstHit(ray);
+    if (
+      hit?.uv &&
+      hit.object instanceof T.Mesh &&
+      (hit.object.material === current.meal || hit.object.material === current.water) &&
+      current.at(hit.uv)
+    )
+      return "uptake";
     if (tunnel && hit?.object.name === "villi" && hit.instanceId !== undefined)
       return "villus-" + hit.instanceId;
     return hit?.object.name;
@@ -279,6 +295,12 @@ export function intestineScene(tunnel = false): InteriorScene {
     close = !!study?.atTip || !!material;
     let index = tunnel ? wallIndex(villusPart(target).key) : undefined;
     focus(material || index !== undefined ? "selectedVillus" : target);
+    lining.explain(target === "uptake" && !close);
+    if (target === "uptake" && !close)
+      for (const skin of [current.meal, current.water]) {
+        skin.opacity = 0.67;
+        skin.depthWrite = true;
+      }
     // Hold the illustrated wave during a slow crossing. A return to the
     // wider field restores the same contractions, even after scrubbing.
     if (!material) mixingTime += dt;
@@ -315,6 +337,7 @@ export function intestineScene(tunnel = false): InteriorScene {
     bloodVessels(time);
     fluid(state, time, open);
     contents(f, state, time);
+    current.start(time);
     lining.update(f, state, time, open);
     activeIndex = material && state.visible ? lining.nearestWash() : undefined;
     if (material) index = activeIndex;
@@ -329,5 +352,14 @@ export function intestineScene(tunnel = false): InteriorScene {
     deeper.position.set(-12, 6, -10);
     group.add(light, deeper);
   } else body.rotation.set(0.22, -0.13, -0.12);
-  return { group, update, pick, dispose, follow: lining.follow };
+  return {
+    group,
+    update,
+    pick,
+    dispose() {
+      current.dispose();
+      dispose();
+    },
+    follow: lining.follow,
+  };
 }

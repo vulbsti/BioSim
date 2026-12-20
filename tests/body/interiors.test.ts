@@ -46,8 +46,14 @@ test("Intestinal tissue distinguishes contents, arrival, and absorption", () => 
         });
         return visible;
       };
-      assert.equal(!!active("uptake"), !!intestinalState(f).flux);
       assert.equal(!!active("contents"), intestinalState(f).visible);
+      if (region === scene) {
+        // At this scale the surface carries the contact. The separate
+        // markers appear when the visitor asks to inspect uptake.
+        assert.equal(active("uptake"), 0);
+        region.update(f, 0, 0, "uptake", 1);
+      }
+      assert.equal(!!active("uptake"), !!intestinalState(f).flux);
     }
     assert.ok(region.pick(new T.Raycaster(new T.Vector3(0, 0, 300), new T.Vector3(0, 0, -1))));
     region.dispose();
@@ -2159,7 +2165,7 @@ test("Moving intestinal surface carries distinct contents and only shows active 
   );
   const water = timeline("drink", 600)[48];
   const active = (frame: typeof water, seconds = 0.043) => {
-    gut.update(frame, seconds, 0, "", 1);
+    gut.update(frame, seconds, 0, "uptake", 1);
     const forms: string[] = [];
     gut.group.traverseVisible((obj) => {
       if (!(obj instanceof T.InstancedMesh) || !obj.userData.form) return;
@@ -10053,5 +10059,54 @@ test("A fat package keeps the same teaching scale across contact sites on folds 
     assert.ok(Math.max(...spans) - Math.min(...spans) < 1e-5);
   } finally {
     scene.dispose();
+  }
+});
+import { intestinalCurrent } from "../../app/body/intestinalCurrent";
+test("A wet streak can be selected where it reaches the lining, without a trail across the opposite bank", () => {
+  const painted = intestinalCurrent();
+  const head = new T.Vector2(0.33, 0.993),
+    tail = new T.Vector2(0.25, 0.942);
+  try {
+    painted.start(0);
+    painted.stroke(1, tail, head, 0.95);
+    assert.ok(painted.at(head));
+    assert.ok(painted.at(head.clone().lerp(tail, 0.5)));
+    assert.equal(painted.at(new T.Vector2(0.33, 0.001)), false);
+    painted.start(1);
+    assert.equal(painted.at(head), false);
+  } finally {
+    painted.dispose();
+  }
+});
+test("Inspecting the current reveals the active crossings in place and pausing keeps the same sample", () => {
+  const passage = intestineScene(true),
+    frame = timeline("meal", 75, false, null, "mixed")[48];
+  const markers = passage.group.children
+    .flatMap((g) => g.children)
+    .filter((o) => o.name === "uptake" && o instanceof T.InstancedMesh) as T.InstancedMesh[];
+  const before = () => markers.map((o) => Array.from(o.instanceMatrix.array.slice(0, 16 * o.count)));
+  try {
+    passage.update(frame, 0.24, 0, "", 1);
+    assert.equal(markers.length, 4);
+    assert.ok(markers.every((m) => !m.visible));
+    const point = before();
+    passage.update(frame, 0, 0, "uptake", 1);
+    assert.deepEqual(
+      markers
+        .filter((m) => m.visible)
+        .map((m) => m.userData.form)
+        .sort(),
+      ["amino", "lipid", "sugar"],
+    );
+    assert.deepEqual(before(), point);
+    const pile = passage.group.getObjectByName("villi") as T.InstancedMesh;
+    assert.ok((pile.material as T.Material).opacity > 0.5);
+    passage.update(frame, 0.45, 0, "uptake", 1);
+    assert.notDeepEqual(before(), point);
+    passage.update(frame, 0, 0, "", 1);
+    assert.ok(markers.every((m) => !m.visible));
+    assert.equal((pile.material as T.Material).opacity, 1);
+  } finally {
+    passage.dispose();
   }
 });

@@ -213,6 +213,8 @@ At the gland, choose [Protection](http://localhost:3016/body/?case=meal&dose=75&
 
 ## Intestines and digestion
 
+[Watch the meal meet the lining](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1&full=1). Tap one of the short streaks where the meal reaches the wall or press **Uptake**. The larger symbols identify the material. Press **Uptake** again to see the liquid alone. **Resume motion** runs the local mixing at this meal time. Compare [the same view with water](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1&full=1) and [before anything arrives](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=0&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1&full=1).
+
 [Look along the wet folds](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=gut&view=tunnel&angle=gut-lining&pose=.718,.573,.395,0,0,0&still=1&full=1). Pick one projection above the liquid, choose **Inside this villus**, then slide from **Surface** to **Inside**. Tap the central green channel or one of the red loops. **Back to lining** keeps the same site selected. From the passage, **Where food crosses** chooses a projection in contact with the liquid for a separate replay.
 
 [Compare the meal with portal blood](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&still=1). Compare **Start** with minute 24. The stomach, liquid in the coils and pulses in the portal vein change together. Switch to **Protein** for amino acids, or **Fat** to find the lymph duct. Choose the vessel to see what the model counts.
