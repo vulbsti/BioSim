@@ -13,6 +13,15 @@ export const liverWindows = [
   { key: "liver", kind: "sinusoids", point: [-64, 1193, 43], scale: 116, name: "Liver" },
   windows[1],
 ] as const;
+// Look at the receiving tract in the same lobule that the full
+// liver view opens. Keep the pancreas on the left at its usual scale.
+export const portalWindows = [
+  windows[0],
+  { ...liverWindows[0], offset: [40.5, -1.57, 0], scale: 34.8 },
+] as const;
+export function insulinWindows(liver?: "in" | "out") {
+  return liver === "in" ? portalWindows : liver === "out" ? liverWindows : windows;
+}
 // The bend already sits in the atlas at FJ2573. The antrum is a
 // straightened view looking down the same passage toward the ring.
 export const emptyingWindows = [

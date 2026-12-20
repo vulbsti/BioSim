@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [One insulin release](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=72&still=1&organ=pancreas&view=beta-release~islet!!beta-5&phase=.46&pose=0,0,1,0,0,0) · [PR 290](https://github.com/vulbsti/BioSim/pull/290). Choose **Ride along** and move through **Calcium**, **Fusion**, **Release** and **Into blood**. Hold this sac at the same instant. Then **See route to liver** and return with **Previous view**.
+**Current work.** [Meet at the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&trace=portalInsulin) · [PR 291](https://github.com/vulbsti/BioSim/pull/291). Follow insulin from a releasing cell to the receiving lobule. Select either inlet on the small diagram, then **Back to insulin**. Switch to **Liver out** to see the share removed over the last interval.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect how a visitor goes from the whole body into a continuous event and back. Check first-time discovery on the four experiments, especially phones. Identify a visible gap in the handoff to liver or muscle. Repeat the full browser walk.
+**Next visible work.** Compare the liver storage sample with the new islet cross-section. Can you see the wall the sugar crosses, distinguish older reserves from this meal and tell when the liver is drawing stores down? Follow the path to muscle. Repeat the full browser walk.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 282 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 286 all 126 gallery previews and the additional 36 path illustrations decoded on the production build. At PR 272 each guided path was also checked at 340 pixels. At PR 289 all 275 Body checks passed. Repeat the complete walk after the new orientation and tissue work. The 11 Pulse unit checks passed at PR 254. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 282 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 290 all 127 gallery previews and the additional 36 path illustrations decoded on the production build. At PR 272 each guided path was also checked at 340 pixels. At PR 290 all 276 Body checks passed. Repeat the complete walk after the new orientation and tissue work. The 11 Pulse unit checks passed at PR 254. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Where the two supplies meet · [PR 291](https://github.com/vulbsti/BioSim/pull/291)
+
+- A tour of all four overviews revealed that the portal step was showing muscle at the very moment the next organ should be liver. The two enlargements now follow the selected stage. The inlet diagram uses the two current blood flows and opens either inlet or the mixed blood. At outflow, the separate removal control opens the cells. Return restores the chosen stage.
+- With the 75 g mixed meal at 60 minutes, the fictional blood supplies read 8.32× and 2.90× resting arterial insulin. Their mixture is 7.48×. The next step shows 4.16× out and 44.4% removed over 30 s. At the start there is no interval to report. These are model values for a whole organ and a representative lobule. The model does not track individual molecules.
+- Checked stage changes, selection, entry and return at desktop and touch sizes. Fitted the explanation into the short laptop layout. The longer walk at PR 290 stopped on an ambiguous test for cumulative sweat after a new instantaneous readout was added. Scoped that check to the total. The first repeat exposed an assumption that the muscle was still visible at the portal step. Check the liver is there, then pick the arterial stage before selecting the muscle. The full repeat is pending.
 
 ### 20 December · From storage sac to blood · [PR 290](https://github.com/vulbsti/BioSim/pull/290)
 

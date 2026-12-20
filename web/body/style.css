@@ -8832,23 +8832,23 @@
   background: #25434e;
 }
 @media (min-width: 961px) {
-  .whole .intro:has(.entryViews, .signalPlot) p {
+  .whole .intro:has(.entryViews, .signalPlot, .entryMix) p {
     min-height: 0;
   }
-  .whole :is(.entryViews, .signalPlot) + .measures {
+  .whole :is(.entryViews, .signalPlot, .entryMix) + .measures {
     margin: 13px 0 14px;
   }
-  .whole :is(.entryViews, .signalPlot) + .measures button {
+  .whole :is(.entryViews, .signalPlot, .entryMix) + .measures button {
     min-height: 40px;
     padding-block: 6px;
   }
 }
 @media (min-width: 961px) and (max-height: 825px) {
-  .whole .intro:has(.entryViews, .signalPlot) h1 {
+  .whole .intro:has(.entryViews, .signalPlot, .entryMix) h1 {
     font-size: clamp(26px, 2.3vw, 34px);
     margin-bottom: 8px;
   }
-  .whole .intro:has(.entryViews, .signalPlot) p {
+  .whole .intro:has(.entryViews, .signalPlot, .entryMix) p {
     font-size: 13px;
     line-height: 1.4;
     margin-top: 4px;
@@ -8857,10 +8857,10 @@
     margin: 12px 0;
     gap: 5px 7px;
   }
-  .whole :is(.entryViews, .signalPlot) + .measures {
+  .whole :is(.entryViews, .signalPlot, .entryMix) + .measures {
     margin-block: 10px;
   }
-  .whole :is(.entryViews, .signalPlot) + .measures button {
+  .whole :is(.entryViews, .signalPlot, .entryMix) + .measures button {
     min-height: 36px;
     padding-block: 5px;
   }
@@ -8870,7 +8870,7 @@
     margin: 8px 0;
     gap: 6px 10px;
   }
-  .whole .intro:has(.entryViews, .signalPlot) p {
+  .whole .intro:has(.entryViews, .signalPlot, .entryMix) p {
     min-height: 0;
   }
   .entryViews button span {
@@ -8881,15 +8881,15 @@
   }
 }
 @media (min-width: 961px) and (max-height: 710px) {
-  .whole .intro:has(.entryViews, .signalPlot) h1 {
+  .whole .intro:has(.entryViews, .signalPlot, .entryMix) h1 {
     font-size: 26px;
     margin-block: 7px;
   }
-  .whole .intro:has(.entryViews, .signalPlot) .eyebrow {
+  .whole .intro:has(.entryViews, .signalPlot, .entryMix) .eyebrow {
     letter-spacing: 0.07em;
     font-size: 10px;
   }
-  .whole .intro:has(.entryViews, .signalPlot) p {
+  .whole .intro:has(.entryViews, .signalPlot, .entryMix) p {
     font-size: 12px;
     line-height: 1.36;
   }
@@ -8903,15 +8903,15 @@
     padding: 4px 6px;
     font-size: 10px;
   }
-  .whole :is(.entryViews, .signalPlot) + .measures {
+  .whole :is(.entryViews, .signalPlot, .entryMix) + .measures {
     margin: 8px 0;
     gap: 1px;
   }
-  .whole :is(.entryViews, .signalPlot) + .measures button {
+  .whole :is(.entryViews, .signalPlot, .entryMix) + .measures button {
     min-height: 32px;
     padding-block: 2px;
   }
-  .whole .intro:has(.entryViews, .signalPlot) select {
+  .whole .intro:has(.entryViews, .signalPlot, .entryMix) select {
     padding: 6px 10px;
   }
 }
@@ -10988,5 +10988,112 @@ body:has(.whereAtlas[open]) {
     height: 32px;
     padding-inline: 4px;
     font-size: 11px;
+  }
+}
+.entryMix {
+  margin: 15px 0 0;
+  color: #cbe0e9;
+  font-size: 12px;
+}
+.bloodConfluence {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20% minmax(0, 1fr);
+  align-items: center;
+}
+.bloodConfluence > div {
+  display: grid;
+  gap: 4px;
+}
+.bloodConfluence svg {
+  display: block;
+  width: 100%;
+  height: 48px;
+  fill: none;
+}
+.inlets .bloodConfluence svg {
+  height: 99px;
+}
+.whole .entryMix button {
+  width: 100%;
+  border-radius: 9px;
+  position: relative;
+  line-height: 1.16;
+  border: 1px solid #3e6a6a;
+  background: #142a30;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: start;
+  padding: 6px 7px;
+  font-size: 11px;
+  letter-spacing: -0.01em;
+  color: #bfddd9;
+}
+.whole .entryMix strong {
+  font-size: 16px;
+  color: #85ecd9;
+  font-variant-numeric: tabular-nums;
+}
+.whole .entryMix button.artery {
+  border-color: #874c41;
+  background: #302223;
+  color: #ffc1af;
+}
+.whole .entryMix .artery strong {
+  color: #ffae99;
+}
+.whole .entryMix button.removed {
+  margin-top: 6px;
+  padding: 10px;
+  overflow: hidden;
+  align-items: center;
+  font-size: 12px;
+}
+.entryMix .removed span {
+  position: relative;
+}
+.entryMix .removed i {
+  display: block;
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #256055;
+}
+.whole .entryMix button:hover {
+  border-color: #9be8d7;
+  background: #1d4247;
+}
+.entryMix small {
+  display: block;
+  font-size: 11px;
+  color: #a9bfcc;
+  line-height: 1.34;
+  margin-top: 6px;
+}
+@media (max-width: 960px) {
+  .entryMix {
+    font-size: 13px;
+  }
+  .entryMix small {
+    font-size: 12px;
+  }
+}
+
+@media (min-width: 961px) {
+  .whole .intro:has(.entryMix) {
+    max-height: calc(100% - 12px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #6d858d transparent;
+  }
+}
+@media (min-width: 961px) and (max-height: 710px) {
+  .whole .entryMix {
+    margin-top: 6px;
+  }
+  .whole .entryMix button {
+    padding-block: 4px;
+  }
+  .whole .entryMix.inlets svg {
+    height: 90px;
   }
 }

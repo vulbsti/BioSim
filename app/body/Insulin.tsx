@@ -1,10 +1,10 @@
 import { ArrowUpRight } from "lucide-react";
-import { windows, waterWindows, oxygenWindows, liverWindows } from "./mealWindows";
+import { insulinWindows, waterWindows, oxygenWindows } from "./mealWindows";
 import type { Region } from "./organs";
 import { display, type Frame, type Metric } from "./model";
 export type WatchResponse = {
   active: boolean;
-  liver?: boolean;
+  liver?: "in" | "out";
   signal: "insulin" | "adh" | "oxygen";
   switch: (show: boolean) => void;
   open: (
@@ -33,7 +33,7 @@ export function ResponseWindows({
 }) {
   const water = watch.signal === "adh";
   const oxygen = watch.signal === "oxygen";
-  const items = oxygen ? oxygenWindows : water ? waterWindows : watch.liver ? liverWindows : windows;
+  const items = oxygen ? oxygenWindows : water ? waterWindows : insulinWindows(watch.liver);
   return (
     <>
       {items.map(({ key, name }, i) => (
@@ -60,7 +60,7 @@ export function ResponseWindows({
                   ? i
                     ? "Enter collecting duct"
                     : "Enter pituitary"
-                  : i
+                  : key === "muscle"
                     ? "Enter muscle storage"
                     : key === "liver"
                       ? "Enter liver lobule"
@@ -81,12 +81,14 @@ export function ResponseWindows({
                   ? i
                     ? display(frame, "urine") + " mL/min"
                     : display(frame, "adhRelease") + "× release"
-                  : i
+                  : key === "muscle"
                     ? display(frame, "mealMuscle") + " g stored"
                     : key === "liver"
-                      ? frame.insulinBalance
-                        ? display(frame, "removedInsulin") + "% removed"
-                        : "See inside"
+                      ? watch.liver === "in"
+                        ? display(frame, "liverIn") + "× mixed"
+                        : frame.insulinBalance
+                          ? display(frame, "removedInsulin") + "% removed"
+                          : "See inside"
                       : display(frame, "release") + "× release"}
             </b>
             {oxygen && (
@@ -107,7 +109,7 @@ export function ResponseWindows({
                   ? i
                     ? changeAgainstUsual(frame.muscleOutlet, reference.muscleOutlet)
                     : changeAgainstUsual(frame.content, reference.content)
-                  : i
+                  : key === "muscle"
                     ? changeAgainstUsual(frame.mealMuscle, reference.mealMuscle)
                     : changeAgainstUsual(frame.release, reference.release)}
               </small>
