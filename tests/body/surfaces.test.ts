@@ -691,6 +691,7 @@ test("the assembled body retains every selectable range, group and connection", 
       walk.show(true, phase, enlarged, "muscle", vastus);
       assert.equal(enlarged.material.uniforms.takingStep.value, true);
       assert.equal(enlarged.material.defines.STEP, 1);
+      assert.equal(enlarged.frustumCulled, false);
       assert.ok(enlarged.geometry.hasAttribute("strideLink"));
       const positions = enlarged.geometry.getAttribute("position");
       const shown = new T.Box3();
