@@ -9770,7 +9770,7 @@ try {
     await ready();
     const layers = p.getByRole("navigation", { name: "Body layers" });
     await layers.getByRole("button", { name: "Nerves", exact: true }).click();
-    const cv = p.locator("canvas[data-tissue=nerves]"),
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-tissue=nerves]"),
       clock = p.getByLabel("Toe signal", { exact: true });
     await clock.fill("78");
     await cv.waitFor();
@@ -9794,7 +9794,9 @@ try {
     const sel = p.getByLabel("Inspect a nerve", { exact: true });
     assert.equal(await sel.locator("option").count(), 247);
     const box = (await cv.boundingBox())!;
-    await cv.click({ position: { x: box.width * 0.5 + box.height * 0.046, y: box.height * 0.8 } });
+    // Aim at the centre of the tibial trunk. The narrower sural
+    // branch is also visible a few pixels medial to this position.
+    await cv.click({ position: { x: box.width * 0.5 + box.height * 0.0485, y: box.height * 0.8 } });
     await p.locator("canvas[data-target=left-tibial-nerve]").waitFor();
     await heading("Left tibial nerve");
     assert.deepEqual(await pose(), inPlace);
@@ -9973,6 +9975,55 @@ try {
     await p.locator('canvas[data-stride]:not([data-stride="0.74972"])').waitFor();
     await click("See recovery · 20:30");
     await p.locator("canvas[data-camera]:not([data-stride])").waitFor();
+  }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&angle=surface&pose=.274,.014,.961,0,0,0&phase=.74972&still=1&organ=muscle&scope=body&view=FJ1443",
+    );
+    await ready();
+    await heading("Right vastus medialis");
+    const list = p.locator(".explorer.fromSelection");
+    const toe = list.getByRole("button", { name: /Follow a toe signal/ });
+    const axon = list.getByRole("button", { name: /Open a nerve/ });
+    await click("Explore Muscles activities");
+    await toe.click();
+    const impulse = p.getByLabel("Toe signal", { exact: true });
+    await impulse.waitFor();
+    await click("Right foot");
+    await click("Stop in calf");
+    await p.getByLabel("Inspect a nerve").selectOption("right-tibial-nerve");
+    await click("Explore Nervous system activities");
+    await list
+      .locator(".destination[aria-current=location]")
+      .filter({ hasText: "Follow a toe signal" })
+      .waitFor();
+    assert.equal(
+      await list
+        .locator(".destination")
+        .filter({ hasText: /Light|Hearing/ })
+        .count(),
+      0,
+    );
+    await axon.click();
+    await p.getByLabel("Scrub nerve impulse").waitFor();
+    await p.getByRole("button", { name: "Restore node", exact: true }).waitFor();
+    await click("Explore Tibial nerve activities");
+    await toe.click();
+    await impulse.waitFor();
+    assert.equal(await p.getByLabel("Inspect a nerve").inputValue(), "right-tibial-nerve");
+    assert.equal(
+      await p.getByRole("button", { name: "Right foot", exact: true }).getAttribute("aria-pressed"),
+      "true",
+    );
+    await click("Let through");
+    await click("Explore");
+    await p.getByLabel("Search activities").fill("myelin");
+    await p.locator(".explorer .destination").filter({ hasText: "Open a nerve" }).waitFor();
+    await p.keyboard.press("Escape");
+    await click("Link to this view");
+    const shared = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
+    assert.equal(shared.searchParams.get("t"), "48");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

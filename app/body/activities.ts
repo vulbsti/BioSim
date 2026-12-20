@@ -36,6 +36,8 @@ const examples = {
   ear: ["500 Hz tone", run + "&hz=500"],
   spiral: ["Low tone · 250 Hz", run + "&hz=250&deg=90"],
   focus: ["Near target · 25 cm", run + "&light=0&object=near&lens=0"],
+  toe: ["One touch at the big toe", run],
+  axon: ["Inside the left tibial nerve", run],
   touch: ["One fingertip press", run],
   eyes: ["Light pulse · 1.4 s", run + "&light=1400"],
   optic: ["Light pulse · 0.5 s", run + "&light=500"],
@@ -507,6 +509,24 @@ export const destinations: Destination[] = [
     view: "islet",
     preset: "insulin",
     words: "islets beta cell release glucose hormone signal blood sugar",
+  },
+  {
+    subject: "Senses",
+    title: "Follow a toe signal to the brain",
+    region: "brain",
+    view: "nerves~body",
+    preset: "toe",
+    words:
+      "big toe foot sole plantar ankle leg calf tibial sciatic pelvis spinal cord crossing brain cortex sensation nerve nerves pressure",
+  },
+  {
+    subject: "Senses",
+    title: "Open a nerve and interrupt a signal",
+    region: "brain",
+    view: "axon~nerves!body!left-tibial-nerve",
+    preset: "axon",
+    words:
+      "tibial nerve nerves axon node Ranvier myelin fibre fiber calf leg foot sensation impulse voltage gap sodium channel conduction",
   },
   {
     subject: "Senses",

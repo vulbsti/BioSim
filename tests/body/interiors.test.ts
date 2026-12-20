@@ -6716,3 +6716,47 @@ test("A quiet middle node leaves the first node intact but removes the downstrea
   assert.equal(scene.pick(ray), "outer");
   scene.dispose();
 });
+import { nerveVisit } from "../../app/body/depth";
+test("Local nerve activities preserve foot, selected branch and the interrupted path", () => {
+  const n = studyFor("brain", "nerves~body~right-tibial-nerve~right-held", "meal")!;
+  const next = nerveVisit(n, "axon~nerves!body!left-tibial-nerve");
+  const detail = studyFor("brain", next, "meal")!;
+  assert.equal(detail.blocked, true);
+  assert.equal(nerveVisit(detail, "nerves~body"), "nerves~body~right-tibial-nerve~right-held");
+  assert.equal(nerveVisit(n, "touch"), "touch");
+  for (const q of ["myelin", "big toe"]) {
+    const hits = findScenes(q, null, "run");
+    assert.ok(hits.some((d) => nearOrgan(d, "muscle") && nearOrgan(d, "brain", "nerves")));
+  }
+});
+import { closestNerve } from "../../app/body/nerveGeometry";
+test("A click between sampled rings picks the nearer displayed nerve and respects the side mask", () => {
+  const camera = new T.PerspectiveCamera(37, 1, 0.1, 5500);
+  camera.position.set(0, 0, 4000);
+  camera.updateMatrixWorld();
+  const line = (name: string, x: number, scale: number) => {
+    const g = new T.BufferGeometry();
+    g.userData.strands = [{ pts: [new T.Vector3(x, -65, 0), new T.Vector3(x, 65, 0)], radius: [0.5, 0.5] }];
+    const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: { enlarge: { value: scale } } }));
+    m.name = name;
+    return m;
+  };
+  const paths = [line("side branch", 28, 0.48), line("active", 38, 1.05)];
+  const pick = (x: number, side = 0) => {
+    const ray = new T.Raycaster();
+    const screen = new T.Vector3(x, 0, 0).project(camera);
+    ray.setFromCamera(new T.Vector2(screen.x, screen.y), camera);
+    return closestNerve(ray, paths, side);
+  };
+  assert.equal(pick(34.5), "active");
+  assert.equal(pick(31), "side branch");
+  assert.equal(pick(35, -1), undefined);
+  assert.equal(pick(35, 1), "active");
+  paths[1].visible = false;
+  assert.equal(pick(35), "side branch");
+  assert.equal(pick(65), undefined);
+  for (const m of paths) {
+    m.geometry.dispose();
+    m.material.dispose();
+  }
+});

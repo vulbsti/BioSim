@@ -63,6 +63,7 @@ export const areas = [
   area("Bladder", ["bladder"], "reservoir voiding", "urinary"),
   area("Female pelvis", ["bladder"], "pelvis ovarian", "uterus ovary reproductive"),
   area("Brain", ["brain"], "brain-barrier", "cortex cerebral blood"),
+  area("Nerves", ["brain"], "nerves axon", "nervous system sensory tibial"),
   area("Touch", ["brain"], "touch fingertip", "hand finger nerves"),
   area("Eyes", ["brain"], "eyes optic focus", "eye sight vision"),
   area("Hearing", ["brain"], "ear cochlea hair", "ears sound ear"),
@@ -85,7 +86,8 @@ export function areaOf(d: Destination) {
 // in the catalog even when it appears in more than one local shortlist.
 const related: Partial<Record<Region, string[]>> = {
   brain: ["heat-path"],
-  skin: ["touch", "fingertip"],
+  skin: ["touch", "fingertip", "nerves"],
+  muscle: ["nerves", "axon"],
   thyroid: ["thyroid-axis"],
   parathyroids: ["distal"],
   pancreas: ["pan-amylase"],
@@ -115,6 +117,8 @@ const at: Record<string, string> = {
   eyes: "Eyes",
   focus: "Eye",
   optic: "Eyes",
+  nerves: "Nervous system",
+  axon: "Tibial nerve",
   touch: "Hand",
   fingertip: "Finger",
   colon: "Colon",
@@ -127,6 +131,8 @@ export function viewedAt(view?: string) {
   return view && Object.hasOwn(at, view) ? at[view] : undefined;
 }
 export function nearOrgan(d: Destination, organ: Region, active?: string) {
+  if (organ === "brain" && (active === "nerves" || active === "axon"))
+    return ["nerves", "axon", "touch", "fingertip", "tap", "spinal", "stride"].includes(sceneKey(d));
   if (organ === "stomach" && active && biteViews.includes(active))
     return biteViews.includes(sceneKey(d)) || sceneKey(d) === "cutaway" || sceneKey(d) === "reflux";
 
