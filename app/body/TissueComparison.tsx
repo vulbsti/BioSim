@@ -8,12 +8,14 @@ export function TissueComparison({
   watch,
   metric,
   trace,
+  children,
 }: {
   reference: Frame;
   frame: Frame;
   watch: WatchResponse;
   metric: Metric;
   trace: (m: Metric) => void;
+  children?: React.ReactNode;
 }) {
   return (
     <div className="tissueComparison" role="group" aria-label="Same meal at two insulin sensitivities">
@@ -41,7 +43,7 @@ export function TissueComparison({
               </button>
             </div>
             <div className="tissuePair">
-              {(["islet", "reserve"] as const).map((kind) => {
+              {(["islet", metric === "action" ? "uptake" : "reserve"] as const).map((kind) => {
                 const islet = kind === "islet";
                 return (
                   <button
@@ -49,15 +51,22 @@ export function TissueComparison({
                     data-half={half}
                     data-tissue-slot={kind}
                     aria-label={
-                      "Enter " + name.toLowerCase() + (islet ? " pancreatic islet" : " muscle storage")
+                      "Enter " +
+                      name.toLowerCase() +
+                      (islet ? " pancreatic islet" : kind === "uptake" ? " muscle uptake" : " muscle storage")
                     }
-                    onClick={() => watch.open(islet ? "pancreas" : "muscle", half)}
+                    onClick={() => watch.open(islet ? "pancreas" : "muscle", half, kind === "uptake")}
                   >
                     <span>
-                      {islet ? "Pancreas" : "Muscle"} <ArrowUpRight size={12} />
+                      {islet ? "Pancreas" : kind === "uptake" ? "Membrane" : "Muscle"}{" "}
+                      <ArrowUpRight size={12} />
                     </span>
                     <strong>
-                      {islet ? display(f, "release") + "× release" : display(f, "mealMuscle") + " g stored"}
+                      {islet
+                        ? display(f, "release") + "× release"
+                        : kind === "uptake"
+                          ? display(f, "action") + "× response"
+                          : display(f, "mealMuscle") + " g stored"}
                     </strong>
                   </button>
                 );
@@ -66,6 +75,7 @@ export function TissueComparison({
           </div>
         );
       })}
+      {children}
     </div>
   );
 }

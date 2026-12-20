@@ -1,4 +1,5 @@
 import * as T from "three";
+import { deliverySeconds } from "./recruitment";
 import type { Frame, Metric } from "./model";
 import type { InteriorScene } from "./tissue";
 
@@ -14,7 +15,8 @@ export function drawPairedMeal(
   half: Frame,
   dt: number,
   metric: Metric,
-  get: (kind: "reserve" | "islet") => InteriorScene,
+  get: (kind: "reserve" | "islet" | "uptake") => InteriorScene,
+  phase: number,
 ) {
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
@@ -28,7 +30,8 @@ export function drawPairedMeal(
     for (const slot of slots) {
       const islet = slot.dataset.tissueSlot === "islet",
         second = slot.dataset.half === "true";
-      const detail = get(islet ? "islet" : "reserve");
+      const transport = slot.dataset.tissueSlot === "uptake";
+      const detail = get(islet ? "islet" : transport ? "uptake" : "reserve");
       const area = slot.getBoundingClientRect();
       const width = Math.round(area.width),
         height = Math.round(area.height);
@@ -38,8 +41,12 @@ export function drawPairedMeal(
       renderer.setScissor(left, bottom, width, height);
       renderer.setViewport(left, bottom, width, height);
       lens.aspect = width / height;
-      const span = islet ? 87 : Math.max(118, 215 / lens.aspect);
-      lens.position.set(0, islet ? 0 : -6, span / (2 * Math.tan((lens.fov * Math.PI) / 360)));
+      const span = islet ? 87 : transport ? Math.max(82, 98 / lens.aspect) : Math.max(118, 215 / lens.aspect);
+      lens.position.set(
+        0,
+        islet ? 0 : transport ? -15 : -6,
+        span / (2 * Math.tan((lens.fov * Math.PI) / 360)),
+      );
       lens.updateProjectionMatrix();
       const visible = detail.group.visible;
       detail.group.visible = true;
@@ -52,7 +59,14 @@ export function drawPairedMeal(
           : metric === "mealMuscle"
             ? "glycogen"
             : "";
-      detail.update(second ? half : usual, second ? 0 : dt, 0, highlight, 1);
+      detail.update(
+        second ? half : usual,
+        second ? 0 : dt,
+        0,
+        transport ? "" : highlight,
+        1,
+        transport ? phase * deliverySeconds : undefined,
+      );
       renderer.render(detail.group, lens);
       detail.group.visible = visible;
     }

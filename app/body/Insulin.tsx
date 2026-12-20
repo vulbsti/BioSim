@@ -12,6 +12,7 @@ export type WatchResponse = {
     organ:
       "pancreas" | "liver" | "heart" | "muscle" | "pituitary" | "kidneys" | "bladder" | "lungs" | "vessels",
     half?: boolean,
+    uptake?: boolean,
   ) => void;
 };
 export function changeAgainstUsual(value: number, base: number) {

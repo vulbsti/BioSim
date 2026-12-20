@@ -2624,6 +2624,14 @@ export default function Body() {
         Back to route
         <ChevronRight size={15} />
       </button>
+    ) : !focus && pairMode ? (
+      <button
+        className="launch"
+        disabled={pending}
+        onClick={() => trace(k === "action" ? "mealMuscle" : "action")}
+      >
+        {k === "action" ? "See stores" : "See carriers"} <ChevronRight size={15} />
+      </button>
     ) : !focus && signalReplay.active ? (
       <button className="launch" disabled={pending} onClick={openSignalStudy}>
         {signalReplay.stage.inside.label}
@@ -3420,7 +3428,7 @@ export default function Body() {
                     saveMetric(next);
                     pick(next);
                   },
-                  open(organ, half) {
+                  open(organ, half, uptake) {
                     const valve = signalReplay.chest;
                     if (
                       signalReplay.active &&
@@ -3447,6 +3455,13 @@ export default function Body() {
                     }
                     if (half !== undefined) set({ ...config, trial: half ? "sensitivity" : null });
                     choose(organ);
+                    if (uptake && half !== undefined && organ === "muscle") {
+                      run(false);
+                      animate(false);
+                      study("uptake~reserve!inside");
+                      pick("action");
+                      return;
+                    }
                     if (id === "run") {
                       if (organ === "vessels") {
                         study("delivery");
