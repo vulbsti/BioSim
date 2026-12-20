@@ -13583,6 +13583,58 @@ try {
       assert.equal(await path.locator("small").innerText(), stop);
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=acid-gate~parietal!gland%2521cutaway%2521parietal!pump&phase=.32&still=1&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const gate = p.locator(".bodyScene[data-state=ready] canvas[data-tissue=acid-gate]"),
+      bar = p.getByLabel("Acid pump exchange"),
+      cut = p.getByLabel("Cut through acid pump");
+    await gate.waitFor();
+    await bar.fill("73");
+    await cut.fill("61");
+    await p.waitForTimeout(360);
+    const camera = await gate.getAttribute("data-camera");
+    await click("Where in the body?");
+    const map = p.getByRole("dialog", { name: "Where in the body?" });
+    const steps = map.getByRole("navigation", { name: "Surrounding views" });
+    await steps.waitFor();
+    assert.deepEqual(await steps.getByRole("button").allInnerTexts(), ["Acid cell", "Gland", "Stomach"]);
+    await map.evaluate(async (el) => Promise.all([...el.querySelectorAll("img")].map((img) => img.decode())));
+    assert.ok(
+      await map.evaluate((el) => {
+        const buttons = el.querySelectorAll(".outerLevels button, .whereFoot button");
+        return (
+          buttons.length === 4 &&
+          Array.from(buttons).every((b) => {
+            const box = b.getBoundingClientRect();
+            return b.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+          }) &&
+          el.scrollWidth <= el.clientWidth + 1
+        );
+      }),
+    );
+    await click("Step out to Gland");
+    await p.locator("canvas[data-tissue=gland][data-target=parietal]").waitFor();
+    assert.equal(new URL(p.url()).searchParams.get("t"), "48");
+    await click("Previous view");
+    await gate.waitFor();
+    assert.equal(await bar.inputValue(), "73");
+    assert.equal(await cut.inputValue(), "61");
+    assert.equal(await gate.getAttribute("data-camera"), camera);
+    await p.goto(
+      url +
+        "?case=drink&dose=600&t=120&organ=kidneys&view=filter-wall~nephron!kidney!filter&angle=renal-slit&pose=.043,.066,.997,0,0,0&phase=.46&still=1",
+    );
+    await ready();
+    await p.locator("canvas[data-tissue=filter-wall]").waitFor();
+    await click("Where in the body?");
+    await click("Step out to Nephron");
+    await p.locator("canvas[data-tissue=nephron][data-target=filter]").waitFor();
+    assert.equal(new URL(p.url()).searchParams.get("t"), "120");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

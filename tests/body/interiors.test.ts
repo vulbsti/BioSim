@@ -9768,3 +9768,18 @@ test("The map names the place where fat is split or delivered, including on entr
   assert.ok(neighborhood("leftVeins").sites.includes("clavicle"));
   assert.ok(neighborhood("thoracic").sites.includes("leftVeins"));
 });
+import { outerLevels } from "../../app/body/Surroundings";
+test("Step out uses the selected parent addresses even for a shared deep link with no history", () => {
+  const view = "acid-gate~parietal!gland%21cutaway%21parietal!pump";
+  const acid = studyFor("stomach", view, "meal", true)!;
+  const levels = outerLevels({ depth: acid, id: "meal", focus: "stomach", mixed: true });
+  assert.deepEqual(
+    levels.map((l) => l.address),
+    ["parietal~gland!cutaway!parietal~pump", "gland~cutaway~parietal", "cutaway"],
+  );
+  const atPit = studyFor("stomach", "gland~antrum!cutaway!pit-5", "meal", true)!;
+  const pit = outerLevels({ depth: atPit, id: "meal", focus: "stomach", mixed: true })[0];
+  assert.equal(pit.name, "Pit 5");
+  assert.equal(pit.address, "antrum~cutaway~pit-5");
+  assert.deepEqual(outerLevels({ depth: acid, id: "run", focus: "lungs", mixed: false }), []);
+});

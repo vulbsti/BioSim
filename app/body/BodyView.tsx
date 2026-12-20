@@ -12585,8 +12585,10 @@ export function BodyView(props: Props) {
             <BodyLocation
               pause={props.share.pause}
               name={props.visits.here.name}
-              kind={depth.kind}
-              target={depth.target}
+              depth={depth}
+              id={props.id}
+              mixed={props.digestion.mixed}
+              step={study}
               focus={props.focus}
               locate={props.locate}
             />

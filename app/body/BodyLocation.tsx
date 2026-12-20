@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronRight, X } from "lucide-react";
-import type { StudyKind } from "./depth";
+import type { Study } from "./depth";
+import type { Case } from "./model";
+import { Surroundings } from "./Surroundings";
 import {
   describeSite,
   locateSite,
@@ -39,14 +41,17 @@ const paths = Object.fromEntries([
   ["thoracic", mapOutlines.thoracic],
 ]);
 type Props = {
-  target: string;
   focus: Region;
-  kind: StudyKind;
+  depth: Study;
+  id: Case;
+  mixed: boolean;
+  step: (view: string) => void;
   name: string;
   locate: (region: Region) => void;
   pause: () => void;
 };
-export function BodyLocation({ focus, kind, target, name, locate, pause }: Props) {
+export function BodyLocation({ focus, depth, id, mixed, step, name, locate, pause }: Props) {
+  const { kind, target } = depth;
   const site = locateSite(focus, kind, target);
   const dialog = useRef<HTMLDialogElement>(null);
   const [chosen, choose] = useState<Site>();
@@ -107,6 +112,16 @@ export function BodyLocation({ focus, kind, target, name, locate, pause }: Props
                   <X size={19} />
                 </button>
               </div>
+              <Surroundings
+                focus={focus}
+                depth={depth}
+                id={id}
+                mixed={mixed}
+                step={(address) => {
+                  dialog.current?.close();
+                  step(address);
+                }}
+              />
               <div className="whereDrawing">
                 <svg viewBox="55 -10 790 1780" aria-hidden="true">
                   <path d={paths.skin} fill="#1c3647" stroke="#72a2b5" strokeWidth={6} />
