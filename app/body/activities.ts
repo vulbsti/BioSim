@@ -42,6 +42,7 @@ const examples = {
   tears: ["Blink · one tear", run + "&phase=.76&cut=100&angle=tear-path&pose=.129,.0406,.9908,0,0,0&still=1"],
   eyes: ["Light pulse · 1.4 s", run + "&light=1400"],
   optic: ["Light pulse · 0.5 s", run + "&light=500"],
+  entry: ["Travel · one inhale", run + "&angle=air-inside&cut=61&phase=.2&pose=0,0,1,0,0,0&still=1"],
   airway: ["Narrower by 40%", run + "&narrow=40"],
   exercise: ["Exercise · 8 min", run],
   steady: ["Steady release · 8 min", run + "&compare=adrenaline"],
@@ -351,6 +352,15 @@ export const destinations: Destination[] = [
     view: "delivery",
     preset: "exercise",
     words: "arteries iliac femoral veins legs muscle oxygen use return hemoglobin",
+  },
+  {
+    subject: "Breathing",
+    title: "Travel from the nose to the lung fork",
+    region: "lungs",
+    view: "air-entry~air-entry!activity~~inside",
+    preset: "entry",
+    words:
+      "airway larynx nasal passage trachea windpipe bronchi bifurcation carina throat palate epiglottis vocal folds cords breathing inhale exhale",
   },
   {
     subject: "Breathing",
@@ -1198,6 +1208,7 @@ export function findScenes(query: string, category: Subject | null, current?: Ca
       (!category || d.subject === category) && matches(d, q) && (!current || available(d, current, mixed)),
   );
   // Typing "red cell" should open that cell before other scenes that mention it.
-  const score = (d: Destination) => (wordMatch(q, d.title) ? 2 : wordMatch(q, areaOf(d)?.name ?? "") ? 1 : 0);
+  const score = (d: Destination) =>
+    wordMatch(q, d.title) ? 3 : wordMatch(q, areaOf(d)?.name ?? "") ? 2 : d.words?.includes(q) ? 1 : 0;
   return q ? found.sort((a, b) => score(b) - score(a)) : found;
 }

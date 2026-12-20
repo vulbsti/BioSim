@@ -957,6 +957,8 @@ export function BodyView(props: Props) {
   // A dry bend still opens as a section, with no invented portion.
   useImperativeHandle(props.enterInside, () => (destination: string) => {
     if (destination === "chambers") goInHeart("in-lv-mitral");
+    if (destination.startsWith("air-entry~") && destination.endsWith("~~inside"))
+      setOpenings((prev) => ({ ...prev, "air-travel": 61 }));
     if (destination.startsWith("bend~"))
       moveInBend(followingAllowed(entryAt(props.frame, 0)) ? "in-bend" : "duodenum");
   });

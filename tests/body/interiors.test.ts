@@ -5475,6 +5475,7 @@ import { firstLook } from "../../app/body/gallery";
 test("First views have distinct addresses and searchable anatomy, separate from the current experiment", () => {
   assert.equal(new Set(firstLook).size, firstLook.length);
   for (const k of firstLook) assert.equal(destinations.filter((d) => previewId(d) === k).length, 1, k);
+  assert.equal(previewId(findScenes("vocal cords", null, "run")[0]), "lungs-air-entry");
   for (const [q, key, angle] of [
     ["vocal folds", "stomach-swallow", "throat"],
     ["vocal cords", "stomach-swallow", "throat"],
@@ -7142,4 +7143,35 @@ test("One blink spreads the same pulse. Only the closed openings cause spillover
   const pick = studyFor(v.organ, targetAddress(study, "duct"), "run")!;
   assert.ok(pick.blocked && pick.target === "duct");
   assert.equal(pick.parent, from);
+});
+import { organEntries } from "../../app/body/EntryViews";
+test("An organ offers relevant entrances on this clock without importing another example", () => {
+  for (const id of ids)
+    for (const mixed of id === "meal" ? [false, true] : [false]) {
+      const frames = timeline(
+        id,
+        id === "drink" ? 600 : id === "heat" ? 36 : id === "run" ? 60 : 75,
+        false,
+        null,
+        mixed ? "mixed" : "carbs",
+      );
+      for (const f of [frames[0], frames[48], frames[240]]) {
+        for (const region of regions) {
+          const cards = organEntries(region, id, mixed, f, "Carbs");
+          assert.ok(cards.length > 0 && cards.length <= 2, region + " in " + id);
+          assert.equal(cards.length, new Set(cards.map((c) => c.key)).size);
+          for (const { place, label } of cards) {
+            assert.ok(available(place, id, mixed) && nearOrgan(place, region), region + " " + label);
+            if (place.view === "activity" || place.view === "delivery") assert.equal(place.region, "vessels");
+            else assert.ok(studyFor(place.region, place.view, id, mixed), region + " " + place.view);
+          }
+        }
+      }
+      const at = (region: (typeof regions)[number]) =>
+        organEntries(region, id, mixed, frames[48], "Carbs").map((c) => sceneKey(c.place));
+      if (id === "run") assert.deepEqual(at("muscle"), ["fibres", "calf-section"]);
+      if (id === "meal") assert.deepEqual(at("muscle"), ["uptake", "reserve"]);
+      if (id === "drink") assert.deepEqual(at("kidneys"), ["filter-wall", "collecting"]);
+      if (id === "heat") assert.deepEqual(at("skin"), ["sweat", "sweat-duct"]);
+    }
 });

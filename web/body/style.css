@@ -10709,3 +10709,39 @@
     min-height: 392px;
   }
 }
+/* Whole-organ shortcuts sit beside the selection and only change the view
+   when the visitor chooses one. Allow the picture to share a line with
+   its name on short screens. */
+.whole .entryViews.organEntries {
+  margin-block: 12px;
+  gap: 8px;
+}
+.whole .entryViews.organEntries button:only-child {
+  grid-column: 1/-1;
+  flex-direction: row;
+  align-items: center;
+}
+.entryViews.organEntries button:only-child span {
+  width: 48%;
+}
+.entryViews.organEntries button:only-child strong {
+  flex: 1;
+  background: transparent;
+}
+@media (max-width: 710px) {
+  .whole:not(:has(.maximized)) .intro.selectedNote > .organEntries {
+    order: 0;
+    margin-block: 8px 4px;
+  }
+  .whole .intro .organEntries button span {
+    height: 58px;
+  }
+}
+@media (min-width: 961px) and (max-height: 760px) {
+  .whole .entryViews.organEntries {
+    margin-block: 8px;
+  }
+  .whole .entryViews.organEntries button span {
+    height: 46px;
+  }
+}

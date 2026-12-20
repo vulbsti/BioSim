@@ -10736,6 +10736,43 @@ try {
     assert.equal(await p.getByLabel("Scrub one breath").inputValue(), "71");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    const cv = p.locator(".bodyScene canvas");
+    for (const [q, region, door, tissue] of [
+      ["case=run&dose=40&t=52&compare=hemoglobin", "lungs", "Air passage", "air-entry"],
+      ["case=meal&dose=75&food=mixed&t=48", "stomach", "Mixing", "cutaway"],
+      ["case=heat&dose=36&t=150", "skin", "Sweat duct", "sweat-duct"],
+      ["case=drink&dose=650&t=105", "kidneys", "Water return", "collecting"],
+    ] as const) {
+      await p.goto(url + "?" + q + "&organ=" + region + "&scope=body");
+      await ready();
+      await p.locator("canvas[data-camera][data-preview=" + region + "]").waitFor();
+      const pose = await cv.getAttribute("data-camera");
+      const cards = p.getByRole("group", { name: "Look inside", exact: true });
+      const shortcut = cards.getByRole("button", { name: "Go inside · " + door, exact: true });
+      await shortcut.waitFor();
+      assert.equal(await cards.getByRole("button").count(), 2);
+      if (await cards.locator("img").count())
+        await cards
+          .locator("img")
+          .evaluateAll((imgs) => Promise.all(imgs.map((x) => (x as HTMLImageElement).decode())));
+      const pos = await shortcut.boundingBox();
+      assert.ok(pos && pos.x >= 0 && pos.x + pos.width <= (p.viewportSize()?.width ?? 0));
+      await shortcut.click();
+      await p.locator("canvas[data-tissue=" + tissue + "]").waitFor();
+      if (region === "lungs")
+        assert.equal(await p.getByLabel("Travel from nose to bronchi").inputValue(), "61");
+      const params = new URL(p.url()).searchParams;
+      for (const [k, v] of new URLSearchParams(q)) assert.equal(params.get(k), v);
+      await click("Back to body");
+      await p.locator("canvas[data-preview=" + region + "]").waitFor();
+      await p.waitForFunction(
+        (v) => document.querySelector("canvas[data-camera]")?.getAttribute("data-camera") === v,
+        pose,
+      );
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), new URLSearchParams(q).get("t"));
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
