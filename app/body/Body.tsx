@@ -454,6 +454,8 @@ export default function Body() {
   const localBrowser = useRef<BrowseHere>(null);
   const enterInside = useRef<InsideView>(null);
   const position = onPath(markedPath, focus, view, watch);
+  const guidedPassage =
+    !!position && !position.detour && ["Carbs", "Protein", "Water"].includes(position.path.label);
   const lastStop = useRef(new Map<string, string>());
   const currentTag = position ? pathAt(position) : null;
   useEffect(() => {
@@ -1336,7 +1338,11 @@ export default function Body() {
     if (depth?.kind === "adrenal" && next.startsWith("sweat")) select("skin");
     if (depth?.kind === "nephron" && next.startsWith("adrenal")) select("adrenals");
     if (depth?.kind === "rhythm" && next.startsWith("chromaffin")) select("adrenals");
-    if (next.split("~")[0] === "bend" && focus === "stomach") select("gut");
+    if (next.split("~")[0] === "bend" && focus === "stomach") {
+      select("gut");
+      if (guidedPassage && (depth?.kind === "antrum" || id === "drink") && !depth?.target)
+        enterInside.current?.prepare(next, true);
+    }
     if (depth?.kind === "bend" && next.startsWith("surface~pancreaticBend")) select("pancreas");
     if (depth?.kind === "bend" && next.startsWith("biliary")) {
       const start = (["pancreas", "liver", "gallbladder"] as const).find((k) => next.endsWith("~" + k));
@@ -2132,6 +2138,8 @@ export default function Body() {
     if (region) {
       if (destination === "swallow~body") replay.start();
       const prior = resume && lastStop.current.get(pathAt(place));
+      if (!prior && (destination === "bend~antrum!cutaway" || destination === "bend~cutaway"))
+        enterInside.current?.prepare(destination, true);
       study(label === "Flavor" ? sameBite(depth, prior || destination) : prior || destination);
     }
     pick(metric ?? record);
@@ -3553,6 +3561,7 @@ export default function Body() {
           }}
           bookmark={bookmark}
           enterInside={enterInside}
+          guidedPassage={guidedPassage}
           atrialWallView={atrialWallView}
           resumeBeat={resumeBeat}
           returnOrbit={returnOrbit}

@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Follow portal blood](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=vessels&scope=body&trace=taggedPortal&view=absorption-route&path=Carbs.drainage) · [PR 370](https://github.com/vulbsti/BioSim/pull/370). Follow a villus into the vessels of the abdomen. Switch between carbohydrate, protein and fat at the same minute. Follow the next destination and return to the same branch.
+**Current work.** [Watch the opening](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&phase=.68&still=1&angle=surface&pose=0,0,1,0,0,0&path=Carbs.3) · [PR 371](https://github.com/vulbsti/BioSim/pull/371). Follow a meal through an open pylorus and around the first bend. A drink takes the same route when water leaves the stomach. Keep the section available and restore earlier angles.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Connect watching the stomach outlet to riding a food fragment into the intestine. Check whether a first visitor can see when it moves forward, what is left behind and where to look next.
+**Next visible work.** Look closely at where bile and pancreatic juice enter the bend. Make it possible to see how the fluids join the meal, isolate their sources and follow what changes next.
 
 **Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 356 app with the PR 357 browser wait, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 370 all 141 gallery previews, 40 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 370 all 333 Body checks passed. At PR 366 the Pulse browser walkthrough and all 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Through the outlet · [PR 371](https://github.com/vulbsti/BioSim/pull/371)
+
+- Look down the stomach towards the open ring on guided carbohydrate and protein visits. Start the ride at the same contraction phase. Respect shared camera positions and free exploration. With no outflow, show the full section without a rider.
+- Check the selected approach distance on return, the duct opening and the folds, a drink in transit, minute zero and the unchanged meal clock.
 
 ### 20 December · See the journey between organs · [PR 370](https://github.com/vulbsti/BioSim/pull/370)
 
