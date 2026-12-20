@@ -4655,12 +4655,13 @@ export default function Body() {
             runoff.
           </p>
           <p>
-            Open Inside, Connections or Sections. Tap a structure or its name to highlight it in place, then
-            tap again to restore its surroundings. Use the slider to fade the outer surface. The heart opens a
-            single beat. In Muscles, Bones and Vessels, tap a part or search in Parts. Explore in the header
-            finds activities throughout the body. In Lungs, choose Inside and tap an airway or find one by
-            name. Close-up moves to the selected part. Back to position restores the previous view. The
-            numbers still refer to the wider system.
+            Open Inside, Connections or Sections. Pause the pointer over a structure or hold a finger still to
+            see its name. Tap the structure or its name in the list to highlight it in place, then tap again
+            to restore its surroundings. Use the slider to fade the outer surface. The heart opens a single
+            beat. In Muscles, Bones and Vessels, tap a part or search in Parts. Explore in the header finds
+            activities throughout the body. In Lungs, choose Inside and tap an airway or find one by name.
+            Close-up moves to the selected part. Back to position restores the previous view. The numbers
+            still refer to the wider system.
           </p>
           <p>
             In Vessels → Activity, choose a destination to highlight its blood supply. Red and blue indicate

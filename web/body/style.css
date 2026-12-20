@@ -12749,3 +12749,44 @@ body:has(.whereAtlas[open]) {
 .whole .bodyScene .tag .skinRates small:last-child {
   color: #85e9f2;
 }
+.bodyScene .pointName {
+  position: absolute;
+  z-index: 9;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.bodyScene .pointName::before {
+  content: "";
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid #98f3e2;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #0d2637ad,
+    inset 0 0 3px #0d2637,
+    0 0 11px #49d9c785;
+}
+.bodyScene .pointName span {
+  position: absolute;
+  display: block;
+  width: max-content;
+  max-width: min(232px, 68vw);
+  border-radius: 9px;
+  padding: 7px 11px;
+  background: #0c1c27f5;
+  box-shadow: 0 3px 12px #03101d70;
+  border: 1px solid #81dec787;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.32;
+  color: #eafafa;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.bodyScene canvas[data-pointing="hover"] {
+  cursor: pointer;
+}

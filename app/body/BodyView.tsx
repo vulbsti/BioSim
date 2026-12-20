@@ -126,7 +126,8 @@ import { ChamberControls, updateChamberControl } from "./ChamberControls";
 import { Heartbeat, HeartInPlace, readBeat, useCycle } from "./Heartbeat";
 import { heartHit, heartNetwork, pumpLink } from "./heartSurface";
 import { heartReturn } from "./pump";
-import { pumpKey } from "./beat";
+import { pumpKey, pumpSteps } from "./beat";
+import { choice, pointAtBody, type PointChoice } from "./pointing";
 import type { VesselGraph } from "../physical/vessel-flow";
 import { Narrow, BreathStrip } from "./Airway";
 import { regionAt } from "../simulation/smallAirway";
@@ -195,7 +196,7 @@ import {
 import { bloodInput } from "../simulation/prepared";
 import { links, showPump, muscleShare } from "./explanation";
 import { SkinControls } from "./SkinControls";
-import { chosenSkin, pickSkin } from "./skinSite";
+import { chosenSkin, pickSkin, skinName } from "./skinSite";
 import { transfers } from "./transfers";
 import { absorptionField } from "./absorbed";
 import { mealRoute, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
@@ -212,7 +213,7 @@ import {
 } from "./oxygenCarrier";
 import { needsAtlas, specimens } from "./specimens";
 import { releasePigment, type InteriorScene } from "./tissue";
-import { legBlood, stationKey } from "./trails";
+import { legBlood, stationKey, checkpoints } from "./trails";
 import { bloodSample, bloodWindows } from "./bloodSample";
 import { Samples } from "./Delivery";
 import {
@@ -1926,6 +1927,7 @@ export function BodyView(props: Props) {
     );
   const marker = useRef<HTMLDivElement>(null);
   const beyond = useRef<HTMLButtonElement>(null);
+  const nameTag = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLCanvasElement>(null),
     root = useRef<HTMLDivElement>(null),
     zoom = useRef((n: number) => {}),
@@ -3881,8 +3883,7 @@ export function BodyView(props: Props) {
       if (approach.current && distance > 0)
         approach.current.value = String(Math.round((1 - orbit.getDistance() / distance) / 0.0075));
     });
-    const down = new T.Vector2(),
-      ray = new T.Raycaster();
+    const ray = new T.Raycaster();
     nearestVillus.current = () => {
       const bend = live.current.depth?.kind === "bend";
       const scene = details.get(bend ? "bend" : "tunnel");
@@ -3912,141 +3913,138 @@ export function BodyView(props: Props) {
         if (key?.startsWith(bend ? "leaf-" : "villus-")) return key;
       }
     };
-    let pointer = -1,
-      pressing = false,
-      dragged = false;
-    canvas.addEventListener(
-      "pointercancel",
-      () => {
-        pressing = false;
-      },
-      { signal: ctl.signal },
-    );
-    canvas.addEventListener(
-      "pointerdown",
-      (e) => {
-        if (!e.isPrimary) {
-          dragged = true;
-          return;
-        }
-        pressing = true;
-        down.set(e.clientX, e.clientY);
-        pointer = e.pointerId;
-        dragged = false;
-      },
-      { signal: ctl.signal },
-    );
-    canvas.addEventListener(
-      "pointermove",
-      (e) => {
-        if (e.pointerId === pointer && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) dragged = true;
-      },
-      { signal: ctl.signal },
-    );
-    canvas.addEventListener(
-      "pointerup",
-      (e) => {
-        if (e.isPrimary) pressing = false;
-        const { focus, stage, lens, zone, selection, study, isolated } = live.current;
-        if (
-          (!meshes.size && live.current.requiresAtlas) ||
-          dragged ||
-          pointer !== e.pointerId ||
-          (stage > 0 && zone !== "pump" && zone !== "delivery" && !live.current.depth) ||
-          (zone === "close" && !live.current.depth) ||
-          e.button !== 0 ||
-          Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5
-        )
-          return;
-        const b = canvas.getBoundingClientRect();
-        ray.setFromCamera(
-          new T.Vector2(((e.clientX - b.left) * 2) / b.width - 1, 1 - ((e.clientY - b.top) * 2) / b.height),
-          camera,
+    let pressing = false;
+    function identify(e: PointerEvent): PointChoice | undefined {
+      const path = (name: string, next: string) => choice(name, () => live.current.study(next));
+      const title = (detail?: Detail) => detail?.site?.name || detail?.name || "";
+      const place = (key: Piece) => (key in interior ? interior[key as Interior][2] : organs[region(key)][0]);
+      const tissueName = (d: Study | null, hit: string | undefined) => {
+        if (!hit || !d) return "";
+        const label = d.sites.find((s) => s.id === hit)?.name;
+        if (label) return label;
+        // A few views generate local targets on demand (e.g. a single villus).
+        const site = studyFor(
+          live.current.focus ?? live.current.preview,
+          address(d.kind, d.parent, hit),
+          live.current.id,
+          live.current.digestion.mixed,
         );
-        const section = live.current.bodySection;
-        if (section && loupes?.hitSection(e.clientX - b.left, e.clientY - b.top, ray)) {
-          const hit = details.get(section.kind)?.pick(ray);
-          if (hit || section.target) study(targetAddress(section, hit || section.target));
-          return;
-        }
-        if (zone === "delivery") {
-          const key = tracks?.pick(ray);
-          study(key && key !== live.current.view.split("~")[1] ? "delivery~" + key : "delivery");
-          return;
-        }
-        if (zone === "pump" || live.current.pumpWindow) {
-          const target = pump?.pick(ray);
-          if (!target && live.current.pumpWindow) {
-            const lungs = meshes.get("lungs");
-            if (lungs && respiratoryHits(ray, [lungs])[0]) {
-              live.current.inspect("lungs");
-              return;
-            }
+        return site?.target === hit ? site.title : "";
+      };
+      const { focus, stage, lens, zone, selection, study, isolated } = live.current;
+      if (
+        (!meshes.size && live.current.requiresAtlas) ||
+        (stage > 0 && zone !== "pump" && zone !== "delivery" && !live.current.depth) ||
+        (zone === "close" && !live.current.depth)
+      )
+        return;
+      const b = canvas.getBoundingClientRect();
+      ray.setFromCamera(
+        new T.Vector2(((e.clientX - b.left) * 2) / b.width - 1, 1 - ((e.clientY - b.top) * 2) / b.height),
+        camera,
+      );
+      const section = live.current.bodySection;
+      if (section && loupes?.hitSection(e.clientX - b.left, e.clientY - b.top, ray)) {
+        const hit = details.get(section.kind)?.pick(ray);
+        if (hit || section.target)
+          return path(tissueName(section, hit), targetAddress(section, hit || section.target));
+        return;
+      }
+      if (zone === "delivery") {
+        const key = tracks?.pick(ray);
+        return path(
+          key ? checkpoints[key] : "",
+          key && key !== live.current.view.split("~")[1] ? "delivery~" + key : "delivery",
+        );
+      }
+      if (zone === "pump" || live.current.pumpWindow) {
+        const target = pump?.pick(ray);
+        if (!target && live.current.pumpWindow) {
+          const lungs = meshes.get("lungs");
+          if (lungs && respiratoryHits(ray, [lungs])[0]) {
+            return choice("Lungs", () => live.current.inspect("lungs"));
           }
-          study(breathingView(target && target !== live.current.view.split("~")[1] ? target : ""));
-          return;
         }
-        if (zone === "emptying") {
-          const stomach = meshes.get("stomach");
-          const receiver = details.get("bend");
-          const hit =
-            stomach && ray.intersectObject(stomach).length ? "antrum" : receiver?.pick(ray) ? "bend" : "";
-          study(hit && hit !== emptyingTarget(live.current.view) ? "activity~" + hit : "activity");
-          return;
-        }
-        if (live.current.stomachSurface) {
-          const target = details.get("cutaway")?.pick(ray);
-          if (target) live.current.enterWall(target);
-          return;
-        }
-        const d = live.current.depth;
-        if (d) {
-          const section = details.get(isReceiving(live.current.zone) ? "cutaway" : d.kind);
-          const target =
-            zone === "paired-drops" && section
-              ? hitDrop(
-                  ray,
-                  e.clientX - b.left,
-                  e.clientY - b.top,
-                  b.width,
-                  b.height,
-                  section,
+        return path(
+          target ? pumpSteps[target].name : "",
+          breathingView(target && target !== live.current.view.split("~")[1] ? target : ""),
+        );
+      }
+      if (zone === "emptying") {
+        const stomach = meshes.get("stomach");
+        const receiver = details.get("bend");
+        const hit =
+          stomach && ray.intersectObject(stomach).length ? "antrum" : receiver?.pick(ray) ? "bend" : "";
+        return path(
+          hit === "antrum" ? "Stomach outlet" : hit ? "Duodenum" : "",
+          hit && hit !== emptyingTarget(live.current.view) ? "activity~" + hit : "activity",
+        );
+      }
+      if (live.current.stomachSurface) {
+        const target = details.get("cutaway")?.pick(ray);
+        if (target)
+          return choice(
+            tissueName(studyFor("stomach", "cutaway", live.current.id), target) || "Stomach",
+            () => live.current.enterWall(target),
+          );
+        return;
+      }
+      const d = live.current.depth;
+      if (d) {
+        const section = details.get(isReceiving(live.current.zone) ? "cutaway" : d.kind);
+        const target =
+          zone === "paired-drops" && section
+            ? hitDrop(
+                ray,
+                e.clientX - b.left,
+                e.clientY - b.top,
+                b.width,
+                b.height,
+                section,
+                camera,
+                oilLens,
+                d,
+                live.current.reference,
+                live.current.frame,
+                dropAt.current,
+              )
+            : section?.pickPixel
+              ? section.pickPixel(
+                  renderer,
+                  scene,
                   camera,
-                  oilLens,
-                  d,
-                  live.current.reference,
-                  live.current.frame,
-                  dropAt.current,
+                  (e.clientX - b.left) / b.width,
+                  (e.clientY - b.top) / b.height,
                 )
-              : section?.pickPixel
-                ? section.pickPixel(
-                    renderer,
-                    scene,
-                    camera,
-                    (e.clientX - b.left) / b.width,
-                    (e.clientY - b.top) / b.height,
-                  )
-                : section?.pick(ray);
-          if ((d.kind === "tunnel" || d.kind === "bend") && d.transfer) {
-            const options = opportunities(live.current.frame);
-            const k =
-              target === "lymph" ? "fat" : target === "blood" ? options.find((x) => x !== "fat") : undefined;
-            if (k && options.includes(k) && k !== d.transfer)
-              study(d.kind === "bend" ? bendCrossing(d, k) : variant(d, k, "uptake"));
-            return;
-          }
-          if (
-            (d.kind === "tunnel" && zone.startsWith("gut-tip-")) ||
-            (d.kind === "bend" && zone === "bend-tip")
-          ) {
-            study(variant(d, d.kind === "bend" ? "open" : "", inspectTip(d.target, target)));
-            return;
-          }
-          if (d.kind === "barrier" && target?.startsWith("gel-")) {
+              : section?.pick(ray);
+        if ((d.kind === "tunnel" || d.kind === "bend") && d.transfer) {
+          const options = opportunities(live.current.frame);
+          const k =
+            target === "lymph" ? "fat" : target === "blood" ? options.find((x) => x !== "fat") : undefined;
+          if (k && options.includes(k) && k !== d.transfer)
+            return path(
+              target === "lymph" ? "Lymph" : "Blood",
+              d.kind === "bend" ? bendCrossing(d, k) : variant(d, k, "uptake"),
+            );
+          return;
+        }
+        if (
+          (d.kind === "tunnel" && zone.startsWith("gut-tip-")) ||
+          (d.kind === "bend" && zone === "bend-tip")
+        ) {
+          return path(
+            tissueName(d, target),
+            variant(d, d.kind === "bend" ? "open" : "", inspectTip(d.target, target)),
+          );
+        }
+        if (d.kind === "barrier" && target?.startsWith("gel-")) {
+          return choice("Mucus layer", () => {
             setOpenings((prev) => ({ ...prev, barrier: Number(target.slice(4)) }));
             if (d.target !== "gel") study(targetAddress(d, "gel"));
-            return;
-          }
+          });
+        }
+        if (!target && !d.target) return;
+        return choice(tissueName(d, target), () => {
           if (d.kind === "swallow" && target && live.current.swallow?.playing)
             live.current.swallow.seek(live.current.swallow.frame);
           if (d.kind === "bend" && target?.startsWith("leaf-")) {
@@ -4055,427 +4053,435 @@ export function BodyView(props: Props) {
           }
           if (target) study(targetAddress(d, target));
           else if (d.target) study(targetAddress(d, d.target));
-          return;
-        }
-        const bendHit = firstBend?.group.visible && firstBend.pick(ray);
-        // A neighbor's label may end on a fold of the selected organ.
-        // Honor a precise tap on its dot, preserving drag-to-orbit and the
-        // active organ's own surface and branch picking everywhere else.
-        if (live.current.preview && !focus && !selection) {
-          let radius = e.pointerType === "touch" ? 9 : 5;
-          let nearest: HTMLButtonElement | undefined;
-          arr.forEach((button, i) => {
-            if (button.hidden || !button.dataset.locate) return;
-            const spot = pinEnds[i];
-            const gap = Math.hypot(e.clientX - b.left - spot.x, e.clientY - b.top - spot.y);
-            if (gap < radius) {
-              radius = gap;
-              nearest = button;
-            }
-          });
-          // A fingertip can cover both the pancreas dot and the first
-          // bend. Keep the visible wall pickable beside the tiny dot.
-          if (nearest && nearest.getAttribute("aria-pressed") === "false" && (radius <= 5 || !bendHit)) {
-            nearest.click();
-            return;
+        });
+      }
+      const bendHit = firstBend?.group.visible && firstBend.pick(ray);
+      // A neighbor's label may end on a fold of the selected organ.
+      // Honor a precise tap on its dot, preserving drag-to-orbit and the
+      // active organ's own surface and branch picking everywhere else.
+      if (live.current.preview && !focus && !selection) {
+        let radius = e.pointerType === "touch" ? 9 : 5;
+        let nearest: HTMLButtonElement | undefined;
+        arr.forEach((button, i) => {
+          if (button.hidden || !button.dataset.locate) return;
+          const spot = pinEnds[i];
+          const gap = Math.hypot(e.clientX - b.left - spot.x, e.clientY - b.top - spot.y);
+          if (gap < radius) {
+            radius = gap;
+            nearest = button;
           }
+        });
+        // A fingertip can cover both the pancreas dot and the first
+        // bend. Keep the visible wall pickable beside the tiny dot.
+        if (nearest && nearest.getAttribute("aria-pressed") === "false" && (radius <= 5 || !bendHit)) {
+          const dot = nearest;
+          return choice(dot.getAttribute("aria-label") || "", () => dot.click());
         }
-        if (bendHit) {
+      }
+      if (bendHit) {
+        return choice("Duodenum", () => {
           if (live.current.openInPlace) live.current.inspect("gut", "surface~duodenum~activity");
           else study("");
-          return;
+        });
+      }
+      const slice = live.current.bodySection;
+      if (slice && inAtlas(slice.kind)) {
+        const site = details.get(slice.kind)?.pick(ray);
+        if (site) {
+          return path(tissueName(slice, site), targetAddress(slice, site));
         }
-        const slice = live.current.bodySection;
-        if (slice && inAtlas(slice.kind)) {
-          const site = details.get(slice.kind)?.pick(ray);
-          if (site) {
-            study(targetAddress(slice, site));
-            return;
+      }
+      if (live.current.localArea && live.current.preview) {
+        const r = live.current.preview;
+        // Test the selected organ before its translucent neighbors.
+        const candidates = [...meshes.values()].filter((m) => m.visible && region(m.name as Piece) === r);
+        for (const hit of ray.intersectObjects(candidates)) {
+          const item = picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1);
+          if (!item?.site || !exteriorMember(item, r)) continue;
+          const key = exteriorId(
+            item.id,
+            r === "gut" && (live.current.id === "meal" || live.current.id === "drink"),
+          );
+          if (slice?.kind === "kidney" && key.startsWith("surface~kidney-") && key !== selection?.id)
+            return path(title(item), address("kidney", key));
+          else return path(title(item), key === selection?.id ? "" : key);
+        }
+      }
+      if (live.current.heartWindow) {
+        const heart = meshes.get("heart");
+        if (heart) {
+          const hit = heartHit(ray, heart)[0];
+          if (hit) {
+            const part = picked(heart.geometry, hit.faceIndex ?? -1);
+            return path(title(part), part?.id && part.id !== selection?.id ? part.id : "");
           }
         }
-        if (live.current.localArea && live.current.preview) {
-          const r = live.current.preview;
-          // Test the selected organ before its translucent neighbors.
-          const candidates = [...meshes.values()].filter((m) => m.visible && region(m.name as Piece) === r);
-          for (const hit of ray.intersectObjects(candidates)) {
-            const item = picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1);
-            if (!item?.site || !exteriorMember(item, r)) continue;
-            const key = exteriorId(
-              item.id,
-              r === "gut" && (live.current.id === "meal" || live.current.id === "drink"),
-            );
-            if (slice?.kind === "kidney" && key.startsWith("surface~kidney-") && key !== selection?.id)
-              study(address("kidney", key));
-            else study(key === selection?.id ? "" : key);
-            return;
-          }
-        }
-        if (live.current.heartWindow) {
-          const heart = meshes.get("heart");
-          if (heart) {
-            const hit = heartHit(ray, heart)[0];
-            if (hit) {
-              const part = picked(heart.geometry, hit.faceIndex ?? -1);
-              study(part?.id && part.id !== selection?.id ? part.id : "");
-              return;
-            }
-          }
-        }
-        if (live.current.preview === "lungs" && !live.current.watch?.active) {
-          const bone = ribTarget(live.current.view);
-          if (bone !== undefined) {
-            // Honor the first visible surface. A tap in a gap should not
-            // select the back of another rib through the entire lung.
-            const sheet = layerNumber(bone);
-            const layers = [...meshes.values()].filter(
-              (m) =>
-                m.visible &&
-                (["bones", "lungs", "diaphragm"].includes(m.name) || (m.name === "muscle" && sheet > 0)),
-            );
-            for (const h of respiratoryHits(ray, layers)) {
-              const hit = picked((h.object as T.Mesh).geometry, h.faceIndex ?? -1);
-              if (h.object.name === "diaphragm") {
-                study(breathingView("diaphragm"));
-                return;
-              }
-              if (sheet && h.object.name === "muscle" && hit && layerNumber(hit.id) === sheet) {
-                study(ribView(hit.id === bone ? intercostals[sheet - 1].id : hit.id));
-                return;
-              }
-              if (hit && inWall(hit)) {
-                study(ribView(hit.id === bone ? "" : hit.id));
-                return;
-              }
-              if (hit && h.object.name === "lungs") {
-                study(hit.id);
-                return;
-              }
-            }
-            if (bone) study(ribView(""));
-            return;
-          }
-          const inner = live.current.view.split("~")[0] === "activity";
-          const items = [...meshes.values()].filter(
+      }
+      if (live.current.preview === "lungs" && !live.current.watch?.active) {
+        const bone = ribTarget(live.current.view);
+        if (bone !== undefined) {
+          // Honor the first visible surface. A tap in a gap should not
+          // select the back of another rib through the entire lung.
+          const sheet = layerNumber(bone);
+          const layers = [...meshes.values()].filter(
             (m) =>
               m.visible &&
-              (inner
-                ? m.name === "bronchi" || m.name === "diaphragm"
-                : m.name === "lungs" || m.name === "airway"),
+              (["bones", "lungs", "diaphragm"].includes(m.name) || (m.name === "muscle" && sheet > 0)),
           );
-          const margin =
-            ((e.pointerType === "touch" ? 6 : 4) * 2 * Math.tan((camera.fov * Math.PI) / 360)) / b.height;
-          const h = respiratoryHits(ray, items, inner ? margin : 0)[0];
-          // The gaps between branches still belong to a visible lobe.
-          // Re-select the supplying group instead of leaving the chest.
-          if (inner && !h) {
-            const shell = meshes.get("lungs");
-            const hit = shell && respiratoryHits(ray, [shell])[0];
-            if (hit) {
-              const lobe = shell && picked(shell.geometry, hit.faceIndex ?? -1);
-              const family = lobe?.site?.action?.[1];
-              if (family) study(breathingView(family));
-              return;
-            }
-          }
-          if (h) {
-            const piece = picked((h.object as T.Mesh).geometry, h.faceIndex ?? -1);
+          for (const h of respiratoryHits(ray, layers)) {
+            const hit = picked((h.object as T.Mesh).geometry, h.faceIndex ?? -1);
             if (h.object.name === "diaphragm") {
-              study(breathingView(isolated === "diaphragm" ? "" : "diaphragm"));
-              return;
+              return path("Diaphragm", breathingView("diaphragm"));
             }
-            if (piece) {
-              const clear =
-                selection?.id === piece.id || (!selection?.site && selection?.pieces?.includes(piece));
-              const next = clear ? "" : piece.id;
-              study(inner ? breathingView(next) : next);
-              return;
+            if (sheet && h.object.name === "muscle" && hit && layerNumber(hit.id) === sheet) {
+              return path(title(hit), ribView(hit.id === bone ? intercostals[sheet - 1].id : hit.id));
+            }
+            if (hit && inWall(hit)) {
+              return path(title(hit), ribView(hit.id === bone ? "" : hit.id));
+            }
+            if (hit && h.object.name === "lungs") {
+              return path(title(hit), hit.id);
             }
           }
-        }
-        if (focus === "skin" && lens !== "Inside") {
-          const skin = meshes.get("skin");
-          if (skin) study(pickSkin(live.current.view, ray.intersectObject(skin)[0]?.point));
+          if (bone) return path("", ribView(""));
           return;
         }
-        if (
-          focus &&
-          (lens === "Surface" || (lens === "Activity" && activeExterior(focus))) &&
-          !isLayer(focus)
-        ) {
-          const items = [...meshes.values()].filter(
-            (m) =>
-              (zone === "close" ? m.name === selection?.key : m.visible) &&
-              detailsFor(m.geometry).some((a) => exteriorMember(a, focus)),
-          );
-          const hits =
-            focus === "heart" && items.length
-              ? heartHit(ray, items[0])
-              : focus === "lungs"
-                ? respiratoryHits(ray, items)
-                : ray.intersectObjects(items);
-          if (focus === "kidneys") {
-            const visible = hits.filter(
-              (h) => !renalWall(h.object.name as Piece) || (h.point.y > 1044 && h.point.y < 1164),
-            );
-            hits.splice(0, hits.length, ...visible);
-            if (lens === "Activity" && live.current.reveal > 26)
-              hits.sort(
-                (a, b) =>
-                  Number(renalWall(b.object.name as Piece)) - Number(renalWall(a.object.name as Piece)),
-              );
-          }
-          if (focus === "liver" && lens === "Activity" && live.current.reveal > 26) {
-            const weight = (k: Piece) =>
-              onTree(k, liverMode(live.current.view)) ? 2 : k === "liver" ? 1 : 0;
-            hits.sort((a, b) => weight(b.object.name as Piece) - weight(a.object.name as Piece));
-          }
-          if (focus === "pancreas" || focus === "liver") {
-            // This wall contracts and includes the pylorus just above the
-            // static duodenum. Test the fitted wall itself where visible.
-            if (pancreaticOutlet?.group.visible) {
-              const wall = ray.intersectObjects(
-                pancreaticOutlet.group.children.filter((m) => m.visible),
-                false,
-              )[0];
-              const found = hits[0];
-              if (wall && (!found || wall.distance < found.distance)) {
-                study(
-                  selection?.key === "pancreaticBend"
-                    ? focus === "liver"
-                      ? "secreting~activity"
-                      : "activity"
-                    : "surface~pancreaticBend~activity",
-                );
-                return;
-              }
-            }
-            const priority = (key: string) => {
-              if (key === "pancreaticBend" || key === "pancreaticPouch") return 0;
-              if (lens !== "Activity" || live.current.reveal < 24) return 1;
-              return key === "pancreaticDuct" || key === "pancreaticBile" ? 2 : 1;
-            };
-            if (focus === "pancreas") hits.sort((a, b) => priority(b.object.name) - priority(a.object.name));
-          }
-          if (focus === "brain" && lens === "Activity" && live.current.reveal > 26) {
-            hits.sort((a, b) => Number(b.object.name === "cerebral") - Number(a.object.name === "cerebral"));
-            // Branches taper below a CSS pixel at phone width. In the
-            // faded view, test a small ring around the pointer as well.
-            const tree = meshes.get("cerebral");
-            if (tree?.visible && hits[0]?.object !== tree) {
-              const center = new T.Vector2(
-                (2 * (e.clientX - b.left)) / b.width - 1,
-                1 - (2 * (e.clientY - b.top)) / b.height,
-              );
-              scan: for (const radius of e.pointerType === "touch" ? [2, 5, 9] : [2, 4])
-                for (let j = 0; j < 8; j++) {
-                  const t = (j * Math.PI) / 4;
-                  ray.setFromCamera(
-                    new T.Vector2(
-                      center.x + (2 * Math.cos(t) * radius) / b.width,
-                      center.y + (2 * Math.sin(t) * radius) / b.height,
-                    ),
-                    camera,
-                  );
-                  const found = ray.intersectObject(tree)[0];
-                  if (found) {
-                    hits.unshift(found);
-                    break scan;
-                  }
-                }
-            }
-          }
-          for (const h of hits) {
-            const item = picked((h.object as T.Mesh).geometry, h.faceIndex ?? -1);
-            if (
-              !item?.site ||
-              (zone === "close" && exteriorId(item.id, lens === "Activity") !== selection?.id)
-            )
-              continue;
-            if (isLandmark(focus) || focus === "face") {
-              if (focus === "face" && beneathFace(live.current.view)) {
-                const id = beneathView(item.id);
-                study(id === selection?.id ? "beneath" : id);
-                return;
-              }
-              const alone = isolatedGland(live.current.view);
-              const id = glandView(item.id, alone);
-              study(id === selection?.id ? glandView("", alone) : id);
-              return;
-            }
-            const id = exteriorId(item.id, lens === "Activity");
-            study(
-              selection?.id === id
-                ? focus === "liver" && lens === "Activity"
-                  ? liverAddress(liverMode(id))
-                  : exteriorId("", lens === "Activity")
-                : id,
-            );
+        const inner = live.current.view.split("~")[0] === "activity";
+        const items = [...meshes.values()].filter(
+          (m) =>
+            m.visible &&
+            (inner
+              ? m.name === "bronchi" || m.name === "diaphragm"
+              : m.name === "lungs" || m.name === "airway"),
+        );
+        const margin =
+          ((e.pointerType === "touch" ? 6 : 4) * 2 * Math.tan((camera.fov * Math.PI) / 360)) / b.height;
+        const h = respiratoryHits(ray, items, inner ? margin : 0)[0];
+        // The gaps between branches still belong to a visible lobe.
+        // Re-select the supplying group instead of leaving the chest.
+        if (inner && !h) {
+          const shell = meshes.get("lungs");
+          const hit = shell && respiratoryHits(ray, [shell])[0];
+          if (hit) {
+            const lobe = shell && picked(shell.geometry, hit.faceIndex ?? -1);
+            const family = lobe?.site?.action?.[1];
+            if (family) return path(title(lobe), breathingView(family));
             return;
           }
-          if (selection?.site)
-            study(
-              isLandmark(focus) || focus === "face"
-                ? beneathFace(live.current.view)
-                  ? "beneath"
-                  : glandView("", isolatedGland(live.current.view))
-                : exteriorId("", lens === "Activity"),
-            );
-          return;
         }
-        if (focus && lens !== "Inside" && !isLayer(focus) && zone !== "breath") return;
-        const collecting = !focus && mealField?.pick(ray);
-        if (collecting) {
-          live.current.inspectRoute(collecting === true ? undefined : collecting);
-          return;
+        if (h) {
+          const piece = picked((h.object as T.Mesh).geometry, h.faceIndex ?? -1);
+          if (h.object.name === "diaphragm") {
+            return path("Diaphragm", breathingView(isolated === "diaphragm" ? "" : "diaphragm"));
+          }
+          if (piece) {
+            const clear =
+              selection?.id === piece.id || (!selection?.site && selection?.pieces?.includes(piece));
+            const next = clear ? "" : piece.id;
+            return path(title(piece), inner ? breathingView(next) : next);
+          }
         }
-        const working =
-          !focus &&
-          live.current.id === "run" &&
-          stage < 0 &&
-          zone !== "oxygen" &&
-          (!live.current.preview || live.current.preview === "muscle");
-        const candidates = [...meshes.values()].filter((m) => {
-          if (!m.visible) return false;
-          const key = m.name as Piece;
-          if (isLayer(focus)) return region(key) === focus;
-          if ((working || zone === "insulin" || zone === "oxygen") && key === "muscle") return true;
-          if (focus) return key in interior && region(key) === focus;
-          if (
-            live.current.id === "drink" &&
-            live.current.detail &&
-            !live.current.preview &&
-            stage < 0 &&
-            zone !== "adh" &&
-            (key === "ureters" || renalWall(key))
-          )
-            return true;
-          return (
-            !["bones", "muscle", "skin", "veins", "vessels", "airway", "ureters"].includes(key) &&
-            !(key in interior)
-          );
-        });
+      }
+      if (focus === "skin" && lens !== "Inside") {
+        const skin = meshes.get("skin");
+        if (skin) {
+          const p = ray.intersectObject(skin)[0]?.point;
+          return path(p ? skinName(p) : "", pickSkin(live.current.view, p));
+        }
+        return;
+      }
+      if (
+        focus &&
+        (lens === "Surface" || (lens === "Activity" && activeExterior(focus))) &&
+        !isLayer(focus)
+      ) {
+        const items = [...meshes.values()].filter(
+          (m) =>
+            (zone === "close" ? m.name === selection?.key : m.visible) &&
+            detailsFor(m.geometry).some((a) => exteriorMember(a, focus)),
+        );
         const hits =
-          focus === "lungs"
-            ? respiratoryHits(
-                ray,
-                candidates,
-                ((e.pointerType === "touch" ? 8 : 3) * 2 * Math.tan((camera.fov * Math.PI) / 360)) / b.height,
-              )
-            : ray
-                .intersectObjects(candidates)
-                .filter(
-                  (h) =>
-                    !renalWall(h.object.name as Piece) ||
-                    (h.point.y > 1044 && h.point.y < 1164) ||
-                    !!focus ||
-                    !live.current.detail ||
-                    live.current.id !== "drink",
+          focus === "heart" && items.length
+            ? heartHit(ray, items[0])
+            : focus === "lungs"
+              ? respiratoryHits(ray, items)
+              : ray.intersectObjects(items);
+        if (focus === "kidneys") {
+          const visible = hits.filter(
+            (h) => !renalWall(h.object.name as Piece) || (h.point.y > 1044 && h.point.y < 1164),
+          );
+          hits.splice(0, hits.length, ...visible);
+          if (lens === "Activity" && live.current.reveal > 26)
+            hits.sort(
+              (a, b) => Number(renalWall(b.object.name as Piece)) - Number(renalWall(a.object.name as Piece)),
+            );
+        }
+        if (focus === "liver" && lens === "Activity" && live.current.reveal > 26) {
+          const weight = (k: Piece) => (onTree(k, liverMode(live.current.view)) ? 2 : k === "liver" ? 1 : 0);
+          hits.sort((a, b) => weight(b.object.name as Piece) - weight(a.object.name as Piece));
+        }
+        if (focus === "pancreas" || focus === "liver") {
+          // This wall contracts and includes the pylorus just above the
+          // static duodenum. Test the fitted wall itself where visible.
+          if (pancreaticOutlet?.group.visible) {
+            const wall = ray.intersectObjects(
+              pancreaticOutlet.group.children.filter((m) => m.visible),
+              false,
+            )[0];
+            const found = hits[0];
+            if (wall && (!found || wall.distance < found.distance)) {
+              return path(
+                "Duodenum",
+                selection?.key === "pancreaticBend"
+                  ? focus === "liver"
+                    ? "secreting~activity"
+                    : "activity"
+                  : "surface~pancreaticBend~activity",
+              );
+            }
+          }
+          const priority = (key: string) => {
+            if (key === "pancreaticBend" || key === "pancreaticPouch") return 0;
+            if (lens !== "Activity" || live.current.reveal < 24) return 1;
+            return key === "pancreaticDuct" || key === "pancreaticBile" ? 2 : 1;
+          };
+          if (focus === "pancreas") hits.sort((a, b) => priority(b.object.name) - priority(a.object.name));
+        }
+        if (focus === "brain" && lens === "Activity" && live.current.reveal > 26) {
+          hits.sort((a, b) => Number(b.object.name === "cerebral") - Number(a.object.name === "cerebral"));
+          // Branches taper below a CSS pixel at phone width. In the
+          // faded view, test a small ring around the pointer as well.
+          const tree = meshes.get("cerebral");
+          if (tree?.visible && hits[0]?.object !== tree) {
+            const center = new T.Vector2(
+              (2 * (e.clientX - b.left)) / b.width - 1,
+              1 - (2 * (e.clientY - b.top)) / b.height,
+            );
+            scan: for (const radius of e.pointerType === "touch" ? [2, 5, 9] : [2, 4])
+              for (let j = 0; j < 8; j++) {
+                const t = (j * Math.PI) / 4;
+                ray.setFromCamera(
+                  new T.Vector2(
+                    center.x + (2 * Math.cos(t) * radius) / b.width,
+                    center.y + (2 * Math.sin(t) * radius) / b.height,
+                  ),
+                  camera,
                 );
-        // The transverse colon is faded over the pancreas. A tap on the
-        // exposed tissue should reach it through that layer. In Water the
-        // intestinal wall also recedes to show the kidneys and bladder.
-        const through =
-          !focus &&
-          (zone === "oxygen" || zone === "insulin" || zone === "adh" || !live.current.preview) &&
-          lens === "Activity"
-            ? hits.find((h) => {
-                if (zone === "adh") return ["pituitary", "kidneys", "bladder"].includes(h.object.name);
-                if ((working || zone === "insulin" || zone === "oxygen") && h.object.name === "muscle")
-                  return h.point.y < 887 || Math.abs(h.point.x) > 183;
-                if (live.current.id === "drink" && h.object.name === "liver" && live.current.detail)
-                  return false;
-                if (h.object.name !== "gut") return true;
-                if (zone === "insulin" && h.object.name === "gut") return false;
-                if (live.current.id === "drink") return false;
-                if (live.current.id !== "meal" || !h.face) return true;
-                const region = (h.object as T.Mesh).geometry.getAttribute("kind")?.getX(h.face.a);
-                return !(region === 17 && h.point.y > 1074 && Math.abs(h.point.x - 10) < 90);
-              })
-            : undefined;
-        const following = focus === "vessels" && live.current.view.split("~")[0] === "activity";
-        const lit =
-          following && lens === "Activity"
-            ? hits.find(
-                (h) =>
-                  h.face && ((h.object as T.Mesh).geometry.getAttribute("traffic")?.getX(h.face.a) ?? 0) > 0,
-              )
-            : undefined;
-        if (following && lens === "Activity" && !lit) {
-          const radius = e.pointerType === "touch" ? 9 : 4;
-          const near = flow?.near(ray.ray, (2 * radius * Math.tan((camera.fov * Math.PI) / 360)) / b.height);
-          if (near) {
-            study(flowView(traceRegion(live.current.view), near, zone.startsWith("route:")));
-            return;
+                const found = ray.intersectObject(tree)[0];
+                if (found) {
+                  hits.unshift(found);
+                  break scan;
+                }
+              }
           }
         }
-        const hit =
-          lit ??
-          through ??
-          (isolated === "bronchi" ? hits.find((h) => h.object.name === "bronchi") : undefined) ??
-          hits[0];
+        for (const h of hits) {
+          const item = picked((h.object as T.Mesh).geometry, h.faceIndex ?? -1);
+          if (!item?.site || (zone === "close" && exteriorId(item.id, lens === "Activity") !== selection?.id))
+            continue;
+          if (isLandmark(focus) || focus === "face") {
+            if (focus === "face" && beneathFace(live.current.view)) {
+              const id = beneathView(item.id);
+              return path(title(item), id === selection?.id ? "beneath" : id);
+            }
+            const alone = isolatedGland(live.current.view);
+            const id = glandView(item.id, alone);
+            return path(title(item), id === selection?.id ? glandView("", alone) : id);
+          }
+          const id = exteriorId(item.id, lens === "Activity");
+          return path(
+            title(item),
+            selection?.id === id
+              ? focus === "liver" && lens === "Activity"
+                ? liverAddress(liverMode(id))
+                : exteriorId("", lens === "Activity")
+              : id,
+          );
+        }
+        if (selection?.site)
+          return path(
+            "",
+            isLandmark(focus) || focus === "face"
+              ? beneathFace(live.current.view)
+                ? "beneath"
+                : glandView("", isolatedGland(live.current.view))
+              : exteriorId("", lens === "Activity"),
+          );
+        return;
+      }
+      if (focus && lens !== "Inside" && !isLayer(focus) && zone !== "breath") return;
+      const collecting = !focus && mealField?.pick(ray);
+      if (collecting) {
+        return choice(
+          mealRoute(
+            live.current.id === "drink" ? "Water" : live.current.nutrient,
+            collecting === true ? undefined : collecting,
+          ).pin,
+          () => {
+            live.current.inspectRoute(collecting === true ? undefined : collecting);
+          },
+        );
+      }
+      const working =
+        !focus &&
+        live.current.id === "run" &&
+        stage < 0 &&
+        zone !== "oxygen" &&
+        (!live.current.preview || live.current.preview === "muscle");
+      const candidates = [...meshes.values()].filter((m) => {
+        if (!m.visible) return false;
+        const key = m.name as Piece;
+        if (isLayer(focus)) return region(key) === focus;
+        if ((working || zone === "insulin" || zone === "oxygen") && key === "muscle") return true;
+        if (focus) return key in interior && region(key) === focus;
         if (
-          !focus &&
-          live.current.id === "heat" &&
+          live.current.id === "drink" &&
+          live.current.detail &&
+          !live.current.preview &&
+          stage < 0 &&
           zone !== "adh" &&
-          (!hit || live.current.preview === "skin")
-        ) {
-          const skin = meshes.get("skin"),
-            tap = skin && ray.intersectObject(skin)[0];
-          if (tap) {
+          (key === "ureters" || renalWall(key))
+        )
+          return true;
+        return (
+          !["bones", "muscle", "skin", "veins", "vessels", "airway", "ureters"].includes(key) &&
+          !(key in interior)
+        );
+      });
+      const hits =
+        focus === "lungs"
+          ? respiratoryHits(
+              ray,
+              candidates,
+              ((e.pointerType === "touch" ? 8 : 3) * 2 * Math.tan((camera.fov * Math.PI) / 360)) / b.height,
+            )
+          : ray
+              .intersectObjects(candidates)
+              .filter(
+                (h) =>
+                  !renalWall(h.object.name as Piece) ||
+                  (h.point.y > 1044 && h.point.y < 1164) ||
+                  !!focus ||
+                  !live.current.detail ||
+                  live.current.id !== "drink",
+              );
+      // The transverse colon is faded over the pancreas. A tap on the
+      // exposed tissue should reach it through that layer. In Water the
+      // intestinal wall also recedes to show the kidneys and bladder.
+      const through =
+        !focus &&
+        (zone === "oxygen" || zone === "insulin" || zone === "adh" || !live.current.preview) &&
+        lens === "Activity"
+          ? hits.find((h) => {
+              if (zone === "adh") return ["pituitary", "kidneys", "bladder"].includes(h.object.name);
+              if ((working || zone === "insulin" || zone === "oxygen") && h.object.name === "muscle")
+                return h.point.y < 887 || Math.abs(h.point.x) > 183;
+              if (live.current.id === "drink" && h.object.name === "liver" && live.current.detail)
+                return false;
+              if (h.object.name !== "gut") return true;
+              if (zone === "insulin" && h.object.name === "gut") return false;
+              if (live.current.id === "drink") return false;
+              if (live.current.id !== "meal" || !h.face) return true;
+              const region = (h.object as T.Mesh).geometry.getAttribute("kind")?.getX(h.face.a);
+              return !(region === 17 && h.point.y > 1074 && Math.abs(h.point.x - 10) < 90);
+            })
+          : undefined;
+      const following = focus === "vessels" && live.current.view.split("~")[0] === "activity";
+      const lit =
+        following && lens === "Activity"
+          ? hits.find(
+              (h) =>
+                h.face && ((h.object as T.Mesh).geometry.getAttribute("traffic")?.getX(h.face.a) ?? 0) > 0,
+            )
+          : undefined;
+      if (following && lens === "Activity" && !lit) {
+        const radius = e.pointerType === "touch" ? 9 : 4;
+        const near = flow?.near(ray.ray, (2 * radius * Math.tan((camera.fov * Math.PI) / 360)) / b.height);
+        if (near) {
+          return path(
+            candidates.flatMap((m) => detailsFor(m.geometry)).find((part) => part.id === near)?.name ??
+              "Vessel",
+            flowView(traceRegion(live.current.view), near, zone.startsWith("route:")),
+          );
+        }
+      }
+      const hit =
+        lit ??
+        through ??
+        (isolated === "bronchi" ? hits.find((h) => h.object.name === "bronchi") : undefined) ??
+        hits[0];
+      if (
+        !focus &&
+        live.current.id === "heat" &&
+        zone !== "adh" &&
+        (!hit || live.current.preview === "skin")
+      ) {
+        const skin = meshes.get("skin"),
+          tap = skin && ray.intersectObject(skin)[0];
+        if (tap) {
+          return choice(skinName(tap.point), () => {
             live.current.skinPreview(
               pickSkin(live.current.preview === "skin" ? live.current.view : "", tap.point),
             );
-            return;
-          }
+          });
         }
-        if (!hit) return;
-        const key = hit.object.name as Piece;
-        if (working && key === "muscle") {
-          const part = picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1);
-          if (part) {
+      }
+      if (!hit) return;
+      const key = hit.object.name as Piece;
+      if (working && key === "muscle") {
+        const part = picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1);
+        if (part) {
+          return choice(title(part), () => {
             live.current.musclePreview(selection?.id === part.id ? "" : part.id);
-            return;
-          }
+          });
         }
-        if (!focus) {
-          const site =
-            key === "face" ? picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1)?.id : undefined;
-          live.current.inspect(region(key), site);
-          return;
-        }
-        if (zone === "breath") {
-          const item = picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1);
-          const next = item
-            ? !selection?.site && selection?.pieces?.includes(item)
-              ? ""
-              : item.id
-            : isolated === key
-              ? ""
-              : key;
-          study(breathingView(next));
-          return;
-        }
-        if (isLayer(focus) || key === "bronchi") {
-          const item = picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1);
-          if (item && following) {
-            study(
-              flowView(
-                traceRegion(live.current.view),
-                item.id === selection?.id ? "" : item.id,
-                zone.startsWith("route:"),
-              ),
-            );
-          } else if (item)
-            study(
-              item.id === selection?.id || (!selection?.site && selection?.pieces?.includes(item))
-                ? key === "bronchi"
-                  ? "bronchi"
-                  : "inside"
-                : item.id,
-            );
-        } else if (focus !== "skin") study(key === isolated ? "inside" : key);
+      }
+      if (!focus) {
+        const site =
+          key === "face" ? picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1) : undefined;
+        return choice(title(site) || place(key), () => live.current.inspect(region(key), site?.id));
+      }
+      if (zone === "breath") {
+        const item = picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1);
+        const next = item
+          ? !selection?.site && selection?.pieces?.includes(item)
+            ? ""
+            : item.id
+          : isolated === key
+            ? ""
+            : key;
+        return path(title(item) || place(key), breathingView(next));
+      }
+      if (isLayer(focus) || key === "bronchi") {
+        const item = picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1);
+        if (item && following) {
+          return path(
+            title(item),
+            flowView(
+              traceRegion(live.current.view),
+              item.id === selection?.id ? "" : item.id,
+              zone.startsWith("route:"),
+            ),
+          );
+        } else if (item)
+          return path(
+            title(item),
+            item.id === selection?.id || (!selection?.site && selection?.pieces?.includes(item))
+              ? key === "bronchi"
+                ? "bronchi"
+                : "inside"
+              : item.id,
+          );
+      } else if (focus !== "skin") return path(place(key), key === isolated ? "inside" : key);
+    }
+    pointAtBody(
+      canvas,
+      nameTag.current!,
+      identify,
+      (down) => {
+        pressing = down;
       },
-      { signal: ctl.signal },
+      ctl.signal,
     );
     const fail = () => {
       if (!ctl.signal.aborted) setContext("error");
@@ -11909,6 +11915,9 @@ export function BodyView(props: Props) {
           }}
         />
       )}
+      <div className="pointName" aria-hidden="true" ref={nameTag} hidden>
+        <span />
+      </div>
       <canvas
         ref={ref}
         aria-label="Rotate and explore the body"

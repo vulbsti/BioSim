@@ -158,7 +158,7 @@ export function studyText(focus: Region | null, view: string) {
     case "bones":
     case "vessels":
       return view === "inside"
-        ? "Tap a structure to see its role in place. Try the search below the model, then choose Close-up for a closer look."
+        ? "Hover or hold still for a name. Tap to inspect in place, or search below. Choose Close-up to move closer."
         : "Select a neighboring part to compare its position, or choose Close-up for a closer look.";
   }
 }

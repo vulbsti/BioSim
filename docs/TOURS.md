@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+[Identify a muscle before tapping](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&angle=surface&still=1&pose=0,.015,1,0,0,0) or [name the other leaflet](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~FJ2420&beat=.279&still=1&angle=in-lv-mitral&cut=93&pose=0.498348,-0.496996,0.710383,0,0,0). Pause a mouse over a named part or hold a finger still. Release to keep the current selection. A quick tap inspects the part. Drag across its neighbor to rotate without selecting it. Try this in [the airway tree](http://localhost:3016/body/?case=run&dose=50&t=48&organ=lungs&view=activity~FJ2458&narrow=40&angle=surface&phase=.34&still=1&cut=100&pose=0,0,1,0,0,0) with a branch already selected.
+
 [Follow a mixed meal](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed). Choose **Follow this meal** to watch the outlet and then enter the first bend. Or select **Protein** or **Fat** before following. The next step changes to acid and enzyme release or the duct opening. **Inside stomach** and **Emptying** let you explore without a guide. The × on the route returns the layer controls without moving you.
 
 Run `npm ci` and `npm run dev`, then open [Body](http://localhost:3016/body/). The same view opens at `/`. The original atlas is at [Atlas](http://localhost:3016/atlas/). See [implementation progress, verification and gaps](BUILD.md).
