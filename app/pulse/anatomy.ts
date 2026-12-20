@@ -18,7 +18,7 @@ import {
   chamberCenters,
   fourChamberNormal,
 } from "./section";
-import { headForMesh } from "./supports";
+import { headForMesh, valveHit } from "./supports";
 import { vesselCut } from "./vesselCut";
 import { refine } from "./refine";
 import { cast, moveCast, markers } from "./chambers";
@@ -445,7 +445,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     }
   }
   const selectionTarget = new T.WebGLRenderTarget(1, 1, { stencilBuffer: true });
-  const partPixel = new Uint8Array(4);
+  let partPixels = new Uint8Array(4);
   function fade(material: T.ShaderMaterial, active: boolean) {
     material.transparent = active;
     material.depthWrite = !active;
@@ -465,7 +465,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     for (const mesh of valves.surfaces)
       fade(mesh.material, id > 0 && id !== mesh.material.uniforms.keyId.value);
   }
-  // A one-pixel pass through the actual clipped, moving geometry. Raycasts
+  // A local pass through the actual clipped, moving geometry. Raycasts
   // alone would pick through the cut or hit last frame's valve position.
   function pick(
     renderer: T.WebGLRenderer,
@@ -483,11 +483,17 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       emphasize(0);
       uniforms.focus.value = focus;
       uniforms.picking.value = 1;
-      camera.setViewOffset(w, h, Math.floor(w * x), Math.floor(h * y), 1, 1);
+      const radius = uniforms.lensOn.value ? Math.ceil(2.5 * renderer.getPixelRatio()) : 0;
+      const size = 2 * radius + 1;
+      if (selectionTarget.width !== size) {
+        selectionTarget.setSize(size, size);
+        partPixels = new Uint8Array(4 * size * size);
+      }
+      camera.setViewOffset(w, h, Math.floor(w * x) - radius, Math.floor(h * y) - radius, size, size);
       renderer.setRenderTarget(selectionTarget);
       renderer.render(scene, camera);
-      renderer.readRenderTargetPixels(selectionTarget, 0, 0, 1, 1, partPixel);
-      return partPixel[0];
+      renderer.readRenderTargetPixels(selectionTarget, 0, 0, size, size, partPixels);
+      return valveHit(partPixels, radius);
     } finally {
       renderer.setRenderTarget(target);
       camera.aspect = aspect;

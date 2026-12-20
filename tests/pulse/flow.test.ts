@@ -338,7 +338,7 @@ test("the heart cut starts at the arch and leaves no detached great-vessel patch
   }
   g.dispose();
 });
-import { heads, headKeys } from "../../app/pulse/supports";
+import { heads, headKeys, valveHit } from "../../app/pulse/supports";
 test("each valve support reaches the same muscle and two moving leaflets through a beat", async (t) => {
   t.mock.method(
     globalThis,
@@ -384,4 +384,19 @@ test("each valve support reaches the same muscle and two moving leaflets through
   } finally {
     model.dispose();
   }
+});
+
+test("A nearby visible cord wins only over background muscle in the valve view", () => {
+  const square = new Uint8Array(7 * 7 * 4);
+  const center = (3 * 7 + 3) * 4;
+  square[center] = 6;
+  square[0] = 4;
+  assert.equal(valveHit(square, 3), 6);
+  square[center - 2 * 4] = 4;
+  assert.equal(valveHit(square, 3), 4);
+  for (const id of [0, 1, 2, 3, 4, 5]) {
+    square[center] = id;
+    assert.equal(valveHit(square, 3), id);
+  }
+  assert.equal(valveHit(Uint8Array.of(6, 0, 0, 255), 0), 6);
 });

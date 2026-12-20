@@ -52,3 +52,19 @@ export function attachmentPair(k: "mitral" | "tricuspid", i: number) {
   const sequence = headKeys.filter((id) => heads[id].valve === k);
   return [sequence[i], sequence[(i + 1) % sequence.length]] as const;
 }
+
+// The red byte is the visible part id at each pixel in the depth-tested
+// valve view. A small gap between cords can be a single pixel wide.
+// Allow a nearby cord only over the muscle behind it. A leaflet or
+// ring under the pointer always wins, including during closure.
+export function valveHit(pixels: Uint8Array, radius: number) {
+  const size = radius * 2 + 1;
+  const center = pixels[4 * (radius * size + radius)];
+  if (center !== 6 || !radius) return center;
+  for (let y = -radius; y <= radius; y++) {
+    for (let x = -radius; x <= radius; x++) {
+      if (x * x + y * y <= radius * radius && pixels[4 * ((y + radius) * size + x + radius)] === 4) return 4;
+    }
+  }
+  return center;
+}
