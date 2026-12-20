@@ -1,3 +1,5 @@
+import { alongAirway } from "../../app/body/insideBreath";
+import { passageEye } from "../../app/body/insideBend";
 import { nasalBreath } from "../../app/body/nasalBreath";
 import { inspiredPath } from "../../app/body/airCurrent";
 import { salivaPath } from "../../app/body/cheek";
@@ -404,6 +406,76 @@ test("the assembled body retains every selectable range, group and connection", 
       ] as const) {
         assert.equal(view.pick(new T.Raycaster(from, new T.Vector3(x, y, z).sub(from).normalize())), name);
       }
+      view.dispose();
+    },
+  );
+  await t.test(
+    "Travel follows the nasal opening through the folds and arrives at two joined, selectable bronchi",
+    async () => {
+      await prepareNose();
+      const f = snapshot(createBody()),
+        view = nasalBreath(body);
+      const inside = studyFor("lungs", "air-entry~air-entry!activity~~inside", "run")!;
+      const origin = new T.Vector3(0, 0, passageEye.radius);
+      const see = (at: number, phase = 0.21) => {
+        const b = breathAt(f, phase);
+        view.update(f, 0, b.full, "", at, 0, false, inside, b);
+        view.group.updateMatrixWorld(true);
+        const { eye, aim, frame } = alongAirway(at);
+        assert.ok(eye.applyMatrix4(frame).distanceTo(origin) < 1e-7);
+        const q = aim.applyMatrix4(frame);
+        assert.ok(Math.hypot(q.x, q.y) < 1e-7 && q.z < 0);
+      };
+      const ray = (x: number, y = 0, end = Infinity) =>
+        new T.Raycaster(origin, new T.Vector3(x, y, -1).normalize(), 0.015, end);
+      see(0.61);
+      const parts = view.group
+        .getObjectsByProperty("name", "cords")
+        .filter((m) => m.userData.side) as T.Mesh[];
+      assert.equal(parts.length, 2);
+      const width = () => {
+        const x = parts.map((m) => m.geometry.getAttribute("position").getX(20 * 45));
+        return Math.abs(x[1] - x[0]);
+      };
+      const wide = width();
+      see(0.61, 0.71);
+      assert.ok(width() > 0 && width() < wide * 0.85);
+      see(0.61);
+      assert.equal(width(), wide);
+      for (const at of [
+        0, 0.1, 0.26, 0.33, 0.39, 0.46, 0.54, 0.59, 0.61, 0.63, 0.65, 0.66, 0.67, 0.69, 0.78, 0.94, 1,
+      ]) {
+        see(at);
+        assert.ok(!view.pick(ray(0, 0, 0.44)), "Near wall in front of camera at " + at);
+      }
+      for (const phase of [0.21, 0.71]) {
+        see(1, phase);
+        assert.equal(view.pick(ray(-0.33)), "right-main");
+        assert.equal(view.pick(ray(0.33)), "left-main");
+      }
+      const a = view.group.getObjectByName("left-main") as T.Mesh;
+      const b = view.group.getObjectByName("right-main") as T.Mesh;
+      const p = a.geometry.getAttribute("position"),
+        q = b.geometry.getAttribute("position");
+      for (let i = 22; i <= 44; i++)
+        assert.ok(
+          new T.Vector3().fromBufferAttribute(p, i).distanceTo(new T.Vector3().fromBufferAttribute(q, i)) <
+            0.001,
+        );
+      view.update(
+        f,
+        0,
+        0,
+        "",
+        0.6,
+        0,
+        false,
+        studyFor("lungs", "air-entry~activity~~throat", "run")!,
+        breathAt(f, 0.2),
+      );
+      view.group.updateMatrixWorld(true);
+      assert.ok(!a.visible && !b.visible);
+      assert.ok(a.localToWorld(new T.Vector3()).length() < 0.001);
       view.dispose();
     },
   );

@@ -10679,6 +10679,63 @@ try {
     assert.equal(await bar.inputValue(), "71");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=50&t=48&organ=lungs&view=air-entry~activity&phase=.2&angle=air-profile&cut=100&pose=.9974,.0329,.0638,0,0,0&still=1",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    const travel = p.getByLabel("Travel from nose to bronchi");
+    const breath = p.getByLabel("Upper airway breath phase");
+    const wall = p.getByLabel("Open the airway wall");
+    await click("Voice box");
+    await p.locator("canvas[data-extent=air-throat][data-camera]").waitFor();
+    await wall.fill("58");
+    await click("Epiglottis");
+    const section = await cv.getAttribute("data-camera");
+    await click("Travel inside");
+    await p.locator("canvas[data-extent=air-inside]").waitFor();
+    assert.equal(await travel.inputValue(), "61");
+    const at = await cv.getAttribute("data-camera");
+    await click("Vocal folds");
+    await heading("Vocal folds");
+    await breath.fill("71");
+    assert.equal(await cv.getAttribute("data-camera"), at);
+    await click("Back to section");
+    await p.locator("canvas[data-extent=air-throat][data-target=flap]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), section);
+    assert.equal(await wall.inputValue(), "58");
+    await click("Travel inside");
+    await click("Entry");
+    await travel.fill("34");
+    await click("Throat");
+    assert.equal(await breath.inputValue(), "71");
+    await click("Fork");
+    assert.equal(await travel.inputValue(), "100");
+    await cv.scrollIntoViewIfNeeded();
+    const size = await cv.boundingBox();
+    assert.ok(size);
+    for (const [side, label] of [
+      [-0.33, "Right bronchus"],
+      [0.33, "Left bronchus"],
+    ] as const) {
+      await cv.click({ position: { x: size.width / 2 + size.height * 0.54 * side, y: size.height / 2 } });
+      await heading(label);
+      assert.equal(await cv.getAttribute("data-camera"), at);
+    }
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await heading("Left bronchus");
+    assert.equal(await travel.inputValue(), "100");
+    assert.equal(await breath.inputValue(), "71");
+    await click("Inspect lungs");
+    await p.locator("canvas[data-part=FJ2450]").waitFor();
+    assert.equal(await p.getByLabel("Scrub one breath").inputValue(), "71");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

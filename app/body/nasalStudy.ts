@@ -1,6 +1,24 @@
 import type { Site, Study } from "./depth";
 
 const places: Record<string, Site> = {
+  vestibule: {
+    id: "vestibule",
+    name: "Upper folds",
+    color: "#fe9383",
+    note: "The soft tissue here covers the paired cartilages at the back of the opening. A pair of protective folds lies above the pale vocal folds.",
+  },
+  "left-main": {
+    id: "left-main",
+    name: "Left bronchus",
+    color: "#ffa899",
+    note: "From this ridge, the left main bronchus takes air toward the two lobes of the left lung. Choose Inspect lungs to see the same branch in the chest.",
+  },
+  "right-main": {
+    id: "right-main",
+    name: "Right bronchus",
+    color: "#ffa899",
+    note: "The right main bronchus descends more steeply. Its branches supply the three lobes on the right. Inspect lungs to see the route.",
+  },
   passage: {
     id: "passage",
     name: "Nose",
@@ -46,7 +64,7 @@ const places: Record<string, Site> = {
   cords: {
     id: "cords",
     name: "Vocal folds",
-    note: "The pale folds are apart for breathing. Air passes through the opening between them. They can close for a swallow and vibrate during speech.",
+    note: "The pale folds part a little more for the incoming breath. Air passes through the opening between them. They can close for a swallow and vibrate during speech.",
     color: "#ffebd5",
   },
   airway: {
@@ -74,15 +92,20 @@ const places: Record<string, Site> = {
     color: "#d96f57",
   },
 };
-export const nasalStops = ["profile", "nose", "throat", "chest"] as const;
+export const nasalStops = ["profile", "nose", "throat", "chest", "inside"] as const;
 export type NasalStop = (typeof nasalStops)[number];
 const visible: Record<NasalStop, string[]> = {
+  inside: ["passage", "smell", "throat", "flap", "cords", "vestibule", "airway", "right-main", "left-main"],
   profile: ["passage", "palate", "throat", "flap", "cords", "airway"],
   nose: ["passage", "smell", "nerve", "palate", "tongue", "throat"],
   throat: ["throat", "flap", "cords", "airway"],
   chest: ["passage", "airway", "bronchi", "lungs", "diaphragm"],
 };
 const intro: Record<NasalStop, [string, string]> = {
+  inside: [
+    "Inside a breath",
+    "Move from the nose to the fork. Pause above the pale folds or look down a branch. Blue travels in, amber travels out. The travel and breath sliders move independently.",
+  ],
   profile: [
     "Where does the air turn?",
     "Scrub a breath. Blue air enters above the mouth, turns at the back of the throat and passes the open folds. Amber shows the way out.",
@@ -100,6 +123,25 @@ const intro: Record<NasalStop, [string, string]> = {
     "Watch the diaphragm descend. Air enters through the nose and branches into both lungs. Scrub past the fullest point to reverse the flow.",
   ],
 };
+export const airLandmarks = [
+  ["Entry", 3],
+  ["Turn", 34],
+  ["Folds", 61],
+  ["Fork", 100],
+] as const;
+export function atAirway(u: number, id: string) {
+  const here =
+    u < 27
+      ? ["passage", "smell"]
+      : u < 47
+        ? ["passage", "throat", "flap"]
+        : u < 69
+          ? ["flap", "vestibule", "cords", "airway"]
+          : u < 90
+            ? ["cords", "airway"]
+            : ["right-main", "airway", "left-main"];
+  return here.includes(id);
+}
 export function nasalStudy(parent: string, target: string, sample?: string): Study {
   const entry = nasalStops.find((p) => p === sample) ?? "profile";
   const site = Object.hasOwn(places, target) ? places[target] : undefined;
@@ -109,15 +151,22 @@ export function nasalStudy(parent: string, target: string, sample?: string): Stu
     kind: "air-entry",
     airwayView: entry,
     parent: parent || "activity",
-    back: "Back to lungs",
+    back: entry === "inside" ? "Back to section" : "Back to lungs",
     sites,
     target: site?.id ?? "",
     title: site?.name ?? intro[entry][0],
     note: site?.note ?? intro[entry][1],
     scope: "Both lungs",
     metrics: ["breaths", "tidal", "ventilation"],
-    opening: entry === "chest" ? undefined : "Open the airway wall",
+    opening:
+      entry === "chest"
+        ? undefined
+        : entry === "inside"
+          ? "Travel from nose to bronchi"
+          : "Open the airway wall",
     reading: () =>
-      "One nasal passage is shown. The slider shows how much extra air is in both lungs since the last exhale. The flow colours change from blue to amber on the way out.",
+      entry === "inside"
+        ? "The viewer follows the air through one side of the nose. The far side of the throat and the ridge at the fork are illustrated. The breath volume covers both lungs."
+        : "One nasal passage is shown. The slider shows how much extra air is in both lungs since the last exhale. The flow colours change from blue to amber on the way out.",
   };
 }

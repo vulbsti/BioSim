@@ -52,6 +52,7 @@ import { PumpLabels, trackIons } from "./PumpLabels";
 import { HeatProgress, heatRead, SignalSites, signalSites } from "./SweatSignal";
 import { NightSites } from "./EveningTrace";
 import { entryAt } from "./inlet";
+import { atAirway, airLandmarks } from "./nasalStudy";
 import { passageEye, onPortion } from "./insideBend";
 import { followingAllowed, onWave, portionSeconds, elapsedPart, portionRing } from "./outletPortion";
 import {
@@ -353,9 +354,15 @@ export function BodyView(props: Props) {
     [closeId, setClose] = useState(""),
     [maximized, maximize] = useState(!!mark?.expanded),
     [filter, setFilter] = useState(""),
-    [openings, setOpenings] = useState<Partial<Record<StudyKind, number>>>(() =>
+    [openings, setOpenings] = useState<Partial<Record<StudyKind | "air-travel", number>>>(() =>
       props.depth && mark?.cut !== undefined
-        ? { [props.swallow?.filling ? "cutaway" : props.depth.kind]: mark.cut }
+        ? {
+            [props.depth.airwayView === "inside"
+              ? "air-travel"
+              : props.swallow?.filling
+                ? "cutaway"
+                : props.depth.kind]: mark.cut,
+          }
         : {},
     ),
     [fades, setFades] = useState<Partial<Record<Region, number>>>(() =>
@@ -560,8 +567,10 @@ export function BodyView(props: Props) {
       study(depth.parent.startsWith("lung-outlet") ? depth.parent : address("lung-outlet", parent));
     }
   }
-  const startingDepth =
-    depth?.kind === "chambers"
+  const inAirway = depth?.airwayView === "inside";
+  const startingDepth = inAirway
+    ? 3
+    : depth?.kind === "chambers"
       ? 93
       : depth?.kind === "hemoglobin" && depth.parent.startsWith("capacity~")
         ? 0
@@ -571,12 +580,20 @@ export function BodyView(props: Props) {
     : depth?.bladderView
       ? 0
       : depth
-        ? (openings[props.swallow?.filling ? "cutaway" : depth.kind] ?? startingDepth)
+        ? (openings[inAirway ? "air-travel" : props.swallow?.filling ? "cutaway" : depth.kind] ??
+          startingDepth)
         : 100;
   const cut = (n: number) => {
     if (depth) {
-      setOpenings((prev) => ({ ...prev, [props.swallow?.filling ? "cutaway" : depth.kind]: n }));
+      setOpenings((prev) => ({
+        ...prev,
+        [inAirway ? "air-travel" : props.swallow?.filling ? "cutaway" : depth.kind]: n,
+      }));
     }
+  };
+  const travelAir = (n: number) => {
+    cut(n);
+    if (depth?.target) study(targetAddress(depth, depth.target));
   };
   const cellular =
     depth &&
@@ -1851,6 +1868,7 @@ export function BodyView(props: Props) {
           : (rootLook(live.current.zone) ?? (live.current.zone === "aortic-root" ? rootEye : undefined));
       const inBend = mode === "bend" && live.current.zone === "in-bend";
       const inTube =
+        live.current.zone === "air-inside" ||
         inBend ||
         live.current.zone === "in-aorta" ||
         atVeins(live.current.zone) ||
@@ -2504,7 +2522,10 @@ export function BodyView(props: Props) {
         camera.near = 0.09;
       } else if (mode === "air-entry") {
         const angle = live.current.depth?.airwayView;
-        if (angle === "nose") {
+        if (inTube) {
+          center.set(0, 0, 0);
+          size = 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360);
+        } else if (angle === "nose") {
           size = Math.max(119, 155 / camera.aspect);
           center.set(-4, 1567, 42);
         } else if (angle === "throat") {
@@ -2517,7 +2538,7 @@ export function BodyView(props: Props) {
           size = Math.max(213, 173 / camera.aspect);
           center.set(-1, 1525, 40);
         }
-        camera.near = 0.13;
+        camera.near = inTube ? 0.019 : 0.13;
       } else if (mode === "flavor") {
         size = Math.max(146, 156 / camera.aspect);
         center.set(0, -4, -6);
@@ -4085,15 +4106,17 @@ export function BodyView(props: Props) {
                       ? new T.Fog(0x3f0910, 7, 43)
                       : zone === "with-bite"
                         ? new T.Fog(0x380907, 16, 118)
-                        : zone === "under-folds"
-                          ? new T.Fog(0x46100e, 10, 29)
-                          : zone === "in-bend"
-                            ? new T.Fog(0x421417, 6, 44)
-                            : mode === "antrum"
-                              ? new T.Fog(0x391011, 48, 157)
-                              : mode === "tunnel"
-                                ? new T.Fog(0x2a0d0b, 23, 162)
-                                : null;
+                        : zone === "air-inside"
+                          ? new T.Fog(0x2e070b, 9, 48)
+                          : zone === "under-folds"
+                            ? new T.Fog(0x46100e, 10, 29)
+                            : zone === "in-bend"
+                              ? new T.Fog(0x421417, 6, 44)
+                              : mode === "antrum"
+                                ? new T.Fog(0x391011, 48, 157)
+                                : mode === "tunnel"
+                                  ? new T.Fog(0x2a0d0b, 23, 162)
+                                  : null;
         oldDepth = mode;
 
         oldStage = stage;
@@ -4134,6 +4157,7 @@ export function BodyView(props: Props) {
         atVeins(zone) ||
         inTrunk(zone) ||
         zone === "in-bend" ||
+        zone === "air-inside" ||
         zone === "under-folds" ||
         zone === "with-bite"
       ) {
@@ -4142,6 +4166,7 @@ export function BodyView(props: Props) {
           zone === "in-aorta" ||
           atVeins(zone) ||
           inTrunk(zone) ||
+          zone === "air-inside" ||
           zone === "under-folds" ||
           zone === "with-bite"
             ? passageEye
@@ -7097,27 +7122,38 @@ export function BodyView(props: Props) {
                 </button>
               </>
             )}
-            {depth.kind === "air-entry" && (
-              <>
-                {(
-                  [
-                    ["profile", "Head"],
-                    ["nose", "At nose"],
-                    ["throat", "Voice box"],
-                    ["chest", "Whole breath"],
-                  ] as const
-                ).map(([key, name]) => (
+            {inAirway
+              ? airLandmarks.map(([label, u]) => (
                   <button
-                    key={key}
+                    key={label}
                     className="depthBack"
-                    aria-pressed={depth.airwayView === key}
-                    onClick={() => study(variant(depth, key === "profile" ? "" : key, ""))}
+                    aria-pressed={opening === u}
+                    onClick={() => travelAir(u)}
                   >
-                    {name}
+                    {label}
                   </button>
-                ))}
-              </>
-            )}
+                ))
+              : depth.kind === "air-entry" && (
+                  <>
+                    {(
+                      [
+                        ["profile", "Head"],
+                        ["nose", "At nose"],
+                        ["throat", "Voice box"],
+                        ["chest", "Whole breath"],
+                      ] as const
+                    ).map(([key, name]) => (
+                      <button
+                        key={key}
+                        className="depthBack"
+                        aria-pressed={depth.airwayView === key}
+                        onClick={() => study(variant(depth, key === "profile" ? "" : key, ""))}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </>
+                )}
             {depth.kind === "tears" && passed && (
               <>
                 <button
@@ -8945,17 +8981,19 @@ export function BodyView(props: Props) {
             !(depth.esophagus && insideJunction) && (
               <label className={nasal || atSac || airDuct ? "opening pinching" : "opening"}>
                 <span>
-                  {nasal || depth.kind === "flavor"
-                    ? "Wall"
-                    : depth.kind === "hemoglobin"
-                      ? "Surface"
-                      : depth.kind === "pelvis"
-                        ? "Surroundings"
-                        : depth.kind === "barrier"
-                          ? "Juice"
-                          : returning || branchMap || lungLoop
-                            ? "Tissue"
-                            : "Closed"}
+                  {inAirway
+                    ? "Nose"
+                    : nasal || depth.kind === "flavor"
+                      ? "Wall"
+                      : depth.kind === "hemoglobin"
+                        ? "Surface"
+                        : depth.kind === "pelvis"
+                          ? "Surroundings"
+                          : depth.kind === "barrier"
+                            ? "Juice"
+                            : returning || branchMap || lungLoop
+                              ? "Tissue"
+                              : "Closed"}
                 </span>
                 <input
                   type="range"
@@ -8965,26 +9003,28 @@ export function BodyView(props: Props) {
                   max={100}
                   onChange={(e) => {
                     const n = Number(e.target.value);
-                    (swallowing && !props.swallow?.filling ? setSwallowCut : cut)(n);
+                    (inAirway ? travelAir : swallowing && !props.swallow?.filling ? setSwallowCut : cut)(n);
                     if (n && depth.bladderView) study(address("reservoir", props.view, depth.target));
                   }}
                 />
                 <span>
-                  {nasal || depth.kind === "flavor"
-                    ? "Section"
-                    : depth.kind === "hemoglobin"
-                      ? "Ribbons"
-                      : depth.kind === "pelvis"
-                        ? "Organs"
-                        : depth.kind === "barrier"
-                          ? "Cells"
-                          : lungLoop
-                            ? "Vessels"
-                            : branchMap
-                              ? "Arteries"
-                              : returning
-                                ? "Veins"
-                                : "Open"}
+                  {inAirway
+                    ? "Fork"
+                    : nasal || depth.kind === "flavor"
+                      ? "Section"
+                      : depth.kind === "hemoglobin"
+                        ? "Ribbons"
+                        : depth.kind === "pelvis"
+                          ? "Organs"
+                          : depth.kind === "barrier"
+                            ? "Cells"
+                            : lungLoop
+                              ? "Vessels"
+                              : branchMap
+                                ? "Arteries"
+                                : returning
+                                  ? "Veins"
+                                  : "Open"}
                 </span>
               </label>
             )}
@@ -9006,6 +9046,20 @@ export function BodyView(props: Props) {
             role="group"
             aria-label="Inspect the tissue"
           >
+            {nasal && !inAirway && (
+              <button
+                className="fromBelow airTravel"
+                onClick={() => {
+                  setOpenings((prev) => ({
+                    ...prev,
+                    "air-travel": depth.airwayView === "chest" ? 100 : depth.airwayView === "throat" ? 61 : 3,
+                  }));
+                  study(variant({ ...depth, parent: props.view }, "inside", ""));
+                }}
+              >
+                Travel inside
+              </button>
+            )}
             {depth.kind === "ovarian" && depth.target === "egg" && (
               <button onClick={() => passed?.seek(0.5)}>Find egg</button>
             )}
@@ -9227,6 +9281,7 @@ export function BodyView(props: Props) {
               </>
             ) : (
               depth.sites
+                .filter((s) => !inAirway || depth.target === s.id || atAirway(opening, s.id))
                 .filter(
                   (s) =>
                     !swallowing ||
@@ -10436,6 +10491,7 @@ export function BodyView(props: Props) {
               <span>
                 <Rotate3D size={16} />
                 {zone === "in-bend" ||
+                zone === "air-inside" ||
                 zone === "under-folds" ||
                 zone === "with-bite" ||
                 heartVisit ||

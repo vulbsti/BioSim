@@ -10630,6 +10630,18 @@
 .whole .study.nasalView .sites button {
   padding-inline: 9px;
 }
+.whole .study.nasalView .sites .airTravel {
+  border-color: #63dcc38a;
+  background: #14413e;
+  color: #a5f8e6;
+}
+@media (max-width: 510px), (min-width: 961px) and (max-width: 1080px) {
+  .whole .study.nasalView .sites button {
+    flex: 1 0 auto;
+    gap: 3px;
+    padding-inline: 4px;
+  }
+}
 .whole .study.nasalView .airwayFlow output {
   min-width: 61px;
 }
@@ -10639,7 +10651,7 @@
   }
   .whole .study.nasalView .sites button {
     font-size: 11px;
-    padding: 6px;
+    padding: 6px 4px;
     white-space: nowrap;
   }
   .whole .study.nasalView canvas {
