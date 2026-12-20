@@ -1,3 +1,4 @@
+import { fuelBoundary, fuelInterval, type FuelInterval } from "./hepaticFuel";
 import { voidAt, type OutletMode } from "../simulation/voiding";
 import { sodiumMg } from "../simulation/sodium";
 import { hormoneIn } from "../simulation/endocrine";
@@ -202,6 +203,10 @@ export function snapshot(
     proteinLiver: 1000 * s.transport.mark.pools["liver-tissue"].aminoAcids,
     taggedArterial:
       (100000 * s.transport.mark.pools.arterial.glucose) / s.transport.compartments.arterial.volume,
+    liverFuel: undefined as FuelInterval | undefined,
+    liverTracer:
+      (100000 * s.transport.mark.pools["liver-blood"].glucose) /
+      s.transport.compartments["liver-blood"].volume,
     liverChange: 0,
     muscleChange: 0,
     mealLiver: s.transport.mark.pools["hepatic glycogen"].glucose,
@@ -385,6 +390,7 @@ export function timeline(
     }
     const previousGas = boundary(s);
     const beforeLiver = liverBoundary(s);
+    const beforeFuel = fuelBoundary(s);
     const beforeBrain = brainExchange(s);
     const before = s.transport.oxygenAbsorbed,
       carbonBefore = s.transport.co2Exhaled;
@@ -399,6 +405,7 @@ export function timeline(
       between(s, previousGas),
       liverInterval(s, beforeLiver),
     );
+    f.liverFuel = fuelInterval(s, beforeFuel);
     f.brainUptake = (60000 * (brainExchange(s) - beforeBrain)) / interval;
     const last = frames[i - 1];
     // Each experiment has one input at t=0. Loss from the stomach is

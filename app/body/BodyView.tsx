@@ -70,6 +70,7 @@ import { parathyroids } from "./calciumStudy";
 import { ThyroidSites } from "./ThyroidSites";
 import { InspectionHistory, type Visits } from "./InspectionHistory";
 import { BodyLocation } from "./BodyLocation";
+import { liverCellNumber, liverCells } from "./liverSites";
 import { betaNames, betaNumber } from "./isletSites";
 import { RhythmControl, showRhythm } from "./RhythmControl";
 import { pumpPhase, atEvent } from "./rhythm";
@@ -6880,6 +6881,24 @@ export function BodyView(props: Props) {
                   {depth.blocked ? "Allow fusion" : "Hold this sac"}
                 </button>
               </>
+            )}
+            {depth.kind === "lobule" && (
+              <select
+                className="microscope betaList"
+                aria-label="Inspect a liver cell"
+                value={
+                  liverCellNumber(depth.target) ? depth.target : depth.target === "tissue" ? "tissue" : ""
+                }
+                onChange={(e) => study(address("lobule", depth.parent, e.target.value))}
+              >
+                <option value="">{depth.target ? "Clear" : "Pick cell"}</option>
+                <option value="tissue">Liver cells</option>
+                {liverCells.map((key, i) => (
+                  <option key={key} value={key}>
+                    Cell {i + 1}
+                  </option>
+                ))}
+              </select>
             )}
             {depth.kind === "islet" && (
               <>

@@ -7373,3 +7373,65 @@ test("A granule opens before its contents reach the capillary, and a held membra
   assert.deepEqual(sample(0.76), open);
   s.dispose();
 });
+import { plates, granuleSites } from "../../app/body/liverPlates";
+import { liverCells } from "../../app/body/liverSites";
+import { insideCell as cellMargin } from "../../app/body/cellSection";
+test("Glycogen made and mobilised reconcile with the liver store independently of tracer and blood exchange", () => {
+  const meal = timeline("meal", 75, false, null, "mixed");
+  const run = timeline("run", 65);
+  for (const t of [meal, run, timeline("meal", 15), timeline("meal", 120, false, "sensitivity", "mixed")]) {
+    assert.equal(t[0].liverFuel, undefined);
+    for (let i = 1; i < t.length; i++) {
+      const f = t[i],
+        fuel = f.liverFuel!;
+      assert.ok(fuel.made >= 0 && fuel.split >= 0 && f.liverTracer >= 0);
+      assert.equal(fuel.seconds, f.time - t[i - 1].time);
+      assert.ok(Math.abs(f.stored - t[i - 1].stored - fuel.made + fuel.split) < 1e-8);
+    }
+  }
+  const early = meal[20].liverFuel!;
+  assert.ok(meal[20].liverChange > 0 && early.exchange > 0 && early.made > 0 && early.net < 0);
+  assert.ok(meal[120].liverFuel!.net > 0 && meal[120].liverFuel!.split === 0);
+  assert.ok(run[120].liverFuel!.exchange < 0 && run[120].liverFuel!.made === 0 && run[120].liverTracer === 0);
+});
+test("The selected hepatocyte keeps its position, nucleus and stores while its neighbour fades", () => {
+  const group = plates();
+  assert.deepEqual(
+    group.map((c) => c.id),
+    liverCells,
+  );
+  for (const c of group) {
+    assert.ok(c.contact && c.contact[1] > c.contact[0] + 12);
+    const sites = granuleSites(c);
+    assert.equal(sites.length, 14);
+    for (const s of sites) assert.ok(cellMargin(c, s.x, s.d) > s.r);
+    const d = studyFor("liver", address("lobule", "sinusoids", c.id), "meal", true)!;
+    assert.equal(d.target, c.id);
+    assert.equal(d.targetGroup, "tissue");
+  }
+  const t = timeline("meal", 75, false, null, "mixed"),
+    s = storageScene(false);
+  const visible = (name: string) =>
+    s.group.children.reduce((n, m) => n + (m.name === name && m instanceof T.InstancedMesh ? m.count : 0), 0);
+  const shape = (id: string) => s.group.getObjectByName(id) as T.Mesh<T.BufferGeometry, T.Material>;
+  s.update(t[20], 0, 0, "", 1);
+  assert.ok(visible("making") > 0 && visible("breaking") > 0);
+  const a = shape("hepatocyte-4"),
+    b = shape("hepatocyte-5");
+  const initial = a.position.clone();
+  s.update(t[120], 0.2, 0, "hepatocyte-4", 1);
+  assert.ok(visible("making") > 0 && visible("breaking") === 0);
+  assert.ok(a.position.equals(initial) && a.material.opacity === 1 && b.material.opacity < 0.2);
+  const owned = s.group.children.filter((m) => m.userData.cell === "hepatocyte-4");
+  assert.ok(
+    owned.length > 0 &&
+      owned.every((m) => (m as T.Mesh<T.BufferGeometry, T.Material>).material.opacity === 1),
+  );
+  const dense = visible("glycogen");
+  s.update(t[0], 0, 0, "hepatocyte-5", 1);
+  assert.ok(dense > 0 && visible("glycogen") === 0 && visible("making") === 0 && visible("breaking") === 0);
+  assert.ok(a.material.opacity < 0.2 && Number(b.material.opacity) === 1);
+  s.update(t[120], 0, 0, "", 1);
+  assert.equal(visible("glycogen"), dense);
+  s.dispose();
+});
