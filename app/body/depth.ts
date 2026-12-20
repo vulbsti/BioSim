@@ -513,7 +513,8 @@ export function acidGateAddress(d: Study, occupied: boolean, target = d.target) 
   );
 }
 export function targetAddress(d: Study, target: string) {
-  if (d.kind === "cutaway" && d.lumen) return variant(d, "inside", d.target === target ? "" : target);
+  if ((d.kind === "cutaway" || d.kind === "colon-path") && d.lumen)
+    return variant(d, "inside", d.target === target ? "" : target);
   if (d.bronchus) return variant(d, "to-" + d.bronchus, d.target === target ? "" : target);
   if (d.kind === "air-entry")
     return variant(d, d.airwayView === "profile" ? "" : d.airwayView!, d.target === target ? "" : target);
@@ -765,7 +766,8 @@ export function studyFor(
   if ((focus === "gut" || focus === "pancreas") && id === "meal" && name === "proteolysis")
     return proteinCuts(mixed, parent, target);
   if (focus === "gut" && id === "meal" && name === "flora") return floraStudy(parent, target);
-  if (focus === "gut" && id === "meal" && name === "colon-path") return colonPathStudy(parent, target);
+  if (focus === "gut" && id === "meal" && name === "colon-path")
+    return colonPathStudy(parent, target, sample === "inside");
   if (focus === "gut" && id === "meal" && name === "colon") return colonStudy(parent, target);
   if (
     (focus === "gut" || focus === "pancreas" || focus === "liver" || focus === "gallbladder") &&

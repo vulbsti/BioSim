@@ -3,6 +3,8 @@ import { carrier, fibreDose, type ColonState } from "../simulation/colon";
 import type { BodyMeshes } from "./anatomy";
 import { stretchAt, sampleStation } from "./colonStudy";
 import { colonWall } from "./colonWall";
+import { colonPool, plantStrands, poolDepth } from "./colonContents";
+import { insideColon, lowSide } from "./insideColon";
 import { cos, diorama, noise, pi, sat, sheet, sin, tissue, v3, type InteriorScene } from "./tissue";
 
 // The solver tracks the complete assay. Draw a single parcel at its
@@ -45,30 +47,20 @@ export function largeIntestine(body?: BodyMeshes): InteriorScene {
         ),
       );
   }
-  const rows = 100,
-    cols = 44;
+  const rows = 156,
+    cols = 70;
   const { u, v, frame, place: fit } = wall.passage;
   const packet = sheet(rows, cols);
-  const paint = tissue(0xb98037, "chyme", 0.23, 0.74, 0.18);
+  const paint = tissue(0xa16c37, "chyme", 0.34, 1.59, 0.12);
   const material = d.add("sample", new T.Mesh(packet.g, paint));
   material.visible = false;
   const samples = new Set<T.Material>([paint]);
-  const down = v3(0, -0.8, -0.96),
+  const down = lowSide,
     p = v3();
-  const up = v3(0, 1, 0),
-    next = v3(),
-    delta = v3(),
-    tmp = new T.Object3D();
-  const strands = d.add(
-    "sample",
-    new T.InstancedMesh(
-      new T.CylinderGeometry(0.39, 0.53, 1, 6),
-      new T.MeshStandardMaterial({ color: 0xfbc255, roughness: 0.31 }),
-      64 * 5,
-    ),
-  );
-  strands.count = 0;
-  samples.add(strands.material);
+  const strands = plantStrands(d, packet);
+  const pool = colonPool(d, wall.passage, rows);
+  samples.add(strands.mesh.material);
+  samples.add(pool.mesh.material);
   let t = 0,
     which = "",
     lower = 0,
@@ -79,7 +71,9 @@ export function largeIntestine(body?: BodyMeshes): InteriorScene {
     lower = from;
     upper = to;
     const wet = sat(fluid / Math.max(0.01, f.filled));
-    paint.roughness = 0.41 - wet * 0.21;
+    const depth = poolDepth(fluid, f.filled) * Math.pow(f.filled, 0.28);
+    paint.roughness = 0.45 - wet * 0.22;
+    pool.mesh.visible = depth > 0.002;
     for (let i = 0; i <= rows; i++) {
       const h = i / rows;
       const s = from + h * (to - from);
@@ -89,18 +83,26 @@ export function largeIntestine(body?: BodyMeshes): InteriorScene {
       const len = Math.max(0.01, Math.hypot(dx, dy));
       const nx = dx / len,
         ny = dy / len;
+      if (pool.mesh.visible) pool.fill(i, s, depth, nx, ny, t);
       const taper = Math.pow(Math.max(0, sin(pi * h)), 0.27);
       const wave = cos(130 * s + 0.82 * sin(44 * s + t) - 1.14 * t);
-      const slump = 0.16 + 0.63 * scale + 0.11 * wet;
+      const slump = 0.09 + 0.69 * scale;
       const breadth =
         slump * taper * (1 + 0.16 * wave + 0.056 * sin(46 * h + 0.47 * t) + 0.061 * sin(85 * h));
       const height =
-        Math.pow(scale, 0.62) * taper * (0.61 + 0.094 * wave + 0.061 * cos(33 * h + sin(0.57 * t)));
+        Math.pow(scale, 0.63) *
+        taper *
+        (0.565 - 0.15 * wet + 0.109 * wave + 0.085 * cos(33 * h + sin(0.57 * t)));
       const seat = 0.984 - height;
       for (let j = 0; j <= cols; j++) {
         const b = (j / cols) * pi * 2,
           k = i * (cols + 1) + j;
-        const bulk = 1 + 0.09 * sin(3 * b + 41 * h + sin(t)) + 0.043 * cos(b * 6 + 115 * h);
+        const bulk =
+          1 +
+          0.09 * sin(3 * b + 41 * h + sin(t)) +
+          0.053 * cos(b * 6 + 115 * h) +
+          0.035 * sin(11 * b + 137 * h + 2 * sin(8 * b - 177 * h)) +
+          0.023 * cos(7 * b - 185 * h);
         const cross = sin(b) * breadth * bulk,
           vertical = seat + cos(b) * height * bulk;
         const squash = Math.max(1, Math.sqrt(cross * cross + vertical * vertical) / 0.99);
@@ -113,35 +115,21 @@ export function largeIntestine(body?: BodyMeshes): InteriorScene {
           k,
           grain + 0.43 * wet + 0.25 * flax,
           0.39 * grain + 0.36 * wet + 0.47 * flax,
-          0.16 * grain + 0.26 * wet + 0.31 * flax,
+          0.24 * grain + 0.23 * wet + 0.31 * flax,
         );
       }
     }
     packet.finish();
-    // A few bent strands rest on the advancing surface. Their number
-    // follows remaining fibre, independently of the fluid.
-    for (let i = 0; i < 64 * Math.sqrt(fibre); i++) {
-      const row = 4 + Math.floor(80 * noise(i + 428)),
-        col = Math.floor(cols * (0.26 + 0.48 * noise(i + 339)));
-      for (let j = 0; j <= 5; j++) {
-        const off = Math.round(2 * sin(j * 0.8 + i * 44 + t * 0.36));
-        next.fromBufferAttribute(packet.points, (row + j * 2) * (cols + 1) + col + off);
-        if (j) {
-          delta.subVectors(next, p);
-          tmp.position.lerpVectors(p, next, 0.5);
-          tmp.quaternion.setFromUnitVectors(up, delta.normalize());
-          tmp.scale.set(1, next.distanceTo(p) + 0.26, 1);
-          tmp.updateMatrix();
-          strands.setMatrixAt(strands.count++, tmp.matrix);
-        }
-        p.copy(next);
-      }
-    }
-    strands.instanceMatrix.needsUpdate = true;
+    if (pool.mesh.visible) pool.finish();
+    strands.lay(fibre, t);
+    material.geometry.boundingSphere = null;
   }
+  let ride: ReturnType<typeof insideColon> | undefined,
+    inside = false;
   return {
     ...d,
     pick(ray) {
+      if (inside) return ride?.pick(ray);
       const part = wall.pick(ray);
       const sample = material.visible && ray.intersectObject(material, false)[0];
       return sample && (!part || sample.distance < part.distance)
@@ -151,13 +139,23 @@ export function largeIntestine(body?: BodyMeshes): InteriorScene {
     update(_frame, dt, _breath, target, opening, _phase, _delay, study) {
       t += dt;
       const state = study?.colon;
+      inside = !!study?.lumen;
+      if (inside) ride ??= insideColon(d, wall.passage, material, strands.mesh, pool.mesh);
       material.visible = !!state?.filled;
-      strands.count = 0;
+      strands.mesh.visible = pool.mesh.visible = false;
       if (state?.filled) place(state);
-      wall.update(opening, t, state?.filled ? sampleStation(state) : -2, state?.uptake ?? 0);
-      d.focus(target, samples);
+      if (state) ride?.pose(inside, sampleShape(state), opening, t, state.uptake, target);
+      if (!inside) wall.update(opening, t, state?.filled ? sampleStation(state) : -2, state?.uptake ?? 0);
+      d.focus(inside ? "" : target, samples);
+      strands.mesh.material.emissive.setHex(inside && target === "fibre" ? 0xdc8c23 : 0x1b0b02);
+      pool.mesh.material.emissive.setHex(inside && target === "fluid" ? 0x6c3f08 : 0x000000);
       for (const m of samples) {
-        m.transparent = !!target && target !== which;
+        m.transparent = inside
+          ? !!target &&
+            target !== "sample" &&
+            !(target === "fibre" && m === strands.mesh.material) &&
+            !(target === "fluid" && m === pool.mesh.material)
+          : !!target && target !== which;
         m.depthWrite = !m.transparent;
         m.opacity = m.transparent ? 0.21 : 1;
       }

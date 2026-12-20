@@ -11,6 +11,50 @@ import {
 } from "../simulation/colon";
 import type { Frame } from "./model";
 import { sampleStation, stretchAt } from "./colonStudy";
+import { colonAxis } from "./colonWall";
+
+// Frontal projection of the path the specimen follows in the atlas.
+const outline = colonAxis
+  .getSpacedPoints(112)
+  .map((p) => [p.x.toFixed(1), (-p.y).toFixed(1)].join(","))
+  .join(" ");
+export function ColonLocator({ f, back }: { f: ColonState; back: () => void }) {
+  const station = sampleStation(f),
+    at = colonAxis.getPointAt(station);
+  const label = progress(f);
+  return (
+    <button
+      className="colonLocator"
+      aria-label="Return to colon overview"
+      title={label + " · show whole colon"}
+      onClick={back}
+    >
+      <svg viewBox="-133 -1151 258 334" role="img" aria-label={label}>
+        <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points={outline} stroke="#f9937f" strokeWidth="33" />
+          <polyline points={outline} stroke="#873633" strokeWidth="22" />
+          <polyline
+            points={outline}
+            pathLength="100"
+            stroke="#fab49e"
+            strokeWidth="27"
+            strokeDasharray="1 3.3"
+            strokeLinecap="butt"
+            opacity=".52"
+          />
+        </g>
+        <circle
+          cx={at.x}
+          cy={-at.y}
+          r="24"
+          stroke="#361718"
+          strokeWidth="9"
+          fill={f.filled ? "#ffce58" : "#f5fffe"}
+        />
+      </svg>
+    </button>
+  );
+}
 
 const start = smallBowelDelay * 60,
   end = start + 60 * (residence[0] + 2);
@@ -18,7 +62,12 @@ function label(minute: number) {
   return Math.floor(minute / 60) + "h " + String(minute % 60).padStart(2, "0") + "m";
 }
 
-export function useColon(active: boolean, params: URLSearchParams, frames?: readonly Frame[]) {
+export function useColon(
+  active: boolean,
+  params: URLSearchParams,
+  frames?: readonly Frame[],
+  riding = false,
+) {
   const q = Number(params.get("later"));
   const [minute, move] = useState(Number.isInteger(q) && q >= start && q <= end ? q : 540);
   const [fast, setFast] = useState(params.get("transit") === "8");
@@ -29,9 +78,12 @@ export function useColon(active: boolean, params: URLSearchParams, frames?: read
   useEffect(() => {
     if (!active || minute === end) run(false);
     if (!active || !playing || minute === end) return;
-    const timer = setTimeout(() => move(Math.min(minute + 5, end)), 60);
+    // The overview can cross several minutes at a time. Inside, step
+    // carefully through both flexures, including the shorter comparison.
+    const step = riding ? (fast ? 1 : 2) : 5;
+    const timer = setTimeout(() => move(Math.min(minute + step, end)), riding ? 46 : 60);
     return () => clearTimeout(timer);
-  }, [minute, playing, active]);
+  }, [minute, playing, active, riding, fast]);
   function seek(t: number) {
     move(t);
     run(false);
