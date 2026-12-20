@@ -13225,6 +13225,55 @@ try {
     assert.deepEqual(await visible(), ["Heart", "Lungs", "Muscles"]);
     assert.equal(await canvas.getAttribute("data-camera"), camera);
   }
+  {
+    // The moving liquid is in the projected tissue. Exclude labels,
+    // slider thumbs and clocks from comparison. Hold the model instant.
+    for (const [organ, q, i] of [
+      [
+        "stomach",
+        "case=drink&dose=600&t=7&organ=stomach&scope=body&still=1&pose=0,.103,.393,.047,.082,.023&angle=surface&cut=100",
+        "7",
+      ],
+      [
+        "intestine",
+        "case=drink&dose=600&t=27&organ=gut&scope=body&still=1&pose=0,.103,.393,.007,-.043,.02&angle=surface&cut=100",
+        "27",
+      ],
+    ] as const) {
+      await p.goto(url + "?" + q);
+      await ready();
+      const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]");
+      const cut = p.getByLabel("Open " + organ + " in place");
+      await cut.waitFor();
+      await cv.waitFor();
+      await p.waitForTimeout(380);
+      const camera = await cv.getAttribute("data-camera");
+      const box = (await cv.boundingBox())!;
+      const tissue = () =>
+        p.screenshot({
+          clip: {
+            x: box.x + 0.5 * box.width - 0.14 * box.height,
+            y: box.y + 0.418 * box.height,
+            width: 0.21 * box.height,
+            height: 0.131 * box.height,
+          },
+        });
+      const held = await tissue();
+      await p.waitForTimeout(260);
+      assert.ok(held.equals(await tissue()), "The held pool stays still in the " + organ);
+      await click("Resume motion");
+      await p.waitForTimeout(940);
+      await click("Freeze motion");
+      await p.waitForTimeout(240);
+      const moved = await tissue();
+      assert.ok(!held.equals(moved), "Motion reaches the " + organ + " at the same experiment time");
+      await cut.fill("0");
+      await p.waitForTimeout(325);
+      assert.ok(!moved.equals(await tissue()), "The wall closes over the same pool");
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), i);
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

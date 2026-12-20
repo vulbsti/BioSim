@@ -3273,7 +3273,18 @@ test("the assembled body retains every selectable range, group and connection", 
     const { data, width: w, height: h, depth: d } = map.image;
     const slice = w * h;
     let inner = 0;
+    const adjacent = [4, 4 * w, 4 * slice];
     for (let j = 0; j < data.length; j += 4) {
+      // The cut stops at red < .772. In a continuous pocket, one
+      // grid step must never skip a quarter of the contraction cycle.
+      // Compare unit directions directly across the 2π wrap.
+      if (data[j] >= 197)
+        for (const delta of adjacent) {
+          const k = j + delta;
+          if (data[k] < 197) continue;
+          const dot = (data[j + 1] - 128) * (data[k + 1] - 128) + (data[j + 2] - 128) * (data[k + 2] - 128);
+          if (dot <= 0) assert.fail("Unpartitioned loops at " + j + " and " + k);
+        }
       if (data[j] < 215) continue;
       inner++;
       if (j < slice * 4 || j >= slice * 4 * (d - 1) || data[j + 3] === 0)

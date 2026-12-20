@@ -1,3 +1,4 @@
+import { luminalWater } from "./luminalWater";
 import { grid } from "./stomachVolume";
 
 // Look through the actual wall from the current camera. The ray starts
@@ -34,6 +35,8 @@ vec3 lining(vec3 q,vec3 eye,float depth){
   vec3 pigment=mix(vec3(.49,.103,.082),vec3(.95,.429,.306),clamp(k*.63+.145*field(.7*q),0.,1.));
   return (pigment*(.54+.49*key)+wet*.21)*(1.-.49*smoothstep(14.,113.,depth));
 }
+float wetPocket(vec3 q){return cavity(q);}
+${luminalWater}
 vec3 mixedAt(vec3 q){
   float t=travel*1.42;
   // Local recirculation bends the pieces back from the antrum.
@@ -123,8 +126,7 @@ vec3 contents(vec3 point,vec3 eye,vec3 outer,float edge){
     float froth=1.-smoothstep(.07,2.8,abs(height));
     float shine=.5+.5*sin(.24*q.x+.23*q.z-2.3*t);
     if(water){
-      float textureOfWater=field(q*.138+vec3(t*.38,0.,t*.29));
-      color=mix(vec3(.067,.454,.75),vec3(.289,.86,1.),.22+.25*shine+.32*textureOfWater)+.29*froth+.14*top+.146*pow(shine,14.);
+      color=acrossWater(q,eye,height,t,hi);
     }else{
       // Lit faces on the chewed pieces. The same display transition
       // that separates them in the large cutaway reduces their relief.

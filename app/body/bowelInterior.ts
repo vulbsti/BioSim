@@ -1,3 +1,4 @@
+import { luminalWater } from "./luminalWater";
 import { gutGrid } from "./bowelVolume";
 import { squeezeSeconds } from "./gastric";
 
@@ -51,6 +52,8 @@ vec3 mucosaIn(vec3 q,vec3 eye,float depth){
  vec3 wall=mix(vec3(.44,.084,.074),vec3(1.,.417,.269),.47*ridge+.46*field(.164*q));
  return (wall*(.45+.52*lit)+.18*gloss)*(1.-.41*smoothstep(9.,38.,depth));
 }
+float wetPocket(vec3 q){return loopAt(q).r;}
+${luminalWater}
 float mealGrain(vec3 q,float t,float u,float turn) {
  // Short reversals at neighboring rings, with a smaller
  // advancing component. This field repeats every mixing cycle.
@@ -60,6 +63,7 @@ float mealGrain(vec3 q,float t,float u,float turn) {
 }
 vec3 intestinalPool(vec3 q,vec3 eye,vec4 m,float t,float depth){
  float u=loopPhase(m),level=levelIn(q,m,t,u);
+ if(transfer.w>.5) return acrossWater(q,eye,level,t,depth)*(1.-.33*smoothstep(6.,31.,depth));
  float shine=.5+.5*sin(.32*q.x+q.z*.47-2.*t+.77*sin(3.*u));
  float rim=1.-smoothstep(.02,1.65,abs(level));
  float seam=1.-smoothstep(.0,.43,abs(level));
@@ -67,10 +71,7 @@ vec3 intestinalPool(vec3 q,vec3 eye,vec4 m,float t,float depth){
  float grain=mealGrain(q,t,u,curl);
  float grain2=field(.596*q+1.42*grain+vec3(.32*curl,0.,.5*shine));
  vec3 c;
- if(transfer.w>.5){
-   c=mix(vec3(.034,.262,.501),vec3(.105,.847,.992),.21+.38*grain+.21*grain2+.09*shine);
-   c+=vec3(.25,.31,.36)*pow(shine,10.);
- }else{
+ {
    // Vary the texture by stores in the whole intestine. Colors
    // distinguish soft food fragments and suspended lipid droplets.
    float pieces=smoothstep(.514,.697,grain+.313*(grain2-.5));
