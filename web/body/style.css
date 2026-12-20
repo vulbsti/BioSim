@@ -10590,3 +10590,33 @@
     display: none;
   }
 }
+.whole .camera > button.gaitToggle {
+  width: auto;
+  padding: 0 9px;
+  gap: 5px;
+  border-radius: 20px;
+  font-size: 11px;
+  color: #a0b4c5;
+  border: 1px solid #394353;
+  font-variant-numeric: tabular-nums;
+}
+.whole .camera > button.gaitToggle[aria-pressed="true"] {
+  color: #a1e7da;
+  border-color: #305453;
+  background: rgba(47, 83, 82, 0.25);
+}
+@media (max-width: 1110px) {
+  .whole .camera:has(.gaitToggle) > span {
+    display: none;
+  }
+}
+@media (max-width: 385px) {
+  .whole .camera > button.gaitToggle {
+    font-size: 10px;
+    padding: 0 6px;
+    gap: 3px;
+  }
+  .whole .camera > button.gaitToggle svg {
+    width: 13px;
+  }
+}

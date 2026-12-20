@@ -103,6 +103,11 @@ function innerPart(p: Part, k: Piece): Interior | undefined {
   if (p.id === "FJ1742") return "callosum";
 }
 const vert = `
+#ifdef STEP
+attribute vec3 strideLink;
+uniform bool takingStep;
+uniform mat4 walkingJoints[17];
+#endif
 ${motion}
 ${tubeVertex}
 #ifdef ORGAN_PATH
@@ -215,7 +220,15 @@ mainSupply=coronaryPath;
    p+=normal*(.51+.82*(1.-smoothstep(742.,1220.,p.y)));
  }
  #endif
- vec4 mv=modelViewMatrix*vec4(p,1.);
+ #ifdef STEP
+ if(takingStep){
+   float w=strideLink.z/255.;
+   mat4 pose=(1.-w)*walkingJoints[int(strideLink.x)]+w*walkingJoints[int(strideLink.y)];
+   p=(pose*vec4(p,1.)).xyz;
+   n=mat3(pose)*n;
+ }
+#endif
+vec4 mv=modelViewMatrix*vec4(p,1.);
  gl_Position=projectionMatrix*mv;
  N=normalMatrix*n;E=-mv.xyz;
 }`;

@@ -3586,10 +3586,13 @@ export default function Body() {
             stand for motion, not cell counts. Heart opens a single beat at this instant.
           </p>
           <p>
-            Exercise ends at 20 minutes. Meal starts with carbohydrate alone. You can add {additions.protein}{" "}
-            g protein and {additions.fat} g fat. The dashed line then compares the same carbohydrate dose
-            alone. A walk or sensitivity comparison keeps the selected composition in both runs. Heat changes
-            the air temperature for one hour. The water experiment starts with one drink.
+            Exercise ends at 20 minutes. The 4 km/h example repeats during effort. Tap the footprints to
+            switch between a walking and a standing pose. The effort control changes circulation independently
+            of the example stride. Selecting a muscle holds that step. Meal starts with carbohydrate alone.
+            You can add {additions.protein} g protein and {additions.fat} g fat. The dashed line then compares
+            the same carbohydrate dose alone. A walk or sensitivity comparison keeps the selected composition
+            in both runs. Heat changes the air temperature for one hour. The water experiment starts with one
+            drink.
           </p>
           <h3>What shapes this run?</h3>
           <p>

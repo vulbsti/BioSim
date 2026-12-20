@@ -13,6 +13,7 @@ import { brainBlock } from "../../app/body/brainSurface";
 import { branchFamily, exteriorList, lobeView } from "../../app/body/surfaceParts";
 import { transfers } from "../../app/body/transfers";
 import { landmarksOnSkin, chosenSkin, skinName, showSkin, pickSkin } from "../../app/body/skinSite";
+import { exercisePose } from "../../app/body/exercisePose";
 import { walkingScene } from "../../app/body/walkingAnatomy";
 import { functionOf } from "../../app/body/inspect";
 import { voidingScene } from "../../app/body/voiding";
@@ -183,6 +184,63 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  await t.test("Whole-body steps keep skin, vessels, bones and muscle together under a pick", () => {
+    const scene = new T.Scene(),
+      walk = exercisePose(body, scene);
+    const parts = ["skin", "muscle", "veins", "vessels", "bones"] as const;
+    const start = new T.Vector3(90, 170, 0);
+    const group = parts.map((key) => {
+      const mesh = body.get(key)!,
+        p = mesh.geometry.getAttribute("position");
+      const v = new T.Vector3();
+      let i = 0,
+        best = Infinity;
+      for (let j = 0; j < p.count; j++) {
+        const d = v.fromBufferAttribute(p, j).distanceToSquared(start);
+        if (d < best) {
+          best = d;
+          i = j;
+        }
+      }
+      const position = () => mesh.getVertexPosition(i, new T.Vector3());
+      const rest = position();
+      return { key, i, mesh, rest, position };
+    });
+    const muscles = body.get("muscle")!;
+    const hips = detailsFor(muscles.geometry).filter((part) => /tensor fasciae latae/i.test(part.name));
+    assert.equal(hips.length, 2);
+    let traveled = 0;
+    for (const phase of [0, 0.12, 0.25, 0.38, 0.5, 0.64, 0.78, 0.92]) {
+      walk.show(true, phase);
+      for (const hip of hips) {
+        const i = muscles.geometry.index!.getX(hip.start);
+        const point = muscles.getVertexPosition(i, new T.Vector3());
+        const pin = new T.Vector3().fromBufferAttribute(muscles.geometry.getAttribute("position"), i);
+        walk.project(pin, "muscle");
+        assert.ok(point.distanceTo(pin) < 5, "hip muscle must follow pelvis and thigh");
+      }
+      const offsets = group.map(({ key, i, mesh, position, rest }) => {
+        const point = position(),
+          pin = rest.clone();
+        walk.project(pin, key, mesh, i);
+        assert.ok(point.distanceTo(pin) < 0.001, key + " pin");
+        return point.sub(rest);
+      });
+      traveled = Math.max(traveled, Math.abs(offsets[0].z));
+      for (const d of offsets)
+        assert.ok(d.distanceTo(offsets[0]) < 78, "moving shin stays within the skin envelope");
+      const heart = body.get("heart")!,
+        point = new T.Vector3(25, 1240, 29);
+      const pin = point.clone();
+      walk.project(pin, "heart");
+      assert.ok(point.applyMatrix4(heart.matrix).distanceTo(pin) < 0.001);
+    }
+    assert.ok(traveled > 135);
+    walk.show(false, 0);
+    for (const part of group) assert.ok(part.position().equals(part.rest));
+    assert.equal(body.get("heart")!.matrixAutoUpdate, true);
+    walk.dispose();
+  });
   {
     const d = largeIntestine(body),
       view = studyFor("gut", "colon-path~large", "meal")!;
