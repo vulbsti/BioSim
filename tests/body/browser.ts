@@ -16784,6 +16784,12 @@ async function inspectWorkingStructures(
     await click("Receptor");
     await p.locator("canvas[data-target=gate]").waitFor();
     await p.locator(".spotInfo p").first().waitFor({ timeout: 4000 });
+    const explanation = p.locator(".spotInfo[open] section");
+    assert.match(await explanation.innerText(), /Slowed and enlarged/);
+    assert.doesNotMatch(await explanation.innerText(), /Carbs in stomach/);
+    const about = (await explanation.boundingBox())!;
+    assert.ok(about.x + about.width <= box.x + 1);
+    assert.deepEqual(await canvas.boundingBox(), box);
     const slider = p.getByLabel("Scrub synaptic release");
     await slider.fill("76");
     await p.keyboard.press("Escape");
@@ -16794,6 +16800,42 @@ async function inspectWorkingStructures(
     const link = await p.getByLabel("View link", { exact: true }).inputValue();
     assert.equal(new URL(link).searchParams.get("t"), "48");
     await p.keyboard.press("Escape");
+  }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458&narrow=40&angle=lining&phase=.34&still=1&pose=.2685,.091,0.959,0,0,0&full=1",
+    );
+    await ready();
+    const room = p.locator(".maximized");
+    const cv = room.locator("canvas[data-camera]");
+    const rail = room.locator(".airwayFlow");
+    await cv.waitFor();
+    await p.waitForTimeout(360);
+    const start = await cv.boundingBox(),
+      pose = await cv.getAttribute("data-camera");
+    await click("Air sacs");
+    const choose = p.getByLabel("Inspect airway branch");
+    await choose.waitFor();
+    await choose.selectOption("upper");
+    await p.locator("canvas[data-target=upper]").waitFor();
+    await p.waitForTimeout(340);
+    assert.deepEqual(await cv.boundingBox(), start);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    if (p.viewportSize()!.width >= 1120) {
+      const menu = (await choose.boundingBox())!,
+        flow = (await rail.boundingBox())!;
+      assert.ok(menu.x >= flow.x + flow.width, "the branch list leaves the breath slider clear");
+    }
+    await click("Duct");
+    await p.getByLabel("Inspect air pocket").selectOption("pocket-17");
+    await click("At rim");
+    await p.locator("canvas[data-extent=at-rim-side-17]").waitFor();
+    await p.getByLabel("Duct breath phase").fill("54");
+    await p.locator(".airwayFlow[data-phase='0.54']").waitFor();
+    await click("Back to airway");
+    assert.equal(await choose.inputValue(), "upper");
+    assert.equal(await p.getByLabel("Airway breath phase").inputValue(), "54");
   }
   {
     const original = p.viewportSize()!;

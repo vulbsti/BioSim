@@ -91,6 +91,7 @@
               .sites,
               .camera,
               .tag,
+              .pointName,
               canvas,
               .gastricCycle,
               .airwayFlow,
@@ -168,7 +169,7 @@
           }
         }
       }
-      &:has(> .sites > :not(button)) {
+      &:has(> .sites > :not(button, select)) {
         --floor: 130px;
         & > .sites {
           width: calc(100% - 2 * var(--wing));
@@ -191,7 +192,9 @@
         top: 54%;
         max-height: calc(100% - 304px);
       }
-      & > .sites:not(:has(> :not(button))) {
+      /* An option list can replace one button when a branch or
+         cell is picked. Keep the camera framing and clock clear. */
+      & > .sites:not(:has(> :not(button, select))) {
         position: absolute;
         display: flex;
         flex-flow: column nowrap;
@@ -209,6 +212,13 @@
         justify-content: flex-start;
         align-items: stretch;
         padding: 4px;
+        & > select {
+          flex: none;
+          max-width: 100%;
+          width: 100%;
+          min-height: 37px;
+          padding-left: 13px;
+        }
       }
       & > .sites > button {
         justify-content: flex-start;
