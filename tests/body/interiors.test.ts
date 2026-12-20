@@ -9903,3 +9903,20 @@ test("One water crossing holds the section open and keeps the selected parent", 
   assert.deepEqual(first, snapshot(0.1));
   scene.dispose();
 });
+import { inRightLeg, kneeStudy } from "../../app/body/movement";
+import { attachments } from "../../app/body/legAttachments";
+test("A leg muscle selected in the body stays identifiable during extension and the tendon reflex", () => {
+  const numbered = new Set<string>();
+  for (const site of attachments) {
+    const src = "FJ" + site.source;
+    assert.equal(inRightLeg(src), site.id);
+    numbered.add(site.id);
+    assert.equal(kneeStudy(false, false, src, site.id).title, site.name);
+    const view = address("knee", src, site.id);
+    const target = studyFor("muscle", view, "run", true)!;
+    assert.equal(target.parent, src);
+    assert.equal(studyFor("muscle", address("tap", view, site.id), "run", true)!.target, site.id);
+    assert.equal(inRightLeg(src + "M"), "");
+  }
+  assert.equal(numbered.size, attachments.length);
+});

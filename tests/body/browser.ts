@@ -13823,6 +13823,54 @@ try {
     await click("Glands");
     await p.locator("canvas[data-target=salt]").waitFor();
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=muscle&view=knee~FJ1433&bend=72&cuff=2&still=1");
+    await ready();
+    const leg = p.locator("canvas[data-tissue=knee]"),
+      selector = p.getByLabel("Inspect leg structure"),
+      angle = p.getByLabel("Knee flexion");
+    await leg.waitFor();
+    await p.waitForTimeout(350);
+    const side = await leg.getAttribute("data-camera"),
+      box = (await leg.boundingBox())!;
+    const s = Math.min(box.height / 813, box.width / 1160),
+      x = box.x + box.width * 0.5 - s * 185,
+      y = box.y + box.height * 0.5 - s * 117;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=long-head]").waitFor();
+    assert.equal(await selector.inputValue(), "long-head");
+    assert.equal(await leg.getAttribute("data-camera"), side);
+    const bent = await leg.screenshot();
+    await angle.fill("0");
+    await p.waitForTimeout(330);
+    assert.ok(!bent.equals(await leg.screenshot()));
+    await selector.selectOption("outer-calf");
+    await p.locator("canvas[data-target=outer-calf]").waitFor();
+    await click("Joint view");
+    await p.locator("canvas[data-tissue=joint][data-target=outer-calf]").waitFor();
+    await angle.fill("64");
+    await click("Full leg");
+    await leg.waitFor();
+    await selector.selectOption("achilles");
+    await p.locator("canvas[data-target=achilles]").waitFor();
+    assert.equal(await leg.getAttribute("data-camera"), side);
+    await click("Tap tendon");
+    await p.locator("canvas[data-tissue=tap]").waitFor();
+    await selector.selectOption("soleus");
+    await click("Reflex at 24 ms");
+    await p.locator("canvas[data-tissue=tap][data-target=soleus]").waitFor();
+    await click("Back to extension");
+    await p.locator("canvas[data-tissue=knee][data-target=achilles]").waitFor();
+    assert.equal(await angle.inputValue(), "64");
+    assert.equal(await leg.getAttribute("data-camera"), side);
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-tissue=knee][data-target=achilles]").waitFor();
+    assert.equal(await angle.inputValue(), "64");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

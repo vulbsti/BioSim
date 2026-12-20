@@ -3095,6 +3095,39 @@ test("the assembled body retains every selectable range, group and connection", 
   movement.knee = kneeAt(20);
   leg.update(rest, 0, 0, "", 1, 0, false, movement);
   assert.ok(!mesh("cuff").visible);
+  // In the seated view the long head spans hip and knee, and
+  // gastrocnemius still reaches the Achilles tendon. Sample vertices after
+  // the same group transformations that the viewer uses.
+  const extended = kneeStudy(false, false, "FJ1395", "long-head");
+  for (const bend of [0, 45, 82]) {
+    extended.knee = kneeAt(bend);
+    leg.update(rest, 0, 0, "long-head", 1, 0, false, extended);
+    leg.group.updateMatrixWorld(true);
+    function surfaceVertices(id: string, stride: number) {
+      const m = mesh(id),
+        p = m.geometry.getAttribute("position"),
+        vertices: T.Vector3[] = [];
+      for (let i = 0; i < p.count; i += stride)
+        vertices.push(new T.Vector3().fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld));
+      return vertices;
+    }
+    for (const [from, to] of [
+      ["long-head", "hip"],
+      ["long-head", "fibula"],
+      ["outer-calf", "femur"],
+      ["outer-calf", "achilles"],
+      ["soleus", "achilles"],
+    ]) {
+      const end = surfaceVertices(to, 7);
+      assert.ok(
+        surfaceVertices(from, 21).some((a) => end.some((b) => a.distanceToSquared(b) < 36)),
+        from + " to " + to + " at " + bend,
+      );
+    }
+    assert.equal((mesh("long-head").material as T.Material).opacity, 1);
+    assert.ok((mesh("maximus").material as T.Material).opacity < 0.25);
+  }
+  assert.equal(mesh("outer-calf").visible, true);
   leg.dispose();
   paint(body, null, rest, rest, 0, 0, -1, "meal", true);
   assert.equal(portal.material.uniforms.transfer.value.y, 0);
