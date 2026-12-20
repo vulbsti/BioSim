@@ -1,3 +1,4 @@
+import { inArm } from "./elbowStudy";
 import { useState } from "react";
 import { phaseLabel, stride, wrap, walkingSignal, signalIntensity, strideProfile } from "./walking";
 
@@ -17,7 +18,16 @@ export function HeldStride({
   const side = left ? "Left" : "Right";
   const leg = stride(4, t)[left ? "left" : "right"];
   const bend = Math.round((leg.knee * 180) / Math.PI);
-  const event = phaseLabel(4, wrap(t + (left ? 0.5 : 0)));
+  const arm = !!inArm(id);
+  const cycle = wrap(t + (left ? 0.5 : 0)),
+    wave = Math.cos(2 * Math.PI * (cycle - 0.035));
+  const event = arm
+    ? wave > 0.55
+      ? "Arm back"
+      : wave < -0.55
+        ? "Arm forward"
+        : "Passing hip"
+    : phaseLabel(4, cycle);
   const pct = Math.round(t * 100);
   function seek(to: number) {
     show(to);
@@ -63,7 +73,11 @@ export function HeldStride({
       )}
       <label
         className="strideRange"
-        title={"One illustrative 4 km/h stride. " + side + " knee bend in the animated pose."}
+        title={
+          "One illustrative 4 km/h stride. " +
+          side +
+          (arm ? " arm swing." : " knee bend in the animated pose.")
+        }
       >
         <span>
           Stride <b>{pct}%</b>
@@ -75,14 +89,21 @@ export function HeldStride({
           max="1000"
           step="1"
           value={Math.round(t * 1000)}
-          aria-valuetext={pct + "% · " + event + " · " + side + " knee " + bend + "°"}
+          aria-valuetext={pct + "% · " + event + " · " + side + (arm ? " arm" : " knee " + bend + "°")}
           onChange={(e) => {
             const v = Math.min(0.99999, e.currentTarget.valueAsNumber / 1000);
             seek(v);
           }}
         />
         <span>
-          {side} knee <b>{bend}°</b>
+          {side}{" "}
+          {arm ? (
+            "arm"
+          ) : (
+            <>
+              knee <b>{bend}°</b>
+            </>
+          )}
         </span>
         <em>{event}</em>
       </label>

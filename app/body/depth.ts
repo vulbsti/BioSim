@@ -94,6 +94,7 @@ import { focusStudy } from "./focusStudy";
 import { visualStudy } from "./visualStudy";
 import { reflexStudy } from "./reflexStudy";
 import { walkingStudy, calfStudy } from "./walkingStudy";
+import { elbowStudy } from "./elbowStudy";
 import { kneeStudy } from "./movement";
 import { colonWallStudy, colonStudy, floraStudy, colonPathStudy } from "./colonStudy";
 import { mixingStudy } from "./mixingStudy";
@@ -170,6 +171,7 @@ export type StudyKind =
   | "spinal"
   | "stride"
   | "calf-section"
+  | "elbow"
   | "knee"
   | "joint"
   | "colon"
@@ -447,6 +449,7 @@ export type Study = {
   pace?: import("./walking").Pace;
   veins?: boolean;
   calfLens?: boolean;
+  elbow?: { left: boolean; zoom: boolean; bend: number };
   knee?: import("../simulation/knee").KneePose;
   colon?: import("../simulation/colon").ColonState;
   reading: (f: Frame, metric?: Metric) => string;
@@ -618,6 +621,7 @@ export function coronaryAddress(
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.elbow) return variant(d, d.elbow.zoom ? "joint" : "", target === d.target ? "" : target);
   if (d.waterStep) return variant(d, "cross", d.target === target ? "" : target);
   if (d.oilPair) return variant(d, "pair", d.target === target ? "" : target);
   if (d.submerged) return variant(d, "below", d.target === target ? "" : target);
@@ -894,6 +898,8 @@ export function studyFor(
     return visualStudy(name === "optic", parent, target);
   if ((focus === "muscle" || focus === "bones") && (name === "tap" || name === "spinal"))
     return reflexStudy(name === "spinal", parent, target);
+  if ((focus === "muscle" || focus === "bones") && name === "elbow")
+    return elbowStudy(parent, target, sample === "joint", focus === "bones");
   if ((focus === "muscle" || focus === "bones") && (name === "knee" || name === "joint"))
     return kneeStudy(name === "joint", focus === "bones", parent, target);
   if ((focus === "gut" || focus === "pancreas") && id === "meal" && name === "proteolysis")

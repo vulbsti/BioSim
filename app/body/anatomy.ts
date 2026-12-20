@@ -30,6 +30,7 @@ import { heartRanges } from "./heartSurface";
 import { bowelRanges, kidneyRanges, surfaceParts } from "./surfaceParts";
 import { airwaySurface, type Breath } from "./breathing";
 import { opticIds } from "./visualStudy";
+import { armIds } from "./elbowStudy";
 import { rightLegIds } from "./movement";
 import { loadLayers, loadSurface, surfaces, type Surface } from "../surfaces/data";
 import { faceDetails, faceMember, faceMeshes, faceShade } from "./faceAssets";
@@ -903,6 +904,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
     "FJ3545",
     "FJ3646",
     ...rightLegIds,
+    ...armIds,
     "FJ2541",
     "FJ3673",
     "FJ3674",

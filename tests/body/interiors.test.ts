@@ -9942,3 +9942,29 @@ test("Whole-body muscle links point back to the original right-side study", () =
   assert.equal(kneeStudy(false, false, "FJ1394M~body", "").back, "Back to muscles");
   assert.equal(kneeStudy(false, true, "FJ3365", "").back, "Back to bones");
 });
+import { inArm, limbSource, upperLimb } from "../../app/body/elbowStudy";
+test("Selecting either arm preserves the source, joint view and chosen side", () => {
+  const seen = new Set<string>();
+  for (const site of upperLimb)
+    for (const src of site.ids)
+      for (const left of [false, true]) {
+        const id = limbSource(src, left);
+        assert.ok(!seen.has(id));
+        seen.add(id);
+        assert.deepEqual(inArm(id), { target: site.id, left });
+        const d = studyFor("muscle", address("elbow", id + "~body", site.id), "run", true)!;
+        assert.equal(d.target, site.id);
+        assert.equal(d.elbow?.left, left);
+        assert.equal(d.back, "Back to body");
+        assert.equal(d.parent, id + "~body");
+      }
+  assert.equal(inArm("FJ3315"), undefined);
+  const d = studyFor("bones", "elbow~FJ3277~radius~joint", "meal", true)!;
+  assert.equal(d.back, "Back to bones");
+  assert.equal(d.elbow?.left, true);
+  assert.equal(d.elbow?.zoom, true);
+  const clear = studyFor("bones", targetAddress(d, "radius"), "meal", true)!;
+  assert.equal(clear.target, "");
+  assert.deepEqual(clear.elbow, d.elbow);
+  assert.equal(studyFor("bones", targetAddress(clear, "triceps"), "meal", true)?.target, "triceps");
+});
