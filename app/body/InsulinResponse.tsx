@@ -8,10 +8,10 @@ export function usualSensitivity(run: Series): Series {
 }
 
 export function responseNote(usual: Frame, half: Frame, metric: Metric, both: boolean) {
-  if (metric === "portalInsulin")
-    return "Follow the teal branches from the pancreas into the liver. Choose Liver out to see what continues into the veins.";
-  if (metric === "liverInsulin")
-    return "Watch the teal signal fade as liver cells take up insulin. Select the liver to locate it, or choose its name to enter one lobule.";
+  if (metric === "portalInsulin" && !both)
+    return "Blood from the pancreas joins the portal vein. At the liver, arterial blood joins it. Open either inlet to see where they meet.";
+  if (metric === "liverInsulin" && !both)
+    return "Follow teal insulin towards the centre of the liver sample. Some enters liver cells. The rest passes into veins on the way to the heart.";
   if (metric === "insulin" && !both)
     return "After the liver, insulin travels through the heart and lungs and out into the arteries. Choose Effect to see how muscle responds.";
   if (metric === "action")
@@ -147,5 +147,92 @@ export function InsulinResponse({
         White marks rest (1×). Half sensitivity halves only the change from rest.
       </div>
     </div>
+  );
+}
+
+type Branch = "portal" | "artery" | "blood" | "central" | "tissue";
+// Both inlets are sampled at the current time. Withdrawal is an
+// amount over the preceding interval, not a concentration difference.
+export function LiverMix({
+  frame,
+  metric,
+  open,
+}: {
+  frame: Frame;
+  metric: "portalInsulin" | "liverInsulin";
+  open: (key: Branch) => void;
+}) {
+  const total = frame.gutFlow + frame.hepaticArtery;
+  const share = total > 0 ? frame.gutFlow / total : 0;
+  const inflow = metric === "portalInsulin";
+  const label = (part: Branch, name: string, k: Metric) => (
+    <button
+      type="button"
+      className={part}
+      onClick={() => open(part)}
+      aria-label={"Inspect " + name.toLowerCase() + " in the liver"}
+    >
+      <span>
+        {name} <span aria-hidden="true">↗</span>
+      </span>
+      <strong>{display(frame, k)}×</strong>
+    </button>
+  );
+  return (
+    <section
+      className={"entryMix " + (inflow ? "inlets" : "leaving")}
+      aria-label="Insulin passing through the liver"
+    >
+      {inflow ? (
+        <div className="bloodConfluence">
+          <div>
+            {label("portal", "Portal vein", "portalInsulin")}
+            {label("artery", "Artery", "insulin")}
+          </div>
+          <svg viewBox="0 0 60 94" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0,23 C28,23 24,47 44,47 L60,47" stroke="#509d97" strokeWidth={18 * share} />
+            <path d="M0,71 C28,71 24,47 44,47 L60,47" stroke="#cb7562" strokeWidth={18 * (1 - share)} />
+            <path d="M36,47 H60" stroke="#5abbab" strokeWidth="18" />
+            <path d="m46,42 5,5 -5,5" stroke="#d1fff4" strokeWidth="2" />
+          </svg>
+          {label("blood", "Mixed blood", "liverIn")}
+        </div>
+      ) : (
+        <>
+          <div className="bloodConfluence">
+            {label("blood", "Mixed blood", "liverIn")}
+            <svg viewBox="0 0 60 48" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0,24H60" stroke="#437b78" strokeWidth="10" />
+              <path d="m28,19 5,5 -5,5" stroke="#c6ece6" strokeWidth="2" />
+            </svg>
+            {label("central", "Outflow", "liverInsulin")}
+          </div>
+          <button
+            type="button"
+            className="removed"
+            onClick={() => open("tissue")}
+            aria-label="Inspect insulin removal in liver cells"
+          >
+            {frame.insulinBalance ? (
+              <>
+                <i style={{ width: Math.min(frame.removedInsulin, 100) + "%" }} />
+                <span>
+                  {display(frame, "removedInsulin")}% removed in {Math.round(frame.insulinBalance.seconds)} s
+                  ↗
+                </span>
+              </>
+            ) : (
+              <span>No elapsed interval · See cells ↗</span>
+            )}
+          </button>
+        </>
+      )}
+      <small>
+        {inflow
+          ? "The portal vein brings " + Math.round(share * 100) + "% of liver blood flow. "
+          : "Removal uses amounts over time. "}
+        1× is resting arterial insulin.
+      </small>
+    </section>
   );
 }

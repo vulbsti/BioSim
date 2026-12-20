@@ -165,6 +165,11 @@ try {
     assert.ok(text[0].includes("↑") && text[1].includes("↓"));
     await p.locator(".comparisonChain button").first().click();
     assert.equal(await p.locator(".readout b").innerText(), "Portal insulin");
+    await p.locator("[data-loupe=liver][data-rect]").waitFor();
+    assert.equal(await p.locator("[data-loupe=muscle]").count(), 0);
+    await click("Trace arterial insulin");
+    await p.locator("[data-loupe=muscle][data-rect]").waitFor();
+    assert.equal(await canvas.getAttribute("data-camera"), base);
     await click("Select muscle");
     await p.locator("canvas[data-preview=muscle]").waitFor();
     assert.equal(await canvas.getAttribute("data-camera"), base);
@@ -930,10 +935,11 @@ try {
   }
   await click("Heat");
   await ready();
-  const loss = await p.locator(".balance .sum b").innerText();
+  const waterLost = p.locator(".balance .sum b").filter({ hasText: /^Water lost/ });
+  const loss = await waterLost.innerText();
   await p.locator("#dose").fill("26");
   await ready();
-  assert.notEqual(await p.locator(".balance .sum b").innerText(), loss);
+  assert.notEqual(await waterLost.innerText(), loss);
   await p.locator("#dose").fill("36");
   await ready();
   await p.locator(".follow").click();
@@ -11042,6 +11048,44 @@ try {
     await click("Back to islet");
     await islet.waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "72");
+  }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&watch=insulin&trace=portalInsulin");
+    await ready();
+    const entry = p.locator(".entryMix");
+    const time = p.getByLabel("Experiment time");
+    await p.locator("canvas[data-highlight=portalInsulin]").waitFor();
+    await p.locator("[data-loupe=pancreas][data-rect]").waitFor();
+    await p.locator("[data-loupe=liver][data-rect]").waitFor();
+    assert.match(await entry.innerText(), /85% of liver blood flow/);
+    assert.deepEqual(await entry.locator("strong").allTextContents(), ["8.32×", "2.90×", "7.48×"]);
+    await click("Select liver");
+    await p.locator("canvas[data-preview=liver]").waitFor();
+    await click("Select liver");
+    await click("Enter liver lobule");
+    await p.locator("canvas[data-tissue=sinusoids][data-target=portal]").waitFor();
+    await ready();
+    await click("Back to insulin");
+    await p.locator("canvas[data-highlight=portalInsulin]").waitFor();
+    await p.locator("[data-loupe=pancreas][data-rect]").waitFor();
+    await p.locator("[data-loupe=liver][data-rect]").waitFor();
+    assert.match(await entry.innerText(), /7\.48×/);
+    assert.equal(await time.inputValue(), "120");
+    await click("Inspect artery in the liver");
+    await p.locator("canvas[data-tissue=sinusoids][data-target=artery]").waitFor();
+    await ready();
+    await click("Back to insulin");
+    await p.locator("canvas[data-highlight=portalInsulin]").waitFor();
+    await click("Trace insulin leaving the liver");
+    await p.locator("canvas[data-highlight=liverInsulin]").waitFor();
+    assert.match(await entry.locator(".removed").innerText(), /44\.4%/);
+    await click("Inspect insulin removal in liver cells");
+    await p.locator("canvas[data-tissue=sinusoids][data-target=tissue]").waitFor();
+    await ready();
+    await click("Back to insulin");
+    await p.locator("canvas[data-highlight=liverInsulin]").waitFor();
+    await time.fill("0");
+    await p.getByText("No elapsed interval", { exact: false }).waitFor();
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

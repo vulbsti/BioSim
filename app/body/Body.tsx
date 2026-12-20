@@ -106,7 +106,13 @@ import { glandTarget } from "./glandSurface";
 import { isLandmark, locations, nearby } from "./landmarks";
 import { studyText, regions, organs, type Region, layers } from "./organs";
 import { regulationNote, waterTrace, oxygenNote, oxygenTrace, oxygenExplanation } from "./Insulin";
-import { InsulinResponse, usualSensitivity, responseDifference, responseNote } from "./InsulinResponse";
+import {
+  LiverMix,
+  InsulinResponse,
+  usualSensitivity,
+  responseDifference,
+  responseNote,
+} from "./InsulinResponse";
 import { intervalMetric } from "./paths";
 import { Paths, PathBar } from "./Paths";
 import { readPath, pathAt, onPath, type PathPosition } from "./paths";
@@ -1226,6 +1232,7 @@ export default function Body() {
         pauseClocks();
         choose(null);
         setWatch(true);
+        setPaired(false);
         saveMetric("portalInsulin");
         pick("portalInsulin");
         if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
@@ -1814,7 +1821,11 @@ export default function Body() {
         : waterOverview
           ? "When do the kidneys save water?"
           : hormoneOverview
-            ? "How does insulin affect muscle?"
+            ? k === "portalInsulin" && !pairMode
+              ? "How does insulin reach the liver?"
+              : k === "liverInsulin" && !pairMode
+                ? "How much insulin gets through?"
+                : "How does insulin affect muscle?"
             : pending
               ? p.question
               : (question(data, frame) ?? p.question));
@@ -2473,7 +2484,24 @@ export default function Body() {
           {!focus &&
             !step &&
             (compareInsulin ? (
-              !pending && <InsulinResponse usual={normal} half={reduced} metric={k} trace={trace} />
+              !pending &&
+              (!pairMode && (k === "portalInsulin" || k === "liverInsulin") ? (
+                <LiverMix
+                  frame={frame}
+                  metric={k}
+                  open={(part) => {
+                    pauseClocks();
+                    if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+                    choose("liver");
+                    study(address("sinusoids", "body", part));
+                    pick(
+                      part === "portal" ? "portalInsulin" : part === "central" ? "liverInsulin" : "liverIn",
+                    );
+                  }}
+                />
+              ) : (
+                <InsulinResponse usual={normal} half={reduced} metric={k} trace={trace} />
+              ))
             ) : (
               <EntryViews
                 frame={frame}
@@ -2786,7 +2814,14 @@ export default function Body() {
             !step
               ? {
                   active: watch && (!focus || preview),
-                  liver: id === "meal" && wholeMetric === "liverInsulin",
+                  liver:
+                    id !== "meal"
+                      ? undefined
+                      : wholeMetric === "portalInsulin"
+                        ? "in"
+                        : wholeMetric === "liverInsulin"
+                          ? "out"
+                          : undefined,
                   signal: id === "run" ? "oxygen" : id === "meal" ? "insulin" : "adh",
                   switch(show: boolean) {
                     if (!show && !watch && id === "meal") return;
@@ -2831,8 +2866,9 @@ export default function Body() {
                       return;
                     }
                     if (organ === "liver") {
-                      study("sinusoids~body");
-                      pick("liverInsulin");
+                      const inlet = wholeMetric === "portalInsulin";
+                      study(inlet ? "sinusoids~body~portal" : "sinusoids~body");
+                      pick(inlet ? "portalInsulin" : "liverInsulin");
                       return;
                     }
                     study(organ === "pancreas" ? "islet" : "reserve~inside");
@@ -2928,8 +2964,9 @@ export default function Body() {
               choose(null);
               if (depth?.kind === "sinusoids" && id === "meal") {
                 setWatch(true);
-                saveMetric("liverInsulin");
-                pick("liverInsulin");
+                const m = wholeMetric === "portalInsulin" ? "portalInsulin" : "liverInsulin";
+                saveMetric(m);
+                pick(m);
               }
               return;
             }

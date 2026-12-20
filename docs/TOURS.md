@@ -175,6 +175,8 @@ In the [mixed meal](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=1
 
 ## Pancreas and liver
 
+- [Meet at the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&trace=portalInsulin). Pick **Portal vein** or **Artery** in the inlet diagram. Follow the path to **Mixed blood** in the enlarged tissue. **Back to insulin → Liver out** switches from mixing to removal. Select the percentage to see the cells. Move time to the start to see why this reading needs an interval.
+
 - [Follow blood out](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=liver&view=draining~activity) and choose **To heart**. Pick the large blue vein behind the liver. Under **At inlet**, select the right atrium and move the heartbeat slider. Compare its volume with the same instant in **Inside heart**. **Back to veins** returns to the inlet. Liver outflow is only part of all the blood returning to that chamber.
 
 - [Compare the two blood supplies](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=liver&view=activity). Select **Blood out** without moving the camera. Check the sum of the gut and artery readings against the amount leaving the liver. Choose **Hepatic veins → See outflow** or pick a blue branch. Return and try [Bile](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=liver&view=secreting~activity). Pick **Gallbladder → Watch release → At outlet** to follow the other direction to the bowel.

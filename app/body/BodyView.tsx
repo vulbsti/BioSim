@@ -124,14 +124,7 @@ import { Gaze, NervePair } from "./Gaze";
 import { followSwallow, swallowWindows } from "./swallowScene";
 import { swallowPart } from "./swallow";
 import { sinusWindow } from "./calfSection";
-import {
-  mealWindows,
-  windows,
-  liverWindows,
-  waterWindows,
-  oxygenWindows,
-  emptyingWindows,
-} from "./mealWindows";
+import { mealWindows, insulinWindows, waterWindows, oxygenWindows, emptyingWindows } from "./mealWindows";
 import {
   InsulinControls,
   type SensitivityChoice,
@@ -5283,9 +5276,7 @@ export function BodyView(props: Props) {
               ? oxygenWindows
               : zone === "adh"
                 ? waterWindows
-                : live.current.watch?.liver
-                  ? liverWindows
-                  : windows,
+                : insulinWindows(live.current.watch?.liver),
             obtain,
             false,
             breath,
