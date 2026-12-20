@@ -197,10 +197,30 @@ function sheet(point: (s: number, t: number) => T.Vector3) {
 
 // Representative branching chordae. Forks follow the blade while the
 // trunk remains at the tip of the corresponding atlas papillary muscle.
-function support(k: FillingValve, i: number, point: (s: number, t: number) => T.Vector3, open: boolean) {
+function support(
+  k: FillingValve,
+  i: number,
+  point: (s: number, t: number) => T.Vector3,
+  open: boolean,
+  flap: T.BufferGeometry,
+) {
+  const contact = flap.getAttribute("tethers") as T.BufferAttribute;
+  // Two weights on the moving sheet mark the actual insertions of the
+  // two fans. A short, widening band blends each cord into the leaflet.
+  function insert(x: number, y: number, side: number) {
+    for (let row = Math.max(0, y - 6); row <= Math.min(rows, y + 3); row++) {
+      for (let col = Math.max(0, x - 5); col <= Math.min(segments, x + 5); col++) {
+        const offset = row * (segments + 1) + col;
+        const distance =
+          ((col - x) / (1.48 + 0.13 * Math.max(0, y - row))) ** 2 + ((row - y) / (row < y ? 3.5 : 1.65)) ** 2;
+        const fade = Math.exp(-0.5 * distance);
+        contact.setComponent(offset, side, Math.max(contact.getComponent(offset, side), fade));
+      }
+    }
+  }
   const muscles = roots[k].muscles;
   const pieces: T.BufferGeometry[] = [];
-  function cord(a: T.Vector3, b: T.Vector3, radius: number, bow: number, terminal: boolean) {
+  function cord(a: T.Vector3, b: T.Vector3, radius: number, bow: number, terminal: boolean, side: number) {
     const across = a.clone().add(b).setZ(0).normalize();
     const mid = a.clone().lerp(b, 0.48).addScaledVector(across, bow);
     const path = new T.QuadraticBezierCurve3(a, mid, b);
@@ -238,6 +258,9 @@ function support(k: FillingValve, i: number, point: (s: number, t: number) => T.
     g.setAttribute("position", new T.Float32BufferAttribute(pts, 3));
     g.setIndex(indices);
     g.computeVertexNormals();
+    const weights = new T.BufferAttribute(new Float32Array((pts.length / 3) * 2), 2);
+    for (let j = 0; j < weights.count; j++) weights.setComponent(j, side, 1);
+    g.setAttribute("tethers", weights);
     pieces.push(g);
   }
   // Each fan starts in a muscle head. Use actual vertices on the
@@ -245,20 +268,27 @@ function support(k: FillingValve, i: number, point: (s: number, t: number) => T.
   for (let j = 0; j < 6; j++) {
     const seed = i * 13 + j * 7.23;
     const s = (j + 0.5 + 0.12 * Math.cos(seed)) / 6;
-    const start = new V().fromArray(muscles[(i + +(j >= 3)) % muscles.length]);
+    const side = +(j >= 3);
+    const start = new V().fromArray(muscles[(i + side) % muscles.length]);
     start.x += 0.53 * Math.cos(seed);
     start.y += 0.48 * Math.sin(3 * seed);
     const mid = start.clone().lerp(point(s, 0.89), 0.53 + 0.119 * Math.sin(seed));
     mid.x += 0.64 * Math.sin(2 * j + i);
-    const curve = open ? 0.85 : 0.18;
+    const curve = open ? 1.87 + 0.52 * Math.sin(seed) : 0.12;
     const width = 0.31 + 0.068 * Math.cos(3 * seed + 0.27);
-    cord(start, mid, width * 1.29, curve, false);
+    cord(start, mid, width * 1.29, curve, false, side);
     for (let m = 0; m < 3; m++) {
-      const v = point(
-        Math.round((s + 0.054 * (m - 1)) * segments) / segments,
-        (m === 1 ? 17 + (j % 3) : 23) / rows,
+      const x = Math.round((s + 0.054 * (m - 1)) * segments),
+        y = m === 1 ? 17 + (j % 3) : 23;
+      insert(x, y, side);
+      cord(
+        mid,
+        point(x / segments, y / rows),
+        width * (m === 1 ? 0.72 : 0.55),
+        curve * (0.18 + 0.16 * m),
+        true,
+        side,
       );
-      cord(mid, v, width * (m === 1 ? 0.72 : 0.55), curve * (0.18 + 0.16 * m), true);
     }
   }
   return pieces;
@@ -325,7 +355,12 @@ export function valveLeaflet(k: Valve, id: string) {
   const pose = (open: boolean) => {
     const av = k === "mitral" || k === "tricuspid";
     const at = av ? patch(k, i, open) : pocket(k, i, open);
-    const parts = [sheet(at), ...(av ? support(k, i, at, open) : [])];
+    const flap = sheet(at);
+    flap.setAttribute(
+      "tethers",
+      new T.BufferAttribute(new Float32Array(flap.attributes.position.count * 2), 2),
+    );
+    const parts = [flap, ...(av ? support(k, i, at, open, flap) : [])];
     const g = mergeGeometries(parts);
     parts.forEach((p) => p.dispose());
     return g.applyMatrix4(frame(k));

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { isHead, heads, headKeys } from "../pulse/supports";
 import { valveOutlets } from "./valveOutlets";
 import { valveBlood } from "./valveBlood";
 import type { BodyMeshes } from "./anatomy";
@@ -44,6 +45,7 @@ const sites: Site[] = [
     name: "Papillary muscles and cords",
     note: "These muscles pull on the pale cords attached to the filling valves during contraction. The cords hold the leaflets in place as pressure rises.",
   },
+  ...headKeys.map((id) => ({ id, name: heads[id].name, note: heads[id].note })),
   {
     id: "ridges",
     name: "Muscle ridges",
@@ -63,7 +65,15 @@ export function chamberStudy(parent: string, target: string): Study {
     note:
       part?.note ??
       "Dark blood returns from the body on the right side of the heart. Brighter blood arrives from the lungs on the left. Scrub the beat to see which valves open.",
-    scope: room ? (left ? "Blood going to the body" : "Blood returning from the body") : "Whole heart",
+    scope: isHead(target)
+      ? heads[target].room === "rv"
+        ? "Right ventricle · tricuspid"
+        : "Left ventricle · mitral"
+      : room
+        ? left
+          ? "Blood going to the body"
+          : "Blood returning from the body"
+        : "Whole heart",
     metrics: room
       ? [left ? "content" : "venousContent", left ? "saturation" : "venousSaturation", "hemoglobin"]
       : ["heartRate", "output", "strokeVolume"],
@@ -73,18 +83,23 @@ export function chamberStudy(parent: string, target: string): Study {
         ? "Back to flow"
         : "Back to heart",
     opening: "Open the heart wall",
-    reading: room
-      ? (f) =>
-          "The shade follows oxygen saturation. This blood carries " +
-          Math.round(left ? f.content : f.venousContent) +
-          " mL of oxygen per litre. The beat slider tracks blood volume in the chamber."
-      : () =>
-          "Scrub one slowed beat. Try Filling, then Ejection. Tap a flap to check the pressure across it. Blood is shown translucent inside the chambers.",
+    reading: isHead(target)
+      ? () =>
+          "The bright ends show where this bundle attaches. The graph shows atrial minus ventricular pressure across the valve. Cord tension is not measured."
+      : room
+        ? (f) =>
+            "The shade follows oxygen saturation. This blood carries " +
+            Math.round(left ? f.content : f.venousContent) +
+            " mL of oxygen per litre. The beat slider tracks blood volume in the chamber."
+        : () =>
+            "Scrub one slowed beat. Try Filling, then Ejection. Tap a flap to check the pressure across it. Blood is shown translucent inside the chambers.",
   };
 }
 export const valveIn = (key: string) => VALVES.find((v) => v === key);
 export const chamberIn = (key: string): Chamber =>
-  CHAMBERS.find((h) => h === key) ?? (key === "tricuspid" || key === "pulmonary" ? "rv" : "lv");
+  isHead(key)
+    ? heads[key].room
+    : (CHAMBERS.find((h) => h === key) ?? (key === "tricuspid" || key === "pulmonary" ? "rv" : "lv"));
 export function sectionAt(cycle: HeartCycle, side: Chamber, fill: boolean) {
   const valve: Valve = side[0] === "r" ? (fill ? "tricuspid" : "pulmonary") : fill ? "mitral" : "aortic";
   const phase = midpoint(cycle, valve);

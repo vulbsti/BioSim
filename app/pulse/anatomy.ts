@@ -18,6 +18,7 @@ import {
   chamberCenters,
   fourChamberNormal,
 } from "./section";
+import { headForMesh } from "./supports";
 import { vesselCut } from "./vesselCut";
 import { refine } from "./refine";
 import { cast, moveCast, markers } from "./chambers";
@@ -33,6 +34,10 @@ const vertexShader = `
 ${motion}
 ${sectionMotion}
 attribute float kind;
+#ifdef PAPILLARY
+attribute float papillaryId;
+varying float muscleKey;
+#endif
 #ifdef TRABECULAE
 attribute float attachment;
 varying float rise;
@@ -52,6 +57,9 @@ uniform float squeeze,atrium,breath;
 void main(){
  pos=position;
  tissue=kind;
+ #ifdef PAPILLARY
+ muscleKey=papillaryId;
+ #endif
  #ifdef TRABECULAE
  rise=attachment;
  #endif
@@ -91,6 +99,9 @@ float chamber(vec3 p){
  float m=min(min(d.x,d.y),min(d.z,d.w));
  return m==d.x?3.:m==d.y?4.:m==d.z?5.:6.;
 }
+#ifdef PAPILLARY
+varying float muscleKey;
+#endif
 #ifdef TRABECULAE
  varying float rise;
 #endif
@@ -160,7 +171,7 @@ void main(){
  #if defined(TRABECULAE)
  float keyId=${partId("ridges")}.;
  #elif defined(PAPILLARY)
- float keyId=2.;
+ float keyId=focus==2.&&picking<.5?2.:muscleKey;
  #else
  float keyId=roomKey==0.&&plane<15.&&tissue<.5?chamber(pos):1.;
  #endif
@@ -342,6 +353,14 @@ function prepareHeart(surface: T.BufferGeometry | null) {
     if (k === 10) {
       const mg = refine(g, 2);
       mg.setAttribute("kind", new T.BufferAttribute(new Float32Array(mg.getAttribute("position").count), 1));
+      const id = headForMesh(Number(sourceId.slice(2)));
+      mg.setAttribute(
+        "papillaryId",
+        new T.BufferAttribute(
+          new Float32Array(mg.getAttribute("position").count).fill(partId(id ?? "supports")),
+          1,
+        ),
+      );
       const muscle = new T.Mesh(mg, pap);
       muscle.name = sourceId;
       muscles.add(muscle);

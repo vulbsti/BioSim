@@ -1,3 +1,4 @@
+import { isHead, heads } from "../pulse/supports";
 import { Vector3 } from "three";
 import { valveNormal, valveOrigin } from "../pulse/valveSeat";
 import type { Chamber, Valve } from "../simulation/heart";
@@ -34,11 +35,16 @@ export const viewsInHeart = [
 ];
 export const heartSeat = (zone: string) => viewsInHeart.find((s) => s.zone === zone);
 export const seatFor = (target: string) =>
-  viewsInHeart.find((s) => s.from === target || s.to === target) ?? viewsInHeart[0];
+  viewsInHeart.find((s) =>
+    isHead(target)
+      ? s.from === heads[target].room && s.to === heads[target].valve
+      : s.from === target || s.to === target,
+  ) ?? viewsInHeart[0];
 // Only offer selections in this blood space. A different valve or
 // chamber remains one explicit viewpoint change away.
 export function inSight(visit: (typeof viewsInHeart)[number], id: string) {
   if (!id || id === visit.from || id === "wall" || id === "supports") return true;
+  if (isHead(id)) return heads[id].room[0] === visit.from[0];
   if (id === "ridges") return visit.from === "lv" || visit.from === "rv";
   return viewsInHeart.some((s) => s.from === visit.from && s.to === id);
 }

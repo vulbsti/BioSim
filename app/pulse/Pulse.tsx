@@ -2,6 +2,7 @@ import { coronaryFinding } from "../simulation/prepared";
 import { ArteryPanel } from "./ArteryPanel";
 import { parseArtery, type Angle, type ArteryPart } from "./coronary";
 import { type HeartPart } from "./section";
+import { heads, isHead } from "./supports";
 import { beatAt } from "../body/beat";
 import { valveFor } from "./chambers";
 import { ValvePressures } from "./ValvePressures";
@@ -512,6 +513,9 @@ function AnatomyNote({ focus, room }: { focus: HeartPart; room: Chamber }) {
     label = "Papillary muscles";
     note =
       "These muscles tighten the pale cords when the ventricles squeeze. They keep the filling valves from turning inside out.";
+  } else if (isHead(focus)) {
+    label = heads[focus].name;
+    note = heads[focus].note;
   } else if (focus) {
     if (focus === "la" || focus === "ra" || focus === "lv" || focus === "rv") label = rooms[focus].label;
     else {
@@ -588,7 +592,8 @@ export default function Pulse() {
   function select(id: HeartPart) {
     setFocus(id === focus ? null : id);
     if (!id || id === "supports" || id === "ridges" || id === "wall") return;
-    if (id === "mitral" || id === "aortic") setRoom("lv");
+    if (isHead(id)) setRoom(heads[id].room);
+    else if (id === "mitral" || id === "aortic") setRoom("lv");
     else if (id === "pulmonary" || id === "tricuspid") setRoom("rv");
     else setRoom(id);
   }

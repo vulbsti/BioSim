@@ -1,4 +1,5 @@
 import * as T from "three";
+import { headKeys, heads } from "./supports";
 import { lighting, motion } from "../surfaces/light";
 import { CHAMBERS, VALVES, atPhase, type Chamber, type HeartCycle, type Valve } from "../simulation/heart";
 
@@ -18,7 +19,7 @@ export function contraction(cycle: HeartCycle, phase: number, id: "lv" | "rv") {
   return 1 - Math.pow(Math.min(1, Math.max(0.18, fill)), 0.395);
 }
 
-export const parts = [null, "wall", "supports", ...CHAMBERS, ...VALVES, "ridges"] as const;
+export const parts = [null, "wall", "supports", ...CHAMBERS, ...VALVES, "ridges", ...headKeys] as const;
 export type HeartPart = (typeof parts)[number];
 export const partId = (part: HeartPart) => parts.indexOf(part);
 export const pickGLSL = `
@@ -57,13 +58,7 @@ export const chamberCenters: Record<Chamber, T.Vector3> = {
   ra: new T.Vector3(-36.515, -20.49, -4.942),
   rv: new T.Vector3(-4.358, -36.889, 25.756),
 };
-export const papillary = new Map<number, Chamber>([
-  [2418, "lv"],
-  [2429, "lv"],
-  [2419, "rv"],
-  [2430, "rv"],
-  [2437, "rv"],
-]);
+export const papillary = new Map<number, Chamber>(headKeys.map((id) => [heads[id].mesh, heads[id].room]));
 
 // Count intersections with the moving, clipped wall in the stencil buffer.
 // The resulting cut face has the actual outline of muscle and septum. The

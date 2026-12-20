@@ -80,6 +80,7 @@ import { ViewLinkButton } from "./ViewLinkButton";
 import type { SceneClock } from "./SceneReplay";
 import { passageSeconds, passageLabel } from "./fibreExchange";
 import { pullLabel, repeatSeconds } from "./contraction";
+import { isHead, heads } from "../pulse/supports";
 import { inSight, heartSeat, seatFor, viewsInHeart } from "./heartVisit";
 import { sectionAt, chamberIn, valveIn, insideHeart } from "./chamberSection";
 import { CoronaryLabels, alignSupply } from "./CoronaryLabels";
@@ -535,7 +536,12 @@ export function BodyView(props: Props) {
   const cardiac = usesHeartbeat(depth?.kind);
   const [whereInHeart, goInHeart] = useState(mark?.zone ?? "");
   const heartVisit = depth?.kind === "chambers" ? heartSeat(whereInHeart) : undefined;
-  const facing = heartVisit && depth ? (valveIn(depth.target) ?? heartVisit.to) : undefined;
+  const facing =
+    heartVisit && depth
+      ? isHead(depth.target)
+        ? heads[depth.target].valve
+        : (valveIn(depth.target) ?? heartVisit.to)
+      : undefined;
   const previousSide =
     (arch || outlet) && depth?.parent.startsWith("chambers")
       ? heartSeat(depth.parent.split("~")[3] ?? "")
@@ -551,7 +557,8 @@ export function BodyView(props: Props) {
     if (facing === "mitral" || facing === "tricuspid") {
       const other = viewsInHeart.find((s) => s.to === facing && s.from !== heartVisit.from)!;
       goInHeart(other.zone);
-      if (depth.target && depth.target !== facing) study(address("chambers", depth.parent));
+      if (depth.target && depth.target !== facing && !isHead(depth.target))
+        study(address("chambers", depth.parent));
       return;
     }
     const parent = variant(depth, heartVisit.zone, depth.target);
@@ -4599,11 +4606,13 @@ export function BodyView(props: Props) {
             oldBeat,
             mode === "caval-return" && target !== "rv"
               ? "ra"
-              : mode === "chambers" && !target
-                ? (heartSeat(zone)?.to ?? target)
-                : mode === "chambers" && (target === "wall" || target === "ridges" || target === "supports")
-                  ? (heartSeat(zone)?.from ?? target)
-                  : target,
+              : mode === "chambers" && isHead(target)
+                ? heads[target].valve
+                : mode === "chambers" && !target
+                  ? (heartSeat(zone)?.to ?? target)
+                  : mode === "chambers" && (target === "wall" || target === "ridges" || target === "supports")
+                    ? (heartSeat(zone)?.from ?? target)
+                    : target,
           );
         canvas.dataset.wallOpening = String(live.current.opening);
         canvas.dataset.beat = String(oldBeat);
@@ -9004,7 +9013,12 @@ export function BodyView(props: Props) {
                   const next = heartSeat(e.target.value);
                   if (next) {
                     goInHeart(next.zone);
-                    if (depth.target && depth.target !== next.to && depth.target !== next.from)
+                    if (
+                      depth.target &&
+                      depth.target !== next.to &&
+                      depth.target !== next.from &&
+                      !(isHead(depth.target) && inSight(next, depth.target))
+                    )
                       study(address(depth.kind, depth.parent, next.to));
                   }
                 }}
