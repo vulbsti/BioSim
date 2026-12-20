@@ -4726,7 +4726,8 @@ export function BodyView(props: Props) {
       if (mode === "chambers" && oldCycle)
         alignChambers(board, canvas, camera, oldCycle, oldBeat, live.current.opening);
       if (mode === "capacity") alignSamples(board, canvas, camera);
-      if (mode === "touch" && depth) alignTouch(board, canvas, camera, depth, zone, oldDrop);
+      if ((mode === "touch" || mode === "nerves") && depth)
+        alignTouch(board, canvas, camera, depth, zone, oldDrop);
       if (mode === "heat-path" && zone === "thermal") signalSites(board, canvas, camera, oldNerve);
       if (
         (mode === "collector" && zone === "lymph-pump") ||
@@ -8184,8 +8185,12 @@ export function BodyView(props: Props) {
             </>
           )}
           {props.sound && <Pitch s={props.sound} />}
-          {depth.kind === "touch" && (
-            <TouchLabels d={depth} zone={touchZone} choose={(key) => study(targetAddress(depth, key))} />
+          {(depth.kind === "touch" || depth.kind === "nerves") && (
+            <TouchLabels
+              d={depth}
+              zone={depth.foot ? nerveZone : touchZone}
+              choose={(key) => study(targetAddress(depth, key))}
+            />
           )}
           {heatRoute && zone === "thermal" && (
             <SignalSites

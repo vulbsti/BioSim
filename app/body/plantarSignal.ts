@@ -12,75 +12,138 @@ export const plantarPath = [
   "tibial-nerve",
   "sciatic-nerve",
 ];
-export const legTimes = [0.033, 0.118, 0.185, 0.285, 0.64, 0.94];
-export const calfBlock = 0.452;
+export const legTimes = [0.023, 0.09, 0.14, 0.19, 0.386, 0.536];
+export const calfBlock = 0.286;
+export const ascent = {
+  root: 0.536,
+  cord: 0.604,
+  medulla: 0.72,
+  crossed: 0.776,
+  relay: 0.848,
+  cortex: 0.936,
+};
 export const legPart = (id: string) => plantarPath.indexOf(id.slice(id.indexOf("-") + 1));
 export function soleSignal(phase: number, side: Foot, held: boolean) {
   const stopped = held && phase >= calfBlock;
   const at = stopped ? calfBlock : phase;
-  const index = legTimes.slice(1, -1).filter((s) => at >= s).length;
-  return {
-    stopped,
-    at,
-    side,
-    branch: side + "-" + plantarPath[index],
-    where: stopped
-      ? "Stopped in calf"
-      : at >= legTimes[5]
-        ? "Pelvis"
-        : ["Big toe", "Forefoot", "Sole", "Tibial nerve", "Sciatic nerve"][index],
-  };
+  const index = legTimes.slice(1, -1).filter((t) => at >= t).length;
+  const opposite = side === "left" ? "right" : "left";
+  const cortex = at >= ascent.cortex ? opposite : undefined;
+  const crossed = at >= ascent.crossed,
+    relay = at >= ascent.relay;
+  const central = relay
+    ? cortex
+      ? "cortex"
+      : "relay"
+    : at >= ascent.medulla
+      ? "crossing"
+      : at >= ascent.cord
+        ? "cord"
+        : at >= ascent.root
+          ? "cauda-equina"
+          : "";
+  const branch = central || side + "-" + plantarPath[index];
+  const where = stopped
+    ? "Stopped in calf"
+    : cortex
+      ? opposite + " cortex"
+      : relay
+        ? "Thalamus"
+        : crossed
+          ? "Crossed"
+          : at >= ascent.medulla
+            ? "Medulla"
+            : at >= ascent.cord
+              ? "Spinal cord"
+              : at >= ascent.root
+                ? "Roots"
+                : ["Big toe", "Forefoot", "Sole", "Tibial nerve", "Sciatic nerve"][index];
+  return { side, stopped, at, cortex, crossed, relay, branch, where };
 }
-
 export function soleMoments(side: Foot, held: boolean): Moment[] {
+  const other = side === "left" ? "right" : "left";
   return [
     {
       start: 0,
-      at: 0.076,
+      at: 0.06,
       name: "Touch the " + side + " big toe",
-      what: "The pad compresses. An ending in the skin sends a signal along a tiny branch.",
+      what: "Pressure on the skin starts an electrical signal. Switch to Sole to find the tiny branch.",
     },
     {
       start: legTimes[1],
-      at: 0.15,
-      name: "Through the forefoot",
-      what: "Several branches share a larger bundle. Watch which one carries this touch.",
-    },
-    {
-      start: legTimes[2],
-      at: 0.238,
+      at: 0.16,
       name: "Across the sole",
-      what: "The fibre continues within the medial plantar nerve and turns behind the inner ankle.",
+      what: "The fibre joins a larger bundle in the forefoot. The medial plantar nerve leads it behind the inner ankle.",
     },
     {
       start: legTimes[3],
-      at: 0.36,
-      name: "Along the lower leg",
-      what: "The same fibre now travels within the tibial nerve, deep in the calf.",
+      at: 0.232,
+      name: "Into the calf",
+      what: "The same fibre travels up within the tibial nerve. Stop it here to see how far the effect reaches.",
     },
     {
       start: calfBlock,
-      at: 0.554,
+      at: 0.346,
       name: held ? "Stopped in the calf" : "Behind the knee",
       what: held
-        ? "The toe still sends the signal. The section above this interruption stays quiet."
-        : "The tibial part of the nerve carries the signal up past the knee.",
+        ? "Touch still starts a signal in the toe. Nothing goes past this break."
+        : "The tibial nerve carries the signal past the knee.",
     },
     {
       start: legTimes[4],
-      at: 0.796,
-      name: held ? "No arrival" : "Through the thigh",
+      at: 0.46,
+      name: "Through the thigh",
       what: held
-        ? "Let the signal through at this same moment and check the back of the thigh."
-        : "Follow the tibial fibres of the sciatic nerve through the back of the thigh.",
+        ? "No signal here. Let it through at this moment to check the thigh."
+        : "Follow the tibial fibres within the sciatic nerve up the back of the thigh.",
     },
     {
-      start: legTimes[5],
-      at: 0.98,
-      name: "At the pelvis",
+      start: ascent.root,
+      at: 0.582,
+      name: "Roots below the cord",
       what: held
-        ? "The interruption prevents this signal from reaching the pelvis."
-        : "This trace ends by the sacral plexus. The next part of a sensory route would enter the spine.",
+        ? "These roots receive no signal from this touch."
+        : "One root curves into the spinal canal and climbs toward the cord. The join in the pelvis is illustrated.",
+    },
+    {
+      start: ascent.cord,
+      at: 0.666,
+      name: "Up the " + side + " side",
+      what: held
+        ? "This part of the cord is still quiet."
+        : "The fibre climbs near the midline at the back of the cord. This inner bundle carries fine touch from the lower body.",
+    },
+    {
+      start: ascent.medulla,
+      at: 0.792,
+      name: "Switch sides",
+      what: held
+        ? "This interruption leaves no input for the next cell in the medulla."
+        : "A second cell takes over in the gracile nucleus. Its fibre crosses to the " +
+          other +
+          " side of the brainstem.",
+    },
+    {
+      start: ascent.relay,
+      at: 0.885,
+      name: "Relay in the thalamus",
+      what: held
+        ? "No relay. Check the same moment with the calf interruption released."
+        : "A third cell in the " +
+          other +
+          " thalamus passes the signal toward the folded surface of the brain.",
+    },
+    {
+      start: ascent.cortex,
+      at: 0.985,
+      name: held ? "No arrival" : "The " + other + " cortex",
+      what: held
+        ? "The toe was touched but this route delivered no message. Let it through to compare."
+        : "The " +
+          side +
+          " toe is represented near the midline of the " +
+          other +
+          " hemisphere. Compare the finger farther out on the same fold.",
     },
   ];
 }

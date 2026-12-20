@@ -17,7 +17,18 @@ export function NerveTools({ d, zone, move, visit }: Props) {
         value={zone}
         onChange={(e) => move(e.target.value)}
       >
-        {["Whole body", "Sole", "Calf", "Pelvis", "Chest", "Hand", "Head"].map((name, i) => (
+        {[
+          "Whole body",
+          "Sole",
+          "Calf",
+          "Pelvis",
+          "Chest",
+          "Hand",
+          "Spinal roots",
+          "Crossing",
+          "Cortex",
+          "Head",
+        ].map((name, i) => (
           <option key={name} value={nerveZones[i]}>
             {name}
           </option>

@@ -4,6 +4,7 @@ import { diorama, type InteriorScene } from "./tissue";
 import { nerveGeometry } from "./nerveGeometry";
 import { calfBlock, legPart, soleSignal } from "./plantarSignal";
 import { wires } from "./nerveStudy";
+import { ascendingTouch } from "./ascendingTouch";
 import { spinalCord } from "./touchPath";
 
 const vertex = `
@@ -31,7 +32,7 @@ const fragment = `
  ${focusFade}
  varying float at;
  varying vec3 N,P,local;
- uniform float phase,cut,activeSide,alpha,selected;
+ uniform float phase,cut,activeSide,alpha,selected,kind;
  void main(){
    vec3 n=normalize(N);
    float rim=pow(1.-clamp(dot(n,normalize(-P)),0.,1.),2.);
@@ -39,7 +40,7 @@ const fragment = `
    float strands=.94+.04*cos(dot(local,vec3(.9,.21,1.42)))+.02*sin(dot(local,vec3(2.55,.34,-3.8)));
    float hot=step(-.5,at)*activeSide;
    float lit=(1.-smoothstep(phase-.009,phase+.004,at))*hot;
-   float fire=hot*exp(-pow(abs(at-phase)*54.,2.));
+   float fire=hot*exp(-pow(abs(at-phase)*82.,2.));
    float stop=hot*cut*(1.-smoothstep(.003,.011,abs(at-${calfBlock})));
    vec3 color=mix(vec3(.99,.60,.23),vec3(.25,.46,.52),hot);
    color=mix(color,vec3(1.,.87,.47),selected);
@@ -48,7 +49,19 @@ const fragment = `
    color+=selected*vec3(.3,.19,.083)+lit*vec3(.015,.25,.17);
    color+=fire*vec3(1.3,.95,.41)*(1.-cut);
    color=mix(color,vec3(1.6,.069,.007),stop);
-   gl_FragColor=vec4(color,alpha*visibleAt(local));
+   float opacity=alpha;
+   if(kind>0.){
+     color=mix(vec3(.13,.21,.29)*shade,color,clamp(max(selected*.43,lit+fire),0.,1.));
+     opacity*=mix(.36,1.,max(selected,max(lit,fire)));
+     if(kind>1.5){
+       float surface=step(2.5,kind);
+       vec3 tissue=mix(vec3(.53,.31,.86),vec3(.84,.33,.29),surface);
+       color=mix(tissue*shade,(tissue+vec3(.32,.052,.016))*(.38+.89*shade),lit);
+       color+=vec3(.31,.18,.07)*fire;
+       opacity=max(opacity*(.34+.32*rim),alpha*max(.83*selected,max(lit*.91,fire*.85)));
+     }
+   }
+   gl_FragColor=vec4(color,opacity*visibleAt(local));
    #include <colorspace_fragment>
  }`;
 const contextVertex = `
@@ -90,7 +103,7 @@ export function nerveScene(body?: BodyMeshes): InteriorScene {
     cut = { value: 0 },
     sole = { value: 0 },
     side = { value: 1 };
-  const wiresMeshes = Object.keys(wires).map((id) => {
+  const pieces = (id: string, geometry: T.BufferGeometry, kind = 0, sign = 0) => {
     const mat = new T.ShaderMaterial({
       vertexShader: vertex,
       fragmentShader: fragment,
@@ -100,16 +113,20 @@ export function nerveScene(body?: BodyMeshes): InteriorScene {
         phase,
         cut,
         sole,
+        kind: { value: kind },
         activeSide: { value: 0 },
         alpha: { value: 1 },
         selected: { value: 0 },
         enlarge: { value: 0.4 },
       },
     });
-    const mesh = d.add(id, new T.Mesh(nerveGeometry(id), mat));
+    const mesh = d.add(id, new T.Mesh(geometry, mat));
+    mesh.userData.sign = sign;
     mesh.frustumCulled = true;
     return mesh;
-  });
+  };
+  const wiresMeshes = Object.keys(wires).map((id) => pieces(id, nerveGeometry(id)));
+  ascendingTouch(body!, (id, g, kind, sign) => wiresMeshes.push(pieces(id, g, kind, sign)));
   const outline = (name: string, g: T.BufferGeometry, hex: number, opacity: number, skin = false) => {
     const mat = new T.ShaderMaterial({
       vertexShader: contextVertex,
@@ -142,7 +159,8 @@ export function nerveScene(body?: BodyMeshes): InteriorScene {
     pick(ray) {
       // Find the nearest widened segment even when the true radius is
       // below a pixel. Skip the translucent body wall.
-      const shown = (h: T.Intersection) => !sole.value || (h.point.y < 136 && h.point.x * sole.value > 16);
+      const shown = (h: T.Intersection) =>
+        h.object.visible && (!sole.value || (h.point.y < 136 && h.point.x * sole.value > 16));
       let best = Infinity,
         key: string | undefined;
       const nearStroke = (candidate: T.Raycaster) => {
@@ -193,21 +211,33 @@ export function nerveScene(body?: BodyMeshes): InteriorScene {
       cut.value = s.stopped ? 1 : 0;
       for (const mesh of wiresMeshes) {
         const id = mesh.name;
-        const active = wires[id].side === s.side && legPart(id) >= 0;
+        const path = mesh.userData.sign;
+        mesh.visible = !path || path === side.value;
+        if (!mesh.visible) continue;
+        const active = !!path || (wires[id].side === s.side && legPart(id) >= 0);
+        const detail =
+          zone === "nerve-cross" ||
+          zone === "nerve-cortex" ||
+          zone === "nerve-roots" ||
+          zone === "nerve-on-crossing" ||
+          zone === "nerve-on-relay" ||
+          zone === "nerve-on-cortex";
         const chosen = id === target,
           dim = !!target && !chosen;
         const u = mesh.material.uniforms;
         u.activeSide.value = Number(active);
         u.selected.value = Number(chosen);
-        u.alpha.value = dim ? 0.113 : chosen || active ? 1 : 0.814;
-        u.enlarge.value = chosen ? 1.38 : active ? 1.05 : 0.48;
-        mesh.renderOrder = chosen ? 4 : active ? 2 : 0;
+        u.alpha.value = dim ? 0.113 : chosen || active ? 1 : detail ? 0.166 : 0.814;
+        u.enlarge.value = u.kind.value > 1 ? 0 : chosen ? 1.38 : active ? 1.05 : 0.48;
+        mesh.renderOrder = chosen ? 5 : active ? (u.kind.value > 1 ? 3 : 2) : 0;
       }
       for (const { mesh, opacity } of anatomy) {
         const u = mesh.material.uniforms;
         const chosen = !!target && mesh.name === target;
         u.selected.value = Number(chosen);
-        u.alpha.value = opacity * (target ? 0.45 : 1);
+        u.alpha.value =
+          opacity *
+          (target ? 0.45 : zone === "nerve-cross" ? 0.65 : zone === "nerve-cortex" && !mesh.name ? 0.46 : 1);
         mesh.renderOrder = chosen ? 1 : -3;
       }
     },

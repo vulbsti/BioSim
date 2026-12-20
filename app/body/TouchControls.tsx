@@ -1,4 +1,6 @@
 import { Vector3, type Camera } from "three";
+import { soleSignal } from "./plantarSignal";
+import { toeArea, footRelay, firstRelay } from "./ascendingTouch";
 import { touchSignal } from "./touchSignal";
 import { type Study, variant } from "./depth";
 import { touchZones, type Hand } from "./touchSignal";
@@ -40,7 +42,7 @@ export function TouchControls({
   );
 }
 function labels(d: Study, view: string) {
-  const s = d.hand === "left" ? 1 : -1;
+  const s = (d.foot ?? d.hand) === "left" ? 1 : -1;
   const side = s === 1 ? "Left" : "Right",
     other = s === 1 ? "Right" : "Left";
   const tag = (id: string, name: string, x: number, y: number, z: number, top: number, flip = false) => ({
@@ -50,6 +52,41 @@ function labels(d: Study, view: string) {
     top,
     flip,
   });
+  if (d.foot) {
+    const foot = (k: string) => d.foot + "-" + k;
+    const tp = (id: string, label: string, p: Vector3, top: number, flip = false) =>
+      tag(id, label, p.x, p.y, p.z, top, flip);
+    if (view === "nerve-body")
+      return [
+        tag(
+          foot("proper-plantar-digital-branches-of-medial-plantar-nerve"),
+          side + " toe",
+          110 * s,
+          8,
+          123.6,
+          0.89,
+        ),
+        ...(d.blocked ? [tag(foot("tibial-nerve"), "Calf", 83 * s, 301, -32, 0.735)] : []),
+        tag("cauda-equina", "Roots", 1 * s, 1055, -28, 0.46, true),
+        tp("crossing", "Crossing", firstRelay(s), 0.236),
+        tp("cortex", other + " cortex", toeArea(s), 0.12, true),
+      ];
+    if (view === "nerve-roots")
+      return [
+        tag("cord", "Cord", 0, 1155, -43, 0.17, true),
+        tag("cauda-equina", "Roots", 1 * s, 1055, -28, 0.43),
+        tag(foot("sciatic-nerve"), "Sciatic", 38 * s, 969, -34, 0.84, true),
+      ];
+    if (view === "nerve-cross" || view === "nerve-on-crossing")
+      return [
+        tag("cord", side + " side", -0.7 + 1.47 * s, 1544, -41, 0.82),
+        tp("crossing", "Relay", firstRelay(s), 0.46),
+        tag("crossing", other + " side", -0.7 - 6 * s, 1590, -22, 0.2, true),
+      ];
+    if (view === "nerve-cortex" || view === "nerve-on-cortex")
+      return [tp("relay", "Thalamus", footRelay(s), 0.61), tp("cortex", other + " cortex", toeArea(s), 0.14)];
+    return [];
+  }
   if (view === "touch-body")
     return [
       tag("finger", side + " index", 310 * s, 742, 83, 0.807),
@@ -101,20 +138,22 @@ export function alignTouch(
   const w = canvas.clientWidth,
     h = canvas.clientHeight,
     rows = labels(d, zone);
-  const cue = touchSignal(t, d.hand!, !!d.blocked);
-  const target = cue.stopped
-    ? "median"
-    : cue.cortex
-      ? "cortex"
-      : cue.thalamus
-        ? "relay"
-        : cue.medulla
-          ? "crossing"
-          : t > 0.47
-            ? "cord"
-            : t < 0.18
-              ? "finger"
-              : "";
+  const cue = touchSignal(t, d.hand ?? "left", !!d.blocked);
+  const target = d.foot
+    ? soleSignal(t, d.foot, !!d.blocked).branch
+    : cue.stopped
+      ? "median"
+      : cue.cortex
+        ? "cortex"
+        : cue.thalamus
+          ? "relay"
+          : cue.medulla
+            ? "crossing"
+            : t > 0.47
+              ? "cord"
+              : t < 0.18
+                ? "finger"
+                : "";
   for (const tag of board.querySelectorAll<HTMLButtonElement>(".touchTag")) {
     const a = rows[Number(tag.dataset.tap)];
     if (!a) continue;
@@ -123,7 +162,7 @@ export function alignTouch(
     if (tag.hidden) continue;
     const x = w * (1 + pos.x) * 0.5,
       y = h * (1 - pos.y) * 0.5;
-    const left = (d.hand === "left") === a.flip;
+    const left = ((d.foot ?? d.hand) === "left") === a.flip;
     const r = Math.min(w * 0.38, Math.max(112, h * 0.382)),
       tw = tag.offsetWidth;
     const tx = left ? Math.max(3, w / 2 - r - tw) : Math.min(w - tw - 3, w / 2 + r);

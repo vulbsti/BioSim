@@ -9788,7 +9788,7 @@ try {
     const pose = async () => [await cv.getAttribute("data-camera"), await cv.boundingBox()];
     const inPlace = await pose();
     const sel = p.getByLabel("Inspect a nerve", { exact: true });
-    assert.equal(await sel.locator("option").count(), 244);
+    assert.equal(await sel.locator("option").count(), 247);
     const box = (await cv.boundingBox())!;
     await cv.click({ position: { x: box.width * 0.5 + box.height * 0.046, y: box.height * 0.8 } });
     await p.locator("canvas[data-target=left-tibial-nerve]").waitFor();
@@ -9813,7 +9813,7 @@ try {
     await p.locator("canvas[data-extent=nerve-on-right-sciatic-nerve]").waitFor();
     assert.equal(await clock.getAttribute("aria-valuetext"), "Stopped in calf");
     await click("Let through");
-    await p.locator('input[aria-valuetext="Sciatic nerve"]').waitFor();
+    await p.locator('input[aria-valuetext="Crossed"]').waitFor();
     await click("Full body");
     await click("Clear");
     await p.getByLabel("Nerve viewpoint").selectOption("nerve-sole");
@@ -9826,6 +9826,59 @@ try {
     assert.equal(await clock.inputValue(), "9");
     await click("Back to Body");
     await layers.getByRole("button", { name: "Organs", exact: true, pressed: true }).waitFor();
+  }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=brain&view=nerves~body&phase=.975&still=1&angle=nerve-body&pose=.11,.015,.994,0,0,0",
+    );
+    await ready();
+    const track = p.getByLabel("Toe signal", { exact: true }),
+      chooseSpot = p.getByLabel("Nerve viewpoint");
+    const cv = p.locator("canvas[data-tissue=nerves]");
+    await cv.waitFor();
+    const lit = (id: string) =>
+      p
+        .locator('.touchTag[data-point="' + id + '"][data-lit=true]')
+        .first()
+        .waitFor();
+    await lit("cortex");
+    const camera = () => cv.getAttribute("data-camera");
+    const full = await camera();
+    await click("Inspect right cortex");
+    await heading("Foot area of touch cortex");
+    assert.equal(await camera(), full);
+    await click("Clear");
+    await click("Right foot");
+    await p.getByRole("button", { name: "Inspect left cortex" }).waitFor();
+    await lit("cortex");
+    const active = await p.locator(".touchTag[data-point=cortex]").boundingBox();
+    const box = await cv.boundingBox();
+    assert.ok(active && box && active.x > box.x + 0.55 * box.width);
+    assert.equal(await camera(), full);
+    assert.equal(await track.getAttribute("aria-valuetext"), "left cortex");
+    await chooseSpot.selectOption("nerve-cross");
+    await track.fill("79");
+    await lit("crossing");
+    assert.equal(await track.getAttribute("aria-valuetext"), "Crossed");
+    const before = await camera();
+    await click("Stop in calf");
+    assert.equal(await track.getAttribute("aria-valuetext"), "Stopped in calf");
+    assert.equal(await camera(), before);
+    await click("Let through");
+    await chooseSpot.selectOption("nerve-cortex");
+    await track.fill("89");
+    await lit("relay");
+    await click("Inspect thalamus");
+    await heading("Thalamus");
+    await click("Link to this view");
+    const link = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
+    assert.equal(link.searchParams.get("angle"), "nerve-cortex");
+    await p.goto(link.href);
+    await ready();
+    await lit("relay");
+    await heading("Thalamus");
+    assert.equal(await track.inputValue(), "89");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

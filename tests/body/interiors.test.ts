@@ -6630,7 +6630,7 @@ test("Nerve paths retain exact branch joins on both sides and carry a signal onl
       g.dispose();
     }
     assert.deepEqual(soleSignal(0.235, foot, false), soleSignal(0.235, foot, true));
-    assert.equal(soleSignal(0.88, foot, false).branch, foot + "-sciatic-nerve");
+    assert.equal(soleSignal(0.47, foot, false).branch, foot + "-sciatic-nerve");
     assert.equal(soleSignal(0.88, foot, true).at, calfBlock);
     assert.equal(soleSignal(0.88, foot, true).branch, foot + "-tibial-nerve");
     const map = studyFor("brain", "nerves~body~~" + foot + "-held", "drink")!;
@@ -6639,5 +6639,28 @@ test("Nerve paths retain exact branch joins on both sides and carry a signal onl
     assert.equal(next.blocked, true);
     assert.equal(next.target, "right-median-nerve");
     assert.equal(next.parent, "body");
+  }
+});
+import { dorsalPath, toeArea, firstRelay } from "../../app/body/ascendingTouch";
+import { ascent } from "../../app/body/plantarSignal";
+import { plantarRoot } from "../../app/body/nerveGeometry";
+test("The toe route meets its own sciatic endpoint, climbs on the near side and crosses before the thalamus", async () => {
+  await prepareNerves();
+  for (const foot of ["left", "right"] as const) {
+    const s = foot === "left" ? 1 : -1;
+    const roots = plantarRoot(s);
+    const knot = nerveTracks[foot === "left" ? "left-sciatic-nerve" : "right-sciatic-nerve"][0];
+    assert.ok(roots[0].distanceTo(new T.Vector3().fromArray(knot).multiplyScalar(0.1)) < 0.0001);
+    assert.ok(roots[0].distanceTo(roots[1]) < 6);
+    const ascending = dorsalPath(s, roots[roots.length - 1]);
+    for (const p of [...roots, ...ascending]) assert.ok(s * (p.x + 0.7) > 0);
+    assert.deepEqual(ascending.at(-1), firstRelay(s));
+    assert.ok(s * (toeArea(s).x + 0.7) < 0);
+    assert.equal(soleSignal(ascent.medulla, foot, false).crossed, false);
+    assert.equal(soleSignal(ascent.crossed, foot, false).crossed, true);
+    assert.equal(soleSignal(ascent.relay, foot, false).cortex, undefined);
+    assert.equal(soleSignal(0.988, foot, false).cortex, s === 1 ? "right" : "left");
+    for (const t of Object.values(ascent))
+      assert.equal(soleSignal(t, foot, true).branch, foot + "-tibial-nerve");
   }
 });
