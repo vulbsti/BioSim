@@ -5416,10 +5416,27 @@ test("A villus keeps its real attachment when the near window scrolls or the res
   update(endPhase, key);
   assert.equal(scene.pick(ray), key);
   assert.equal(pinned.visible, true);
+  const nearby = leaves.material as T.MeshStandardMaterial;
+  const contents = scene.group
+    .getObjectsByProperty("name", "portion")
+    .filter(
+      (obj): obj is T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> => obj instanceof T.Mesh && obj.visible,
+    );
+  assert.ok(nearby.opacity < 1 && nearby.depthWrite);
+  assert.ok(
+    contents.some((obj) => obj.material.opacity > 0.7 && obj.material.depthWrite),
+    "Keep the liquid visible behind a selection",
+  );
+  assert.ok(
+    (pinned as T.Mesh).geometry.getAttribute("position").count >
+      leaves.geometry.getAttribute("position").count,
+  );
   assert.ok(pinned.matrixWorld.elements.every((v, i) => Math.abs(v - original.elements[i]) < 1e-4));
   update(endPhase);
   assert.equal(scene.pick(ray), key);
   assert.equal(pinned.visible, false);
+  assert.equal(nearby.opacity, 1);
+  assert.equal(nearby.color.getHex(), 0xffffff);
   for (const bad of ["leaf-71", "leaf-99999", "leaf-1234.5", "leaf-01", "leaf-10000x"])
     assert.equal(bendIndex(bad), undefined);
   scene.dispose();

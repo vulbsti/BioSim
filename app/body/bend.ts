@@ -135,6 +135,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
   }
   section(wall, "bowel", outside);
   const innerRing = section(lining, "folds", mucosa);
+  const backdrop = new Set<T.Material>([mucosa, innerRing]);
   for (const c of cuts) section(c, "bowel", edge);
   const ends = caps.map((g) => add("bowel", new T.Mesh(g.g, edge)));
   const currentPaint = tissue(0xffffff, "chyme", 0.23, 1.77, 0.152);
@@ -411,10 +412,25 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       const site = aboard ? bendIndex(target) : undefined;
       scene.focus(
         site !== undefined ? "selected-villus" : target === "villi" ? "folds" : target,
-        aboard && target === "papilla" ? new Set(ducts.map((d) => d.tube.material)) : undefined,
+        site !== undefined
+          ? backdrop
+          : aboard && target === "papilla"
+            ? new Set(ducts.map((d) => d.tube.material))
+            : undefined,
       );
       // Seen from inside, these surfaces also form the entire background.
       // Keep the ring and the two ducts visible as the pale flake passes.
+      const atLeaf = site !== undefined;
+      mucosa.color.setHex(atLeaf ? 0x914743 : 0xe78e75);
+      innerRing.color.copy(mucosa.color);
+      if (site !== undefined) {
+        // Only the neighbouring projections compete with this one.
+        // Keep the far lining opaque and the character of the passing meal.
+        currentPaint.opacity = a.water ? 0.79 : 0.9;
+        currentPaint.depthWrite = true;
+        debris.material.opacity = 0.67;
+        debris.material.depthWrite = true;
+      }
       if (target === "flake") {
         mucosa.opacity = aboard ? 0.46 : 0.135;
         innerRing.opacity = aboard ? 0.68 : 0.135;

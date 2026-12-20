@@ -43,7 +43,7 @@ export function duodenalPapilla() {
   return new T.Mesh(g.g, tissue(0xffffff, "mucosa", 0.24, 1.7, 0.086));
 }
 
-function projection() {
+function projection(refined = false) {
   const levels = [
     [1.35, -0.31],
     [0.87, 0.22],
@@ -52,13 +52,15 @@ function projection() {
     [0.44, 0.96],
     [0.048, 1],
   ];
-  const g = sheet(levels.length - 1, 6);
+  const curve = refined ? new T.CatmullRomCurve3(levels.map(([w, t]) => v3(w, t, 0))) : undefined;
+  const g = sheet(curve ? 32 : levels.length - 1, curve ? 30 : 8);
   for (let i = 0; i <= g.rows; i++) {
-    const [w, t] = levels[i];
+    const [w, t] = curve ? curve.getPoint(i / g.rows).toArray() : levels[i];
     for (let j = 0; j <= g.columns; j++) {
       const a = (2 * pi * j) / g.columns,
         k = i * (g.columns + 1) + j;
-      g.points.setXYZ(k, w * cos(a) + 0.21 * t * t, 0.56 * w * sin(a), t);
+      const rim = w * (1 + 0.052 * sin(3 * a + t * 2) + 0.032 * cos(5 * a - 4 * t));
+      g.points.setXYZ(k, rim * cos(a) + 0.21 * t * t, 0.56 * rim * sin(a), t);
       const brightness = 0.49 + 0.53 * smooth(-0.12, 0.96, t);
       g.color.setXYZ(k, brightness, 0.95 * brightness, 0.84 * brightness);
     }
@@ -96,9 +98,11 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
   const red = new T.Color(0xc9654d),
     light = new T.Color(0xffb590);
   const ids = new Uint32Array(leaves.instanceMatrix.count);
-  const pinned = scene.add("selected-villus", new T.Mesh(leaves.geometry, leaves.material.clone()));
-  pinned.material.color.set(0xffd7a0);
-  pinned.material.emissive.set(0x713611);
+  const pinned = scene.add(
+    "selected-villus",
+    new T.Mesh(projection(true), tissue(0xffc596, "mucosa", 0.26, 10, 0.067)),
+  );
+  pinned.material.emissive.set(0x994916);
   pinned.matrixAutoUpdate = false;
   pinned.visible = false;
   let chosen: number | undefined;
@@ -107,6 +111,13 @@ export function mucosalLeaves(scene: Scene, rows: Ring[], lining: ReturnType<typ
     if (hit.object === leaves && hit.instanceId !== undefined) return "leaf-" + ids[hit.instanceId];
   }
   function move(s: number, active: boolean, selected?: number) {
+    leaves.material.color.setHex(selected !== undefined ? 0xb39088 : 0xffffff);
+    if (selected !== undefined) {
+      // A shallow translucent layer keeps nearby villi readable. Do not
+      // stack a hundred copies of the back wall behind the selected tip.
+      leaves.material.depthWrite = true;
+      leaves.material.opacity = 0.54;
+    }
     chosen = selected;
     pinned.visible = false;
     leaves.visible = active;
