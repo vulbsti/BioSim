@@ -285,3 +285,9 @@ The [branch illustration](../app/body/branchTip.ts) uses data from the [PDB arch
 - Chaikuad and colleagues, [3T7O](https://www.rcsb.org/structure/3T7O), UDP-glucose from the human glycogenin complex. The donor contributes a sugar-ring template and the nucleotide geometry. The illustration omits some groups for visibility.
 
 The example enlarges the sugars differently from the enzyme. The chain and its fork, motion, phosphate and changing links are illustrative. The separate entries do not show a complex of these components or a time sequence.
+
+## Kidney filter
+
+Heidi Schlehlein, [3D Glomerulus Functional Tissue Unit v1.0](https://doi.org/10.48539/HBM523.RDFD.869), HuBMAP Human Reference Atlas, 2026. Project lead Katy Börner, reviewer Sanjay Jain. [NIH 3D entry](https://3d.nih.gov/entries/3DPX-023604?version=2) · [Source GLB](https://cdn.humanatlas.io/digital-objects/3d-ftu/glomerulus/v1.0/assets/glomerulus.glb) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+[glomerulus.py](../scripts/surfaces/glomerulus.py) welds, reduces, rescales, quantizes and packs both arterioles, the capillary bed and the 15 podocytes. The adapted [surfaces](../app/body/glomerulusAtlas.json) include the nearest podocyte for each capillary vertex. Their colors, the regions of proximity, the surrounding capsule, the fluid, the tubule opening and motion are BioSim illustrations. Locations show a reference anatomy. Surface proximity does not resolve filtration slits or individual blood paths.

@@ -41,6 +41,8 @@ import { validZone, prepareNerves, frameNerves, nervesReady } from "./nerveGeome
 import { prepareTouch, touchReady } from "./touchPath";
 import { nephronSegments } from "./water";
 import { prepareKidneys, renalReady, renalIllustration } from "./kidneyAtlas";
+import { prepareGlomerulus, glomerulusReady } from "./glomerulus";
+import { podocytes, tuftPart } from "./glomerulusStudy";
 import { preparePelvis, pelvicReady } from "./pelvis";
 import { pancreaticBlock, samples as isletSamples } from "./pancreasSites";
 import { brainBlock } from "./brainSurface";
@@ -1766,6 +1768,22 @@ export function BodyView(props: Props) {
       alive = false;
     };
   }, [depth?.kind]);
+  const [glomerulusState, setGlomerulusState] = useState(glomerulusReady() ? "ready" : "loading");
+  useEffect(() => {
+    if (depth?.kind !== "glomerulus") return;
+    let alive = true;
+    prepareGlomerulus().then(
+      () => {
+        if (alive) setGlomerulusState("ready");
+      },
+      () => {
+        if (alive) setGlomerulusState("error");
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [depth?.kind]);
   const state =
     context === "ready" && (depth?.kind === "flavor" || nasal) && nasalState !== "ready"
       ? nasalState
@@ -1777,9 +1795,11 @@ export function BodyView(props: Props) {
             ? "loading"
             : context === "ready" && depth?.kind === "pelvis"
               ? pelvicState
-              : context === "ready" && requiresAtlas
-                ? atlasState
-                : context;
+              : context === "ready" && depth?.kind === "glomerulus"
+                ? glomerulusState
+                : context === "ready" && requiresAtlas
+                  ? atlasState
+                  : context;
   useEffect(() => {
     replayReady?.(state === "ready");
   }, [state, swallowing, replayReady]);
@@ -2418,6 +2438,10 @@ export function BodyView(props: Props) {
         size = close ? Math.max(18.8, 23.5 / camera.aspect) : Math.max(41, 73 / camera.aspect);
         center.set(0, close ? -11.5 : -3.22, 0);
         camera.near = 0.15;
+      } else if (mode === "glomerulus") {
+        size = Math.max(77, 80 / camera.aspect);
+        center.set(0, -3, 0);
+        camera.near = 0.08;
       } else if (mode === "nephron") {
         size = Math.max(139, 221 / camera.aspect);
         center.set(0, 0, 0);
@@ -3135,6 +3159,7 @@ export function BodyView(props: Props) {
           .set(0.035, live.current.zone === "sieve-plate" ? 0.185 : 0.086, 1)
           .setLength(distance)
           .add(center);
+      else if (mode === "glomerulus") camera.position.set(-0.023, 0.26, 1).setLength(distance).add(center);
       else if (mode === "filter-wall")
         camera.position
           .set(0.043, live.current.zone === "renal-slit" ? 0.066 : 0.1, 1)
@@ -4047,6 +4072,7 @@ export function BodyView(props: Props) {
       const dt = last ? Math.min(0.1, (now - last) * 0.001) : 0;
       last = now;
       if (live.current.depth?.kind === "pelvis" && !pelvicReady()) return;
+      if (live.current.depth?.kind === "glomerulus" && !glomerulusReady()) return;
       if (live.current.depth?.kind === "kidney" && !renalReady()) return;
       if ((live.current.depth?.kind === "flavor" || live.current.depth?.kind === "air-entry") && !noseReady())
         return;
@@ -6128,9 +6154,13 @@ export function BodyView(props: Props) {
                                                                 ? depth.back.replace("Back to ", "")
                                                                 : delivery
                                                                   ? "Storage"
-                                                                  : depth.kind === "reserve"
-                                                                    ? "Muscles"
-                                                                    : depth.back}
+                                                                  : depth.kind === "glomerulus"
+                                                                    ? "Nephron"
+                                                                    : depth.kind === "nephron"
+                                                                      ? "Section"
+                                                                      : depth.kind === "reserve"
+                                                                        ? "Muscles"
+                                                                        : depth.back}
                 </button>
               ))}
             {depth.kind === "axon" && (
@@ -8892,16 +8922,69 @@ export function BodyView(props: Props) {
                   Inside AQP2
                 </button>
               </>
+            ) : depth.kind === "glomerulus" ? (
+              <>
+                <select
+                  className="kneeParts tuftCells"
+                  value={tuftPart(depth.target)?.n ?? 0}
+                  aria-label="Wrapping cell"
+                  onChange={(e) =>
+                    study(
+                      address(
+                        "glomerulus",
+                        depth.parent,
+                        Number(e.target.value) ? "cell-" + e.target.value : "cells",
+                      ),
+                    )
+                  }
+                >
+                  <option value={0}>All cells</option>
+                  {podocytes.map((n) => (
+                    <option value={n} key={n}>
+                      Cell {n}
+                    </option>
+                  ))}
+                </select>
+                {tuftPart(depth.target) && (
+                  <button
+                    className="depthBack"
+                    onClick={() =>
+                      study(
+                        address(
+                          "glomerulus",
+                          depth.parent,
+                          (depth.target.startsWith("cell-") ? "loop-" : "cell-") + tuftPart(depth.target)!.n,
+                        ),
+                      )
+                    }
+                  >
+                    {depth.target.startsWith("cell-") ? "Under cell" : "Show cell"}
+                  </button>
+                )}
+                <button className="depthBack" onClick={() => study(address("filter-wall", props.view))}>
+                  Filter wall
+                </button>
+              </>
             ) : depth.kind === "nephron" ? (
               <>
                 {["", "filter", "blood", "recovery"].includes(depth.target) && (
-                  <button className="depthBack" onClick={() => study(address("filter-wall", props.view))}>
-                    Filter wall
-                  </button>
+                  <>
+                    <button className="depthBack" onClick={() => study(address("glomerulus", props.view))}>
+                      Glomerulus
+                    </button>
+                    <button className="depthBack" onClick={() => study(address("filter-wall", props.view))}>
+                      Filter wall
+                    </button>
+                  </>
                 )}
                 {["", "filter", "blood", "recovery", "gate", "duct"].includes(depth.target) && (
-                  <button className="depthBack" onClick={() => study(address("collecting", props.view))}>
-                    Open collecting duct
+                  <button
+                    className="depthBack"
+                    aria-label="Open collecting duct"
+                    onClick={() => study(address("collecting", props.view))}
+                  >
+                    <span className="ductLong">Open collecting duct</span>
+                    <span className="ductShort">Duct</span>
                   </button>
                 )}
               </>
@@ -9519,7 +9602,9 @@ export function BodyView(props: Props) {
             />
           )}
           <div
-            className={depth.kind === "nephron" ? "sites nephronSites" : "sites"}
+            className={
+              depth.kind === "nephron" || depth.kind === "glomerulus" ? "sites nephronSites" : "sites"
+            }
             role="group"
             aria-label="Inspect the tissue"
           >

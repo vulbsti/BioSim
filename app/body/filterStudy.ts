@@ -76,7 +76,7 @@ export function filterStudy(parent: string, target: string): Study {
     sites,
     parent: parent || "nephron~kidney~filter",
     target: chosen?.id ?? "",
-    back: "Back to nephron",
+    back: parent.split("~")[0] === "glomerulus" ? "Back to filter" : "Back to nephron",
     title: chosen?.name ?? "What gets through?",
     scope: "Both kidneys",
     opening: "Open filter vessel",

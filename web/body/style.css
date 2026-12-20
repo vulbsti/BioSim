@@ -11664,3 +11664,23 @@ body:has(.whereAtlas[open]) {
     padding-inline: 5px;
   }
 }
+@media (max-width: 710px) {
+  .whole .bodyScene .tuftCells {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+  .whole .depthTop:has(.tuftCells) button {
+    padding-inline: 5px;
+  }
+}
+.whole .ductShort {
+  display: none;
+}
+@media (max-width: 710px) {
+  .whole .ductLong {
+    display: none;
+  }
+  .whole .ductShort {
+    display: inline;
+  }
+}
