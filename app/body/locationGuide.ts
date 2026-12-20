@@ -1,9 +1,14 @@
 import type { StudyKind } from "./depth";
 import { locations, type MapKey } from "./landmarks";
 import outlines from "./locations.json" with { type: "json" };
+import { thoracicPoints } from "./thoracicPath";
 import { organs, type Region } from "./organs";
 
-type Shape = keyof typeof outlines;
+// Project the same illustrative route as the 3D scene without loading Three.
+const thoracicPlan = thoracicPoints.map(([x, y]) => [450 + x, 1735 - y]);
+export const [outletX, outletY] = thoracicPlan.at(-1)!;
+export const mapOutlines = { ...outlines, thoracic: "M" + thoracicPlan.map((p) => p.join(",")).join(" ") };
+type Shape = keyof typeof mapOutlines;
 const references = {
   nose: ["Nose", "Between the eyes and mouth", "face"],
   eyes: ["Eyes", "At the front of the skull", "face"],
@@ -12,6 +17,14 @@ const references = {
   windpipe: ["Airway", "From the windpipe into the two lungs", "lungs"],
   esophagus: ["Esophagus", "Behind the windpipe, leading to the stomach", "stomach"],
   bend: ["Duodenum", "First bend after the stomach", "gut"],
+  pancreaticDuct: [
+    "Pancreatic duct",
+    "Carries digestive juice from the pancreas into the duodenum",
+    "pancreas",
+  ],
+  thoracic: ["Thoracic duct", "Carries lymph from the abdomen up through the chest to a vein", "vessels"],
+  leftVeins: ["Left venous angle", "Veins from the head and arm meet near the left collarbone", "vessels"],
+  clavicle: ["Left collarbone", "Between the breastbone and the left shoulder", "bones"],
   small: ["Small intestine", "Inside the frame of the colon", "gut"],
   colon: ["Colon", "Around the small intestine", "gut"],
   ureters: ["Ureters", "From the kidneys to the bladder", "kidneys"],
@@ -90,6 +103,8 @@ const local: Partial<Record<StudyKind, Site>> = {
   colon: "colon",
   "colon-path": "colon",
   flora: "colon",
+  "lipase-cut": "bend",
+  "lymph-valve": "leftVeins",
   proteolysis: "bend",
   "pan-amylase": "bend",
   mixing: "bend",
@@ -106,7 +121,9 @@ const local: Partial<Record<StudyKind, Site>> = {
   "caval-return": "liver",
 };
 const regional = { face: "mouth", muscle: "thighs", bones: "limbs", vessels: "arteries" } as const;
-export function locateSite(focus: Region, kind: StudyKind): Site {
+export function locateSite(focus: Region, kind: StudyKind, target?: string): Site {
+  if (kind === "lymph" && (target === "angle" || target === "vein")) return "leftVeins";
+  if (kind === "lymph" && target !== "intestinal") return "thoracic";
   return local[kind] ?? (focus in regional ? regional[focus as keyof typeof regional] : (focus as MapKey));
 }
 
@@ -122,9 +139,14 @@ const neighborhoods: Neighborhood[] = [
   { center: [450, 260], height: 142, sites: ["thyroid", "parathyroids", "windpipe", "esophagus"] },
   { center: [450, 368], height: 435, sites: ["esophagus", "windpipe", "lungs", "stomach"] },
   { center: [450, 415], height: 330, sites: ["heart", "lungs", "thymus", "sternum", "windpipe"] },
+  { center: [490, 339], height: 188, sites: ["leftVeins", "clavicle", "windpipe", "heart"] },
   { center: [450, 574], height: 255, sites: ["stomach", "liver", "pancreas", "gallbladder", "spleen"] },
   { center: [450, 610], height: 235, sites: ["adrenals", "kidneys", "pancreas", "spleen"] },
-  { center: [450, 608], height: 225, sites: ["bend", "stomach", "pancreas", "gallbladder"] },
+  {
+    center: [450, 608],
+    height: 235,
+    sites: ["bend", "stomach", "pancreas", "pancreaticDuct", "gallbladder"],
+  },
   { center: [450, 708], height: 436, sites: ["gut", "stomach", "pancreas"] },
   { center: [450, 724], height: 418, sites: ["colon", "small", "bend", "stomach"] },
   { center: [450, 730], height: 412, sites: ["bladder", "ureters", "kidneys", "pelvic"] },
@@ -134,7 +156,9 @@ const neighborhoods: Neighborhood[] = [
   { center: [450, 864], height: 1800, sites: ["limbs", "arteries", "skin", "heart"] },
 ];
 // Always keep the same framing as the user compares neighbors.
-export function neighborhood(site: Site) {
+export function neighborhood(site: Site, kind?: StudyKind): Neighborhood {
+  if (site === "thoracic" || (kind === "lymph" && site === "small"))
+    return { center: [450, 557], height: 620, sites: ["small", "thoracic", "leftVeins", "heart", "lungs"] };
   const choices = neighborhoods.filter((n) => n.sites.includes(site));
   if (site === "brain") return choices.find((n) => n.sites.includes("ears"))!;
   if (site === "windpipe") return choices.find((n) => n.sites[0] === "esophagus")!;

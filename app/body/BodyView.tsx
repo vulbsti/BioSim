@@ -12586,6 +12586,7 @@ export function BodyView(props: Props) {
               pause={props.share.pause}
               name={props.visits.here.name}
               kind={depth.kind}
+              target={depth.target}
               focus={props.focus}
               locate={props.locate}
             />

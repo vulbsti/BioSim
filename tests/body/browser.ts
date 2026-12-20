@@ -13532,6 +13532,57 @@ try {
       assert.equal(await camera(), view);
     }
   }
+  {
+    const map = p.getByRole("dialog", { name: "Where in the body?" }),
+      path = p.getByRole("navigation", { name: "Following a path" });
+    for (const [q, tissue, where, piece, region, control] of [
+      [
+        "case=meal&dose=75&food=mixed&t=48&organ=pancreas&view=lipase-cut~mixing!biliary!!pair&trace=fatUptake&path=Fat.6&still=1&phase=.26&angle=lipase-fold&pose=0,0,1,0,0,0&compare=lipase",
+        "lipase-cut",
+        "Duodenum",
+        "Pancreatic duct",
+        "pancreas",
+        "Two lipase cuts",
+      ],
+      [
+        "case=meal&dose=75&food=mixed&t=120&trace=lymphOutflow&organ=gut&view=lymph-valve~lymph!fat-body!angle&path=Fat.8&phase=.47&still=1&cut=100&angle=lymph-wall&pose=.045,-.05,.998,0,0,0",
+        "lymph-valve",
+        "Left collarbone",
+        "Left venous angle",
+        "blood vessels",
+        "One lymph pulse",
+      ],
+    ]) {
+      await p.goto(url + "?" + q);
+      await ready();
+      const detail = p.locator('.bodyScene[data-state=ready] canvas[data-tissue="' + tissue + '"]');
+      await detail.waitFor();
+      await p.waitForTimeout(550);
+      const phase = p.getByLabel(control, { exact: true });
+      await phase.fill("44");
+      const pos = await detail.getAttribute("data-camera"),
+        time = new URL(p.url()).searchParams.get("t"),
+        stop = await path.locator("small").innerText();
+      assert.equal(time, new URLSearchParams(q).get("t"));
+      await click("Where in the body?");
+      await map.waitFor();
+      assert.ok((await map.locator("h2").innerText()).startsWith(where));
+      assert.ok(await map.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+      assert.match(await map.innerText(), /Gold · /);
+      await map.getByRole("button", { name: piece, exact: true }).click();
+      assert.equal(await detail.getAttribute("data-camera"), pos);
+      await click("Show " + region + " on body");
+      await ready();
+      await p.locator('.bodyScene[data-state=ready] canvas[data-tissue=""]').waitFor();
+      assert.equal(await path.locator("small").innerText(), stop);
+      await click("Previous view");
+      await detail.waitFor();
+      assert.equal(await detail.getAttribute("data-camera"), pos);
+      assert.equal(await phase.inputValue(), "44");
+      assert.equal(new URL(p.url()).searchParams.get("t"), time);
+      assert.equal(await path.locator("small").innerText(), stop);
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

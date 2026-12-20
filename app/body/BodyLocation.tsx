@@ -2,7 +2,16 @@ import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronRight, X } from "lucide-react";
 import type { StudyKind } from "./depth";
-import { describeSite, locateSite, neighborhood, referenceShapes, type Site } from "./locationGuide";
+import {
+  describeSite,
+  locateSite,
+  neighborhood,
+  referenceShapes,
+  outletX,
+  outletY,
+  mapOutlines,
+  type Site,
+} from "./locationGuide";
 import outlines from "./locations.json" with { type: "json" };
 import { organs, type Region } from "./organs";
 
@@ -25,27 +34,33 @@ function rounded(key: keyof typeof outlines) {
     })
     .join("");
 }
-const paths = Object.fromEntries(
-  (Object.keys(outlines) as Array<keyof typeof outlines>).map((key) => [key, rounded(key)]),
-);
+const paths = Object.fromEntries([
+  ...(Object.keys(outlines) as Array<keyof typeof outlines>).map((key) => [key, rounded(key)]),
+  ["thoracic", mapOutlines.thoracic],
+]);
 type Props = {
+  target: string;
   focus: Region;
   kind: StudyKind;
   name: string;
   locate: (region: Region) => void;
   pause: () => void;
 };
-export function BodyLocation({ focus, kind, name, locate, pause }: Props) {
-  const site = locateSite(focus, kind);
+export function BodyLocation({ focus, kind, target, name, locate, pause }: Props) {
+  const site = locateSite(focus, kind, target);
   const dialog = useRef<HTMLDialogElement>(null);
   const [chosen, choose] = useState<Site>();
-  const guide = neighborhood(site);
+  const guide = neighborhood(site, kind);
+  const lymph = kind === "lymph" || kind === "lymph-valve";
+  const duct = site === "bend";
   const [x, y] = guide.center,
     h = guide.height,
     w = h * 1.32;
   const window = [x - w / 2, y - h / 2, w, h].join(" ");
   const { name: label, place, region } = describeSite(chosen ?? site);
   const all = [site, ...guide.sites.filter((s) => s !== site)];
+  const comparison = [...all.filter((s) => s !== (chosen ?? site)), chosen ?? site];
+  if (duct) comparison.sort((a, b) => Number(a === "pancreaticDuct") - Number(b === "pancreaticDuct"));
   return (
     <>
       <button
@@ -61,7 +76,13 @@ export function BodyLocation({ focus, kind, name, locate, pause }: Props) {
       >
         <svg viewBox="0 0 900 1770" aria-hidden="true">
           <path d={paths.skin} stroke="currentColor" strokeWidth="58" fill="#497180" />
-          <path d={outlines[site]} stroke="#96fff0" strokeWidth="115" strokeLinejoin="round" fill="#96fff0" />
+          <path
+            d={mapOutlines[site]}
+            stroke="#96fff0"
+            strokeWidth="115"
+            strokeLinejoin="round"
+            fill={site === "thoracic" ? "none" : "#96fff0"}
+          />
         </svg>
         <em>Map</em>
       </button>
@@ -96,7 +117,7 @@ export function BodyLocation({ focus, kind, name, locate, pause }: Props) {
                     d={paths[chosen]}
                     stroke="#87f5df"
                     strokeWidth={13}
-                    fill="#63e6ce"
+                    fill={chosen === "thoracic" ? "none" : "#63e6ce"}
                     strokeLinejoin="round"
                   />
                   {h < 1650 && (
@@ -136,20 +157,61 @@ export function BodyLocation({ focus, kind, name, locate, pause }: Props) {
                         vectorEffect="non-scaling-stroke"
                       />
                     ))}
-                  {[...all.filter((s) => s !== chosen), chosen].map((s) => (
-                    <path
-                      key={s}
-                      className={s === chosen ? "here" : s === site ? "neighbor originSite" : "neighbor"}
-                      d={paths[s]}
-                      vectorEffect="non-scaling-stroke"
-                      onClick={() => choose(s)}
-                    >
-                      <title>{describeSite(s).name}</title>
-                    </path>
-                  ))}
+                  {comparison
+                    .filter((s) => s !== "thoracic")
+                    .map((s) => (
+                      <path
+                        key={s}
+                        className={
+                          s === "pancreaticDuct"
+                            ? "mapDuct"
+                            : s === chosen
+                              ? "here"
+                              : s === site
+                                ? "neighbor originSite"
+                                : "neighbor"
+                        }
+                        d={paths[s]}
+                        vectorEffect="non-scaling-stroke"
+                        onClick={() => choose(s)}
+                      >
+                        <title>{describeSite(s).name}</title>
+                      </path>
+                    ))}
+                  {lymph && (
+                    <g stroke="#ffd087" strokeLinejoin="round" strokeLinecap="round">
+                      <path
+                        d={mapOutlines.thoracic}
+                        fill="none"
+                        strokeWidth={chosen === "thoracic" ? 4 : 3}
+                        vectorEffect="non-scaling-stroke"
+                        style={{
+                          pointerEvents: all.includes("thoracic") ? "stroke" : "none",
+                          cursor: "pointer",
+                        }}
+                        onClick={() => choose("thoracic")}
+                      >
+                        <title>Illustrated thoracic duct</title>
+                      </path>
+                      <circle
+                        onClick={() => choose("leftVeins")}
+                        style={{ cursor: "pointer" }}
+                        cx={outletX}
+                        cy={outletY}
+                        r={h * 0.025}
+                        strokeWidth="2"
+                        fill="#123a42"
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    </g>
+                  )}
                 </svg>
               </div>
-              <p className="whereNote">Front view · the body’s left is on your right</p>
+              <p className="whereNote">
+                Front view · the body’s left is on your right
+                {lymph && <b>Gold · illustrated thoracic duct and outlet</b>}
+                {duct && <b>Gold · pancreatic duct</b>}
+              </p>
               <div role="group" aria-label="Compare positions" className="whereSites">
                 {all.map((s) => (
                   <button
@@ -163,7 +225,12 @@ export function BodyLocation({ focus, kind, name, locate, pause }: Props) {
                 ))}
               </div>
               <div className="wherePlace" aria-live="polite">
-                <strong>{label}</strong> · {place}
+                <strong>{label}</strong> ·{" "}
+                {chosen === "bend" && kind === "lipase-cut"
+                  ? "Lipase arrives through the duct and acts on a fat droplet here."
+                  : chosen === "leftVeins" && lymph
+                    ? "Lymph joins blood here in this example. The exact outlet varies."
+                    : place}
               </div>
               <div className="whereFoot">
                 <span>Atlas landmarks only. A sample can represent many sites.</span>

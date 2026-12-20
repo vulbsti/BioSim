@@ -11259,6 +11259,22 @@ body:has(.whereAtlas[open]) {
   fill: #b4e8ff;
   fill-opacity: 0.62;
 }
+.whereDrawing .mapDuct {
+  fill: #ffbd6b;
+  stroke: #ffdf9f;
+  stroke-width: 1.25;
+  cursor: pointer;
+}
+.whereDrawing .mapDuct:hover {
+  stroke: #fffaed;
+  stroke-width: 2;
+}
+.whereNote b {
+  display: block;
+  margin-top: 4px;
+  font-weight: 550;
+  color: #ffcf87;
+}
 .whereDrawing .here {
   fill: #52ddbd;
   fill-opacity: 0.82;

@@ -7271,8 +7271,7 @@ test("Every pit retains its own highlighted film, contact and phase on the same 
     v.dispose();
   }
 });
-import { describeSite, locateSite, neighborhood } from "../../app/body/locationGuide";
-import mapOutlines from "../../app/body/locations.json" with { type: "json" };
+import { describeSite, locateSite, neighborhood, mapOutlines } from "../../app/body/locationGuide";
 test("A tissue opened independently has a surrounding region, including studies entered through another organ", () => {
   assert.equal(locateSite("stomach", "amylase"), "mouth");
   assert.equal(locateSite("stomach", "gastric-fluid"), "stomach");
@@ -9748,4 +9747,24 @@ test("All eleven sheets keep their atlas identity on either side, with the press
     }
   }
   assert.equal(unique.size, 11);
+});
+test("The map names the place where fat is split or delivered, including on entry from another organ", () => {
+  for (const origin of ["pancreas", "liver", "gut", "gallbladder"] as const) {
+    assert.equal(locateSite(origin, "lipase-cut"), "bend");
+    assert.equal(locateSite(origin, "mixing"), "bend");
+  }
+  for (const key of ["lipase-cut", "mixing", "proteolysis", "pan-amylase", "bend"])
+    assert.equal(viewedAt(key), "Duodenum");
+  const linked = destinations.filter((d) => nearOrgan(d, "pancreas", "lipase-cut")).map(sceneKey);
+  for (const key of ["bend", "biliary", "mixing", "pan-amylase", "acinus"])
+    assert.ok(linked.includes(key), key);
+  assert.ok(!linked.includes("beta-release"));
+  assert.ok(neighborhood("bend").sites.includes("pancreaticDuct"));
+  assert.equal(viewedAt("lymph-valve"), "Left collarbone");
+  assert.equal(locateSite("gut", "lymph-valve"), "leftVeins");
+  assert.equal(locateSite("vessels", "lymph", "angle"), "leftVeins");
+  assert.equal(locateSite("gut", "lymph", "duct"), "thoracic");
+  assert.equal(locateSite("vessels", "lymph", "intestinal"), "small");
+  assert.ok(neighborhood("leftVeins").sites.includes("clavicle"));
+  assert.ok(neighborhood("thoracic").sites.includes("leftVeins"));
 });
