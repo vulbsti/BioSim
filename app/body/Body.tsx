@@ -458,6 +458,11 @@ export default function Body() {
       }
       enteredPatch.current = bodySelection;
       if (enteredPatch.current) return;
+      const fromPreview = enterInside.current?.fromPreview();
+      if (fromPreview) {
+        study(fromPreview);
+        return;
+      }
       study(
         focus === "vessels" || (focus === "gut" && (id === "drink" || id === "meal"))
           ? "activity"
@@ -1688,7 +1693,7 @@ export default function Body() {
     }
     const next = nerveVisit(depth, sameBite(depth, d.view));
     study(next);
-    enterInside.current?.(next);
+    enterInside.current?.prepare(next);
     if (d.view === "swallow") {
       replay.lookAt("throat");
       if (!swallowing) replay.seek(42);

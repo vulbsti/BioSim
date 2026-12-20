@@ -813,13 +813,18 @@ export function studyFor(
       .map((s) =>
         s.id === "muscle"
           ? { ...s, id: "wall", name: "Wave" }
-          : s.id === "juice"
+          : s.id === "meal" && id === "meal"
             ? {
                 ...s,
-                name: "Juice",
-                note: "Pale streaks trace clear gastric juice from enlarged pits in the stomach lining. Choose One gland for the cells that release acid and enzymes. Choose In the juice to go closer.",
+                note: "Large pieces turn back while small fragments leave with liquid. Move toward the outlet and play one wave to see the difference.",
               }
-            : s,
+            : s.id === "juice"
+              ? {
+                  ...s,
+                  name: "Juice",
+                  note: "Pale streaks trace clear juice from enlarged pits. Choose One gland to see the cells that release acid and enzymes.",
+                }
+              : s,
       );
     const site = sites.find((s) => s.id === target);
     return {
@@ -1031,7 +1036,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean):
       id: "juice",
       name: "Gastric juice",
       color: "#ffdf9a",
-      note: "Glands release gastric juice. Open One gland to see the sources of acid and enzymes. Enlarged glints show the route. We do not measure secretion volume.",
+      note: "Step inside to follow the pale glints of juice down the folds. One gland shows which cells release acid and enzymes.",
     },
     {
       id: "gate",
@@ -1054,7 +1059,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean):
       color: water ? "#60def1" : "#ffaf5c",
       note: water
         ? "Liquid leaves the stomach for the intestine. Watch the water level fall as you scrub forward."
-        : "Compare 1 and 12 minutes. Coarse pieces turn back at the outlet. Small fragments pass with liquid. The bread-like texture illustrates mixing.",
+        : "Step inside to see which pieces turn back at the outlet. Compare the bread-like pieces at 1 and 12 minutes.",
     });
   const site = sites.find((s) => s.id === target);
   return {
@@ -1070,7 +1075,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean):
         ? "No food or drink was added in this experiment. Choose Meal or Water to see contents."
         : water
           ? "Follow water through the narrowing outlet. Drag the timeline to see the pool drain."
-          : "Watch a squeeze. Compare 1, 12 and 45 minutes under the chart to see the meal break apart."),
+          : "Drag the wall open. Select Gastric juice, Contents or Outlet, then Step inside to see it at work."),
     metrics: water
       ? ["water", "drinkOutflow", "intestinalWater"]
       : mixed

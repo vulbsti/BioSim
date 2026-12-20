@@ -220,7 +220,7 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
   drink: { stomach: "water", gut: "intestinalWater", kidneys: "urine", bladder: "bladder" },
   heat: { heart: "heartRate", skin: "sweat", kidneys: "urine" },
 };
-export type InsideView = (view: string) => void;
+export type InsideView = { fromPreview: () => string; prepare: (view: string) => void };
 type Props = {
   enterInside: Ref<InsideView>;
   otherRun: string;
@@ -955,13 +955,22 @@ export function BodyView(props: Props) {
   }
   // Enter through Explore without replacing the active clock or replay.
   // A dry bend still opens as a section, with no invented portion.
-  useImperativeHandle(props.enterInside, () => (destination: string) => {
-    if (destination === "chambers") goInHeart("in-lv-mitral");
-    if (destination.startsWith("air-entry~") && destination.endsWith("~~inside"))
-      setOpenings((prev) => ({ ...prev, "air-travel": 61 }));
-    if (destination.startsWith("bend~"))
-      moveInBend(followingAllowed(entryAt(props.frame, 0)) ? "in-bend" : "duodenum");
-  });
+  useImperativeHandle(props.enterInside, () => ({
+    // Enter at the opening the visitor was looking through. Edits in
+    // the close section stay local when they return to the body.
+    fromPreview() {
+      if (!openInPlace || mealCut === 0) return "";
+      setOpenings((prev) => ({ ...prev, cutaway: mealCut }));
+      return "cutaway";
+    },
+    prepare(destination: string) {
+      if (destination === "chambers") goInHeart("in-lv-mitral");
+      if (destination.startsWith("air-entry~") && destination.endsWith("~~inside"))
+        setOpenings((prev) => ({ ...prev, "air-travel": 61 }));
+      if (destination.startsWith("bend~"))
+        moveInBend(followingAllowed(entryAt(props.frame, 0)) ? "in-bend" : "duodenum");
+    },
+  }));
   const [atBond, showBond] = useState(mark?.zone === "peptide-bond");
   const [atAcidGate, showAcidGate] = useState(mark?.zone === "potassium-site");
   const [cellSide, seeSide] = useState(
@@ -8046,7 +8055,8 @@ export function BodyView(props: Props) {
                     className="depthBack"
                     onClick={() => {
                       traceBite(biteId(depth.target));
-                      study(address("antrum", props.view, depth.targetGroup === "meal" ? depth.target : ""));
+                      facePits(depth.target === "juice");
+                      study(address("antrum", props.view, depth.target === "muscle" ? "wall" : depth.target));
                     }}
                   >
                     {depth.targetGroup === "meal" ? "Follow this bite" : "Step inside"}
