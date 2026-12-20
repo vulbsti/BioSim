@@ -1742,7 +1742,8 @@ export function BodyView(props: Props) {
   const oilPair = !!depth?.oilPair && props.digestion.half && props.series.trial === "lipase";
   const fitDuct = wide === "duct" && !props.focus && props.id === "meal" && !monitoring && !survey;
   const zone = depth?.elbow
-    ? (depth.elbow.left ? "left-arm" : "right-arm") + (depth.elbow.zoom ? "-joint" : "")
+    ? (depth.elbow.left ? "left-arm" : "right-arm") +
+      (depth.elbow.turn !== undefined ? "-turn" : depth.elbow.zoom ? "-joint" : "")
     : depth?.waterStep
       ? "one-crossing"
       : fitDuct
@@ -2976,9 +2977,14 @@ export function BodyView(props: Props) {
         camera.near = 8;
       } else if (mode === "elbow") {
         const zoom = live.current.zone.endsWith("-joint");
-        size = zoom ? Math.max(232, 264 / camera.aspect) : Math.max(822, 735 / camera.aspect);
-        if (zoom) center.set(0, 14, 0);
-        else center.set(live.current.zone.startsWith("left") ? -146 : 146, -36, 0);
+        if (live.current.zone.endsWith("-turn")) {
+          size = Math.max(367, 590 / camera.aspect);
+          center.set(live.current.zone.startsWith("left") ? 156 : -156, -104, 58);
+        } else {
+          size = zoom ? Math.max(232, 264 / camera.aspect) : Math.max(822, 735 / camera.aspect);
+          if (zoom) center.set(0, 14, 0);
+          else center.set(live.current.zone.startsWith("left") ? -146 : 146, -36, 0);
+        }
         camera.near = 1;
       } else if (mode === "knee" || mode === "tap") {
         size = Math.max(813, 1160 / camera.aspect);
@@ -5115,7 +5121,7 @@ export function BodyView(props: Props) {
         depth?.ear === oldSound &&
         depth?.optics === oldOptics &&
         depth?.light === oldLight &&
-        depth?.elbow?.bend === oldElbow &&
+        (depth?.elbow?.turn ?? depth?.elbow?.bend) === oldElbow &&
         depth?.knee === oldKnee &&
         (depth?.turn ? turnMode(depth.turn) : "") === (canvas.dataset.turn ?? "") &&
         (depth?.earLeft === undefined ? "" : depth.earLeft ? "left" : "right") ===
@@ -5189,7 +5195,7 @@ export function BodyView(props: Props) {
       oldSound = depth?.ear;
       oldOptics = depth?.optics;
       oldLight = depth?.light;
-      oldElbow = depth?.elbow?.bend;
+      oldElbow = depth?.elbow?.turn ?? depth?.elbow?.bend;
       oldKnee = depth?.knee;
       oldIsolate = isolated;
       if (
@@ -8888,28 +8894,79 @@ export function BodyView(props: Props) {
                 <span>One sarcomere · illustrative</span>
               )
             ) : depth.elbow ? (
-              <>
-                <button
-                  className="depthBack"
-                  onClick={() => study(variant(depth, depth.elbow!.zoom ? "" : "joint", depth.target))}
-                >
-                  {depth.elbow.zoom ? "Full arm" : "Elbow joint"}
-                </button>
-                <button
-                  className="depthBack"
-                  aria-pressed={depth.target === "biceps"}
-                  onClick={() => study(targetAddress(depth, "biceps"))}
-                >
-                  Biceps
-                </button>
-                <button
-                  className="depthBack"
-                  aria-pressed={depth.target === "triceps"}
-                  onClick={() => study(targetAddress(depth, "triceps"))}
-                >
-                  Triceps
-                </button>
-              </>
+              depth.elbow.turn !== undefined ? (
+                <>
+                  <button
+                    className="depthBack"
+                    aria-pressed={depth.target === "radius"}
+                    onClick={() => study(targetAddress(depth, "radius"))}
+                  >
+                    Radius
+                  </button>
+                  <button
+                    className="depthBack"
+                    aria-pressed={depth.target === "ulna"}
+                    onClick={() => study(targetAddress(depth, "ulna"))}
+                  >
+                    Ulna
+                  </button>
+                  <button
+                    className="depthBack"
+                    aria-pressed={depth.target === "thumb"}
+                    onClick={() => study(targetAddress(depth, "thumb"))}
+                  >
+                    Thumb
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    className="depthBack"
+                    onClick={() => study(variant(depth, depth.elbow!.zoom ? "" : "joint", depth.target))}
+                  >
+                    {depth.elbow.zoom ? "Full arm" : "Elbow joint"}
+                  </button>
+                  <button
+                    className="depthBack"
+                    onClick={() =>
+                      study(
+                        variant(
+                          { ...depth, parent: props.view },
+                          "turn",
+                          [
+                            "radius",
+                            "ulna",
+                            "supinator",
+                            "pronators",
+                            "membrane",
+                            "quadratus",
+                            "wrist",
+                            "hand",
+                          ].includes(depth.target)
+                            ? depth.target
+                            : "",
+                        ),
+                      )
+                    }
+                  >
+                    Turn palm
+                  </button>
+                  <button
+                    className="depthBack armQuick"
+                    aria-pressed={depth.target === "biceps"}
+                    onClick={() => study(targetAddress(depth, "biceps"))}
+                  >
+                    Biceps
+                  </button>
+                  <button
+                    className="depthBack armQuick"
+                    aria-pressed={depth.target === "triceps"}
+                    onClick={() => study(targetAddress(depth, "triceps"))}
+                  >
+                    Triceps
+                  </button>
+                </>
+              )
             ) : props.knee ? (
               <>
                 <button

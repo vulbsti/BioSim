@@ -59,7 +59,7 @@ import { contour } from "../../app/body/incision";
 import { landmarks, extraOrgans, locationsList } from "../../app/body/landmarks";
 import { findLocations } from "../../app/body/Locations";
 import { type Piece } from "../../app/body/explore";
-import { studyFor } from "../../app/body/depth";
+import { address, studyFor } from "../../app/body/depth";
 import outline from "../../app/body/locations.json" with { type: "json" };
 import { flowVolume, flowLayer, traceRegion } from "../../app/body/flow";
 import { legBlood, deliveryIds } from "../../app/body/trails";
@@ -75,7 +75,7 @@ import * as T from "three";
 import { refine } from "../../app/pulse/refine";
 import { opticIds } from "../../app/body/visualStudy";
 import { elbowScene } from "../../app/body/elbow";
-import { elbowStudy, upperLimb } from "../../app/body/elbowStudy";
+import { elbowStudy, upperLimb, turnStudy } from "../../app/body/elbowStudy";
 import { legScene } from "../../app/body/knee";
 import { kneeStudy, rightLegIds } from "../../app/body/movement";
 import { kneeAt, flexionLimit } from "../../app/simulation/knee";
@@ -3177,6 +3177,48 @@ test("the assembled body retains every selectable range, group and connection", 
       }
     }
     arm.dispose();
+    {
+      const joint = elbowScene(body);
+      for (const left of [true, false]) {
+        const armView = address("elbow", "FJ1478" + (left ? "M" : "") + "~body", "biceps");
+        const m = turnStudy(armView, "thumb", false);
+        const centers = (id: string) => {
+          const obj = joint.group.getObjectByName(id) as T.Mesh;
+          const g = obj.geometry,
+            attr = g.getAttribute("position");
+          let centroid = new T.Vector3();
+          for (let i = 0; i < attr.count; i++)
+            centroid.add(new T.Vector3().fromBufferAttribute(attr, i).applyMatrix4(obj.matrixWorld));
+          return centroid.multiplyScalar(1 / attr.count);
+        };
+        let fixed: T.Vector3 | undefined,
+          near: T.Vector3 | undefined,
+          far: T.Vector3 | undefined,
+          held: T.Vector3 | undefined;
+        for (const deg of [0, 74, 148]) {
+          m.elbow!.turn = deg;
+          joint.update(rest, 0, 0, "thumb", 0.93, 0, false, m);
+          joint.group.updateMatrixWorld(true);
+          const u = centers("ulna"),
+            r = centers("radius"),
+            a = centers("thumb");
+          const wrist = centers("wrist");
+          if (!fixed) {
+            fixed = u;
+            near = r;
+            far = a;
+            held = wrist;
+            continue;
+          }
+          assert.ok(fixed.distanceTo(u) < 0.001);
+          assert.ok(a.distanceTo(far!) > 49);
+          assert.ok(r.distanceTo(near!) > 9);
+          assert.ok(Math.abs(a.distanceTo(wrist) - far!.distanceTo(held!)) < 0.001);
+          assert.ok(Math.abs(a.distanceTo(r) - far!.distanceTo(near!)) < 0.001);
+        }
+      }
+      joint.dispose();
+    }
   }
   paint(body, null, rest, rest, 0, 0, -1, "meal", true);
   assert.equal(portal.material.uniforms.transfer.value.y, 0);

@@ -442,6 +442,12 @@ Select a muscle in either arm, or a supported bone in the skeleton. The [arm stu
 
 The [guided movement](../app/body/elbow.ts) uses a single axis fitted near the lower end of the humerus. The arm starts at an estimated 14° bend and can move to 116°. The upper arm, wrist angle and rotation of the forearm remain fixed. The flexor bellies shorten and the extensor tendons turn around the back of the elbow. Shape changes, tendon tint and the path between poses are illustrative. Angle, motion and muscle activity are independent of the earlier walk and of any personal measurements. Surface checks catch gross separation. They cannot predict force, joint pressure or individual range of motion.
 
+### What turns the palm?
+
+**Turn palm** keeps the chosen side and opens a separate extended pose. Track the thumb across the ulna, then select the radius and rotate the view to compare its two ends. The radius, wrist bones, palm and fingers rotate as one unit around an estimated line from the radial head to the head of the ulna. The fixed ulna is a teaching simplification. Real motion includes small shifts at both ends. The scale starts at this atlas pose and covers an illustrative 148° turn. See [the joint near the wrist](https://pmc.ncbi.nlm.nih.gov/articles/PMC6032773/), [radial head travel](https://pubmed.ncbi.nlm.nih.gov/17923306/) and [the muscles of rotation](https://www.ncbi.nlm.nih.gov/books/NBK551614/).
+
+The [forearm tissue animation](../app/body/forearm.ts) uses original surfaces for the pronators, supinator and membrane between the bones. Local rotations blend across each surface according to its distance to the bones or its position along the forearm. Near contact, surfaces can overlap. Tissue stretch, load and muscle activity cannot be read from those shapes. Return restores the held elbow angle separately from this turn.
+
 ## Seated knee extension
 
 The [seated leg](../app/body/knee.ts) turns a right BodyParts3D leg into a sitting position. [Each added muscle or tendon](../app/body/legAttachments.ts) keeps its atlas identifier. The hip and ankle angles stay fixed. The shin moves as a unit, the patella tracks the femur and the [muscles that span the knee](../app/body/legMuscles.ts) deform between their attachments. The tendon reflex uses the same leg. The joint view hides the surrounding bulk until you select one of the crossing muscles.

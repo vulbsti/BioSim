@@ -1,3 +1,4 @@
+import { unpackStudy } from "./studyAddress";
 import type { Site, Study } from "./depth";
 
 // Source pairs in the bundled BodyParts3D 4.0 atlas. The bones have
@@ -144,6 +145,30 @@ export const upperLimb: Part[] = [
     note: "This muscle crosses obliquely to the radius. It helps turn the palm down. That rotation is held fixed here.",
   },
   {
+    id: "supinator",
+    name: "Supinator",
+    span: "bridge",
+    tone: 0xb15442,
+    ids: [1505],
+    note: "This muscle wraps around the upper radius. It helps turn your palm forward or up. Try Turn palm to follow it.",
+  },
+  {
+    id: "quadratus",
+    name: "Pronator quadratus",
+    span: "bridge",
+    tone: 0xb04837,
+    ids: [1503],
+    note: "This short sheet crosses the forearm near the wrist. It helps turn the palm down and holds the two bones together.",
+  },
+  {
+    id: "membrane",
+    name: "Interosseous membrane",
+    span: "bridge",
+    tone: 0xd8b49b,
+    ids: [1476],
+    note: "A strong sheet runs between the forearm bones. It helps transmit loads between them and gives muscles a place to attach.",
+  },
+  {
     id: "wrist-flexors",
     name: "Forearm flexors",
     span: "wrist",
@@ -224,7 +249,8 @@ export function elbowStudy(parent: string, target: string, zoom: boolean, fromBo
     left = entry?.left ?? false;
   const sites = zoom
     ? upperLimb.filter(
-        (s) => !["arm"].includes(s.span) && !["wrist", "hand", "shoulder", "clavicle"].includes(s.id),
+        (s) =>
+          !["arm"].includes(s.span) && !["wrist", "hand", "shoulder", "clavicle", "quadratus"].includes(s.id),
       )
     : upperLimb;
   const s = sites.find((p) => p.id === target);
@@ -246,5 +272,55 @@ export function elbowStudy(parent: string, target: string, zoom: boolean, fromBo
     metrics: ["muscleUse"],
     scope: "All skeletal muscles",
     reading: () => "Guided movement. The shoulder, wrist and rotation of the forearm are held fixed.",
+  };
+}
+const notes: Record<string, string> = {
+  radius:
+    "The round head turns near the elbow. Follow the wide end by the thumb as it carries the wrist around the ulna.",
+  ulna: "Find the little finger and trace back to the ulna. The radius swings around this side of the wrist. For this demonstration the ulna stays still.",
+  wrist: "These small bones move with the radius. The wrist keeps the same bend while the forearm turns.",
+  hand: "Use the thumb to track the turn. As the radius crosses the ulna, this hand turns away from you. Its finger angles stay fixed.",
+  humerus: "The upper arm stays still. Look at its rounded end just above the turning head of the radius.",
+  pronators:
+    "Pronator teres runs diagonally to the radius. It helps pull the thumb side of the forearm inward.",
+  supinator:
+    "Find this muscle wrapping around the radius just below the elbow. It helps turn the palm back toward you.",
+};
+const hand = upperLimb.find((s) => s.id === "hand")!;
+const isThumb = (source: number | Pair) => Array.isArray(source) && [3350, 3198, 3327].includes(source[0]);
+export const turnParts: Part[] = upperLimb
+  .filter((s) => s.id in notes || s.id === "quadratus" || s.id === "membrane")
+  .map((s) => ({
+    ...s,
+    ids: s.id === "hand" ? s.ids.filter((item) => !isThumb(item)) : s.ids,
+    tone: s.id === "radius" ? 0xeab684 : s.tone,
+    note: notes[s.id] ?? s.note,
+  }));
+turnParts.push({
+  ...hand,
+  id: "thumb",
+  name: "Thumb",
+  ids: hand.ids.filter(isThumb),
+  tone: 0xf3c289,
+  note: "Follow these three bones from the wrist to the end of the thumb. The radius moves this whole side of the hand. The thumb itself stays straight here.",
+});
+export function turnStudy(parent: string, target: string, bones: boolean): Study {
+  const src = unpackStudy(parent);
+  const root = src.name === "elbow" ? src.parent : parent;
+  const s = turnParts.find((x) => x.id === target);
+  const d = elbowStudy(root, "", false, bones);
+  return {
+    ...d,
+    target: s?.id ?? "",
+    sites: turnParts,
+    parent: parent || "elbow",
+    elbow: { ...d.elbow!, turn: 0 },
+    title: s?.name ?? "What turns the palm?",
+    note:
+      s?.note ??
+      "Follow your thumb. The radius on that side carries the hand around the ulna. Watch the two bones cross, then come apart again.",
+    back: src.name === "elbow" ? "Back to elbow" : d.back,
+    opening: "Fade forearm tissues",
+    reading: () => "A guided turn from the starting pose. The elbow and wrist angles stay fixed.",
   };
 }
