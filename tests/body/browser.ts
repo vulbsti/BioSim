@@ -11870,6 +11870,69 @@ try {
     assert.equal(await fill.inputValue(), "165");
     assert.equal(await tilt.inputValue(), "58");
   }
+  {
+    const previous = p.viewportSize()!,
+      cv = p.locator(".bodyScene canvas[data-camera]"),
+      time = p.getByLabel("Experiment time");
+    const seeInside = async () => {
+      await p.locator(".entryViews button").first().waitFor();
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), p.viewportSize()!.width);
+      // Check the actual label and chevron. An absolutely positioned menu
+      // can obscure them while the thumbnail still passes a visibility check.
+      const hits = await p.locator(".entryViews button").evaluateAll((buttons) =>
+        buttons.map((btn) => {
+          const r = btn.getBoundingClientRect();
+          return (
+            r.left >= 0 &&
+            r.right <= innerWidth &&
+            r.top >= 0 &&
+            r.bottom <= innerHeight &&
+            r.height >= 44 &&
+            [0.2, 0.8].every((f) => btn.contains(document.elementFromPoint(r.x + f * r.width, r.bottom - 14)))
+          );
+        }),
+      );
+      assert.deepEqual(hits, [true, true]);
+    };
+    const open = p.locator(".quick button[aria-controls=experiment]");
+    await p.setViewportSize({ width: 320, height: 640 });
+    await p.goto(url + "?case=drink&dose=600&t=48&still=1");
+    await ready();
+    await cv.waitFor();
+    await seeInside();
+    await open.click();
+    await p.locator("#experiment.open").waitFor();
+    const options = await p.locator("#experiment .cases").boundingBox();
+    assert.ok(options && options.y >= 0 && options.y + options.height <= 640);
+    await click("Hide controls");
+    assert.equal(await p.evaluate(() => scrollY), 0);
+    await seeInside();
+    await open.click();
+    await p.locator("#experiment .cases").getByRole("button", { name: "Heat", exact: true }).click();
+    await ready();
+    await seeInside();
+    await p.setViewportSize({ width: 360, height: 800 });
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=12&still=1&pose=0,.015,1,0,0,0&angle=surface");
+    await ready();
+    await cv.waitFor();
+    await p.waitForTimeout(570);
+    await seeInside();
+    const pos = await cv.boundingBox(),
+      camera = await cv.getAttribute("data-camera");
+    await p.locator(".bodyScene .tag[aria-label=Stomach]").click();
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    await seeInside();
+    assert.deepEqual(await cv.boundingBox(), pos);
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("Go inside · Mixing");
+    await p.locator("canvas[data-extent=gastric-cavity]").waitFor();
+    assert.match((await p.locator(".camera").textContent()) ?? "", /Drag to look around/);
+    await click("Back to body");
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    assert.equal(await time.inputValue(), "12");
+    await seeInside();
+    await p.setViewportSize(previous);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

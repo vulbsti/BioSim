@@ -3216,10 +3216,13 @@ export default function Body() {
             aria-controls="experiment"
             onClick={() => {
               expand(!expanded);
-              if (clip && !expanded)
+              if (!expanded) {
                 requestAnimationFrame(() =>
                   document.getElementById("experiment")?.scrollIntoView({ block: "nearest" }),
                 );
+              } else if (!clip) {
+                window.scrollTo(0, 0);
+              }
             }}
           >
             {clip
