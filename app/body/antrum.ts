@@ -1,4 +1,5 @@
 import * as T from "three";
+import { pitSites, pitNumber, releaseAt } from "./gastricPits";
 import { biteAnchor, boluses, mixingPool } from "./bolus";
 import { gastricState, gastricMotion, gatePulse, pulseSpan } from "./gastric";
 import {
@@ -99,27 +100,6 @@ const panels = [
   ["lining", 43, 124, 94, 0xde7063],
 ] as const;
 
-// A handful of enlarged gastric pits in the body of the stomach.
-// Each mouth and film is registered to a moving fold. A pale trace
-// marks clear juice. The number of mouths and the pace of the trace
-// are explanatory, independent of the assumed pH or protein accounting.
-const pitSites = [
-  [60, 0.33, 1.15],
-  [66, 0.17, 0.85],
-  [76, 0.4, 0.94],
-  [53, 0.16, 0.73],
-  [85, 0.22, 0.79],
-  [94, 0.38, 0.98],
-  [71, 0.61, 0.71],
-  [56, 0.58, 0.65],
-  [80, 0.105, 0.62],
-  [100, 0.12, 0.9],
-  [49, 0.23, 0.8, -1],
-  [72, 0.28, 1, -1],
-  [83, 0.52, 0.8, -1],
-  [63, 0.47, 0.83, -1],
-] as const;
-
 // Light catches a thin wet coating on the folds and pit mouths.
 function gastricLining(color: number, pit = false) {
   const coat = tissue(color, "mucosa", pit ? 0.225 : 0.248, 1.23, 0.042);
@@ -216,7 +196,7 @@ function streak(scene: ReturnType<typeof diorama>, j: number) {
   const p = v3(),
     tmp = v3(),
     theta = (a: number) => (side > 0 ? a : pi - a);
-  const offset = j === 0 ? 0 : noise(343 + j);
+  for (const piece of [lips, trail, contact]) piece.userData.pitNumber = j + 1;
   const bend = side * (2.5 + 2 * noise(196 + j));
   const pathZ = (u: number) => z0 - bend * u + 0.49 * u * sin(8 * u + 3 * j);
   const lip = new Float32Array(rim.points.count * 4);
@@ -261,7 +241,7 @@ function streak(scene: ReturnType<typeof diorama>, j: number) {
     return { a: (low + high) / 2, u };
   }
   return (load: Load, m: Motion) => {
-    const t = (m.phase + offset) % 1;
+    const t = releaseAt(j + 1, m.phase);
     for (let k = 0; k < rim.points.count; k++) {
       const s = section(lip[4 * k], m),
         h = 1 - lip[4 * k + 3] / s.r;
@@ -521,7 +501,8 @@ export function gastricVista(): InteriorScene {
   }
   let current: Load, wave: Motion;
   const follow = v3();
-  let tracked = 0;
+  let tracked = 0,
+    lastPit = 0;
   const bites = boluses(
     scene,
     true,
@@ -555,14 +536,30 @@ export function gastricVista(): InteriorScene {
     _late?: boolean,
     study?: import("./depth").Study,
   ) {
-    const picked = bites.focus(target);
-    if (picked && target === "juice") {
+    const pit = pitNumber(target),
+      juice = pit > 0 || target === "juice";
+    const picked = bites.focus(pit ? "juice" : target) || pit !== lastPit;
+    lastPit = pit;
+    if (picked && !juice)
+      for (const part of group.children) {
+        if (part instanceof T.Mesh && part.userData.pitNumber) part.material.emissive.setHex(0);
+      }
+    if (picked && juice) {
       // Keep the surfaces that carry the secretion readable, including
       // both sides of the meniscus, while the nearby pieces fade.
       for (const part of group.children) {
         if (!(part instanceof T.Mesh) || part instanceof T.InstancedMesh) continue;
-        if (part.name === "lining" || part.name === "wall") part.material.opacity = 0.57;
-        if (part === food || part === drink) part.material.opacity = 0.53;
+        if (part.name === "lining" || part.name === "wall") part.material.opacity = pit ? 0.46 : 0.57;
+        if (part === food || part === drink) part.material.opacity = pit ? 0.42 : 0.53;
+        if (part.userData.pitNumber) {
+          const dim = !!pit && part.userData.pitNumber !== pit;
+          const mouth = part.userData.pit !== undefined;
+          part.material.transparent = dim || !mouth;
+          part.material.depthWrite = !dim && mouth;
+          part.material.opacity = dim ? 0.135 : 1;
+          part.material.emissive.setHex(!dim && pit ? (mouth ? 0x491e06 : 0x573512) : 0);
+          part.material.needsUpdate = true;
+        }
       }
     }
     time = elapsed ?? time + dt;

@@ -1,0 +1,36 @@
+import { noise } from "./tissue";
+
+// A handful of enlarged gastric pits in the body of the stomach.
+// Each mouth and film is registered to a moving fold. A pale trace
+// marks clear juice. The number of mouths and the pace of the trace
+// are explanatory, independent of the assumed pH or protein accounting.
+export const pitSites = [
+  [60, 0.33, 1.15],
+  [66, 0.17, 0.85],
+  [76, 0.4, 0.94],
+  [53, 0.16, 0.73],
+  [85, 0.22, 0.79],
+  [94, 0.38, 0.98],
+  [71, 0.61, 0.71],
+  [56, 0.58, 0.65],
+  [80, 0.105, 0.62],
+  [100, 0.12, 0.9],
+  [49, 0.23, 0.8, -1],
+  [72, 0.28, 1, -1],
+  [83, 0.52, 0.8, -1],
+  [63, 0.47, 0.83, -1],
+] as const;
+
+export function pitNumber(target: string) {
+  const id = Number(target.slice(4));
+  return id > 0 && id <= pitSites.length && Number.isInteger(id) && target === "pit-" + id ? id : 0;
+}
+
+// Offset the examples on a single clock. Selecting a pit re-labels the
+// same instant. Only a deliberate seek changes the squeeze phase.
+export function releaseAt(pit: number, phase: number) {
+  return (phase + (pit <= 1 ? 0 : noise(342 + pit))) % 1;
+}
+export function contractionAt(pit: number, release: number) {
+  return (release - releaseAt(pit, 0) + 1) % 1;
+}

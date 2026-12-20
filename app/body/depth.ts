@@ -1,5 +1,6 @@
 import { nasalStudy, type NasalStop } from "./nasalStudy";
 import { tearStudy } from "./tearStudy";
+import { pitNumber } from "./gastricPits";
 import { biteId } from "./receiving";
 import { outletStudy } from "./pulmonaryOutletStudy";
 import { lungStudy, inletStudy } from "./pulmonaryStudy";
@@ -319,7 +320,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "filter-wall": "Glomerulus · enlarged vessel wall",
   "brain-barrier": "Brain · representative capillary",
   "gastric-fluid": "Stomach · enlarged illustration",
-  antrum: "Stomach · looking toward the outlet",
+  antrum: "Stomach · inside the cavity",
   cutaway: "Stomach · Cutaway",
   tunnel: "Small intestine · representative segment",
   passage: "Small intestine · representative segment",
@@ -808,6 +809,7 @@ export function studyFor(
   if (focus === "stomach" && name === "gastric-fluid") return juiceStudy(id, parent, target);
   if (focus === "stomach" && name === "antrum") {
     const cut = gastricStudy(id, parent, target, mixed);
+    const pit = pitNumber(target);
     const sites = cut.sites
       .filter((s) => s.id !== "entry")
       .map((s) =>
@@ -831,18 +833,20 @@ export function studyFor(
       ...cut,
       kind: name,
       sites,
-      title: site?.name ?? "Inside the stomach",
+      title: pit ? "Juice · Pit " + pit : (site?.name ?? "Inside the stomach"),
       back: parent.startsWith("activity") ? "Back to transfer" : "Back to cutaway",
       parent: parent || "cutaway",
-      target: cut.targetGroup === "meal" ? cut.target : (site?.id ?? ""),
+      target: pit ? target : cut.targetGroup === "meal" ? cut.target : (site?.id ?? ""),
+      targetGroup: pit ? "juice" : cut.targetGroup,
       opening: undefined,
-      note:
-        site?.note ??
-        (id === "drink"
-          ? "Look down the folds as a ripple of water passes the outlet. Move closer to see the muscular ring."
-          : id === "meal"
-            ? "Stop on Open to see what gets through. Choose At the pits to follow juice from the lining into the meal."
-            : "Look down the folds toward the narrow outlet. Choose Meal or Water to see material arriving at the ring."),
+      note: pit
+        ? "Follow this pit’s film from the lining down a fold. One gland shows the cells below the opening. The timing is illustrative."
+        : (site?.note ??
+          (id === "drink"
+            ? "Look down the folds as a ripple of water passes the outlet. Move closer to see the muscular ring."
+            : id === "meal"
+              ? "Stop on Open to see what gets through. Choose At the pits to follow juice from the lining into the meal."
+              : "Look down the folds toward the narrow outlet. Choose Meal or Water to see material arriving at the ring.")),
     };
   }
   if (focus === "gut" && name === "bend") return bendStudy(id, mixed, parent, target);

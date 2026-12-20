@@ -64,7 +64,8 @@ import {
   OutletWindows,
 } from "./GastricCycle";
 import { batches, biteId } from "./receiving";
-import { squeezeSeconds } from "./gastric";
+import { gastricState, squeezeSeconds } from "./gastric";
+import { pitNumber, pitSites } from "./gastricPits";
 import { parathyroids } from "./calciumStudy";
 import { ThyroidSites } from "./ThyroidSites";
 import { InspectionHistory, type Visits } from "./InspectionHistory";
@@ -900,6 +901,8 @@ export function BodyView(props: Props) {
       traceBite(0);
   }, [depth?.kind]);
   const atPits = !withBite && depth?.kind === "antrum" && pitView;
+  const pit = depth?.kind === "antrum" ? pitNumber(depth.target) : 0;
+  const underPit = pit ? gastricState(props.frame) : undefined;
   const nearestVillus = useRef<() => string | undefined>(() => undefined);
   const [atLining, seeLining] = useState(
     mark?.zone === "gut-lining" || mark?.zone === "gut-tip-wall" || mark?.zone === "gut-contact-wall",
@@ -9300,6 +9303,7 @@ export function BodyView(props: Props) {
               </>
             ) : (
               depth.sites
+                .filter((s) => !atPits || s.id === depth.target || ["juice", "lining", "meal"].includes(s.id))
                 .filter((s) => !inAirway || depth.target === s.id || atAirway(opening, s.id))
                 .filter(
                   (s) =>
@@ -9426,6 +9430,24 @@ export function BodyView(props: Props) {
                   ),
                 )
             )}
+            {atPits && (
+              <select
+                className="airPocketPicker"
+                aria-label="Trace a gastric pit"
+                value={pit ? depth.target : depth.target === "juice" ? "juice" : ""}
+                onChange={(e) => study(address("antrum", depth.parent, e.target.value))}
+              >
+                <option value="">{pit || depth.target === "juice" ? "Clear" : "Trace pit"}</option>
+                <option value="juice">All pits</option>
+                {pitSites.map((s, i) =>
+                  s[3] !== -1 || pit === i + 1 ? (
+                    <option key={i} value={"pit-" + (i + 1)}>
+                      Pit {i + 1}
+                    </option>
+                  ) : null,
+                )}
+              </select>
+            )}
             {props.id === "meal" &&
               (depth.kind === "cutaway" || depth.kind === "antrum" || depth.arrival !== undefined) &&
               (depth.target === "meal" || depth.targetGroup === "meal") && (
@@ -9483,6 +9505,8 @@ export function BodyView(props: Props) {
       )}
       {state === "ready" && gastricPanel && !onPortion(zone) && (
         <GastricCycle
+          pit={pit}
+          into={underPit?.amountVisible ? (underPit.water ? "water" : "meal") : undefined}
           bar={gastricBar}
           playing={props.moving}
           toggle={props.toggleMotion}

@@ -6325,7 +6325,7 @@ try {
     );
     await ready();
     const cv = p.locator(".bodyScene canvas[data-camera]"),
-      wave = p.getByLabel("Scrub stomach contraction"),
+      wave = p.getByLabel(/Scrub stomach contraction|Scrub gastric secretion/),
       approach = p.getByLabel("Approach the stomach outlet");
     await cv.waitFor();
     const start = await cv.getAttribute("data-camera");
@@ -6350,15 +6350,15 @@ try {
       await p.locator('canvas[data-target="' + key + '"]').waitFor();
       assert.equal(await cv.getAttribute("data-camera"), body);
     };
-    await pickPit(-0.194, 0.241, "juice");
-    await heading("Juice");
+    await pickPit(-0.194, 0.241, "pit-1");
+    await heading("Juice · Pit 1");
     await pickPit(0.01, 0.785, "meal");
     await pickPit(0.024, 0.246, "lining");
-    await pickPit(-0.195, 0.24, "juice");
+    await pickPit(-0.195, 0.24, "pit-1");
     await click("One gland");
     await p.locator("canvas[data-tissue=gland]").waitFor();
     await click("Back inside");
-    await p.locator('canvas[data-extent="gastric-pits"][data-target=juice]').waitFor();
+    await p.locator('canvas[data-extent="gastric-pits"][data-target=pit-1]').waitFor();
     assert.equal(await wave.inputValue(), "30");
     assert.equal(await cv.getAttribute("data-camera"), body);
     await click("Face outlet");
@@ -6374,8 +6374,36 @@ try {
     const saved = await p.getByLabel("View link", { exact: true }).inputValue();
     await p.goto(saved);
     await ready();
-    await p.locator('canvas[data-extent="gastric-pits"][data-target=juice]').waitFor();
+    await p.locator('canvas[data-extent="gastric-pits"][data-target=pit-1]').waitFor();
     assert.equal(await wave.inputValue(), "68");
+    const which = p.getByLabel("Trace a gastric pit");
+    await which.selectOption("pit-2");
+    await p.locator("canvas[data-target=pit-2]").waitFor();
+    assert.notEqual(await wave.inputValue(), "68");
+    await which.selectOption("pit-1");
+    await p.locator("canvas[data-target=pit-1]").waitFor();
+    assert.equal(await wave.inputValue(), "68");
+    const after = await cv.getAttribute("data-camera");
+    let last: Uint8Array | undefined;
+    for (const [action, value] of [
+      ["Juice at the pit", "12"],
+      ["Juice on the fold", "42"],
+      ["Juice reaches the meal", "76"],
+    ]) {
+      await click(action);
+      await p.waitForFunction(
+        (v) => document.querySelector<HTMLInputElement>(".gastricCycle input")?.value === v,
+        value,
+      );
+      assert.equal(await cv.getAttribute("data-camera"), after);
+      const image = await cv.screenshot();
+      if (last) assert.ok(!image.equals(last));
+      last = image;
+    }
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await which.selectOption("juice");
+    await p.locator("canvas[data-target=juice]").waitFor();
+    assert.equal(await p.getByLabel("Scrub stomach contraction").inputValue(), "76");
   }
   {
     await p.goto(
