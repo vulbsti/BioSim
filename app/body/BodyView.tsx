@@ -5656,6 +5656,11 @@ export function BodyView(props: Props) {
                     {display(props.frame, props.metric)} {readings[props.metric][1]}
                   </b>
                 </div>
+                {props.preview && props.siteAction && (
+                  <button className="toBody" onClick={props.enter}>
+                    Enter {organs[props.preview][0].toLowerCase()} <ChevronRight size={14} />
+                  </button>
+                )}
               </section>
             </details>
           ) : (
