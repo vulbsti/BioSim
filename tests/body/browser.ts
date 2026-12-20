@@ -11758,6 +11758,58 @@ try {
     assert.equal(await bar.inputValue(), "76");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gland~antrum!cutaway!pit-1&angle=surface&phase=.12&still=1&pose=0,0,1,0,0,0&cut=0",
+    );
+    await ready();
+    const bar = p.getByLabel("Open gastric gland");
+    const phase = p.getByLabel("Scrub gastric secretion");
+    const cv = p.locator("canvas[data-tissue=gland]");
+    await cv.waitFor();
+    assert.equal(await bar.inputValue(), "0");
+    const pos = await cv.getAttribute("data-camera");
+    const image = await cv.screenshot();
+    await bar.fill("44");
+    await p.waitForTimeout(260);
+    assert.equal(await cv.getAttribute("data-camera"), pos);
+    const partial = await cv.screenshot();
+    assert.notDeepEqual(image, partial);
+    await bar.fill("100");
+    await p.waitForTimeout(220);
+    assert.notDeepEqual(partial, await cv.screenshot());
+    await bar.fill("27");
+    await click("Over pit");
+    await p.locator("canvas[data-extent=gland-mouth]").waitFor();
+    await p.waitForTimeout(390);
+    const upper = await cv.getAttribute("data-camera");
+    assert.notEqual(pos, upper);
+    await click("Chief");
+    await p.locator("canvas[data-extent=gland-mouth][data-target=chief]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), upper);
+    assert.equal(await phase.inputValue(), "12");
+    await click("Acid cell");
+    await p.locator("canvas[data-tissue=parietal]").waitFor();
+    await click("Back to gland");
+    await cv.waitFor();
+    await p.waitForTimeout(490);
+    assert.equal(await cv.getAttribute("data-camera"), upper);
+    assert.equal(await bar.inputValue(), "27");
+    assert.equal(await phase.inputValue(), "12");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("cut"), "27");
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-extent=gland-mouth][data-target=chief]").waitFor();
+    assert.equal(await bar.inputValue(), "27");
+    assert.equal(await phase.inputValue(), "12");
+    await click("Whole gland");
+    await p.locator("canvas[data-extent=surface]").waitFor();
+    await click("Back inside");
+    await p.locator("canvas[data-extent=gastric-pits][data-target=pit-1]").waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -9041,3 +9041,36 @@ test("One pit keeps the phase of its gland, moving rim and meal contact in the p
     g.dispose();
   }
 });
+test("A gland section uncovers the upper channel, fork and chief cells in order and closes again", () => {
+  const s = glandScene(),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  const sites = [
+    [1, 22],
+    [-23, -10],
+    [22, -48],
+  ];
+  try {
+    s.group.updateMatrixWorld(true);
+    const sample = (open: number) => {
+      s.update(f, 0, 0, "", open, 0.34);
+      const active = s.group.children.filter((m) => m.visible && m.name);
+      for (const m of active) if (m instanceof T.InstancedMesh) assert.ok(m.count <= m.instanceMatrix.count);
+      return sites.map(([x, y]) => {
+        const ray = new T.Raycaster(
+          new T.Vector3(x, y, 130).applyMatrix4(s.group.matrixWorld),
+          new T.Vector3(0, 0, -1).transformDirection(s.group.matrixWorld),
+        );
+        const hit = ray.intersectObjects(active, false)[0];
+        assert.equal(s.pick(ray), hit.object.name);
+        return !!hit.object.userData.nearGland;
+      });
+    };
+    assert.deepEqual(sample(0), [true, true, true]);
+    assert.deepEqual(sample(0.27), [false, true, true]);
+    assert.deepEqual(sample(0.74), [false, false, true]);
+    assert.deepEqual(sample(1), [false, false, false]);
+    assert.deepEqual(sample(0), [true, true, true]);
+  } finally {
+    s.dispose();
+  }
+});
