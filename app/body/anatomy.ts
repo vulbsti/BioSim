@@ -120,7 +120,8 @@ ${tubeVertex}
 #endif
 #ifdef CIRCULATION
  uniform vec4 transit;
- attribute vec3 channel;
+ attribute vec4 channel;
+ varying float signalPosition;
  attribute vec2 traffic;
  varying float onPath;
  varying vec4 circulation;
@@ -170,7 +171,8 @@ void main(){
  #endif
  squeeze=0.;
  #ifdef CIRCULATION
- circulation=vec4(channel,traffic.x);
+ circulation=vec4(channel.xyz,traffic.x);
+ signalPosition=channel.w;
  onPath=traffic.y;
  #endif
  #ifdef ORGAN_PATH
@@ -287,6 +289,7 @@ uniform vec3 base;
 varying float facial;
 #endif
 uniform float ghost,signal,beat,shell,context,workload,nearby;
+uniform vec2 signalCue;
 #ifdef BOWEL
 uniform float drained;
 uniform bool atOutlet;
@@ -499,7 +502,7 @@ if(context<0.){
     fibreAxis=normalize(along);
   #endif
   vec3 c=hormoneLayer(base*(.52+.47*side),P,edge,fibreAxis,a);
-  gl_FragColor=vec4(c,a);
+  gl_FragColor=vec4(c,a*signalCue.x);
   return;
  }
  #endif
@@ -662,7 +665,11 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
     alpha*=smoothstep(1030.,1059.,P.y)*(1.-smoothstep(1150.,1176.,P.y));
  if(vesselNow.x<0.&&bloodway.y>1.5&&bloodway.y<2.5&&shell>0.)alpha*=smoothstep(1030.,1110.,P.y);
  #endif
- gl_FragColor=vec4(mix(c,vec3(.26,.94,.84)*(.65+.6*length(c)),context),alpha);
+ if(signalCue.y>0.){
+   vec3 light=vec3(.09,.93,.82)*(.26+.32*max(0.,dot(n,normalize(vec3(-.43,.6,.74))))+.5*edge);
+   c=mix(c,c*.85+light,signalCue.y);
+ }
+ gl_FragColor=vec4(mix(c,vec3(.26,.94,.84)*(.65+.6*length(c)),context),alpha*signalCue.x);
 }`;
 export async function loadBody(signal: AbortSignal, progress?: (n: number) => void) {
   const [a, display, shadows, faceAtlas] = await Promise.all([
@@ -1138,6 +1145,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         atOutlet: { value: false },
         signal: { value: 0 },
         transfer: { value: new T.Vector4(0, 0, 0, 0) },
+        signalCue: { value: new T.Vector2(1, 0) },
         portion: { value: 0 },
         beat: { value: 0 },
         breath: { value: 0 },
@@ -1217,6 +1225,7 @@ export function paint(
   pulsePhase = 0,
   liverMode: LiverMode = "activity",
   signalMetric?: import("./model").Metric,
+  signalAt = -1,
 ) {
   const heatMap = lens === "Activity" && id === "heat" && !focus && !preview && !waterResponse && stage < 0;
   const lungWindow = preview === "lungs" && !oxygenResponse;
@@ -1778,6 +1787,21 @@ export function paint(
       abdominalSignal(u.transfer.value, k, id, f, insulinView && !preview);
     else u.transfer.value.set(0, 0, 0, 0);
     if (insulinView && !preview && k === "muscle") u.transfer.value.w = insulinStep(signalMetric);
+    const cue = u.signalCue.value;
+    cue.set(1, 0);
+    if (insulinView && !preview && signalAt >= 0) {
+      // The tissue emphasis brackets the light on incoming and outgoing
+      // vessels. It does not change any simulated level or organ motion.
+      const near = (at: number, span: number) => 1 - T.MathUtils.smoothstep(Math.abs(signalAt - at), 0, span);
+      let strength = 0;
+      if (k === "pancreas") strength = near(0.036, 0.126);
+      if (k === "liver") strength = near(0.222, 0.156);
+      if (k === "heart") strength = near(0.39, 0.065) + near(0.584, 0.065);
+      if (k === "lungs") strength = near(0.49, 0.084);
+      if (k === "muscle") cue.x = 0.095 + 0.905 * T.MathUtils.smoothstep(signalAt, 0.738, 0.84);
+      else if (k === "liver" || k === "pancreas" || k === "heart" || k === "lungs")
+        cue.set(0.34 + 0.66 * strength, strength);
+    }
     if (k === "cerebral")
       u.transfer.value.set(lens === "Activity" ? 1 : 0, Math.min(1.5, f.brainDelivery / 160), pulsePhase, 0);
     // The full-body comparison still shows the hormone signal. In

@@ -4097,7 +4097,17 @@ try {
         await p.getByRole("button", { name: "This experiment" }).getAttribute("aria-pressed"),
         "true",
       );
-      assert.equal(await list.locator(".destination").count(), organ === "Stomach" ? 12 : 2);
+      const scenes = await list
+        .locator(".destination [data-scene]")
+        .evaluateAll((items) => items.map((item) => item.getAttribute("data-scene")));
+      assert.equal(new Set(scenes).size, scenes.length);
+      if (organ === "Stomach") {
+        // These doors show different phases of the same meal, while
+        // the outside cutaway still opens at the selected time.
+        for (const expected of ["cutaway", "stomach-filling", "stomach-cavity", "stomach-antrum"])
+          assert.ok(scenes.includes(expected), expected);
+        assert.equal(scenes.length, 14);
+      } else assert.equal(scenes.length, 2);
       if (organ === "Stomach")
         assert.equal(await list.getByRole("button", { name: /Microbes in gastric juice/ }).count(), 1);
       await click("Close explorer");
@@ -11987,6 +11997,94 @@ try {
     await stationary("stomach");
     await click("Whole body");
     assert.equal(await scene.getAttribute("data-camera"), outside);
+  }
+  {
+    // The route is a second timeline. Hold the meal and compare two
+    // positions within the same arterial stage on the actual canvas.
+    const root = url + "?case=meal&dose=75&food=mixed&t=120&watch=insulin";
+    await p.goto(root);
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      time = p.getByLabel("Experiment time");
+    await p.waitForFunction(
+      () => Number(document.querySelector(".bodyScene")?.getAttribute("data-flow")) > 0,
+    );
+    const pose = await cv.getAttribute("data-camera");
+    await click("Play insulin route");
+    const rail = p.getByLabel("Follow insulin through blood"),
+      val = p.locator(".signalHeadline b");
+    await p.waitForFunction(
+      () => Number(document.querySelector("canvas")?.getAttribute("data-signal-at")) > 0.025,
+    );
+    await click("Pause insulin route");
+    const held = await rail.inputValue();
+    await p.waitForTimeout(280);
+    assert.equal(await rail.inputValue(), held);
+    const at = async (n: number) => {
+      await rail.fill(String(n));
+      await p.locator('canvas[data-signal-at="' + String(n / 1000) + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.equal(await time.inputValue(), "120");
+    };
+    for (const [pos, metric, value] of [
+      [25, "release", "2.69×"],
+      [137, "portalInsulin", "8.32×"],
+      [237, "liverInsulin", "4.16×"],
+      [367, "venousInsulin", "3.01×"],
+      [449, "venousInsulin", "3.01×"],
+      [513, "lungInsulin", "2.97×"],
+      [659, "insulin", "2.90×"],
+      [876, "action", "2.90×"],
+      [965, "mealMuscle", "4.15 g"],
+    ] as const) {
+      await at(pos);
+      assert.equal(await cv.getAttribute("data-highlight"), metric);
+      assert.equal(await val.innerText(), value);
+    }
+    await at(658);
+    const trunk = await cv.screenshot();
+    await at(742);
+    assert.ok(!trunk.equals(await cv.screenshot()), "blood reaches more distal vessels");
+    await click("Previous signal stop");
+    assert.equal(await rail.inputValue(), "492");
+    await click("Next signal stop");
+    assert.equal(await rail.inputValue(), "592");
+    await at(548);
+    await click("Select lungs on route");
+    await p.locator("canvas[data-preview=lungs]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Whole body");
+    await rail.waitFor();
+    assert.equal(await rail.inputValue(), "548");
+    await click("Select lungs on route");
+    await click("Back to insulin route");
+    await rail.waitFor();
+    assert.equal(await rail.inputValue(), "548");
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(href).searchParams.get("signalAt"), "548");
+    await p.goto(href);
+    await ready();
+    await rail.waitFor();
+    await p.waitForTimeout(450);
+    assert.equal(await rail.inputValue(), "548");
+    assert.equal(await val.innerText(), "2.97×");
+    await click("Close insulin route");
+    await click("Half sensitivity");
+    await ready();
+    await click("Play insulin route");
+    await at(820);
+    assert.equal(await val.innerText(), "2.35×");
+    await at(946);
+    assert.equal(await val.innerText(), "2.87 g");
+    await click("Resume insulin route");
+    await p.getByRole("button", { name: "Replay insulin route" }).waitFor();
+    assert.equal(await rail.inputValue(), "1000");
+    assert.equal(await time.inputValue(), "120");
+    await click("Close insulin route");
+    await click("Compare both");
+    await p.locator("canvas[data-paired=true]").waitFor();
+    assert.equal(await rail.count(), 0);
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

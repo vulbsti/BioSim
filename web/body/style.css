@@ -3443,6 +3443,153 @@
   gap: 6px;
   flex-direction: column;
 }
+
+.whole .camera > button.openSignal {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px;
+  width: auto;
+  border: 1px solid #56bcaf77;
+  border-radius: 22px;
+  color: #94eadc;
+  background: #123337ab;
+  font-size: 12px;
+}
+.whole .camera > button.openSignal:hover {
+  background: #1b514c;
+}
+.whole .camera > button.openSignal svg {
+  width: 14px;
+  height: 14px;
+}
+.whole .signalReplay {
+  gap: 0;
+  width: min(394px, 100%);
+  border: 1px solid #75cfbd42;
+  background: linear-gradient(120deg, #122a32, #111a27);
+  padding: 5px 8px 0;
+  border-radius: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.signalHeadline,
+.signalDial {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 9px;
+}
+.whole .signalHeadline .startSignal {
+  background: #8ae1d3;
+  color: #123336;
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  justify-content: center;
+  flex: none;
+}
+.whole .signalHeadline .signalAt {
+  flex: 1;
+  display: grid;
+  gap: 1px;
+  padding: 0;
+  justify-content: start;
+  text-align: left;
+}
+.signalAt small {
+  color: #96babd;
+  font-size: 11px;
+}
+.signalAt strong {
+  font-weight: 580;
+  font-size: 14px;
+}
+.whole .signalHeadline b {
+  color: #9ee9dc;
+  font-size: 15px;
+  padding-right: 7px;
+}
+.whole .signalDial button {
+  height: 32px;
+  width: 32px;
+  flex: none;
+  justify-content: center;
+  padding: 0;
+}
+.whole .signalDial button:disabled {
+  opacity: 0.28;
+}
+.whole .signalDial input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  height: 27px;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.whole .signalDial input::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #6ecec2 var(--position), #354551 var(--position));
+}
+.whole .signalDial input::-moz-range-track {
+  height: 5px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #6ecec2 var(--position), #354551 var(--position));
+}
+.whole .signalDial input::-webkit-slider-thumb {
+  width: 15px;
+  height: 15px;
+  appearance: none;
+  background: #abece3;
+  margin-top: -5px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #60d1bd16;
+}
+.whole .signalDial input::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  background: #abece3;
+  border: none;
+  border-radius: 50%;
+}
+.whole .signalHeadline .signalAt:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 710px) {
+  .whole .camera > button.openSignal {
+    font-size: 11px;
+    gap: 4px;
+    padding: 0 8px;
+  }
+  .whole .signalReplay {
+    padding: 3px 5px 0;
+  }
+  .signalAt small {
+    font-size: 10px;
+  }
+  .signalAt strong {
+    font-size: 12px;
+  }
+  .signalHeadline,
+  .signalDial {
+    gap: 5px;
+  }
+  .whole .signalHeadline b {
+    font-size: 13px;
+    padding-right: 3px;
+  }
+  .whole .signalHeadline .startSignal {
+    width: 32px;
+    height: 32px;
+  }
+  .whole .signalDial button {
+    height: 28px;
+  }
+}
+
 .liveReadings .responseChoice {
   padding: 1px;
   background: #0a131c;

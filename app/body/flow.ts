@@ -4,7 +4,7 @@ import type { Frame, Metric } from "./model";
 import type { BodyMeshes } from "./anatomy";
 import { stations, locate } from "./vascular";
 import { detailsFor } from "./explore";
-import { insulinSection, insulinStep } from "./insulinRoute";
+import { insulinSection, insulinStep, signalStation } from "./insulinRoute";
 
 export const regionsOfFlow = {
   all: "All vessels",
@@ -73,7 +73,9 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
   }
   const clock = new T.Vector4(0, 0, 0, 0);
   const hormoneLevels = new T.Vector4(),
-    liverOut = { value: 0 };
+    liverOut = { value: 0 },
+    lungLevel = { value: 0 },
+    signalTime = { value: -1 };
   const sections = graph.segments.map(insulinSection);
   const mapped = new Uint8Array(valid.length);
   const walls = (["vessels", "veins"] as const).flatMap((key) => {
@@ -83,7 +85,7 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       points = g.getAttribute("position"),
       index = g.index!;
     const part = new Int32Array(points.count).fill(-1);
-    const channel = new T.BufferAttribute(new Float32Array(3 * points.count), 3);
+    const channel = new T.BufferAttribute(new Float32Array(4 * points.count), 4);
     const traffic = new T.BufferAttribute(new Float32Array(2 * points.count), 2).setUsage(T.DynamicDrawUsage);
     const p = new T.Vector3();
     for (const { id, start, count } of detailsFor(g)) {
@@ -96,11 +98,12 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
         part[v] = segment;
         const c = graph.segments[segment].circuit;
         mapped[segment] = 1;
-        channel.setXYZ(
+        channel.setXYZW(
           v,
           mm,
           +(c === "arterial" || c === "pulmonary-venous"),
           +(c === "arterial" || c === "pulmonary-arterial"),
+          signalStation(graph.segments[segment], mm),
         );
       }
     }
@@ -110,6 +113,8 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
     wall.material.uniforms.transit = { value: clock };
     wall.material.uniforms.hormoneLevels = { value: hormoneLevels };
     wall.material.uniforms.liverOut = liverOut;
+    wall.material.uniforms.lungLevel = lungLevel;
+    wall.material.uniforms.signalTime = signalTime;
     wall.material.needsUpdate = true;
     return [{ part, traffic }];
   });
@@ -144,11 +149,23 @@ export function flowLayer(graph: VesselGraph, meshes: BodyMeshes) {
       }
       return id;
     },
-    draw(f: Frame, dt: number, pulse: number, mode: 0 | 1 | 2 | 3, key: FlowRegion = "all", metric?: Metric) {
+    draw(
+      f: Frame,
+      dt: number,
+      pulse: number,
+      mode: 0 | 1 | 2 | 3,
+      key: FlowRegion = "all",
+      metric?: Metric,
+      cursor = -1,
+    ) {
+      signalTime.value = mode === 3 ? cursor : -1;
       clock.x = mode;
       if (!mode) return 0;
       const insulin = mode === 3;
-      if (insulin) liverOut.value = f.liverInsulin;
+      if (insulin) {
+        liverOut.value = f.liverInsulin;
+        lungLevel.value = f.lungInsulin;
+      }
       if (insulin) hormoneLevels.set(f.portalInsulin, f.venousInsulin, f.insulin, insulinStep(metric));
       if (previous !== f || route !== key || signal !== insulin) {
         signal = insulin;
