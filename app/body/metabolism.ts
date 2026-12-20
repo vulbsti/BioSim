@@ -1,3 +1,4 @@
+import { betaNumber } from "./isletSites";
 import type { Study, Site } from "./depth";
 import { type Case, display } from "./model";
 export function metabolicStudy(
@@ -104,27 +105,30 @@ export function metabolicStudy(
           note: "Muted clusters show the remaining glycogen from other sources. The gold and muted clusters have different magnifications. Compare the amounts in grams.",
         },
       ];
-  const site = sites.find((s) => s.id === target);
+  const cell = islet ? betaNumber(target) : 0;
+  const site = sites.find((s) => s.id === (cell ? "beta" : target));
   return {
     kind,
     parent,
     sites,
-    target: site?.id ?? "",
-    title: site?.name ?? organ,
+    target: cell ? target : (site?.id ?? ""),
+    targetGroup: cell ? "beta" : undefined,
+    title: cell ? "Beta cell " + cell : (site?.name ?? (islet ? "Pancreatic islet" : organ)),
     back: parent.startsWith("sinusoids")
       ? "Back to lobule"
       : parent.startsWith("liver-cut") || parent.startsWith("pancreas-cut")
         ? "Back to section"
         : "Back to " + organ.toLowerCase(),
-    note:
-      site?.note ??
-      (islet
-        ? "Watch the cells along the vessel. As blood sugar rises, they release more insulin in tiny teal bursts."
-        : meal
-          ? muscle
-            ? "Follow gold rings through the purple carriers. Scrub forward to see meal sugar stored as golden branches in the fibre."
-            : "Follow sugar from the gut through this channel. Watch gold clusters build up in the liver cells beside it."
-          : "The muted clusters are stored fuel. Choose Meal to follow newly absorbed sugar into these cells."),
+    note: cell
+      ? "Watch the edge next to the vessel. Teal storage sacs release insulin here. The reading covers the whole pancreas. These cell numbers identify the illustrated sample."
+      : (site?.note ??
+        (islet
+          ? "Tap a cell beside the vessel. When blood sugar rises, more teal packets of insulin leave the cells and enter the blood."
+          : meal
+            ? muscle
+              ? "Follow gold rings through the purple carriers. Scrub forward to see meal sugar stored as golden branches in the fibre."
+              : "Follow sugar from the gut through this channel. Watch gold clusters build up in the liver cells beside it."
+            : "The muted clusters are stored fuel. Choose Meal to follow newly absorbed sugar into these cells.")),
     scope: muscle ? "All skeletal muscles" : islet ? "Pancreas and blood" : "Whole liver",
     metrics: islet
       ? ["glucose", "release", "insulin"]

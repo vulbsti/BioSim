@@ -1,170 +1,129 @@
 import * as T from "three";
-import {
-  diorama,
-  tissue,
-  noise,
-  v3,
-  smooth,
-  sin,
-  cos,
-  pi,
-  sat,
-  max,
-  min,
-  type InteriorScene,
-} from "./tissue";
-import { scatter, cell, fringe, spot, smallBall, channel } from "./cells";
+import { diorama, tissue, noise, smooth, sin, cos, sat, min, type InteriorScene } from "./tissue";
+import { scatter, fringe, spot, smallBall, channel } from "./cells";
 import type { Frame } from "./model";
+import { betaDock, isletCells, isletPoint, isletVessel, type IsletCell } from "./isletSection";
+import { buildCells } from "./isletCells";
+import { betaNumber } from "./isletSites";
 
-// A small cluster in a human islet. This represents secreting beta cells
-// bordering a capillary. Granule and cell counts are illustrations.
+// Amounts belong to the whole pancreas. The selected magnification,
+// cell layout, number of visible packets and cycle length are illustrative.
+export const releaseCount = (release: number) => Math.round(18 * Math.min(4, Math.max(0, release)));
+export function dockPoint(c: IsletCell, j: number) {
+  return betaDock(c, j < 18 ? 0 : 0.94 * sin(19.4 * j));
+}
 export function isletScene(): InteriorScene {
   const scene = diorama(),
-    { group, add, focus, pick, dispose } = scene;
-  group.rotation.set(0.13, -0.17, 0.11);
-  const vessel = (u: number) =>
-    v3((u - 0.5) * 224, 9.5 * sin(8.8 * u) + 1.53 * sin(19 * u + 1), 4 + 1.45 * sin(11 * u));
-  const flow = channel(scene, "blood", vessel, 9.4, 18);
-  fringe(scene, "islet", 0x7e393c);
+    { group, focus, dispose } = scene;
+  group.rotation.set(0.11, -0.095, 0.12);
+  const flow = channel(scene, "blood", isletVessel, 9.4, 17, true);
+  fringe(scene, "islet", 0x682939);
+  const cells = isletCells(),
+    betas = cells.filter((c) => c.contact);
+  const { allBetas, byCell, paints } = buildCells(scene, cells);
   const ball = smallBall(),
-    round = new T.SphereGeometry(1, 24, 15);
-  const neighbors = scatter(scene, "islet", cell(6), tissue(0xc67259, "mucosa", 0.5, 15), 26);
-  const otherNuclei = scatter(scene, "islet", round, tissue(0x753954, "vessel", 0.5, 8), 26);
-  const beta = tissue(0xf6a061, "mucosa", 0.43, 19);
-  const nuclei = scatter(scene, "beta", round, tissue(0x97455f, "vessel", 0.41, 7.8), 18);
-  const nucleoli = scatter(scene, "beta", ball, spot(0x5a2b58, 0.07), 54);
-  const corridors = scatter(scene, "beta", ball, tissue(0xd26f44, "vessel", 0.46), 450);
-  const vesicles = scatter(scene, "granules", ball, tissue(0x7fc6bd, "fluid", 0.21), 860);
-  const cores = scatter(scene, "granules", ball, spot(0x307675, 0.19), 860);
-  const ring = scatter(scene, "insulin", new T.TorusGeometry(1, 0.15, 7, 20), spot(0x55dec7, 0.31), 55);
-  const granule = scatter(scene, "granules", round, spot(0x32ac98, 0.15), 55);
-  const secreted = scatter(scene, "insulin", ball, spot(0x79fff0, 0.6), 420);
+    round = new T.SphereGeometry(1, 19, 12);
+  const ring = scatter(scene, "insulin", new T.TorusGeometry(1, 0.13, 6, 18), spot(0x63eccf, 0.16), 72);
+  const granule = scatter(scene, "granules", round, tissue(0x45c5b9, "fluid", 0.26), 72);
+  const secreted = scatter(scene, "insulin", ball, spot(0x64e1cc, 0.21), 720);
   const glow = new T.MeshBasicMaterial({
-    color: 0x67ffea,
+    color: 0x52efde,
     transparent: true,
-    opacity: 0.18,
+    opacity: 0.16,
     depthWrite: false,
     blending: T.AdditiveBlending,
   });
-  const halo = scatter(scene, "insulin", round, glow, 60);
-  const sugars = scatter(scene, "glucose", ball, spot(0xffc648, 0.4), 120);
-  const cells: { x: number; y: number; z: number; side: number; u: number }[] = [];
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 13; i++) {
-      const x = (i - 6) * 17 + 6 * sin(13 * i),
-        y = side * (48 + 5 * cos(i * 72.1)) + 3.2 * sin(i);
-      const z = -4 + 2 * sin(i + side);
-      neighbors.put(x, y, z, 12, 10 + 3 * noise(i), 11, 0.36 * sin(i * 3));
-      otherNuclei.put(x + 2 * cos(i * 3), y, z + 3.8, 3.9, 3.2, 2.2);
-    }
-    for (let i = 0; i < 8; i++) {
-      const seed = i + 36 + 8 * side;
-      const u = 0.083 + 0.119 * i + 0.014 * sin(seed * 71);
-      const p = vessel(u),
-        x = p.x,
-        y = p.y + side * (23 + 2.18 * sin(seed)),
-        z = p.z - 4;
-      const section = add("beta", new T.Mesh(cell(seed), beta));
-      section.position.set(x, y, z);
-      section.rotation.z = 0.17 * sin(13 * i + side);
-      section.scale.set(13.1 + 3.25 * noise(seed), 14.95 + 1.12 * sin(seed), 13.9);
-      const nx = x + 3.18 * sin(29 * i + side),
-        ny = y + side * (1.6 + 2.32 * cos(seed * 11));
-      cells.push({ x, y, z, side, u });
-      nuclei.put(nx, ny, z + 4, 5.25, 5.46, 3.7, 0.8 * sin(seed));
-      for (let j = 0; j < 3; j++) {
-        const a = j * 2.2 + i;
-        nucleoli.put(nx + 2.3 * cos(a), ny + 2.4 * sin(a), z + 7.1, 0.91, 0.83, 0.61);
-      }
-      for (let j = 0; j < 25; j++) {
-        const a = j * 0.31 + seed,
-          r = 6.1 + 1.4 * noise(j * 3 + seed);
-        corridors.put(nx + r * cos(a), ny + r * sin(a), z + 4.1, 0.31, 1.25, 0.37, a);
-      }
-      // Dense-core granules at the periphery of each cell.
-      for (let j = 0; j < 47; j++) {
-        const a = j * 2.4 + seed,
-          dist = 7 + 5.9 * noise(j + seed * 531);
-        const cx = x + dist * cos(a) * 0.93,
-          cy = y + dist * sin(a);
-        if ((cx - nx) ** 2 + (cy - ny) ** 2 < 33) continue;
-        const size = 0.35 + 0.45 * noise(j * 3 + i + 391);
-        const depth = z + 4.11 + 0.43 * noise(i + j * 91);
-        vesicles.put(cx, cy, depth, size);
-        cores.put(cx, cy, depth + 0.82 * size, size * 0.65, size * 0.65, size * 0.38);
-      }
-    }
+  const halo = scatter(scene, "insulin", round, glow, 72);
+  halo.mesh.raycast = () => {};
+  const sugars = scatter(scene, "glucose", ball, spot(0xefbb53, 0.2), 120);
+  for (const paints of byCell.values()) {
+    for (const item of [ring, granule, secreted, halo]) paints.add(item.mesh.material as T.Material);
   }
-  for (const s of [neighbors, otherNuclei, nuclei, nucleoli, corridors, vesicles, cores]) s.end();
-  let time = 0,
-    bloodTime = 0,
-    prev: Frame | undefined;
-  function update(f: Frame, dt: number, _breath: number, target: string) {
-    focus(target);
-    if (!dt && prev === f) return;
-    time += dt;
-    bloodTime += dt * 0.095;
+  let at = 0,
+    prev: Frame | undefined,
+    lastSite = "";
+  function update(f: Frame, dt: number, _breath: number, target: string, _cut: number, phase?: number) {
+    const one = byCell.get(target);
+    focus(target, target === "beta" ? allBetas : one);
+    const bloodTime = phase ?? (at + dt / 9.2) % 1;
+    if (at === bloodTime && prev === f && target === lastSite) return;
+    at = bloodTime;
     prev = f;
+    lastSite = target;
     flow(bloodTime);
-    // Blood glucose supplies the stimulus. Use actual modeled secretion
-    // for exocytosis, rather than reinterpreting downstream concentration.
-    const strength = sat((f.release - 0.08) / 4.4);
-    // The brighter release sites represent active secretion, not a change in cell count.
-    beta.emissive.setHex(0xfa6140);
-    beta.emissiveIntensity = 0.19 * strength ** 1.4;
     const n = Math.round(20 + 95 * sat((f.glucose - 69) / 117));
     for (let i = 0; i < n; i++) {
       const u = (noise(i + 4.4) + bloodTime) % 1,
-        p = vessel(u);
-      const r = (0.57 + 0.31 * noise(i + 4)) * sat(90 * min(u, 1 - u));
+        p = isletVessel(u);
+      const r = (0.47 + 0.26 * noise(i + 4)) * sat(90 * min(u, 1 - u));
       sugars.put(p.x, p.y + 7 * sin(24 * u + 61 * i), p.z + 2.7 + 0.65 * sin(78 * i), r);
     }
-    const count = Math.max(1, Math.round(strength * 47));
+    for (const [id, paint] of paints) {
+      paint.emissive.setHex(id === target ? 0xf6975c : 0xe84b42);
+      paint.emissiveIntensity = id === target ? 0.145 : 0.008;
+    }
+    const count = releaseCount(f.release);
     for (let j = 0; j < count; j++) {
-      const i = (j * 7) % cells.length;
-      const c = cells[i];
-      const t = (noise(j * 2 + 129) + time * 0.46) % 1;
-      const x = c.x + 6.2 * sin(19.4 * j),
+      const c = betas[(j * 7) % betas.length];
+      if (one && c.id !== target) continue;
+      const t = (noise(j * 2 + 129) + bloodTime * 3) % 1;
+      const x = dockPoint(c, j),
         u = x / 224 + 0.5;
-      const p = vessel(u),
-        y = p.y + c.side * 9.85;
-      const fusion = smooth(0.05, 0.49, t);
-      const r = (1.08 + 0.95 * strength) * (1 - smooth(0.49, 0.62, t)) * smooth(0, 0.12, t);
-      if (r > 0.02)
-        granule.put(
-          x + 0.92 * sin(t * 15 + j) * (1 - fusion),
-          c.y + (y - c.y) * (0.53 + 0.47 * fusion),
-          c.z + 5.2,
-          r,
-          r * 1.19,
-          r,
-        );
-      const open = smooth(0.3, 0.48, t) * (1 - smooth(0.5, 0.78, t));
+      const edge = isletPoint(x, c.side, 0);
+      const fusion = smooth(0.085, 0.47, t);
+      const granulePos = isletPoint(
+        x + 0.71 * sin(9 * t + j) * (1 - fusion),
+        c.side,
+        1.25 + 4.3 * (1 - fusion),
+      );
+      const r = 1.29 * (1 - smooth(0.46, 0.62, t)) * smooth(0, 0.145, t);
+      if (r > 0.02) granule.put(granulePos.x, granulePos.y, granulePos.z + 0.91, r, r * 1.04, r * 0.93);
+      const open = smooth(0.34, 0.49, t) * (1 - smooth(0.52, 0.81, t));
       if (open > 0.001) {
-        ring.put(x, y, p.z + 2, open * 2.65, open * 1.25, open * 1.6, 0, 0.4 * c.side);
-        halo.put(x, y, p.z + 2.04, open * (3.65 + 5.4 * strength), open * 5.22, open * 3.41);
+        const tangent = isletPoint(x + 1, c.side, 0).sub(edge);
+        ring.put(
+          x,
+          edge.y,
+          edge.z + 0.73,
+          open * 1.54,
+          open * 0.77,
+          open,
+          Math.atan(tangent.y),
+          0.36 * c.side,
+        );
+        halo.put(x, edge.y, edge.z + 0.91, open * 4.6, open * 3.1, open * 2.6);
+        const paint = paints.get(c.id)!;
+        paint.emissiveIntensity = Math.max(paint.emissiveIntensity, open * 0.16);
       }
       if (t < 0.46) continue;
       const phase = (t - 0.46) / 0.54;
-      // A short plume spreads from the fusion site into moving blood.
-      for (let k = 0; k < 8; k++) {
-        const step = phase * (0.35 + noise(89 * k + j) * 0.79);
-        const a = u + 0.095 * step * step + 0.026 * step * sin(j + k * 39);
+      for (let k = 0; k < 10; k++) {
+        const step = sat((phase - 0.019 * k) * 1.18);
+        if (step <= 0) continue;
+        const a = u + 0.097 * step * step + 0.021 * step * sin(j + k * 39);
         if (a > 1) continue;
-        const w = vessel(a),
-          size = 0.39 + 0.58 * noise(k + j * 27);
-        const scale = size * (1 - smooth(0.64, 1, phase)) * (0.73 + 0.85 * strength);
+        const w = isletVessel(a);
+        const size = 0.43 + 0.43 * noise(k + j * 27);
+        const scale = size * (1 - smooth(0.62, 1, phase)) * smooth(0, 0.07, step);
+        if (scale < 0.01) continue;
+        const spread = 2.22 * step * cos(32 * k + j);
         secreted.put(
           w.x,
-          w.y + c.side * (9.2 - 12 * step),
-          w.z + 1.68 + 1.77 * sin(k + j * 33) * step,
+          w.y + c.side * (10.91 - 11.6 * step) + spread,
+          edge.z + 0.86 + step * (w.z - edge.z + 1.44 + 1.67 * sin(k + j * 33)),
           scale,
-          scale * 1.45,
+          scale * 1.19,
           scale,
         );
       }
     }
-    for (const s of [sugars, ring, granule, secreted, halo]) s.end();
+    for (const a of [sugars, ring, granule, secreted, halo]) a.end();
+  }
+  function pick(ray: T.Raycaster) {
+    const hit = scene.firstHit(ray);
+    if (!hit) return;
+    const id = hit.object.userData.cell ?? hit.object.name;
+    return betaNumber(id) ? id : hit.object.name;
   }
   return { group, update, pick, dispose };
 }

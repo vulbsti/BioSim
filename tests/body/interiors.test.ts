@@ -7259,3 +7259,63 @@ test("A tissue opened independently has a surrounding region, including studies 
   }
   assert.ok(studied > 100);
 });
+import { isletCells, insideCell, isletPoint, isletVessel } from "../../app/body/isletSection";
+import { betaNames } from "../../app/body/isletSites";
+import { releaseCount, dockPoint } from "../../app/body/islet";
+test("Release sites stay within each beta cell contact, leaving the rest of the capillary open", () => {
+  const cells = isletCells(),
+    active = cells.filter((c) => c.contact);
+  assert.deepEqual(
+    active.map((c) => c.id),
+    betaNames,
+  );
+  for (const c of cells) {
+    assert.ok(insideCell(c, c.x, c.d) > 4);
+    if (!c.contact) continue;
+    for (let j = 0; j < 72; j++) {
+      const x = dockPoint(c, j);
+      assert.ok(x > c.contact[0] + 3 && x < c.contact[1] - 3);
+      assert.ok(insideCell(c, x, 1.25) > 1);
+      const edge = isletPoint(x, c.side, 0);
+      const vessel = isletVessel(x / 224 + 0.5);
+      assert.ok(Math.abs(Math.abs(edge.y - vessel.y) - 10.76) < 0.5);
+    }
+  }
+  assert.equal(releaseCount(0), 0);
+});
+test("Picking a beta cell retains its neighbors and the local release phase on a round trip", () => {
+  const f = timeline("meal", 75)[72];
+  const scene = isletScene();
+  const view = (key: string, phase: number) => {
+    scene.update(f, 0.2, 0, key, 1, phase);
+    scene.group.updateMatrixWorld(true);
+    let packets = 0;
+    const channel: number[] = [];
+    scene.group.traverse((o) => {
+      if (o instanceof T.InstancedMesh) {
+        assert.ok(o.count <= o.instanceMatrix.count);
+        if (o.name === "insulin") packets += o.count;
+        if (o.name === "blood" || o.name === "insulin")
+          channel.push(...o.instanceMatrix.array.slice(0, o.count * 16));
+      }
+    });
+    return { packets, channel };
+  };
+  const full = view("", 0.36);
+  const cell = view("beta-5", 0.36);
+  assert.ok(cell.packets > 0 && cell.packets < full.packets);
+  for (const key of betaNames) {
+    const object = scene.group.getObjectByName(key) as T.Mesh<T.BufferGeometry, T.Material>;
+    assert.ok(object.visible);
+    assert.equal(object.material.opacity === 1, key === "beta-5");
+  }
+  assert.notDeepEqual(view("beta-5", 0.62).channel, cell.channel);
+  assert.deepEqual(view("beta-5", 0.36), cell);
+  assert.deepEqual(view("", 0.36), full);
+  const d = studyFor("pancreas", "islet~pancreas-cut!!islet-4~beta-14", "meal")!;
+  assert.equal(d.targetGroup, "beta");
+  assert.equal(d.title, "Beta cell 14");
+  assert.equal(targetAddress(d, d.target), address("islet", d.parent));
+  assert.equal(studyFor("pancreas", "islet~~beta-19", "meal")!.target, "");
+  scene.dispose();
+});

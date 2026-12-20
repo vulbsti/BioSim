@@ -10934,6 +10934,52 @@ try {
     assert.ok(await p.locator(".camera").evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
     p.off("request", record);
   }
+  {
+    await p.goto(
+      url + "?case=meal&dose=75&food=mixed&t=72&still=1&organ=pancreas&view=islet&phase=.36&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-tissue=islet]"),
+      choices = p.getByLabel("Inspect a beta cell");
+    await cv.waitFor();
+    await p.waitForTimeout(350);
+    const camera = await cv.getAttribute("data-camera");
+    const hit = async (x: number, y: number, i: number) => {
+      const box = (await cv.boundingBox())!,
+        u = box.x + box.width / 2 + box.height * x,
+        v = box.y + box.height * y;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(u, v);
+      else await p.mouse.click(u, v);
+      await heading("Beta cell " + i);
+      assert.equal(await choices.inputValue(), "beta-" + i);
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+    };
+    await hit(0, 0.39, 5);
+    await hit(0.04, 0.7, 14);
+    await hit(-0.16, 0.38, 4);
+    await choices.selectOption("beta-5");
+    await heading("Beta cell 5");
+    await click("Half sensitivity");
+    await ready();
+    assert.equal(await cv.getAttribute("data-target"), "beta-5");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("phase"), "0.36");
+    await p.goto(link);
+    await ready();
+    await cv.waitFor();
+    await heading("Beta cell 5");
+    assert.equal(await choices.inputValue(), "beta-5");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "72");
+    await choices.selectOption("beta");
+    await heading("Beta cells");
+    await click("Granules");
+    await heading("Granules");
+    await click("Granules");
+    await p.locator('canvas[data-target=""]').waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

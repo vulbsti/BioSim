@@ -10975,3 +10975,18 @@ body:has(.whereAtlas[open]) {
     padding: 6px 10px;
   }
 }
+@media (max-width: 510px), (min-width: 961px) and (max-width: 1160px) {
+  .whole .cellular .depthTop:has(.betaList) {
+    gap: 3px;
+  }
+  .whole .cellular .depthTop:has(.betaList) button {
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+  .whole select.microscope.betaList {
+    width: 77px;
+    height: 32px;
+    padding-inline: 4px;
+    font-size: 11px;
+  }
+}

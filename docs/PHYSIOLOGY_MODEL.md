@@ -484,6 +484,12 @@ The five-step replay opens when the corresponding uptake rate is positive. Gluco
 
 The illustrative blood route crosses an absorptive cell, traverses tissue fluid and joins a capillary draining toward the portal vein. Water can also move between cells. In the fat example, digestion products are assembled into a chylomicron before entering the central lymphatic vessel. The shapes condense many molecular steps and the intervals have no physiological time scale. See [OpenStax on absorption](https://openstax.org/books/anatomy-and-physiology/pages/23-7-chemical-digestion-and-absorption-a-closer-look), [intestinal lymphatics](https://pmc.ncbi.nlm.nih.gov/articles/PMC7000543/) and [the brush border](https://histologyguide.com/EM-view/EM-303-microvilli/02-photo-1.html).
 
+## Insulin at the capillary
+
+The pancreas model owns the current secretion rate. In the islet, visible events increase with that rate up to a drawing limit of four times baseline. The gold signal in the capillary tracks the glucose reading. A held frame and a sensitivity comparison can therefore use the same camera and phase. The cells occupy a curved section around a vessel. Their numbering, spacing and contents are illustrative. The close view uses 18 cells for legibility. This is a sample of a capillary interface within an islet, with secretory cells enlarged and other cell types left undifferentiated.
+
+[Human islet sections](https://pmc.ncbi.nlm.nih.gov/articles/PMC7864831/) show frequent beta-cell contact with capillaries and organization of secretion machinery at this face. [Human beta-cell studies](https://pubmed.ncbi.nlm.nih.gov/19161389/) describe calcium-dependent release. The animation places release sites at the contact for clarity. It does not measure where a specific cell secretes or reproduce a complete human islet. Visual packets are tracers with an illustrative cadence. The experiment alone advances insulin amounts and clearance.
+
 ## Cerebral arteries and oxygen supply
 
 Brain delivery in mL of oxygen per minute equals the flow through the simulated brain bed in L/min multiplied by arterial oxygen content in mL/L. The display uses the unrounded values. This calculation describes [delivery](https://pmc.ncbi.nlm.nih.gov/articles/PMC2542895/). It cannot resolve demand in a particular fold or how much oxygen leaves a single capillary.

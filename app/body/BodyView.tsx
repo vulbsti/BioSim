@@ -70,6 +70,7 @@ import { parathyroids } from "./calciumStudy";
 import { ThyroidSites } from "./ThyroidSites";
 import { InspectionHistory, type Visits } from "./InspectionHistory";
 import { BodyLocation } from "./BodyLocation";
+import { betaNames, betaNumber } from "./isletSites";
 import { RhythmControl, showRhythm } from "./RhythmControl";
 import { pumpPhase, atEvent } from "./rhythm";
 import { viewLink, type ViewMark } from "./viewLink";
@@ -1002,6 +1003,7 @@ export function BodyView(props: Props) {
   const [byFibre, seeFibre] = useState(mark?.zone === "fibre-wall");
   const fibreWall = depth?.kind === "fibres" && byFibre;
   const passage = useRef(resumePhase("fibres", 0.512));
+  const isletAt = useRef(resumePhase("islet", 0.36));
   const airDuct = depth?.kind === "alveoli";
   const heatRoute = depth?.kind === "heat-path";
   const coilStudy = depth?.kind === "sweat-coil";
@@ -1471,6 +1473,7 @@ export function BodyView(props: Props) {
     seeSlit(false);
     frameChest(false);
     passage.current = 0.512;
+    isletAt.current = 0.36;
   }, [props.experiment]);
   useEffect(() => {
     if (!maximized) return;
@@ -2323,7 +2326,7 @@ export function BodyView(props: Props) {
         center.set(-12, 1187, 32);
         camera.near = 0.31;
       } else if (mode === "lobule" || mode === "reserve" || mode === "islet") {
-        size = Math.max(143, 238 / camera.aspect);
+        size = mode === "islet" ? Math.max(147, 251 / camera.aspect) : Math.max(143, 238 / camera.aspect);
         center.set(0, 0, 0);
         camera.near = 0.25;
       } else if (mode === "spinal") {
@@ -4416,6 +4419,7 @@ export function BodyView(props: Props) {
           }
         } else airPhase.current = (airPhase.current + (dt * f.breaths) / 60) % 1;
       }
+      if (moving && mode === "islet") isletAt.current = (isletAt.current + dt / 9.2) % 1;
       if (moving && mode === "heat-path") nervePhase.current = (nervePhase.current + dt / 9.2) % 1;
       oldNerve = nervePhase.current;
       if (mode === "heat-path") heatRead(heatBar.current, oldNerve);
@@ -4646,21 +4650,23 @@ export function BodyView(props: Props) {
             ? 0
             : depth?.pace
               ? stepAt.current
-              : mode === "heat-path"
-                ? oldNerve
-                : mode === "rhythm" || usesHeartbeat(mode)
-                  ? beatPhase.current
-                  : replay || mode === "fibres" || mode === "sarcomere"
-                    ? oldDrop
-                    : mode === "cutaway" || mode === "bend" || mode === "antrum"
-                      ? lastWave
-                      : mode === "uptake"
-                        ? oldDrop * deliverySeconds
-                        : mode === "proteolysis" || mode === "mixing"
-                          ? oldDrop * mixingSeconds
-                          : swallow
-                            ? swallow.frame / 30
-                            : travel,
+              : mode === "islet"
+                ? isletAt.current
+                : mode === "heat-path"
+                  ? oldNerve
+                  : mode === "rhythm" || usesHeartbeat(mode)
+                    ? beatPhase.current
+                    : replay || mode === "fibres" || mode === "sarcomere"
+                      ? oldDrop
+                      : mode === "cutaway" || mode === "bend" || mode === "antrum"
+                        ? lastWave
+                        : mode === "uptake"
+                          ? oldDrop * deliverySeconds
+                          : mode === "proteolysis" || mode === "mixing"
+                            ? oldDrop * mixingSeconds
+                            : swallow
+                              ? swallow.frame / 30
+                              : travel,
           swallow?.late,
           rider && depth
             ? { ...depth, carrier: rider }
@@ -5731,7 +5737,8 @@ export function BodyView(props: Props) {
                                 ? "Arch"
                                 : depth.kind === "aorta"
                                   ? "Heart"
-                                  : depth.kind === "fibres" ||
+                                  : depth.kind === "islet" ||
+                                      depth.kind === "fibres" ||
                                       depth.kind === "reservoir" ||
                                       depth.kind === "fingertip" ||
                                       depth.kind === "axon" ||
@@ -6848,6 +6855,22 @@ export function BodyView(props: Props) {
                   Follow juice
                 </button>
               </>
+            )}
+            {depth.kind === "islet" && (
+              <select
+                className="microscope betaList"
+                aria-label="Inspect a beta cell"
+                value={betaNumber(depth.target) ? depth.target : depth.target === "beta" ? "beta" : ""}
+                onChange={(e) => study(address("islet", depth.parent, e.target.value))}
+              >
+                <option value="">{depth.target ? "Clear" : "Pick cell"}</option>
+                <option value="beta">All beta cells</option>
+                {betaNames.map((key, i) => (
+                  <option key={key} value={key}>
+                    Cell {i + 1}
+                  </option>
+                ))}
+              </select>
             )}
             {depth.kind === "pancreas-cut" && (
               <>
@@ -10619,31 +10642,33 @@ export function BodyView(props: Props) {
                     ? ridePhase.current
                     : heatRoute
                       ? nervePhase.current
-                      : depth?.kind === "fibres"
-                        ? passage.current
-                        : depth?.pace
-                          ? stepAt.current
-                          : onPortion(zone)
-                            ? elapsedPart(gastricTime.current)
-                            : gastricPanel || tractOpen || openInPlace || bowelOpen
-                              ? (gastricTime.current / squeezeSeconds) % 1
-                              : delivery
-                                ? deliveryAt.current
-                                : pulling
-                                  ? contraction.current
-                                  : protein
-                                    ? peptideAt.current
-                                    : depth?.kind === "mixing"
-                                      ? dropAt.current
-                                      : nasal ||
-                                          lungWindow ||
-                                          breathing ||
-                                          airway ||
-                                          airDuct ||
-                                          atSac ||
-                                          zone === "oxygen"
-                                        ? airPhase.current
-                                        : undefined;
+                      : depth?.kind === "islet"
+                        ? isletAt.current
+                        : depth?.kind === "fibres"
+                          ? passage.current
+                          : depth?.pace
+                            ? stepAt.current
+                            : onPortion(zone)
+                              ? elapsedPart(gastricTime.current)
+                              : gastricPanel || tractOpen || openInPlace || bowelOpen
+                                ? (gastricTime.current / squeezeSeconds) % 1
+                                : delivery
+                                  ? deliveryAt.current
+                                  : pulling
+                                    ? contraction.current
+                                    : protein
+                                      ? peptideAt.current
+                                      : depth?.kind === "mixing"
+                                        ? dropAt.current
+                                        : nasal ||
+                                            lungWindow ||
+                                            breathing ||
+                                            airway ||
+                                            airDuct ||
+                                            atSac ||
+                                            zone === "oxygen"
+                                          ? airPhase.current
+                                          : undefined;
                 if (cellClock) cellClock.playing = false;
                 const moment = cellClock
                   ? cellClock.value
