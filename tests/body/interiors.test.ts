@@ -3428,6 +3428,11 @@ test("Every organ has a relevant view on each clock. Shared activities stay acce
   for (const r of regions) for (const id of ids) assert.ok(near(r, id).length > 0, r + " " + id);
   for (const r of ["pancreas", "gallbladder", "liver"] as const)
     assert.ok(near(r, "meal").includes("biliary"));
+  assert.ok(near("face", "drink").includes("swallow"));
+  assert.ok(near("face", "meal").includes("chew"));
+  assert.ok(near("face", "heat").includes("eyes"));
+  assert.ok(near("face", "run").includes("ear"));
+  assert.ok(!near("face", "run").includes("chew"));
   assert.ok(near("stomach", "meal").includes("swallow"));
   assert.ok(!near("stomach", "run").includes("swallow"));
   assert.ok(near("thyroid", "run").includes("thyroid-axis"));

@@ -12,6 +12,7 @@ export const regionFrames = {
 } as const;
 export type Area = keyof typeof regionFrames;
 const locations: Partial<Record<Region, Area>> = {
+  face: "head",
   brain: "head",
   pituitary: "head",
   pineal: "head",

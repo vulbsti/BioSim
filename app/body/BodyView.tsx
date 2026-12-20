@@ -243,7 +243,7 @@ type Props = {
   startSwallow: (parent: string) => void;
   seeEmptying: () => void;
   preview: Region | null;
-  inspect: (id: Region) => void;
+  inspect: (id: Region, site?: string) => void;
   nutrient: Portion;
   routeActive: boolean;
   uptakeJump?: { returning: boolean; open: () => void };
@@ -691,7 +691,7 @@ export function BodyView(props: Props) {
   const onActivity =
     (props.preview === "gut" && bowelOpen) ||
     (!!active && !depth && activeExterior(organ) && (view === "activity" || view.endsWith("~activity")));
-  const alone = isLandmark(organ) && isolatedGland(view);
+  const alone = (isLandmark(organ) || organ === "face") && isolatedGland(view);
   const surfaces = useMemo(() => {
     const list = exteriorList(parts, surfaceRegion, onActivity, props.id === "meal");
     return alone ? list.map((p) => ({ ...p, id: glandView(p.id, true) })) : list;
@@ -1490,6 +1490,7 @@ export function BodyView(props: Props) {
     !props.focus &&
     !monitoring &&
     (!isLandmark(props.preview) || localArea === "abdomen") &&
+    props.preview !== "face" &&
     props.preview !== "brain" &&
     props.preview !== "lungs" &&
     props.preview !== "heart" &&
@@ -1774,6 +1775,11 @@ export function BodyView(props: Props) {
                 : focus === "liver"
                   ? 1.16
                   : 1.34);
+        if (focus === "face" && zone !== "close") {
+          center.y += 21;
+          center.z -= 17;
+          size *= 1.11;
+        }
         if (isLandmark(focus) && zone !== "close")
           size = Math.max(size, landmarks[focus].span, (landmarks[focus].span * 0.86) / camera.aspect);
         if (focus === "bladder" && zone === "surface") {
@@ -3476,7 +3482,7 @@ export function BodyView(props: Props) {
               (zone === "close" && exteriorId(item.id, lens === "Activity") !== selection?.id)
             )
               continue;
-            if (isLandmark(focus)) {
+            if (isLandmark(focus) || focus === "face") {
               const alone = isolatedGland(live.current.view);
               const id = glandView(item.id, alone);
               study(id === selection?.id ? glandView("", alone) : id);
@@ -3494,7 +3500,7 @@ export function BodyView(props: Props) {
           }
           if (selection?.site)
             study(
-              isLandmark(focus)
+              isLandmark(focus) || focus === "face"
                 ? glandView("", isolatedGland(live.current.view))
                 : exteriorId("", lens === "Activity"),
             );
@@ -3616,7 +3622,9 @@ export function BodyView(props: Props) {
           }
         }
         if (!focus) {
-          live.current.inspect(region(key));
+          const site =
+            key === "face" ? picked((hit.object as T.Mesh).geometry, hit.faceIndex ?? -1)?.id : undefined;
+          live.current.inspect(region(key), site);
           return;
         }
         if (zone === "breath") {
@@ -9286,7 +9294,7 @@ export function BodyView(props: Props) {
             role="group"
             aria-label="Display mode"
           >
-            {isLandmark(organ) ? (
+            {isLandmark(organ) || organ === "face" ? (
               <>
                 <button aria-pressed={!alone} onClick={() => study(glandView(view, false))}>
                   In context

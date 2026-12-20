@@ -385,6 +385,8 @@ At the duct choose [Salt pump](http://localhost:3016/body/?case=heat&dose=36&t=1
 
 ## Eyes, ears and balance
 
+- [Explore the face and throat](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=face&scope=body&still=1&angle=body-head&pose=0,.0149983,.9998875,0,0,0). Touch the eye on the right of the screen. It is this person’s left eye. Pick Left tear drainage to see how close the duct comes to the nose. Choose Enter face & throat, turn to one side and switch between In context and Isolate. Select Molars, then Throat muscles. Only Close-up moves in.
+
 ## Nerves and touch
 
 From a [held step](http://localhost:3016/body/?case=run&dose=60&t=48&angle=surface&pose=.274,.014,.961,0,0,0&phase=.74972&still=1&organ=muscle&scope=body&view=FJ1443), open the muscle activities grid. Choose **Follow a toe signal to the brain**, **Right foot** and **Stop in calf**. In the activity grid, choose **Open a nerve and interrupt a signal**. The middle node starts blocked. **Restore node** and check **See body effect**. Try searching Explore for “big toe” or “myelin”.

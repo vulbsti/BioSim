@@ -10375,6 +10375,49 @@ try {
       assert.equal(await rate.innerText(), flow);
     }
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=face&scope=body&still=1&angle=body-head&pose=0,.0149983,.9998875,0,0,0",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      menu = p.getByLabel("Face & throat structures");
+    await p.locator('canvas[data-extent="body-head"][data-camera]').waitFor();
+    const camera = await cv.getAttribute("data-camera");
+    const tap = async (x: number, y: number, name: string) => {
+      const b = (await cv.boundingBox())!,
+        u = b.x + b.width / 2 + x * b.height,
+        v = b.y + y * b.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(u, v);
+      else await p.mouse.click(u, v);
+      await p.locator('canvas[data-part="surface~face-' + name + '"]').waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      assert.equal(await menu.inputValue(), "surface~face-" + name);
+    };
+    await tap(0.104, 0.572, "left-eye");
+    await heading("Left eye");
+    await tap(-0.106, 0.572, "right-eye");
+    await tap(0, 0.79, "lips");
+    await tap(-0.228, 0.58, "right-ear");
+    await menu.selectOption("surface~face-left-drain");
+    await heading("Left tear drainage");
+    await click("Enter face & throat");
+    const entered = p.locator(".outerPick select");
+    await entered.waitFor();
+    assert.equal(await entered.inputValue(), "surface~face-left-drain");
+    const here = await cv.getAttribute("data-camera");
+    await click("Isolate");
+    await p.locator('canvas[data-part="surface~face-left-drain~solo"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), here);
+    await click("In context");
+    await click("Close-up");
+    await click("Back to position");
+    await click("Back to body");
+    await p.locator('canvas[data-extent="body-head"][data-part="surface~face-left-drain"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

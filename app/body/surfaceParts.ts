@@ -1,3 +1,4 @@
+import { faceOrder } from "./faceAssets";
 import { connectionSite, hepaticTree, liverOrder, underLiver } from "./liverConnections";
 import { pancreasConnection, pancreaticLink, pancreaticOrder, pancreaticParts } from "./pancreasConnections";
 import { brainSite } from "./brainSurface";
@@ -238,6 +239,7 @@ export function exteriorList(parts: Detail[], organ: Region | null, active = fal
   const entries = mergeSites(
     parts.filter((p) => exteriorMember(p, organ) && (p.key !== "ureters" || active)),
   );
+  if (organ === "face") return entries.sort((a, b) => faceOrder(a) - faceOrder(b));
   if (!activeExterior(organ)) return entries;
   if (organ === "liver") entries.sort((a, b) => liverOrder(a) - liverOrder(b));
   if (organ === "pancreas") entries.sort((a, b) => pancreaticOrder(a) - pancreaticOrder(b));

@@ -1,6 +1,7 @@
 import type { Detail } from "./explore";
 import type { Region } from "./organs";
 function title(organ: Region) {
+  if (organ === "face") return "Face & throat structures";
   return organ === "brain"
     ? "Brain regions"
     : organ === "pancreas"
@@ -39,7 +40,7 @@ export function SurfaceMenu({
   const label = title(organ);
   return (
     <select value={value} aria-label={label} onChange={(e) => choose(e.target.value)}>
-      <option value="">{label}</option>
+      <option value="">{organ === "face" ? "Face & throat" : label}</option>
       {parts.map((p) => (
         <option key={p.id} value={p.id}>
           {p.name}

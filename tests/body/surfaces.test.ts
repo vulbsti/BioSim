@@ -184,6 +184,34 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  await t.test("Both sides of the face resolve in place, including the two pinnae from a single mesh", () => {
+    const g = body.get("face")!.geometry,
+      ranges = detailsFor(g),
+      list = exteriorList(ranges, "face");
+    assert.equal(list.length, 31);
+    assert.equal(new Set(list.map((p) => p.id)).size, list.length);
+    assert.equal(
+      list.reduce((a, p) => a + p.count, 0),
+      g.index!.count,
+    );
+    for (const part of list) {
+      for (const piece of part.pieces ?? [part]) {
+        assert.equal(picked(g, piece.start / 3)?.id, part.id);
+        assert.equal(picked(g, (piece.start + piece.count) / 3 - 1)?.id, part.id);
+      }
+      const surface = closeUp(g, part, false);
+      surface.computeBoundingBox();
+      assert.ok(surface.boundingBox!.min.distanceTo(part.bounds.min) < 0.002, part.name);
+      assert.ok(surface.boundingBox!.max.distanceTo(part.bounds.max) < 0.002, part.name);
+      if (part.name.startsWith("Right")) assert.ok(part.bounds.max.x < 1, part.name);
+      if (part.name.startsWith("Left")) assert.ok(part.bounds.min.x > -2, part.name);
+      assert.equal(surface.getAttribute("faceTissue").count, surface.getAttribute("position").count);
+    }
+    const f = snapshot(createBody());
+    paint(body, "face", f, f, 0.4, 0.35, -1, "meal", false, "Surface", 0);
+    assert.ok(body.get("bones")!.visible && body.get("bones")!.material.transparent);
+    assert.ok(body.get("face")!.visible && !body.get("face")!.material.transparent);
+  });
   await t.test("Whole-body steps keep skin, vessels, bones and muscle together under a pick", () => {
     const scene = new T.Scene(),
       walk = exercisePose(body, scene);
