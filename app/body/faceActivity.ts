@@ -9,7 +9,7 @@ export function faceActivity(view: string, id: Case, preview = false) {
   if (!fromFace(view)) return;
   const key = view.split("~")[1].slice(5);
   const site = key.replace(/^(left|right)-/, "");
-  function visit(label: string, organ: "brain" | "stomach" | "face", kind: StudyKind, target = "") {
+  function visit(label: string, organ: "brain" | "stomach" | "face" | "lungs", kind: StudyKind, target = "") {
     return {
       label,
       organ,
@@ -34,6 +34,16 @@ export function faceActivity(view: string, id: Case, preview = false) {
       return visit("Crossing", "brain", "optic", "cross");
     case "ear":
       return visit("Sound path", "brain", "ear");
+  }
+  if (id !== "meal" && ["nose", "conchae"].includes(site)) return visit("Follow air", "lungs", "air-entry");
+  if (id !== "drink" && id !== "meal" && ["larynx", "voice", "pharynx", "flap"].includes(site)) {
+    const action = visit(
+      "Follow air",
+      "lungs",
+      "air-entry",
+      site === "voice" ? "cords" : site === "flap" ? "flap" : site === "pharynx" ? "throat" : "airway",
+    );
+    return { ...action, view: action.view + "~throat" };
   }
   if (id !== "meal" && id !== "drink") return;
   const water = id === "drink";

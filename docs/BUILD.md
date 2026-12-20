@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Watch the jaw close](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=chew~body~~cheek&phase=.2&angle=cheek&pose=.966,-.0869,.2444,0,0,0&still=1) · [PR 280](https://github.com/vulbsti/BioSim/pull/280). Scrub between Placement and Crush. Hold the moment and choose At teeth to see the bite compress, then Jaw muscles to see what pulled it shut. Try Saliva to connect the two views.
+**Current work.** [Follow the incoming air](http://localhost:3016/body/?case=run&dose=50&t=48&organ=lungs&view=air-entry~activity&phase=.2&angle=air-profile&cut=100&pose=.9974,.0329,.0638,0,0,0&still=1) · [PR 281](https://github.com/vulbsti/BioSim/pull/281). Hold the breath, inspect the smell lining, then look at the turn behind the palate. Choose Whole breath. Scrub backwards from [the way out](http://localhost:3016/body/?case=run&dose=50&t=48&organ=lungs&view=air-entry~activity~~chest&phase=.71&angle=air-chest&cut=100&pose=.465,.0336,.884,0,0,0&still=1) to find when the flow reverses. Inspect lungs carries that instant into the branch picker.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Trace the entrance to the nose through the throat into the lung. Use the lung experiment’s actual breath phase and tidal volume. During exhalation the path should reverse. Look along the airway and verify the turn at the voice box, the junction with the windpipe and the return to a named lung branch.
+**Next visible work.** Put the viewer inside this airway. Travel from the nose toward the open vocal folds, independently of breath phase. Check the view from behind the palate, the join into the trachea, the mobile controls and how to step back. Then review how a first-time visitor finds and understands these journeys.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 273 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 272 all 124 gallery previews and the additional 36 path illustrations decoded on the production build, with every route checked at 340 pixels. At PR 279 all 266 Body checks passed. The Pulse browser scenario passed at PR 274. The full walk included the chest framing and zero inventory checks. Repeat it after the new sensory and breathing routes. The 11 Pulse unit checks passed at PR 254. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 273 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 272 all 124 gallery previews and the additional 36 path illustrations decoded on the production build, with every route checked at 340 pixels. At PR 280 all 267 Body checks passed. The Pulse browser scenario passed at PR 274. The full walk included the chest framing and zero inventory checks. Repeat it after the new sensory and breathing routes. The 11 Pulse unit checks passed at PR 254. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · One breath through nose, throat and chest · [PR 281](https://github.com/vulbsti/BioSim/pull/281)
+
+- Brought the air cast and the mouth, larynx and lung views into a common frame. Follow air is available at the lung and from the nose during exercise or heat. One breath phase drives the reversal, tidal reading, tracheal signal, diaphragm and downstream branches. Two streams illustrate the route through one side of the nose. Neither estimates the fraction of air reaching the roof.
+- Tested the join to the posterior wall and sampled both paths against the actual surfaces. Corrected a stream that crossed a nerve. Verified that selection holds the camera, that the flow stops at the ends of a breath and that a linked exhalation opens in the lung picker at the same phase. Rearranged the lung controls on narrow screens.
 
 ### 20 December · The pull behind a bite · [PR 280](https://github.com/vulbsti/BioSim/pull/280)
 

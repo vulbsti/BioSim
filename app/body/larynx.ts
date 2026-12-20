@@ -75,7 +75,12 @@ function invertLeaf(mesh: ReturnType<Atlas>) {
   };
 }
 
-export function voiceBox(add: Add, atlas: Atlas, root: T.Group) {
+export function voiceBox(
+  add: Add,
+  atlas: Atlas,
+  root: T.Group,
+  join?: (lining: ReturnType<typeof sheet>, cut: number) => void,
+) {
   const stage = root.parent as T.Group;
   const lifted = new T.Group();
   const lantern = new T.PointLight(0xffdcc0, 10, 38, 1.6);
@@ -146,7 +151,8 @@ export function voiceBox(add: Add, atlas: Atlas, root: T.Group) {
      float distanceDown=1474.-posLocal.y;
      float current=clamp(1.5*abs(swallowAir.y),0.,1.)*smoothstep(0.,23.,distanceDown);
      float wave=pow(.5+.5*cos(distanceDown*.147-22.*swallowAir.x),4.);
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.04,.46,.5)+vec3(.18,.52,.39)*wave,current);
+     vec3 stream=swallowAir.y<0.?vec3(.59,.22,.048)+vec3(.42,.41,.19)*wave:vec3(.04,.46,.5)+vec3(.18,.52,.39)*wave;
+     diffuseColor.rgb=mix(diffuseColor.rgb,stream,current);
     `,
       );
   };
@@ -250,5 +256,6 @@ export function voiceBox(add: Add, atlas: Atlas, root: T.Group) {
       }
       g.finish();
     }
+    join?.(parts[0], cut);
   };
 }

@@ -7,9 +7,8 @@ import { chewingAt, readyTongue } from "./jaw";
 import { tissue, sheet, smooth, sin, cos, pi, bump, noise, v3 } from "./tissue";
 import type { FlavorState } from "./flavorReplay";
 
-// Show the far dental arch to keep the tongue and throat visible in
-// section. The tongue and the bolus share the final pose of chewing.
-export function tasting(s: Section, meshes: BodyMeshes, root: T.Group) {
+// Share the open side of the dental arch between the two nasal sections.
+export function oralSection(s: Section, meshes: BodyMeshes, root: T.Group) {
   const group = new T.Group();
   root.add(group);
   group.position.set(0.6, -1590, -47);
@@ -30,9 +29,15 @@ export function tasting(s: Section, meshes: BodyMeshes, root: T.Group) {
     s.add("palate", new T.Mesh(g, num <= 1253 ? gum : enamel), group);
   }
   const muscle = refine(meshes.structures.get("FJ2761")!, 2);
-  const support = readyTongue(muscle);
   const red = tissue(0xd6656a, "vessel", 0.35, 2.7, 0.15);
   s.add("tongue", new T.Mesh(muscle, red), group);
+  return { group, muscle };
+}
+
+// The tongue and the bolus share the final pose of chewing.
+export function tasting(s: Section, meshes: BodyMeshes, root: T.Group) {
+  const { group, muscle } = oralSection(s, meshes, root);
+  const support = readyTongue(muscle);
   const food = bite(s, group, undefined, support)(chewingAt(1));
   // The palate is drawn here. Flatten the yielding upper surface of the
   // chewed food beneath it while keeping its contact with the tongue.

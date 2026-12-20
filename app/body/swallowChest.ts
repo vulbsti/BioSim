@@ -3,7 +3,7 @@ import type { BodyMeshes } from "./anatomy";
 import { respiratoryHits } from "./breathing";
 import type { swallowingBreath } from "./swallow";
 
-type Motion = ReturnType<typeof swallowingBreath>;
+type Motion = Pick<ReturnType<typeof swallowingBreath>, "flow" | "fill">;
 // The same atlas geometry and breathing deformation as the whole body.
 // These materials borrow the buffers. Only dispose the materials here.
 export function swallowingChest(root: T.Group, meshes?: BodyMeshes) {
@@ -93,8 +93,9 @@ export function swallowingChest(root: T.Group, meshes?: BodyMeshes) {
         #ifdef TREE
           float wave=pow(.5+.5*cos(travel*.147-22.*signal.x),4.);
           float current=clamp(1.5*abs(signal.y),0.,1.);
-          color=mix(vec3(.47,.43,.42),vec3(.21,.64,.69),current)*(.65+.56*light);
-          color+=vec3(.32,1.,.88)*wave*current*.86+edge*.14;
+          vec3 hue=signal.y<0.?vec3(1.,.55,.16):vec3(.32,1.,.88);
+          color=mix(vec3(.47,.43,.42),hue*.69,current)*(.65+.56*light);
+          color+=hue*wave*current*.86+edge*.14;
           opacity*=.81+.19*wave;
         #else
           float band=.5+.5*sin(.55*P.y+.95*P.x+sin(P.z*.63));
@@ -145,16 +146,17 @@ export function swallowingChest(root: T.Group, meshes?: BodyMeshes) {
       u.alpha.value = chosen ? 1 : target ? normal * 0.19 : normal * (1 - 0.11 * open);
     }
   }
-  function pick(ray: T.Raycaster) {
+  function intersect(ray: T.Raycaster) {
     const candidates = layers.filter((l) => l.visible);
     const hits = respiratoryHits(ray, candidates);
     const hit =
       hits.find((h) => h.object.name === "bronchi") ?? hits.find((h) => h.object.name !== "bronchi");
-    return hit?.object.name;
+    return hit;
   }
   return {
     update,
-    pick,
+    intersect,
+    pick: (ray: T.Raycaster) => intersect(ray)?.object.name,
     dispose() {
       bifurcation?.dispose();
       for (const l of layers) l.material.dispose();

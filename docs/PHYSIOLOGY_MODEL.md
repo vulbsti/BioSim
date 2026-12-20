@@ -523,3 +523,11 @@ npm run test:physiology
 npm run test:anatomy   # includes the hormone view gates: rest quiet, meal loud
 npm run test:browser
 ```
+
+### A breath from the nose to the chest
+
+The [NHLBI respiratory system overview](https://www.nhlbi.nih.gov/health/lungs/respiratory-system) and [description of breathing](https://www.nhlbi.nih.gov/health/lungs/breathing-benefits), [review of nasal air conditioning](https://pmc.ncbi.nlm.nih.gov/articles/PMC3199825/) and [NIDCD description of the vocal folds](https://www.nidcd.nih.gov/health/taking-care-your-voice) inform this view.
+
+The model supplies respiratory rate and tidal volume. `breathAt` gives a representative cycle at the chosen instant. The changing reading is the extra volume in **both lungs** relative to the end of expiration. Its fraction of a tidal breath controls lung expansion and the position of the colour bands. Flow sets their intensity and direction. The bands fade at the turning points. A separate, smaller stream curls toward the roof of the nose. The colour does not represent oxygen saturation.
+
+The view joins a standardised nasal passage to an illustrated posterior throat and voice box in the standing reference frame. One side is visible. The mouth is at rest and the folds are apart. The paths approximate one nasal breath, even during exercise. They do not calculate local velocity, resistance, temperature, humidity, the split between the mouth and nose or a change in airway health.

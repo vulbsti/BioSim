@@ -10641,6 +10641,44 @@ try {
     await click("Back to body");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=50&t=48&organ=lungs&view=air-entry~activity&phase=.2&angle=air-profile&cut=100&pose=.9974,.0329,.0638,0,0,0&still=1",
+    );
+    await ready();
+    const bar = p.getByLabel("Upper airway breath phase"),
+      cv = p.locator(".bodyScene canvas");
+    await p.locator("canvas[data-extent=air-profile][data-camera]").waitFor();
+    assert.equal(await bar.inputValue(), "20");
+    await click("At nose");
+    await p.locator("canvas[data-extent=air-nose]").waitFor();
+    const camera = await cv.getAttribute("data-camera");
+    await click("Smell lining");
+    await heading("Smell lining");
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await p.getByLabel("Open the airway wall").fill("47");
+    await bar.fill("71");
+    await click("Voice box");
+    await p.locator("canvas[data-extent=air-throat]").waitFor();
+    await click("Vocal folds");
+    await heading("Vocal folds");
+    assert.equal(await bar.inputValue(), "71");
+    await click("Whole breath");
+    await click("Bronchi");
+    await p.locator("canvas[data-extent=air-chest][data-target=bronchi]").waitFor();
+    assert.equal(await bar.inputValue(), "71");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-extent=air-chest][data-target=bronchi]").waitFor();
+    await click("Inspect lungs");
+    assert.equal(await p.getByLabel("Scrub one breath").inputValue(), "71");
+    await click("Follow air");
+    assert.equal(await bar.inputValue(), "71");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -1,3 +1,4 @@
+import { nasalStudy, type NasalStop } from "./nasalStudy";
 import { tearStudy } from "./tearStudy";
 import { biteId } from "./receiving";
 import { outletStudy } from "./pulmonaryOutletStudy";
@@ -165,6 +166,7 @@ export type StudyKind =
   | "capacity"
   | "hemoglobin"
   | "alveoli"
+  | "air-entry"
   | "bronchiole"
   | "air-sac"
   | "fibres"
@@ -249,6 +251,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "pan-amylase": "Duodenum · one starch chain",
   "smell-cells": "Smell lining · enlarged sample",
   "taste-bud": "Taste bud · enlarged sample",
+  "air-entry": "One breath · nose to lungs",
   tears: "One blink · enlarged film",
   flavor: "One bite · two senses",
   chew: "Mouth · before swallowing",
@@ -374,6 +377,7 @@ export type Study = {
   branch?: import("../simulation/smallAirway").Airway;
   lumen?: boolean;
   cheek?: boolean;
+  airwayView?: NasalStop;
   swallowView?: string;
   arrival?: number;
   followBite?: number;
@@ -498,6 +502,8 @@ export function acidGateAddress(d: Study, occupied: boolean, target = d.target) 
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.kind === "air-entry")
+    return variant(d, d.airwayView === "profile" ? "" : d.airwayView!, d.target === target ? "" : target);
   if (d.kind === "chew" && d.cheek) return variant(d, "cheek", d.target === target ? "" : target);
   if (
     (d.kind === "capacity" ||
@@ -721,6 +727,7 @@ export function studyFor(
   if (focus === "skin" && name === "sweat-coil") return coilStudy(parent, target, sample === "held");
   if (focus === "skin" && name === "heat-path") return heatStudy(parent, target);
   if (focus === "lungs" && name === "alveoli") return ductStudy(parent, target);
+  if (focus === "lungs" && name === "air-entry") return nasalStudy(parent, target, sample);
   if (focus === "lungs" && name === "bronchiole") return airwayStudy(parent, target);
   if (focus === "muscle" && id === "meal" && name === "uptake") return uptakeStudy(parent, target);
   if (focus === "face" && name === "tears")

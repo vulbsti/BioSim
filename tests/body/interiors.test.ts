@@ -7082,6 +7082,9 @@ test("An activity entered from the face preserves its surface and respects the c
       "right-optic",
       "chiasm",
       "nose",
+      "conchae",
+      "larynx",
+      "pharynx",
       "tongue",
       "lips",
       "molars",
@@ -7093,11 +7096,14 @@ test("An activity entered from the face preserves its surface and respects the c
         const parent = "surface~face-" + site + location;
         const jump = faceActivity(parent.replace(/~body$/, ""), id, location === "~body");
         const senses = /eye|ear|optic|chiasm/.test(site);
+        const nasal = ["nose", "conchae"].includes(site);
+        const throat = ["larynx", "pharynx", "voice", "flap"].includes(site);
+        const air = nasal ? id !== "meal" : throat && id !== "meal" && id !== "drink";
         const allowed =
-          senses || id === "meal" || (id === "drink" && ["lips", "tongue", "voice", "flap"].includes(site));
+          senses || nasal || throat || id === "meal" || (id === "drink" && ["lips", "tongue"].includes(site));
         assert.equal(!!jump, allowed, parent + " " + id);
         if (!jump) continue;
-        assert.equal(jump.organ, senses ? "brain" : "stomach");
+        assert.equal(jump.organ, senses ? "brain" : air ? "lungs" : "stomach");
         const result = studyFor(jump.organ, jump.view, id)!;
         assert.equal(result.kind, jump.kind);
         assert.equal(result.parent, parent);
