@@ -2,7 +2,10 @@ import * as T from "three";
 import { sheet, tissue, v3, sat, smooth, noise, sin, cos, pi } from "./tissue";
 import { scatter, spot, type Section } from "./cells";
 import type { Crossing } from "./absorptionStudy";
-import { inVillus, type villusNetwork } from "./selectedVillus";
+import { glucoseShapes } from "./starch";
+import { entryCell } from "./villusPatch";
+import { exchangeLens } from "./absorbingCell";
+import { type villusNetwork } from "./selectedVillus";
 import type { IntestinalRow } from "./intestine";
 
 type Sheet = ReturnType<typeof sheet>;
@@ -35,7 +38,7 @@ export function liquidPoint(surface: Sheet, rows: IntestinalRow[], x: number, z:
     p.getY(base + (s > t ? stride : 1)) * Math.abs(s - t);
   return v3(x, y, z);
 }
-export const portalPoint = () => inVillus(-0.4, 0.705, 0.07);
+export const portalPoint = () => v3(0, 1, 0).applyMatrix4(entryCell().pose);
 
 export function closestWash(surface: Sheet, rows: IntestinalRow[], pile: T.InstancedMesh) {
   const root = new T.Matrix4(),
@@ -70,7 +73,7 @@ export function closestWash(surface: Sheet, rows: IntestinalRow[], pile: T.Insta
 // the enlarged cell view. Sizes differ deliberately between the views.
 type Network = ReturnType<typeof villusNetwork>;
 const vessel = 3;
-const nearBrush = () => inVillus(-0.3, 0.695, 0.115);
+const nearBrush = () => v3(0, -1, 0).applyMatrix4(entryCell().pose);
 export function onward(paths: Network, k: Crossing, t: number) {
   const fat = k === "fat",
     cap = paths.branches[vessel];
@@ -101,8 +104,11 @@ export function washContact(
     item.raycast = () => {};
     return item;
   };
-  const film = sheet(62, 44);
-  const amber = tissue(0xffffff, "chyme", 0.224, 2.93, 0.062);
+  // The thin edge curves down into the fluid. At the scale of the
+  // brush border the edge of a single flat sheet was visible in air.
+  const topRows = 62;
+  const film = sheet(84, 64);
+  const amber = tissue(0xffffff, "chyme", 0.224, 6.2, 0.049);
   amber.transparent = true;
   amber.opacity = 0.84;
   amber.depthWrite = false;
@@ -115,10 +121,10 @@ export function washContact(
       `
       float x=surfaceUV.x;float v=surfaceUV.y;
       float ends=smoothstep(.025,.31,v)*(1.-smoothstep(.7,.99,v));
-      float bank=1.-smoothstep(.79+.18*ends,.93+.15*ends,x);
+      float bank=1.-smoothstep(.65+.135*ends,.95+.05*ends,x);
       float wet=ends*smoothstep(.03,.34,x)*bank;
       diffuseColor.a*=wet;
-      diffuseColor.rgb*=.87+.12*medium+.09*pores;
+      diffuseColor.rgb*=.71+.21*medium+.22*pores+.158*speck;
       #include <roughnessmap_fragment>
       roughnessFactor*=.87;
     `,
@@ -137,17 +143,23 @@ export function washContact(
     paint.depthWrite = false;
     return paint;
   };
-  const sugar = add(new T.Mesh(new T.TorusGeometry(0.115, 0.039, 12, 6), trace(0xffdc31, 1.17)));
-  const clusters = scatter(scene, "selectedVillus", new T.SphereGeometry(1, 14, 9), trace(0xffffff, 0.64), 8);
+  // Reuse the ring shown when starch breaks down. Keep the same gold
+  // cue, with enough shading to read the molecule in the closer view.
+  const molecule = glucoseShapes(0.42);
+  const sugar = add(new T.Mesh(molecule.skeleton, trace(0xffc347, 0.47)));
+  const oxygen = add(new T.Mesh(molecule.oxygen, trace(0xfa6746, 0.35)));
+  oxygen.renderOrder = 6;
+  const clusters = scatter(scene, "selectedVillus", new T.SphereGeometry(1, 14, 9), trace(0xffffff, 0.28), 8);
   const paint = clusters.mesh.material as T.MeshStandardMaterial;
   active.add(clusters.mesh);
   clusters.mesh.raycast = () => {};
-  const drop = add(new T.Mesh(new T.SphereGeometry(0.112, 20, 14), trace(0xfff2ac, 1.23)));
-  for (const obj of [sugar, drop, clusters.mesh]) obj.renderOrder = 5;
+  const drop = add(new T.Mesh(new T.SphereGeometry(0.112, 20, 14), trace(0xffe0a1, 0.34)));
+  for (const obj of [sugar, oxygen, drop, clusters.mesh]) obj.renderOrder = 5;
   const center = v3(),
     sample = v3(),
     cursor = v3(),
     tint = new T.Color();
+  let close: ReturnType<typeof exchangeLens> | undefined;
   function draw(m: T.Matrix4, k: Crossing, t: number) {
     active.visible = true;
     const water = k === "water",
@@ -173,7 +185,8 @@ export function washContact(
     }
     const width = water ? 0.82 : 1;
     for (let i = 0; i <= film.rows; i++) {
-      const u = i / film.rows;
+      const u = Math.min(1, i / topRows);
+      const depth = Math.max(0, i - topRows) / (film.rows - topRows);
       for (let j = 0; j <= film.columns; j++) {
         const v = j / film.columns;
         const x = -5.26 * (1 - u),
@@ -183,8 +196,11 @@ export function washContact(
         const bank = Math.abs(z) * smooth(0.59, 0.97, u);
         sample.x -= (0.46 + 0.15 * cos(3 * z + 3 * t) + 0.08 * wave) * bank;
         sample.y -= 1.2 * (1 - smooth(0, 0.28, v));
+        sample.y -= 1.29 * depth;
+        sample.x -= depth * (0.16 + 0.231 * cos(5 * z - 4 * t + depth) + 0.092 * wave) + 0.65 * depth * depth;
+        sample.z += 0.09 * depth * sin(13 * z + wave);
         const w = 0.86 + 0.17 * wave + 0.11 * cos(7 * z + 2 * x - 4 * t + 1.63 * cos(3 * z + 4 * x - 3 * t));
-        tint.setHex(water ? 0x52caea : 0xde9a41).multiplyScalar(w);
+        tint.setHex(water ? 0x52caea : 0xde9a41).multiplyScalar(w * (1 - 0.49 * depth));
         film.color.setXYZ(n, tint.r, tint.g, tint.b);
         film.points.setXYZ(n, sample.x, sample.y, sample.z);
       }
@@ -207,18 +223,25 @@ export function washContact(
       cursor.copy(sample);
       cursor.y += 0.156 * smooth(0, 0.42, d);
     } else cursor.copy(onward(paths, k, t)).applyMatrix4(m);
+    close ??= exchangeLens(scene, active, entryCell().pose);
+    close(m, t, k);
     active.userData.material = k;
     active.userData.position = cursor;
-    const collecting = smooth(0.235, 0.42, t);
+    const collecting = smooth(0.31, 0.435, t);
     const fade = smooth(1, 0.948, t);
-    const size = (1.1 - 0.42 * collecting) * fade;
+    const wall = smooth(0.105, 0.213, t) * smooth(0.571, 0.434, t);
+    const size = (0.91 - 0.44 * smooth(0.235, 0.42, t)) * (1 - 0.695 * wall) * fade;
     light.color.setHex(water ? 0x6de7ff : 0xffdd78);
     light.position.copy(cursor);
-    light.intensity = 0.56 * size;
+    light.intensity = (0.23 - 0.195 * wall) * size;
     sugar.visible = k === "glucose" && size > 0.001;
     sugar.position.copy(cursor);
     sugar.scale.setScalar(size);
-    sugar.rotation.set(0.51 * sin(17 * t), 0.37 * sin(9 * t) - 0.11, t * 4);
+    sugar.rotation.set(0.28 * sin(17 * t), 0.25 * sin(9 * t) - 0.11, t * 4);
+    oxygen.position.copy(sugar.position);
+    oxygen.scale.copy(sugar.scale);
+    oxygen.rotation.copy(sugar.rotation);
+    oxygen.visible = sugar.visible;
     drop.visible = fat && collecting * size > 0.001;
     drop.position.copy(cursor);
     drop.scale.setScalar(1.33 * collecting * size);

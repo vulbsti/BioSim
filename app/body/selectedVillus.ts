@@ -13,30 +13,31 @@ export function inVillus(x: number, y: number, z: number) {
     z * (0.78 + 0.13 * sin(5 * x + 3 * y)) + 0.04 * sin(5 * y),
   );
 }
+const contour = new T.CatmullRomCurve3(
+  [
+    [0.74, -0.24],
+    [0.565, 0.105],
+    [0.49, 0.27],
+    [0.45, 0.52],
+    [0.43, 0.7],
+    [0.404, 0.825],
+    [0.335, 0.923],
+    [0.198, 0.98],
+    [0.002, 1],
+  ].map(([r, y]) => v3(r, y, 0)),
+);
+export function villusSurface(u: number, a: number) {
+  const { x: r, y } = contour.getPointAt(sat(u));
+  const w = r + 0.008 * smooth(-0.11, 0.125, y) * cos(9 * a + 8 * y) * sin(18 * y - 3 * a);
+  return inVillus(w * sin(a), y, w * cos(a));
+}
+
 // One continuous surface around the outside, both cut edges and the
 // epithelium on the far side. Keep a collar of intact tissue at the root.
 export function villusSleeve() {
   const wall = 58,
     edge = 16,
     grid = sheet(79, 2 * (wall + edge));
-  const contour = new T.CatmullRomCurve3(
-    [
-      [0.74, -0.24],
-      [0.565, 0.105],
-      [0.49, 0.27],
-      [0.45, 0.52],
-      [0.43, 0.7],
-      [0.404, 0.825],
-      [0.335, 0.923],
-      [0.198, 0.98],
-      [0.002, 1],
-    ].map(([r, y]) => v3(r, y, 0)),
-  );
-  function surface(u: number, a: number) {
-    const { x: r, y } = contour.getPointAt(sat(u));
-    const w = r + 0.008 * smooth(-0.11, 0.125, y) * cos(9 * a + 8 * y) * sin(18 * y - 3 * a);
-    return inVillus(w * sin(a), y, w * cos(a));
-  }
   let old = -1;
   function cut(amount: number) {
     if (amount === old) return;
@@ -84,7 +85,7 @@ export function villusSleeve() {
     grid.finish();
   }
   cut(0);
-  return { geometry: grid.g, cut, surface };
+  return { geometry: grid.g, cut };
 }
 
 // At high magnification, restrict the ghosted context to neighbours.

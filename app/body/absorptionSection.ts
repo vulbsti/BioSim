@@ -1,3 +1,4 @@
+import { glucoseShapes } from "./starch";
 import { absorptiveCell } from "./absorptiveCell";
 import * as T from "three";
 import type { Section } from "./cells";
@@ -61,7 +62,10 @@ export function illustrateCrossing(s: Section, vein: Path, lacteal: Path) {
     pieces.push(mesh);
     return mesh;
   }
-  const glucose = particle(new T.TorusGeometry(2.07, 0.6, 13, 6), 0xffcb31, 0.96);
+  const shape = glucoseShapes(9.86);
+  const glucose = particle(shape.skeleton, 0xffc347, 0.47),
+    oxygen = particle(shape.oxygen, 0xfa6746, 0.35);
+  oxygen.renderOrder = 6;
   const drop = new T.SphereGeometry(1, 16, 10);
   const shell = particle(new T.SphereGeometry(2.32, 22, 16), 0xffefba);
   const beads = Array.from({ length: 15 }, () => particle(drop, 0xffbb54));
@@ -91,7 +95,9 @@ export function illustrateCrossing(s: Section, vein: Path, lacteal: Path) {
     flash.material.color.setHex(k === "water" ? 0x3bdcff : k === "fat" ? 0xffedb2 : 0xff7952);
     if (k === "glucose") {
       put(glucose, w);
-      glucose.rotation.set(0.23 * sin(6 * t), 0.38 * cos(6 * t), t * 3);
+      glucose.rotation.set(0.28 * sin(17 * t), 0.25 * sin(9 * t) - 0.11, t * 4);
+      put(oxygen, w);
+      oxygen.rotation.copy(glucose.rotation);
     } else if (k === "amino") {
       amino.forEach((m, j) => {
         put(m, (1.55 - 0.21 * j) * w);
