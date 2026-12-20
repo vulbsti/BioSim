@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Follow a mixed meal](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed) · [PR 369](https://github.com/vulbsti/BioSim/pull/369). Follow from the body to start the selected nutrient path at the stomach. Choose **Inside stomach** to enter directly.
+**Current work.** [Follow portal blood](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=vessels&scope=body&trace=taggedPortal&view=absorption-route&path=Carbs.drainage) · [PR 370](https://github.com/vulbsti/BioSim/pull/370). Follow a villus into the vessels of the abdomen. Switch between carbohydrate, protein and fat at the same minute. Follow the next destination and return to the same branch.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Bring the body back into the guided journey between the villus and the next organ. Reuse the intestinal drainage view. Check that sugar, amino acids and fat retain their own routes, readings, links and return trip.
+**Next visible work.** Connect watching the stomach outlet to riding a food fragment into the intestine. Check whether a first visitor can see when it moves forward, what is left behind and where to look next.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 356 app with the PR 357 browser wait, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 340 all 141 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 368 all 332 Body checks passed. At PR 366 the Pulse browser walkthrough and all 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 356 app with the PR 357 browser wait, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 370 all 141 gallery previews, 40 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 370 all 333 Body checks passed. At PR 366 the Pulse browser walkthrough and all 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · See the journey between organs · [PR 370](https://github.com/vulbsti/BioSim/pull/370)
+
+- Carbohydrate and protein now go through the portal tree on the way to the liver. Fat enters lymph before it rejoins the bloodstream. Water joins mixed blood before kidney filtration. Reuse the existing intestinal tree and readings. Branch labels locate a section. Values refer to the whole route.
+- Preserve numeric links. Add named stops, four path previews, the downstream liver stop for protein and a return to the same chosen branch. Check changing nutrients, the two ways into the destination and the path back through the villus.
 
 ### 20 December · Follow the chosen nutrient · [PR 369](https://github.com/vulbsti/BioSim/pull/369)
 

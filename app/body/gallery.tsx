@@ -187,6 +187,7 @@ export function previewId(d: Destination) {
 // illustrate the location but must never supply the live reading or time.
 export function stopPicture(id: Case, stop: Stop) {
   const [kind, , site, material] = stop.view.split("~");
+  if (kind === "absorption-route") return "path-flow-" + stop.metric!.toLowerCase();
   if (kind === "tunnel" && site === "uptake" && material) return "path-gut-contact-" + material;
   const drink = id === "drink" && (stop.region === "stomach" || stop.region === "gut");
   if (!site && !drink) {

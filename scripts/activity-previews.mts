@@ -57,11 +57,12 @@ function captures() {
           : view
             ? "&watch=" + view
             : "";
+        const route = view === "absorption-route" ? "&scope=body&trace=" + stop.metric : "";
         const swallow = view.startsWith("swallow") ? "&swallow=102" : "";
         entries.push({
           key,
           view,
-          href: "/body/?case=" + id + "&" + samples[id] + location + swallow + "&still=1",
+          href: "/body/?case=" + id + "&" + samples[id] + location + swallow + route + "&still=1",
         });
       }
   }
