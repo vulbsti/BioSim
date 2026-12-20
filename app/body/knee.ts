@@ -15,6 +15,7 @@ import {
   v3,
   type InteriorScene,
 } from "./tissue";
+import { legMuscles } from "./legMuscles";
 import type { KneePose } from "../simulation/knee";
 
 // BodyParts3D millimetres. The transverse knee axis is near (−80,466,−26).
@@ -73,6 +74,7 @@ export function legScene(parts?: BodyMeshes): InteriorScene {
   const cap = bone("patella", 3381, patella);
   if (cap) cartilage(d, cap, false, true);
   for (const id of foot) bone("foot", id, lower);
+  const stack = legMuscles(d, raw, seated, rotateHip, lower);
   const cuff = weight(d, lower),
     hammer = reflexHammer(d);
   const tissueMotion = [
@@ -102,6 +104,7 @@ export function legScene(parts?: BodyMeshes): InteriorScene {
       lower.position.set((k.shift - 8) * cos(k.angle), -(k.shift - 8) * sin(k.angle), 0);
       patella.position.set(k.px, k.py, 1);
       patella.rotation.z = k.rotation;
+      stack(k, study.kind === "joint", target);
       cuff(k);
       hammer(study?.reflex?.impact);
       tissueMotion.forEach((move) => move?.(k, study?.reflex?.muscle));

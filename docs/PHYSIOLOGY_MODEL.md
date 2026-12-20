@@ -436,6 +436,14 @@ From a selected muscle, **See oxygen** opens a representative tissue. The source
 
 The pale wrapping follows [the relation between transverse tubes and calcium stores](https://pmc.ncbi.nlm.nih.gov/articles/PMC3156648/). The exposed folds indicate the oxygen-consuming destination. Real human muscle contains a [more extensive and varied mitochondrial network](https://pmc.ncbi.nlm.nih.gov/articles/PMC6513570/). The cutouts and enlargements make the individual sites selectable. **Contraction** and **Mitochondrion** open separate slow demonstrations.
 
+## Seated knee extension
+
+The [seated leg](../app/body/knee.ts) turns a right BodyParts3D leg into a sitting position. [Each added muscle or tendon](../app/body/legAttachments.ts) keeps its atlas identifier. The hip and ankle angles stay fixed. The shin moves as a unit, the patella tracks the femur and the [muscles that span the knee](../app/body/legMuscles.ts) deform between their attachments. The tendon reflex uses the same leg. The joint view hides the surrounding bulk until you select one of the crossing muscles.
+
+Try the long head of biceps femoris and the soleus at two angles. The first spans the moving joint. Both ends of the second travel with the lower leg. See [hamstring anatomy](https://www.ncbi.nlm.nih.gov/books/NBK546688/), [medial thigh muscles](https://www.ncbi.nlm.nih.gov/books/NBK534775/), [hip](https://www.ncbi.nlm.nih.gov/books/NBK526019/), [gastrocnemius](https://www.ncbi.nlm.nih.gov/books/NBK532946/) and [ankle](https://www.ncbi.nlm.nih.gov/books/NBK545158/).
+
+This is a guided pose. The geometry blends are illustrative. Sampling the gap between surfaces can catch a detached tendon but cannot establish contact pressure, tissue strain, muscle activation or force. The [cuff calculation](../app/simulation/knee.ts) gives only the extra moment of a fixed mass about the knee during a static hold. The separate walking example below uses recorded signals.
+
 ## Walking and muscle activity
 
 The Exercise overview repeats one 4 km/h example from the recordings below. At rest and during recovery the figure stands. Footprints switch off the stride without changing the experiment. Selection holds the stride and leaves circulation and breathing free to run. Freeze motion holds them all. A saved view includes the stride phase or the standing choice.

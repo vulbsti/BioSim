@@ -1,6 +1,8 @@
 import type { Site, Study } from "./depth";
+import { attachments } from "./legAttachments";
 
 export const rightLegIds = [
+  ...attachments.map((s) => "FJ" + s.source),
   "FJ1433",
   "FJ1441",
   "FJ1442",
@@ -40,6 +42,7 @@ export const rightLegIds = [
   "FJ3385",
 ];
 const muscles: Record<string, string> = {
+  ...Object.fromEntries(attachments.map((s) => ["FJ" + s.source, s.id])),
   FJ1433: "rectus",
   FJ1442: "outer",
   FJ1443: "inner",
@@ -172,7 +175,12 @@ const structures: Site[] = [
   },
 ];
 export function kneeStudy(zoom: boolean, fromBone: boolean, parent: string, target: string): Study {
-  const sites = zoom ? structures.filter((site) => !["foot", "cuff", "hip"].includes(site.id)) : structures;
+  const sites = zoom
+    ? [
+        ...structures.filter((site) => !["foot", "cuff", "hip"].includes(site.id)),
+        ...attachments.filter((s) => ["calf", "ham", "short", "inside"].includes(s.span)),
+      ]
+    : [...structures, ...attachments];
   const s = sites.find((s) => s.id === target);
   return {
     kind: zoom ? "joint" : "knee",
