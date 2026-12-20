@@ -51,6 +51,7 @@ import { tissueBlock } from "./liverSurface";
 import { namedBranch } from "./hepaticBranches";
 import { BarrierProbe } from "./BarrierProbe";
 import { TractLabels, trackTract, trackInsulin } from "./TractLabels";
+import { CuffMeasure, trackCuff } from "./CuffMeasure";
 import { PumpLabels, trackIons } from "./PumpLabels";
 import { HeatProgress, heatRead, SignalSites, signalSites } from "./SweatSignal";
 import { NightSites } from "./EveningTrace";
@@ -6074,6 +6075,7 @@ export function BodyView(props: Props) {
           line.style.transform = "rotate(" + Math.atan2(y - top, x - start) + "rad)";
         }
       }
+      if (mode === "knee" && depth?.knee?.cuff) trackCuff(board, canvas, camera, depth.knee);
       if (mode === "duplex") {
         for (const pin of board.querySelectorAll<HTMLElement>("[data-vein]")) {
           const x = zone === "one-valve" ? 0 : pin.dataset.vein === "a" ? -7.29 : 7.29;
@@ -10272,6 +10274,9 @@ export function BodyView(props: Props) {
               </button>
             )}
           {depth.kind === "sinusoids" && atTract && <TractLabels depth={depth} study={study} />}
+          {depth.kind === "knee" && !!depth.knee?.cuff && (!depth.target || depth.target === "cuff") && (
+            <CuffMeasure pose={depth.knee} />
+          )}
           {depth.kind === "acid-gate" && <PumpLabels depth={depth} study={study} />}
           {depth.kind === "principal" && cellSide === "principal-cell" && (
             <>

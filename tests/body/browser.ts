@@ -13871,6 +13871,50 @@ try {
     await p.locator("canvas[data-tissue=knee][data-target=achilles]").waitFor();
     assert.equal(await angle.inputValue(), "64");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&organ=muscle&view=knee~FJ1433&bend=45&cuff=2&still=1");
+    await ready();
+    const k = p.getByLabel("Knee flexion");
+    const mark = p.locator("svg.cuffMeasure"),
+      bar = mark.locator(".span");
+    await mark.waitFor();
+    const extent = async () => bar.evaluate((n) => (n as SVGGraphicsElement).getBBox().width);
+    const read = async (bend: number, reach: string, moment: string) => {
+      await k.fill(String(bend));
+      await p.waitForTimeout(270);
+      await p
+        .getByRole("img", { name: "Horizontal reach " + reach + " cm. Gravity pulls the cuff down." })
+        .waitFor();
+      assert.equal(await p.locator(".kneeTime .readout strong").innerText(), moment + " N·m");
+      return extent();
+    };
+    const wide = await read(0, "32.0", "6.3");
+    assert.ok(wide > 62);
+    assert.ok(Math.abs((await read(60, "16.0", "3.1")) / wide - 0.5) < 0.03);
+    assert.ok((await read(82, "4.5", "0.9")) < 0.18 * wide);
+    const choose = p.getByLabel("Inspect leg structure");
+    await choose.selectOption("tibia");
+    await mark.waitFor({ state: "hidden" });
+    await choose.selectOption("cuff");
+    await mark.waitFor();
+    await click("Remove cuff");
+    await mark.waitFor({ state: "hidden" });
+    await click("Add 2 kg");
+    await mark.waitFor();
+    assert.equal(await k.inputValue(), "82");
+    await click("Joint view");
+    await mark.waitFor({ state: "hidden" });
+    await click("Full leg");
+    await mark.waitFor();
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&view=knee~FJ1433&bend=45&cuff=2&still=1&angle=surface&pose=1,0,.03,0,0,0",
+    );
+    await ready();
+    await mark.waitFor({ state: "attached" });
+    await p.waitForTimeout(300);
+    assert.ok(await mark.isHidden());
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

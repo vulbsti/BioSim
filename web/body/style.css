@@ -12917,3 +12917,50 @@ body:has(.whereAtlas[open]) {
     margin-right: 0.23em;
   }
 }
+.whole .cuffMeasure {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 3;
+  visibility: hidden;
+  color: #8af1df;
+  overflow: hidden;
+}
+.cuffMeasure path,
+.cuffMeasure circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.7;
+  filter: drop-shadow(0 1px 2px #052032);
+}
+.cuffMeasure circle {
+  fill: #173a42;
+}
+.cuffMeasure .guide {
+  stroke-width: 1.3;
+  stroke-dasharray: 3 4;
+  opacity: 0.8;
+}
+.cuffMeasure .gravity,
+.cuffMeasure .mass {
+  color: #ffad81;
+  stroke-width: 2.4;
+}
+.cuffMeasure text {
+  fill: currentColor;
+  paint-order: stroke;
+  stroke: #0d1925;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 710px) {
+  .cuffMeasure text {
+    font-size: 11.5px;
+  }
+}

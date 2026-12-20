@@ -444,6 +444,8 @@ Try the long head of biceps femoris and the soleus at two angles. The first span
 
 This is a guided pose. The geometry blends are illustrative. Sampling the gap between surfaces can catch a detached tendon but cannot establish contact pressure, tissue strain, muscle activation or force. The [cuff calculation](../app/simulation/knee.ts) gives only the extra moment of a fixed mass about the knee during a static hold. The separate walking example below uses recorded signals.
 
+The [horizontal measurement](../app/body/CuffMeasure.tsx) follows the cuff in the side view. At flexion θ its reach is 0.32 cos(θ) metres. The downward force is mass × 9.81 m/s². Multiply the two to get the extra static torque in N·m. At 60° the lever arm and added torque are half the straight-leg values. Rotating the camera changes the projection only. The dimension is hidden near end-on and during inspection of other tissues.
+
 ## Walking and muscle activity
 
 The Exercise overview repeats one 4 km/h example from the recordings below. At rest and during recovery the figure stands. Footprints switch off the stride without changing the experiment. Selection holds the stride and leaves circulation and breathing free to run. Freeze motion holds them all. A saved view includes the stride phase or the standing choice.
