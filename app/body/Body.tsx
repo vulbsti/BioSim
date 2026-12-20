@@ -2398,6 +2398,20 @@ export default function Body() {
   }
   const selectedExample = condition(data.trial);
   const brainRoute = split && traceRegion(view) === "brain";
+  const glucoseSample = id === "drink" ? "filtration" : "sensitivity";
+  const glucoseLabel =
+    id === "drink"
+      ? trial === "filtration"
+        ? "Restore filtration"
+        : "Less filtration"
+      : trial === "sensitivity"
+        ? "Usual response"
+        : "Half insulin response";
+  const toggleGlucose = () => {
+    clip?.pause();
+    compare(trial === glucoseSample ? null : glucoseSample);
+    if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+  };
   const effectAction =
     brainBlood || brainRoute ? (
       <button
@@ -2802,6 +2816,32 @@ export default function Body() {
             />
           )}
           {clip && restore}
+          {clip && depth?.kind === "proximal" && (
+            <div
+              className="renalRate"
+              aria-label="Glucose entering the tubules"
+              role="group"
+              aria-busy={pending}
+            >
+              <span>Both kidneys · estimate</span>
+              <div>
+                <b>{display(frame, "filteredGlucose")} mg/min</b>
+                {data.trial && <small>from {display(ref, "filteredGlucose")}</small>}
+              </div>
+              <div className="rateTrack" aria-hidden>
+                <i style={{ width: Math.min(100, (100 * frame.filteredGlucose) / 310) + "%" }} />
+                {data.trial && (
+                  <em style={{ left: Math.min(100, (100 * ref.filteredGlucose) / 310) + "%" }} />
+                )}
+              </div>
+              <div className="renalHint">Glucose entering the tubules</div>
+              {(id === "meal" || id === "drink") && (
+                <button className="coilCompare" disabled={pending} onClick={toggleGlucose}>
+                  {glucoseLabel}
+                </button>
+              )}
+            </div>
+          )}
           {clip && depth?.kind === "filter-wall" && (
             <div className="renalRate" aria-label="Combined filtration" role="group" aria-busy={pending}>
               <span>Both kidneys · mL/min</span>
@@ -3318,13 +3358,22 @@ export default function Body() {
               }
             }}
           >
-            {clip
-              ? expanded
-                ? "Hide steps"
-                : "All steps ▾"
-              : expanded
-                ? "Hide controls"
-                : (mixed ? "Mixed · " + dose + " g carbs" : p.name + " · " + dose + " " + p.unit) + " ▾"}
+            {clip ? (
+              expanded ? (
+                "Hide steps"
+              ) : depth?.kind === "proximal" && (id === "meal" || id === "drink") ? (
+                <>
+                  <span className="coilLabel">Steps ▾ · filtered</span>
+                  <b className="coilFigure">~{display(frame, "filteredGlucose")} mg/min</b>
+                </>
+              ) : (
+                "All steps ▾"
+              )
+            ) : expanded ? (
+              "Hide controls"
+            ) : (
+              (mixed ? "Mixed · " + dose + " g carbs" : p.name + " · " + dose + " " + p.unit) + " ▾"
+            )}
           </button>
           {step ? (
             <button onClick={() => seek(i <= 120 ? 123 : 48)}>
@@ -3332,6 +3381,10 @@ export default function Body() {
             </button>
           ) : pathAction ? (
             pathAction
+          ) : depth?.kind === "proximal" && (id === "meal" || id === "drink") ? (
+            <button className="launch" disabled={pending} onClick={toggleGlucose}>
+              {glucoseLabel}
+            </button>
           ) : effectAction ? (
             effectAction
           ) : coronary ? (

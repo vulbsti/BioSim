@@ -23,6 +23,7 @@ import { pancreasStudy } from "./pancreasStudy";
 import { lobularStudy } from "./lobuleStudy";
 import { hepaticStudy } from "./hepaticStudy";
 import { glomerulusStudy } from "./glomerulusStudy";
+import { proximalStudy } from "./proximalStudy";
 import { filterStudy } from "./filterStudy";
 import { brainBarrierStudy } from "./brainBarrierStudy";
 import { juiceStudy } from "./juiceStudy";
@@ -191,6 +192,7 @@ export type StudyKind =
   | "cutaway"
   | "bend"
   | "glomerulus"
+  | "proximal"
   | "filter-wall"
   | "brain-barrier"
   | "gastric-fluid"
@@ -327,6 +329,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   pepsin: "Stomach · one molecule",
   gland: "Stomach body · representative gland",
   glomerulus: "Kidney filter · HRA model",
+  proximal: "First coil · enlarged section",
   "filter-wall": "Glomerulus · enlarged vessel wall",
   "brain-barrier": "Brain · representative capillary",
   "gastric-fluid": "Stomach · enlarged illustration",
@@ -895,6 +898,7 @@ export function studyFor(
   if (focus === "kidneys" && name === "pore") return poreStudy(parent, target, sample === "flat");
   if (focus === "kidneys" && name === "collecting") return collectingStudy(parent, target);
   if (focus === "kidneys" && name === "glomerulus") return glomerulusStudy(parent, target);
+  if (focus === "kidneys" && name === "proximal") return proximalStudy(parent, target);
   if (focus === "kidneys" && name === "filter-wall") return filterStudy(parent, target);
   if (focus === "kidneys" && name === "nephron") return nephronStudy(parent, target);
   const option = entry(focus);

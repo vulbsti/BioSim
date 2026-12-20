@@ -8071,3 +8071,42 @@ test("the nephron shares the filter’s capillary bed and the proximal rim throu
     view.dispose();
   }
 });
+import { proximalScene } from "../../app/body/proximalTubule";
+import { filteredRings, renalSugar, renalSodium } from "../../app/body/renalGlucose";
+
+test("the first coil distinguishes how much glucose is filtered from a local recovery example", () => {
+  const usual = timeline("meal", 75, false, null, "mixed")[120];
+  const less = timeline("meal", 75, false, "sensitivity", "mixed")[120];
+  const drink = timeline("drink", 600)[48],
+    low = timeline("drink", 600, false, "filtration")[48];
+  for (const f of [usual, less, drink, low])
+    assert.ok(Math.abs(f.filteredGlucose * 100 - f.glucose * f.gfr) < 1e-8);
+  assert.ok(less.filteredGlucose > usual.filteredGlucose);
+  assert.ok(low.filteredGlucose < drink.filteredGlucose);
+  assert.ok(renalSugar(0.3).distanceTo(renalSodium(0.3)) < 1.6);
+  assert.ok(renalSugar(0.66).distanceTo(renalSodium(0.66)) > 6.3);
+  assert.ok(renalSugar(0.51).y < 0 && renalSugar(0.51).y > -11);
+  assert.ok(renalSugar(0.92).y < -18 && renalSugar(0.92).x > 7);
+  const scene = proximalScene();
+  const counts = (f: typeof usual) => {
+    scene.update(f, 0, 0, "", 1, 0.32);
+    const rings = scene.group.children.find(
+      (m) => m instanceof T.InstancedMesh && m.name === "glucose",
+    ) as T.InstancedMesh;
+    assert.equal(rings.count, filteredRings(f.filteredGlucose));
+    return rings.count;
+  };
+  try {
+    assert.ok(counts(less) > counts(usual));
+    assert.ok(counts(drink) > counts(low));
+    const d = studyFor("kidneys", address("proximal", "nephron~kidney~proximal"), "meal")!;
+    assert.equal(d.parent, "nephron~kidney~proximal");
+    for (const site of d.sites) {
+      const selected = studyFor("kidneys", targetAddress(d, site.id), "meal")!;
+      assert.equal(selected.target, site.id);
+      assert.ok(scene.group.getObjectByName(site.id), site.id);
+    }
+  } finally {
+    scene.dispose();
+  }
+});

@@ -12335,6 +12335,64 @@ try {
     await p.locator('canvas[data-tissue="nephron"][data-target="blood"]').waitFor();
     assert.equal(await cut.inputValue(), "78");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=120&organ=kidneys&view=proximal~nephron!kidney!proximal&angle=brush-crossing&pose=0,.04495,.999,0,0,0&phase=.31&still=1",
+    );
+    await ready();
+    const cv = p.locator('canvas[data-extent="brush-crossing"]');
+    await cv.waitFor();
+    const phase = p.getByLabel("Follow filtered glucose");
+    const rate = p.getByRole("group", { name: "Glucose entering the tubules" });
+    const read = async () => parseFloat(await rate.locator("b").innerText());
+    assert.equal(await phase.inputValue(), "31");
+    const camera = await cv.getAttribute("data-camera"),
+      box = (await cv.boundingBox())!;
+    const xy: [number, number] = [
+      box.x + box.width / 2 - (1.65 * box.height) / 40,
+      box.y + box.height * (0.5 - 6 / 40),
+    ];
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(...xy);
+    else await p.mouse.click(...xy);
+    await p
+      .locator('canvas:is([data-target="glucose"],[data-target="entry"],[data-target="sodium"])')
+      .waitFor({ timeout: 6000 });
+    await click("GLUT2");
+    await p.locator('canvas[data-target="export"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await click("GLUT2");
+    await p.locator('canvas[data-target=""]').waitFor();
+    const base = await read(),
+      before = await cv.screenshot();
+    await click("Half insulin response");
+    await ready();
+    await click("Usual response");
+    await ready();
+    await p.getByRole("button", { name: "Half insulin response", exact: true }).first().waitFor();
+    assert.equal(await read(), base);
+    await click("Half insulin response");
+    await ready();
+    await p.getByRole("button", { name: "Usual response", exact: true }).first().waitFor();
+    assert.ok((await read()) > base);
+    assert.ok(!before.equals(await cv.screenshot()));
+    assert.equal(await phase.inputValue(), "31");
+    await phase.fill("66");
+    await click("Sodium");
+    await p.locator('canvas[data-target="sodium"]').waitFor();
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(href);
+    await ready();
+    await cv.waitFor();
+    assert.equal(await phase.inputValue(), "66");
+    assert.equal(await cv.getAttribute("data-target"), "sodium");
+    await click("Back to nephron");
+    await p.locator('canvas[data-target="proximal"]').waitFor();
+    await click("Recover glucose");
+    await cv.waitFor();
+    assert.equal(await phase.inputValue(), "66");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
