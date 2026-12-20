@@ -3,7 +3,8 @@ import { esophagealInput, junctionAt } from "../simulation/reflux";
 import type { Moment } from "./replaySteps";
 
 export function refluxStudy(parent: string, target: string, water: boolean, sample?: string): Study {
-  const input = esophagealInput(sample);
+  const wall = !!sample?.endsWith("-wall");
+  const input = esophagealInput(wall ? sample?.slice(0, -5) : sample);
   const { finding, symptom, trace, reflux } = input;
   const sites: Site[] = [
     {
@@ -46,6 +47,40 @@ export function refluxStudy(parent: string, target: string, water: boolean, samp
       color: "#5fdfce",
       note: "The tip records acidity at one point, 5 cm above the sphincter. It tells us nothing directly about muscle tone or tissue damage. Gray means there is a gap.",
     });
+  if (wall) {
+    const visible: Site[] = [
+      {
+        id: "lining",
+        name: "Lining",
+        color: "#f1a497",
+        note: "Long folds flatten as the tube fills. The magnified surface suggests the flat cells that meet the contents.",
+      },
+      {
+        id: "saliva",
+        name: "Saliva",
+        color: "#87d0ef",
+        note: "Play past 30 seconds. A blue wash follows the swallow and carries away the remaining film.",
+      },
+    ];
+    if (reflux)
+      visible.splice(1, 0, {
+        id: "juice",
+        name: "Juice",
+        color: "#ffb049",
+        note: "A thicker layer rises and retreats. A thin film stays on the folds until the next swallow. Gold shows the liquid for clarity.",
+      });
+    if (finding)
+      visible.splice(1, 0, {
+        id: "break",
+        name: "Break",
+        color: "#ff7776",
+        note:
+          "The endoscopy describes a " +
+          finding.extentMm +
+          " mm break before the event. Its outline, depth and appearance are illustrated. Switch to pH only to hide this finding.",
+      });
+    sites.splice(0, sites.length, ...visible);
+  }
   const selected = sites.find((k) => k.id === target);
   return {
     kind: "reflux",
@@ -54,9 +89,17 @@ export function refluxStudy(parent: string, target: string, water: boolean, samp
     sites,
     title:
       selected?.name ??
+      (wall ? (finding ? "A break in the lining" : "Across the folds") : undefined) ??
       (symptom ? "Heartburn alone" : reflux ? "What stays behind?" : "Hold the inlet closed"),
     note:
       selected?.note ??
+      (wall
+        ? finding
+          ? "Slide toward tissue to see beneath the film. Follow the same patch through the wave, then compare with pH only."
+          : reflux
+            ? "Turn the replay back to the start. Watch the liquid rise, drain and leave a coat between the folds."
+            : "The lining is a reference example. There is no recording or report of a break here."
+        : undefined) ??
       (symptom
         ? "A symptom was reported. There is no pH record or image. See the reference anatomy and an ordinary saliva swallow."
         : finding
@@ -68,10 +111,10 @@ export function refluxStudy(parent: string, target: string, water: boolean, samp
       reflux
         ? "Fictional pH data. The backflow, timing and clearing waves are one illustration. The reading cannot determine the shape of the wall."
         : "This is reference anatomy with no pH data. An ordinary swallow is included for comparison.",
-    scope: "Lower esophagus",
+    scope: wall ? "Lower esophagus · spread view" : "Lower esophagus",
     metrics: [water ? "water" : "stomach"],
-    esophagus: input,
-    opening: "Open lower esophagus",
+    esophagus: { ...input, wall },
+    opening: wall ? "Look beneath the liquid" : "Open lower esophagus",
     back: parent.startsWith("swallow")
       ? "Back to swallow"
       : parent.startsWith("cutaway")

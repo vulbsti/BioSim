@@ -410,7 +410,7 @@ export type Study = {
   atrialView?: { side: import("./atrialView").VeinSide; position: number };
   pocket?: number;
   carrier?: number;
-  esophagus?: import("../simulation/reflux").EsophagealInput;
+  esophagus?: import("../simulation/reflux").EsophagealInput & { wall?: boolean };
   ear?: import("../simulation/hearing").Hearing;
   optics?: import("../simulation/focus").Optics;
   light?: import("../simulation/lightResponse").LightResponse;
@@ -600,7 +600,12 @@ export function targetAddress(d: Study, target: string) {
   if (d.kind === "barrier") return variant(d, d.blocked ? "low" : "", d.target === target ? "" : target);
   if (d.kind === "parietal" || d.kind === "principal" || d.kind === "pept1" || d.kind === "chromaffin")
     return variant(d, d.blocked ? "locked" : "", d.target === target ? "" : target);
-  if (d.esophagus) return variant(d, d.esophagus.kind, d.target === target ? "" : target);
+  if (d.esophagus)
+    return variant(
+      d,
+      d.esophagus.kind + (d.esophagus.wall ? "-wall" : ""),
+      d.target === target ? "" : target,
+    );
   if (d.kind === "v2") return receptorAddress(d, !!d.blocked, d.target === target ? "" : target);
   if (d.kind === "brush") return sodiumAddress(d, !!d.blocked, d.target === target ? "" : target);
   if (d.kind === "amylase" || d.kind === "pan-amylase")

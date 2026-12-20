@@ -1,4 +1,6 @@
 import * as T from "three";
+import { foldAt, mucosaAt } from "./esophagealFolds";
+import { esophagealSurface } from "./esophagealSurface";
 import { v3, sheet, tissue, diorama, sin, cos, pi, bump, noise, smooth, type InteriorScene } from "./tissue";
 import { esophagealInput, junctionAt, probeHeight } from "../simulation/reflux";
 
@@ -73,11 +75,28 @@ export function junctionScene(): InteriorScene {
     edge = new T.Color(0xffcbc1);
   const p = v3();
   const fallback = esophagealInput("probe");
+  const group = new T.Group();
+  group.add(room.group);
+  let close: InteriorScene | undefined;
   return {
-    group: room.group,
-    pick: room.pick,
-    dispose: room.dispose,
+    group,
+    pick: (ray) => (close?.group.visible ? close.pick(ray) : room.pick(ray)),
+    dispose() {
+      close?.dispose();
+      room.dispose();
+    },
     update(_f, _dt, _breath, target, opening, t = 0.35, _late, d) {
+      room.group.visible = !d?.esophagus?.wall;
+      if (!room.group.visible) {
+        if (!close) {
+          close = esophagealSurface();
+          group.add(close.group);
+        }
+        close.group.visible = true;
+        close.update(_f, _dt, _breath, target, opening, t, _late, d);
+        return;
+      }
+      if (close) close.group.visible = false;
       const input = d?.esophagus ?? fallback;
       const state = junctionAt(input, t);
       const { opening: relax, second: s, top, wash, squeeze } = state;
@@ -102,8 +121,7 @@ export function junctionScene(): InteriorScene {
       }
       type Row = ReturnType<typeof profile>;
       function radii(r: Row, y: number, a: number) {
-        const folds = 6 * a + 0.25 * sin(y * 0.19 + 2 * a) + 0.024 * y + 0.31 * sin(4 * a - 0.06 * y);
-        const roll = (1 + cos(folds)) * 0.5;
+        const roll = foldAt(y, a);
         const ab = r.stomach;
         const groove =
           ab * (1.31 * sin(a * 10 + 0.17 * y + sin(0.127 * y - 5 * a)) + 1.04 * sin(17 * a - 0.093 * y)) +
@@ -155,14 +173,9 @@ export function junctionScene(): InteriorScene {
                 paint.lerp(gold, film * (0.32 + 0.59 * (1 - roll)));
                 rad = inner;
                 if (input.finding) {
-                  const { centerMm, extentMm } = input.finding;
-                  const dy = ((y - centerMm) * 2) / extentMm,
-                    da = (a - pi + 0.29 + 0.055 * sin(y * 1.1)) / 0.208;
-                  const dist = Math.sqrt(dy * dy + da * da) + 0.078 * sin(y * 3.1 + a * 11);
-                  const wound = smooth(1, 0.78, dist),
-                    lip = bump((dist - 0.99) / 0.14);
+                  const { wound, lip, d: dist, depth } = mucosaAt(y, a, input.finding)!;
                   paint.lerp(red, wound).lerp(edge, 0.82 * lip + 0.34 * wound * bump(dist / 0.44));
-                  rad += 0.62 * wound - 0.45 * lip;
+                  rad += depth;
                 }
               } else
                 paint
