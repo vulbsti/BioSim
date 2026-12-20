@@ -166,6 +166,7 @@ import { Pitch } from "./Sound";
 import { TargetDistance } from "./FocusPanel";
 import { walkRead, WalkControl, Signals } from "./StrideControls";
 import { exercisePose } from "./exercisePose";
+import { MovementLink } from "./MovementLink";
 import { HeldStride } from "./HeldStride";
 import { strideProfile, wrap, walkingSignal } from "./walking";
 import { inRightLeg } from "./movement";
@@ -6336,7 +6337,7 @@ export function BodyView(props: Props) {
             mesh = meshes!.get(k);
           button.hidden =
             (!!slice && dir > 0) ||
-            (selection?.key === "muscle" && k === "muscle") ||
+            (selection?.key === "muscle" && (live.current.preview === "muscle" || k === "muscle")) ||
             !!branch ||
             zone === "oxygen" ||
             zone === "insulin" ||
@@ -11991,6 +11992,15 @@ export function BodyView(props: Props) {
           <div ref={marker} className={props.preview ? "locator glandPin" : "locator"} aria-hidden="true" />
         )}
 
+      {inspectingMuscle && selection && (
+        <MovementLink
+          part={selection.id}
+          enter={(next) => {
+            props.enter();
+            study(next);
+          }}
+        />
+      )}
       {stepping && (inStep || props.preview === "muscle") && selection?.key === "muscle" && (
         <HeldStride
           at={strideAt.current}

@@ -92,3 +92,41 @@ export function legMuscles(
     }
   };
 }
+
+// A stack of partly transparent muscles used to cover the selected
+// tendon several times. Draw the solid selection last, in place.
+export function movementFocus(d: ReturnType<typeof diorama>) {
+  const items: { mesh: T.Mesh; paint: T.MeshStandardMaterial; base: T.Color }[] = [];
+  d.group.traverse((o) => {
+    if (o instanceof T.Mesh && o.material instanceof T.MeshStandardMaterial)
+      items.push({ mesh: o, paint: o.material, base: o.material.color.clone() });
+  });
+  const grey = new T.Color(0x6e8694);
+  let last = "";
+  const focus = (target: string) => {
+    if (last === target) return;
+    last = target;
+    d.focus(target);
+    for (const { mesh, paint, base } of items) {
+      const picked = mesh.name === target && !!target;
+      mesh.renderOrder = picked ? 3 : 0;
+      paint.color.copy(base);
+      if (picked) {
+        paint.color.multiplyScalar(1.77);
+        paint.transparent = true;
+      } else if (target) {
+        paint.color.lerp(grey, 0.67);
+        paint.opacity = 0.109;
+      }
+    }
+  };
+  function pick(ray: T.Raycaster) {
+    if (last) {
+      for (const { mesh } of items) {
+        if (mesh.visible && mesh.name === last && ray.intersectObject(mesh, false).length) return last;
+      }
+    }
+    return d.pick(ray);
+  }
+  return { focus, pick };
+}

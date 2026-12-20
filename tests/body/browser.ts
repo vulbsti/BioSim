@@ -13915,6 +13915,54 @@ try {
     await p.waitForTimeout(300);
     assert.ok(await mark.isHidden());
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&scope=body&view=FJ1394&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1",
+    );
+    await ready();
+    const body = p.locator('canvas[data-part=FJ1394][data-stride="0.4"]');
+    await body.waitFor();
+    await p.waitForTimeout(420);
+    const pose = await body.getAttribute("data-camera");
+    const menu = p.getByLabel("Choose a muscle", { exact: true });
+    const jump = p.getByRole("button", { name: "Bend knee", exact: true });
+    await jump.waitFor();
+    assert.equal(await p.locator(".bodyScene .tag:visible").count(), 0);
+    await click("Bend knee");
+    await p.locator("canvas[data-tissue=knee][data-target=outer-calf]").waitFor();
+    const angle = p.getByLabel("Knee flexion");
+    await angle.fill("58");
+    await p.getByLabel("Inspect leg structure").selectOption("deep");
+    await p.locator("canvas[data-target=deep]").waitFor();
+    await p.waitForTimeout(290);
+    const here = (await p.locator("canvas[data-tissue=knee]").boundingBox())!,
+      scale = Math.min(here.height / 813, here.width / 1160);
+    const x = here.x + here.width * 0.5 - scale * 184,
+      y = here.y + here.height * 0.5 - scale * 163;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator("canvas[data-target=deep]").waitFor({ state: "hidden" });
+    assert.equal(await p.getByLabel("Inspect leg structure").inputValue(), "");
+    await angle.fill("76");
+    await click("Back to body");
+    await body.waitFor();
+    await p.waitForTimeout(270);
+    assert.equal(await body.getAttribute("data-camera"), pose);
+    assert.equal(await menu.inputValue(), "FJ1394");
+    await menu.selectOption("FJ1395");
+    await click("Bend knee");
+    await p.locator("canvas[data-tissue=knee][data-target=long-head]").waitFor();
+    assert.equal(await angle.inputValue(), "76");
+    await click("Joint view");
+    await p.locator("canvas[data-tissue=joint][data-target=long-head]").waitFor();
+    await click("Back to body");
+    await p.locator('canvas[data-part=FJ1395][data-stride="0.4"]').waitFor();
+    await menu.selectOption("FJ1395M");
+    await jump.waitFor({ state: "hidden" });
+    await click("Show all");
+    await p.locator(".bodyScene .tag:visible").first().waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
@@ -14895,7 +14943,9 @@ async function inspectWorkingStructures(
     await click("Ride inside");
     await time.fill("1280");
     await click("Whole colon");
-    await cv.waitFor();
+    // Both views reuse the same canvas. Wait for the outside frame
+    // before comparing the exact camera and the retained opening.
+    await p.locator('canvas[data-tissue="colon-path"][data-extent="surface"]').waitFor();
     assert.equal(await cv.getAttribute("data-camera"), home);
     assert.equal(await cut.inputValue(), "67");
     assert.equal(await time.inputValue(), "1280");

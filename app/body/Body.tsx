@@ -52,6 +52,7 @@ import { LiverTurnover } from "./LiverTurnover";
 import { EntryViews } from "./EntryViews";
 import { nearOrgan, viewedAt } from "./activityAreas";
 import { useReflex, ReflexPlayer, ReflexStatus, ReflexCompare } from "./ReflexPlayer";
+import { bodyMuscle } from "./movement";
 import { KneePlayer, KneeCompare, KneeStatus, useKnee } from "./KneePlayer";
 import { atSample } from "./colonStudy";
 import { ColonPlayer, ColonCompare, ColonStatus, useColon } from "./ColonPlayer";
@@ -1328,6 +1329,15 @@ export default function Body() {
     backTo(next);
   }
   function backTo(next: string) {
+    const selectedLeg =
+      focus === "muscle" && (depth?.kind === "knee" || depth?.kind === "joint") ? bodyMuscle(next) : "";
+    if (selectedLeg) {
+      previewAt(true);
+      rememberEntry(null);
+      pick(wholeMetric);
+      study(selectedLeg);
+      return;
+    }
     if (depth && fromFace(next)) {
       clip?.pause();
       const whole = next.endsWith("~body");
@@ -3904,9 +3914,11 @@ export default function Body() {
                       : involuntary
                         ? "Back to knee"
                         : leg
-                          ? focus === "bones"
-                            ? "Back to bones"
-                            : "Back to muscles"
+                          ? depth?.kind === "knee" || depth?.kind === "joint"
+                            ? depth.back
+                            : focus === "bones"
+                              ? "Back to bones"
+                              : "Back to muscles"
                           : later
                             ? "Back to meal"
                             : swallowing
@@ -4869,10 +4881,11 @@ export default function Body() {
             Even a reading of zero geometric blur leaves out effects such as diffraction.
           </p>
           <p>
-            In Muscles or Bones, choose Knee. This seated right leg uses atlas bones and quadriceps. The
-            tendon surfaces, muscle shortening and patella path are reconstructed. A 2 kg ankle cuff sits 32
-            cm from the knee. Its additional torque at rest is weight times horizontal distance to the joint.
-            This excludes the leg’s own weight, acceleration and other forces on the joint. Read about the{" "}
+            In Muscles or Bones, choose Knee. The seated right leg uses atlas bones, thigh and calf muscles.
+            The tendon surfaces, muscle shortening and patella path are reconstructed. A 2 kg ankle cuff sits
+            32 cm from the knee. Its additional torque at rest is weight times horizontal distance to the
+            joint. This excludes the leg’s own weight, acceleration and other forces on the joint. Read about
+            the{" "}
             <a href="https://www.ncbi.nlm.nih.gov/books/NBK519534/" target="_blank" rel="noreferrer">
               kneecap
             </a>{" "}

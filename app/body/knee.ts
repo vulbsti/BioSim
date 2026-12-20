@@ -15,7 +15,7 @@ import {
   v3,
   type InteriorScene,
 } from "./tissue";
-import { legMuscles } from "./legMuscles";
+import { legMuscles, movementFocus } from "./legMuscles";
 import type { KneePose } from "../simulation/knee";
 
 // BodyParts3D millimetres. The transverse knee axis is near (−80,466,−26).
@@ -89,6 +89,7 @@ export function legScene(parts?: BodyMeshes): InteriorScene {
     medial = strap(d, "medial", 12),
     anterior = strap(d, "acl", 10),
     posterior = strap(d, "pcl", 11);
+  const { focus, pick } = movementFocus(d);
   const upper = v3(),
     lowerTip = v3(),
     tubercle = v3();
@@ -96,6 +97,7 @@ export function legScene(parts?: BodyMeshes): InteriorScene {
     condyle = v3(-6, 2, 28);
   return {
     ...d,
+    pick,
     update(_f, _dt, _breath, target, _opening, _t, _, study) {
       const k = study?.knee;
       if (!k) return;
@@ -131,7 +133,7 @@ export function legScene(parts?: BodyMeshes): InteriorScene {
       medial(v3(-3, 4, -40), tibial(65, 5, -26), 0.2, -7.5, 13);
       anterior(v3(1, 1, 12), tibial(19, 18, -4), -1, 1, 9);
       posterior(v3(1, 10, -19), tibial(23, -7, -6), 1, -1, 10);
-      d.focus(target === "cuff" && !k.cuff ? "" : target);
+      focus(target === "cuff" && !k.cuff ? "" : target);
     },
   };
 }
