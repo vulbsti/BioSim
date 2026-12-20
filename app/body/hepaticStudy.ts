@@ -47,7 +47,7 @@ export function hepaticStudy(parent: string, target: string, id: Case): Study {
       id: "ducts",
       name: "Bile ducts",
       color: "#d4e87d",
-      note: "Liver cells secrete bile into very fine passages. Green ducts collect it toward the underside of the liver. Follow Secretions to the gallbladder and intestine.",
+      note: "Liver cells secrete bile into very fine passages. Follow the green ducts toward the bowel. The release reading covers bile from the gallbladder. We do not measure flow through this branch.",
     },
   ];
   const part = namedBranch(target),
@@ -59,6 +59,7 @@ export function hepaticStudy(parent: string, target: string, id: Case): Study {
     back: fromBody ? "Back to route" : parent === "inside" ? "Back to connections" : "Back to liver",
     sites,
     target: site ? target : "",
+    targetGroup: part?.[1],
     title: site?.name ?? (meal ? "Where does the meal go?" : "Inside the liver"),
     note:
       area && part
