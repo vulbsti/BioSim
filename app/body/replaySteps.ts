@@ -1,3 +1,4 @@
+import { tearSteps } from "./tearStudy";
 import { smellSteps } from "./olfactionStudy";
 import { tasteSteps } from "./tasteStudy";
 import { flavorSteps } from "./flavorStudy";
@@ -304,6 +305,7 @@ export function stepsOf(d: Study): Moment[] {
     ];
   if (d.kind === "smell-cells") return smellSteps(!!d.blocked);
   if (d.kind === "taste-bud") return tasteSteps(!!d.blocked);
+  if (d.kind === "tears") return tearSteps(!!d.blocked);
   if (d.kind === "flavor") return flavorSteps(!!d.blocked);
   if (d.kind === "chew")
     return [

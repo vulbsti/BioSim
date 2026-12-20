@@ -10467,6 +10467,60 @@ try {
     await p.locator("canvas[data-part='surface~face-nose~solo']").waitFor();
     assert.equal(await menu.inputValue(), "surface~face-nose~solo");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=face&scope=body&still=1&angle=body-head&pose=0,.0149983,.9998875,0,0,0&view=surface~face-left-gland",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    await p.locator("canvas[data-part='surface~face-left-gland'][data-extent=body-head]").waitFor();
+    const start = await cv.getAttribute("data-camera");
+    await click("Follow tears");
+    const bar = p.getByLabel("Scrub tear flow");
+    await bar.fill("89");
+    await p.locator('canvas[data-extent="tear-path"]').waitFor();
+    await heading("Where tears go");
+    const view = await cv.getAttribute("data-camera");
+    await click("Close drains");
+    await heading("When tears spill");
+    assert.equal(await bar.inputValue(), "89");
+    assert.equal(await cv.getAttribute("data-camera"), view);
+    await click("At eye");
+    await bar.fill("32");
+    await p.locator('canvas[data-extent="tear-eye"]').waitFor();
+    await click("Lids");
+    await heading("Lids");
+    await click("Lids");
+    await heading("When tears spill");
+    await click("At duct");
+    await p.locator('canvas[data-extent="tear-duct"]').waitFor();
+    await click("Tear duct");
+    await heading("Tear duct");
+    await click("Tear duct");
+    await click("Full path");
+    await p.locator('canvas[data-extent="tear-path"]').waitFor();
+    await click("Back to face");
+    await p.locator("canvas[data-part='surface~face-left-gland'][data-extent=body-head]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), start);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await p.getByLabel("Face & throat structures").selectOption("surface~face-right-drain");
+    await click("Follow tears");
+    await bar.fill("84");
+    await click("Close drains");
+    await click("At duct");
+    await p.locator('canvas[data-extent="tear-duct"]').waitFor();
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.ok(new URL(saved).searchParams.get("view")?.includes("right-drain"));
+    await p.goto(saved);
+    await ready();
+    await p.locator('canvas[data-extent="tear-duct"]').waitFor();
+    await heading("When tears spill");
+    assert.equal(await bar.inputValue(), "84");
+    await click("Open drains");
+    await heading("Where tears go");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

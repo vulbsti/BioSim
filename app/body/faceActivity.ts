@@ -9,7 +9,7 @@ export function faceActivity(view: string, id: Case, preview = false) {
   if (!fromFace(view)) return;
   const key = view.split("~")[1].slice(5);
   const site = key.replace(/^(left|right)-/, "");
-  function visit(label: string, organ: "brain" | "stomach", kind: StudyKind, target = "") {
+  function visit(label: string, organ: "brain" | "stomach" | "face", kind: StudyKind, target = "") {
     return {
       label,
       organ,
@@ -19,8 +19,11 @@ export function faceActivity(view: string, id: Case, preview = false) {
     };
   }
   switch (site) {
-    case "eye":
     case "lid":
+    case "gland":
+    case "drain":
+      return visit("Follow tears", "face", "tears");
+    case "eye":
       return visit("Shine a light", "brain", "eyes");
     case "muscles":
       return visit("Pupil control", "brain", "eyes", "motion");
