@@ -10546,3 +10546,47 @@
     display: block;
   }
 }
+
+/* Keep five layers separate from the experiment and input actions. */
+@media (min-width: 1311px) and (max-width: 1450px) {
+  .whole header > nav[aria-label="Body layers"] {
+    position: static;
+    transform: none;
+  }
+}
+@media (min-width: 711px) and (max-width: 1310px) {
+  .whole header > nav[aria-label="Body layers"] button {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+  .whole header > nav[aria-label="Body layers"] svg {
+    display: none;
+  }
+}
+@media (min-width: 711px) and (max-width: 825px), (min-width: 966px) and (max-width: 1139px) {
+  .whole header > nav[aria-label="Body layers"] button {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  .whole header:has(nav[aria-label="Body layers"]) .home .brand {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@media (max-width: 710px) {
+  .whole header > nav[aria-label="Body layers"] button {
+    padding-inline: 4px;
+  }
+  .whole .nerveSelect {
+    max-width: min(165px, calc(100vw - 194px));
+    text-overflow: ellipsis;
+  }
+}
+@media (max-width: 450px) {
+  .whole header > nav[aria-label="Body layers"] svg {
+    display: none;
+  }
+  .whole .nerveExample:last-child {
+    display: none;
+  }
+}

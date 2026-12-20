@@ -88,4 +88,4 @@ The separate female pelvis uses Human Reference Atlas surfaces under CC BY 4.0. 
 
 ## License
 
-Application code is MIT. Anatomy data keeps its CC BY 4.0 and CC BY-SA 2.1 Japan terms.
+Application code is MIT. Anatomy data keeps its separate terms, including CC BY 4.0 and CC BY-SA 2.1 Japan. The adapted Z-Anatomy nerve atlas, its two conversion scripts and derived illustrations are CC BY-SA 4.0. See [credits and source versions](public/ATTRIBUTION.md#peripheral-nerve-atlas).

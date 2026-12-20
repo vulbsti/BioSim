@@ -11,6 +11,10 @@ export const touchReady = () => !!atlas;
 export async function prepareTouch() {
   atlas ??= (await import("./touchAtlas.json")).default;
 }
+export function spinalCord() {
+  const obj = atlas!["4426"];
+  return packedSurface(obj.mesh, 1).translate(0, obj.y, 0);
+}
 export type Point = [number, number, number];
 export type Builder = (
   id: string,
@@ -29,12 +33,12 @@ export function nerves(build: Builder) {
   const parts = atlas!;
   for (const [key, obj] of Object.entries(parts)) {
     const i = Number(key);
-    const g = packedSurface(obj.mesh, 1);
-    g.translate(0, obj.y, 0);
     if (i === 4426) {
-      build("cord", g, 0, () => 2, 0);
+      build("cord", spinalCord(), 0, () => 2, 0);
       continue;
     }
+    const g = packedSurface(obj.mesh, 1);
+    g.translate(0, obj.y, 0);
     const finger = i === 4284,
       median = i === 4224,
       plexus = i === 4274 || i === 4276 || i === 4266;
