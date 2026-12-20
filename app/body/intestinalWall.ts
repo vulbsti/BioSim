@@ -1,14 +1,15 @@
+import { nearbyVilli, surfaceCells } from "./villusPatch";
 import { washContact, closestWash } from "./villusContact";
 import type { Crossing } from "./absorptionStudy";
 import { inVillus, villusCore, villusSleeve, nearbyTissue } from "./selectedVillus";
-import { passageGrid } from "./villusSite";
+import { passageGrid, type TipCell } from "./villusSite";
 import * as T from "three";
 import { scatter, spot, type Section } from "./cells";
 import type { Frame } from "./model";
 import type { IntestinalRow, intestinalState } from "./intestine";
 import { cos, sin, pi, noise, sat, smooth, sqrt, min, max, tissue, type sheet } from "./tissue";
 
-function projections() {
+function projections(close = false) {
   // Wider at the root, thin towards the edges. A light rounded tip turns
   // into a darker cleft between neighbours at the foot of each projection.
   const g = new T.LatheGeometry(
@@ -23,7 +24,7 @@ function projections() {
       [0.198, 0.98],
       [0, 1],
     ].map(([r, y]) => new T.Vector2(r, y)),
-    10,
+    close ? 36 : 10,
   );
   const n = g.getAttribute("normal"),
     p = g.getAttribute("position"),
@@ -65,6 +66,7 @@ function wallMaterial(detail = false) {
         shader.fragmentShader.replace(
           "#include <roughnessmap_fragment>",
           `
+       if(surfaceVillus.y < .02 && opacity>.96)discard;
        vec3 locus=surfaceVillus*vec3(27.,43.,32.);
        float band=tissueField(locus+pores*.54);
        float cell=1.-smoothstep(.04,.23,abs(band-.41));
@@ -255,6 +257,12 @@ export function intestinalWall(
     lastAngle = open;
     for (const set of [sugar, amino, lipid, water]) set.end();
   };
+  let layer: ReturnType<typeof surfaceCells> | undefined;
+  const next = inside ? nearbyVilli(scene, body, pile, projections(true), wallMaterial()) : undefined;
+  const fill = new T.PointLight(0xffe1cd, 3.8, 6, 1.6);
+  fill.position.set(-1, 1.52, 2.15);
+  fill.visible = false;
+  if (inside) scene.group.add(fill);
   const nearby = inside ? nearbyTissue(body) : undefined;
   const contact = core ? washContact(scene, body, surface, contour, core.paths) : undefined;
   function select(
@@ -266,9 +274,13 @@ export function intestinalWall(
     flow?: "blood" | "lymph",
     material?: Crossing,
     phase = 0,
+    cell?: TipCell,
   ) {
     if (!selected || !core) return;
     contact!.active.visible = false;
+    if (layer) layer.shell.visible = false;
+    next!(close ? index : undefined);
+    fill.visible = close && index !== undefined;
     nearby!.value = Number(close);
     selected.visible = index !== undefined;
     core.core.visible = selected.visible;
@@ -285,9 +297,11 @@ export function intestinalWall(
     }
     selected.material.opacity = close ? 1 : 0.29;
     pile.material.opacity = close ? 0.265 : 0.06;
-    core.move(m, f, material ? 3.2 * phase : time, flow);
+    core.move(m, f, material ? 3.2 * phase : time, flow, !!cell);
     if (material) contact!.draw(m, material, phase);
     if (close) {
+      layer ??= surfaceCells(scene, body, sleeve!.surface);
+      layer.draw(m, opening, cell);
       // Turn this one patch towards the lens. Rotate its neighbours
       // with it so the root remains embedded in the same moving fold.
       const e = m.elements;
@@ -310,6 +324,9 @@ export function intestinalWall(
     update,
     select,
     nearestWash: () => closestWash(surface, contour, pile),
-    pick: (ray: T.Raycaster) => (core && selected ? core.pick(ray, selected) : undefined),
+    pick: (ray: T.Raycaster) =>
+      core && selected
+        ? core.pick(ray, selected, layer?.shell.visible ? layer.meshes : undefined)
+        : undefined,
   };
 }

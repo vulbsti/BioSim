@@ -383,6 +383,7 @@ export type Study = {
   followPortion?: boolean;
   atTip?: boolean;
   tipFlow?: "blood" | "lymph";
+  tipCell?: TipCell;
   branch?: import("../simulation/smallAirway").Airway;
   lumen?: boolean;
   cheek?: boolean;
@@ -1119,7 +1120,7 @@ function gastricStudy(id: Case, parent: string, target: string, mixed: boolean):
               " per minute passed through the outlet over the last interval.",
   };
 }
-import { wallIndex, villusPart } from "./villusSite";
+import { wallIndex, villusPart, type TipCell } from "./villusSite";
 function gutStudy(
   id: Case,
   kind: "passage" | "tunnel" | "villus",
@@ -1212,12 +1213,14 @@ function gutStudy(
   const part = villusPart(target);
   const single = inside && wallIndex(part.key) !== undefined;
   const flow = single ? part.flow : undefined;
+  const cell = single ? part.cell : undefined;
   const site = sites.find((s) => s.id === (single ? "villi" : target));
   return {
     kind,
     sites,
     targetGroup: single ? "villi" : undefined,
     tipFlow: flow,
+    tipCell: cell,
     scope: "Whole intestine",
     parent: villus ? parent || "passage" : parent,
     title:
@@ -1225,9 +1228,13 @@ function gutStudy(
         ? "Central lacteal"
         : flow === "blood"
           ? "Blood capillaries"
-          : single
-            ? "Selected villus"
-            : (site?.name ?? (villus ? "One villus" : inside ? "Inside the intestine" : "Intestine")),
+          : cell === "epithelium"
+            ? "Absorptive cells"
+            : cell === "goblet"
+              ? "Goblet cells"
+              : single
+                ? "Selected villus"
+                : (site?.name ?? (villus ? "One villus" : inside ? "Inside the intestine" : "Intestine")),
     target: single ? target : (site?.id ?? ""),
     note:
       flow === "lymph"
@@ -1239,7 +1246,11 @@ function gutStudy(
             ? "Red cells circulate under the lining. Water that crosses the surface can join the liquid part of the blood."
             : "A small artery supplies the tip. The returning blood carries absorbed sugars and amino acids toward the liver. Red cells keep circulating between meals."
           : single
-            ? "The red loops carry blood. The green vessel in the middle carries lymph. Inspect either route inside this villus. One villus opens a separate teaching section."
+            ? cell === "epithelium"
+              ? "The tall cells form a continuous lining. Nutrients cross them on the way to blood or lymph. See cells opens a magnified example of the lining."
+              : cell === "goblet"
+                ? "The pale pockets in the lining release mucins. These form part of the protective mucus that covers the cells. See cells opens a magnified example."
+                : "Tap the surface to inspect its cells. Slide inside for the red blood vessels and green lymph vessel. One villus opens a separate teaching section."
             : (site?.note ??
               (empty
                 ? "No food or drink was added in this experiment. Choose Meal or Water to follow the contents."

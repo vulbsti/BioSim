@@ -287,6 +287,7 @@ export function intestineScene(tunnel = false): InteriorScene {
         study?.tipFlow,
         material,
         _elapsed,
+        study?.tipCell,
       );
       return;
     }
@@ -311,7 +312,7 @@ export function intestineScene(tunnel = false): InteriorScene {
     lining.update(f, state, time, open);
     activeIndex = material && state.visible ? lining.nearestWash() : undefined;
     if (material) index = activeIndex;
-    lining.select(index, f, time, close, opening, study?.tipFlow, material, _elapsed);
+    lining.select(index, f, time, close, opening, study?.tipFlow, material, _elapsed, study?.tipCell);
   }
   if (tunnel) {
     body.rotation.set(0, pi / 2, 0);

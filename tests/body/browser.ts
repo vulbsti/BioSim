@@ -11491,6 +11491,59 @@ try {
     await p.locator("canvas[data-target=left-main]").waitFor();
     assert.equal(await p.getByLabel("Travel from nose to bronchi").inputValue(), "100");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~~villus-5673&angle=gut-tip-wall&pose=.2105,.2009,.9569,0,0,0&still=1&cut=0",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=gut-tip-wall]"),
+      open = p.getByLabel("Open selected villus");
+    await cv.waitFor();
+    await p.waitForTimeout(740);
+    const pose = () => cv.getAttribute("data-camera"),
+      start = await pose();
+    const b = (await cv.boundingBox())!;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(b.x + 0.5 * b.width, b.y + 0.5 * b.height);
+    else await p.mouse.click(b.x + 0.5 * b.width, b.y + 0.5 * b.height);
+    await p
+      .locator("h1")
+      .filter({ hasText: /Absorptive cells|Goblet cells/ })
+      .waitFor();
+    const choose = async (name: string) => {
+      const item = p.getByRole("button", { name, exact: true }).first();
+      if ((await item.getAttribute("aria-pressed")) !== "true") await item.click();
+    };
+    await choose("Lining");
+    await heading("Absorptive cells");
+    await p.waitForTimeout(340);
+    const intact = await cv.screenshot();
+    await choose("Goblet");
+    await heading("Goblet cells");
+    await p.waitForTimeout(450);
+    assert.ok(!intact.equals(await cv.screenshot()));
+    assert.equal(await pose(), start);
+    assert.equal(await p.getByRole("button", { name: "Follow uptake", exact: true }).count(), 0);
+    await open.fill("29");
+    await p.waitForTimeout(530);
+    await click("See cells");
+    await heading("Goblet cell");
+    await click("Back inside");
+    await heading("Goblet cells");
+    await cv.waitFor();
+    assert.equal(await open.inputValue(), "29");
+    await click("Link to this view");
+    const key = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.match(new URL(key).searchParams.get("view") ?? "", /villus-5673-goblet/);
+    await p.goto(key);
+    await ready();
+    await cv.waitFor();
+    await heading("Goblet cells");
+    assert.equal(await open.inputValue(), "29");
+    await click("Back to lining");
+    await heading("Selected villus");
+    await p.locator("canvas[data-extent=gut-lining][data-target=villus-5673]").waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
