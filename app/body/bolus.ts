@@ -1,5 +1,6 @@
 import * as T from "three";
 import { arrivalPoint, receiving, batches, biteId } from "./receiving";
+import { softEdge, looseCrumb, crumbFinish } from "./softCrumb";
 import { portions } from "./bite";
 import { noise, smooth, sin, cos, pi, sat, tissue, v3, type diorama } from "./tissue";
 import type { gastricState } from "./gastric";
@@ -62,23 +63,17 @@ export type Mouthful = ReturnType<typeof mouthfulAt>;
 type Project = (bite: Mouthful, k: number, out: T.Vector3) => number;
 // The two cameras face different sides of the same load. Their surfaces
 // are fitted separately. Longitudinal order, mixing and phase are shared.
-export function boluses(scene: ReturnType<typeof diorama>, inside: boolean, project: Project) {
-  const paint = tissue(0xffffff, "chyme", 0.38, 10.6, 0.047);
-  const compile = paint.onBeforeCompile;
-  paint.customProgramCacheKey = () => "wetted-bread";
-  paint.onBeforeCompile = function (sh, r) {
-    compile.call(this, sh, r);
-    sh.fragmentShader = sh.fragmentShader.replace(
-      "#include <roughnessmap_fragment>",
-      `
-      float bread=smoothstep(.49,.75,.31*medium+.53*pores+.16*speck);
-      float wet=.35*tissueField(q*3.68)+.65*tissueField(q*1.64);
-      diffuseColor.rgb*=.8+.4*wet;
-      bumpHeight-=2.32*bread;
-      diffuseColor.rgb*=1.-.81*bread;
-      #include <roughnessmap_fragment>`,
-    );
-  };
+export function boluses(
+  scene: ReturnType<typeof diorama>,
+  inside: boolean,
+  project: Project,
+  contactLayer?: { wake: T.Vector4; spots: T.Vector4[]; height: (p: T.Vector3) => number },
+) {
+  const wake = contactLayer?.wake,
+    center = v3();
+  const { paint, age } = crumbFinish();
+  const loose = inside ? looseCrumb(scene, project) : undefined;
+  const follow = loose ? new Set<T.Material>([loose.coat]) : undefined;
   const lit = paint.clone();
   lit.onBeforeCompile = paint.onBeforeCompile;
   lit.customProgramCacheKey = paint.customProgramCacheKey;
@@ -101,12 +96,12 @@ export function boluses(scene: ReturnType<typeof diorama>, inside: boolean, proj
         0.061 * sin(22 * y + 13 * z);
       pos.setXYZ(i, f * x, f * y + 0.033 * sin(13 * x + 5 * z), f * z);
     }
-    g.computeVertexNormals();
+    const soften = softEdge(g, j);
     const m = scene.add("meal", new T.InstancedMesh(g, paint, packed.length));
     m.userData.crumb = j + 1;
     const sample = scene.add("chosen-bite", new T.InstancedMesh(g, lit, 1));
     sample.visible = false;
-    return { p, m, j, sample };
+    return { p, m, j, sample, soften };
   });
   const motion = new T.Object3D(),
     site = v3(),
@@ -133,7 +128,7 @@ export function boluses(scene: ReturnType<typeof diorama>, inside: boolean, proj
       sample.instanceColor!.needsUpdate = true;
       sample.boundingSphere = null;
     }
-    scene.focus(slot >= 0 ? "chosen-bite" : selected ? "meal" : active);
+    scene.focus(slot >= 0 ? "chosen-bite" : selected ? "meal" : active, slot >= 0 ? follow : undefined);
     if (slot >= 0) {
       // Nineteen touching solids would otherwise stack to almost full
       // opacity when seen through the transparent wall.
@@ -146,22 +141,23 @@ export function boluses(scene: ReturnType<typeof diorama>, inside: boolean, proj
             !part.userData.crumb
           ) {
             part.material.opacity =
-              part.name === "meal" ? (part instanceof T.InstancedMesh ? 0.042 : 0.33) : 0.64;
+              part.name === "meal" ? (part instanceof T.InstancedMesh ? 0.064 : 0.54) : 0.64;
           }
         }
     }
   }
   let active = "";
   function focus(target: string) {
-    if (target === active) return;
+    if (target === active) return false;
     active = target;
     selected = biteId(target);
     isolate();
+    return true;
   }
   function pick(ray: T.Raycaster) {
     const hit = scene.firstHit(ray);
     if (!hit) return;
-    if (hit.object.name === "chosen-bite") return "bite-" + selected;
+    if (hit.object.name === "chosen-bite" || hit.object.name === "loose-crumb") return "bite-" + selected;
     if (hit.object.userData.crumb && hit.instanceId !== undefined) {
       const id = slots[hit.instanceId];
       if (id) return "bite-" + id;
@@ -170,6 +166,10 @@ export function boluses(scene: ReturnType<typeof diorama>, inside: boolean, proj
   }
   function draw(load: Load, phase: number, arrival?: number) {
     slots.length = 0;
+    loose?.start();
+    if (wake) wake.w = 0;
+    age.value = load.broken;
+    for (const { soften } of pieces) soften(load.broken);
     let count = 0;
     const intake = arrival === undefined ? null : receiving(arrival);
     for (let i = 0; i < packed.length; i++) {
@@ -204,6 +204,7 @@ export function boluses(scene: ReturnType<typeof diorama>, inside: boolean, proj
         motion.rotation.set(0.22 * sin(spin + i), 0.66 * sin(spin) + i * 0.93, 0.39 * cos(spin) + i * 0.67),
       );
       const contact = smooth(32, 14, b.z);
+      if (selected === rank + 1 && wake) wake.set(site.x, site.y, site.z, size);
       for (const { p, m, j } of pieces) {
         const seed = j + 19 * i;
         const split = spread * smooth(0.0, 0.74, load.broken + 0.17 * noise(seed + 33));
@@ -212,8 +213,8 @@ export function boluses(scene: ReturnType<typeof diorama>, inside: boolean, proj
         const tilt = 0.42 + 1.54 * split;
         const chip = load.protein > 0 && noise(seed + 401) < (0.68 * load.protein) / load.amount;
         const shrink = size * (1.08 - split * (0.54 + 0.19 * noise(seed + 76)));
-        const loose = 0.74 + 0.12 * noise(seed + 63) + split * (0.73 + 0.56 * noise(seed * 3));
-        axis.copy(p).multiplyScalar(loose).applyQuaternion(drag);
+        const looseness = 0.74 + 0.12 * noise(seed + 63) + split * (0.73 + 0.56 * noise(seed * 3));
+        axis.copy(p).multiplyScalar(looseness).applyQuaternion(drag);
         axis.x += 0.21 * split * sin(2 * spin + seed);
         axis.y *= 0.79 - 0.24 * contact;
         axis.z *= 0.8 + 0.22 * split;
@@ -227,7 +228,22 @@ export function boluses(scene: ReturnType<typeof diorama>, inside: boolean, proj
         motion.quaternion.premultiply(drag);
         motion.scale.set(shrink, shrink * (chip ? 0.5 : 0.88), shrink * (1.18 - 0.2 * contact));
         motion.updateMatrix();
+        // As the cluster loses cohesion, settle each piece on the
+        // surface at its own location. This also runs before selection.
+        if (contactLayer) {
+          const g = m.geometry;
+          if (!g.boundingSphere) g.computeBoundingSphere();
+          const r = g.boundingSphere!.radius * shrink;
+          center.copy(g.boundingSphere!.center).applyMatrix4(motion.matrix);
+          const level = contactLayer.height(center);
+          const dy = (level + 0.11 * r - center.y) * smooth(0.12, 0.86, split) - 0.072 * size * (1 - split);
+          motion.position.y += dy;
+          motion.updateMatrix();
+          if (selected === rank + 1) contactLayer.spots[j].set(center.x, center.y + dy, center.z, r);
+        }
         m.setMatrixAt(count, motion.matrix);
+        if (selected === rank + 1 && loose)
+          loose.release(b, i, j, load.broken, size, m.geometry, motion.matrix);
         color.copy(chip ? inclusion : dry[(j + i) % dry.length]).lerp(hydrated, load.broken * 0.7);
         m.setColorAt(count, color.multiplyScalar((inside ? 0.89 : 1.08) * (0.86 + 0.2 * noise(seed + 51))));
       }
@@ -241,6 +257,7 @@ export function boluses(scene: ReturnType<typeof diorama>, inside: boolean, proj
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
       m.boundingSphere = null;
     }
+    loose?.finish();
     if (selected) isolate();
   }
   return Object.assign(draw, { pick, focus });
@@ -249,7 +266,9 @@ export function boluses(scene: ReturnType<typeof diorama>, inside: boolean, proj
 // Pigment stays in passage coordinates. A surge toward the ring, a wider
 // return current and streaks of oil make the motion of the surface visible.
 export function mixingPool(inside: boolean) {
-  const state = new T.Vector4();
+  const state = new T.Vector4(),
+    wake = new T.Vector4(),
+    spots = Array.from({ length: 19 }, () => new T.Vector4());
   const coat = tissue(
     inside ? 0xc39857 : 0xca782f,
     "chyme",
@@ -262,8 +281,10 @@ export function mixingPool(inside: boolean) {
   coat.onBeforeCompile = function (sh, r) {
     compile.call(this, sh, r);
     sh.uniforms.mixture = { value: state };
+    sh.uniforms.biteWake = { value: wake };
+    sh.uniforms.flakes = { value: spots };
     sh.fragmentShader =
-      "uniform vec4 mixture;\n" +
+      "uniform vec4 mixture,biteWake,flakes[19];\n" +
       sh.fragmentShader.replace(
         "#include <roughnessmap_fragment>",
         `
@@ -286,11 +307,34 @@ export function mixingPool(inside: boolean) {
        diffuseColor.rgb=mix(sauce+pale,vec3(1.,.56,.059)*(.59+.63*swirl),.64*oil);
        bumpHeight=.25*medium+.29*pores+.14*speck+1.04*swirl+.52*oil;
        #include <roughnessmap_fragment>
-       roughnessFactor=mix(roughnessFactor,.124,oil);`,
+       roughnessFactor=mix(roughnessFactor,.124,oil);
+      if(biteWake.w>0.){
+        vec2 wake=(posLocal.xz-biteWake.xz)/max(.88,biteWake.w);
+        float r=length(wake*vec2(.97,.86));
+        float nearBite=1.-smoothstep(1.55,4.3,r+.36*swirl);
+        float closest=7.;
+        if(nearBite>0.){
+          for(int j=0;j<19;j++){
+            vec3 d=(posLocal-flakes[j].xyz)/max(.06,flakes[j].w);
+            closest=min(closest,dot(d,d));
+          }
+        }
+        float contact=sqrt(closest)+.12*(pores-.5);
+        float shade=1.-smoothstep(.51,1.35,contact);
+        float wet=contact-.78;
+        float lip=exp(-wet*wet*17.);
+        float ripple=sin(6.*r+2.*swirl-t*2.);
+        diffuseColor.a=mix(diffuseColor.a,.965,nearBite);
+        diffuseColor.rgb=diffuseColor.rgb*(.81-.52*shade+.056*ripple*nearBite)+vec3(.23,.145,.073)*nearBite*froth*lip;
+        bumpHeight+=nearBite*(.22*ripple+.79*lip-.5*shade);
+        roughnessFactor=mix(roughnessFactor,.144,nearBite*(.53+.44*lip));
+      }`,
       );
   };
   return {
     coat,
+    wake,
+    spots,
     move: (q: Load, phase: number) =>
       state.set(phase, q.broken, q.fat ? sat((q.fat * 4.9) / q.amount) : 0, q.out),
   };

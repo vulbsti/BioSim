@@ -438,6 +438,12 @@ This is a slowed teaching sequence. [Fluoroscopic studies](https://pmc.ncbi.nlm.
 
 The last tongue and fragment surfaces of the chewing sequence supply the first frame of the solid swallow. Each vertex keeps a fixed position relative to the cross sections of the moving bolus. This carries it through compression and bending to the stomach. A cohesive center fills gaps between pieces. This deformation illustrates transport. It does not model saliva viscosity or measure fragment volume. A sip uses a separate free surface.
 
+## Food breaking up in the stomach
+
+The initial fragments are the 19 parts of the chewing example. The meal clock changes the rough edges and degree of separation. A selected group sheds small flakes from sampled vertices into the local surface. The contraction clock moves them with the current. Replaying it at the same meal time does not consume more material. Buoyancy and contact shadows are visual approximations. The stomach inventory and transfer still come from the meal model.
+
+Food structure matters. [Kong and Singh](https://ift.onlinelibrary.wiley.com/doi/10.1111/j.1750-3841.2008.00766.x) review several kinds of disintegration. [Experiments with carrots](https://pmc.ncbi.nlm.nih.gov/articles/PMC3034909/) illustrate how softening and forces at a surface can remove solids. Here the food has a bread-like appearance. The recipe, softening rate, size of the flakes and degree of immersion are illustrative. Changing the pH illustration in the gland does not set a mechanical fragmentation rate.
+
 ## Crossing the intestinal lining
 
 The five-step replay opens when the corresponding uptake rate is positive. Glucose uses `absorption`, amino acids use `proteinUptake`, long-chain fat uses `fatUptake` and water uses `waterUptake`. Values are totals across the intestine. A single cell, ring or cluster cannot be read as a measured quantity. The experiment stays at the chosen minute. The replay makes no change to the balances.

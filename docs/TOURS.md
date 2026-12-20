@@ -107,6 +107,8 @@ Choose **Step inside** to [look toward the outlet](http://localhost:3016/body/?c
 
 ## Acid and the protective lining
 
+[Follow a softening bite](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=24&organ=stomach&view=antrum~cutaway!!bite-1~bite-1&phase=.52&still=1&angle=at-bite-1&pose=0,.605,.796,0,0,0). Keep the squeeze near **Open**. Try minutes 1, 13 and 18 on the lower meal clock. Look at the edges, then follow the flakes onto the liquid. Return to minute 12 and play **One wave** to watch the liquid carry them. [What the appearance means](PHYSIOLOGY_MODEL.md#food-breaking-up-in-the-stomach)
+
 [Choose a bite](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=0&organ=stomach&view=cutaway~~bite-1&cut=100&phase=.48&still=1&angle=surface&pose=0,.01,1,0,0,0) and press **Follow this bite**. Play one squeeze. Move the meal clock to minute 12 and then minute 28. Do the pieces still move together? Try **Bite 6** in the list. The camera stays with the previous portion until you ask to follow the new one. **Face outlet** returns to the length of the cavity. These are illustrated groups of food, not a serving-size measurement.
 
 Open [One gland](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&organ=stomach&view=gland) to find the cells that supply acid and the precursor of pepsin. Watch the protein strand above the lining. Compare **pH 2** with **pH 4** and tap **Still intact**. Follow the protein into the intestine. The model fixes acidity for each run and illustrates an enzyme effect. It does not estimate pH or predict personal digestion.

@@ -10025,6 +10025,39 @@ try {
     const shared = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
     assert.equal(shared.searchParams.get("t"), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=24&organ=stomach&view=antrum~cutaway!!bite-1~bite-1&phase=.52&still=1&angle=at-bite-1&pose=0,.605,.796,0,0,0",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=at-bite-1][data-target=bite-1]"),
+      time = p.getByLabel("Experiment time");
+    await cv.waitFor();
+    const phase = p.getByLabel("Scrub stomach contraction");
+    const show = async (i: number) => {
+      await time.fill(String(i));
+      await p.waitForTimeout(490);
+      assert.equal(await phase.inputValue(), "52");
+      return cv.screenshot();
+    };
+    const soft = await show(24);
+    assert.match(await p.locator(".intro p").first().innerText(), /Flakes/);
+    assert.ok(!soft.equals(await show(2)));
+    const smaller = await show(36);
+    assert.ok(!smaller.equals(soft));
+    const again = await show(24);
+    assert.ok(again.equals(soft), "Rewinding restores the same material");
+    await phase.fill("72");
+    await p.waitForTimeout(440);
+    assert.ok(!soft.equals(await cv.screenshot()));
+    assert.equal(await time.inputValue(), "24");
+    await click("Face outlet");
+    await click("Back to cutaway");
+    await p.locator("canvas[data-target=bite-1][data-tissue=cutaway]").waitFor();
+    assert.equal(await time.inputValue(), "24");
+    assert.equal(await phase.inputValue(), "72");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
