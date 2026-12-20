@@ -338,3 +338,50 @@ test("the heart cut starts at the arch and leaves no detached great-vessel patch
   }
   g.dispose();
 });
+import { heads, headKeys } from "../../app/pulse/supports";
+test("each valve support reaches the same muscle and two moving leaflets through a beat", async (t) => {
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (url: string) => new Response(new Uint8Array(readFileSync("public" + url))),
+  );
+  const model = await anatomy(new AbortController().signal);
+  try {
+    for (const id of headKeys) {
+      const { mesh, valve } = heads[id];
+      const muscle = (model.muscles.getObjectByName("FJ" + mesh) as THREE.Mesh).geometry;
+      const code = partId(id);
+      assert.equal(muscle.attributes.papillaryId.getX(0), code);
+      const fans = model.valves.surfaces.filter((m) =>
+        m.material.uniforms.muscles.value.toArray().includes(code),
+      );
+      assert.equal(fans.length, 2);
+      for (const m of fans) {
+        assert.equal(m.name, valve);
+        const index = m.material.uniforms.muscles.value.x === code ? 0 : 1;
+        const { rim, tethers, position, opened } = m.geometry.attributes;
+        const marked = (i: number) => (index ? tethers.getY(i) : tethers.getX(i));
+        // A root on this head and multiple distinct insertions on the flap.
+        let root = Infinity,
+          tips = 0;
+        const p = new THREE.Vector3(),
+          q = new THREE.Vector3();
+        for (let i = 0; i < position.count; i++) {
+          if (marked(i) < 0.999) continue;
+          p.fromBufferAttribute(position, i);
+          if (rim.getX(i) >= 0) {
+            if (p.distanceTo(q.fromBufferAttribute(opened, i)) > 2) tips++;
+          } else if (p.distanceTo(q.fromBufferAttribute(opened, i)) < 1) {
+            const tissue = muscle.attributes.position;
+            for (let j = 0; j < tissue.count; j++)
+              root = Math.min(root, p.distanceTo(q.fromBufferAttribute(tissue, j)));
+          }
+        }
+        assert.ok(root < 2.2, id + " root " + root);
+        assert.ok(tips >= 6, id + " tips " + tips);
+      }
+    }
+  } finally {
+    model.dispose();
+  }
+});

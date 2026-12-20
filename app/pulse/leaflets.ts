@@ -3,6 +3,7 @@ import { VALVES, type Valve, type HeartCycle } from "../simulation/heart";
 import { motion, lighting } from "../surfaces/light";
 import { cutGLSL, sectionMotion, partId, pickGLSL } from "./section";
 import { valveLeaflet, valveSeat, leafletGroup, bladeNumber, currentSection } from "./valveSeat";
+import { attachmentPair } from "./supports";
 import { valveFlow } from "./streams";
 import { swing } from "./valveTiming";
 
@@ -141,6 +142,8 @@ export function leaflets(
     const k = leafletGroup(id);
     if (!k) return;
     const g = valveLeaflet(k, id);
+    const ids =
+      k === "mitral" || k === "tricuspid" ? attachmentPair(k, bladeNumber(k, id) - 1).map(partId) : [-1, -1];
     const material = new T.ShaderMaterial({
       side: T.DoubleSide,
       uniforms: {
@@ -149,6 +152,7 @@ export function leaflets(
         picking: shared.picking,
         keyId: { value: partId(k) },
         blade: { value: bladeNumber(k, id) },
+        muscles: { value: new T.Vector2(ids[0], ids[1]) },
         amount: openings.get(k)!,
         grain: { value: grain },
         variation: { value: (surfaces.length % 3) * 0.045 },
@@ -158,12 +162,14 @@ ${motion}
 ${sectionMotion}
  uniform float amount,squeeze,atrium;attribute vec3 opened,openNormal;
  attribute float rim;varying float contact;
+ attribute vec2 tethers;
+ varying vec2 linkWeight;
  varying vec3 local;
  varying vec3 E,N,P;
  void main(){
  vec3 q=mix(position,opened,amount),normalAtPose=mix(normal,openNormal,amount);
  deform(q,normalAtPose,squeeze,atrium);
- local=q;contact=rim;
+ local=q;contact=rim;linkWeight=tethers;
  vec4 p=modelViewMatrix*vec4(q,1.);
  E=-p.xyz;N=normalMatrix*normalAtPose;P=position;
  gl_Position=projectionMatrix*p;
@@ -175,12 +181,14 @@ ${pickGLSL}
  varying vec3 local;
  uniform sampler2D grain;
  uniform float variation,closeView,blade,roomKey;
+ uniform vec2 muscles;
+ varying vec2 linkWeight;
  varying float contact;
  varying vec3 E,N,P;
  void main(){
  if(focus!=keyId && (acrossCut(local)>0. || (keyId==8. && plane< -16.)))discard;
  float part=closeView>.5?(contact<0.?4.:blade):keyId;
- if(roomKey>0.&&contact<0.)part=2.;
+ if(closeView<.5&&contact<0.)part=linkWeight.x>linkWeight.y?muscles.x:muscles.y;
  if(picking>.5){gl_FragColor=idColor(part);return;}
  vec3 n=normalize(N),v=normalize(E);
  if(dot(n,v)<0.)n=-n;
@@ -204,8 +212,25 @@ ${pickGLSL}
    c*=1.-.65*smoothstep(32.,74.,length(E));
  }
  if(closeView>.5&&focus==part)c+=vec3(.11,.079,.039);
- // When the valve is selected, keep its own tethering cords in view.
- gl_FragColor=vec4(c,emphasis(roomKey>0.&&focus==keyId?keyId:part));
+ // Keep the corresponding leaflet insertions visible when a head
+ // is selected. The cords still belong to their valve as a whole.
+ float support=max(linkWeight.x,linkWeight.y);
+ if(contact>=0.){
+   float rough=smoothstep(.54,.83,contact);
+   c*=vec3(1.,.91,.88)+vec3(.12,.13,.14)*rough;
+   c+=vec3(.191,.163,.146)*support*(.6+.4*diffuse);
+ }
+ float alpha=emphasis(part);
+ if(closeView<.5){
+   if(focus==keyId)alpha=1.;
+   float activeLink=focus==2.?support:focus==muscles.x?linkWeight.x:focus==muscles.y?linkWeight.y:0.;
+   if(activeLink>0.){
+     c+=vec3(.28,.17,.084)*activeLink;
+     alpha=max(alpha,mix(.17,1.,smoothstep(.0,.81,activeLink)));
+   }
+   if(focus>0.&&(focus==2.||focus==muscles.x||focus==muscles.y)&&contact>=0.&&muscles.x>0.)alpha=max(alpha,.39);
+ }
+ gl_FragColor=vec4(c,alpha);
  }`,
     });
     const m = new T.Mesh(g, material);

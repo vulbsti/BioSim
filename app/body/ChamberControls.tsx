@@ -1,3 +1,4 @@
+import { isHead, heads } from "../pulse/supports";
 import { Play, Pause } from "lucide-react";
 import { showBeatTrace } from "./beatTrace";
 import type { RefObject } from "react";
@@ -139,7 +140,13 @@ export function ChamberControls({
     >
       {valve && (
         <div className="flowRates atriumRates valveRates">
-          <span>Red cells enlarged</span>
+          <span>
+            {isHead(depth.target)
+              ? "Cord attachments"
+              : depth.target === "supports"
+                ? "Valve supports"
+                : "Red cells enlarged"}
+          </span>
           <span>
             {valve[0].toUpperCase() + valve.slice(1)} <b>—</b> mL/s
           </span>
@@ -217,7 +224,7 @@ export function ChamberControls({
           <option value="">All structures</option>
           {depth.sites.map((part) => (
             <option key={part.id} value={part.id}>
-              {part.name}
+              {isHead(part.id) ? heads[part.id].short : part.name}
             </option>
           ))}
         </select>
