@@ -178,6 +178,8 @@ The [renal signaling overview](https://pmc.ncbi.nlm.nih.gov/articles/PMC5243240/
 
 ### One cut in the stomach
 
+[Human pancreatic lipase and porcine colipase, PDB 1LPB](https://www.rcsb.org/structure/1LPB), by Egloff and colleagues, provides the resolved backbone positions in [lipase.json](../app/body/lipase.json) and the side chains of Ser152, Asp176 and His263. Coordinates are available under the [PDB data policy](https://www.rcsb.org/pages/usage-policy). [lipase.py](../scripts/molecules/lipase.py) keeps trace breaks and uses the inhibitor only to orient the view. The rendering omits the inhibitor. The protein envelopes, triglyceride, separation and trajectories are illustrations.
+
 The [native structure of human pepsin 3A, PDB 1PSN](https://www.rcsb.org/structure/1PSN) by Fujinaga and colleagues supplies the 326-position backbone trace and two aspartate side chains. [pepsin.py](../scripts/molecules/pepsin.py) centers and rotates chain A for viewing. The structure data are from the [public PDB archive](https://www.rcsb.org/pages/usage-policy) under CC0.
 
 [pepsin.ts](../app/body/pepsin.ts) draws a smoothed envelope, a schematic section of food protein, a water molecule and the two new ends. Their sizes, path, timing and intermediate positions are illustrative. The food and water do not come from the structure. The example omits other solvent and intermediate chemical steps.

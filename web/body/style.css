@@ -12494,7 +12494,14 @@ body:has(.whereAtlas[open]) {
   .whole .dropLabels span {
     padding-top: 6px;
   }
-  .whole .bodyScene:has(.dropLabels) .depthTop {
+  .whole .bodyScene.bileView:has(.dropScrub):not(.maximized) {
+    min-height: clamp(468px, calc(57svh + 38px), 568px);
+  }
+  .whole .bodyScene.bileView:has(.dropScrub) > canvas {
+    top: 82px;
+    height: calc(100% - 224px);
+  }
+  .whole .bodyScene.bileView:has(.dropScrub) .depthTop {
     flex-wrap: wrap;
   }
 }

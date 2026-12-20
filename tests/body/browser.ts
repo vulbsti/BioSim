@@ -12952,6 +12952,51 @@ try {
     assert.deepEqual(await labels.allInnerTexts(), amounts);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=pancreas&view=mixing~biliary~~pair&trace=fatUptake&path=Fat.6&still=1&phase=.78&angle=paired-drops&pose=0,0,1,0,0,0&compare=lipase",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      bar = p.getByLabel("Scrub fat digestion"),
+      replay = p.getByLabel("Two lipase cuts");
+    const side = p.locator("canvas[data-extent=paired-drops]");
+    await side.waitFor();
+    await p.locator(".dropLabels[data-bounds]").waitFor();
+    const controls = await p.locator(".depthTop").boundingBox(),
+      labels = await p.locator(".dropLabels").boundingBox();
+    assert.ok(labels && controls && labels.y >= controls.y + controls.height - 2);
+    await bar.fill("62");
+    await click("Lipase");
+    await click("Open lipase");
+    await p.locator("canvas[data-extent=lipase-fold]").waitFor();
+    await replay.fill("48");
+    await click("At the pocket");
+    await p.locator("canvas[data-extent=lipase-pocket]").waitFor();
+    await p.waitForTimeout(650);
+    const pose = await cv.getAttribute("data-camera");
+    await click("Outer chains");
+    await p.locator("canvas[data-target=outer]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Back to drop");
+    await side.waitFor();
+    assert.equal(await side.getAttribute("data-target"), "lipase");
+    assert.equal(await bar.inputValue(), "62");
+    await click("Open lipase");
+    await replay.fill("92");
+    await p.locator("canvas[data-extent=lipase-pocket]").waitFor();
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-extent=lipase-pocket]").waitFor();
+    assert.equal(await replay.inputValue(), "92");
+    await click("Back to drop");
+    await side.waitFor();
+    assert.equal(await side.getAttribute("data-target"), "lipase");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

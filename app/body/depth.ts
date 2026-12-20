@@ -106,6 +106,7 @@ import { display, type Metric, type Frame, type Case } from "./model";
 import { bladderStudy, kidneyStudy, nephronStudy, collectingStudy } from "./water";
 import { swallowStudy } from "./swallow";
 import { pepsinStudy } from "./pepsinStudy";
+import { lipaseStudy } from "./lipaseStudy";
 import { glandStudy } from "./glandStudy";
 import { heatStudy } from "./heatControl";
 import { sweatDuctStudy } from "./sweatDuctStudy";
@@ -217,6 +218,7 @@ export type StudyKind =
   | "parietal"
   | "gland"
   | "pepsin"
+  | "lipase-cut"
   | "passage"
   | "tunnel"
   | "villus"
@@ -348,6 +350,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   barrier: "Gastric mucus · local challenge",
   parietal: "Parietal cell · enlarged section",
   pepsin: "Stomach · one molecule",
+  "lipase-cut": "Duodenum · one molecule",
   gland: "Stomach body · representative gland",
   glomerulus: "Kidney filter · HRA model",
   proximal: "First coil · enlarged section",
@@ -955,6 +958,13 @@ export function studyFor(
       sample === "locked",
     );
   if (focus === "stomach" && name === "pepsin" && id === "meal" && mixed) return pepsinStudy(parent, target);
+  if (
+    (focus === "gut" || focus === "pancreas" || focus === "liver" || focus === "gallbladder") &&
+    name === "lipase-cut" &&
+    id === "meal" &&
+    mixed
+  )
+    return lipaseStudy(parent, target);
   if (focus === "stomach" && name === "gland") return glandStudy(id, mixed, parent, target);
   if (focus === "stomach" && name === "gastric-fluid") return juiceStudy(id, parent, target);
   if (focus === "stomach" && name === "antrum") {

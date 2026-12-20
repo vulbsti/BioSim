@@ -201,6 +201,8 @@ At the gland, choose [Protection](http://localhost:3016/body/?case=meal&dose=75&
 
 ## Intestines and digestion
 
+[Open lipase](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=pancreas&view=lipase-cut~mixing!biliary!!pair&trace=fatUptake&path=Fat.6&still=1&phase=.26&angle=lipase-fold&pose=0,0,1,0,0,0&compare=lipase). Choose **At the pocket**. Drag from **First cut** to **Second cut** and tap **Middle**. Look for the pink backbone that keeps a chain. **Back to drop** restores the comparison.
+
 [Compare two drops](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=pancreas&view=mixing~biliary~~pair&trace=fatUptake&path=Fat.6&still=1&phase=.78&angle=paired-drops&pose=0,0,1,0,0,0&compare=lipase). The same drop starts on both sides. Drag **One drop** to the beginning, then choose **See split**. Where does more oil remain? The numbers at the top cover the whole meal. Tap either drop to isolate the same material in both runs. The right side and the experiment panel follow **Half lipase**.
 
 [From the opening to a drop](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&trace=fatUptake&view=bend~cutaway~papilla&path=Fat.2&still=1&angle=papilla&phase=.55&pose=-.304,-.056,.951,0,0,0&cut=100). Choose **Split fat** to watch dispersion and enzyme action. **Back to opening** returns to that place in the intestine. In the fat guide, choose **Fat uptake** to follow the products across the lining. The same drop is also accessible from the ducts.

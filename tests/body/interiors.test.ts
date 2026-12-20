@@ -9522,3 +9522,47 @@ test("Keep drop selection and its intestinal entrance when comparing enzyme acti
   assert.equal(targetAddress(chosen, "lipase"), q);
   assert.ok(!studyFor("gut", q, "meal", false)!.oilPair);
 });
+import { lipaseScene } from "../../app/body/lipase";
+import lipaseFold from "../../app/body/lipase.json" with { type: "json" };
+test("One triglyceride yields two outer chains while the backbone keeps its middle chain", () => {
+  const parent = "mixing~bend!cutaway!papilla~lipase~pair";
+  const d = studyFor("gut", address("lipase-cut", parent), "meal", true)!;
+  assert.equal(d.parent, parent);
+  assert.equal(studyFor("liver", "lipase-cut", "drink", true), null);
+  assert.equal(studyFor("pancreas", "lipase-cut", "meal", false), null);
+  assert.deepEqual(
+    lipaseFold.enzyme.map((run) => run.trace.length),
+    [29, 375, 44],
+  );
+  assert.equal(
+    lipaseFold.anchor.reduce((n, run) => n + run.trace.length, 0),
+    85,
+  );
+  assert.deepEqual(lipaseFold.active[0][2], [0, 0, 0]);
+  const meal = timeline("meal", 75, false, null, "mixed")[48],
+    half = timeline("meal", 75, false, "lipase", "mixed")[48];
+  assert.ok(meal.fatSplit > half.fatSplit);
+  const room = lipaseScene();
+  function draw(at: number, selection = "", f = meal) {
+    room.update(f, 0, 0, selection, 1, at);
+    room.group.updateMatrixWorld(true);
+    const outer: number[][] = [],
+      middle: number[][] = [];
+    room.group.traverseVisible((o) => {
+      if (o instanceof T.Mesh && (o.name === "outer" || o.name === "core")) {
+        (o.name === "outer" ? outer : middle).push(o.getWorldPosition(new T.Vector3()).toArray());
+      }
+    });
+    assert.equal(middle.length, 3);
+    assert.equal(middle[0][0], middle[2][0]);
+    return outer;
+  }
+  const all = draw(0.26);
+  assert.equal(all.length, 4);
+  assert.equal(draw(0.47).length, 3);
+  const free = draw(0.95);
+  assert.equal(free.length, 2);
+  assert.ok(free[0][0] < -1 && free[1][0] > 1);
+  assert.deepEqual(draw(0.26, "core", half), all);
+  room.dispose();
+});
