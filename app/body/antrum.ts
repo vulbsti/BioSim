@@ -183,11 +183,13 @@ function gastricFilm(wash: boolean) {
 
 function streak(scene: ReturnType<typeof diorama>, j: number) {
   const [z0, a0, scale, side = 1] = pitSites[j];
-  const rim = sheet(14, 28),
+  const rim = sheet(24, 52),
     strand = sheet(43, 10),
     pool = sheet(23, 12);
   const lips = scene.add("juice", new T.Mesh(rim.g, gastricLining(0xdf7468, true)));
   lips.userData.pit = j;
+  const landing = v3();
+  lips.userData.landing = landing;
   const liquid = gastricFilm(false);
   const trail = scene.add("juice", new T.Mesh(strand.g, liquid));
   trail.renderOrder = 2;
@@ -213,6 +215,7 @@ function streak(scene: ReturnType<typeof diorama>, j: number) {
       const angle = theta(a0 + ((2.36 * sin(a) + 0.31 * cos(a)) * r) / (24 + 0.295 * z));
       const ridge =
         0.15 +
+        0.063 * cos(19 * a + 1.75 * q) * bump((q - 0.48) / 0.22) +
         0.54 * scale * bump((q - 0.5) / 0.225) +
         0.059 * sin(7 * a + 0.7 * q) * bump((q - 0.52) / 0.31);
       const h = 1 - relief(z, angle);
@@ -223,7 +226,13 @@ function streak(scene: ReturnType<typeof diorama>, j: number) {
       const d =
         (0.1 + smooth(0.15, 0.54, q) * 0.84) *
         (0.78 + 0.095 * cos(9 * a + 2.8 * q) + 0.18 * bump((q - 0.58) / 0.21));
-      rim.color.setXYZ(k, d, d * (0.52 + 0.41 * q), d * (0.45 + 0.4 * q));
+      const seam = (0.5 - 0.5 * cos(19 * a + 1.75 * q)) ** 4 * bump((q - 0.47) / 0.27);
+      rim.color.setXYZ(
+        k,
+        d * (1.08 - 0.24 * seam),
+        d * (0.52 + 0.41 * q - 0.33 * seam),
+        d * (0.45 + 0.4 * q - 0.22 * seam),
+      );
     }
   // Use the moving liquid surface even when the stomach is nearly
   // empty. The last point on the wall is the first point on the pool.
@@ -254,6 +263,9 @@ function streak(scene: ReturnType<typeof diorama>, j: number) {
     const z1 = pathZ(1),
       end = section(z1, m);
     const edge = load.amountVisible ? join(end, load, m) : { a: -0.7, u: 1 };
+    // Keep a landmark at the foot of each rivulet even between pulses.
+    if (load.amountVisible) surface(end, edge.u, load, m, landing);
+    else wall(end, theta(edge.a), landing, 0.24);
     // Successive bulges stretch out into a thin, still-wet film.
     const front = smooth(0.045, 0.615, t);
     // The leading bead moves. Its thinning wake still wets the lip.
@@ -577,8 +589,18 @@ export function gastricVista(): InteriorScene {
       // both sides of the meniscus, while the nearby pieces fade.
       for (const part of group.children) {
         if (!(part instanceof T.Mesh) || part instanceof T.InstancedMesh) continue;
-        if (part.name === "lining" || part.name === "wall") part.material.opacity = pit ? 0.46 : 0.57;
-        if (part === food || part === drink) part.material.opacity = pit ? 0.42 : 0.53;
+        if (part.name === "lining" || part.name === "wall") {
+          // An opening sits *on* a folded surface. Keep this backdrop
+          // solid when the neighbouring glands and contents recede.
+          part.material.opacity = pit ? 1 : 0.57;
+          part.material.transparent = !pit;
+          part.material.depthWrite = !!pit;
+          part.material.needsUpdate = true;
+        }
+        if (part === food || part === drink) {
+          part.material.opacity = pit ? (part === food ? 0.82 : 0.7) : 0.53;
+          part.material.depthWrite = !!pit;
+        }
         if (part.userData.pitNumber) {
           const dim = !!pit && part.userData.pitNumber !== pit;
           const mouth = part.userData.pit !== undefined;

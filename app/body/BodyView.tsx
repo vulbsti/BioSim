@@ -73,6 +73,7 @@ import {
 import { batches, biteId } from "./receiving";
 import { bodyBend } from "./bend";
 import { gastricState, squeezeSeconds } from "./gastric";
+import { pitWindow } from "./glandJuice";
 import { pitNumber, pitSites } from "./gastricPits";
 import { parathyroids } from "./calciumStudy";
 import { ThyroidSites } from "./ThyroidSites";
@@ -952,6 +953,7 @@ export function BodyView(props: Props) {
   const showSurface = !!organ && !depth && (lens === "Surface" || onActivity) && surfaces.length > 0;
   const stomachSurface = organ === "stomach" && !depth && lens === "Surface";
   const gastricPanel =
+    !!depth?.gastricPit ||
     emptying ||
     stomachSurface ||
     depth?.kind === "cutaway" ||
@@ -1060,7 +1062,7 @@ export function BodyView(props: Props) {
     carrierSite = capillary === "brain-entry";
   const [inCurrent, withCurrent] = useState(mark?.zone === "with-current");
   const [ride, trackNutrient] = useState(mark?.zone === "with-nutrient");
-  const [pitView, facePits] = useState(mark?.zone === "gastric-pits");
+  const [pitView, facePits] = useState(mark?.zone === "gastric-pits" || !!depth?.gastricPit);
   const [tracedBite, traceBite] = useState(biteId(mark?.zone.replace(/^at-/, "") ?? ""));
   const withBite = !submerged && depth?.kind === "antrum" && props.id === "meal" && tracedBite > 0;
   useEffect(() => {
@@ -1073,7 +1075,7 @@ export function BodyView(props: Props) {
       traceBite(0);
   }, [depth?.kind]);
   const atPits = !submerged && !withBite && depth?.kind === "antrum" && pitView;
-  const pit = depth?.kind === "antrum" ? pitNumber(depth.target) : 0;
+  const pit = depth?.kind === "antrum" ? pitNumber(depth.target) : (depth?.gastricPit ?? 0);
   const underPit = pit ? gastricState(props.frame) : undefined;
   const nearestVillus = useRef<() => string | undefined>(() => undefined);
   const [atLining, seeLining] = useState(
@@ -5198,7 +5200,7 @@ export function BodyView(props: Props) {
                     ? beatPhase.current
                     : replay || mode === "fibres" || mode === "sarcomere"
                       ? oldDrop
-                      : mode === "cutaway" || mode === "bend" || mode === "antrum"
+                      : mode === "cutaway" || mode === "bend" || mode === "antrum" || mode === "gland"
                         ? lastWave
                         : mode === "uptake"
                           ? oldDrop * deliverySeconds
@@ -5739,6 +5741,27 @@ export function BodyView(props: Props) {
           tag.style.top = canvas.offsetTop + ((1 - p.y) * canvas.clientHeight) / 2 + "px";
         }
       }
+      if (mode === "gland" && depth?.gastricPit) {
+        let stomach = details.get("antrum");
+        if (!stomach) {
+          stomach = specimens.antrum(meshes);
+          stomach.group.visible = false;
+          details.set("antrum", stomach);
+          scene.add(stomach.group);
+        }
+        const key = "pit-" + depth.gastricPit;
+        stomach.update(f, 0, 0, key, 1, lastWave);
+        loupes ??= mealWindows(renderer, canvas);
+        loupes.draw(
+          camera,
+          board,
+          f,
+          0,
+          null,
+          pitWindow(stomach.group, depth.gastricPit, details.get("gland")!.group),
+          () => stomach!,
+        );
+      }
       if (mode === "stride" && zone === "calf-view" && depth) {
         let section = details.get("calf-section");
         if (!section) {
@@ -6086,6 +6109,7 @@ export function BodyView(props: Props) {
             inlets ||
             outlet ||
             depth.opening ||
+            depth.gastricPit ||
             (depth.kind === "antrum" && !atPits && !withBite) ||
             (depth.kind === "tunnel" && !atContact && (!atLining || onTip)) ||
             protein ||
@@ -7462,7 +7486,7 @@ export function BodyView(props: Props) {
             )}
             {!inStomach &&
               props.digestion.mixed &&
-              ((depth.kind === "gland" && ["enzyme", "protein", "chief", ""].includes(depth.target)) ||
+              (depth.kind === "gland" ||
                 ((depth.kind === "cutaway" || depth.kind === "antrum") && depth.targetGroup === "meal")) && (
                 <button className="depthBack" onClick={() => study(address("pepsin", props.view))}>
                   One protein cut
@@ -11399,6 +11423,23 @@ export function BodyView(props: Props) {
             </span>
           )}
         </>
+      )}
+      {depth?.gastricPit && state === "ready" && (
+        <div className="liveTissue" data-loupe="pit">
+          <i aria-hidden="true" />
+          <button
+            className="glass"
+            aria-label={"Return to Pit " + pit}
+            onClick={() => {
+              facePits(true);
+              study(depth.parent);
+            }}
+          >
+            <span className="insideGlass">
+              <span>Pit {pit} ↗</span>
+            </span>
+          </button>
+        </div>
       )}
       {zone === "calf-view" && state === "ready" && (
         <div className="liveTissue" data-loupe="sinus">

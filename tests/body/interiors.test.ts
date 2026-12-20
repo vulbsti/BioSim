@@ -8993,3 +8993,51 @@ test("A held duodenal projection supplies one cell and two different exits durin
     s.dispose();
   }
 });
+import { pitWindow } from "../../app/body/glandJuice";
+test("One pit keeps the phase of its gland, moving rim and meal contact in the paired views", () => {
+  const v = gastricVista(),
+    g = glandScene();
+  const film = g.group.children.find((o) => o.userData.confluence) as T.Mesh;
+  const sample = (pit: number, stage: number, drink: boolean) => {
+    const t = contractionAt(pit, stage) * squeezeSeconds;
+    const f = drink ? water : food;
+    const key = "pit-" + pit;
+    const entry = address("antrum", "cutaway", key);
+    const d = studyFor("stomach", address("gland", entry, "chief"), drink ? "drink" : "meal", !drink)!;
+    assert.equal(d.gastricPit, pit);
+    v.update(f, 0, 0, key, 1, t);
+    g.update(f, 0, 0, d.target, 1, t, false, d);
+    g.group.updateMatrixWorld(true);
+    assert.ok(Math.abs(film.userData.release - pitReleaseAt(pit, t / squeezeSeconds)) < 1e-7);
+    const spec = pitWindow(v.group, pit, g.group)[0];
+    const m = v.group.children.find((o) => o.userData.pit === pit - 1) as T.Mesh;
+    const mouth = new T.Vector3().fromBufferAttribute(m.geometry.getAttribute("position"), 0);
+    const pool: T.Vector3 = m.userData.landing;
+    const camera = new T.PerspectiveCamera(spec.fov, 1, 0.1, 900);
+    camera.position
+      .copy(spec.axis)
+      .setLength(spec.scale / (2 * Math.tan((spec.fov * Math.PI) / 360)))
+      .add(spec.center);
+    camera.lookAt(spec.center);
+    camera.updateMatrixWorld(true);
+    for (const p of [mouth, pool]) {
+      const q = p.clone().project(camera);
+      assert.ok(Math.hypot(q.x, q.y) < 1 && Math.abs(q.z) < 1, [pit, stage, drink, q.x, q.y, q.z].join(" "));
+    }
+    return spec.center;
+  };
+  const food = timeline("meal", 75, false, null, "mixed")[48],
+    water = timeline("drink", 600)[48];
+  try {
+    for (const drink of [false, true])
+      for (let pit = 1; pit <= pitSites.length; pit++) {
+        const a = sample(pit, 0.12, drink),
+          b = sample(pit, 0.42, drink),
+          c = sample(pit, 0.76, drink);
+        assert.ok(a.distanceTo(b) + b.distanceTo(c) > 0.001);
+      }
+  } finally {
+    v.dispose();
+    g.dispose();
+  }
+});
