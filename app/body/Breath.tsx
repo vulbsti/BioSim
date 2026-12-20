@@ -1,4 +1,4 @@
-import { ribView } from "./chestWall";
+import { ribView, layerNumber, intercostals } from "./chestWall";
 import { type RefObject } from "react";
 import type { Detail } from "./explore";
 import type { Breath } from "./breathing";
@@ -91,16 +91,19 @@ export function LungsInPlace({
   onInput: (phase: number) => void;
   leave: () => void;
 }) {
+  const sheet = layerNumber(wall);
   return (
     <div className="lungWindow" role="group" aria-label="Lungs in the body">
       <div className="mealSwitch muscleChoice">
         <select
           aria-label={
-            wall !== undefined
-              ? "Choose a chest structure"
-              : branches
-                ? "Choose an airway"
-                : "Lobes & windpipe"
+            sheet
+              ? "Choose a rib muscle"
+              : wall !== undefined
+                ? "Choose a chest structure"
+                : branches
+                  ? "Choose an airway"
+                  : "Lobes & windpipe"
           }
           value={wall ?? target}
           onChange={(e) =>
@@ -113,9 +116,17 @@ export function LungsInPlace({
             )
           }
         >
-          <option value="">
-            {wall !== undefined ? "Ribs & cartilage" : branches ? "All airways" : "Lobes & windpipe"}
-          </option>
+          {sheet ? (
+            intercostals.map((layer) => (
+              <option key={layer.id} value={layer.id}>
+                {layer.label}
+              </option>
+            ))
+          ) : (
+            <option value="">
+              {wall !== undefined ? "Ribs & cartilage" : branches ? "All airways" : "Lobes & windpipe"}
+            </option>
+          )}
           {branches && <option value="diaphragm">Diaphragm</option>}
           {(wall !== undefined ? ribs : parts).map((part) => (
             <option key={part.id} value={part.id}>
@@ -123,13 +134,24 @@ export function LungsInPlace({
             </option>
           ))}
         </select>
+        {wall !== undefined && (
+          <button
+            className="ribMuscles"
+            aria-label={sheet ? "Show ribs" : "Rib muscles"}
+            onClick={() => choose(ribView(sheet ? "" : "outer"))}
+          >
+            {sheet ? "Ribs" : "Muscles"}
+          </button>
+        )}
         <button onClick={() => choose(wall !== undefined ? "" : ribView(""))}>
           {wall !== undefined ? "Lobes" : "Ribs"}
         </button>
         <button onClick={() => choose(other)}>
           {branches ? (other ? "Show lobe" : "Surface") : "Branches"}
         </button>
-        <button onClick={leave}>Full body</button>
+        <button aria-label="Full body" title="Full body" onClick={leave}>
+          Full body
+        </button>
       </div>
       <div ref={panel} className="lungPhase">
         <BreathRange onInput={onInput} />

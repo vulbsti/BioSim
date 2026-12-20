@@ -11,7 +11,42 @@ export function ribTarget(view: string) {
 export function ribView(id: string) {
   return "chest-wall" + (id ? "~" + id : "");
 }
-export function ribWork(name: string) {
+// Three *paired sheets* in this atlas, not a measurement at each rib.
+export const intercostals = [
+  {
+    id: "outer",
+    right: "FJ1451",
+    name: "External intercostals",
+    label: "Outer layer",
+    work: "Look at the slant down and forward from one rib to the next. These outer muscles help lift the ribs during inhalation.",
+  },
+  {
+    id: "middle",
+    right: "FJ1455",
+    name: "Internal intercostals",
+    label: "Middle layer",
+    work: "The fibres slant down and back. Compare with the outer layer. Different parts of this layer help with different phases of breathing.",
+  },
+  {
+    id: "deep",
+    right: "FJ1454",
+    name: "Innermost intercostals",
+    label: "Deep layer",
+    work: "These thin strips line the inside of the rib cage. Their fibres follow the middle layer. Look for the gaps along the side.",
+  },
+] as const;
+export function layerNumber(id = "") {
+  return intercostals.findIndex((s) => id === s.id || id === s.right || id === s.right + "M") + 1;
+}
+export function layerName(id: string) {
+  const row = intercostals[layerNumber(id) - 1];
+  if (!row) return;
+  return id === row.id ? row.name : (id.endsWith("M") ? "Left " : "Right ") + row.name.toLowerCase();
+}
+
+export function ribWork(name: string, target?: string) {
+  const row = intercostals[layerNumber(target) - 1];
+  if (row) return row.work;
   if (/eleventh|twelfth/i.test(name))
     return "This floating rib attaches at the back. Rotate toward the side and look for its free end in the abdominal wall.";
   if (/eighth|ninth|tenth/i.test(name))
@@ -56,10 +91,14 @@ export function attachChestMotion(mesh: Surface) {
   const data = new Int8Array(points.count * 4);
   labels.set(g, tags);
   const soft = mesh.name !== "bones";
-  if (!soft) {
+  if (!soft || mesh.name === "muscle") {
     const index = g.index!;
-    for (const part of detailsFor(g).filter(inWall)) {
-      const number = (tags.size + 1) * (/cartilage/i.test(part.name) ? -1 : 1);
+    for (const part of detailsFor(g)) {
+      const layer = soft ? layerNumber(part.id) : 0;
+      if (!layer && !inWall(part)) continue;
+      const number = layer
+        ? layer * (part.id.endsWith("M") ? -1 : 1)
+        : (tags.size + 1) * (/cartilage/i.test(part.name) ? -1 : 1);
       tags.set(part.id, number);
       for (let j = part.start; j < part.start + part.count; j++) data[4 * index.getX(j) + 3] = number;
     }

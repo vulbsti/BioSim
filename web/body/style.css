@@ -12262,3 +12262,19 @@ body:has(.whereAtlas[open]) {
     bottom: 13%;
   }
 }
+.whole .lungWindow .mealSwitch .ribMuscles {
+  color: #89dfcf;
+}
+@media (max-width: 450px) {
+  .whole .lungWindow .mealSwitch:has(.ribMuscles) button {
+    padding-inline: 5px;
+  }
+  .whole .lungWindow .mealSwitch:has(.ribMuscles) button:last-child {
+    font-size: 0;
+    min-width: 26px;
+  }
+  .whole .lungWindow .mealSwitch:has(.ribMuscles) button:last-child:after {
+    content: "×";
+    font-size: 15px;
+  }
+}
