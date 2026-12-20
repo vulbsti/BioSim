@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Explore the senses from a meal](http://localhost:3016/body/?case=meal&food=mixed&dose=60&t=75&still=1) · [PR 335](https://github.com/vulbsti/BioSim/pull/335). Choose **Explore → This experiment → Taste & smell** for seven entries. Search for chorda or glutamate, switch from the camera menu and check the location label.
+**Current work.** [Inspect a smell receptor on a wide screen](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=smell-contact~smell-relay!smell-bulb%2521smell-cells!contact&phase=.556&cut=100&still=1&pose=.071,.064,.995,0,0,0&angle=smell-contact&full=1) · [PR 336](https://github.com/vulbsti/BioSim/pull/336). Choose **Receptor** and move through release. Read the description with both sides of the contact still in view. Escape or **Restore panels** brings the surrounding interface back.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make expanded anatomy visibly larger. At 1366 × 768 the expanded contact has 384 pixels of canvas height and the stomach cavity 345. Test whole body, a selected organ, opening depth, a mobile viewport, tap access, play and restoration to the same pose.
+**Next visible work.** Make phone expansion useful across the four experiments. On a 360 × 800 screen expanded exercise has only 234 pixels of canvas height, with a gap below the person. Check taps, labels, clocks and return from real scenes.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 324 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 335 all 140 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 335 all 311 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 324 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 335 all 140 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 336 all 311 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Expanded desktop anatomy · [PR 336](https://github.com/vulbsti/BioSim/pull/336)
+
+- The desktop stage makes room for whole-body labels, structure choices and the local explanation. The graph remains available. The chamber picker and pressure dial keep their own row.
+- At 1366 × 768 the expanded synapse gained 188 pixels of canvas height (384 → 572) and the stomach cavity gained 175 (345 → 520). Checked layout at 1120 × 640 too. The browser exercise changes the heart structure, beat and viewing side, then inspects a receptor and restores the panels.
 
 ### 20 December · Find the working senses · [PR 335](https://github.com/vulbsti/BioSim/pull/335)
 

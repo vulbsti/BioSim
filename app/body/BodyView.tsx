@@ -198,7 +198,16 @@ import { releasePigment, type InteriorScene } from "./tissue";
 import { legBlood, stationKey } from "./trails";
 import { bloodSample, bloodWindows } from "./bloodSample";
 import { Samples } from "./Delivery";
-import { useCallback, useEffect, useRef, useState, useMemo, useImperativeHandle, type Ref } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useEffect,
+  useRef,
+  useState,
+  useMemo,
+  useImperativeHandle,
+  type Ref,
+} from "react";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import {
@@ -1876,6 +1885,13 @@ export function BodyView(props: Props) {
                   : context;
   const waitingForBeat = loadingModel === "ready" && (cardiac || conduction);
   const state = waitingForBeat ? cycleState : loadingModel;
+  // A selected structure can explain itself immediately in the side
+  // column. Leave free-floating disclosures closed over the anatomy.
+  useLayoutEffect(() => {
+    if (!maximized || !depth?.target || state !== "ready") return;
+    const info = root.current?.querySelector<HTMLDetailsElement>(".spotInfo");
+    if (info && getComputedStyle(info).getPropertyValue("--room-for-detail").trim() === "1") info.open = true;
+  }, [maximized, depth?.target, props.view, state]);
   useEffect(() => {
     replayReady?.(state === "ready");
   }, [state, swallowing, replayReady]);
@@ -11731,10 +11747,18 @@ export function BodyView(props: Props) {
           )}
           {(props.stage < 0 || depth) && state === "ready" && (
             <button
+              className={maximized ? "restoreAnatomy" : undefined}
               title={maximized ? "Restore panels" : "Expand anatomy"}
               onClick={() => maximize(!maximized)}
             >
-              {maximized ? <Minimize2 /> : <Maximize2 />}
+              {maximized ? (
+                <>
+                  <Minimize2 />
+                  <b>Restore panels</b>
+                </>
+              ) : (
+                <Maximize2 />
+              )}
             </button>
           )}
         </div>
