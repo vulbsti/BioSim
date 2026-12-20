@@ -84,6 +84,7 @@ const local: Partial<Record<StudyKind, Site>> = {
   drainage: "calves",
   collector: "calves",
   duplex: "knees",
+  elbow: "forearms",
   knee: "knees",
   joint: "knees",
   tap: "knees",

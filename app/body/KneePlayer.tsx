@@ -2,38 +2,43 @@ import { useState, useEffect, useMemo } from "react";
 import { Pause, Play } from "lucide-react";
 import { flexionLimit, kneeAt } from "../simulation/knee";
 
-export function useKnee(active: boolean, params: URLSearchParams) {
-  const angle = Number(params.get("bend"));
-  const [bend, set] = useState(
-    Number.isInteger(angle) && angle >= 0 && angle <= flexionLimit && params.has("bend") ? angle : 58,
+export function useBend(
+  active: boolean,
+  params: URLSearchParams,
+  key: string,
+  min: number,
+  max: number,
+  initial: number,
+) {
+  const angle = Number(params.get(key)),
+    range = max - min;
+  const [bend, set] = useState(() =>
+    params.has(key) && Number.isInteger(angle) && angle >= min && angle <= max ? angle : initial,
   );
-  const [loaded, load] = useState(params.get("cuff") === "2");
   const [playing, run] = useState(false);
-  const f = useMemo(() => kneeAt(bend, loaded), [bend, loaded]);
   function seek(value: number) {
     run(false);
-    set(value);
+    set(Math.min(max, Math.max(min, value)));
   }
   useEffect(() => {
     if (!active) run(false);
-    if (!active || !playing) return;
-    const start = performance.now();
-    const phase = Math.acos((bend * 2) / flexionLimit - 1);
+    if (!playing || !active) return;
+    const start = performance.now(),
+      phase = Math.acos((2 * (bend - min)) / range - 1);
     let id = requestAnimationFrame(tick);
     function tick(now: number) {
-      set(Math.round(flexionLimit * (0.5 + 0.5 * Math.cos(phase + ((now - start) * Math.PI) / 2200))));
+      set(Math.round(min + range * (0.5 + 0.5 * Math.cos(phase + ((now - start) * Math.PI) / 2200))));
       id = requestAnimationFrame(tick);
     }
     return () => cancelAnimationFrame(id);
   }, [active, playing]);
-  return {
-    f,
-    playing,
-    seek,
-    load,
-    toggle: () => run(!playing),
-    query: active ? "&bend=" + bend + (loaded ? "&cuff=2" : "") : "",
-  };
+  return { bend, playing, seek, toggle: () => run(!playing), query: active ? "&" + key + "=" + bend : "" };
+}
+export function useKnee(active: boolean, params: URLSearchParams) {
+  const k = useBend(active, params, "bend", 0, flexionLimit, 58);
+  const [loaded, load] = useState(params.get("cuff") === "2");
+  const f = useMemo(() => kneeAt(k.bend, loaded), [k.bend, loaded]);
+  return { ...k, f, load, query: k.query + (active && loaded ? "&cuff=2" : "") };
 }
 type Movement = ReturnType<typeof useKnee>;
 export function KneePlayer({ s }: { s: Movement }) {

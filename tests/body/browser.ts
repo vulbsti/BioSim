@@ -13963,6 +13963,64 @@ try {
     await click("Show all");
     await p.locator(".bodyScene .tag:visible").first().waitFor();
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&scope=body&view=FJ1478M&angle=surface&pose=.10,.015,.995,0,0,0&phase=.4&still=1",
+    );
+    await ready();
+    const body = p.locator('canvas[data-part=FJ1478M][data-stride="0.4"]');
+    await body.waitFor();
+    await p.waitForTimeout(330);
+    const pose = await body.getAttribute("data-camera");
+    const menu = p.getByLabel("Choose a muscle", { exact: true });
+    await click("Bend elbow");
+    const arm = p.locator("canvas[data-tissue=elbow]");
+    await p.locator("canvas[data-tissue=elbow][data-target=biceps]").waitFor();
+    assert.match(await p.locator(".whole").innerText(), /Left elbow/i);
+    const angle = p.getByLabel("Elbow flexion", { exact: true }),
+      structure = p.getByLabel("Inspect arm structure");
+    await angle.fill("93");
+    await p.waitForTimeout(300);
+    const profile = await arm.getAttribute("data-camera");
+    await click("Elbow joint");
+    await p.waitForFunction(
+      (previous) =>
+        document.querySelector("canvas[data-tissue=elbow]")?.getAttribute("data-camera") !== previous,
+      profile,
+    );
+    await p.waitForTimeout(315);
+    const zoom = await arm.getAttribute("data-camera");
+    assert.equal(await angle.inputValue(), "93");
+    await structure.selectOption("triceps");
+    await p.locator("canvas[data-target=triceps]").waitFor();
+    await p.getByLabel("Fade arm muscles").fill("100");
+    await angle.fill("110");
+    await p.waitForTimeout(280);
+    assert.equal(await arm.getAttribute("data-camera"), zoom);
+    await click("Move elbow");
+    await p.waitForTimeout(555);
+    await click("Hold elbow");
+    assert.notEqual(await angle.inputValue(), "110");
+    await angle.fill("77");
+    await click("Full arm");
+    await p.waitForTimeout(370);
+    await arm.waitFor();
+    assert.equal(await structure.inputValue(), "triceps");
+    assert.equal(await angle.inputValue(), "77");
+    await click("Back to body");
+    await body.waitFor();
+    await p.waitForTimeout(280);
+    assert.equal(await body.getAttribute("data-camera"), pose);
+    assert.equal(await menu.inputValue(), "FJ1478M");
+    await menu.selectOption("FJ1479");
+    await click("Bend elbow");
+    await p.locator("canvas[data-tissue=elbow][data-target=triceps]").waitFor();
+    assert.match(await p.locator(".whole").innerText(), /Right elbow/i);
+    assert.equal(await angle.inputValue(), "77");
+    await click("Back to body");
+    await p.locator('canvas[data-part=FJ1479][data-stride="0.4"]').waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

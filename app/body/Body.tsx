@@ -53,6 +53,8 @@ import { EntryViews } from "./EntryViews";
 import { nearOrgan, viewedAt } from "./activityAreas";
 import { useReflex, ReflexPlayer, ReflexStatus, ReflexCompare } from "./ReflexPlayer";
 import { bodyMuscle } from "./movement";
+import { ElbowPlayer, ElbowStatus, ElbowCompare, useElbow } from "./ElbowPlayer";
+import { inArm } from "./elbowStudy";
 import { KneePlayer, KneeCompare, KneeStatus, useKnee } from "./KneePlayer";
 import { atSample } from "./colonStudy";
 import { ColonPlayer, ColonCompare, ColonStatus, useColon } from "./ColonPlayer";
@@ -781,6 +783,9 @@ export default function Body() {
   const lens = useLens(light.f.right.diameter, params);
   const involuntary = leg && ["tap", "spinal"].includes(view.split("~")[0]);
   const tap = useReflex(involuntary, params, moving);
+  const bending =
+    (focus === "muscle" || focus === "bones") && view.split("~")[0] === "elbow" && !preview && !step;
+  const armCurl = useElbow(bending, params);
   const knee = useKnee(leg && !involuntary, params);
   const later =
     focus === "gut" &&
@@ -825,6 +830,7 @@ export default function Body() {
     branch.query +
     replay.query +
     passage.query +
+    armCurl.query +
     knee.query +
     sound.query +
     light.query +
@@ -838,6 +844,7 @@ export default function Body() {
       !play &&
       !(swallowing && replay.playing) &&
       !(later && passage.playing) &&
+      !armCurl.playing &&
       !knee.playing &&
       !light.playing &&
       !tap.playing
@@ -852,7 +859,17 @@ export default function Body() {
       if (addr && resumeBeat !== undefined) addr.searchParams.set("beat", String(resumeBeat));
       history.replaceState(null, "", addr && markedView ? viewLink(addr.href, markedView) : path);
     }
-  }, [query, play, view, replay.playing, passage.playing, knee.playing, tap.playing, light.playing]);
+  }, [
+    query,
+    play,
+    view,
+    replay.playing,
+    passage.playing,
+    armCurl.playing,
+    knee.playing,
+    tap.playing,
+    light.playing,
+  ]);
   const reset = () => startCase("run");
   if (error || !data)
     return (
@@ -1034,6 +1051,7 @@ export default function Body() {
   if (hearing && depth) depth.ear = sound.f;
   if (focusing && depth) depth.optics = lens.f;
   else if (sight && depth) setLight(depth, light.f);
+  if (bending && depth?.elbow) depth.elbow.bend = armCurl.bend;
   if (leg && depth) {
     depth.knee = involuntary ? tap.f.knee : knee.f;
     if (involuntary) depth.reflex = tap.f;
@@ -1315,6 +1333,7 @@ export default function Body() {
         "colon-path",
         "flora",
         "colon-wall",
+        "elbow",
         "knee",
         "joint",
         "tap",
@@ -1329,13 +1348,17 @@ export default function Body() {
     backTo(next);
   }
   function backTo(next: string) {
-    const selectedLeg =
-      focus === "muscle" && (depth?.kind === "knee" || depth?.kind === "joint") ? bodyMuscle(next) : "";
-    if (selectedLeg) {
+    const selectedMove =
+      depth?.kind === "elbow" && next.endsWith("~body") && inArm(next.slice(0, -5))
+        ? next.slice(0, -5)
+        : focus === "muscle" && (depth?.kind === "knee" || depth?.kind === "joint")
+          ? bodyMuscle(next)
+          : "";
+    if (selectedMove) {
       previewAt(true);
       rememberEntry(null);
       pick(wholeMetric);
-      study(selectedLeg);
+      study(selectedMove);
       return;
     }
     if (depth && fromFace(next)) {
@@ -1928,7 +1951,7 @@ export default function Body() {
       else inspect(focus, true);
       return;
     }
-    if ((leg || sight || hearing) && depth) {
+    if ((bending || leg || sight || hearing) && depth) {
       backTo(depth.parent);
       expand(false);
       return;
@@ -2118,6 +2141,7 @@ export default function Body() {
     if (hearing) sound.run(false);
     if (sight) light.seek(light.f.time);
     if (involuntary) tap.seek(tap.f.time);
+    else if (bending) armCurl.seek(armCurl.bend);
     else if (leg) knee.seek(knee.f.flexion);
     if (later) passage.seek(passage.minute);
   };
@@ -3005,6 +3029,7 @@ export default function Body() {
                 hearing ||
                 sight ||
                 involuntary ||
+                bending ||
                 leg ||
                 later ||
                 insideBeat
@@ -3108,6 +3133,8 @@ export default function Body() {
                 ) : (
                   "Right leg · slow motion"
                 )
+              ) : bending ? (
+                (depth?.elbow?.left ? "Left" : "Right") + " elbow · guided movement"
               ) : leg ? (
                 depth.kind === "sarcomere" ? (
                   "Quadriceps · sample geometry"
@@ -3200,6 +3227,7 @@ export default function Body() {
           {!clip &&
             !swallowing &&
             !later &&
+            !bending &&
             !leg &&
             !sight &&
             !hearing &&
@@ -3375,6 +3403,8 @@ export default function Body() {
             <PupilStatus s={light} />
           ) : involuntary ? (
             <ReflexStatus s={tap} />
+          ) : bending ? (
+            <ElbowStatus s={armCurl} />
           ) : leg ? (
             <KneeStatus s={knee} />
           ) : later ? (
@@ -3774,11 +3804,13 @@ export default function Body() {
                 ? light.playing
                 : involuntary
                   ? tap.playing
-                  : leg
-                    ? knee.playing
-                    : swallowing
-                      ? replay.playing
-                      : moving
+                  : bending
+                    ? armCurl.playing
+                    : leg
+                      ? knee.playing
+                      : swallowing
+                        ? replay.playing
+                        : moving
           }
           focus={preview ? null : focus}
           preview={preview ? focus : null}
@@ -3913,19 +3945,21 @@ export default function Body() {
                       ? "Back to brain"
                       : involuntary
                         ? "Back to knee"
-                        : leg
-                          ? depth?.kind === "knee" || depth?.kind === "joint"
-                            ? depth.back
-                            : focus === "bones"
-                              ? "Back to bones"
-                              : "Back to muscles"
-                          : later
-                            ? "Back to meal"
-                            : swallowing
-                              ? "Stomach · 0:00"
-                              : (fatAction ??
-                                (depth?.kind === "adipose" ? undefined : next?.[2]) ??
-                                "Whole body"))}
+                        : bending
+                          ? depth?.back
+                          : leg
+                            ? depth?.kind === "knee" || depth?.kind === "joint"
+                              ? depth.back
+                              : focus === "bones"
+                                ? "Back to bones"
+                                : "Back to muscles"
+                            : later
+                              ? "Back to meal"
+                              : swallowing
+                                ? "Stomach · 0:00"
+                                : (fatAction ??
+                                  (depth?.kind === "adipose" ? undefined : next?.[2]) ??
+                                  "Whole body"))}
             </button>
           )}
         </div>
@@ -4047,6 +4081,7 @@ export default function Body() {
                 {!step &&
                   !swallowing &&
                   !later &&
+                  !bending &&
                   !leg &&
                   !sight &&
                   !hearing &&
@@ -4156,6 +4191,8 @@ export default function Body() {
                   inside={depth.kind === "spinal"}
                   view={() => study(address(depth.kind === "tap" ? "spinal" : "tap", depth.parent))}
                 />
+              ) : bending && depth ? (
+                <ElbowCompare d={depth} study={navigateStudy} />
               ) : leg ? (
                 <KneeCompare s={knee} sarcomere={depth?.kind === "sarcomere"} />
               ) : later ? (
@@ -4328,6 +4365,8 @@ export default function Body() {
         <PupilPlayer s={light} />
       ) : involuntary ? (
         <ReflexPlayer s={tap} />
+      ) : bending ? (
+        <ElbowPlayer s={armCurl} left={!!depth?.elbow?.left} />
       ) : leg ? (
         <KneePlayer s={knee} />
       ) : later ? (
@@ -4879,6 +4918,15 @@ export default function Body() {
             . Here the lens slider isolates that change. It keeps the chosen pupil opening and uses two ideal
             planes to calculate geometric blur. The E and stripes are a magnified approximation of sharpness.
             Even a reading of zero geometric blur leaves out effects such as diffraction.
+          </p>
+          <p>
+            Select a biceps, triceps or forearm bone to open Elbow. Both arms use their own atlas surfaces.
+            The guided bend uses an estimated hinge, with illustrated changes in muscle shape and tendon
+            color. Rotate or fade the muscles to see where the bones meet. Read about{" "}
+            <a href="https://www.ncbi.nlm.nih.gov/books/NBK532948/" target="_blank" rel="noreferrer">
+              elbow motion
+            </a>
+            .
           </p>
           <p>
             In Muscles or Bones, choose Knee. The seated right leg uses atlas bones, thigh and calf muscles.

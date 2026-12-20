@@ -169,6 +169,7 @@ import { exercisePose } from "./exercisePose";
 import { MovementLink } from "./MovementLink";
 import { HeldStride } from "./HeldStride";
 import { strideProfile, wrap, walkingSignal } from "./walking";
+import { inArm } from "./elbowStudy";
 import { inRightLeg } from "./movement";
 import { proteaseLabel, proteinMoment } from "./peptides";
 import { mixingSeconds, mixingLabel, mixStep } from "./mixingStudy";
@@ -746,29 +747,31 @@ export function BodyView(props: Props) {
   const inStomach = depth?.kind === "cutaway" && !!depth.lumen;
   const receivingView = !!props.swallow?.inside;
   const atFolds = !!depth?.esophagus?.wall;
-  const startingDepth = depth?.waterStep
-    ? 38
-    : submerged
-      ? 72
-      : atFolds
-        ? 24
-        : throughCoronary
-          ? 28
-          : inColon
-            ? 23
-            : receivingView
-              ? 58
-              : inStomach
-                ? 26
-                : alongBranch
-                  ? 0
-                  : inAirway
-                    ? 3
-                    : depth?.kind === "chambers"
-                      ? 93
-                      : depth?.kind === "hemoglobin" && depth.parent.startsWith("capacity~")
-                        ? 0
-                        : 100;
+  const startingDepth = depth?.elbow
+    ? 0
+    : depth?.waterStep
+      ? 38
+      : submerged
+        ? 72
+        : atFolds
+          ? 24
+          : throughCoronary
+            ? 28
+            : inColon
+              ? 23
+              : receivingView
+                ? 58
+                : inStomach
+                  ? 26
+                  : alongBranch
+                    ? 0
+                    : inAirway
+                      ? 3
+                      : depth?.kind === "chambers"
+                        ? 93
+                        : depth?.kind === "hemoglobin" && depth.parent.startsWith("capacity~")
+                          ? 0
+                          : 100;
   const canFollowPortion = depth?.kind === "bend" && followingAllowed(entryAt(props.frame, 0));
   const [bendView, seeBend] = useState(
     mark?.zone === "papilla" ||
@@ -988,6 +991,7 @@ export function BodyView(props: Props) {
     () => (surfaceRegion === "lungs" ? branchFamily(options, airTarget || view) : undefined),
     [options, surfaceRegion, airTarget, view],
   );
+  const elbowEntry = organ === "muscle" || organ === "bones" ? inArm(view) : undefined;
   const selection =
     outside ??
     tree ??
@@ -1737,41 +1741,43 @@ export function BodyView(props: Props) {
   const [aboveJaw, viewJaw] = useState(mark?.zone === "above-jaw");
   const oilPair = !!depth?.oilPair && props.digestion.half && props.series.trial === "lipase";
   const fitDuct = wide === "duct" && !props.focus && props.id === "meal" && !monitoring && !survey;
-  const zone = depth?.waterStep
-    ? "one-crossing"
-    : fitDuct
-      ? "duct-route"
-      : oilPair
-        ? "paired-drops"
-        : depth?.kind === "taste-path"
-          ? atEar
-            ? "taste-ear"
-            : "taste-path"
-          : depth?.kind === "smell-contact"
-            ? "smell-contact"
-            : depth?.kind === "smell-relay"
-              ? "smell-relay"
-              : depth?.kind === "smell-bulb"
-                ? closeBulb
-                  ? "bulb-detail"
-                  : "smell-bulb"
-                : branch
-                  ? atBed
-                    ? cellClock
-                      ? "cell-pair"
-                      : "muscle-pair"
-                    : "artery-pair"
-                  : nasal
-                    ? "air-" + depth.airwayView
-                    : depth?.kind === "chew" && depth.cheek
-                      ? "cheek"
-                      : depth?.kind === "chew" && aboveJaw
-                        ? "above-jaw"
-                        : heartVisit
-                          ? heartVisit.zone
-                          : atSac && seat
-                            ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
-                            : viewpoint;
+  const zone = depth?.elbow
+    ? (depth.elbow.left ? "left-arm" : "right-arm") + (depth.elbow.zoom ? "-joint" : "")
+    : depth?.waterStep
+      ? "one-crossing"
+      : fitDuct
+        ? "duct-route"
+        : oilPair
+          ? "paired-drops"
+          : depth?.kind === "taste-path"
+            ? atEar
+              ? "taste-ear"
+              : "taste-path"
+            : depth?.kind === "smell-contact"
+              ? "smell-contact"
+              : depth?.kind === "smell-relay"
+                ? "smell-relay"
+                : depth?.kind === "smell-bulb"
+                  ? closeBulb
+                    ? "bulb-detail"
+                    : "smell-bulb"
+                  : branch
+                    ? atBed
+                      ? cellClock
+                        ? "cell-pair"
+                        : "muscle-pair"
+                      : "artery-pair"
+                    : nasal
+                      ? "air-" + depth.airwayView
+                      : depth?.kind === "chew" && depth.cheek
+                        ? "cheek"
+                        : depth?.kind === "chew" && aboveJaw
+                          ? "above-jaw"
+                          : heartVisit
+                            ? heartVisit.zone
+                            : atSac && seat
+                              ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
+                              : viewpoint;
   const inStep = heldStride && props.focus === "muscle" && !depth;
   const treadmill =
     props.id === "run" &&
@@ -2968,6 +2974,12 @@ export function BodyView(props: Props) {
         if (calf) center.set(-82, 370, -53);
         else center.set(0, close ? 488 : 838, 0);
         camera.near = 8;
+      } else if (mode === "elbow") {
+        const zoom = live.current.zone.endsWith("-joint");
+        size = zoom ? Math.max(232, 264 / camera.aspect) : Math.max(822, 735 / camera.aspect);
+        if (zoom) center.set(0, 14, 0);
+        else center.set(live.current.zone.startsWith("left") ? -146 : 146, -36, 0);
+        camera.near = 1;
       } else if (mode === "knee" || mode === "tap") {
         size = Math.max(813, 1160 / camera.aspect);
         center.set(0, -137, 0);
@@ -3838,27 +3850,29 @@ export function BodyView(props: Props) {
                           : 0.12
                       : mode === "cochlea"
                         ? -0.09
-                        : mode === "knee"
-                          ? 0.12
-                          : mode === "colon-wall"
-                            ? live.current.zone === "one-crossing"
-                              ? 0.035
-                              : 0.175
-                            : mode === "flora"
-                              ? 0.22
-                              : mode === "colon"
-                                ? 0.31
-                                : mode
-                                  ? 0
-                                  : focus === "brain"
-                                    ? 0.89
-                                    : focus === "liver"
-                                      ? live.current.zone === "portal"
-                                        ? -0.12
-                                        : -0.56
-                                      : focus === "heart"
-                                        ? 0.16
-                                        : 0.015,
+                        : mode === "elbow"
+                          ? 0.04
+                          : mode === "knee"
+                            ? 0.12
+                            : mode === "colon-wall"
+                              ? live.current.zone === "one-crossing"
+                                ? 0.035
+                                : 0.175
+                              : mode === "flora"
+                                ? 0.22
+                                : mode === "colon"
+                                  ? 0.31
+                                  : mode
+                                    ? 0
+                                    : focus === "brain"
+                                      ? 0.89
+                                      : focus === "liver"
+                                        ? live.current.zone === "portal"
+                                          ? -0.12
+                                          : -0.56
+                                        : focus === "heart"
+                                          ? 0.16
+                                          : 0.015,
             1,
           )
           .setLength(distance)
@@ -4576,6 +4590,7 @@ export function BodyView(props: Props) {
       oldSound: Study["ear"],
       oldOptics: Study["optics"],
       oldLight: Study["light"],
+      oldElbow: number | undefined,
       oldKnee: Study["knee"],
       oldDelay = false,
       oldSelection: Detail | null = null,
@@ -5100,6 +5115,7 @@ export function BodyView(props: Props) {
         depth?.ear === oldSound &&
         depth?.optics === oldOptics &&
         depth?.light === oldLight &&
+        depth?.elbow?.bend === oldElbow &&
         depth?.knee === oldKnee &&
         (depth?.turn ? turnMode(depth.turn) : "") === (canvas.dataset.turn ?? "") &&
         (depth?.earLeft === undefined ? "" : depth.earLeft ? "left" : "right") ===
@@ -5173,6 +5189,7 @@ export function BodyView(props: Props) {
       oldSound = depth?.ear;
       oldOptics = depth?.optics;
       oldLight = depth?.light;
+      oldElbow = depth?.elbow?.bend;
       oldKnee = depth?.knee;
       oldIsolate = isolated;
       if (
@@ -5281,7 +5298,7 @@ export function BodyView(props: Props) {
               : deliveryNow
                 ? deliverySeconds
                 : mixingSeconds);
-        if (moving && !depth?.knee) {
+        if (moving && !depth?.knee && !depth?.elbow) {
           const next = at.current + dt / span;
           at.current = replay ? Math.min(1, next) : next % 1;
         }
@@ -6449,7 +6466,7 @@ export function BodyView(props: Props) {
         (depth?.kind === "fibres" ? " fibreRoom" : "") +
         (band
           ? " bands"
-          : depth?.kind === "fibres" || props.knee || depth?.kind === "synthase"
+          : depth?.kind === "fibres" || props.knee || depth?.elbow || depth?.kind === "synthase"
             ? " bandLinks"
             : "") +
         (organ || depth ? " study" : "") +
@@ -6940,7 +6957,7 @@ export function BodyView(props: Props) {
                                                             ? "Brain"
                                                             : props.reflex
                                                               ? "Knee"
-                                                              : props.knee
+                                                              : props.knee || depth.elbow
                                                                 ? depth.back.replace("Back to ", "")
                                                                 : delivery
                                                                   ? "Storage"
@@ -8870,6 +8887,29 @@ export function BodyView(props: Props) {
               ) : (
                 <span>One sarcomere · illustrative</span>
               )
+            ) : depth.elbow ? (
+              <>
+                <button
+                  className="depthBack"
+                  onClick={() => study(variant(depth, depth.elbow!.zoom ? "" : "joint", depth.target))}
+                >
+                  {depth.elbow.zoom ? "Full arm" : "Elbow joint"}
+                </button>
+                <button
+                  className="depthBack"
+                  aria-pressed={depth.target === "biceps"}
+                  onClick={() => study(targetAddress(depth, "biceps"))}
+                >
+                  Biceps
+                </button>
+                <button
+                  className="depthBack"
+                  aria-pressed={depth.target === "triceps"}
+                  onClick={() => study(targetAddress(depth, "triceps"))}
+                >
+                  Triceps
+                </button>
+              </>
             ) : props.knee ? (
               <>
                 <button
@@ -10726,33 +10766,35 @@ export function BodyView(props: Props) {
             !(depth.esophagus && !atFolds && insideJunction) && (
               <label className={nasal || atSac || airDuct ? "opening pinching" : "opening"}>
                 <span>
-                  {depth.waterStep
-                    ? "Salt"
-                    : submerged
-                      ? "Above"
-                      : atFolds
-                        ? "Film"
-                        : throughCoronary
-                          ? "Inlet"
-                          : inColon
-                            ? "Behind"
-                            : receivingView
-                              ? "Inlet"
-                              : alongBranch
-                                ? "Fork"
-                                : inAirway
-                                  ? "Nose"
-                                  : nasal || depth.kind === "flavor"
-                                    ? "Wall"
-                                    : depth.kind === "hemoglobin"
-                                      ? "Surface"
-                                      : depth.kind === "pelvis"
-                                        ? "Surroundings"
-                                        : depth.kind === "barrier"
-                                          ? "Juice"
-                                          : returning || branchMap || lungLoop
-                                            ? "Tissue"
-                                            : "Closed"}
+                  {depth.elbow
+                    ? "Muscles"
+                    : depth.waterStep
+                      ? "Salt"
+                      : submerged
+                        ? "Above"
+                        : atFolds
+                          ? "Film"
+                          : throughCoronary
+                            ? "Inlet"
+                            : inColon
+                              ? "Behind"
+                              : receivingView
+                                ? "Inlet"
+                                : alongBranch
+                                  ? "Fork"
+                                  : inAirway
+                                    ? "Nose"
+                                    : nasal || depth.kind === "flavor"
+                                      ? "Wall"
+                                      : depth.kind === "hemoglobin"
+                                        ? "Surface"
+                                        : depth.kind === "pelvis"
+                                          ? "Surroundings"
+                                          : depth.kind === "barrier"
+                                            ? "Juice"
+                                            : returning || branchMap || lungLoop
+                                              ? "Tissue"
+                                              : "Closed"}
                 </span>
                 <input
                   type="range"
@@ -10779,37 +10821,39 @@ export function BodyView(props: Props) {
                   }}
                 />
                 <span>
-                  {depth.waterStep
-                    ? "Blood"
-                    : submerged
-                      ? "Below"
-                      : atFolds
-                        ? "Tissue"
-                        : throughCoronary
-                          ? "Outlet"
-                          : inColon
-                            ? "Ahead"
-                            : receivingView
-                              ? "Pool"
-                              : alongBranch
-                                ? "Branch"
-                                : inAirway
-                                  ? "Fork"
-                                  : nasal || depth.kind === "flavor"
-                                    ? "Section"
-                                    : depth.kind === "hemoglobin"
-                                      ? "Ribbons"
-                                      : depth.kind === "pelvis"
-                                        ? "Organs"
-                                        : depth.kind === "barrier"
-                                          ? "Cells"
-                                          : lungLoop
-                                            ? "Vessels"
-                                            : branchMap
-                                              ? "Arteries"
-                                              : returning
-                                                ? "Veins"
-                                                : "Open"}
+                  {depth.elbow
+                    ? "Bones"
+                    : depth.waterStep
+                      ? "Blood"
+                      : submerged
+                        ? "Below"
+                        : atFolds
+                          ? "Tissue"
+                          : throughCoronary
+                            ? "Outlet"
+                            : inColon
+                              ? "Ahead"
+                              : receivingView
+                                ? "Pool"
+                                : alongBranch
+                                  ? "Branch"
+                                  : inAirway
+                                    ? "Fork"
+                                    : nasal || depth.kind === "flavor"
+                                      ? "Section"
+                                      : depth.kind === "hemoglobin"
+                                        ? "Ribbons"
+                                        : depth.kind === "pelvis"
+                                          ? "Organs"
+                                          : depth.kind === "barrier"
+                                            ? "Cells"
+                                            : lungLoop
+                                              ? "Vessels"
+                                              : branchMap
+                                                ? "Arteries"
+                                                : returning
+                                                  ? "Veins"
+                                                  : "Open"}
                 </span>
               </label>
             )}
@@ -11096,13 +11140,19 @@ export function BodyView(props: Props) {
                   )}
                 </>
               )
-            ) : (props.knee && !band) || depth.kind === "tap" ? (
+            ) : depth.elbow || (props.knee && !band) || depth.kind === "tap" ? (
               <>
                 <select
                   className="kneeParts"
-                  aria-label="Inspect leg structure"
+                  aria-label={depth.elbow ? "Inspect arm structure" : "Inspect leg structure"}
                   value={depth.target}
-                  onChange={(e) => study(address(depth.kind, depth.parent, e.target.value))}
+                  onChange={(e) =>
+                    study(
+                      depth.elbow
+                        ? targetAddress(depth, e.target.value)
+                        : address(depth.kind, depth.parent, e.target.value),
+                    )
+                  }
                 >
                   <option value="">All structures</option>
                   {depth.sites
@@ -11547,8 +11597,17 @@ export function BodyView(props: Props) {
               </button>
             )}
             {(organ === "muscle" || organ === "bones") && (
-              <button className="depthEntry" onClick={() => study(address("knee", view, inRightLeg(view)))}>
-                Knee
+              <button
+                className="depthEntry"
+                onClick={() =>
+                  study(
+                    elbowEntry
+                      ? address("elbow", view, elbowEntry.target)
+                      : address("knee", view, inRightLeg(view)),
+                  )
+                }
+              >
+                {elbowEntry ? "Elbow" : "Knee"}
               </button>
             )}
             {organ === "muscle" && props.id === "run" && (

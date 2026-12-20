@@ -436,6 +436,12 @@ From a selected muscle, **See oxygen** opens a representative tissue. The source
 
 The pale wrapping follows [the relation between transverse tubes and calcium stores](https://pmc.ncbi.nlm.nih.gov/articles/PMC3156648/). The exposed folds indicate the oxygen-consuming destination. Real human muscle contains a [more extensive and varied mitochondrial network](https://pmc.ncbi.nlm.nih.gov/articles/PMC6513570/). The cutouts and enlargements make the individual sites selectable. **Contraction** and **Mitochondrion** open separate slow demonstrations.
 
+## Bending an elbow
+
+Select a muscle in either arm, or a supported bone in the skeleton. The [arm study](../app/body/elbowStudy.ts) keeps the side of the actual source. In the joint view, try following the biceps to the radius and the triceps to the back of the ulna. Both forearm bones travel with the wrist and hand. The biceps heads share the distal tendon in the atlas. Selecting the short head alone shows where the two meet. See [elbow anatomy](https://www.ncbi.nlm.nih.gov/books/NBK532948/) and [the radius](https://www.ncbi.nlm.nih.gov/books/NBK544512/).
+
+The [guided movement](../app/body/elbow.ts) uses a single axis fitted near the lower end of the humerus. The arm starts at an estimated 14° bend and can move to 116°. The upper arm, wrist angle and rotation of the forearm remain fixed. The flexor bellies shorten and the extensor tendons turn around the back of the elbow. Shape changes, tendon tint and the path between poses are illustrative. Angle, motion and muscle activity are independent of the earlier walk and of any personal measurements. Surface checks catch gross separation. They cannot predict force, joint pressure or individual range of motion.
+
 ## Seated knee extension
 
 The [seated leg](../app/body/knee.ts) turns a right BodyParts3D leg into a sitting position. [Each added muscle or tendon](../app/body/legAttachments.ts) keeps its atlas identifier. The hip and ankle angles stay fixed. The shin moves as a unit, the patella tracks the femur and the [muscles that span the knee](../app/body/legMuscles.ts) deform between their attachments. The tendon reflex uses the same leg. The joint view hides the surrounding bulk until you select one of the crossing muscles.

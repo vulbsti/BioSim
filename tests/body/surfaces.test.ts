@@ -74,6 +74,8 @@ import { breathAt, respiratoryHits, respiratoryPose } from "../../app/body/breat
 import * as T from "three";
 import { refine } from "../../app/pulse/refine";
 import { opticIds } from "../../app/body/visualStudy";
+import { elbowScene } from "../../app/body/elbow";
+import { elbowStudy, upperLimb } from "../../app/body/elbowStudy";
 import { legScene } from "../../app/body/knee";
 import { kneeStudy, rightLegIds } from "../../app/body/movement";
 import { kneeAt, flexionLimit } from "../../app/simulation/knee";
@@ -3129,6 +3131,53 @@ test("the assembled body retains every selectable range, group and connection", 
   }
   assert.equal(mesh("outer-calf").visible, true);
   leg.dispose();
+  {
+    const arm = elbowScene(body);
+    for (const left of [false, true]) {
+      const info = elbowStudy(left ? "FJ1478M" : "FJ1478", "", false, false);
+      const mesh = (id: string) => arm.group.getObjectByName(id) as T.Mesh;
+      for (const bend of [14, 50, 87, 116]) {
+        info.elbow!.bend = bend;
+        arm.update(rest, 0, 0, "biceps", 0.7, 0, false, info);
+        arm.group.updateMatrixWorld(true);
+        // Include every hand bone. A stray source can leave the visible frame.
+        const bounds = new T.Box3().setFromObject(arm.group, true);
+        assert.ok(bounds.min.y > -430 && bounds.max.y < 350 && bounds.min.z > -184);
+        const reach = left ? -bounds.min.x : bounds.max.x;
+        assert.ok(bend === 14 ? reach < 185 : reach > 285 && reach < 451);
+        for (const { id } of upperLimb) assert.ok(mesh(id), id);
+        const pts = (id: string, step: number) => {
+          const obj = mesh(id),
+            attr = obj.geometry.getAttribute("position"),
+            out: T.Vector3[] = [];
+          for (let i = 0; i < attr.count; i += step) {
+            const p = new T.Vector3().fromBufferAttribute(attr, i).applyMatrix4(obj.matrixWorld);
+            if (p.length() < 90) out.push(p);
+          }
+          return out;
+        };
+        // The two heads join and the distal attachments stay near the moving bones.
+        for (const [from, to, max] of [
+          ["biceps", "radius", 3],
+          ["short-biceps", "biceps", 2],
+          ["triceps", "ulna", 3],
+          ["brachialis", "ulna", 2],
+          ["inner-triceps", "humerus", 2],
+          ["radius", "humerus", 7],
+          ["ulna", "humerus", 4],
+        ] as const) {
+          const dest = pts(to, 2);
+          assert.ok(
+            pts(from, 7).some((p) => dest.some((q) => p.distanceToSquared(q) < max * max)),
+            from + " to " + to + " at " + bend,
+          );
+        }
+        assert.equal((mesh("biceps").material as T.Material).opacity, 1);
+        assert.ok((mesh("triceps").material as T.Material).opacity < 0.12);
+      }
+    }
+    arm.dispose();
+  }
   paint(body, null, rest, rest, 0, 0, -1, "meal", true);
   assert.equal(portal.material.uniforms.transfer.value.y, 0);
   const loaded = { ...rest, taggedPortal: 50, absorption: 0.3, mealLiver: 1.5, release: 2.1 };
