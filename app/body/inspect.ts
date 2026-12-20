@@ -1,3 +1,4 @@
+import { expressionAction } from "./expressionAtlas";
 import { interior, type Detail, type Interior } from "./explore";
 import type { Region } from "./organs";
 
@@ -153,6 +154,8 @@ const functions: [RegExp, string][] = [
 ];
 export function functionOf(p: Detail) {
   if (p.site) return p.site.text;
+  const faceAction = expressionAction(p.id);
+  if (faceAction) return faceAction;
   if (p.key === "bronchi") {
     if (p.name === "Trachea")
       return "The windpipe carries air from the throat to the two main bronchi. Follow a smaller branch toward the air sacs.";

@@ -19,6 +19,7 @@ export function faceActivity(view: string, id: Case, preview = false) {
     };
   }
   switch (site) {
+    case "eye-ring":
     case "lid":
     case "gland":
     case "drain":
@@ -59,6 +60,8 @@ export function faceActivity(view: string, id: Case, preview = false) {
       return visit("Smell a bite", "stomach", "flavor", "smell");
     case "palate":
       return visit("Open passage", "stomach", "flavor", "palate");
+    case "parotid":
+    case "parotid-duct":
     case "sublingual":
     case "submandibular":
       return visit("Add saliva", "stomach", "chew", "saliva");
@@ -68,6 +71,14 @@ export function faceActivity(view: string, id: Case, preview = false) {
     case "incisors":
     case "canines":
       return visit("Watch chewing", "stomach", "chew", "front");
+    case "masseter":
+    case "deep-masseter":
+    case "temporalis":
+    case "lip-ring":
+    case "medial-pterygoid":
+    case "lower-pterygoid":
+    case "upper-pterygoid":
+    case "buccinator":
     case "gums":
       return visit("Watch chewing", "stomach", "chew", "jaw");
   }

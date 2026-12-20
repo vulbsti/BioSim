@@ -42,7 +42,7 @@ export const organs = {
   ],
   face: [
     "Face & throat",
-    "Trace the tear ducts into the nose, or turn the head to see where the mouth meets the throat. Tap a part to reveal its neighbors.",
+    "Turn the head to follow the saliva duct across the cheek. Choose Beneath to reach the teeth, or try an eyelid to follow a blink.",
     [],
   ],
   brain: [

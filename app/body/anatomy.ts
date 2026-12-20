@@ -1,3 +1,4 @@
+import { expressionParts } from "./expressionAtlas";
 import { bladderJoin, setTransit, tubeVertex, ureterSurface, urinaryTube } from "./urinaryTransit";
 import { hasOrganPath, organPaths } from "./organVessels";
 import { insulinLight, insulinStep } from "./insulinRoute";
@@ -51,6 +52,7 @@ import {
   catalog,
   direction,
   isLayer,
+  type SourceRange,
   type Lens,
   type Interior,
   type Piece,
@@ -640,15 +642,16 @@ if(vesselNow.x>0.&&abs(mainSupply)>.5){
  gl_FragColor=vec4(mix(c,vec3(.26,.94,.84)*(.65+.6*length(c)),context),alpha);
 }`;
 export async function loadBody(signal: AbortSignal, progress?: (n: number) => void) {
-  const [a, display, shadows] = await Promise.all([
+  const [a, display, shadows, faceAtlas] = await Promise.all([
       loadAtlas(signal),
       Promise.all(surfaces.map((k) => loadSurface(k, signal))),
       loadLayers(signal),
+      import("./expressionAtlas.json"),
     ]),
     replacements = new Map<Surface, T.BufferGeometry | null>(surfaces.map((k, i) => [k, display[i]])),
     index = createAnatomyIndex(a);
   const bins = new Map<Piece, T.BufferGeometry[]>();
-  const sources = new Map<Piece, Part[]>();
+  const sources = new Map<Piece, SourceRange[]>();
   // A replacement can leave a whole source chunk unused. Classify once
   // before downloading and count only the chunks this view actually uses.
   // Retain the small atlas pieces used only in close views. They share
@@ -956,6 +959,30 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
       bins.set(name, [g]);
     }
   }
+  // The outer facial tissues stay contiguous. Removing that layer takes
+  // those triangles out of hit testing without changing the frame.
+  const innerFaceCount = sources.get("face")!.reduce((n, p) => n + p.indexCount, 0);
+  for (const { g, muscle, source } of expressionParts(faceAtlas.default)) {
+    bins.get("face")!.push(g);
+    sources.get("face")!.push(source);
+    if (!muscle) continue;
+    const normals = g.getAttribute("normal");
+    const m = new T.BufferGeometry();
+    m.setIndex(g.index!);
+    m.setAttribute("position", g.getAttribute("position"));
+    m.setAttribute(
+      "normal",
+      new T.Int16BufferAttribute(
+        Int16Array.from(normals.array, (x) => Math.round(x * 32767)),
+        3,
+        true,
+      ),
+    );
+    m.setAttribute("contact", new T.BufferAttribute(new Uint8Array(normals.count), 1, true));
+    m.setAttribute("axis", direction(m));
+    bins.get("muscle")!.push(m);
+    sources.get("muscle")!.push(source);
+  }
   const pieces = new Map<Piece, T.Mesh<T.BufferGeometry, T.ShaderMaterial>>();
   const tissueCells = pigmentVolume();
   for (const [k, gs] of bins) {
@@ -975,6 +1002,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
                 ? glandEntries(k, groups)
                 : surfaceParts(k, groups);
     }
+    if (k === "face") g.userData.innerFaceCount = innerFaceCount;
     if (k === "ureters")
       g.userData.tubes = Object.fromEntries(gs.map((m) => [m.userData.side, m.userData.axis]));
     if (k === "kidneys") g.userData.details = kidneyRanges(g);

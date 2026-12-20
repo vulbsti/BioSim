@@ -38,14 +38,43 @@ export function SurfaceMenu({
   choose: (id: string) => void;
 }) {
   const label = title(organ);
+  const groups = new Map<string, Detail[]>();
+  if (organ === "face")
+    for (const part of parts) {
+      const id = part.id.split("~")[1] ?? "";
+      const key = id.replace(/^face-(?:(?:left|right)-)?/, "");
+      const group = /^(eye|eye-ring|lid|gland|drain|muscles|optic|chiasm)$/.test(key)
+        ? "Eyes & tears"
+        : /^(nose|conchae|ear|nasalis|nasolabial|nose-tip|procerus)$/.test(key)
+          ? "Nose & ears"
+          : /^(lips|tongue|gums|incisors|canines|premolars|molars|lip-ring|buccinator)$/.test(key)
+            ? "Mouth & teeth"
+            : /^(parotid|parotid-duct|sublingual|submandibular)$/.test(key)
+              ? "Saliva"
+              : /^(palate|pharynx|flap|larynx|voice)$/.test(key)
+                ? "Throat & voice"
+                : /masseter|pterygoid|temporalis/.test(key)
+                  ? "Moving the jaw"
+                  : "Expression";
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group)!.push(part);
+    }
+  const options = (items: Detail[]) =>
+    items.map((p) => (
+      <option key={p.id} value={p.id}>
+        {p.name}
+      </option>
+    ));
   return (
     <select value={value} aria-label={label} onChange={(e) => choose(e.target.value)}>
       <option value="">{organ === "face" ? "Face & throat" : label}</option>
-      {parts.map((p) => (
-        <option key={p.id} value={p.id}>
-          {p.name}
-        </option>
-      ))}
+      {organ === "face"
+        ? Array.from(groups, ([name, items]) => (
+            <optgroup label={name} key={name}>
+              {options(items)}
+            </optgroup>
+          ))
+        : options(parts)}
     </select>
   );
 }

@@ -10549,6 +10549,48 @@ try {
     assert.equal(await cv.getAttribute("data-camera"), start);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url + "?case=meal&food=mixed&dose=75&t=48&organ=face&angle=surface&pose=.8179,-.008,.5753,0,0,0",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      menu = p.getByLabel("Face & throat structures");
+    await p.locator("canvas[data-extent=surface][data-camera]").waitFor();
+    const start = await cv.getAttribute("data-camera");
+    assert.equal(await menu.locator("optgroup").count(), 7);
+    await menu.selectOption("surface~face-left-masseter");
+    await heading("Left masseter");
+    assert.equal(await cv.getAttribute("data-camera"), start);
+    await click("Beneath");
+    await heading("Face & throat");
+    assert.equal(await menu.locator("option").count(), 32);
+    assert.equal(await menu.inputValue(), "");
+    await menu.selectOption("surface~face-molars~beneath");
+    await heading("Molars");
+    assert.equal(await cv.getAttribute("data-camera"), start);
+    await click("Grind food");
+    await heading("Back teeth");
+    await click("Back to face");
+    await p.locator('canvas[data-part="surface~face-molars~beneath"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), start);
+    await click("In context");
+    await menu.selectOption("surface~face-left-parotid-duct");
+    await click("Add saliva");
+    await heading("Saliva");
+    await click("Back to face");
+    await p.locator('canvas[data-part="surface~face-left-parotid-duct"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), start);
+    await p.goto(url + "?case=run&dose=60&t=48&organ=muscle&view=ZA-left-masseter&still=1");
+    await ready();
+    await heading("Left masseter");
+    await p.locator('canvas[data-part="ZA-left-masseter"]').waitFor();
+    const whole = await cv.getAttribute("data-camera");
+    await p.getByLabel("Inspect one structure").selectOption("ZA-right-temporalis");
+    await heading("Right temporalis");
+    assert.equal(await cv.getAttribute("data-camera"), whole);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
