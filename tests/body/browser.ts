@@ -6328,8 +6328,12 @@ try {
       wave = p.getByLabel("Scrub stomach contraction"),
       approach = p.getByLabel("Approach the stomach outlet");
     await cv.waitFor();
+    const start = await cv.getAttribute("data-camera");
     await approach.fill("41");
-    await p.waitForTimeout(260);
+    await p.waitForFunction((before) => {
+      const current = document.querySelector(".bodyScene canvas")?.getAttribute("data-camera");
+      return !!current && current !== before;
+    }, start);
     const facing = await cv.getAttribute("data-camera");
     await click("At the pits");
     await p.locator('canvas[data-extent="gastric-pits"]').waitFor();

@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Step through the stomach wall](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&scope=body&still=1&phase=.47&pose=0,0,1,0,0,0) · [PR 285](https://github.com/vulbsti/BioSim/pull/285). Stop the wall halfway open and enter. The enlarged section inherits the opening. Select **Gastric juice → Step inside** and follow it from a pit. Try **Contents** or **Outlet** on return.
+**Current work.** [See gastric juice at the lining](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway!!juice~juice&phase=.3&still=1&angle=gastric-pits&pose=-.92358,.29555,.24937,0,0,0) · [PR 286](https://github.com/vulbsti/BioSim/pull/286). Scrub from 30% to 68% of the contraction. Watch the bright edges of the film on the fold and where they spread over the liquid. Clear Juice and pick the lining or the meal.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect the pit close-up with Juice both selected and clear. In the current view secretions read as isolated strings and selecting them obscures the wall. Make their emergence, spreading on folds and meeting the meal legible. Keep the same contraction and preserve direct taps on the pit, lining and pool.
+**Next visible work.** Let a visitor isolate one source and see the moment juice leaves that pit, reaches a fold and spreads into the contents. Keep the other pits visible and the whole-body clock separate. The selected group can currently be hard to follow.
 
 **Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 273 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 272 all 124 gallery previews and the additional 36 path illustrations decoded on the production build, with every route checked at 340 pixels. At PR 282 all 269 Body checks passed. The Pulse browser scenario passed at PR 274. The full walk included the chest framing and zero inventory checks. Repeat it after the new sensory and breathing routes. The 11 Pulse unit checks passed at PR 254. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · The lining, film and meal · [PR 286](https://github.com/vulbsti/BioSim/pull/286)
+
+- The previous streaks looked detached when selected. The film is now anchored at each pit and travels across the moving lining. At contact the trail and surface patch meet. The glint spreads on the contents. The lining and pool remain legible while nearby bites fade.
+- Verified the geometric joins before and at contact, later spreading, and absence of a spread in an empty stomach. Checked selected and clear views at multiple phases. The enlarged openings illustrate a secretion path. Volume and pH cannot be read from these highlights.
 
 ### 20 December · A continuous choice of what to inspect · [PR 285](https://github.com/vulbsti/BioSim/pull/285)
 
