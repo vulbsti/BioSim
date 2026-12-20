@@ -788,6 +788,16 @@ test("Timeline stops belong to the displayed run, in time order even when peaks 
   const peak = experimentMoments(water, "urine").find((s) => s.name === "Peak urine")!;
   assert.equal(water.frames[peak.at].urine, Math.max(...water.frames.map((f) => f.urine)));
   assert.ok(water.reference[peak.at].urine < Math.max(...water.reference.map((f) => f.urine)));
+  const uptake = water.frames.reduce((i, f, j) => (f.waterUptake > water.frames[i].waterUptake ? j : i), 0);
+  const lag = (water.frames[peak.at].time - water.frames[uptake].time) / 60;
+  assert.ok(peak.note.includes(lag + " min ago"));
+  const laterUptake = water.frames.map((f, i) => ({
+    ...f,
+    waterUptake: i === uptake + 3 ? 200 : f.waterUptake,
+  }));
+  const moved = experimentMoments({ ...water, frames: laterUptake }, "urine");
+  assert.ok(moved.find((m) => m.name === "Peak urine")!.note.includes(lag - 1.5 + " min ago"));
+  assert.doesNotMatch(moved.find((m) => m.name === "Most in gut")!.note, /Uptake peaks/);
   const hour = simulate({ id: "heat", dose: 36, trial: "runoff" });
   const half = experimentMoments(hour, "sweat")[1].at;
   const released = (i: number) => hour.frames[i].vapor + hour.frames[i].runoff;

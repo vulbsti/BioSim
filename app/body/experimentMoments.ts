@@ -65,11 +65,13 @@ export function experimentMoments(data: Series, metric: Metric): ExperimentMomen
     }
   } else if (id === "drink" && metric === "urine") {
     const gut = highest("intestinalWater"),
+      uptake = highest("waterUptake"),
       peak = highest("urine");
+    const lag = uptake >= 0 && peak > uptake ? (frames[peak].time - frames[uptake].time) / 60 : undefined;
     add(
       0,
       "Start",
-      "The drink starts in the stomach. Watch blue pockets appear in the intestine and green veins carry absorbed water toward the liver.",
+      "The drink starts in the stomach. The kidneys are already making urine from water in the body. Watch the green curve rise as the intestine absorbs the drink.",
     );
     add(
       end,
@@ -80,14 +82,19 @@ export function experimentMoments(data: Series, metric: Metric): ExperimentMomen
       add(
         gut,
         "Most in gut",
-        `The intestine holds ${display(frames[gut], "intestinalWater")} mL of the drink. Urine production is ${display(frames[gut], "urine")} mL/min.` +
-          (peak > gut ? ` It peaks later, at ${stamp(peak)}.` : ""),
+        `The intestine holds ${display(frames[gut], "intestinalWater")} mL of the drink. ` +
+          (gut === uptake && lag !== undefined
+            ? `Uptake peaks at ${display(frames[gut], "waterUptake")} mL/min. Urine production peaks ${lag} min later.`
+            : `The kidneys make ${display(frames[gut], "urine")} mL/min of urine.`),
       );
     if (peak >= 0)
       add(
         peak,
         "Peak urine",
-        `The kidneys make ${display(frames[peak], "urine")} mL/min of urine. The intestine now holds ${display(frames[peak], "intestinalWater")} mL. The gold tubes carry urine to the bladder.`,
+        (lag !== undefined
+          ? `Uptake peaked ${lag} min ago and is now ${display(frames[peak], "waterUptake")} mL/min. `
+          : "") +
+          `The kidneys now make ${display(frames[peak], "urine")} mL/min of urine. The gold tubes carry it to the bladder.`,
       );
   } else if (id === "heat" && metric === "sweat") {
     const total = (f: Frame) => f.vapor + f.runoff;

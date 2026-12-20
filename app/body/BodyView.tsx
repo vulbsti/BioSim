@@ -12285,6 +12285,15 @@ export function BodyView(props: Props) {
               "tag " + (dir < 0 ? "left" : "right") + (k === (props.preview ?? marked) ? " marked" : "")
             }
             aria-pressed={props.preview === k}
+            data-flow-rate={
+              props.id === "drink" && props.metric === "urine" && !props.focus && !props.preview
+                ? k === "vessels"
+                  ? "uptake"
+                  : k === "kidneys"
+                    ? "urine"
+                    : undefined
+                : undefined
+            }
             data-label={runningLabels ? (m ? "reading" : allLabels ? "organ" : "quiet") : undefined}
             data-locate={
               props.preview && !outside && (localArea || heartWindow || lungWindow) ? "organ" : undefined

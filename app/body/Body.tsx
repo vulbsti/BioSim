@@ -194,6 +194,7 @@ const resumeBeat =
     : undefined;
 function Plot({
   samples = false,
+  waterRates = false,
   data,
   k,
   i,
@@ -207,15 +208,19 @@ function Plot({
   seek: (n: number) => void;
   moments: ExperimentMoment[];
   samples?: boolean;
+  waterRates?: boolean;
   mouthful?: boolean;
 }) {
   const offset = intervalMetric(k) ? 1 : 0;
   const a = data.frames.slice(offset).map((f) => f[k]),
     b = data.reference.slice(offset).map((f) => f[k]);
+  // The two water rates use one time axis and one mL/min scale.
+  // The reference still belongs to urine production alone.
+  const uptake = waterRates ? data.frames.map((f) => f.waterUptake) : [];
   const observed = samples && k === "glucose" ? sampledTimes(data) : [];
   const measured = observed.flatMap((o) => (o.glucose === null ? [] : [o.glucose]));
-  const lo = Math.min(...a, ...b, ...measured),
-    hi = Math.max(...a, ...b, ...measured),
+  const lo = Math.min(...a, ...b, ...measured, ...uptake),
+    hi = Math.max(...a, ...b, ...measured, ...uptake),
     pad = Math.max((hi - lo) * 0.1, Math.abs(hi) * 0.002, 0.001);
   const y = (n: number) => 54 - (50 * (n - lo + pad)) / (hi - lo + 2 * pad);
   const low = Math.min(...a),
@@ -227,12 +232,16 @@ function Plot({
     v.map((x, j) => (j ? "L" : "M") + ((j + offset) * 1000) / steps + " " + y(x).toFixed(2)).join("");
   return (
     <div className="timeline">
-      <div className="plot">
+      <div className={waterRates ? "plot waterRates" : "plot"}>
         <svg
           className="wave"
           viewBox="0 0 1000 58"
           preserveAspectRatio="none"
-          aria-label={readings[k][0] + " over time"}
+          aria-label={
+            waterRates
+              ? "Water uptake and urine production in mL/min over time"
+              : readings[k][0] + " over time"
+          }
         >
           <defs>
             <linearGradient id="wash" x2="0" y2="1">
@@ -266,6 +275,7 @@ function Plot({
           )}
           <path d={line(a) + "V58H0Z"} fill="url(#wash)" />
           <path d={line(b)} stroke="#93adbb" strokeWidth="1.8" strokeDasharray="6 5" fill="none" />
+          {waterRates && <path className="intoBlood" d={line(uptake)} strokeWidth="2.3" fill="none" />}
           <path d={line(a)} stroke="currentColor" strokeWidth="2.4" fill="none" />
         </svg>
         {observed.map(
@@ -283,6 +293,12 @@ function Plot({
               />
             ),
         )}
+        {waterRates && (
+          <i
+            className="sampleDot intoBlood"
+            style={{ left: (100 * i) / steps + "%", top: (y(uptake[i]) * 100) / 58 + "%" }}
+          />
+        )}
         {i >= offset && (
           <i
             className="sampleDot"
@@ -295,6 +311,7 @@ function Plot({
           aria-valuetext={
             timeLabel(data.frames[i].time) +
             " · " +
+            (waterRates ? "Into blood " + display(data.frames[i], "waterUptake") + " mL/min · Urine " : "") +
             (i < offset ? "no preceding interval" : display(data.frames[i], k) + " " + readings[k][1])
           }
           min={0}
@@ -2041,6 +2058,7 @@ export default function Body() {
     normal = usual ? frame : ref,
     reduced = usual ? ref : frame,
     desc = readings[k];
+  const waterRates = !step && !focus && !watch && id === "drink" && k === "urine";
   const pumpSplit = !step && !focus && !oxygenOverview && showPump(data, k);
   const samplesShown = recordShown && k === "glucose" && !pending;
   const currentSample = samplesShown ? sampledTimes(data).find((s) => s.index === i) : undefined;
@@ -4329,6 +4347,7 @@ export default function Body() {
             </div>
           </div>
           <Plot
+            waterRates={waterRates}
             samples={samplesShown}
             moments={moments}
             data={data}
@@ -4353,8 +4372,18 @@ export default function Body() {
                 depth?.kind === "antrum")
             }
           />
-          <div className={"readout" + (samplesShown ? " withSamples" : "")}>
-            {samplesShown ? (
+          <div className={"readout" + (samplesShown ? " withSamples" : waterRates ? " rateKey" : "")}>
+            {waterRates ? (
+              <div className="rateLegend">
+                <b className="intoBlood">
+                  Into blood <strong>{display(frame, "waterUptake")}</strong>
+                </b>
+                <b className="toUrine">
+                  Urine <strong>{display(frame, "urine")}</strong>
+                </b>
+                <small>mL/min</small>
+              </div>
+            ) : samplesShown ? (
               <b>
                 Model{" "}
                 <strong>
@@ -4377,7 +4406,10 @@ export default function Body() {
                   : "Samples"}
               </span>
             )}
-            <span>– – {labels[1]}</span>
+            <span>
+              – – {waterRates ? "Urine · " : ""}
+              {labels[1]}
+            </span>
             {insideBeat ? (
               <span>{play ? "Beat held" : moving ? "Beat in slow motion" : "Beat paused"}</span>
             ) : (
@@ -4429,11 +4461,13 @@ export default function Body() {
           <h3>What changes in a comparison?</h3>
           <p>
             Choose a reading to light its label on the body. Each small curve has its own scale. The dot
-            follows the same time on every curve. For Muscle flow on the exercise overview, the filled part of
-            each bar is the fraction of the heart’s output going to skeletal muscle. Other label bars use the
-            largest reading across both runs. White ticks, the dashed line and the lower bar show the
-            comparison at the same instant. Try a different effort or drink to keep the old amount fixed while
-            you adjust the slider. Activity colors still compare with rest.
+            follows the same time on every curve. In Water, the green curve follows uptake from the intestine
+            and the gold curve follows urine production. Both use mL/min. The dashed line shows urine in the
+            comparison. For Muscle flow on the exercise overview, the filled part of each bar is the fraction
+            of the heart’s output going to skeletal muscle. Other label bars use the largest reading across
+            both runs. White ticks, the dashed line and the lower bar show the comparison at the same instant.
+            Try a different effort or drink to keep the old amount fixed while you adjust the slider. Activity
+            colors still compare with rest.
           </p>
           <p>
             Add a walk models 25% effort from minute 20 to 40. Weaker insulin action halves tissue
