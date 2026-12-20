@@ -67,14 +67,23 @@ export function boluses(
   scene: ReturnType<typeof diorama>,
   inside: boolean,
   project: Project,
-  contactLayer?: { wake: T.Vector4; spots: T.Vector4[]; height: (p: T.Vector3) => number },
+  contactLayer?: {
+    wake: T.Vector4;
+    spots: T.Vector4[];
+    height: (p: T.Vector3) => number;
+    floats?: (i: number) => boolean;
+    touch?: (p: T.Vector3, r: number) => void;
+  },
 ) {
   const wake = contactLayer?.wake,
     center = v3();
-  const { paint, age } = crumbFinish();
+  const { paint, age, level } = crumbFinish();
   const loose = inside ? looseCrumb(scene, project) : undefined;
   const follow = loose ? new Set<T.Material>([loose.coat]) : undefined;
   const lit = paint.clone();
+  // Keep selected, soaked fragments readable against the darker folds.
+  lit.emissive.setHex(0x81401b);
+  lit.emissiveIntensity = 0.7;
   lit.onBeforeCompile = paint.onBeforeCompile;
   lit.customProgramCacheKey = paint.customProgramCacheKey;
   const slots: number[] = [];
@@ -133,7 +142,15 @@ export function boluses(
       // Nineteen touching solids would otherwise stack to almost full
       // opacity when seen through the transparent wall.
       paint.opacity = inside ? 0.018 : 0.036;
-      if (inside)
+      if (!inside) {
+        const inCavity = !scene.group.matrixAutoUpdate;
+        for (const part of scene.group.children) {
+          if (!(part instanceof T.Mesh) || part instanceof T.InstancedMesh) continue;
+          if (part.name === "lining") part.material.opacity = inCavity ? 0.36 : 0.135;
+          else if (part.name === "meal" && !part.userData.intake)
+            part.material.opacity = inCavity ? 0.32 : 0.135;
+        }
+      } else
         for (const part of scene.group.children) {
           if (
             part instanceof T.Mesh &&
@@ -170,6 +187,8 @@ export function boluses(
     loose?.start();
     if (wake) wake.w = 0;
     age.value = load.broken;
+    lit.emissiveIntensity = 0.18 + 1.42 * load.broken;
+    level.value = inside ? -1000 : -63 + 52 * load.fill;
     for (const { soften } of pieces) soften(load.broken);
     let count = 0;
     const intake = arrival === undefined || load.water ? null : receiving(arrival);
@@ -231,16 +250,20 @@ export function boluses(
         motion.updateMatrix();
         // As the cluster loses cohesion, settle each piece on the
         // surface at its own location. This also runs before selection.
-        if (contactLayer) {
+        if (contactLayer && (!contactLayer.floats || contactLayer.floats(i))) {
           const g = m.geometry;
           if (!g.boundingSphere) g.computeBoundingSphere();
           const r = g.boundingSphere!.radius * shrink;
           center.copy(g.boundingSphere!.center).applyMatrix4(motion.matrix);
-          const level = contactLayer.height(center);
-          const dy = (level + 0.11 * r - center.y) * smooth(0.12, 0.86, split) - 0.072 * size * (1 - split);
+          const level = split > 0 ? contactLayer.height(center) : center.y;
+          const dy =
+            (level + 0.11 * r - center.y) * smooth(0.12, 0.86, split) -
+            (inside ? 0.072 : 0) * size * (1 - split);
           motion.position.y += dy;
           motion.updateMatrix();
-          if (selected === rank + 1) contactLayer.spots[j].set(center.x, center.y + dy, center.z, r);
+          center.y += dy;
+          if (selected === rank + 1) contactLayer.spots[j].set(center.x, center.y, center.z, r);
+          contactLayer.touch?.(center, r);
         }
         m.setMatrixAt(count, motion.matrix);
         if (selected === rank + 1 && loose)
@@ -302,7 +325,7 @@ export function mixingPool(inside: boolean) {
        float ribbons=tissueField(sampleAt+.38*tissueField(2.4*sampleAt));
        float froth=smoothstep(.32,.82,tissueField(2.3*sampleAt+ribbons));
        float oil=mixture.z*smoothstep(.62,.93,.71*ribbons+.29*froth+.058*medium);
-       float swirl=.38*ribbons+.62*froth;
+       float swirl=.52*ribbons+.48*froth;
        vec3 sauce=diffuseColor.rgb*(.57+.59*swirl+.22*mixture.y);
        vec3 pale=vec3(.31,.165,.066)*froth*smoothstep(.54,.79,ribbons);
        diffuseColor.rgb=mix(sauce+pale,vec3(1.,.56,.059)*(.59+.63*swirl),.64*oil);

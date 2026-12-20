@@ -1,5 +1,5 @@
 import { gastricFilm } from "./gastricFilm";
-import { cavity, onPool } from "./stomachCavity";
+import { cavity, onPool, mealSurface, underFolds } from "./stomachCavity";
 import { biteId, receiving, atArrival, incomingWater, arrivalWave } from "./receiving";
 import { biteState, boluses, mixingPool } from "./bolus";
 import { serosa, serosaMap } from "./serosa";
@@ -269,7 +269,7 @@ export function stomachScene(): InteriorScene {
 
   const liquid = sheet(54, 88);
   const meniscus = sheet(54, 88);
-  const { coat: syrup, move } = mixingPool(false);
+  const { coat: syrup, move, wake, spots } = mixingPool(false);
   const lightWater = tissue(0x7bcfde, "fluid", 0.13, 0.163, 0.056);
   lightWater.transparent = true;
   lightWater.opacity = 0.55;
@@ -420,42 +420,49 @@ export function stomachScene(): InteriorScene {
     nearest = v3(),
     segment = new T.Line3(startEdge, endEdge),
     interp = v3();
-  const bites = boluses(base, false, (bite, _i, out) => {
-    const u = (0.48 + 0.34 * bite.u) * liquid.columns,
-      v = (0.104 + 0.784 * sat(1 - bite.z / 125)) * liquid.rows;
-    const j = Math.floor(u),
-      i = Math.floor(v),
-      m = u - j,
-      n = v - i,
-      step = liquid.columns + 1;
-    out.setScalar(0);
-    for (let a = 0; a < 2; a++)
-      for (let b = 0; b < 2; b++)
-        out.addScaledVector(
-          interp.fromBufferAttribute(liquid.points, (i + a) * step + j + b),
-          (a ? n : 1 - n) * (b ? m : 1 - m),
-        );
-    // Radius against both moving edges of the inner section, including
-    // the wave at the narrow end. A rounded chip still has finite width.
-    let margin = Infinity;
-    const surface = out.z;
-    out.z = 0;
-    for (const sign of [-1, 1]) {
-      for (let k = 60; k <= 168; k++) {
-        const s = rows[k];
-        const r = radius(s, fold(s.t, sign === 1 ? 0 : pi, s.stomach));
-        endEdge.set(s.x + sign * s.dx * r, s.y + sign * s.dy * r, 0);
-        if (k > 60) {
-          segment.closestPointToPoint(out, true, nearest);
-          margin = Math.min(margin, nearest.distanceTo(out));
+  const surfaceFood = mealSurface(meniscus);
+  const bites = boluses(
+    base,
+    false,
+    (bite, iGroup, out) => {
+      if (surfaceFood.floats(iGroup)) return surfaceFood.seat(bite, iGroup, out);
+      const u = (0.48 + 0.34 * bite.u) * liquid.columns,
+        v = (0.104 + 0.784 * sat(1 - bite.z / 125)) * liquid.rows;
+      const j = Math.floor(u),
+        i = Math.floor(v),
+        m = u - j,
+        n = v - i,
+        step = liquid.columns + 1;
+      out.setScalar(0);
+      for (let a = 0; a < 2; a++)
+        for (let b = 0; b < 2; b++)
+          out.addScaledVector(
+            interp.fromBufferAttribute(liquid.points, (i + a) * step + j + b),
+            (a ? n : 1 - n) * (b ? m : 1 - m),
+          );
+      // Radius against both moving edges of the inner section, including
+      // the wave at the narrow end. A rounded chip still has finite width.
+      let margin = Infinity;
+      const surface = out.z;
+      out.z = 0;
+      for (const sign of [-1, 1]) {
+        for (let k = 60; k <= 168; k++) {
+          const s = rows[k];
+          const r = radius(s, fold(s.t, sign === 1 ? 0 : pi, s.stomach));
+          endEdge.set(s.x + sign * s.dx * r, s.y + sign * s.dy * r, 0);
+          if (k > 60) {
+            segment.closestPointToPoint(out, true, nearest);
+            margin = Math.min(margin, nearest.distanceTo(out));
+          }
+          startEdge.copy(endEdge);
         }
-        startEdge.copy(endEdge);
       }
-    }
-    const amount = Math.min(0.92, margin / (bite.scale * (2.03 + 0.8 * bite.spread)));
-    out.z = surface + 0.13 * bite.scale * amount;
-    return amount;
-  });
+      const amount = Math.min(0.92, margin / (bite.scale * (2.03 + 0.8 * bite.spread)));
+      out.z = surface + 0.13 * bite.scale * amount;
+      return amount;
+    },
+    { wake, spots, height: surfaceFood.height, floats: surfaceFood.floats, touch: surfaceFood.touch },
+  );
   const moveThrough = cavity(base),
     float = onPool(base, meniscus);
   function pool(load: ReturnType<typeof gastricState>, arrival?: number, inside = false) {
@@ -521,7 +528,7 @@ export function stomachScene(): InteriorScene {
         const ambient = 0.68 + 0.31 * sin((pi * j) / cross);
         liquid.color.setXYZ(k, ambient, ambient, ambient);
       }
-      const lip = inside ? position(start, c, depth * 1.002, scratch).z : liquid.points.getZ(j);
+      const lip = position(start, c, depth * 1.002, scratch).z;
       for (let i = 0; i <= meniscus.rows; i++) {
         const v = i / meniscus.rows;
         position(start, c, -depth * 0.99, scratch);
@@ -536,10 +543,37 @@ export function stomachScene(): InteriorScene {
         );
       }
     }
-    liquid.finish();
+    meniscus.color.array.fill(1);
     bites(load, phase, arrival);
+    if (inside) {
+      float(load, true, phase);
+      underFolds(meniscus);
+    } else {
+      // Compress only the visible portion of the surface into the slice.
+      // Each source row lies ahead of the destination, so it is safe to
+      // resample in place.
+      const stride = cross + 1;
+      for (let j = 0; j <= cross; j++) {
+        const near = meniscus.points.getZ(j),
+          far = meniscus.points.getZ(meniscus.rows * stride + j);
+        const inset = sat((near - liquid.points.getZ(j)) / max(0.001, near - far));
+        for (let i = 0; i < meniscus.rows; i++) {
+          const k = i * stride + j;
+          const row = i + inset * (meniscus.rows - i);
+          const lower = Math.min(meniscus.rows - 1, Math.floor(row)) * stride + j;
+          const part = row - Math.floor(row);
+          const z = near + (far - near) * (row / meniscus.rows);
+          const y = meniscus.points.getY(lower) * (1 - part) + meniscus.points.getY(lower + stride) * part;
+          const shade = meniscus.color.getX(lower) * (1 - part) + meniscus.color.getX(lower + stride) * part;
+          meniscus.color.setXYZ(k, shade, shade, shade);
+          meniscus.points.setY(k, y);
+          meniscus.points.setZ(k, z);
+          if (!i) liquid.points.setY(j, y);
+        }
+      }
+    }
+    liquid.finish();
     meniscus.finish();
-    if (inside) float(load, true, phase);
     const bubbles = min(96, Math.round(fill * (water ? 36 : 104)));
     const flecks = water ? ripples : foam;
     let pieces = 0,

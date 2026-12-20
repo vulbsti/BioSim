@@ -50,18 +50,23 @@ export function softEdge(g: T.BufferGeometry, index: number) {
 }
 
 export function crumbFinish() {
-  const age = { value: 0 };
+  const age = { value: 0 },
+    level = { value: -1000 };
   const paint = tissue(0xffffff, "chyme", 0.36, 7.9, 0.082);
   const compile = paint.onBeforeCompile;
   paint.customProgramCacheKey = () => "wet-crumb";
   paint.onBeforeCompile = function (sh, r) {
     compile.call(this, sh, r);
     sh.uniforms.soaked = age;
+    sh.uniforms.poolLevel = level;
     sh.vertexShader =
-      "attribute float fleck;varying float shadeFleck;\n" +
-      sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n shadeFleck=fleck;");
+      "attribute float fleck;varying float shadeFleck,abovePool;uniform float poolLevel;\n" +
+      sh.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n shadeFleck=fleck;\n#ifdef USE_INSTANCING\nabovePool=(instanceMatrix*vec4(position,1.)).y-poolLevel;\n#else\nabovePool=1000.;\n#endif\n",
+      );
     sh.fragmentShader =
-      "uniform float soaked;varying float shadeFleck;\n" +
+      "uniform float soaked;varying float shadeFleck,abovePool;\n" +
       sh.fragmentShader.replace(
         "#include <roughnessmap_fragment>",
         `
@@ -73,14 +78,16 @@ export function crumbFinish() {
     float wick=smoothstep(.24,.98,soaked+medium*.25+(1.-shadeFleck)*.54+.13*pores);
     float glaze=smoothstep(.44,.80,.58*wick+pores*.28+.15*speck+.11*medium);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.66,.33,.087)*(.66+.72*crust),wick*.48);
-    diffuseColor.rgb*=shadeFleck*(.91+.2*cells+.26*ridge)*(1.-.89*voids);
+    float wetEdge=1.-smoothstep(.15,2.1,abs(abovePool-.24+crust*.65));
+    diffuseColor.rgb*=shadeFleck*(.88+.18*cells+.2*ridge)*(1.-.63*voids);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.43,.165,.041)*(.7+.41*medium),.62*wetEdge);
     bumpHeight+=.31*ridge-1.52*voids+.44*(shadeFleck-.9);
     #include <roughnessmap_fragment>
-    roughnessFactor=mix(roughnessFactor,.146,.44*wick+.56*glaze);
+    roughnessFactor=mix(roughnessFactor,.128,min(1.,.32*wick+.33*glaze+.72*wetEdge+.14));
   `,
       );
   };
-  return { age, paint };
+  return { age, paint, level };
 }
 
 // Small flakes start on real vertices. Release depends on the age of
