@@ -144,6 +144,9 @@ export function exercisePose(body: BodyMeshes, scene: T.Scene) {
       if (flexible.has(key)) {
         // The highlighted copy uses the same attributes and palette.
         if (active && detail && key === "muscle") {
+          // The GPU can move a hand or foot entirely beyond its rest sphere.
+          // Only this one highlighted copy needs to bypass the static cull.
+          selection.frustumCulled = false;
           if (!selection.geometry.hasAttribute("strideLink"))
             selection.geometry.setAttribute("strideLink", linksFor(key, selection.geometry, detail));
           if (!selection.material.defines.STEP) {

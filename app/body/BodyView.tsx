@@ -150,6 +150,7 @@ import { Pitch } from "./Sound";
 import { TargetDistance } from "./FocusPanel";
 import { walkRead, WalkControl, Signals } from "./StrideControls";
 import { exercisePose } from "./exercisePose";
+import { HeldStride } from "./HeldStride";
 import { strideProfile, wrap } from "./walking";
 import { inRightLeg } from "./movement";
 import { proteaseLabel, proteinMoment } from "./peptides";
@@ -2061,6 +2062,11 @@ export function BodyView(props: Props) {
         }
         box.getCenter(center);
         const v = box.getSize(new T.Vector3());
+        // Follow a held muscle without breathing the zoom as its long axis turns.
+        if (zone === "close" && selection?.key === "muscle" && live.current.stepping) {
+          const span = selection.bounds.getSize(v).length();
+          v.set(span, span, span);
+        }
         size =
           Math.max(v.y, v.x / camera.aspect, v.z, 12) *
           (zone === "close"
@@ -4202,6 +4208,7 @@ export function BodyView(props: Props) {
       oldReveal = -1,
       oldOpening = -1,
       tubeOffset = 0,
+      oldStride = -1,
       oldRide = -1,
       oldDrop = -1,
       lastWave = -1,
@@ -4315,6 +4322,8 @@ export function BodyView(props: Props) {
       const stepping = live.current.stepping;
       if (stepping && !walker) walker = exercisePose(meshes, scene);
       if (stepping !== !!walker?.active) dirty = true;
+      const movedLeg = stepping && oldStride !== strideAt.current;
+      if (movedLeg) dirty = true;
       const atSurface = focus === "skin" && !mode && lens !== "Inside";
       if (
         !tracedVessels &&
@@ -4366,7 +4375,7 @@ export function BodyView(props: Props) {
         oldDepth !== mode ||
         (canvas.dataset.tissue ?? "") !== (depth?.kind ?? "");
       const resized = (resizeNeeded || changed) && measure();
-      if (changed || resized) {
+      if (changed || resized || (movedLeg && zone === "close")) {
         const sameOrgan = !restart && focus === was && stage === oldStage && detail === wasDetail;
         const fit = [
           stage,
@@ -4563,7 +4572,8 @@ export function BodyView(props: Props) {
 
         oldStage = stage;
         canvas.dataset.stage = String(stage);
-        if (reframe || resized) frame(focus, !reframe || (carryLens && !back));
+        if (reframe || resized || (movedLeg && zone === "close"))
+          frame(focus, !reframe || (carryLens && !back));
         if (back) restore(back);
         // Shared views take precedence over a locally remembered pose.
         if (initialOrbit && (zone === "pump" || mode === "rhythm" || usesHeartbeat(mode))) {
@@ -5450,6 +5460,7 @@ export function BodyView(props: Props) {
         if (stepping && moving && !pressing && !selection && !live.current.preview && !focus)
           strideAt.current = wrap(strideAt.current + dt / strideProfile(4).duration);
         walker.show(stepping, strideAt.current, enlarged, selection?.key, selection ?? undefined);
+        oldStride = strideAt.current;
         if (stepping) canvas.dataset.stride = String(strideAt.current);
         else if (canvas.dataset.stride) delete canvas.dataset.stride;
       }
@@ -11138,6 +11149,15 @@ export function BodyView(props: Props) {
           <div ref={marker} className={props.preview ? "locator glandPin" : "locator"} aria-hidden="true" />
         )}
 
+      {stepping && (inStep || props.preview === "muscle") && selection?.key === "muscle" && (
+        <HeldStride
+          at={strideAt.current}
+          left={/left/i.test(selection.name)}
+          move={(t) => {
+            strideAt.current = t;
+          }}
+        />
+      )}
       <canvas
         ref={ref}
         aria-label="Rotate and explore the body"
@@ -11720,7 +11740,7 @@ export function BodyView(props: Props) {
                 const url = new URL("/body/?" + props.share.query, location.origin);
                 if (heartWindow || pumping || conduction || heartSurface || cardiac)
                   url.searchParams.set("beat", String(beatPhase.current));
-                const phase = stepping
+                const phase = treadmill
                   ? strideAt.current
                   : onTube
                     ? ridePhase.current

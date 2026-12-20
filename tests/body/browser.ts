@@ -11400,6 +11400,49 @@ try {
     await click("Back above");
     await height.waitFor({ timeout: 4200 });
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&angle=close&pose=-.966,.022,.251,0,0,0&phase=.74972&still=1&organ=muscle&view=FJ1443",
+    );
+    await ready();
+    await heading("Right vastus medialis");
+    const cv = p.locator(".bodyScene canvas");
+    const step = p.getByRole("slider", { name: "Move through one stride" });
+    const view = async () => (await cv.getAttribute("data-camera"))!.split(",").map(Number);
+    const axis = (pose: number[]) => pose.slice(0, 3).map((n, i) => n - pose[i + 3]);
+    await p.locator('canvas[data-stride="0.74972"]').waitFor();
+    const bent = await view();
+    assert.match((await step.getAttribute("aria-valuetext"))!, /Right knee 68°/);
+    const handle = (await step.boundingBox())!;
+    const x = handle.x + handle.width / 2,
+      y = handle.y + handle.height - 3;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator('canvas[data-part=FJ1443][data-stride="0"]').waitFor();
+    assert.match((await step.getAttribute("aria-valuetext"))!, /Heel contact · Right knee 4°/);
+    const straight = await view();
+    assert.ok(
+      axis(bent).every((n, i) => Math.abs(n - axis(straight)[i]) < 0.01),
+      "Follow the muscle at the same angle and magnification",
+    );
+    assert.ok(Math.abs(straight[4] - bent[4]) > 10);
+    await click("Link to this view");
+    const next = new URL(await p.getByLabel("View link", { exact: true }).inputValue());
+    assert.equal(next.searchParams.get("t"), "48");
+    assert.equal(next.searchParams.get("phase"), "0");
+    await p.goto(next.href);
+    await ready();
+    await p.locator('canvas[data-part=FJ1443][data-stride="0"]').waitFor();
+    const restored = await view();
+    assert.ok(straight.every((n, i) => Math.abs(n - restored[i]) < 0.15));
+    await click("Back to position");
+    await p.locator("canvas[data-part=FJ1443]:not([data-extent=close])").waitFor();
+    const held = await view();
+    await step.press("ArrowUp");
+    await p.locator('canvas[data-stride="0.001"]').waitFor();
+    assert.deepEqual(await view(), held);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -12117,3 +12117,94 @@ body:has(.whereAtlas[open]) {
     width: min(100%, 316px);
   }
 }
+/* The held example is independent of the long exercise timeline. */
+.whole .strideRange {
+  position: absolute;
+  right: 4%;
+  top: 47%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #c7d6e1;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  z-index: 4;
+  cursor: ns-resize;
+  user-select: none;
+}
+.whole .strideRange b {
+  color: #8ae3d3;
+  display: block;
+  font-size: 14px;
+  margin-top: 2px;
+}
+.whole .strideRange > span {
+  text-align: center;
+}
+.whole .strideRange em {
+  font-size: 10px;
+  width: 75px;
+  font-style: normal;
+  text-align: center;
+  color: #b0c3d5;
+  line-height: 13px;
+  min-height: 26px;
+}
+.whole .strideRange input[type="range"] {
+  appearance: auto;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  accent-color: #70dfcc;
+  width: 34px;
+  height: clamp(83px, 18vh, 155px);
+  touch-action: none;
+  cursor: ns-resize;
+  margin: 0;
+}
+@media (max-width: 960px), (max-height: 615px) {
+  .whole .strideRange {
+    right: 0;
+    gap: 2px;
+    font-size: 10px;
+    top: 43%;
+  }
+  .whole .strideRange b {
+    font-size: 12px;
+  }
+  .whole .strideRange input[type="range"] {
+    height: 85px;
+  }
+  .whole .strideRange em {
+    width: 58px;
+  }
+}
+@media (max-width: 415px), (min-width: 711px) and (max-width: 820px) {
+  .whole .camera:has(.gaitToggle):has(.viewHistory) > button.gaitToggle {
+    font-size: 0;
+    gap: 0;
+    width: 30px;
+    justify-content: center;
+  }
+  .whole .camera:has(.gaitToggle) .viewHistory {
+    margin: 0;
+    padding-inline: 0;
+  }
+}
+
+.whole .strideRange > span,
+.whole .strideRange em {
+  text-shadow:
+    0 1px 4px #010914,
+    0 0 3px #010914;
+}
+@media (max-width: 710px) {
+  .whole .bodyScene:not(.study) .strideRange {
+    top: 58%;
+  }
+  .whole .bodyScene:not(.study) .strideRange input[type="range"] {
+    height: 75px;
+  }
+}
