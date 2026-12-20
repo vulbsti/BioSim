@@ -306,7 +306,7 @@ varying vec3 detail;
 uniform float coat;
 #ifdef EPIDERMIS
 uniform vec4 skinSpot;
-uniform vec2 skinHeat;
+uniform vec3 skinHeat;
 #endif
 uniform vec3 base;
 #ifdef FACIAL
@@ -396,30 +396,35 @@ void main(){
    float spot=distance(P,skinSpot.xyz)/max(.1,skinSpot.w);
    float fade=skinSpot.w>0.?smoothstep(.72,1.,spot):0.;
    float rim=skinSpot.w>0.?1.-smoothstep(.006,.052,abs(spot-.837)):0.;
-   float d=clamp(dot(n,normalize(vec3(-.42,.52,.71))),0.,1.);
-   // Temperature is not a local measurement. The warm wash encodes
-   // whole-skin perfusion. Keep the same color scale across sites.
-   float surfaceBand=field(.044*P+.5*field(.117*P));
-   float grain=field(P*1.52+.524*field(.291*P));
-   vec3 paint=mix(vec3(.113,.573,.786),vec3(.954,.445,.265),smoothstep(.136,.623,skinHeat.x));
-   paint+=vec3(.012,.141,.224)*skinHeat.x;
-   paint*=.752+.321*surfaceBand+.162*grain;
-   paint*=.324+.652*d+.169*edge;
+   vec3 light=normalize(vec3(-.49,.56,.68));
+   float d=dot(n,light);
+   // Whole-skin perfusion sets one color over the body. The change in
+   // hue starts in the usual heat run and continues under low evaporation.
+   // Neither the grain nor the lighting is a local temperature reading.
+   float perfusion=skinHeat.x;
+   vec3 flush=mix(vec3(.097,.529,.757),vec3(.917,.417,.322),smoothstep(.096,.388,perfusion));
+   flush=mix(flush,vec3(.864,.175,.138),smoothstep(.30,.791,perfusion));
+   float band=field(.035*P+.35*field(.086*P));
+   float grain=field(P*1.44+.45*field(.287*P));
+   float diffuse=smoothstep(-.167,.997,d);
+   vec3 paint=flush*(.207+.756*diffuse)*(.835+.253*band+.096*grain);
+   paint+=vec3(.082,.014,.009)*min(1.,perfusion*3.)*smoothstep(-.68,.12,d);
    if(skinHeat.y>.5){
      float pores=field(3.1*P+.222*field(.6*P));
      paint*=.924+.179*pores-.23*smoothstep(.643,.791,pores);
-     paint+=vec3(.12,.07,.047)*smoothstep(.38,.89,surfaceBand);
    }
-   paint+=vec3(.198,.244,.253)*edge+.089*pow(d,6.);
+   // Damped highlights on convex regions and a cool reflected light
+   // along the far edge. Sweat controls the sheen separately from flow.
+   float wet=skinHeat.z;
+   float front=max(0.,dot(n,normalize(light+v)));
+   float gloss=(.024+.066*wet)*pow(front,18.)+(.022+.19*wet)*pow(front,96.);
+   float back=pow(max(0.,dot(n,normalize(vec3(.786,.52,-.196)))),3.);
+   paint+=vec3(.87,.94,1.)*(gloss+.15*edge)+vec3(.195,.397,.482)*back;
    paint=mix(paint,vec3(.20,.359,.487)+.218*edge,fade);
    bool seeInside=skinHeat.y<-.5;
-   float strength=skinHeat.y>.5?1.:(seeInside?.16+.31*edge+.127*d:.46+.41*edge+.138*d);
-   if(skinHeat.y< -1.5){
-            paint=mix(paint,vec3(.154,.297,.4),.14)+.156*vec3(.71,.32,.18)*d;
-            paint+=.165*vec3(.61,.89,.98)*pow(edge,2.);
-            strength=.43+.30*edge+.10*d;
-          }
-          if(skinHeat.y<.5&&skinSpot.w>0.)strength=1.;
+   float strength=skinHeat.y>.5?1.:(seeInside?.19+.37*edge+.13*diffuse:.57+.35*edge+.111*diffuse);
+   if(skinHeat.y< -1.5)strength=.73+.20*edge+.054*diffuse;
+   if(skinHeat.y<.5&&skinSpot.w>0.)strength=1.;
    gl_FragColor=vec4(mix(paint,vec3(.55,.99,.951),rim),mix(strength,.126+.239*edge,fade));return;
  }
  #endif
@@ -1277,7 +1282,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
             }
           : {}),
         ...(k === "skin"
-          ? { skinSpot: { value: new T.Vector4() }, skinHeat: { value: new T.Vector2(-1, 0) } }
+          ? { skinSpot: { value: new T.Vector4() }, skinHeat: { value: new T.Vector3(-1, 0, 0) } }
           : {}),
         air: { value: new T.Vector3() },
         coat: {
@@ -2059,6 +2064,7 @@ export function paint(
           ? Math.min(1, Math.max(0, (f.skinFlow / Math.max(0.001, rest.skinFlow) - 1) / 0.48))
           : -1,
         heatMap ? -2 : selectedSkin?.anchor ? 1 : lens === "Activity" && focus === "skin" ? -1 : 0,
+        Math.min(1, f.sweat / 7.5),
       );
       u.skinSpot.value.set(
         patch?.x ?? 0,

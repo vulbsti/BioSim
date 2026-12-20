@@ -12738,3 +12738,14 @@ body:has(.whereAtlas[open]) {
     gap: 6px;
   }
 }
+.whole .bodyScene .tag .skinRates {
+  display: block;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.whole .bodyScene .tag .skinRates small:first-child {
+  color: #ffb79b;
+}
+.whole .bodyScene .tag .skinRates small:last-child {
+  color: #85e9f2;
+}

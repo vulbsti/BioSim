@@ -48,7 +48,7 @@ export function skinWater(outer: Surface) {
       transparent: true,
       depthWrite: false,
       side: T.DoubleSide,
-      blending: T.AdditiveBlending,
+      blending: T.NormalBlending,
       vertexShader: `
       varying vec2 V;
       varying float strength;
@@ -86,7 +86,7 @@ export function skinWater(outer: Surface) {
         float fold=x+.22*sin(seed*17.+u*9.);
         float light=.18*exp(-2.4*x*x)+.41*soft+.55*exp(-26.*fold*fold);
         float haze=light*smoothstep(0.,.20,u)*(1.-smoothstep(.21,1.,u));
-        gl_FragColor=vec4(mix(vec3(.58,1.,.92),vec3(.21,.92,.97),u),strength*haze*.94);
+        gl_FragColor=vec4(mix(vec3(.44,1.,.973),vec3(.21,.92,.997),u),min(1.,strength*haze*1.21));
       }
     `,
     }),

@@ -489,6 +489,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Water, heat and salt
 
+[See the skin respond to heat](http://localhost:3016/body/?case=heat&dose=36&t=192&still=1&angle=surface&pose=0,.03,1,0,0,0). Compare 24 and 36 °C at minute 48. Skin hue follows modeled blood supply. The two lines at **Skin** distinguish blood arriving from sweat leaving. At 36 °C try **25% evaporation**. More sweat runs down the surface while cooling falls. Isolate **Evaporated** or **Runoff** to see each fate alone.
+
 [Compare the water peaks](http://localhost:3016/body/?case=drink&dose=600&t=27&still=1). Follow the green diamond for water entering the blood and the gold circle for urine production. Tap **Peak urine**. In this fictional 600 mL drink the peak comes 41 minutes after the fastest uptake. Select **Gut veins** and tap again to return to the paired curves at the same instant.
 
 [See through the stomach water](http://localhost:3016/body/?case=drink&dose=600&t=7&organ=stomach&scope=body&still=1&pose=0,.103,.393,.047,.082,.023&angle=surface&cut=100) or [open intestinal pools](http://localhost:3016/body/?case=drink&dose=600&t=27&organ=gut&scope=body&still=1&pose=0,.103,.393,.007,-.043,.02&angle=surface&cut=100). Try **Resume motion** and **Freeze motion** with the experiment clock held. Keep the same water level as you rotate across the folding wall. **Clear** returns to the overview.

@@ -13324,6 +13324,54 @@ try {
     await pair("3.2", "10.23");
     assert.equal(await time.inputValue(), "109");
   }
+  {
+    // The same patch of the chest should change hue as the estimated
+    // flow changes. Capture the scene, so a label alone cannot pass.
+    await p.goto(url + "?case=heat&dose=36&t=192&still=1&angle=surface&pose=0,.03,1,0,0,0");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera][data-droplets]"),
+      rates = p.locator(".tag .skinRates");
+    await rates.waitFor();
+    await cv.waitFor();
+    const pose = await cv.getAttribute("data-camera");
+    const chest = async () => {
+      await p.waitForTimeout(320);
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      const bounds = (await rates.boundingBox())!;
+      assert.ok(bounds.x + bounds.width <= p.viewportSize()!.width);
+      return p.evaluate(
+        async (src) => {
+          const img = new Image();
+          img.src = "data:image/png;base64," + src;
+          await img.decode();
+          const c = document.createElement("canvas");
+          c.width = c.height = 40;
+          const ctx = c.getContext("2d")!;
+          const side = img.height * 0.088;
+          ctx.drawImage(img, img.width / 2 - side / 2, img.height * 0.257, side, side, 0, 0, 40, 40);
+          const px = ctx.getImageData(0, 0, 40, 40).data;
+          let delta = 0;
+          for (let i = 0; i < px.length; i += 4) delta += px[i] - px[i + 2];
+          return delta / (px.length / 4);
+        },
+        (await cv.screenshot()).toString("base64"),
+      );
+    };
+    assert.match(await rates.innerText(), /Blood 0\.36 L\/min\s+Sweat 5\.2 mL\/min/);
+    assert.ok((await chest()) > 24);
+    const menu = p.locator(".quick [aria-controls=experiment]");
+    const phone = await menu.isVisible();
+    if (phone) await menu.click();
+    await p.locator("#dose").fill("24");
+    await p.locator(".skinRates").filter({ hasText: "Blood 0.32" }).waitFor({ state: "attached" });
+    await ready();
+    if (phone) await menu.click();
+    assert.ok((await chest()) < -24);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "192");
+    await click("Skin");
+    await p.locator('canvas[data-preview="skin"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
