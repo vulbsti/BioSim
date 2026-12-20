@@ -201,6 +201,8 @@ Try [a meal after 90 minutes](http://localhost:3016/body/?case=meal&dose=75&t=18
 
 ## Insulin and storage
 
+- [One sugar on a glycogen branch](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=20&organ=liver&view=branch-tip~lobule!!hepatocyte-4&phase=.414&still=1&angle=glycogen-end&pose=.0139,-.119,.993,0,0,0). Choose **Follow sugar** at **Meet**. Switch to breakdown without moving time. Look between the gold and coral rings. Move to **One shorter** to see which group leaves with the sugar. Return to cell 4, or [enter via muscle](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&organ=muscle&view=reserve~inside) and choose **One branch** there.
+
 - [Two things at once in the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=20&organ=liver&view=lobule). Tap the cells above and below the flowing red cells. Gold marks stores from the meal. Violet marks other stores. Select **Stored** and **Broken down** in the last interval. Which is faster? Choose **See a net gain** and **See both at once** to compare two moments. Switch to [exercise](http://localhost:3016/body/?case=run&dose=65&t=120&organ=liver&view=lobule) for an example of drawing on reserves.
 
 At minute 60, compare the [pancreatic islet](http://localhost:3016/body/?case=meal&dose=75&t=120&organ=pancreas&view=islet), [liver cells](http://localhost:3016/body/?case=meal&dose=75&t=120&organ=liver&view=lobule) and [muscle storage](http://localhost:3016/body/?case=meal&dose=75&t=120&organ=muscle&view=reserve). Select **Transport** in muscle and switch between **Usual** and **Half sensitivity**. The insulin in blood and the response of the tissue can move in opposite directions. The gold clusters magnify stores from this meal.

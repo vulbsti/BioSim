@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Two things at once in the liver](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=20&organ=liver&view=lobule) · [PR 292](https://github.com/vulbsti/BioSim/pull/292). Select a cell by the vessel. Tap **Stored**, then **Broken down** at the same instant. **See a net gain** finds an interval when total storage rises. **See both at once** finds an interval when this meal adds to the stores as the liver draws on them faster.
+**Current work.** [One sugar on a glycogen branch](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=20&organ=liver&view=branch-tip~lobule!!hepatocyte-4&phase=.414&still=1&angle=glycogen-end&pose=.0139,-.119,.993,0,0,0) · [PR 293](https://github.com/vulbsti/BioSim/pull/293). From liver storage or muscle choose **One branch**. Pause at **Meet**, use **Follow sugar** and compare **Show storage** with **Show breakdown**. Return to the selected storage site.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Stay with the selected liver cell. Show a single transformation from glucose to a glycogen branch and what happens in reverse, then inspect how easy it is to return to the organ and continue to muscle. Review where the overview and whole-body anatomy still undersell working organs.
+**Next visible work.** Review the chamber cutaway and all six inside views together at filling and ejection. Look for tissue, attachment or continuity problems that prevent someone from seeing why a valve works. Review again in motion. Broaden to the outside body and other organs after the most visible problem.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 282 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 290 all 127 gallery previews and the additional 36 path illustrations decoded on the production build. At PR 272 each guided path was also checked at 340 pixels. At PR 291 all 276 Body checks passed. Repeat the complete walk after the new orientation and tissue work. The 11 Pulse unit checks passed at PR 254. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 282 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 290 all 127 gallery previews and the additional 36 path illustrations decoded on the production build. At PR 272 each guided path was also checked at 340 pixels. At PR 292 all 278 Body checks passed. Repeat the complete walk after the new orientation and tissue work. The 11 Pulse unit checks passed at PR 254. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · One sugar added or released · [PR 293](https://github.com/vulbsti/BioSim/pull/293)
+
+- Follow a single glucose unit as an existing outer end grows or shortens. The moving sugar, partner, changing link, enzyme, main chain and fork can be isolated. **One branch** opens from liver and muscle, with the first direction chosen from the incoming view and current activity. Switching directions preserves the paused frame, selection and pose. Returning restores the cell.
+- Sampled muscle transfers separately from the liver. The replay reports the amount for the selected organ and makes idle intervals explicit. Verified the illustrated attachment order, muscle balance, both entrances, link restoration, selection and movement of the following camera. A paused variant used to update the heading while leaving the old scene on screen. Now a changed view redraws once. Check the actual image at the same instant.
+- The teaching model enlarges the sugar relative to an enzyme. Rebuilt the display data byte for byte from the three source entries. The [reference folds](../public/ATTRIBUTION.md#one-glycogen-branch) are shared examples of human muscle synthase and liver phosphorylase. No local rate or atom-level trajectory is inferred.
 
 ### 20 December · What the liver stores and what it uses · [PR 292](https://github.com/vulbsti/BioSim/pull/292)
 

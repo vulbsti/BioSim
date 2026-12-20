@@ -7435,3 +7435,61 @@ test("The selected hepatocyte keeps its position, nucleus and stores while its n
   assert.equal(visible("glycogen"), dense);
   s.dispose();
 });
+import { branchEvent, branchTipScene } from "../../app/body/branchTip";
+import { releasingAt } from "../../app/body/glycogenStudy";
+import { terminal, attachedO } from "../../app/body/sugarChain";
+test("The ring changes its partner at the end of an intact glycogen branch", () => {
+  assert.ok(Math.abs(terminal.distanceTo(attachedO) - 0.144) < 1e-5);
+  for (let i = 0; i <= 200; i++) {
+    const t = i / 200;
+    for (const split of [true, false]) {
+      const a = branchEvent(t, split);
+      assert.ok(a.joined >= 0 && a.paired >= 0 && a.joined + a.paired <= 1.00001);
+      if (a.joined === 1) assert.ok(a.unit.length() < 1e-8 && a.turn === 0);
+      if (a.paired === 1) assert.ok(a.unit.distanceTo(a.other) < 1e-8);
+    }
+  }
+  assert.deepEqual(
+    [false, true].map((split) => [branchEvent(0, split).joined, branchEvent(1, split).joined]),
+    [
+      [0, 1],
+      [1, 0],
+    ],
+  );
+  const f = timeline("meal", 75, false, null, "mixed")[20];
+  const scene = branchTipScene();
+  for (const reverse of [false, true]) {
+    const d = studyFor(
+      "liver",
+      "branch-tip~lobule!!hepatocyte-4" + (reverse ? "~~split" : ""),
+      "meal",
+      true,
+    )!;
+    assert.equal(d.parent, "lobule~~hepatocyte-4");
+    const selected = studyFor("liver", targetAddress(d, "enzyme"), "meal", true)!;
+    assert.equal(selected.glycogen?.split, reverse);
+    for (const t of [0, 0.415, 0.46, 0.58, 0.8, 1]) {
+      scene.update(f, 0, 0, "", 1, t, false, d);
+      const link = scene.group.getObjectByName("link")!;
+      assert.equal(link.visible, branchEvent(t, reverse).joined > 0);
+      assert.ok(scene.follow!.distanceTo(branchEvent(t, reverse).unit) < 1e-9);
+    }
+  }
+  scene.dispose();
+});
+test("Liver and muscle choose which end reaction to illustrate from their individual transfers", () => {
+  const meal = timeline("meal", 75, false, null, "mixed");
+  assert.equal(releasingAt(meal[20], false, ""), true);
+  assert.equal(releasingAt(meal[20], false, "making"), false);
+  assert.equal(releasingAt(meal[20], true, ""), false);
+  const run = timeline("run", 65);
+  assert.equal(releasingAt(run[120], true, ""), true);
+  for (const t of [run, meal, timeline("meal", 75, false, "walk", "mixed")]) {
+    assert.equal(t[0].muscleFuel, undefined);
+    for (let i = 1; i < t.length; i++) {
+      const f = t[i],
+        a = f.muscleFuel!;
+      assert.ok(Math.abs(f.muscleStore - t[i - 1].muscleStore - a.made + a.split) < 1e-7);
+    }
+  }
+});
