@@ -270,6 +270,8 @@ Try [a meal after 90 minutes](http://localhost:3016/body/?case=meal&dose=75&t=18
 
 ## Insulin and storage
 
+- [Switch sensitivity as glucose enters muscle](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=901&still=1&compare=sensitivity). Change **Half sensitivity** to **Usual** at the same stop. Compare the purple carriers and the reading below them. Use **Compare both**, choose **New stores** and check the result of this same meal in both rows. **Back to route** returns to the held moment.
+
 - [Pause at membrane fusion](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=867&still=1&compare=sensitivity). Scrub a few steps in either direction. In the muscle circle the vesicle rises and joins the surface. The purple carriers spread and gold glucose crosses. Choose **Glucose uptake** to scrub the same event up close. [Watch the liver take up insulin](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=253&still=1&compare=sensitivity) to see a cell surface fold the other way, carrying bound insulin inside.
 
 - [Inspect muscle uptake](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=830&still=1&compare=sensitivity). The meal is held at minute 60 with half the usual insulin sensitivity. Select the name of a route stop to locate it on the body. Choose **Glucose uptake** to open the muscle cell surface. Move the delivery slider to see where the purple carriers arrive. **Back to insulin route** restores the stop. Move forward to **Muscle storage** to see what happens after entry.

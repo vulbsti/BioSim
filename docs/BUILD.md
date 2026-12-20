@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Pause at membrane fusion](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=867&still=1&compare=sensitivity) · [PR 362](https://github.com/vulbsti/BioSim/pull/362). The previews and detail views share the same moment through islet release, liver uptake, four intervals of a beat and muscle transport. The muscle window changes from response to stored sugar at the final stop.
+**Current work.** [Switch sensitivity as glucose enters muscle](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&watch=insulin&signalAt=901&still=1&compare=sensitivity) · [PR 363](https://github.com/vulbsti/BioSim/pull/363). Swap the two conditions in place during the insulin route. The comparison opens without discarding the held step.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Compare sensitivity at a held point on this route. A visitor should see what changed in the same tissue without ending the journey or moving the meal clock.
+**Next visible work.** Show both cell membranes side by side when comparing carriers. Scrub them together, enter either sample at the same phase and return to the held route.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 343 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 340 all 141 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 362 all 328 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 343 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 340 all 141 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 363 all 328 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Compare sensitivity during the insulin journey · [PR 363](https://github.com/vulbsti/BioSim/pull/363)
+
+- With a route open, the top controls switch sensitivity and compare the two runs. End route returns to the regular meal controls. The same pair of computed series supplies both switches. A sensitivity change pauses playback at its current position.
+- Compared the transporter pixels and response values on both layouts. Returned from paired storage results at the same camera, time and step. Checked the two choices during a chamber visit and while playing. The held stop belongs to this session. A direct link to a comparison opens that comparison independently.
 
 ### 20 December · Match the cellular event across scales · [PR 362](https://github.com/vulbsti/BioSim/pull/362)
 
