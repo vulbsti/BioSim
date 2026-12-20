@@ -11865,6 +11865,47 @@ try {
     assert.equal(await p.getByLabel("Open gastric gland").inputValue(), "59");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&t=48&still=1&pose=0,.015,1,0,0,0&angle=surface");
+    await ready();
+    const wave = p.getByLabel(/Scrub stomach contraction|Scrub gastric secretion/);
+    const height = p.getByLabel("Travel inside stomach");
+    await click("Go inside · Inside stomach");
+    await height.fill("73");
+    await wave.fill("38");
+    await p.waitForTimeout(460);
+    const cv = p.locator(".bodyScene canvas");
+    const origin = await cv.getAttribute("data-camera");
+    await click("One gland");
+    await heading("Gastric gland · Pit 1");
+    await p.locator('[data-loupe="pit"][data-rect]').waitFor();
+    assert.equal(await wave.inputValue(), "38");
+    assert.equal(await p.getByRole("button", { name: "Food level", exact: true }).count(), 0);
+    await click("pH 4");
+    await ready();
+    await click("Add protein & fat");
+    await ready();
+    await click("Food level");
+    await p.getByLabel("Inspect a protein sample").selectOption("5");
+    await p.locator("[data-loupe=coil4]").filter({ hasText: "Joined" }).waitFor();
+    assert.equal(await wave.inputValue(), "38");
+    await click("Whole gland");
+    await click("See Pit 1");
+    await p.locator("canvas[data-extent=gastric-pits][data-target=pit-1]").waitFor();
+    assert.equal(await wave.inputValue(), "38");
+    await click("Juice reaches the meal");
+    await click("Back inside");
+    await p.locator("canvas[data-extent=gastric-cavity]").waitFor();
+    assert.equal(await wave.inputValue(), "76");
+    assert.equal(await height.inputValue(), "73");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await p.waitForTimeout(410);
+    assert.equal(await cv.getAttribute("data-camera"), origin);
+    await click("One gland");
+    await click("Back inside");
+    await height.waitFor();
+    assert.equal(await height.inputValue(), "73");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

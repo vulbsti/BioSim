@@ -9135,3 +9135,19 @@ test("Protein examples split in proportion to the stomach pools and the same sel
     lens.dispose();
   }
 });
+import { pitOnFold } from "../../app/body/glandStudy";
+test("A cavity visit keeps its origin while offering one illustrated fold. A selected pit takes precedence", () => {
+  const origin = address("cutaway", "cutaway~surface", "juice") + "~inside";
+  const gland = studyFor("stomach", address("gland", origin), "meal", true)!;
+  assert.equal(gland.gastricPit, 1);
+  assert.equal(gland.parent, origin);
+  assert.equal(gland.back, "Back inside");
+  const pit = studyFor("stomach", pitOnFold(gland), "meal", true)!;
+  assert.equal(pit.parent, origin);
+  assert.equal(pit.back, "Back inside");
+  const specific = address("antrum", origin, "pit-13");
+  const other = studyFor("stomach", address("gland", specific), "drink")!;
+  assert.equal(other.gastricPit, 13);
+  assert.equal(pitOnFold(other), specific);
+  assert.equal(studyFor("stomach", "gland~cutaway", "meal", true)!.gastricPit, undefined);
+});

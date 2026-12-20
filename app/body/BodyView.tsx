@@ -74,7 +74,7 @@ import { batches, biteId } from "./receiving";
 import { bodyBend } from "./bend";
 import { gastricState, squeezeSeconds } from "./gastric";
 import { sampleLens, isolatedCoil } from "./foodProtein";
-import { cutShare, portionNumber, splitAt, samples as proteinSamples } from "./glandStudy";
+import { pitOnFold, cutShare, portionNumber, splitAt, samples as proteinSamples } from "./glandStudy";
 import { pitWindow } from "./glandJuice";
 import { pitNumber, pitSites } from "./gastricPits";
 import { parathyroids } from "./calciumStudy";
@@ -248,6 +248,7 @@ import {
 import { glandTarget, glandView, isolatedGland } from "./glandSurface";
 import { isLandmark, landmarks } from "./landmarks";
 import { organs, regions, type Region } from "./organs";
+import { additions } from "./recipe";
 import { type Series, type Frame, type Case, type Metric, display, readings } from "./model";
 import { FlowMap, projectFlow } from "./FlowMap";
 import { flowLayer, regionsOfFlow, traceRegion, flowVolume, flowView, routeWindow } from "./flow";
@@ -312,6 +313,7 @@ type Props = {
   bladderAction: { disabled: boolean; title: string; trigger: () => void };
   reference: Frame;
   acid?: {
+    addFood: () => void;
     time: (minute: number) => void;
     higher: boolean;
     change: (higher: boolean) => void;
@@ -7523,6 +7525,16 @@ export function BodyView(props: Props) {
             {depth.kind === "barrier" && passed && (
               <BarrierProbe clock={passed} depth={opening} low={!!depth.blocked} />
             )}
+            {depth.kind === "gland" && props.acid && !props.digestion.mixed && (
+              <button
+                className="depthBack"
+                onClick={props.acid.addFood}
+                disabled={props.acid.pending}
+                title={"Add " + additions.protein + " g protein and " + additions.fat + " g fat to this meal"}
+              >
+                Add protein &amp; fat
+              </button>
+            )}
             {!inStomach &&
               props.digestion.mixed &&
               (depth.kind === "gland" ||
@@ -10800,6 +10812,7 @@ export function BodyView(props: Props) {
       )}
       {state === "ready" && gastricPanel && !bendTip && !onPortion(zone) && (
         <GastricCycle
+          initialSeconds={gastricTime.current}
           pit={pit}
           into={underPit?.amountVisible ? (underPit.water ? "water" : "meal") : undefined}
           bar={gastricBar}
@@ -11551,10 +11564,11 @@ export function BodyView(props: Props) {
           <i aria-hidden="true" />
           <button
             className="glass"
-            aria-label={"Return to Pit " + pit}
+            aria-label={(pitOnFold(depth) === depth.parent ? "Return to Pit " : "See Pit ") + pit}
             onClick={() => {
               facePits(true);
-              study(depth.parent);
+              traceBite(0);
+              study(pitOnFold(depth));
             }}
           >
             <span className="insideGlass">

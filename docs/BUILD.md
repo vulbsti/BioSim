@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Compare the same protein sample](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=gland~antrum!cutaway!pit-1~coil-5&angle=food-level&phase=.12&still=1&pose=-.082,.131,.988,0,0,0&cut=59&compare=acidity) · [PR 351](https://github.com/vulbsti/BioSim/pull/351). Tap a strand above the gland or choose Sample 5 at **Food level**. Compare the linked magnifications at 24 minutes. At the start both are joined. Tap either lens to see one successful cut and return to the comparison.
+**Current work.** [Start with the usual meal](http://localhost:3016/body/?case=meal&dose=75&t=48&still=1&pose=0,.015,1,0,0,0&angle=surface) · [PR 352](https://github.com/vulbsti/BioSim/pull/352). Open **Inside stomach**, then **One gland**. Add the mixed meal here to try the protein comparison. See the pit on a fold or go straight back into the cavity. Both visits remember location, squeeze phase and meal time.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Walk through a first visit from the whole-body view on both screens. Try to find a working interior without a saved link. Improve the most consequential gap between a visible body response, the part responsible and its next destination.
+**Next visible work.** Open the pancreas and liver without leaving the body. Check how a small target can be picked, inspected at a useful scale and found again when stepping back on both phone and desktop.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 343 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 340 all 141 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 351 all 319 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 343 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 340 all 141 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 352 all 320 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Find a working gland from the first visit · [PR 352](https://github.com/vulbsti/BioSim/pull/352)
+
+- Made **One gland** accessible at any height inside the cavity. The numbered pit belongs to the separate illustrated fold. Visiting a particular pit first still takes precedence.
+- Kept the choice of acidity, carbohydrate amount, experiment time and contraction phase when adding 24 g of protein and 18 g of fat. A meal with no protein never offers a sample until the food changes.
+- Replayed both returns from a cavity depth of 73 on a phone layout and desktop. Checked camera, phase and time after the round trip.
 
 ### 20 December · Protein above the lining · [PR 351](https://github.com/vulbsti/BioSim/pull/351)
 

@@ -98,6 +98,7 @@ export function PortionCycle({
 }
 
 export function GastricCycle({
+  initialSeconds,
   pit = 0,
   into,
   bar,
@@ -105,6 +106,7 @@ export function GastricCycle({
   playing,
   toggle,
 }: {
+  initialSeconds: number;
   pit?: number;
   into?: "meal" | "water";
   bar: RefObject<HTMLDivElement | null>;
@@ -168,7 +170,7 @@ export function GastricCycle({
           min={0}
           max={99}
           aria-label={pit ? "Scrub gastric secretion" : "Scrub stomach contraction"}
-          defaultValue={0}
+          defaultValue={Math.min(99, Math.round(100 * releaseAt(pit, initialSeconds / squeezeSeconds)))}
           onInput={(e) => select(Number(e.currentTarget.value))}
         />
       </div>
