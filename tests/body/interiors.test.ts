@@ -7546,3 +7546,47 @@ test("From the ventricle and both sides of the pulmonary turn the same cells adv
     blood.dispose();
   }
 });
+import { bodyBend } from "../../app/body/bend";
+
+test("A portion passes the same gate and moves into the bend on the body", () => {
+  const s = bodyBend(),
+    meal = timeline("meal", 75, false, null, "mixed"),
+    sip = timeline("drink", 600)[24];
+  const stream = s.group.getObjectByName("portion") as T.Mesh;
+  const section = (after: number) => {
+    const p = stream.geometry.getAttribute("position"),
+      uv = stream.geometry.getAttribute("uv");
+    const box = new T.Box3(),
+      where = (pylorusAt + after) / crossSection(1).s;
+    let nearest = Infinity;
+    for (let i = 0; i < uv.count; i++) {
+      const delta = Math.abs(uv.getX(i) - where);
+      if (delta > nearest) continue;
+      if (delta < nearest) {
+        nearest = delta;
+        box.makeEmpty();
+      }
+      box.expandByPoint(new T.Vector3().fromBufferAttribute(p, i));
+    }
+    return box;
+  };
+  const width = (d: number) => section(d).getSize(new T.Vector3()).length();
+  for (const f of [meal[48], sip]) {
+    s.update(f, 0, 0, "", 1, 0.7 * squeezeSeconds);
+    const throat = section(0);
+    assert.ok(
+      throat.getCenter(new T.Vector3()).distanceTo(crossSection(pylorusAt / crossSection(1).s).p) < 2,
+    );
+    assert.ok(width(0) > 3 && stream.visible);
+    const before = width(20);
+    s.update(f, 0, 0, "", 1, 0.94 * squeezeSeconds);
+    assert.ok(width(0) < 0.15);
+    assert.ok(width(20) > 1.4 * before);
+    s.group.updateMatrixWorld(true);
+    const pick = crossSection(papillaAt / crossSection(1).s).p;
+    assert.ok(s.pick(new T.Raycaster(pick.clone().add(new T.Vector3(0, 0, 160)), new T.Vector3(0, 0, -1))));
+  }
+  s.update(meal[0], 0, 0, "", 1, 0.7 * squeezeSeconds);
+  assert.ok(width(0) < 0.15 && width(20) < 0.15);
+  s.dispose();
+});

@@ -6134,16 +6134,18 @@ try {
       assert.equal(await cv.getAttribute("data-camera"), camera);
       assert.equal(await menu.inputValue(), id);
     }
-    await heartHit(0.095, 0.49, "mitral");
+    await heartHit(0.089, 0.518, "mitral");
     await heading("Mitral valve");
     assert.equal(await dial.getAttribute("data-stage"), "Open");
     await heartHit(0.08, 0.67, "lv");
     await heading("Left ventricle");
     const filled = parseFloat(await dial.locator("output").innerText());
-    await heartHit(-0.09, 0.525, "tricuspid");
+    // The arch now fits in the frame. The right valve's pale cords
+    // are a separate target beside the leaflet.
+    await heartHit(-0.151, 0.525, "tricuspid");
     await heartHit(-0.12, 0.64, "rv");
     await heartHit(0.1, 0.36, "la");
-    await heartHit(0.07, 0.49, "mitral");
+    await heartHit(0.066, 0.518, "mitral");
     await click("Ejection");
     await p.locator('.chamberDial[data-stage="Closed"]').waitFor();
     assert.equal(await open.inputValue(), "77");
@@ -11292,6 +11294,40 @@ try {
     await check("Pancreas");
     await tag("Liver").press("Enter");
     await check("Liver");
+  }
+  {
+    // A tap on the moving C-shaped wall selects it on the body.
+    // Only the explicit action below moves to the detailed bend.
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=stomach&scope=body&still=1&phase=.7&angle=surface&pose=0,.015,1,0,0,0",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas");
+    await p.locator("canvas[data-preview=stomach][data-camera]").waitFor();
+    const before = await cv.getAttribute("data-camera");
+    const b = (await cv.boundingBox())!,
+      x = b.x + b.width / 2 - 0.082 * b.height,
+      y = b.y + 0.405 * b.height;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await heading("Duodenum");
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    const selected = p.getByLabel("Bowel sections");
+    assert.equal(await selected.inputValue(), "surface~duodenum~activity");
+    await click("Open bend");
+    const wave = p.getByLabel("Scrub stomach contraction");
+    await p.locator("canvas[data-tissue=bend]").waitFor();
+    assert.equal(await wave.inputValue(), "70");
+    await wave.fill("94");
+    await click("Back to body");
+    await p.locator("canvas[data-preview=gut]").waitFor();
+    await heading("Duodenum");
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    await click("Open bend");
+    await p.locator("canvas[data-tissue=bend]").waitFor();
+    assert.equal(await wave.inputValue(), "94");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

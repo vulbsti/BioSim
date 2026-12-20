@@ -22,10 +22,7 @@ import {
 } from "./inlet";
 import { bendGrid, bendIndex } from "./villusSite";
 
-const innerRows = bendGrid.along,
-  pad = bendGrid.extension,
-  count = innerRows + pad * 2,
-  tau = 2 * pi;
+const tau = 2 * pi;
 type Grid = ReturnType<typeof sheet>;
 function put(grid: Grid, i: number, j: number, r: Ring, x: number, z: number) {
   const { p, side: u, front: w } = r;
@@ -79,16 +76,30 @@ function wallSection(
 }
 
 export function bendScene(meshes?: BodyMeshes): InteriorScene {
+  return makeBend(meshes, false);
+}
+
+// At body scale keep the wall, gate and moving fluid registered to
+// their inspection view. The individual villi belong in the close-up.
+export function bodyBend(): InteriorScene {
+  return makeBend(undefined, true);
+}
+function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): InteriorScene {
+  const innerRows = atBodyScale ? 112 : bendGrid.along,
+    pad = atBodyScale ? 0 : bendGrid.extension,
+    count = innerRows + pad * 2;
   const scene = diorama(),
     { add } = scene;
   const rows = extendedBend(innerRows, pad);
   const last = innerRows + pad;
   const end = rows[last].s;
-  const wall = sheet(count, 40),
-    lining = sheet(count, bendGrid.across),
-    cuts = [sheet(count, 13), sheet(count, 13)],
-    caps = [sheet(7, 72), sheet(7, 72)],
-    liquid = sheet(count, 64);
+  const around = atBodyScale ? 24 : bendGrid.across,
+    thickness = atBodyScale ? 5 : 13;
+  const wall = sheet(count, atBodyScale ? 18 : 40),
+    lining = sheet(count, around),
+    cuts = [sheet(count, thickness), sheet(count, thickness)],
+    caps = [sheet(7, around), sheet(7, around)],
+    liquid = sheet(count, atBodyScale ? 14 : 64);
   // The cut angle sets the folds and ridges. Reuse those directions and
   // local offsets while only the radius of the wall changes with the wave.
   let lastCut = -1;
@@ -129,7 +140,7 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
   const stream = add("portion", new T.Mesh(liquid.g, currentPaint));
   const waterPaint = tissue(0xffffff, "fluid", 0.17, 1.7, 0.15);
   waterPaint.vertexColors = true;
-  const fragments = new T.IcosahedronGeometry(1, 2);
+  const fragments = new T.IcosahedronGeometry(1, atBodyScale ? 0 : 2);
   const grains = fragments.getAttribute("position");
   for (let i = 0; i < grains.count; i++) {
     const x = grains.getX(i),
@@ -144,8 +155,8 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
   const scratch = new T.Object3D(),
     tone = new T.Color();
   const anchor = rows.findIndex((r) => r.s >= papillaAt);
-  const leaves = mucosalLeaves(scene, rows, lining);
-  const orifice = add("papilla", duodenalPapilla());
+  const leaves = atBodyScale ? undefined : mucosalLeaves(scene, rows, lining);
+  const orifice = atBodyScale ? undefined : add("papilla", duodenalPapilla());
   const context = meshes?.get("pancreas")?.geometry;
   const shell = outerPaint(true, 0xf0a469);
   shell.side = T.FrontSide;
@@ -157,7 +168,7 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
     m.renderOrder = 2;
     external.push(m);
   }
-  const ducts = ["FJ3079", "FJ1896"].map((id, i) => {
+  const ducts = (atBodyScale ? [] : ["FJ3079", "FJ1896"]).map((id, i) => {
     const source = meshes?.structures.get(id);
     const key = i ? "pancreas" : "bile";
     const light = current(i ? 0x4eaa98 : 0x9fa342, i ? 0x89ffec : 0xd3f859, 3.6);
@@ -185,8 +196,8 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
   const crumb = new T.Color(0xb4501e);
   const bileColor = new T.Color(0xc0bf38),
     fluidColor = new T.Color(0x95d8aa);
-  const pieces = pylorusPieces(scene, currentPaint);
-  const turn = movingBend(scene.group);
+  const pieces = atBodyScale ? undefined : pylorusPieces(scene, currentPaint);
+  const turn = atBodyScale ? undefined : movingBend(scene.group);
   let aboard = false;
   let time = 0;
   function meniscus(h: ReturnType<typeof passing>, x: number) {
@@ -214,8 +225,10 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
       const mix = blend * (0.2 + 0.8 * variation);
       const crest = state.fed ? 0.13 * h.pulse ** 2 * (0.5 + 0.5 * cos(2 * a + phase * 0.15)) : 0;
       const light = 0.95 + 0.16 * ridge + crest;
+      const arrival = atBodyScale && state.fed && s > pylorusAt - 4 ? h.pulse * Math.sqrt(state.load.out) : 0;
       if (state.water) temp.copy(aqua).lerp(sky, 0.07 + 0.27 * variation);
       else temp.copy(rich).lerp(pale, mix + 0.1 * variation);
+      if (arrival > 0) temp.lerp(state.water ? sky : pale, 0.76 * arrival);
       if (aboard && trail > 0) {
         // The streams spread into the passing surface. Leave the colors
         // only long enough to show where the secretions entered.
@@ -249,6 +262,7 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
   }
   const origin = v3();
   function secretion(a: Inlet) {
+    if (!orifice) return;
     const r = rows[anchor];
     const inner = passing(r, a).inside;
     origin
@@ -341,7 +355,7 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
       if (through)
         for (let beat = 0; beat <= 2; beat++) {
           const p = beat + a.motion.phase;
-          for (let k = 0; k < 56; k++) {
+          for (let k = 0; k < (atBodyScale ? 9 : 56); k++) {
             const turn = p + (k === 0 ? 0 : (noise(k + 71) - 0.5) * (k < 7 ? 0.055 : 0.216));
             const ring = portionRing(turn);
             if (ring.s < 1 || ring.s >= end) continue;
@@ -350,17 +364,18 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
         }
       // Other pieces circulate on their side of the gate. Coarse
       // contents get pushed back and residue mixes between pulses.
-      for (let k = 0; k < 145; k++) {
-        const upstream = k < 45;
-        if (!(upstream ? a.load.amountVisible : a.amount > 0)) continue;
-        const s = upstream
-          ? 5 + (pylorusAt - 15) * noise(k + 91)
-          : pylorusAt + 13 + (end - pylorusAt - 19) * noise(k + 11);
-        const movement = upstream ? 4.7 : 6.9;
-        const turn = time / squeezeSeconds;
-        const r = crossSection((s + movement * sin(tau * turn + k * 1.36)) / end);
-        putCrumb(r, k + 149, turn, false);
-      }
+      if (!atBodyScale)
+        for (let k = 0; k < 145; k++) {
+          const upstream = k < 45;
+          if (!(upstream ? a.load.amountVisible : a.amount > 0)) continue;
+          const s = upstream
+            ? 5 + (pylorusAt - 15) * noise(k + 91)
+            : pylorusAt + 13 + (end - pylorusAt - 19) * noise(k + 11);
+          const movement = upstream ? 4.7 : 6.9;
+          const turn = time / squeezeSeconds;
+          const r = crossSection((s + movement * sin(tau * turn + k * 1.36)) / end);
+          putCrumb(r, k + 149, turn, false);
+        }
     }
     if (debris.instanceColor) debris.instanceColor.needsUpdate = true;
     instancedEnd(debris, n);
@@ -375,7 +390,7 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
     },
     pick(ray) {
       const hit = scene.firstHit(ray);
-      return hit ? (leaves.site(hit) ?? hit.object.name) : undefined;
+      return hit ? (leaves?.site(hit) ?? hit.object.name) : undefined;
     },
     update(f, dt, _breath, target, opening, elapsed, _late, info) {
       time = elapsed ?? time + dt;
@@ -387,7 +402,7 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
       }
       for (const cap of ends) cap.visible = !extended;
       aboard = !!info?.lumen;
-      turn(a, aboard);
+      turn?.(a, aboard);
       for (const m of external) m.visible = !aboard;
       const max = aboard ? 0 : opening * 1.32;
       const recut = lastCut !== max;
@@ -409,6 +424,14 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
       for (let i = 0; i <= count; i++) {
         const r = rows[i],
           h = passing(r, a);
+        if (atBodyScale && r.s < 23) {
+          // Tuck the near cap under the atlas stomach. The moving gate
+          // itself is clear of the overlap.
+          const inset = 1 - 0.34 * smooth(23, 0, r.s);
+          h.inside *= inset;
+          h.outside *= inset;
+          h.fluid *= inset;
+        }
         const gap = max * (0.91 + 0.078 * sin(0.118 * r.s));
 
         for (let j = 0; j <= wall.columns; j++) {
@@ -451,8 +474,8 @@ export function bendScene(meshes?: BodyMeshes): InteriorScene {
       for (const g of [wall, lining, ...cuts, ...caps]) g.finish();
       if (stream.visible) liquid.finish();
       particles(a);
-      pieces(a, aboard, meniscus);
-      leaves.move(portionRing(time / squeezeSeconds).s, aboard, site);
+      pieces?.(a, aboard, meniscus);
+      leaves?.move(portionRing(time / squeezeSeconds).s, aboard, site);
       secretion(a);
     },
   };

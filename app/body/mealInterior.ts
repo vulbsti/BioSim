@@ -67,7 +67,7 @@ float above(vec3 q,float level,float time,bool water,out vec3 flow,out float gra
 }
 vec3 contents(vec3 point,vec3 eye,vec3 outer,float edge){
   // The registered first bend takes over at the end of the antrum.
-  if(mealView.w>.5&&point.x<0.&&point.y<1167.&&point.x+.61*(point.z-57.)<-8.)discard;
+  if(mealView.w>.5&&point.x<0.&&point.y<1167.&&point.x+(mealView.w>1.5?.23:.61)*(point.z-57.)<-8.)discard;
   // Reveal from the left, preserving the same points under the cursor.
   float cut=(1.-smoothstep(.037,.397,edge))*smoothstep(-4.,4.,mealCut*146.-34.-point.x);
   if(cut<.001)return outer;
