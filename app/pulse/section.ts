@@ -5,7 +5,10 @@ import { CHAMBERS, VALVES, atPhase, type Chamber, type HeartCycle, type Valve } 
 // Best-fit plane through the centres of the four source cavities. The
 // offset is in the same local millimetres used by the heart renderer.
 export const fourChamberNormal = new T.Vector3(0.259, 0.905, 0.338).normalize();
-export const cutAt = (wall: number) => -23 + wall * (0.67 + (0.48 * wall) / 100);
+// Keep the valve depths. At the closed end, clear the last of the arch
+// (~61.5 mm) with a small margin so the first drag cuts actual tissue.
+export const cutAt = (wall: number) =>
+  -23 + wall * (0.67 + (0.48 * wall) / 100) - 0.0081 * Math.max(0, wall - 40) ** 2;
 // The inflow valves and the two outflow valves lie at different depths.
 export function viewForValve(k: Valve) {
   return k === "aortic" ? 23 : k === "pulmonary" ? 38 : 7;
