@@ -2569,7 +2569,7 @@ test("the assembled body retains every selectable range, group and connection", 
       for (let i = start; i < start + count; i++) {
         const v = g.index!.getX(i);
         if (traffic.getX(v) > 0)
-          values.push([channel.getX(v), channel.getY(v), channel.getZ(v), traffic.getY(v)]);
+          values.push([channel.getX(v), channel.getY(v), channel.getZ(v), traffic.getY(v), channel.getW(v)]);
       }
       return values;
     }
@@ -2626,9 +2626,33 @@ test("the assembled body retains every selectable range, group and connection", 
     direction("vessels", "FJ2966", 2, 1);
     direction("veins", "FJ2933", 3, -1);
     direction("veins", "FJ3438", 0, -1);
+    // A point farther down a given branch is reached later. The veins
+    // carry the opposite sign to the arteries. Use actual surface vertices.
+    const intervals = [
+      ["veins", "FJ1853"],
+      ["veins", "FJ1893"],
+      ["veins", "FJ2415"],
+      ["vessels", "FJ2966"],
+      ["veins", "FJ2933"],
+      ["vessels", "FJ3413"],
+      ["vessels", "FJ1932"],
+    ] as const;
+    let before = -1;
+    for (const [side, id] of intervals) {
+      const samples = wall(side, id).sort(([a], [b]) => a - b);
+      assert.ok(samples.length > 1, id);
+      const first = samples[0][4],
+        last = samples.at(-1)![4];
+      assert.ok(first >= before && last > first && last <= 1, id + " is reached in circulation order");
+      before = last;
+    }
+    net.draw(f, 0, 0, 3, "all", "lungInsulin", 0.521);
+    assert.equal(vessels.material.uniforms.lungLevel.value, f.lungInsulin);
+    assert.equal(body.get("veins")!.material.uniforms.signalTime.value, 0.521);
     net.draw(f, 0, 0, 3, "all", "action");
     assert.equal(signals.w, 4);
     net.draw(f, 0, 0, 2);
+    assert.equal(vessels.material.uniforms.signalTime.value, -1, "leaving the replay clears its front");
     assert.ok(
       wall("veins", "FJ2933").every((a) => a[3] === 0),
       "switching back releases the insulin mask",

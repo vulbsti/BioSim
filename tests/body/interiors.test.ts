@@ -7880,3 +7880,17 @@ test("Meal and Water distinguish the filling replay and a visit to the current c
   assert.equal(f.get("filling"), "165");
   assert.ok(nearOrgan(here[1].place, "stomach", "swallow"));
 });
+
+test("the insulin replay uses the independent blood pools and bounds its bookmark", async () => {
+  const { signalStops, signalBookmark, signalIndex } = await import("../../app/body/InsulinJourney");
+  const position = (suffix: string) =>
+    signalBookmark(new URLSearchParams("case=meal&watch=insulin&signalAt=" + suffix));
+  assert.equal(position("0"), 0);
+  assert.equal(position("1000"), 1000);
+  for (const invalid of ["1001", "x", "-1", "35.5", "9&pair=1", "50&organ=heart"])
+    assert.equal(position(invalid), undefined);
+  assert.equal(signalStops[signalIndex(377)].metric, "venousInsulin");
+  assert.equal(signalStops[signalIndex(567)].metric, "lungInsulin");
+  assert.equal(signalStops[signalIndex(823)].metric, "action");
+  assert.equal(signalStops[signalIndex(1000)].metric, "mealMuscle");
+});

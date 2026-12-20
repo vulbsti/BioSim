@@ -1,3 +1,4 @@
+import { useSignalReplay, signalBookmark, signalIndex, signalStops } from "./InsulinJourney";
 import { faceActivity, fromFace } from "./faceActivity";
 import { followingAllowed } from "./outletPortion";
 import { entryAt } from "./inlet";
@@ -151,6 +152,11 @@ const startingRegion =
 const initialFocus = journey[initialStage]?.region ?? regions.find((k) => k === startingRegion) ?? null;
 const returnOrbit = beatOrbit(params);
 const markedView = readView(params);
+const initialSignal = signalBookmark(params);
+const launchMetric =
+  initialSignal === undefined
+    ? (params.get("trace") as Metric | null)
+    : signalStops[signalIndex(initialSignal)].metric;
 const resumeBeat =
   ((initialFocus === "liver" || initialFocus === "kidneys") &&
     params.get("view")?.split("~")[0] === "caval-return") ||
@@ -336,7 +342,7 @@ export default function Body() {
       () =>
         siteTrace(
           studyFor(initialFocus, params.get("view") ?? "", start.id, recipeFor(start.id, params) === "mixed"),
-        ) ?? (params.get("trace") as Metric | null),
+        ) ?? launchMetric,
     );
   const [replays] = useState(() => {
     const cache = new Map<StudyKind, SceneClock>();
@@ -362,10 +368,11 @@ export default function Body() {
   const [paired, setPaired] = useState(
     params.get("pair") === "1" && start.id === "meal" && params.get("watch") === "insulin",
   );
-  const [wholeMetric, saveMetric] = useState<Metric | null>(params.get("trace") as Metric | null);
+  const [wholeMetric, saveMetric] = useState<Metric | null>(launchMetric);
   const [play, run] = useState(false),
     [moving, animate] = useState(
       !markedView?.frozen &&
+        initialSignal === undefined &&
         resumeBeat === undefined &&
         !matchMedia("(prefers-reduced-motion: reduce)").matches,
     );
@@ -490,6 +497,21 @@ export default function Body() {
   const compareInsulin =
     watch && config.id === "meal" && (config.trial === "sensitivity" || config.trial === null);
   const pairMode = paired && compareInsulin;
+  const signalReplay = useSignalReplay(
+    initialSignal,
+    watch && config.id === "meal" && !pairMode,
+    !focus,
+    moving,
+    metric,
+    (m) => {
+      pick(m);
+      saveMetric(m);
+    },
+    (go) => {
+      run(false);
+      animate(go);
+    },
+  );
   const shown = pairMode && !focus ? { ...config, trial: "sensitivity" as const } : config;
   const usual = compareInsulin && shown.trial === null;
   const requested = usual ? { ...shown, trial: "sensitivity" as const } : shown;
@@ -553,6 +575,7 @@ export default function Body() {
     pick(r ? (wholeMetric && links[wholeMetric]?.[0] === r ? wholeMetric : null) : wholeMetric);
   }
   function trace(m: Metric) {
+    if (!focus && signalReplay.active && signalReplay.jump(m)) return;
     pick(m);
     if (!focus || transfer || bowel) saveMetric(m);
   }
@@ -900,7 +923,13 @@ export default function Body() {
       ? [
           "glucose",
           "release",
-          metric === "portalInsulin" || metric === "liverInsulin" || metric === "action" ? metric : "insulin",
+          metric === "portalInsulin" ||
+          metric === "liverInsulin" ||
+          metric === "venousInsulin" ||
+          metric === "lungInsulin" ||
+          metric === "action"
+            ? metric
+            : "insulin",
           "mealMuscle",
         ]
       : !focus && data.trial === "aldosterone"
@@ -1759,7 +1788,11 @@ export default function Body() {
       choose(null);
       return;
     }
-    choose(next?.[0] ?? null);
+    if (!next) {
+      returnToBodyOnOverview();
+      return;
+    }
+    choose(next[0]);
     if (id === "heat" && next?.[0] === "skin") study("sweat");
     if (id === "run" && next?.[0] === "vessels") study("delivery");
     if (id === "run" && (next?.[0] === "heart" || next?.[0] === "lungs")) study("activity");
@@ -1779,7 +1812,7 @@ export default function Body() {
     if (id === "meal" && next?.[0] === "pancreas") study("islet");
     if (id === "meal" && next?.[0] === "liver") study("lobule");
     if (id === "meal" && next?.[0] === "muscle") study("reserve~inside");
-    pick(next?.[1] ?? null);
+    pick(next[1]);
   }
   const shares = depth ? [] : balance(id, preview ? null : focus, data.frames[i], wholeMetric);
   const pickingOnBody = !focus || preview;
@@ -1918,7 +1951,11 @@ export default function Body() {
       ? part
       : null;
   const direct = preview && currentPart ? partEntry(focus, currentPart, id, mixed) : undefined;
-  const returnToBody = () => (entered && focus ? inspect(entered, true) : choose(null));
+  function returnToBodyOnOverview() {
+    if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+    choose(null);
+  }
+  const returnToBody = () => (entered && focus ? inspect(entered, true) : returnToBodyOnOverview());
   const siteAction = direct
     ? {
         label: direct.label,
@@ -1991,11 +2028,13 @@ export default function Body() {
         : waterOverview
           ? "When do the kidneys save water?"
           : hormoneOverview
-            ? k === "portalInsulin" && !pairMode
-              ? "How does insulin reach the liver?"
-              : k === "liverInsulin" && !pairMode
-                ? "How much insulin gets through?"
-                : "How does insulin affect muscle?"
+            ? signalReplay.active
+              ? "Where does insulin go?"
+              : k === "portalInsulin" && !pairMode
+                ? "How does insulin reach the liver?"
+                : k === "liverInsulin" && !pairMode
+                  ? "How much insulin gets through?"
+                  : "How does insulin affect muscle?"
             : pending
               ? p.question
               : (question(data, frame) ?? p.question));
@@ -2006,13 +2045,15 @@ export default function Body() {
       : waterOverview
         ? regulationNote(frame, k)
         : hormoneOverview
-          ? compareInsulin
-            ? responseNote(normal, reduced, k, pairMode)
-            : k === "action"
-              ? "Insulin in blood and its effect can differ. Half sensitivity halves the change in action above baseline for a given signal. Blood insulin itself can change."
-              : k === "portalInsulin"
-                ? "Insulin reaches the liver first. The liver removes some of it. Both blood readings use the same reference, the resting arterial level."
-                : "Watch the pancreas release insulin into blood. Compare the signal with muscle’s response. Gold marks sugar. Tap either sample to locate it on the body."
+          ? signalReplay.active
+            ? signalReplay.stage.note
+            : compareInsulin
+              ? responseNote(normal, reduced, k, pairMode)
+              : k === "action"
+                ? "Insulin in blood and its effect can differ. Half sensitivity halves the change in action above baseline for a given signal. Blood insulin itself can change."
+                : k === "portalInsulin"
+                  ? "Insulin reaches the liver first. The liver removes some of it. Both blood readings use the same reference, the resting arterial level."
+                  : "Watch the pancreas release insulin into blood. Compare the signal with muscle’s response. Gold marks sugar. Tap either sample to locate it on the body."
           : depth
             ? depth.kind === "reservoir" && emptyAt && !depth.target
               ? (emptyMode === "open"
@@ -2943,6 +2984,8 @@ export default function Body() {
           )}
         </section>
         <BodyView
+          signalReplay={hormoneOverview && !pairMode ? signalReplay : undefined}
+          returnSignal={preview && signalReplay.active ? returnToBodyOnOverview : undefined}
           locate={locate}
           related={
             focus && !preview && activityCount

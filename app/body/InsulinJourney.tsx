@@ -1,0 +1,269 @@
+import { useRef, useState, useEffect } from "react";
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
+import { display, type Frame, type Metric } from "./model";
+import type { Region } from "./organs";
+
+// Positions belong to an explanatory replay at ONE meal instant.
+// No clock conversion, per-branch concentrations or tracked molecules.
+export const signalStops = [
+  {
+    at: 0,
+    metric: "release",
+    organ: "pancreas",
+    title: "Pancreas releases insulin",
+    note: "The pancreas releases insulin into the blood. Teal marks the signal. The route shows the order of events at this meal time. Its speed is illustrative.",
+  },
+  {
+    at: 76,
+    metric: "portalInsulin",
+    organ: "liver",
+    title: "Portal vein to liver",
+    note: "Small veins drain toward the portal vein. Follow the light as it branches inside the liver. Blood from an artery joins it there.",
+  },
+  {
+    at: 201,
+    metric: "liverInsulin",
+    organ: "liver",
+    title: "The liver takes some up",
+    note: "Some insulin enters liver cells. The reading shows the level left in blood leaving the liver. Select the liver sample to see what gets through.",
+  },
+  {
+    at: 301,
+    metric: "venousInsulin",
+    organ: "heart",
+    title: "Veins to the right heart",
+    note: "The hepatic veins empty into the large vein behind the liver. That blood mixes with the rest of the returning blood. Here you see the combined venous level.",
+  },
+  {
+    at: 393,
+    metric: "venousInsulin",
+    organ: "heart",
+    title: "Right heart to lungs",
+    note: "The right ventricle pumps the returning blood into both lungs. Insulin travels in the same blood. This reading still describes the venous supply.",
+  },
+  {
+    at: 492,
+    metric: "lungInsulin",
+    organ: "lungs",
+    title: "Lungs to the left heart",
+    note: "The pulmonary veins return blood to the left atrium. This reading covers all the blood in the lung compartment.",
+  },
+  {
+    at: 592,
+    metric: "insulin",
+    organ: "muscle",
+    title: "Arteries reach the limbs",
+    note: "Blood leaves the left ventricle through the aorta. Follow the branches into the arms and thighs. The number is the level in arterial blood.",
+  },
+  {
+    at: 816,
+    metric: "action",
+    organ: "muscle",
+    title: "Muscle takes up sugar",
+    note: "Insulin acts at the cell surface. Purple carriers help glucose cross into muscle. This number shows the modeled response relative to rest.",
+  },
+  {
+    at: 911,
+    metric: "mealMuscle",
+    organ: "muscle",
+    title: "Sugar stored in muscle",
+    note: "Gold branches show sugar joined into glycogen. The reading counts new stores from this meal across skeletal muscle. Close the replay and choose Compare both to change insulin sensitivity.",
+  },
+] as const satisfies ReadonlyArray<{
+  at: number;
+  metric: Metric;
+  organ: Region;
+  title: string;
+  note: string;
+}>;
+
+export function signalIndex(at: number) {
+  let i = 0;
+  while (i + 1 < signalStops.length && at >= signalStops[i + 1].at) i++;
+  return i;
+}
+export function signalBookmark(params: URLSearchParams) {
+  const raw = params.get("signalAt");
+  if (
+    params.get("case") !== "meal" ||
+    params.get("watch") !== "insulin" ||
+    params.get("pair") === "1" ||
+    params.has("organ") ||
+    !raw ||
+    !/^\d{1,4}$/.test(raw) ||
+    Number(raw) > 1000
+  )
+    return;
+  return Number(raw);
+}
+
+export function useSignalReplay(
+  initial: number | undefined,
+  enabled: boolean,
+  visible: boolean,
+  moving: boolean,
+  metric: Metric | null,
+  select: (k: Metric) => void,
+  motion: (run: boolean) => void,
+) {
+  const [index, show] = useState(initial === undefined ? -1 : signalIndex(initial));
+  const [running, play] = useState(false);
+  const clock = useRef(initial ?? 0),
+    dial = useRef<HTMLInputElement>(null);
+  const stage = signalStops[index];
+  const active = enabled && !!stage;
+  const playing = active && visible && moving && running;
+  useEffect(() => {
+    if (!enabled || (visible && stage && metric !== stage.metric)) {
+      show(-1);
+      play(false);
+    }
+    if (!visible) play(false);
+  }, [visible, enabled, metric, stage]);
+
+  const place = (at: number) => {
+    clock.current = Math.max(0, Math.min(1000, at));
+    const next = signalIndex(clock.current);
+    if (next !== index) {
+      show(next);
+      select(signalStops[next].metric);
+    }
+    const bar = dial.current;
+    if (bar) {
+      bar.value = String(Math.floor(clock.current));
+      bar.style.setProperty("--position", clock.current / 10 + "%");
+    }
+  };
+  const seek = (at: number) => {
+    motion(false);
+    play(false);
+    place(at);
+  };
+  return {
+    active,
+    playing,
+    stage,
+    index,
+    clock,
+    dial,
+    seek,
+    jump: (key: Metric) => {
+      const step = signalStops.find((s) => s.metric === key);
+      if (!step) return false;
+      seek(step.at);
+      return true;
+    },
+    end: () => {
+      show(-1);
+      play(false);
+    },
+    toggle: () => {
+      if (!active || clock.current >= 1000) place(0);
+      motion(!playing);
+      play(!playing);
+    },
+    advance: (seconds: number) => {
+      if (playing) {
+        place(clock.current + seconds * 41);
+        if (clock.current >= 1000) play(false);
+      }
+      return active ? clock.current / 1000 : -1;
+    },
+  };
+}
+export type SignalReplay = ReturnType<typeof useSignalReplay>;
+
+export function RouteToggle({ replay }: { replay: SignalReplay }) {
+  return (
+    <button
+      className="openSignal"
+      aria-label={replay.active ? "Close insulin route" : "Play insulin route"}
+      onClick={replay.active ? replay.end : replay.toggle}
+    >
+      {replay.active ? <X size={15} /> : <Play size={14} fill="currentColor" />}
+      {replay.active ? "End route" : "Play route"}
+    </button>
+  );
+}
+
+export function RoutePlayer({
+  replay,
+  frame,
+  inspect,
+}: {
+  replay: SignalReplay;
+  frame: Frame;
+  inspect: (r: Region) => void;
+}) {
+  const { stage, index, playing, dial, clock, seek, toggle } = replay;
+  const done = index === signalStops.length - 1 && !playing && clock.current >= 1000;
+  return (
+    <div
+      className="liveReadings signalReplay"
+      role="group"
+      aria-label="Insulin route"
+      data-stop={stage.metric}
+    >
+      <div className="signalHeadline">
+        <button
+          aria-label={
+            playing ? "Pause insulin route" : done ? "Replay insulin route" : "Resume insulin route"
+          }
+          className="startSignal"
+          onClick={toggle}
+        >
+          {playing ? (
+            <Pause size={16} fill="currentColor" />
+          ) : done ? (
+            <RotateCcw size={16} />
+          ) : (
+            <Play size={16} fill="currentColor" />
+          )}
+        </button>
+        <button
+          className="signalAt"
+          aria-label={"Select " + stage.organ + " on route"}
+          onClick={() => inspect(stage.organ)}
+          title="Select in place"
+        >
+          <small>
+            {index + 1} of {signalStops.length} · Illustrated sequence
+          </small>
+          <strong>{stage.title}</strong>
+        </button>
+        <b>
+          {display(frame, stage.metric)}
+          {stage.metric === "mealMuscle" ? " g" : "×"}
+        </b>
+      </div>
+      <div className="signalDial">
+        <button
+          disabled={index === 0}
+          aria-label="Previous signal stop"
+          onClick={() => seek(signalStops[index - 1].at)}
+        >
+          <ChevronLeft size={17} />
+        </button>
+        <input
+          type="range"
+          min={0}
+          max={1000}
+          step={1}
+          aria-label="Follow insulin through blood"
+          aria-valuetext={stage.title}
+          ref={dial}
+          style={{ "--position": clock.current / 10 + "%" } as React.CSSProperties}
+          defaultValue={Math.floor(clock.current)}
+          onInput={(e) => seek(Number(e.currentTarget.value))}
+        />
+        <button
+          disabled={index === signalStops.length - 1}
+          aria-label="Next signal stop"
+          onClick={() => seek(signalStops[index + 1].at)}
+        >
+          <ChevronRight size={17} />
+        </button>
+      </div>
+    </div>
+  );
+}

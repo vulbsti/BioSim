@@ -59,6 +59,10 @@ export function responseDifference(usual: Frame, half: Frame, metric: Metric) {
       "% at half sensitivity."
     );
   }
+  if (metric === "venousInsulin")
+    return "Here the signal from the liver is mixed with blood returning from the other organs. Both readings use resting arterial insulin as 1×.";
+  if (metric === "lungInsulin")
+    return "Both values describe the blood in the lungs. They share the same reference as the veins and arteries. Differences at one instant cannot tell us how much insulin the lungs remove.";
   if (metric === "portalInsulin")
     return "Portal and arterial insulin use the same baseline, the resting arterial level. Blood mixes on this route, so the difference alone cannot measure liver clearance.";
   if (metric === "release" || metric === "insulin")

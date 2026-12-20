@@ -21,13 +21,35 @@ export function insulinSection(s: VesselGraph["segments"][number]) {
       return s.share.peripheral ? 4 : 3;
   }
 }
+// The order is anatomical. The display holds one instant and spreads
+// the stations out to make the short return to the heart legible. These
+// are replay positions (0..1), never estimates of transit time.
+export function signalStation(s: VesselGraph["segments"][number], mm: number) {
+  const lerp = (a: number, b: number, lo: number, hi: number) =>
+    lo + (hi - lo) * Math.max(0, Math.min(1, (mm - a) / (b - a)));
+  switch (s.circuit) {
+    case "portal":
+      return mm < 0 ? lerp(-215, 0, 0.038, 0.161) : lerp(0, 180, 0.161, 0.244);
+    case "venous":
+      return lerp(-233, 0, 0.249, 0.385);
+    case "pulmonary-arterial":
+      return lerp(0, 282, 0.395, 0.49);
+    case "pulmonary-venous":
+      return lerp(-154, 0, 0.49, 0.578);
+    case "arterial":
+      return mm < 1130 ? lerp(0, 1130, 0.594, 0.815) : lerp(1130, 1870, 0.815, 0.85);
+  }
+}
+
 export function insulinStep(metric?: Metric) {
   switch (metric) {
     case "release":
     case "portalInsulin":
       return 1;
+    case "venousInsulin":
     case "liverInsulin":
       return 2;
+    case "lungInsulin":
     case "insulin":
       return 3;
     case "action":
@@ -44,7 +66,8 @@ export function insulinStep(metric?: Metric) {
 export const insulinLight = `
 #ifdef CIRCULATION
 uniform vec4 hormoneLevels;
-uniform float liverOut;
+uniform float liverOut,lungLevel,signalTime;
+varying float signalPosition;
 vec4 insulinVessel(vec3 baseColor, float edge, vec3 normal){
  float segment=floor(onPath+.5);
  float cue=hormoneLevels.w;
@@ -55,7 +78,24 @@ vec4 insulinVessel(vec3 baseColor, float edge, vec3 normal){
  bool artery=segment==3.||segment==4.;
  bool focus=cue==0.||segment==cue||(cue==2.&&hepatic)||(cue==3.&&artery)||(cue==5.&&segment==4.);
  float level=portal?hormoneLevels.x:hepatic?liverOut:returning?hormoneLevels.y:hormoneLevels.z;
+ if(artery && circulation.z<.5)level=lungLevel;
  float gain=clamp(sqrt(level*.12),0.,1.);
+ // On a held picture only the leading band and the trail on the
+ // connected walls are bright. Small vessels in a different bed stay dim.
+ if(signalTime>=0.){
+   float age=signalTime-signalPosition;
+   float width=portal?.018:returning?.021:.027;
+   float front=1.-smoothstep(0.,width,abs(age));
+   float trail=smoothstep(-width,0.,age)*(1.-smoothstep(.014,.115,age));
+   float arrived=smoothstep(-width,0.,age)*(1.-smoothstep(.055,.24,age));
+   float relief=.51+.48*max(0.,dot(normal,normalize(vec3(-.43,.78,.57))));
+   vec3 wall=mix(.53*baseColor,vec3(.05,.24,.3),.52)*relief;
+   vec3 teal=mix(vec3(.12,.78,.91),vec3(.31,1.,.76),float(portal));
+   vec3 signal=teal*(.47+.45*relief+.19*edge)*(.48+.73*gain);
+   vec3 lit=mix(wall,signal,.31*arrived+.68*trail)+front*vec3(.65,.48,.24)*(.64+.54*gain);
+   float show=.073+(.17*arrived+.81*trail+.44*front)*(.72+.52*gain);
+   return vec4(lit,min(1.,show));
+ }
  // Signed distance follows the wall into the portal trunk, out into
  // the liver and back through the hepatic veins. A negative station
  // moves toward the root. The period is a display convention.

@@ -79,6 +79,7 @@ import { liverCellNumber, liverCells } from "./liverSites";
 import { betaNames, betaNumber } from "./isletSites";
 import { RhythmControl, showRhythm } from "./RhythmControl";
 import { pumpPhase, atEvent } from "./rhythm";
+import { RouteToggle, RoutePlayer, type SignalReplay } from "./InsulinJourney";
 import { viewLink, type ViewMark } from "./viewLink";
 import { ViewLinkButton } from "./ViewLinkButton";
 import type { SceneClock } from "./SceneReplay";
@@ -298,6 +299,8 @@ type Props = {
   clip?: SceneClock;
   digestion: { mixed: boolean; half: boolean; action: (half: boolean) => void; pending: boolean };
   sensitivity?: SensitivityChoice;
+  signalReplay?: SignalReplay;
+  returnSignal?: () => void;
   focus: Region | null;
   select: (id: Region | null) => void;
   moving: boolean;
@@ -4038,6 +4041,7 @@ export function BodyView(props: Props) {
       const { branch, selectedLayer, cellClock } = live.current;
       const showPair = !!branch || (zone === "insulin" && !!live.current.sensitivity?.both);
       const routeInsulin = zone === "insulin" && !showPair && !live.current.preview;
+      const journeyAt = routeInsulin ? (live.current.signalReplay?.advance(dt) ?? -1) : -1;
       const swallow = live.current.swallow;
       const depth = live.current.depth;
       // Looking back through the outlet uses the very same moving
@@ -4372,7 +4376,9 @@ export function BodyView(props: Props) {
             board.querySelector("[data-branch-slot]") &&
             canvas.dataset.example === branch &&
             canvas.dataset.cellInterval === (cellClock ? String(cellClock.value) : ""))) &&
-        (zone !== "insulin" || canvas.dataset.highlight === live.current.metric) &&
+        (zone !== "insulin" ||
+          (canvas.dataset.highlight === live.current.metric &&
+            canvas.dataset.signalAt === String(journeyAt))) &&
         (!sweatMetric || branch || canvas.dataset.highlight === sweatMetric) &&
         oldResp === airPhase.current &&
         oldNerve === nervePhase.current &&
@@ -4939,6 +4945,7 @@ export function BodyView(props: Props) {
           phase,
           focus === "liver" ? liverMode(live.current.view) : "activity",
           live.current.metric,
+          journeyAt,
         );
       const face = meshes.get("face");
       if (face && !mode && !showPair && (face.visible || selection?.key === "face")) {
@@ -5107,6 +5114,7 @@ export function BodyView(props: Props) {
             trace ? 2 : overview ? 1 : routeInsulin ? 3 : 0,
             route,
             live.current.metric,
+            journeyAt,
           ),
         );
       if (enlarged && selection?.key === "pancreaticPouch") {
@@ -5160,6 +5168,8 @@ export function BodyView(props: Props) {
         : zone === "insulin"
           ? live.current.metric
           : (sweatMetric ?? "");
+      if (zone === "insulin") canvas.dataset.signalAt = String(journeyAt);
+      else if (canvas.dataset.signalAt) delete canvas.dataset.signalAt;
       canvas.dataset.example = branch || "";
       canvas.dataset.cellInterval = cellClock ? String(cellClock.value) : "";
       if (walker) {
@@ -10757,6 +10767,14 @@ export function BodyView(props: Props) {
                   metric={props.metric}
                   open={() => props.watch?.open("bladder")}
                 />
+              ) : props.returnSignal ? (
+                <div className="liveReadings signalReturn">
+                  <button className="inspectBladder" onClick={props.returnSignal}>
+                    <ArrowLeft size={15} /> Back to insulin route
+                  </button>
+                </div>
+              ) : props.signalReplay?.active ? (
+                <RoutePlayer replay={props.signalReplay} frame={props.frame} inspect={props.inspect} />
               ) : (
                 <InsulinControls
                   s={props.sensitivity}
@@ -11015,23 +11033,27 @@ export function BodyView(props: Props) {
             <CompareParts trace={props.trace} metric={props.metric} />
           ) : (
             <>
-              <span>
-                <Rotate3D size={16} />
-                {receivingView ||
-                inStomach ||
-                zone === "in-bend" ||
-                zone === "air-inside" ||
-                zone === "under-folds" ||
-                zone === "with-bite" ||
-                heartVisit ||
-                rootLook(zone) ||
-                zone === "aortic-root" ||
-                insideArch ||
-                depth?.kind === "antrum" ||
-                (depth?.kind === "tunnel" && !onTip && !atContact)
-                  ? "Drag to look around"
-                  : "Drag to rotate"}
-              </span>
+              {props.signalReplay ? (
+                <RouteToggle replay={props.signalReplay} />
+              ) : (
+                <span>
+                  <Rotate3D size={16} />
+                  {receivingView ||
+                  inStomach ||
+                  zone === "in-bend" ||
+                  zone === "air-inside" ||
+                  zone === "under-folds" ||
+                  zone === "with-bite" ||
+                  heartVisit ||
+                  rootLook(zone) ||
+                  zone === "aortic-root" ||
+                  insideArch ||
+                  depth?.kind === "antrum" ||
+                  (depth?.kind === "tunnel" && !onTip && !atContact)
+                    ? "Drag to look around"
+                    : "Drag to rotate"}
+                </span>
+              )}
               {treadmill && (
                 <button
                   className="gaitToggle"
@@ -11096,6 +11118,10 @@ export function BodyView(props: Props) {
                                             zone === "oxygen"
                                           ? airPhase.current
                                           : undefined;
+                if (props.signalReplay?.active) {
+                  props.freeze();
+                  url.searchParams.set("signalAt", String(Math.floor(props.signalReplay.clock.current)));
+                }
                 if (cellClock) cellClock.playing = false;
                 const moment = cellClock
                   ? cellClock.value
@@ -11137,6 +11163,7 @@ export function BodyView(props: Props) {
                   stand: standing,
                   expanded: maximized,
                   frozen:
+                    !!props.signalReplay?.active ||
                     !!cellClock ||
                     conduction ||
                     inlets ||
