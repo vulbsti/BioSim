@@ -13449,6 +13449,89 @@ try {
     await part("pulmonary");
     assert.equal(await menu.locator('option[value^="FJ"]').count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers~~FJ2420&beat=.279&still=1&angle=in-lv-mitral&cut=93&pose=0.498348,-0.496996,0.710383,0,0,0",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-camera]"),
+      hint = p.locator(".pointName span");
+    await p.locator('canvas[data-target="FJ2420"]').waitFor();
+    await p.waitForTimeout(410);
+    const camera = () => cv.getAttribute("data-camera");
+    const at = async (dx: number, dy: number) => {
+      const box = (await cv.boundingBox())!;
+      return [box.x + 0.5 * box.width + dx * box.height, box.y + dy * box.height] as const;
+    };
+    const [x, y] = await at(0.049, 0.545),
+      initial = await camera();
+    const phone = await p.evaluate(() => navigator.maxTouchPoints > 0);
+    const name = async (title: string) => {
+      await hint.waitFor();
+      assert.equal(await hint.innerText(), title);
+      const box = (await hint.boundingBox())!;
+      assert.ok(box.y > 0 && box.x >= 0 && box.x + box.width <= p.viewportSize()!.width);
+    };
+    if (phone) {
+      const client = await p.context().newCDPSession(p);
+      await client.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
+      await name("Posterior mitral leaflet");
+      await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await client.detach();
+    } else {
+      await p.mouse.move(x, y);
+      await name("Posterior mitral leaflet");
+    }
+    assert.equal(await cv.getAttribute("data-target"), "FJ2420");
+    assert.equal(await camera(), initial);
+    if (phone) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await p.locator('canvas[data-target="FJ2432"]').waitFor();
+    assert.equal(await camera(), initial);
+    await hint.waitFor({ state: "hidden" });
+    assert.equal(await p.getByLabel("Scrub one heartbeat").inputValue(), "279");
+    await p.goto(url + "?case=run&dose=60&t=48&organ=muscle&angle=surface&still=1&pose=0,.015,1,0,0,0");
+    await ready();
+    await cv.waitFor();
+    await p.waitForTimeout(420);
+    const pose = await camera();
+    const first = await at(-27 / 463, 0.486),
+      second = await at(-29 / 463, 0.536);
+    await p.mouse.move(...first);
+    await name("Right sartorius");
+    await p.mouse.click(...first);
+    await heading("Right sartorius");
+    await p.mouse.move(...second);
+    await name("Right rectus femoris");
+    await heading("Right sartorius");
+    assert.equal(await camera(), pose);
+    await p.mouse.down();
+    await p.mouse.move(second[0] + 42, second[1] - 9, { steps: 5 });
+    await p.mouse.up();
+    await p.waitForTimeout(380);
+    assert.notEqual(await camera(), pose);
+    await heading("Right sartorius");
+    await hint.waitFor({ state: "hidden" });
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    if (!phone) {
+      await p.goto(
+        url +
+          "?case=run&dose=50&t=48&organ=lungs&view=activity~FJ2458&narrow=40&angle=surface&phase=.34&still=1&cut=100&pose=0,0,1,0,0,0",
+      );
+      await ready();
+      await cv.waitFor();
+      await p.waitForTimeout(420);
+      const airway = await at(0.1, 0.46),
+        view = await camera();
+      await p.mouse.move(...airway);
+      await name("Left superior segmental bronchial tree");
+      assert.equal(await cv.getAttribute("data-part"), "FJ2458");
+      await p.mouse.click(...airway);
+      await heading("Left superior segmental bronchial tree");
+      assert.equal(await camera(), view);
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
