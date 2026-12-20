@@ -7191,3 +7191,36 @@ test("An organ offers relevant entrances on this clock without importing another
       if (id === "heat") assert.deepEqual(at("skin"), ["sweat", "sweat-duct"]);
     }
 });
+import { pitNumber, pitSites, releaseAt as pitReleaseAt, contractionAt } from "../../app/body/gastricPits";
+test("Every pit retains its own highlighted film, contact and phase on the same squeeze", () => {
+  const v = gastricVista(),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  const parts = v.group.children.filter((p) => p.userData.pitNumber) as T.Mesh<
+    T.BufferGeometry,
+    T.Material
+  >[];
+  assert.equal(parts.length, 3 * pitSites.length);
+  try {
+    for (let k = 1; k <= pitSites.length; k++) {
+      const id = "pit-" + k;
+      const d = studyFor("stomach", address("antrum", "cutaway", id), "meal", true)!;
+      assert.equal(d.target, id);
+      assert.equal(d.targetGroup, "juice");
+      for (const u of [0.12, 0.42, 0.76]) {
+        const phase = contractionAt(k, u);
+        assert.ok(Math.abs(pitReleaseAt(k, phase) - u) < 1e-8);
+        v.update(f, 0, 0, id, 1, phase * squeezeSeconds);
+        const current = parts.filter((m) => m.userData.pitNumber === k);
+        const films = parts.filter((m) => m.visible && m.material.opacity > 0.42);
+        assert.ok(films.every((m) => current.includes(m)));
+        assert.equal(films.length, u > 0.62 ? 3 : 2);
+      }
+    }
+    v.update(f, 0, 0, "juice", 1, 0.39 * squeezeSeconds);
+    assert.ok(parts.filter((m) => m.userData.pit !== undefined).every((m) => m.material.opacity === 1));
+    for (const t of ["pit-0", "pit-01", "pit-15", "pit-", "pit-8.5", "pit-Infinity"])
+      assert.equal(pitNumber(t), 0);
+  } finally {
+    v.dispose();
+  }
+});

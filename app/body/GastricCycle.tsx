@@ -4,6 +4,7 @@ import { display, type Frame } from "./model";
 import { Play, Pause } from "lucide-react";
 import type { RefObject } from "react";
 import { squeezeSeconds } from "./gastric";
+import { contractionAt, releaseAt } from "./gastricPits";
 import { stops, describePortion, elapsedPart, endPhase } from "./outletPortion";
 
 const steps = [
@@ -13,14 +14,16 @@ const steps = [
 ] as const;
 
 export function locateSqueeze(bar: HTMLDivElement, seconds: number) {
-  const position = ((seconds / squeezeSeconds) % 1) * 100;
-  const phase = position < 46 ? 0 : position < 79 ? 1 : 2;
+  const pit = Number(bar.dataset.pit ?? 0);
+  const position = releaseAt(pit, seconds / squeezeSeconds) * 100;
+  const phase = pit ? (position < 23 ? 0 : position < 62 ? 1 : 2) : position < 46 ? 0 : position < 79 ? 1 : 2;
   const input = bar.querySelector("input")!;
   const integer = String(Math.min(99, Math.round(position)));
   if (input.value !== integer) input.value = integer;
   if (bar.dataset.step !== String(phase)) {
     bar.dataset.step = String(phase);
-    input.setAttribute("aria-valuetext", steps[phase][2]);
+    const label = bar.querySelectorAll("[data-seek]")[phase].getAttribute("aria-label");
+    if (label) input.setAttribute("aria-valuetext", label);
     for (const [i, button] of Array.from(bar.querySelectorAll("[data-seek]")).entries()) {
       button.setAttribute("aria-pressed", String(i === phase));
     }
@@ -93,32 +96,64 @@ export function PortionCycle({
 }
 
 export function GastricCycle({
+  pit = 0,
+  into,
   bar,
   seek,
   playing,
   toggle,
 }: {
+  pit?: number;
+  into?: "meal" | "water";
   bar: RefObject<HTMLDivElement | null>;
   seek: (n: number) => void;
   playing: boolean;
   toggle: () => void;
 }) {
+  const stops = pit
+    ? ([
+        ["At pit", 12, "Juice at the pit"],
+        ["Fold", 42, "Juice on the fold"],
+        [
+          into === "meal" ? "In meal" : into === "water" ? "In water" : "Film",
+          76,
+          into ? "Juice reaches the " + into : "Juice wets the lining",
+        ],
+      ] as const)
+    : steps;
+  const select = (n: number) => seek(pit ? contractionAt(pit, n / 100) * 100 : n);
   return (
-    <div ref={bar} className="gastricCycle" role="group" aria-label="One stomach contraction">
+    <div
+      ref={bar}
+      key={pit + "-" + (into ?? "")}
+      data-pit={pit}
+      className="gastricCycle"
+      role="group"
+      aria-label={pit ? "One release of gastric juice" : "One stomach contraction"}
+    >
       <button
         type="button"
         className="wavePlay"
         onClick={toggle}
-        aria-label={playing ? "Pause contraction" : "Play contraction"}
+        aria-label={
+          pit
+            ? playing
+              ? "Pause secretion"
+              : "Play secretion"
+            : playing
+              ? "Pause contraction"
+              : "Play contraction"
+        }
       >
-        {playing ? <Pause size={13} /> : <Play size={13} />}One wave
+        {playing ? <Pause size={13} /> : <Play size={13} />}
+        {pit ? "One pit" : "One wave"}
       </button>
       <div className="waveRoute">
-        {steps.map(([label, at, title]) => (
+        {stops.map(([label, at, title]) => (
           <button
             key={at}
             type="button"
-            onClick={() => seek(at)}
+            onClick={() => select(at)}
             title={title}
             aria-label={title}
             data-seek={at}
@@ -130,9 +165,9 @@ export function GastricCycle({
           type="range"
           min={0}
           max={99}
-          aria-label="Scrub stomach contraction"
+          aria-label={pit ? "Scrub gastric secretion" : "Scrub stomach contraction"}
           defaultValue={0}
-          onInput={(e) => seek(Number(e.currentTarget.value))}
+          onInput={(e) => select(Number(e.currentTarget.value))}
         />
       </div>
     </div>
