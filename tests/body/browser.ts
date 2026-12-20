@@ -15922,7 +15922,7 @@ async function inspectWorkingStructures(
     await ready();
     const clock = p.getByLabel("Reflux event");
     await clock.fill("80");
-    await click("Explore Stomach activities");
+    await click("Explore Esophagus activities");
     const patch = card("stomach-reflux-wall");
     await patch.click();
     await p.locator("canvas[data-extent=reflux-wall][data-esophagus=symptom]").waitFor();
@@ -15930,7 +15930,7 @@ async function inspectWorkingStructures(
     assert.equal(await p.locator(".acidTrace b").count(), 0);
     assert.equal(await clock.inputValue(), "80");
     assert.equal(query().get("t"), "73");
-    await click("Explore Stomach activities");
+    await click("Explore Esophagus activities");
     assert.equal(await patch.getAttribute("aria-current"), "location");
     await card("stomach-reflux").click();
     await p.locator("canvas[data-extent=inlet-cut][data-esophagus=symptom]").waitFor();

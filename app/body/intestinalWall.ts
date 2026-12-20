@@ -36,8 +36,15 @@ function projections(close = false) {
       tip = smooth(-0.2, 1, y);
     const pt = inVillus(x, y, z);
     p.setXYZ(i, pt.x, pt.y, pt.z);
-    n.setXYZ(i, n.getX(i), y > 0.99 ? 1 : n.getY(i), n.getZ(i) * 1.27);
-    c.setXYZ(i, 0.43 + 0.57 * tip, 0.25 + 0.73 * tip, 0.29 + 0.67 * tip);
+    // The flattened, curved shape no longer has the normals of a solid
+    // of revolution. Match the normal to both distorted tangents.
+    const ring = new T.Vector3(n.getZ(i), 0, -n.getX(i));
+    const length = new T.Vector3().crossVectors(new T.Vector3().fromBufferAttribute(n, i), ring);
+    const tangent = (d: T.Vector3) => inVillus(x + 0.001 * d.x, y + 0.001 * d.y, z + 0.001 * d.z).sub(pt);
+    const normal = new T.Vector3().crossVectors(tangent(ring), tangent(length)).normalize();
+    if (y > 0.99) normal.set(0, 1, 0);
+    n.setXYZ(i, normal.x, normal.y, normal.z);
+    c.setXYZ(i, 0.25 + 0.75 * tip, 0.105 + 0.87 * tip, 0.13 + 0.78 * tip);
   }
   g.setAttribute("color", c);
   g.normalizeNormals();
@@ -45,7 +52,7 @@ function projections(close = false) {
 }
 
 export function wallMaterial(detail = false) {
-  const m = tissue(0xffb698, "mucosa", detail ? 0.29 : 0.345, 7.15, detail ? 0.004 : 0.012);
+  const m = tissue(0xffba9c, "mucosa", detail ? 0.29 : 0.265, 7.15, detail ? 0.004 : 0.016);
   m.side = detail ? T.DoubleSide : T.FrontSide;
   const compile = m.onBeforeCompile;
   m.userData.exchange = { value: 0 };
@@ -88,11 +95,24 @@ export function wallMaterial(detail = false) {
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <roughnessmap_fragment>",
       `
-    float ribbon=sin(6.28318*surfaceUV.x*3.+1.25*sin(posLocal.y*5.+medium)+.5*marbling);
-    float flush=(1.-smoothstep(.12,.55,abs(ribbon)))*smoothstep(.18,.57,medium)*(1.-smoothstep(.82,.99,posLocal.y));
-    diffuseColor.rgb*=vec3(1.,1.-.33*flush,1.-.21*flush);
-    diffuseColor.rgb+=vec3(.15,.084,.045)*smoothstep(.72,.99,posLocal.y);
-    #include <roughnessmap_fragment>`,
+
+    // Faint loops visible through the wet surface. Their paths are
+    // illustrative. The vessels inside a selected villus have geometry.
+    float phi=6.283185*surfaceUV.x;
+    float winding=phi*3.+1.42*sin(posLocal.y*6.+marbling)+.68*medium;
+    float loop=abs(cos(winding-.68))*.065+.81+.11*(marbling-.44);
+    float field=sin(winding)*.168+.39*smoothstep(loop-.11,loop+.05,posLocal.y)+.028*pores;
+    float haze=1.-smoothstep(.014,.091,abs(field));
+    float branch=1.-smoothstep(.012,.026,abs(field)+.8*fwidth(field));
+    diffuseColor.rgb*=vec3(1.,1.-.28*haze-.38*branch,1.-.21*haze-.32*branch);
+    float crown=smoothstep(.48,1.,posLocal.y);
+    diffuseColor.rgb *= .54+.46*smoothstep(.03,.56,posLocal.y);
+    diffuseColor.rgb+=vec3(.072,.042,.022)*crown;
+    bumpHeight+=.13*haze;
+    float folds=sin(14.*phi+sin(32.*posLocal.y)*.66+medium*2.3);
+    bumpHeight+=.055*folds*(1.-smoothstep(.62,.92,posLocal.y));
+    #include <roughnessmap_fragment>
+    roughnessFactor+=.06*medium-.065*crown;`,
     );
   };
   return m;
@@ -151,11 +171,14 @@ export function intestinalWall(
       l: 1 - max(x, y),
       q: Math.abs(x - y),
       r: min(x, y),
-      height: 1.44 + 1.36 * noise(i + 9.4),
-      width: 0.84 + 0.77 * noise(2 * i + 52.3),
-      depth: 1.12 + 0.92 * noise(i + 44.3),
-      lean: noise(i + 51) * 0.48 - 0.24,
-      skew: 0.21 * (noise(i + 57) - 0.5),
+      // Each site keeps its original position on the same indexed sheet.
+      // A patch shares the lean of its fold, with individual differences in
+      // thickness and an irregular transition from blades to narrow fingers.
+      height: 1.95 + 1.44 * noise(i + 9.4) + 0.39 * sin(43 * u + 19 * a),
+      width: 0.9 + 0.58 * noise(2 * i + 52.3),
+      depth: 1.22 + 0.94 * noise(i + 44.3) + 0.14 * cos(25 * u + 52 * a),
+      lean: noise(i + 51) * 0.42 - 0.21,
+      skew: 0.37 * (noise(i + 57) - 0.5),
       light: 0.67 + 0.33 * noise(i + 61),
       phase: noise(i + 113.3),
       select: noise(i + 3.27),
@@ -179,31 +202,37 @@ export function intestinalWall(
         site.sa = sin(a);
         site.ca = cos(a);
       }
-      const { l, q, r, ca, sa, height, width, depth } = site;
+      const { l, q, r, ca, sa, width, depth } = site;
       const b = 3 * site.base,
         o = 3 * site.other,
         c = 3 * site.corner;
       const x = l * points[b] + q * points[o] + r * points[c];
       const y = l * points[b + 1] + q * points[o + 1] + r * points[c + 1];
       const z = l * points[b + 2] + q * points[o + 2] + r * points[c + 2];
-      const slope =
-        ca * (points[b + 1 + stride] - points[b + 1]) - sa * (points[b + 2 + stride] - points[b + 2]);
-      const tilt =
-        site.lean +
-        0.33 * max(-1.68, min(1.68, slope)) +
-        0.094 * sin(41 * site.u + site.phase * 5 - 3.17 * time);
+      // The taller folds change direction over a few triangles. Tilt the
+      // root with both local tangents so the projections fan out around
+      // the crest instead of running in parallel straight through it.
+      const axial =
+        ca * (points[b + stride + 1] - points[b + 1]) - sa * (points[b + stride + 2] - points[b + 2]);
+      const around = ca * (points[b + 4] - points[b + 1]) - sa * (points[b + 5] - points[b + 2]);
+      const stroke = sin(38 * site.u + site.phase * 3 - 3.17 * time);
+      const tilt = site.lean + (0.37 * axial) / sqrt(1 + 0.39 * axial * axial) + 0.1 * stroke;
+      const skew = site.skew - (0.17 * around) / sqrt(1 + 0.3 * around * around);
+      const height = site.height * (1 + 0.036 * stroke);
+      const w = width * sqrt(1 + 0.23 * axial * axial),
+        d = depth * sqrt(1 + 0.044 * around * around);
       m.set(
-        width,
+        w,
         tilt * height,
         0,
         x,
-        0,
-        (-ca + site.skew * sa) * height,
-        -sa * depth,
+        tilt * ca * w * 0.54,
+        (-ca + skew * sa) * height,
+        (-sa - skew * ca) * d,
         y,
-        0,
-        (sa + site.skew * ca) * height,
-        -ca * depth,
+        -tilt * sa * w * 0.54,
+        (sa + skew * ca) * height,
+        (-ca + skew * sa) * d,
         z,
         0,
         0,
@@ -213,12 +242,12 @@ export function intestinalWall(
       pile.setMatrixAt(i, m);
       const s = contour[site.row];
       const ridge = s.r - 3.15 - (ca * (y - s.y) - sa * (z - s.z));
-      const light = site.light * (0.61 + 0.098 * ridge - 0.07 * ca);
+      const light = site.light * max(0.24, 0.41 + 0.121 * ridge - 0.06 * ca);
       tint.setRGB(light, light * (0.78 + 0.22 * site.phase), light * (0.74 + 0.16 * site.kind));
       if (state.visible && signal && ca < 0.15 && site.select < 0.32 * signal) {
         const tx = x + height * tilt,
-          ty = y + (-ca + site.skew * sa) * height,
-          tz = z + (sa + site.skew * ca) * height;
+          ty = y + (-ca + skew * sa) * height,
+          tz = z + (sa + skew * ca) * height;
         const h = s.y - s.r + 3.27 + s.pool;
         const wet = smooth(-2, 0.45, h - ty) * smooth(5, 0.9, h - ty);
         if (wet > 0) {

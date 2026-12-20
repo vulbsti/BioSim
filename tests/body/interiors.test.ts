@@ -10031,3 +10031,27 @@ test("Explore separates example findings from activities in the current experime
     assert.equal(available(s, "meal", false), subject === "Movement" || area === "Colon");
   }
 });
+test("A fat package keeps the same teaching scale across contact sites on folds of different heights", () => {
+  const scene = intestineScene(true);
+  const study = studyFor("gut", "tunnel~tunnel!passage~uptake~fat", "meal", true)!;
+  const product = scene.group.getObjectByName("lipid-products")!;
+  const selected = scene.group.getObjectByName("selectedVillus") as T.InstancedMesh;
+  const sites = new Set<number>();
+  const spans: number[] = [];
+  try {
+    for (const dose of [45, 75, 110]) {
+      const f = timeline("meal", dose, false, null, "mixed")[48];
+      scene.update(f, 0, 0, study.target, 1, 0.075, false, study);
+      scene.group.updateMatrixWorld(true);
+      assert.ok(selected.visible && product.visible);
+      sites.add(selected.userData.site);
+      const [first, , last] = product.children.map((item) => item.getWorldPosition(new T.Vector3()));
+      spans.push(last.distanceTo(first));
+    }
+    assert.ok(sites.size > 1);
+    assert.ok(Math.min(...spans) > 0.07);
+    assert.ok(Math.max(...spans) - Math.min(...spans) < 1e-5);
+  } finally {
+    scene.dispose();
+  }
+});
