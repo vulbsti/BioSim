@@ -18,6 +18,7 @@ import { voidSteps } from "./voidingStudy";
 import { ovarianSteps } from "./ovarianStudy";
 import { sweatDuctSteps } from "./sweatDuctStudy";
 import { coilSteps } from "./sweatCoilStudy";
+import { glycogenSteps } from "./glycogenStudy";
 import { betaSteps } from "./betaReleaseStudy";
 import { acinusSteps } from "./acinusStudy";
 import { barrierSteps } from "./barrierStudy";
@@ -91,6 +92,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.kind === "acid-gate") return acidGateSteps(!!d.blocked);
   if (d.patch) return sweatDuctSteps(d.patch);
   if (d.kind === "sweat-coil") return coilSteps(!!d.blocked);
+  if (d.glycogen) return glycogenSteps(d.glycogen.split);
   if (d.kind === "beta-release") return betaSteps(!!d.blocked);
   if (d.kind === "acinus") return acinusSteps(!!d.blocked);
   if (d.kind === "barrier") return barrierSteps(!!d.blocked);

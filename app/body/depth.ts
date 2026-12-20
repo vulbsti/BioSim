@@ -15,6 +15,7 @@ import { voidStudy } from "./voidingStudy";
 import { outletMode, type OutletMode } from "../simulation/voiding";
 import { ovarianStudy } from "./ovarianStudy";
 import { pelvisStudy } from "./pelvisStudy";
+import { glycogenStudy } from "./glycogenStudy";
 import { betaStudy } from "./betaReleaseStudy";
 import { acinusStudy } from "./acinusStudy";
 import { pancreasStudy } from "./pancreasStudy";
@@ -200,6 +201,7 @@ export type StudyKind =
   | "tunnel"
   | "villus"
   | "islet"
+  | "branch-tip"
   | "beta-release"
   | "sinusoid-wall"
   | "insulin-capture"
@@ -304,6 +306,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "acid-gate": "Gastric pump · 5YLU + 6JXH",
   "pancreas-cut": "Pancreas · curved section",
   acinus: "Pancreas · one acinus",
+  "branch-tip": "Glycogen · one enlarged end",
   "beta-release": "Islet · one enlarged granule",
   aorta: "Aorta · one beat",
   "head-supply": "Head and arms · one beat",
@@ -367,6 +370,7 @@ export type Study = {
   outflow?: { mode: OutletMode; volume: number };
   held?: boolean;
   blocked?: boolean;
+  glycogen?: { split: boolean; muscle: boolean };
   replay?: { name: string; start: number; span: number; label: (t: number) => string; moment?: number };
   sample?: BloodSample;
   equalBlood?: Frame;
@@ -550,6 +554,7 @@ export function targetAddress(d: Study, target: string) {
   if (d.kind === "taste-bud") return variant(d, d.blocked ? "held" : "", d.target === target ? "" : target);
   if (d.kind === "tears") return variant(d, d.blocked ? "blocked" : "", d.target === target ? "" : target);
   if (d.kind === "flavor") return variant(d, d.blocked ? "pinched" : "", d.target === target ? "" : target);
+  if (d.glycogen) return variant(d, d.glycogen.split ? "split" : "", d.target === target ? "" : target);
   if (d.kind === "beta-release" || d.kind === "acinus" || d.kind === "sweat-coil" || d.kind === "ureter")
     return variant(d, d.blocked ? "held" : "", d.target === target ? "" : target);
   if (d.kind === "barrier") return variant(d, d.blocked ? "low" : "", d.target === target ? "" : target);
@@ -605,6 +610,8 @@ export function studyFor(
   if (focus === "liver" && id === "meal" && name === "insulin-capture") return captureStudy(parent, target);
   if (focus === "liver" && id === "meal" && name === "sinusoid-wall") return sinusoidStudy(parent, target);
   if (focus === "liver" && name === "sinusoids") return lobularStudy(parent, target, id);
+  if ((focus === "liver" || focus === "muscle") && name === "branch-tip")
+    return glycogenStudy(focus === "muscle", parent, target, sample === "split");
   if (focus === "pancreas" && name === "beta-release") return betaStudy(parent, target, sample === "held");
   if (focus === "pancreas" && name === "acinus") return acinusStudy(parent, target, sample === "held");
   if (focus === "pancreas" && name === "pancreas-cut") return pancreasStudy(parent, target, id);

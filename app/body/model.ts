@@ -203,7 +203,8 @@ export function snapshot(
     proteinLiver: 1000 * s.transport.mark.pools["liver-tissue"].aminoAcids,
     taggedArterial:
       (100000 * s.transport.mark.pools.arterial.glucose) / s.transport.compartments.arterial.volume,
-    liverFuel: undefined as FuelInterval | undefined,
+    liverFuel: undefined as FuelInterval["liverFuel"] | undefined,
+    muscleFuel: undefined as FuelInterval["muscleFuel"] | undefined,
     liverTracer:
       (100000 * s.transport.mark.pools["liver-blood"].glucose) /
       s.transport.compartments["liver-blood"].volume,
@@ -405,7 +406,7 @@ export function timeline(
       between(s, previousGas),
       liverInterval(s, beforeLiver),
     );
-    f.liverFuel = fuelInterval(s, beforeFuel);
+    Object.assign(f, fuelInterval(s, beforeFuel));
     f.brainUptake = (60000 * (brainExchange(s) - beforeBrain)) / interval;
     const last = frames[i - 1];
     // Each experiment has one input at t=0. Loss from the stomach is

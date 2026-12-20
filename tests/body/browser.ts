@@ -11133,6 +11133,68 @@ try {
     assert.match(await turnover.innerText(), /mg lost/);
     assert.equal(await turnover.locator(".netFuel button").count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=20&organ=liver&view=branch-tip~lobule!!hepatocyte-4&phase=.414&still=1&angle=glycogen-end&pose=.0139,-.119,.993,0,0,0",
+    );
+    await ready();
+    const cv = p.locator('.bodyScene[data-state=ready] canvas[data-tissue="branch-tip"]');
+    await cv.waitFor();
+    const step = p.getByLabel("One glycogen link");
+    assert.equal(await step.inputValue(), "41");
+    await p.waitForTimeout(430);
+    const view = await cv.getAttribute("data-camera");
+    const added = await cv.screenshot();
+    await click("Show breakdown");
+    await heading("Cell 4 · free one sugar");
+    await p.waitForTimeout(420);
+    assert.equal(await step.inputValue(), "41");
+    assert.equal(await cv.getAttribute("data-camera"), view);
+    assert.ok(
+      !added.equals(await cv.screenshot()),
+      "Switching directions at a paused frame must redraw the enzyme and sugar",
+    );
+    await click("Phosphorylase");
+    await p.locator("canvas[data-target=enzyme]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), view);
+    await click("Phosphorylase");
+    await click("Follow sugar");
+    await p.locator('canvas[data-extent="glycogen-unit"]').waitFor();
+    await p.waitForTimeout(520);
+    const before = await cv.getAttribute("data-camera");
+    await step.fill("92");
+    await p.waitForTimeout(390);
+    const after = await cv.getAttribute("data-camera");
+    assert.notEqual(after, before);
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await p.goto(saved);
+    await ready();
+    await cv.waitFor();
+    await heading("Cell 4 · free one sugar");
+    await p.waitForTimeout(530);
+    assert.equal(await step.inputValue(), "92");
+    assert.equal(await cv.getAttribute("data-camera"), after);
+    await click("Back to storage");
+    await p.locator('canvas[data-target="hepatocyte-4"]').waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "20");
+    await click("One branch");
+    await cv.waitFor();
+    await heading("Cell 4 · free one sugar");
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=120&organ=muscle&view=reserve~inside");
+    await ready();
+    await p.locator("canvas[data-tissue=reserve]").waitFor();
+    await click("One branch");
+    await cv.waitFor();
+    await heading("Muscle · add one sugar");
+    await click("Show breakdown");
+    await heading("Muscle · free one sugar");
+    await click("Back to storage");
+    await p.locator("canvas[data-tissue=reserve]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

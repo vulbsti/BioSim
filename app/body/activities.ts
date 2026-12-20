@@ -75,6 +75,10 @@ const examples = {
     "One smell signal",
     meal + "&t=48&cut=100&phase=.75&angle=smell-cells&pose=.213,-.125,.969,0,0,0&still=1",
   ],
+  glycogen: [
+    "Storage · 10 min",
+    meal + "&t=20&phase=.414&still=1&angle=glycogen-end&pose=.0139,-.119,.993,0,0,0",
+  ],
   pepsin: ["Protein · 24 min", meal + "&t=48&phase=.4&angle=pepsin-fold&pose=0,-.158,.987,0,0,0&still=1"],
   meal: ["Mixed meal · 1 h", meal + "&t=120"],
   protease: ["Half activity · 24 min", meal + "&t=48&compare=protease"],
@@ -897,6 +901,14 @@ export const destinations: Destination[] = [
     preset: "fibre",
     words:
       "colon bacteria flora butyrate mucus lining fibre fiber fermentation gas microbiome large intestine",
+  },
+  {
+    subject: "Fuel",
+    title: "Add or release a sugar",
+    region: "liver",
+    view: "branch-tip~lobule!!hepatocyte-4",
+    preset: "glycogen",
+    words: "glucose phosphate glycogen storage synthase phosphorylase muscle branch enzyme sugar UDP",
   },
   {
     subject: "Fuel",

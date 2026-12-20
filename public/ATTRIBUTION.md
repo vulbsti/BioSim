@@ -273,3 +273,13 @@ The adapted curves, directory, two conversion scripts and derived nerve illustra
 ## Muscles of the face, jaw and scalp
 
 The Z-Anatomy credits and [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) license above apply to the adapted facial atlas, the conversion, its viewer code and derived illustrations. The script `scripts/surfaces/face_muscles.py` runs on the same December 2026 archive with Blender 4.4. It reads 24 muscle surfaces, one parotid gland and its duct on each side. It applies the wall modifiers on the gland, verifies the two sides mirror one another and packs one copy of the vertices and triangles into `app/body/expressionAtlas.json`. The viewer reconstructs the other side, refines contours, orients normals and adds illustrative colour and fibres. Placement is a shared scale and translation into the BodyParts3D reference pose. Neither the fit nor the illustrative tissue texture describes an individual.
+
+## One glycogen branch
+
+The [branch illustration](../app/body/branchTip.ts) uses data from the [PDB archive under CC0](https://www.rcsb.org/pages/usage-policy). [glycogen.py](../scripts/molecules/glycogen.py) projects resolved backbone traces to a local frame while retaining breaks. It also extracts a UDP-glucose pose. See [glycogenFold.json](../app/body/glycogenFold.json).
+
+- McCorvie and colleagues, [7Q13](https://www.rcsb.org/structure/7Q13), human muscle glycogen synthase. The storage replay shows chain A as a reference for the enzyme family, including when opened from a liver cell.
+- Su and colleagues, [8EMS](https://www.rcsb.org/structure/8EMS), human liver glycogen phosphorylase. The breakdown replay shows chain A as a reference for the family, including when opened from muscle.
+- Chaikuad and colleagues, [3T7O](https://www.rcsb.org/structure/3T7O), UDP-glucose from the human glycogenin complex. The donor contributes a sugar-ring template and the nucleotide geometry. The illustration omits some groups for visibility.
+
+The example enlarges the sugars differently from the enzyme. The chain and its fork, motion, phosphate and changing links are illustrative. The separate entries do not show a complex of these components or a time sequence.
