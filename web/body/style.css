@@ -1328,10 +1328,54 @@
   margin: 14px 0 0;
   font-size: 13px;
 }
-.floatingEnter {
-  position: absolute;
-  bottom: 55px;
-  z-index: 2;
+.whole .spot .toBody,
+.whole .spot .enterOrgan {
+  margin: 0;
+  min-height: 32px;
+  gap: 4px;
+  align-items: center;
+  padding: 6px 11px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.whole .spot .toBody {
+  display: flex;
+  border: 1px solid #43716f;
+  color: #a6ece3;
+  background: #15252e;
+  border-radius: 22px;
+  font-weight: 600;
+  font-size: inherit;
+}
+.whole .spot select {
+  min-width: 0;
+}
+.whole .spot:has(.enterOrgan, .toBody) .spotInfo {
+  flex-shrink: 1;
+}
+@media (max-width: 710px) {
+  .whole .spot:has(.enterOrgan, .toBody) {
+    gap: 7px;
+    justify-content: space-between;
+  }
+  .whole .spot:has(.enterOrgan, .toBody) select {
+    max-width: 39%;
+    flex-shrink: 0;
+  }
+  .whole .spot .enterOrgan {
+    font-size: 11px;
+    padding-inline: 10px;
+  }
+  .whole .spot .enterOrgan span {
+    display: none;
+  }
+}
+@media (max-width: 475px) {
+  /* A longer jump label can wrap as the selection changes. Reserve
+     the second line so the body stays at exactly the same scale. */
+  .whole:has(.maximized) .timeline .ends {
+    min-height: 28px;
+  }
 }
 .whole .study.layer canvas {
   height: calc(100% - 142px);

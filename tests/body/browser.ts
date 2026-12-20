@@ -11329,6 +11329,72 @@ try {
     assert.equal(await wave.inputValue(), "94");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    // Expanded anatomy keeps the selected organ, an explanation and an
+    // explicit way inside. Its action must clear the experiment controls.
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&organ=stomach&scope=body&still=1&phase=.7&angle=surface&pose=0,.015,1,0,0,0&full=1",
+    );
+    await ready();
+    const menu = p.getByLabel("Change anatomy"),
+      cv = p.locator(".bodyScene canvas");
+    const active = (id: string) => p.locator('canvas[data-preview="' + id + '"][data-camera]').waitFor();
+    const accessible = async () => {
+      for (const e of await p
+        .locator(".spot button:visible,.spot summary:visible,.spot select:visible,button.tag:visible")
+        .all()) {
+        assert.ok(
+          await e.evaluate((target) => {
+            const r = target.getBoundingClientRect(),
+              mid = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && target.contains(mid);
+          }),
+          "Visible anatomy control " + (await e.getAttribute("aria-label")),
+        );
+      }
+    };
+    await active("stomach");
+    assert.equal(await menu.inputValue(), "stomach");
+    await accessible();
+    const eye = await cv.getAttribute("data-camera");
+    for (const key of ["liver", "pancreas", "gut"]) {
+      await menu.selectOption(key);
+      await active(key);
+      assert.equal(await menu.inputValue(), key);
+      assert.equal(await cv.getAttribute("data-camera"), eye);
+    }
+    await p.getByLabel("Bowel sections").selectOption({ label: "Duodenum" });
+    await click("Open bend");
+    await p.locator("canvas[data-tissue=bend]").waitFor();
+    await click("Back to body");
+    await active("gut");
+    assert.equal(await p.getByLabel("Bowel sections").inputValue(), "surface~duodenum~activity");
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await p.locator(".spotInfo summary").click();
+    assert.match(await p.locator(".spotInfo p").innerText(), /first bend/);
+    await menu.selectOption("stomach");
+    await active("stomach");
+    assert.ok(!(await p.locator(".spotInfo p").isVisible()));
+    await click("Enter stomach");
+    await p.locator("canvas[data-tissue=cutaway]").waitFor();
+    await click("Back to body");
+    await active("stomach");
+    await p.keyboard.press("Escape");
+    await p.locator(".maximized").waitFor({ state: "hidden" });
+    await heading("Stomach");
+    await p.goto(
+      url + "?case=run&dose=60&t=48&organ=lungs&scope=body&still=1&angle=surface&pose=0,.015,1,0,0,0&full=1",
+    );
+    await ready();
+    await active("lungs");
+    await accessible();
+    await click("Enter lungs");
+    await p.locator("canvas[data-extent=surface]").waitFor();
+    await p.locator(".spot .toBody").click();
+    await active("lungs");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
