@@ -131,9 +131,10 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
     const inlet = add("gate", new T.Mesh(region, ringPaint));
     const wall = add(name, new T.Mesh(g.g, paint));
     if (g !== lining) external.push(inlet, wall);
+    return ringPaint;
   }
   section(wall, "bowel", outside);
-  section(lining, "folds", mucosa);
+  const innerRing = section(lining, "folds", mucosa);
   for (const c of cuts) section(c, "bowel", edge);
   const ends = caps.map((g) => add("bowel", new T.Mesh(g.g, edge)));
   const currentPaint = tissue(0xffffff, "chyme", 0.23, 1.77, 0.152);
@@ -412,6 +413,15 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
         site !== undefined ? "selected-villus" : target === "villi" ? "folds" : target,
         aboard && target === "papilla" ? new Set(ducts.map((d) => d.tube.material)) : undefined,
       );
+      // Seen from inside, these surfaces also form the entire background.
+      // Keep the ring and the two ducts visible as the pale flake passes.
+      if (target === "flake") {
+        mucosa.opacity = aboard ? 0.46 : 0.135;
+        innerRing.opacity = aboard ? 0.68 : 0.135;
+        currentPaint.opacity = aboard ? 0.41 : 0.135;
+        for (const d of ducts) d.tube.material.opacity = 0.76 * (aboard ? 0.87 : 0.135);
+        if (orifice) orifice.material.opacity = aboard ? 0.7 : 0.135;
+      }
       shell.opacity = target ? (target === "pancreas" ? 0.81 : 0.053) : 0.72 - 0.49 * opening;
       for (const d of ducts) d.light.seek(time, d === ducts[0] ? a.bile : a.enzymes, 1.35);
       stream.material = a.water ? waterPaint : currentPaint;

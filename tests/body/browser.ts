@@ -11298,6 +11298,43 @@ try {
     }
   }
   await inspectWorkingStructures(p, click, ready, heading);
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~antrum!cutaway~~below&phase=.08&still=1&angle=meal-current&pose=0,0,1,0,0,0&cut=72",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-extent=meal-current]"),
+      height = p.getByLabel("Move below the meal surface");
+    await cv.waitFor();
+    await p.waitForTimeout(540);
+    const start = await cv.getAttribute("data-camera");
+    const b = (await cv.boundingBox())!;
+    const at = { position: { x: b.width * 0.5 - b.height * 0.209, y: b.height * 0.486 } };
+    if (p.viewportSize()!.width < 711) await cv.tap(at);
+    else await cv.click(at);
+    await p.locator("canvas[data-target=flake]").waitFor({ timeout: 4700 });
+    assert.equal(await cv.getAttribute("data-camera"), start);
+    await click("Ride flake");
+    await p.locator("canvas[data-target=flake][data-extent=in-bend]").waitFor();
+    const path = p.getByLabel("Follow one portion");
+    assert.match((await path.getAttribute("aria-valuetext"))!, /Approaching/);
+    await click("Reach the duct opening");
+    await p.waitForTimeout(450);
+    const before = await p.locator(".bodyScene canvas").screenshot();
+    await click("Cross the pylorus");
+    await p.waitForTimeout(450);
+    assert.ok(!before.equals(await p.locator(".bodyScene canvas").screenshot()));
+    await click("Back inside stomach");
+    await cv.waitFor();
+    assert.equal(await cv.getAttribute("data-target"), "flake");
+    assert.equal(await height.inputValue(), "72");
+    assert.equal(await p.getByLabel("Scrub stomach contraction").inputValue(), "68");
+    await p.getByLabel("Experiment time").fill("0");
+    await ready();
+    await heading("No food crossing");
+    assert.equal(await p.getByRole("button", { name: "Ride flake" }).count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
