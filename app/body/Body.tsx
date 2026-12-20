@@ -59,7 +59,7 @@ import { comparable, sampledTimes } from "./mealSamples";
 import { Inputs, BloodScale } from "./Inputs";
 import { condition, investigation, type Condition } from "./inputScenes";
 import { arteryInput, bloodInput } from "../simulation/prepared";
-import { links, phase, comparison, explain, question, insight } from "./explanation";
+import { links, phase, comparison, explain, question, insight, muscleShare, showPump } from "./explanation";
 import { AcidTrace } from "./AcidTrace";
 import { passageNote, lastSwallowFrame } from "./swallow";
 import { describeBite } from "./gastric";
@@ -2041,6 +2041,7 @@ export default function Body() {
     normal = usual ? frame : ref,
     reduced = usual ? ref : frame,
     desc = readings[k];
+  const pumpSplit = !step && !focus && !oxygenOverview && showPump(data, k);
   const samplesShown = recordShown && k === "glucose" && !pending;
   const currentSample = samplesShown ? sampledTimes(data).find((s) => s.index === i) : undefined;
   const insideBeat = usesHeartbeat(depth?.kind);
@@ -4142,15 +4143,31 @@ export default function Body() {
                     <RateComparison held={frame} usual={ref} />
                   ) : (
                     ([frame, ref] as const).map((f, j) => (
-                      <div className="bar" key={j}>
+                      <div className={pumpSplit ? "bar pumpSplit" : "bar"} key={j}>
                         <div className="ends">
                           <span>{labels[j]}</span>
                           <span>
-                            {noInterval ? "—" : display(f, k)} {desc[1]}
+                            {pumpSplit ? (
+                              <>
+                                {display(f, k)} of {f.output.toFixed(2)} L/min{" "}
+                                <b>{Math.round(muscleShare(f))}%</b>
+                              </>
+                            ) : (
+                              <>
+                                {noInterval ? "—" : display(f, k)} {desc[1]}
+                              </>
+                            )}
                           </span>
                         </div>
                         <div>
-                          <i style={{ width: (100 * f[k]) / Math.max(0.001, frame[k], ref[k]) + "%" }} />
+                          <i
+                            style={{
+                              width:
+                                (pumpSplit
+                                  ? muscleShare(f)
+                                  : (100 * f[k]) / Math.max(0.001, frame[k], ref[k])) + "%",
+                            }}
+                          />
                         </div>
                       </div>
                     ))
@@ -4210,18 +4227,20 @@ export default function Body() {
                                                   )
                                                 : hormoneOverview && compareInsulin
                                                   ? responseDifference(normal, reduced, k)
-                                                  : ((!focus ? insight(data, i, k) : undefined) ??
-                                                    (watch && preview && focus === "pituitary"
-                                                      ? regulationNote(frame, k)
-                                                      : landmarkView
-                                                        ? "The graph follows the current experiment. This surface shows anatomy."
-                                                        : observation(
-                                                            id,
-                                                            focus,
-                                                            frame,
-                                                            data.resting[i],
-                                                            dose,
-                                                          )))}
+                                                  : pumpSplit
+                                                    ? "Each bar shows the heart’s full output. The filled part goes to skeletal muscle."
+                                                    : ((!focus ? insight(data, i, k) : undefined) ??
+                                                      (watch && preview && focus === "pituitary"
+                                                        ? regulationNote(frame, k)
+                                                        : landmarkView
+                                                          ? "The graph follows the current experiment. This surface shows anatomy."
+                                                          : observation(
+                                                              id,
+                                                              focus,
+                                                              frame,
+                                                              data.resting[i],
+                                                              dose,
+                                                            )))}
                   </p>
                   {step ? (
                     <div className="during">
@@ -4410,10 +4429,11 @@ export default function Body() {
           <h3>What changes in a comparison?</h3>
           <p>
             Choose a reading to light its label on the body. Each small curve has its own scale. The dot
-            follows the same time on every curve. Under each organ label a bar fills toward that reading’s
-            maximum across the two runs. Its white tick marks the comparison at this instant. The dashed line
-            and lower bar show the comparison. Try a different effort or drink to keep the old amount fixed
-            while you adjust the slider. Activity colors still compare with rest.
+            follows the same time on every curve. For Muscle flow on the exercise overview, the filled part of
+            each bar is the fraction of the heart’s output going to skeletal muscle. Other label bars use the
+            largest reading across both runs. White ticks, the dashed line and the lower bar show the
+            comparison at the same instant. Try a different effort or drink to keep the old amount fixed while
+            you adjust the slider. Activity colors still compare with rest.
           </p>
           <p>
             Add a walk models 25% effort from minute 20 to 40. Weaker insulin action halves tissue

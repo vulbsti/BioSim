@@ -12505,3 +12505,118 @@ body:has(.whereAtlas[open]) {
     flex-wrap: wrap;
   }
 }
+/* Keep the projection boxes in the layout. Opening all labels while
+   paused must reveal them at the correct angle with no camera move. */
+.bodyScene .tag[data-label="quiet"] {
+  visibility: hidden;
+}
+.bodyScene .tag[data-label="organ"]:not(:hover, :focus-visible) i::after {
+  box-shadow: none;
+  background: #c3d2dd;
+  height: 3px;
+  width: 3px;
+  top: -1px;
+}
+.bodyScene .tag[data-label="reading"] {
+  font-size: clamp(12px, 1.06vw, 17px);
+}
+.bodyScene .tag[data-label="reading"] small {
+  font-size: clamp(10px, 0.85vw, 14px);
+  font-variant-numeric: tabular-nums;
+}
+.bodyScene button.labelChoice {
+  display: none;
+  z-index: 2;
+  position: absolute;
+  right: min(71%, calc(100% - 114px));
+  top: 64%;
+  padding: 8px;
+  gap: 4px;
+  color: #c6d7e4;
+  border: 1px solid #b6cee82c;
+  border-radius: 24px;
+  background: #142331bc;
+  font-size: 12px;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+.bodyScene:has(.tag[data-label="reading"]:not([hidden])) .labelChoice {
+  display: inline-flex;
+}
+.bodyScene .labelChoice svg {
+  width: 14px;
+  height: 14px;
+}
+.bodyScene .labelChoice:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  background: #163539;
+  color: #9eefdc;
+  border-color: #6adebe66;
+}
+@media (max-width: 1120px) {
+  .bodyScene button.labelChoice {
+    right: min(70%, calc(100% - 104px));
+    padding: 8px 6px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 710px) {
+  .bodyScene .tag[data-label="reading"] {
+    font-size: 12px;
+  }
+  .bodyScene .tag[data-label="reading"] small {
+    font-size: 10px;
+  }
+}
+
+.bodyScene button.labelChoice[aria-pressed="true"] ~ .tag {
+  padding-block: 5px;
+  min-height: 26px;
+}
+@media (max-width: 710px), (max-height: 690px) {
+  .bodyScene button.labelChoice[aria-pressed="true"] ~ .tag[data-label="reading"] {
+    padding-block: 2px;
+    font-size: 11px;
+  }
+  .bodyScene button.labelChoice[aria-pressed="true"] ~ .tag .pumpRate,
+  .bodyScene button.labelChoice[aria-pressed="true"] ~ .tag .level {
+    display: none;
+  }
+}
+
+.bodyScene .tag .pumpRate {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  color: #c4d7e3;
+  font-size: clamp(10px, 0.9vw, 13px);
+  font-weight: 550;
+  margin-top: 3px;
+}
+.bodyScene .tag:has(.pumpRate) .level {
+  width: 100%;
+}
+.whole .pumpSplit .ends {
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.whole .pumpSplit b {
+  color: #ffb49e;
+  display: inline-block;
+  text-align: right;
+  min-width: 3.2em;
+}
+.whole .pumpSplit + .pumpSplit b {
+  color: #bbd7ec;
+}
+.whole .pumpSplit div + div {
+  height: 8px;
+  background: #384654;
+  overflow: hidden;
+}
+.whole .pumpSplit i {
+  border-radius: 0;
+}
+@media (max-width: 1240px) {
+  .whole .pumpSplit span {
+    font-size: 11px;
+  }
+}

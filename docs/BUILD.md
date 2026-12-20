@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Compare muscle flow](http://localhost:3016/body/?case=run&dose=60&t=48&still=1) · [PR 379](https://github.com/vulbsti/BioSim/pull/379). Watch the contrast between the main routes, muscle and surrounding anatomy change with effort. Rest, effort and recovery share one muscle flow scale.
+**Current work.** [See muscle’s share of blood flow](http://localhost:3016/body/?case=run&dose=60&t=48&still=1) · [PR 380](https://github.com/vulbsti/BioSim/pull/380). Show the heart’s output and the share going to skeletal muscle. Reveal seven more labels on demand. The walker stands still at the resting sample and after exercise.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Clear up the first exercise view. Preserve access to every organ and keep the three moving sites readable even before the visitor opens a panel.
+**Next visible work.** Compare the first moments of Meal, Water and Heat. Make each process easy to follow on the body before opening a tissue. Retain the direct taps, detailed anatomy and comparison links.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed at PR 365, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 370 all 141 gallery previews, 40 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 379 all 340 Body checks passed. At PR 366 the Pulse browser walkthrough and all 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed at PR 365, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 370 all 141 gallery previews, 40 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 380 all 340 Body checks passed. At PR 366 the Pulse browser walkthrough and all 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · A quieter start to Exercise · [PR 380](https://github.com/vulbsti/BioSim/pull/380)
+
+- Give the three live readings space on the body. Retain the other labels on demand and the underlying 3D targets. Check the expanded names for collisions from 320 to 1920 pixels and exercise keyboard and touch selection from a paused link. Test entry into the stomach with a hemoglobin comparison active.
+- Compare each run against its own output. The 60% example sends 7.68 of 12.46 L/min to muscle, while the 30% example sends 4.12 of 8.49. Check 19% at rest, 62% during effort and 49% at lighter effort. Render the first resting sample before taking a step.
 
 ### 21 December · Reading the moving body · [PR 379](https://github.com/vulbsti/BioSim/pull/379)
 

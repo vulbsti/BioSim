@@ -376,6 +376,8 @@ Oxygen uptake is the change in cumulative net lung transfer per minute over the 
 
 ## Muscle and movement
 
+[See the three readings](http://localhost:3016/body/?case=run&dose=60&t=48&still=1). Read total output at the heart and muscle’s share at the thigh. Compare **Rest** with **Effort**, then **Try lighter effort**. Each full bar in the muscle comparison represents that run’s entire output. **All labels** brings back names for seven surrounding regions. Tap the stomach and choose **Clear** to return to the same view. **Fewer labels** keeps only the three readings.
+
 [Compare muscle flow](http://localhost:3016/body/?case=run&dose=60&t=48&still=1). Switch from Effort to Rest and back. Follow the large vessels down the legs and compare the colours of the surrounding muscle. Tap a thigh to choose a muscle in place. **Vessels** gives the branch detail.
 
 - [When is the outer thigh active?](http://localhost:3016/body/?case=run&dose=60&t=48&angle=close&pose=-.966,.022,.251,0,0,0&phase=.82&still=1&organ=muscle&view=FJ1442) Choose **Show peak**. Watch the muscle brighten as the foot takes weight. Select **Walk** to compare four traces at that same point. Return and try the [calf](http://localhost:3016/body/?case=run&dose=60&t=48&angle=close&pose=-.966,.022,.251,0,0,0&phase=.87&still=1&organ=muscle&view=FJ1394). Does its peak arrive at the same part of the stride? The color follows an example electrical signal. Each muscle has its own reference scale.
