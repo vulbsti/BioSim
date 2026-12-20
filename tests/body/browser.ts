@@ -10097,6 +10097,59 @@ try {
     await ready();
     assert.equal(await p.getByRole("button", { name: "Watch sorting" }).count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~~villus-5673&angle=gut-tip-wall&pose=.2105,.2009,.9569,0,0,0&still=1",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=gut-tip-wall]"),
+      open = p.getByLabel("Open selected villus");
+    await cv.waitFor();
+    await p.waitForTimeout(670);
+    const pose = () => cv.getAttribute("data-camera"),
+      start = await pose();
+    const full = await cv.screenshot();
+    await open.fill("0");
+    await p.waitForTimeout(550);
+    assert.ok(!full.equals(await cv.screenshot()));
+    await open.fill("100");
+    await p.waitForTimeout(550);
+    const b = (await cv.boundingBox())!;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(b.x + 0.5 * b.width, b.y + 0.5 * b.height);
+    else await p.mouse.click(b.x + 0.5 * b.width, b.y + 0.5 * b.height);
+    await heading("Central lacteal");
+    assert.equal(await pose(), start);
+    await click("Blood");
+    await heading("Blood capillaries");
+    await p.waitForTimeout(420);
+    assert.equal(await pose(), start);
+    await click("Lymph");
+    await heading("Central lacteal");
+    await open.fill("83");
+    await p.waitForTimeout(310);
+    await click("Link to this view");
+    const saved = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(saved).searchParams.get("cut"), "83");
+    await p.keyboard.press("Escape");
+    await click("Follow uptake");
+    await heading("Food fat into lymph");
+    await click("Back inside");
+    await heading("Central lacteal");
+    await cv.waitFor();
+    assert.equal(await open.inputValue(), "83");
+    await click("Back to lining");
+    await p.locator("canvas[data-extent=gut-lining][data-target=villus-5673]").waitFor();
+    await click("Inside this villus");
+    await heading("Selected villus");
+    await cv.waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await p.goto(saved);
+    await ready();
+    await cv.waitFor();
+    await heading("Central lacteal");
+    assert.equal(await open.inputValue(), "83");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

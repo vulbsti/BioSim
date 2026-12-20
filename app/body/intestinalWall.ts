@@ -1,3 +1,4 @@
+import { inVillus, villusCore, villusSleeve, nearbyTissue } from "./selectedVillus";
 import { passageGrid } from "./villusSite";
 import * as T from "three";
 import { scatter, spot, type Section } from "./cells";
@@ -30,12 +31,8 @@ function projections() {
       y = p.getY(i),
       z = p.getZ(i),
       tip = smooth(-0.2, 1, y);
-    p.setXYZ(
-      i,
-      x + 0.155 * y * y - 0.044 * sin(4.5 * y),
-      y,
-      z * (0.78 + 0.13 * sin(5 * x + 3 * y)) + 0.04 * sin(5 * y),
-    );
+    const pt = inVillus(x, y, z);
+    p.setXYZ(i, pt.x, pt.y, pt.z);
     n.setXYZ(i, n.getX(i), y > 0.99 ? 1 : n.getY(i), n.getZ(i) * 1.27);
     c.setXYZ(i, 0.43 + 0.57 * tip, 0.25 + 0.73 * tip, 0.29 + 0.67 * tip);
   }
@@ -44,11 +41,11 @@ function projections() {
   return g;
 }
 
-function wallMaterial() {
-  const m = tissue(0xffb698, "mucosa", 0.345, 7.15, 0.012);
-  m.side = T.FrontSide;
+function wallMaterial(detail = false) {
+  const m = tissue(0xffb698, "mucosa", detail ? 0.29 : 0.345, 7.15, detail ? 0.004 : 0.012);
+  m.side = detail ? T.DoubleSide : T.FrontSide;
   const compile = m.onBeforeCompile;
-  m.customProgramCacheKey = () => "intestinal-epithelium";
+  m.customProgramCacheKey = () => (detail ? "local-epithelium" : "intestinal-epithelium");
   m.onBeforeCompile = (shader, renderer) => {
     compile.call(m, shader, renderer);
     // Sample a different part of the texture for each root, independent
@@ -57,6 +54,25 @@ function wallMaterial() {
       "posLocal=position;",
       "posLocal=position;posLocal.z+=fract(13.71*instanceMatrix[3].x)*7.;",
     );
+    if (detail) {
+      shader.vertexShader =
+        "varying vec3 surfaceVillus;\n" +
+        shader.vertexShader.replace("posLocal=position;", "posLocal=position;surfaceVillus=position;");
+      shader.fragmentShader =
+        "varying vec3 surfaceVillus;\n" +
+        shader.fragmentShader.replace(
+          "#include <roughnessmap_fragment>",
+          `
+       vec3 locus=surfaceVillus*vec3(27.,43.,32.);
+       float band=tissueField(locus+pores*.54);
+       float cell=1.-smoothstep(.04,.23,abs(band-.41));
+       diffuseColor.rgb*=.92+.14*band-.21*cell;
+
+       bumpHeight+=.17*band-.42*cell;
+       #include <roughnessmap_fragment>
+      `,
+        );
+    }
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <roughnessmap_fragment>",
       `
@@ -81,9 +97,11 @@ export function intestinalWall(
 ) {
   const { across, along } = inside ? passageGrid : { across: 60, along: 125 };
   const pile = scene.add("villi", new T.InstancedMesh(projections(), wallMaterial(), across * along), body);
+  const sleeve = inside ? villusSleeve() : undefined;
   const selected = inside
-    ? scene.add("selectedVillus", new T.InstancedMesh(pile.geometry, wallMaterial(), 1), body)
+    ? scene.add("selectedVillus", new T.InstancedMesh(sleeve!.geometry, wallMaterial(true), 1), body)
     : undefined;
+  const core = inside ? villusCore(scene, body) : undefined;
   if (selected) {
     selected.material.emissive.setHex(0x642413);
     selected.visible = false;
@@ -234,15 +252,55 @@ export function intestinalWall(
     lastAngle = open;
     for (const set of [sugar, amino, lipid, water]) set.end();
   };
-  function select(index?: number) {
-    if (!selected) return;
+  const nearby = inside ? nearbyTissue(body) : undefined;
+  function select(
+    index: number | undefined,
+    f: Frame,
+    time: number,
+    close: boolean,
+    opening: number,
+    flow?: "blood" | "lymph",
+  ) {
+    if (!selected || !core) return;
+    nearby!.value = Number(close);
     selected.visible = index !== undefined;
+    core.core.visible = selected.visible;
+    body.position.set(0, 0, 0);
+    body.scale.setScalar(1);
+    body.rotation.set(0, pi / 2, 0);
     if (index === undefined) return;
     pile.getMatrixAt(index, m);
+    sleeve!.cut(close ? opening : 0);
+    if (selected.material.transparent === close) {
+      selected.material.transparent = !close;
+      selected.material.depthWrite = close;
+      selected.material.needsUpdate = true;
+    }
+    selected.material.opacity = close ? 1 : 0.29;
+    pile.material.opacity = close ? 0.265 : 0.06;
+    core.move(m, f, time, flow);
+    if (close) {
+      // Turn this one patch towards the lens. Rotate its neighbours
+      // with it so the root remains embedded in the same moving fold.
+      const e = m.elements;
+      const h = Math.hypot(e[5], e[6]);
+      const mag = 2.54 / Math.hypot(h, e[4]);
+      body.rotation.set(Math.atan2(-e[6], e[5]), 0, 0.86 * Math.atan2(e[4], h), "ZXY");
+      body.scale.setScalar(mag);
+      body.position
+        .set(0.04, 0.41, 0.01)
+        .applyMatrix4(m)
+        .applyQuaternion(body.quaternion)
+        .multiplyScalar(-mag);
+    }
     selected.setMatrixAt(0, m);
     selected.instanceMatrix.needsUpdate = true;
     selected.boundingSphere = null;
     selected.userData.site = index;
   }
-  return { update, select };
+  return {
+    update,
+    select,
+    pick: (ray: T.Raycaster) => (core && selected ? core.pick(ray, selected) : undefined),
+  };
 }

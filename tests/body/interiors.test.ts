@@ -6840,3 +6840,64 @@ test("One squeeze turns a coarse piece back while a flake crosses into the first
   assert.equal(studyFor("gut", "bend~~flake", "drink", false)!.target, "");
   s.dispose();
 });
+test("A villus opens at its fold with separate pickable blood and lymph paths and reversible context", () => {
+  const v = intestineScene(true);
+  const meal = timeline("meal", 75, false, null, "mixed"),
+    drink = timeline("drink", 600)[48];
+  const local = (target: string) => studyFor("gut", address("tunnel", "", target), "meal", true)!;
+  const key = "villus-5673";
+  const mesh = (name: string) => v.group.getObjectByName(name) as T.InstancedMesh;
+  const update = (target: string, atTip: boolean, cut = 1, f = meal[48], dt = 0) => {
+    const d = local(target);
+    v.update(f, dt, 0, d.target, cut, 0, false, { ...d, atTip });
+    v.group.updateMatrixWorld(true);
+  };
+  update(key, false);
+  const core = mesh("villus-core");
+  const original = core.matrixWorld.clone();
+  const cells = core.children.filter((q) => q instanceof T.InstancedMesh) as T.InstancedMesh[];
+  const matrix = (m: T.InstancedMesh, i: number) => {
+    const x = new T.Matrix4();
+    m.getMatrixAt(i, x);
+    return x;
+  };
+  for (const id of [0, 16631, 5673]) {
+    update("villus-" + id, true);
+    assert.deepEqual(matrix(mesh("villi"), id), core.matrix);
+    const world = core.matrixWorld;
+    assert.ok(new T.Vector3(0.04, 0.41, 0.01).applyMatrix4(world).length() < 0.001);
+  }
+  const cam = new T.PerspectiveCamera(27, 1.5, 0.15, 500);
+  cam.position.set(1.552, 1.481, 7.055);
+  cam.lookAt(0, 0, 0);
+  cam.updateMatrixWorld();
+  function at(x: number, y: number) {
+    const r = new T.Raycaster();
+    r.setFromCamera(new T.Vector2(x, y), cam);
+    return v.pick(r);
+  }
+  assert.equal(at(0, 0), "lymph");
+  assert.equal(at(0.06, 0), "blood");
+  const positions = () => mesh("selectedVillus").geometry.getAttribute("position").array.slice();
+  const open = positions();
+  update(key, true, 0);
+  assert.notDeepEqual(open, positions());
+  assert.equal(at(0, 0), undefined);
+  update(key + "-lymph", true);
+  assert.deepEqual(open, positions());
+  assert.equal(local(key + "-lymph").tipFlow, "lymph");
+  assert.equal(local("villus-16632-lymph").tipFlow, undefined);
+  assert.ok(cells[1].count > 0);
+  update(key, false);
+  assert.deepEqual(original, core.matrixWorld);
+  update(key + "-blood", true, 1, drink);
+  assert.equal(cells[1].count, 0);
+  assert.ok(cells[0].count > 0);
+  const initial = matrix(cells[0], 3);
+  update(key, true, 1, drink, 0.41);
+  assert.notDeepEqual(initial, matrix(cells[0], 3));
+  assert.deepEqual(matrix(mesh("villi"), 5673), core.matrix);
+  update("", false);
+  assert.equal(core.visible, false);
+  v.dispose();
+});
