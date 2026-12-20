@@ -4105,9 +4105,16 @@ try {
       if (organ === "Stomach") {
         // These doors show different phases of the same meal, while
         // the outside cutaway still opens at the selected time.
-        for (const expected of ["cutaway", "stomach-filling", "stomach-cavity", "stomach-antrum"])
+        for (const expected of [
+          "cutaway",
+          "stomach-filling",
+          "stomach-cavity",
+          "stomach-antrum",
+          "stomach-reflux",
+          "stomach-reflux-wall",
+        ])
           assert.ok(scenes.includes(expected), expected);
-        assert.equal(scenes.length, 14);
+        assert.equal(scenes.length, 15);
       } else assert.equal(scenes.length, 2);
       if (organ === "Stomach")
         assert.equal(await list.getByRole("button", { name: /Microbes in gastric juice/ }).count(), 1);
@@ -13190,6 +13197,76 @@ try {
     await p.getByRole("button", { name: "Pinch nose" }).waitFor();
   }
 
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=smell-bulb~smell-cells&phase=.52&cut=100&still=1&pose=.178,.175,.969,0,0,0&angle=smell-bulb",
+    );
+    await ready();
+    const canvas = p.locator(".bodyScene canvas");
+    const at = (zone: string) => p.locator("canvas[data-extent=" + zone + "]").waitFor();
+    await at("smell-bulb");
+    const pose = () => canvas.getAttribute("data-camera");
+    await click("Glomeruli");
+    await click("At bulb");
+    await at("bulb-detail");
+    await p.waitForTimeout(450);
+    const old = await pose();
+    await click("One relay");
+    await at("smell-relay");
+    const slider = p.getByLabel("Scrub smell relay"),
+      open = p.getByLabel("Reveal branches in the glomerulus");
+    await slider.fill("39");
+    await open.fill("100");
+    await p.waitForTimeout(560);
+    const shown = await canvas.screenshot(),
+      pos = await pose();
+    await click("Pinch nose");
+    await heading("No signal from");
+    await p.waitForTimeout(380);
+    assert.notEqual(shown.compare(await canvas.screenshot()), 0);
+    assert.equal(await pose(), pos);
+    assert.equal(await slider.inputValue(), "39");
+    await click("Open nose");
+    const box = (await canvas.boundingBox())!;
+    const hit = { position: { x: box.width * 0.498, y: box.height * 0.611 } };
+    if (p.viewportSize()!.width < 711) await canvas.tap(hit);
+    else await canvas.click(hit);
+    await p.locator("canvas[data-target=contact]").waitFor({ timeout: 5000 });
+    assert.equal(await pose(), pos);
+    await click("Mitral cell");
+    await slider.fill("68");
+    await click("Output fiber");
+    await slider.fill("84");
+    assert.equal(await pose(), pos);
+    await open.fill("58");
+    await click("Pinch nose");
+    await click("Back to bulb");
+    await at("bulb-detail");
+    assert.equal(await pose(), old);
+    await p.locator("canvas[data-target=relay]").waitFor();
+    assert.equal(await p.getByLabel("Scrub olfactory signal").inputValue(), "52");
+    await p.getByRole("button", { name: "Open nose" }).waitFor();
+    await click("One relay");
+    await at("smell-relay");
+    assert.equal(await slider.inputValue(), "84");
+    assert.equal(await open.inputValue(), "58");
+    await click("Tuft");
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.match(new URL(href).searchParams.get("view") || "", /pinched.*~tuft/);
+    await p.goto(href);
+    await ready();
+    await at("smell-relay");
+    await click("Open nose");
+    await p.locator("canvas[data-target=tuft]").waitFor();
+    assert.equal(await slider.inputValue(), "84");
+    assert.equal(await open.inputValue(), "58");
+    await click("Back to bulb");
+    await click("Back to smell cells");
+    await click("Back to flavor");
+    await p.getByRole("button", { name: "Pinch nose" }).waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
