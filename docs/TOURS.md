@@ -489,6 +489,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Water, heat and salt
 
+[See through the stomach water](http://localhost:3016/body/?case=drink&dose=600&t=7&organ=stomach&scope=body&still=1&pose=0,.103,.393,.047,.082,.023&angle=surface&cut=100) or [open intestinal pools](http://localhost:3016/body/?case=drink&dose=600&t=27&organ=gut&scope=body&still=1&pose=0,.103,.393,.007,-.043,.02&angle=surface&cut=100). Try **Resume motion** and **Freeze motion** with the experiment clock held. Keep the same water level as you rotate across the folding wall. **Clear** returns to the overview.
+
 [Watch one 600 mL drink](http://localhost:3016/body/?case=drink&dose=600&t=48) at minute 24. Compare **Gut veins** (13.4 mL/min entering blood) and **Kidneys** (3.39 mL/min leaving as urine). Choose [Ileum](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=vessels&scope=body&view=absorption-route~ileum) and **See uptake**. Scrub across the wall. **See gut veins** returns to the same branches and **Back to uptake** keeps the local replay position. Try minute 105. The green current has almost disappeared. The bladder still holds urine from the mixed water supply.
 
 - [Inspect the two kidneys](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&view=activity). Choose **At kidneys** and fade the outer tissue. Pick the large red **Abdominal aorta → One filter** or the blue **Inferior vena cava → To heart**. Select **Left renal vein** to see where it crosses the abdomen. **Inside heart** keeps the same slowed beat. Use **Full tract** to see the separate gold path to the bladder.
