@@ -11297,6 +11297,54 @@ try {
       assert.match((await beat.getAttribute("aria-valuetext")) ?? "", /Tricuspid valve/);
     }
   }
+  await inspectWorkingStructures(p, click, ready, heading);
+  // Simulate a proxy returning HTML instead of the compressed brain.
+  await p.route("**/models/surfaces/brain.bin.gz", (route) =>
+    route.fulfill({ status: 200, body: "<html/>" }),
+  );
+  await p.goto(new URL("?case=run&organ=brain", url).href);
+  await p.locator(".bodyScene[data-state=ready]").waitFor();
+  await heading("Brain");
+  assert.deepEqual(await p.locator(".lenses button").allTextContents(), [
+    "Surface",
+    "Activity",
+    "Touch",
+    "Balance",
+    "Hearing",
+    "Pupils",
+  ]);
+  await click("Activity");
+  await p.locator('canvas[data-lens="Activity"]').waitFor();
+  await click("Touch");
+  await p.locator("canvas[data-tissue=touch]").waitFor();
+  await p.getByLabel("Touch signal", { exact: true }).fill("96");
+  await p.locator("canvas[data-touch=right]").waitFor();
+  assert.deepEqual(errors, []);
+  console.log(
+    "Body scenarios, surface modes, interiors, asset fallback, all regions, flow, heart handoff, valves, time, and responsive layout passed.",
+  );
+} finally {
+  await browser.close();
+}
+const fallback = await chromium.launch({ args: ["--disable-webgl"] });
+try {
+  const p = await fallback.newPage();
+  await p.goto(url);
+  await p.locator(".listOnly").getByText("Brain").click();
+  await p.getByText("Brain flow", { exact: true }).first().waitFor();
+  console.log("Organ readings available without WebGL.");
+} finally {
+  await fallback.close();
+}
+
+// These scenarios use the same page and worker. A separate function keeps
+// TypeScript's control flow analysis local to the inspection scenarios.
+async function inspectWorkingStructures(
+  p: import("@playwright/test").Page,
+  click: (name: string) => Promise<void>,
+  ready: () => Promise<unknown>,
+  heading: (name: string) => Promise<void>,
+) {
   {
     // Several translucent organs overlap in the front view, particularly
     // the pancreas and colon. Test both the surface and the projected dot.
@@ -13549,41 +13597,56 @@ try {
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
     await p.setViewportSize(original);
   }
-  // Simulate a proxy returning HTML instead of the compressed brain.
-  await p.route("**/models/surfaces/brain.bin.gz", (route) =>
-    route.fulfill({ status: 200, body: "<html/>" }),
-  );
-  await p.goto(new URL("?case=run&organ=brain", url).href);
-  await p.locator(".bodyScene[data-state=ready]").waitFor();
-  await heading("Brain");
-  assert.deepEqual(await p.locator(".lenses button").allTextContents(), [
-    "Surface",
-    "Activity",
-    "Touch",
-    "Balance",
-    "Hearing",
-    "Pupils",
-  ]);
-  await click("Activity");
-  await p.locator('canvas[data-lens="Activity"]').waitFor();
-  await click("Touch");
-  await p.locator("canvas[data-tissue=touch]").waitFor();
-  await p.getByLabel("Touch signal", { exact: true }).fill("96");
-  await p.locator("canvas[data-touch=right]").waitFor();
-  assert.deepEqual(errors, []);
-  console.log(
-    "Body scenarios, surface modes, interiors, asset fallback, all regions, flow, heart handoff, valves, time, and responsive layout passed.",
-  );
-} finally {
-  await browser.close();
-}
-const fallback = await chromium.launch({ args: ["--disable-webgl"] });
-try {
-  const p = await fallback.newPage();
-  await p.goto(url);
-  await p.locator(".listOnly").getByText("Brain").click();
-  await p.getByText("Brain flow", { exact: true }).first().waitFor();
-  console.log("Organ readings available without WebGL.");
-} finally {
-  await fallback.close();
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=antrum~cutaway&phase=.52&still=1&angle=surface&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      eye = () => cv.getAttribute("data-camera");
+    const approach = p.getByLabel("Approach the stomach outlet"),
+      wave = p.getByLabel("Scrub stomach contraction");
+    await approach.fill("34");
+    await p.waitForTimeout(460);
+    const above = await eye();
+    await click("Under surface");
+    const height = p.getByLabel("Move below the meal surface");
+    await height.waitFor();
+    await p.waitForTimeout(450);
+    assert.equal(await wave.inputValue(), "52");
+    const near = await eye();
+    assert.notEqual(near, above);
+    await height.fill("0");
+    await p.waitForTimeout(230);
+    const top = await cv.screenshot();
+    await height.fill("72");
+    await wave.fill("5");
+    await p.waitForTimeout(420);
+    assert.ok(!top.equals(await cv.screenshot()));
+    const r = (await cv.boundingBox())!;
+    const where = { position: { x: r.width * 0.5 + r.height * 0.104, y: r.height * 0.55 } };
+    if (p.viewportSize()!.width < 711) await cv.tap(where);
+    else await cv.click(where);
+    await p.locator("canvas[data-target=returning]").waitFor({ timeout: 4200 });
+    assert.equal(await eye(), near);
+    await wave.fill("78");
+    await click("Small flakes");
+    await p.locator("canvas[data-target=suspension]").waitFor({ timeout: 4000 });
+    assert.equal(await eye(), near);
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.keyboard.press("Escape");
+    await click("Back above");
+    await approach.waitFor();
+    await p.waitForTimeout(480);
+    assert.equal(await eye(), above);
+    assert.equal(await wave.inputValue(), "78");
+    await p.goto(href);
+    await ready();
+    await height.waitFor();
+    assert.equal(await height.inputValue(), "72");
+    assert.equal(await wave.inputValue(), "78");
+    await p.locator("canvas[data-target=suspension]").waitFor({ timeout: 4000 });
+  }
 }

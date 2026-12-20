@@ -12101,3 +12101,13 @@ body:has(.whereAtlas[open]) {
     }
   }
 }
+@media (max-width: 520px) {
+  .whole
+    .bodyScene.study.gastricPanel
+    > .depthTop:has(.inJuice):is(:has(button:nth-of-type(6)), :not(:has(button:nth-of-type(4))))
+    button.depthBack {
+    grid-column: span 2;
+    padding-inline: 2px;
+    font-size: clamp(10px, 3.05vw, 12px);
+  }
+}

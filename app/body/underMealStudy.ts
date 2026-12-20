@@ -1,0 +1,54 @@
+import type { Site, Study } from "./depth";
+
+const sites: Site[] = [
+  {
+    id: "returning",
+    name: "Coarse piece",
+    color: "#f7b056",
+    note: "Look for the orange piece of food. It travels towards the outlet, then the squeezing wall sends it back towards you for another pass.",
+  },
+  {
+    id: "suspension",
+    name: "Small flakes",
+    color: "#ffe5b7",
+    note: "Fine pieces turn in the liquid. Some can leave with the liquid while the ring is open. Others stay behind.",
+  },
+  {
+    id: "wall",
+    name: "Wave",
+    color: "#ee8471",
+    note: "The wall squeezes towards the ring. Some of the contents move back through the contracting region, mixing with material further up the stomach.",
+  },
+  {
+    id: "gate",
+    name: "Outlet",
+    color: "#ef9c88",
+    note: "The pylorus opens briefly. At a given moment the outflow here is shared with the first bend of the intestine.",
+  },
+  {
+    id: "meal",
+    name: "Surface",
+    color: "#cda464",
+    note: "Look up at the underside of the pool. The meal is drawn partly clear so you can see the wall, the return flow and the outlet together.",
+  },
+];
+export function underMealStudy(cut: Study, parent: string, target: string): Study {
+  const site = sites.find((s) => s.id === target);
+  return {
+    ...cut,
+    kind: "antrum",
+    submerged: true,
+    sites,
+    parent: parent.split("~")[0] === "antrum" ? parent : "antrum~cutaway",
+    target: site?.id ?? "",
+    targetGroup: undefined,
+    title: site?.name ?? "Below the meal",
+    back: "Back above",
+    opening: "Move below the meal surface",
+    note:
+      site?.note ??
+      "Play one wave and watch the orange piece turn back. Slide towards Above to see the same folds from the surface.",
+    scope:
+      "Illustrative flow in a straightened stomach. The meal is drawn partly clear. The readings cover the whole stomach.",
+  };
+}

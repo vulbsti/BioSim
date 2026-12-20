@@ -8805,3 +8805,44 @@ test("taste and smell investigations use the actual place, support local entry a
   assert.ok(contact.blocked && !contact.held);
   assert.equal(studyFor("stomach", sameBite(contact, "flavor"), "meal")?.blocked, true);
 });
+import { coarsePath } from "../../app/body/underMeal";
+test("The coarse fragment turns before the outlet and stays pickable through one submerged squeeze", () => {
+  const v = gastricVista(),
+    frames = timeline("meal", 75, false, null, "mixed"),
+    f = frames[48];
+  const d = studyFor("stomach", "antrum~antrum!cutaway~~below", "meal", true)!;
+  assert.equal(d.submerged, true);
+  assert.equal(d.parent, "antrum~cutaway");
+  const picked = studyFor("stomach", targetAddress(d, "returning"), "meal", true)!;
+  assert.ok(picked.submerged);
+  assert.equal(picked.target, "returning");
+  const piece = v.group.getObjectByName("returning") as T.InstancedMesh;
+  const local = new T.Matrix4(),
+    center = new T.Vector3(),
+    eye = new T.Vector3(0, 0, 0.23);
+  try {
+    const poses: number[] = [];
+    for (const t of [0, 0.15, 0.27, 0.43, 0.55, 0.68, 0.8, 0.92, 1]) {
+      v.update(f, 0, 0, "", 0.77, t * squeezeSeconds, false, d);
+      v.group.updateMatrixWorld(true);
+      assert.ok(piece.visible);
+      piece.getMatrixAt(0, local);
+      center.setFromMatrixPosition(local);
+      poses.push(center.z);
+      assert.ok(Math.abs(center.z - coarsePath(t).z) < 1e-5);
+      center.applyMatrix4(piece.matrixWorld);
+      assert.ok(center.z < 0 && Math.abs(center.x) < -0.35 * center.z);
+      assert.equal(v.pick(new T.Raycaster(eye, center.sub(eye).normalize())), "returning", "phase " + t);
+    }
+    assert.ok(Math.min(...poses) > 0 && poses[4] < poses[0] - 9 && poses[8] === poses[0]);
+    const before = v.group.matrix.clone();
+    v.update(f, 0, 0, "returning", 0.77, 0, false, picked);
+    assert.ok(v.group.matrix.equals(before));
+    v.update({ ...f, stomach: 0, stomachFat: 0, stomachProtein: 0 }, 0, 0, "", 0.77, 0, false, d);
+    assert.ok(!piece.visible);
+    v.update(f, 0, 0, "", 0.77, 0, false, studyFor("stomach", d.parent, "meal", true)!);
+    assert.ok(!piece.visible && v.group.matrixAutoUpdate);
+  } finally {
+    v.dispose();
+  }
+});

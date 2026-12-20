@@ -1,3 +1,4 @@
+import { underMeal } from "./underMeal";
 import * as T from "three";
 import { pitSites, pitNumber, releaseAt } from "./gastricPits";
 import { biteAnchor, boluses, mixingPool } from "./bolus";
@@ -379,6 +380,26 @@ export function gastricVista(): InteriorScene {
   const pool = sheet(158, 95);
   const { coat: sauce, move, wake, spots } = mixingPool(true),
     water = tissue(0x62b6c4, "fluid", 0.15, 0.54, 0.035);
+  const immersed = { value: 0 };
+  const finish = sauce.onBeforeCompile;
+  sauce.customProgramCacheKey = () => "antral-surface";
+  sauce.onBeforeCompile = function (sh, r) {
+    finish.call(this, sh, r);
+    sh.uniforms.underMeal = immersed;
+    sh.fragmentShader =
+      "uniform float underMeal;\n" +
+      sh.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+    if(underMeal>0.){
+      float lens=1.-smoothstep(0.,10.,length(vViewPosition));
+      outgoingLight=outgoingLight/(1.+outgoingLight*vec3(.71,1.23,2.46));
+      outgoingLight=mix(outgoingLight,vec3(.32,.136,.044)*(.77+.5*froth),.48*lens);
+    }
+    #include <opaque_fragment>
+   `,
+      );
+  };
   water.transparent = true;
   water.opacity = 0.78;
   water.depthWrite = false;
@@ -523,6 +544,8 @@ export function gastricVista(): InteriorScene {
       },
     },
   );
+  const below = underMeal(scene, scope);
+  let lastDive = -1;
   let time = 0,
     previous: Frame | undefined,
     clock = -1;
@@ -536,6 +559,7 @@ export function gastricVista(): InteriorScene {
     _late?: boolean,
     study?: import("./depth").Study,
   ) {
+    const dive = study?.submerged ? _opening : -1;
     const pit = pitNumber(target),
       juice = pit > 0 || target === "juice";
     const picked = bites.focus(pit ? "juice" : target) || pit !== lastPit;
@@ -563,8 +587,17 @@ export function gastricVista(): InteriorScene {
       }
     }
     time = elapsed ?? time + dt;
-    if (!picked && f === previous && clock === time && tracked === (study?.followBite ?? 0)) return;
+    if (
+      !picked &&
+      lastDive === dive &&
+      f === previous &&
+      clock === time &&
+      tracked === (study?.followBite ?? 0)
+    )
+      return;
     tracked = study?.followBite ?? 0;
+    immersed.value = dive >= 0 ? 1 : 0;
+    lastDive = dive;
     previous = f;
     clock = time;
     const load = gastricState(f),
@@ -581,6 +614,15 @@ export function gastricVista(): InteriorScene {
     }
     churn(load, m);
     for (const secrete of glands) secrete(load, m);
+    below(dive >= 0, dive, load, m.phase, (z, u, d, out) => {
+      const row = section(z, m);
+      const { y, half } = poolHeight(row, u, load, m);
+      const x = u * half;
+      const floor = row.y - row.ry * Math.sqrt(Math.max(0, 1 - (x / row.r) ** 2)) * 0.913;
+      const depth = Math.max(0, y - floor);
+      out.set(row.x + x, y - d * depth, z);
+      return depth;
+    });
   }
   return { group, update, follow, dispose, pick: bites.pick };
 }
