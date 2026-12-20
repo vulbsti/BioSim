@@ -1,4 +1,5 @@
 import { ArrowRight, Check, X, ArrowUpRight, Droplet, HeartPulse, Dna, Waves, Activity } from "lucide-react";
+import { RefluxInputs, type ProbeControl } from "./RefluxInputs";
 import { MealSamples, type RecordControl } from "./MealSamples";
 import { useState } from "react";
 import { describeInput, samples } from "../simulation/prepared";
@@ -10,6 +11,7 @@ import { questions, condition, suggested, investigation, sceneFor, type Conditio
 
 export type ConditionsProps = {
   record: RecordControl;
+  probe: ProbeControl;
   duplex?: ValveView;
   series: Series;
   index: number;
@@ -95,6 +97,7 @@ function Evidence({ value }: { value: Condition }) {
 }
 export function Conditions({
   record,
+  probe,
   duplex,
   series,
   index,
@@ -104,6 +107,7 @@ export function Conditions({
   pending,
 }: ConditionsProps) {
   const active = condition(series.trial);
+  const [local, showLocal] = useState(!!probe.current);
   const [testing, showTests] = useState(record.shown);
   const [key, show] = useState<Condition>(record.shown ? "sensitivity" : (active ?? suggested(series.id)));
   const pics = usePreviews(true, false),
@@ -140,8 +144,9 @@ export function Conditions({
                 type="button"
                 key={entry.name}
                 aria-label={entry.name + " inputs"}
-                aria-pressed={q === entry}
+                aria-pressed={!local && q === entry}
                 onClick={() => {
+                  showLocal(false);
                   if (q !== entry) show(use);
                 }}
               >
@@ -162,96 +167,118 @@ export function Conditions({
               </button>
             );
           })}
-        </div>
-        <div className="inputFocus">
-          {q.id === "meal" && (
-            <div role="group" className="inputOptions" aria-label="Meal evidence">
-              <button aria-pressed={!testing} onClick={() => showTests(false)}>
-                Tissue response
-              </button>
-              <button aria-pressed={testing} onClick={() => showTests(true)}>
-                Meal samples
-              </button>
-            </div>
-          )}
-          {q.id === "meal" && testing ? (
-            <MealSamples {...{ series, index, record, close, pending }} />
-          ) : (
-            <>
-              <div className="inputMoment">
-                {same ? "Here" : "New run"} · {exp.name} · {dose} {exp.unit}
-                {recipe ? " carbs + 24 g protein + 18 g fat" : ""} · {at}
-              </div>
-              <h3>{q.title}</h3>
-              {q.options.length > 1 && (
-                <div className="inputOptions" role="group" aria-label="Available findings">
-                  {q.options.map((o) => (
-                    <button key={o} aria-pressed={o === key} onClick={() => show(o)}>
-                      {optionName[o]}
-                    </button>
-                  ))}
-                </div>
+          <button
+            type="button"
+            aria-label="Reflux inputs"
+            aria-pressed={local}
+            onClick={() => showLocal(true)}
+          >
+            <span>
+              {pics["stomach-reflux"] ? (
+                <img data-source="Reflux" src={pics["stomach-reflux"]} alt="" />
+              ) : (
+                <Waves size={22} />
               )}
-              <div aria-live="polite" className="caseEvidence">
-                <Evidence value={key} />
-                {now && (
-                  <div className="inputResult">
-                    <span>
-                      {q.outcome} · {at} <b>Model result</b>
-                    </span>
-                    <strong>
-                      {display(frame, result)} {unit}
-                    </strong>
-                    <span>
-                      Reference {display(reference, result)} {unit}
-                    </span>
+            </span>
+            <b>
+              Reflux<small>Esophagus</small>
+            </b>
+            {probe.current && <Check className="inUse" aria-label="In use" size={14} />}
+          </button>
+        </div>
+        {local ? (
+          <RefluxInputs control={probe} close={close} pending={pending} />
+        ) : (
+          <div className="inputFocus">
+            {q.id === "meal" && (
+              <div role="group" className="inputOptions" aria-label="Meal evidence">
+                <button aria-pressed={!testing} onClick={() => showTests(false)}>
+                  Tissue response
+                </button>
+                <button aria-pressed={testing} onClick={() => showTests(true)}>
+                  Meal samples
+                </button>
+              </div>
+            )}
+            {q.id === "meal" && testing ? (
+              <MealSamples {...{ series, index, record, close, pending }} />
+            ) : (
+              <>
+                <div className="inputMoment">
+                  {same ? "Here" : "New run"} · {exp.name} · {dose} {exp.unit}
+                  {recipe ? " carbs + 24 g protein + 18 g fat" : ""} · {at}
+                </div>
+                <h3>{q.title}</h3>
+                {q.options.length > 1 && (
+                  <div className="inputOptions" role="group" aria-label="Available findings">
+                    {q.options.map((o) => (
+                      <button key={o} aria-pressed={o === key} onClick={() => show(o)}>
+                        {optionName[o]}
+                      </button>
+                    ))}
                   </div>
                 )}
-              </div>
-              <div className="inputApply">
-                {same && (
-                  <button
-                    type="button"
-                    className="inputHere"
-                    disabled={pending}
-                    onClick={() => {
-                      change(now ? null : key);
-                      close();
-                    }}
-                  >
-                    {now ? "Remove example" : "Apply here"}
-                  </button>
-                )}
-                {href ? (
-                  <a className="inputGo" href={href}>
-                    {same ? q.action : "Start " + exp.name}
-                    <ArrowRight size={15} />
-                  </a>
-                ) : (
-                  <button
-                    type="button"
-                    className="inputGo"
-                    disabled={pending}
-                    onClick={() => {
-                      inspect(key);
-                      close();
-                    }}
-                  >
-                    {q.action}
-                    <ArrowRight size={15} />
-                  </button>
-                )}
-              </div>
-              <small className="inputHint">
-                {same
-                  ? now
-                    ? "This example is active. Remove it to restore the reference."
-                    : "Apply here keeps this view and replaces the comparison."
-                  : "This starts a separate experiment. Use Back to return to your current view."}
-              </small>
-            </>
-          )}
-        </div>
+                <div aria-live="polite" className="caseEvidence">
+                  <Evidence value={key} />
+                  {now && (
+                    <div className="inputResult">
+                      <span>
+                        {q.outcome} · {at} <b>Model result</b>
+                      </span>
+                      <strong>
+                        {display(frame, result)} {unit}
+                      </strong>
+                      <span>
+                        Reference {display(reference, result)} {unit}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div className="inputApply">
+                  {same && (
+                    <button
+                      type="button"
+                      className="inputHere"
+                      disabled={pending}
+                      onClick={() => {
+                        change(now ? null : key);
+                        close();
+                      }}
+                    >
+                      {now ? "Remove example" : "Apply here"}
+                    </button>
+                  )}
+                  {href ? (
+                    <a className="inputGo" href={href}>
+                      {same ? q.action : "Start " + exp.name}
+                      <ArrowRight size={15} />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      className="inputGo"
+                      disabled={pending}
+                      onClick={() => {
+                        inspect(key);
+                        close();
+                      }}
+                    >
+                      {q.action}
+                      <ArrowRight size={15} />
+                    </button>
+                  )}
+                </div>
+                <small className="inputHint">
+                  {same
+                    ? now
+                      ? "This example is active. Remove it to restore the reference."
+                      : "Apply here keeps this view and replaces the comparison."
+                    : "This starts a separate experiment. Use Back to return to your current view."}
+                </small>
+              </>
+            )}
+          </div>
+        )}
       </div>
       <p className="inputLimit">
         {currentRule(series)} Inputs are fictional. Baseline values apply at the start. No uncertainty range

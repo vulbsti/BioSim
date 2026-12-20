@@ -11937,3 +11937,75 @@ body:has(.whereAtlas[open]) {
     min-height: 32px;
   }
 }
+.probeValue,
+.probeLabels {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.probeLabels {
+  width: min(91%, 204px);
+  justify-content: space-between;
+}
+.probeSamples {
+  width: min(100%, 225px);
+  position: relative;
+}
+.probeSamples svg {
+  width: 100%;
+}
+.whole .probeSamples input[type="range"] {
+  pointer-events: auto;
+  position: absolute;
+  inset: 0 auto 0 1.36%;
+  margin: 0;
+  width: 90.5%;
+  height: 100%;
+  opacity: 0;
+  cursor: crosshair;
+}
+.probeSamples:focus-within {
+  outline: 1px solid #7bd8c8;
+  outline-offset: 3px;
+  border-radius: 5px;
+}
+.probeChoice .acidTrace {
+  margin-block: 4px 10px;
+  padding-block: 5px 0;
+  border-top: 0;
+}
+.probeChoice .acidTrace span {
+  font-size: 13px;
+}
+.probeChoice .probeSamples {
+  width: min(100%, 330px);
+}
+.probeChoice .probeSamples svg {
+  max-width: none;
+}
+.probeChoice .probeLabels {
+  width: min(91%, 299px);
+}
+@media (max-width: 435px) {
+  .whole .inputsPanel .inputChoices {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .whole .inputsPanel .inputChoices button {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 3px;
+  }
+  .whole .inputsPanel .inputChoices button > span {
+    width: 32%;
+    height: 34px;
+  }
+  .whole .inputsPanel .inputChoices b {
+    font-size: clamp(10px, 3.05vw, 12px);
+  }
+  .whole .probeChoice .inputOptions button {
+    padding-inline: 3px;
+    font-size: 11px;
+  }
+}

@@ -2670,6 +2670,36 @@ export default function Body() {
             Heart
           </a>
           <Inputs
+            probe={{
+              current: depth?.esophagus?.kind,
+              moment: depth?.esophagus ? clip?.current : undefined,
+              open:
+                id === "meal" || id === "drink"
+                  ? (kind, t) => {
+                      const same = depth?.kind === "reflux";
+                      const parent = same
+                        ? depth.parent
+                        : focus === "stomach" &&
+                            ["cutaway", "swallow", "esophagus"].includes(view.split("~")[0])
+                          ? view
+                          : "cutaway~~entry";
+                      const next = variant(
+                        same ? depth : studyFor("stomach", address("reflux", parent), id)!,
+                        kind,
+                        same && !(depth.target === "sensor" && kind === "symptom") ? depth.target : "",
+                      );
+                      const d = studyFor("stomach", next, id);
+                      clockFor(replays, d, false)?.seek(t);
+                      if (!same) {
+                        choose("stomach");
+                        enterInside.current?.prepare(next);
+                        pick(id === "drink" ? "water" : "stomach");
+                      }
+                      study(next);
+                      if (matchMedia("(max-width:960px)").matches) window.scrollTo(0, 0);
+                    }
+                  : undefined,
+            }}
             record={{
               shown: recordShown,
               localClock: !!(

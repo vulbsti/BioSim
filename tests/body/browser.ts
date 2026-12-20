@@ -5563,7 +5563,7 @@ try {
     const dlg = p.locator("dialog.inputsPanel"),
       finding = dlg.locator(".caseEvidence");
     await dlg.waitFor();
-    assert.equal(await dlg.locator(".inputChoices button").count(), 5);
+    assert.equal(await dlg.locator(".inputChoices button").count(), 6);
     const top = await dlg.locator(".inputChoices").boundingBox();
     await click("Ferritin alone");
     assert.match(await finding.innerText(), /Unknown/);
@@ -12749,6 +12749,69 @@ try {
     await click("On heart");
     await p.locator('canvas[data-part="surface~lad"]').waitFor();
     assert.equal(await phase.inputValue(), "360");
+  }
+  {
+    // Follow the same recording to the replay and preserve a missing
+    // reading across the switch to the independently observed surface.
+    await p.goto(url + "?case=drink&dose=550&t=94&organ=stomach&view=cutaway~~entry&still=1");
+    await ready();
+    const panel = p.locator("dialog.inputsPanel");
+    await click("Body inputs");
+    await click("Reflux inputs");
+    await panel.locator(".probeChoice").waitFor();
+    assert.equal(await panel.evaluate((e) => e.scrollWidth <= e.clientWidth), true);
+    const trace = panel.getByLabel("Choose a pH sample");
+    assert.equal(await trace.inputValue(), "24");
+    await click("Symptom");
+    assert.equal(await trace.count(), 0);
+    await click("pH only");
+    await trace.fill("14");
+    await click("+ Endoscopy");
+    assert.equal(await trace.inputValue(), "14");
+    await click("Inspect esophagus");
+    const cv = p.locator('canvas[data-tissue="reflux"]');
+    await p.locator("canvas[data-esophagus=finding]").waitFor();
+    const ph = p.locator(".acidTrace b"),
+      local = p.getByLabel("Reflux event");
+    assert.equal(await ph.innerText(), "2.6");
+    assert.equal(await local.inputValue(), "35");
+    const pose = await cv.getAttribute("data-camera");
+    const samples = p.getByLabel("Choose a pH sample");
+    await samples.scrollIntoViewIfNeeded();
+    const box = (await samples.boundingBox())!,
+      x = box.x + box.width * 0.6,
+      y = box.y + box.height * 0.45;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    assert.equal(await ph.innerText(), "2.7");
+    assert.equal(await local.inputValue(), "60");
+    await samples.press("ArrowRight");
+    assert.equal(await local.inputValue(), "65");
+    await local.fill("63");
+    assert.match(await p.locator(".probeValue").innerText(), /Between samples/);
+    await click("Body inputs");
+    await panel.locator(".probeChoice").waitFor();
+    await click("pH only");
+    await trace.fill("34");
+    await click("Inspect esophagus");
+    await p.locator("canvas[data-esophagus=probe]").waitFor();
+    assert.equal(await ph.innerText(), "No sample");
+    assert.equal(await local.inputValue(), "85");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Back to cutaway");
+    await p.locator("canvas[data-target=entry]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "94");
+    await p.goto(url + "?case=run&dose=60&t=48&still=1");
+    await ready();
+    await click("Body inputs");
+    await click("Reflux inputs");
+    await click("+ Endoscopy");
+    await trace.fill("32");
+    await panel.getByRole("link", { name: "Start meal replay" }).click();
+    await ready();
+    await p.locator("canvas[data-esophagus=finding]").waitFor();
+    assert.equal(await ph.innerText(), "5.2");
+    assert.equal(await local.inputValue(), "80");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
