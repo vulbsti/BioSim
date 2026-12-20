@@ -900,13 +900,20 @@ export default function Body() {
         }
       : undefined;
   const guided = guidedStudy(stage, view);
-  const depth = studyFor(
+  const requestedDepth = studyFor(
     (step && !guided) || preview ? null : focus,
     guided ?? view,
     id,
     mixed,
     data.frames[i].bladder,
   );
+  const depth =
+    requestedDepth?.oilPair && trial !== "lipase"
+      ? studyFor(focus, variant(requestedDepth, "", requestedDepth.target), id, mixed)
+      : requestedDepth;
+  if (depth?.oilPair && !depth.target && data.frames[i].gutFat <= 0.05)
+    depth.note =
+      "Move the meal clock to a time when fat is arriving in the intestine to see how lipase changes the drop.";
   const inPlace = preview && !watch && stage < 0 ? bodySection(focus, view, id) : undefined;
   if (depth?.submerged) {
     const a = entryAt(data.frames[i], 0);

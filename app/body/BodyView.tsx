@@ -168,6 +168,7 @@ import { strideProfile, wrap, walkingSignal } from "./walking";
 import { inRightLeg } from "./movement";
 import { proteaseLabel, proteinMoment } from "./peptides";
 import { mixingSeconds, mixingLabel, mixStep } from "./mixingStudy";
+import { drawDrops, hitDrop } from "./pairedDrops";
 import {
   releaseAddress,
   studyFor,
@@ -1665,8 +1666,10 @@ export function BodyView(props: Props) {
                                                                                                         : "mineral-duct"
                                                                                                       : locationView;
   const [aboveJaw, viewJaw] = useState(mark?.zone === "above-jaw");
-  const zone =
-    depth?.kind === "taste-path"
+  const oilPair = !!depth?.oilPair && props.digestion.half && props.series.trial === "lipase";
+  const zone = oilPair
+    ? "paired-drops"
+    : depth?.kind === "taste-path"
       ? atEar
         ? "taste-ear"
         : "taste-path"
@@ -1815,11 +1818,14 @@ export function BodyView(props: Props) {
   const contraction = useRef(resumePhase("sarcomere", 0.18));
   const protein = depth?.kind === "proteolysis";
   const peptideAt = useRef(resumePhase("proteolysis", 0.34));
-  const mixMoment = protein
-    ? proteinMoment(depth.target, props.frame)
-    : depth?.kind === "mixing"
-      ? mixStep(depth.target, props.frame)
-      : undefined;
+  const splitMoment = oilPair && !depth?.target && props.frame.splitting > 0 && props.frame.gutFat > 0.05;
+  const mixMoment = splitMoment
+    ? 0.76
+    : protein
+      ? proteinMoment(depth.target, props.frame)
+      : depth?.kind === "mixing"
+        ? mixStep(depth.target, props.frame)
+        : undefined;
   const pairedDelivery = paired && props.metric === "action";
   const deliveryAt = useRef(pairedDelivery ? (mark?.moment ?? 0.88) : resumePhase("uptake", 0.27));
   const delivery = depth?.kind === "uptake";
@@ -2071,6 +2077,7 @@ export function BodyView(props: Props) {
     const details = new Map<StudyKind, InteriorScene>();
     let loupes: ReturnType<typeof mealWindows> | undefined;
     const comparisonLens = new T.PerspectiveCamera(22, 1, 0.1, 1700);
+    const oilLens = new T.PerspectiveCamera();
 
     renderer.setPixelRatio(Math.min(1.65, Math.max(1.12, devicePixelRatio)));
     orbit.enableDamping = true;
@@ -3905,15 +3912,31 @@ export function BodyView(props: Props) {
           const section = details.get(
             atValve ? "chambers" : isReceiving(live.current.zone) ? "cutaway" : d.kind,
           );
-          const target = section?.pickPixel
-            ? section.pickPixel(
-                renderer,
-                scene,
-                camera,
-                (e.clientX - b.left) / b.width,
-                (e.clientY - b.top) / b.height,
-              )
-            : section?.pick(ray);
+          const target =
+            zone === "paired-drops" && section
+              ? hitDrop(
+                  ray,
+                  e.clientX - b.left,
+                  e.clientY - b.top,
+                  b.width,
+                  b.height,
+                  section,
+                  camera,
+                  oilLens,
+                  d,
+                  live.current.reference,
+                  live.current.frame,
+                  dropAt.current,
+                )
+              : section?.pickPixel
+                ? section.pickPixel(
+                    renderer,
+                    scene,
+                    camera,
+                    (e.clientX - b.left) / b.width,
+                    (e.clientY - b.top) / b.height,
+                  )
+                : section?.pick(ray);
           if ((d.kind === "tunnel" || d.kind === "bend") && d.transfer) {
             const options = opportunities(live.current.frame);
             const k =
@@ -5759,7 +5782,20 @@ export function BodyView(props: Props) {
         if (stepping) canvas.dataset.stride = String(strideAt.current);
         else if (canvas.dataset.stride) delete canvas.dataset.stride;
       }
-      if (!showPair) renderer.render(scene, camera);
+      if (zone === "paired-drops" && depth && details.has("mixing")) {
+        drawDrops(
+          renderer,
+          canvas,
+          scene,
+          details.get("mixing")!,
+          camera,
+          oilLens,
+          depth,
+          live.current.reference,
+          f,
+          oldDrop,
+        );
+      } else if (!showPair) renderer.render(scene, camera);
       if (releasePrograms && meshes.size) {
         releasePrograms();
         releasePrograms = undefined;
@@ -8835,12 +8871,28 @@ export function BodyView(props: Props) {
                     <button
                       key={String(half)}
                       disabled={props.digestion.pending}
-                      aria-pressed={props.digestion.half === half}
-                      onClick={() => props.digestion.half !== half && props.digestion.action(half)}
+                      aria-pressed={!oilPair && props.digestion.half === half}
+                      onClick={() => {
+                        if (depth.oilPair) study(variant(depth, "", depth.target));
+                        if (props.digestion.half !== half) props.digestion.action(half);
+                      }}
                     >
                       {half ? (protein ? "Half protease" : "Half lipase") : "Usual"}
                     </button>
                   ))}
+                  {depth.kind === "mixing" && (
+                    <button
+                      type="button"
+                      aria-pressed={oilPair}
+                      disabled={props.digestion.pending}
+                      onClick={() => {
+                        if (!props.digestion.half) props.digestion.action(true);
+                        if (!depth.oilPair) study(variant(depth, "pair", depth.target));
+                      }}
+                    >
+                      Compare both
+                    </button>
+                  )}
                 </div>
               ) : (
                 <button
@@ -10178,7 +10230,7 @@ export function BodyView(props: Props) {
                     (protein ? peptideAt : dropAt).current = mixMoment;
                   }}
                 >
-                  Show step
+                  {splitMoment ? "See split" : "Show step"}
                 </button>
               ) : (
                 <span>{delivery ? "Delivery" : protein ? "One cut" : "One drop"}</span>
@@ -11726,6 +11778,16 @@ export function BodyView(props: Props) {
         aria-label="Rotate and explore the body"
         style={state === "ready" ? undefined : { visibility: "hidden" }}
       />
+      {oilPair && (
+        <div className="dropLabels" role="group" aria-label="Fat split so far in the whole meal">
+          <span>
+            Usual <b>{display(props.reference, "fatSplit")} g split</b>
+          </span>
+          <span>
+            Half lipase <b>{display(props.frame, "fatSplit")} g split</b>
+          </span>
+        </div>
+      )}
       {inColon && props.colon && <ColonLocator f={props.colon.f} back={() => study(depth.parent)} />}
       {outlet && (
         <OutletLabels

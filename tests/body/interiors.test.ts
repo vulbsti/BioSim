@@ -9511,3 +9511,14 @@ test("Opening a fat drop from the intestine preserves both guides to its locatio
   assert.equal(pathAt(onPath(drop, "gut", scene.parent, false)!), "Fat.2");
   assert.equal(studyFor("pancreas", "mixing~biliary", "meal", true)!.back, "Back to ducts");
 });
+test("Keep drop selection and its intestinal entrance when comparing enzyme activity", () => {
+  const q = "mixing~bend!cutaway!papilla~~pair";
+  const paired = studyFor("gut", q, "meal", true)!;
+  assert.ok(paired.oilPair);
+  assert.equal(paired.parent, "bend~cutaway~papilla");
+  const chosen = studyFor("gut", targetAddress(paired, "lipase"), "meal", true)!;
+  assert.ok(chosen.oilPair);
+  assert.equal(chosen.target, "lipase");
+  assert.equal(targetAddress(chosen, "lipase"), q);
+  assert.ok(!studyFor("gut", q, "meal", false)!.oilPair);
+});
