@@ -1625,7 +1625,8 @@ export default function Body() {
       return;
     }
     if (depth?.kind === "air-entry") {
-      if (depth.target === "left-main" || depth.target === "right-main")
+      if (depth.bronchus) study("activity~" + (depth.target || depth.bronchus));
+      else if (depth.target === "left-main" || depth.target === "right-main")
         study("activity~" + (depth.target === "left-main" ? "FJ2450" : "FJ2539"));
       else study(depth.parent.startsWith("activity") ? depth.parent : "activity");
       return;

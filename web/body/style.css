@@ -11226,3 +11226,35 @@ body:has(.whereAtlas[open]) {
     font-size: 13px;
   }
 }
+.whole .study .bronchialMap {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  right: 4%;
+  top: 62px;
+  width: clamp(76px, 19%, 128px);
+  background: #07161eda;
+  border: 1px solid #a8eaca29;
+  border-radius: 15px;
+  padding: 4px;
+}
+.whole .study select.bronchialRoutes {
+  background: #132831;
+  border: 1px solid #549989;
+  max-width: min(226px, 32vw);
+  color: #c5f7eb;
+  border-radius: 20px;
+  font-size: 13px;
+  padding: 8px;
+}
+@media (max-width: 710px) {
+  .whole .study .bronchialMap {
+    right: 3px;
+    top: 48px;
+  }
+  .whole .study select.bronchialRoutes {
+    max-width: 36vw;
+    padding: 7px 3px;
+    font-size: 11px;
+  }
+}

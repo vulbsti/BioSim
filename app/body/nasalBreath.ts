@@ -6,6 +6,7 @@ import { nasalPassage, panelZ } from "./nasalPassage";
 import { facialMargins, softPalate, oralSection } from "./palate";
 import { swallowingChest } from "./swallowChest";
 import { diorama, tissue, v3, sheet, sin, cos, smooth, pi, type InteriorScene } from "./tissue";
+import { bronchialCast } from "./bronchialCast";
 import { insideBreath } from "./insideBreath";
 import { mainFork, vestibule } from "./airwayFork";
 import { current, noseOffset } from "./airCurrent";
@@ -100,9 +101,11 @@ export function nasalBreath(meshes?: BodyMeshes): InteriorScene {
   const travel = insideBreath(s, stage, upper);
   const point = v3();
   let cut = 0;
+  let lumen: ReturnType<typeof bronchialCast> | undefined;
   return {
     group: s.group,
     pick(ray) {
+      if (lumen?.wall.visible) return lumen.pick(ray);
       const lower = chest.intersect(ray);
       for (const hit of ray.intersectObject(root, true)) {
         const m = hit.object;
@@ -115,6 +118,14 @@ export function nasalBreath(meshes?: BodyMeshes): InteriorScene {
     },
     update(f, _dt, _breath, target, open, _at, _delayed, study, cycle) {
       const b = cycle ?? breathAt(f, 0.16);
+      stage.visible = !study?.bronchus;
+      if (study?.bronchus) {
+        s.focus("");
+        lumen ??= bronchialCast(s);
+        travel(true, 1, b, lumen.update(study.bronchus, open, b, target));
+        return;
+      }
+      if (lumen) lumen.wall.visible = false;
       const overview = study?.airwayView === "chest";
       const inside = study?.airwayView === "inside";
       const aperture = inside ? 0 : overview ? 1 : open;

@@ -1,7 +1,13 @@
 import * as T from "three";
 // Join the source's split normals before smoothing. Loop subdivision preserves
 // the shape of the cavity while giving the deformation a continuous surface.
-export function refine(source: T.BufferGeometry, levels = 2, displacementMetres?: Float32Array) {
+export function refine(
+  source: T.BufferGeometry,
+  levels = 2,
+  displacementMetres?: Float32Array,
+  // The caller can carry a label or field over each new welded edge.
+  midpoint?: (index: number, a: number, b: number) => void,
+) {
   const attr = source.getAttribute("position"),
     ids = new Map<string, number>(),
     remap: number[] = [];
@@ -42,6 +48,7 @@ export function refine(source: T.BufferGeometry, levels = 2, displacementMetres?
       neighbors[b].add(a);
       const i = out.length;
       edges.set(k, i);
+      midpoint?.(i, a, b);
       incidence.push(1);
       out.push(points[a].clone().add(points[b]).multiplyScalar(0.375).addScaledVector(points[c], 0.125));
       return i;
