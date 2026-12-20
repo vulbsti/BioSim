@@ -64,6 +64,7 @@ import {
   OutletWindows,
 } from "./GastricCycle";
 import { batches, biteId } from "./receiving";
+import { bodyBend } from "./bend";
 import { gastricState, squeezeSeconds } from "./gastric";
 import { pitNumber, pitSites } from "./gastricPits";
 import { parathyroids } from "./calciumStudy";
@@ -1544,6 +1545,7 @@ export function BodyView(props: Props) {
       pumpWindow,
       slowWalk,
       detail: false,
+      openInPlace,
       lens,
       reveal,
       isolated,
@@ -1580,6 +1582,7 @@ export function BodyView(props: Props) {
     pumpWindow,
     slowWalk,
     detail,
+    openInPlace,
     lens,
     reveal,
     isolated,
@@ -1707,6 +1710,7 @@ export function BodyView(props: Props) {
     let tracks: ReturnType<typeof legBlood> | undefined;
     let inlet: InteriorScene | undefined, outlet: InteriorScene | undefined;
     let pancreaticOutlet: InteriorScene | undefined;
+    let firstBend: InteriorScene | undefined;
     const details = new Map<StudyKind, InteriorScene>();
     let loupes: ReturnType<typeof mealWindows> | undefined;
     const comparisonLens = new T.PerspectiveCamera(22, 1, 0.1, 1700);
@@ -3459,6 +3463,7 @@ export function BodyView(props: Props) {
           else if (d.target) study(targetAddress(d, d.target));
           return;
         }
+        const bendHit = firstBend?.group.visible && firstBend.pick(ray);
         // A neighbor's label may end on a fold of the selected organ.
         // Honor a precise tap on its dot, preserving drag-to-orbit and the
         // active organ's own surface and branch picking everywhere else.
@@ -3474,10 +3479,17 @@ export function BodyView(props: Props) {
               nearest = button;
             }
           });
-          if (nearest && nearest.getAttribute("aria-pressed") === "false") {
+          // A fingertip can cover both the pancreas dot and the first
+          // bend. Keep the visible wall pickable beside the tiny dot.
+          if (nearest && nearest.getAttribute("aria-pressed") === "false" && (radius <= 5 || !bendHit)) {
             nearest.click();
             return;
           }
+        }
+        if (bendHit) {
+          if (live.current.openInPlace) live.current.inspect("gut", "surface~duodenum~activity");
+          else study("");
+          return;
         }
         if (live.current.localArea && live.current.preview) {
           const r = live.current.preview;
@@ -4677,7 +4689,12 @@ export function BodyView(props: Props) {
         tracks.update(f, moving ? dt : 0, beat, stationKey(target));
       }
       if (tracks) tracks.group.visible = carrying || oxygenRoute;
-      if (enlarged) enlarged.visible = !mode;
+      const besideStomach =
+        live.current.openInPlace ||
+        (live.current.preview === "gut" &&
+          selection?.id === "surface~duodenum~activity" &&
+          !live.current.watch?.active);
+      if (enlarged) enlarged.visible = !mode && !besideStomach;
       const trace = !mode && !carrying && focus === "vessels" && lens === "Activity";
       const overview =
         id !== "heat" &&
@@ -4820,7 +4837,7 @@ export function BodyView(props: Props) {
           zone === "adh",
           zone === "oxygen",
           lastWave,
-          zone === "emptying" ? target : undefined,
+          zone === "emptying" ? target : besideStomach ? "body" : undefined,
           skin,
           (id === "meal" || id === "drink") &&
             !focus &&
@@ -4937,6 +4954,15 @@ export function BodyView(props: Props) {
         (!selection || selection.key === "pancreaticBend") &&
         stage < 0;
       if (connecting && selection?.key === "pancreaticBend" && enlarged) enlarged.visible = false;
+      if (firstBend) firstBend.group.visible = false;
+      if (besideStomach) {
+        if (!firstBend) {
+          firstBend = bodyBend();
+          scene.add(firstBend.group);
+        }
+        firstBend.group.visible = true;
+        firstBend.update(f, moving ? dt : 0, breath, "", Math.min(1, reveal / 35), lastWave);
+      }
       if (connecting && meshes.has("pancreaticBend")) {
         // Only add the local wall and its two terminal tubes. The
         // connected atlas above already supplies the gland and ducts.
@@ -5431,6 +5457,7 @@ export function BodyView(props: Props) {
       enlarged?.material.dispose();
       pump?.dispose();
       pancreaticOutlet?.dispose();
+      firstBend?.dispose();
 
       tracks?.dispose();
       inlet?.dispose();

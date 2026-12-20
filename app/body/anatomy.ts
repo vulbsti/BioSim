@@ -289,6 +289,7 @@ varying float facial;
 uniform float ghost,signal,beat,shell,context,workload,nearby;
 #ifdef BOWEL
 uniform float drained;
+uniform bool atOutlet;
 #endif
 varying vec3 N,E,P;
 void main(){
@@ -379,6 +380,9 @@ if(context<0.){
    gl_FragColor=vec4(skull*ambient,strength*fade*(.52+.21*edge+.18*l));return;
  }
  #endif
+  #ifdef BOWEL
+  if(atOutlet&&detail.x<14.5)discard;
+#endif
   if(nearby>0.){
    // Preserve the organ's own color and curved surface through focus.
    float shade=.6+.53*l;
@@ -1131,6 +1135,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         vesselNow: { value: new T.Vector4() },
         workload: { value: 0 },
         drained: { value: 0 },
+        atOutlet: { value: false },
         signal: { value: 0 },
         transfer: { value: new T.Vector4(0, 0, 0, 0) },
         portion: { value: 0 },
@@ -1884,10 +1889,11 @@ export function paint(
         +reservoir.amountVisible,
         reservoir.broken,
         +(reservoir.protein > 0 || reservoir.fat > 0),
-        +(emptying !== undefined),
+        emptying === "body" ? 2 : +(emptying !== undefined),
       );
     if (r === "stomach") u.stomachWave.value.set(pump.wave, pump.strength, pump.gate, reservoir.fill);
     if (k === "gut") {
+      u.atOutlet.value = emptying === "body";
       u.stomachWave.value.set(0, 0, reservoir.out, 0);
       const open =
         abdomen && (tract || preview === "gut" || focus === "gut") && !waterResponse && !!m.defines.BOWEL;
