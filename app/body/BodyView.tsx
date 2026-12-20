@@ -7541,6 +7541,17 @@ export function BodyView(props: Props) {
                     Follow {props.id === "drink" ? "water" : "food"}
                   </button>
                 )}
+                {props.digestion.mixed &&
+                  props.frame.gutFat > 0 &&
+                  (bendSeat === "papilla" || ["papilla", "bile", "pancreas"].includes(depth.target)) && (
+                    <button
+                      type="button"
+                      className="depthBack mixAtDuct"
+                      onClick={() => study(address("mixing", props.view))}
+                    >
+                      Split fat
+                    </button>
+                  )}
                 {inspectingBend && nutrients.length > 0 ? (
                   <button className="depthBack membraneEntry" onClick={() => followNutrient(nutrients[0])}>
                     Follow uptake

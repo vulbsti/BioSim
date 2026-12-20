@@ -6773,14 +6773,17 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: min(318px, 100%);
   }
+  .whole .bodyScene.study.gastricPanel > .depthTop:has(.mixAtDuct),
   .whole .bodyScene.study.gastricPanel > .depthTop:has(.inJuice) {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
+  .whole .bodyScene.study.gastricPanel > .depthTop:has(.mixAtDuct) button,
   .whole .bodyScene.study.gastricPanel > .depthTop:has(.inJuice) button {
     grid-column: span 2;
     padding-inline: 4px;
     font-size: clamp(10px, 3.1vw, 12px);
   }
+  .whole .bodyScene.study.gastricPanel > .depthTop:has(.mixAtDuct) :is(button:first-of-type, select),
   .whole .bodyScene.study.gastricPanel > .depthTop:has(.inJuice) button:nth-of-type(-n + 2) {
     grid-column: span 3;
   }

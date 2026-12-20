@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Where bile meets the meal](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&trace=fatUptake&view=bend~cutaway~papilla&path=Fat.2&still=1&angle=papilla&phase=.55&pose=-.304,-.056,.951,0,0,0&cut=100) · [PR 372](https://github.com/vulbsti/BioSim/pull/372). Choose the pancreas or bile duct. Both streams enter at the same opening. Watch them meet a moving meal from inside or in section.
+**Current work.** [From the opening to a drop](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&trace=fatUptake&view=bend~cutaway~papilla&path=Fat.2&still=1&angle=papilla&phase=.55&pose=-.304,-.056,.951,0,0,0&cut=100) · [PR 373](https://github.com/vulbsti/BioSim/pull/373). Enter the magnified cycle from the first bend. Move to the transfer at the lining or go back to the opening. A change in lipase activity stays in effect as you travel.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the effect in fat digestion. Check what is visibly different after changing enzyme activity while keeping the same dose and time. Keep the source, site of action and downstream effects easy to revisit.
+**Next visible work.** Compare a drop at the same point of the cycle with usual and half lipase activity. Keep the meal composition and minute fixed. Show what remains on the surface and what has already been split.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 356 app with the PR 357 browser wait, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 370 all 141 gallery previews, 40 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 372 all 334 Body checks passed. At PR 366 the Pulse browser walkthrough and all 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed at PR 365, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 370 all 141 gallery previews, 40 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 373 all 335 Body checks passed. At PR 366 the Pulse browser walkthrough and all 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · From one opening to the effect of secretion · [PR 373](https://github.com/vulbsti/BioSim/pull/373)
+
+- Connect the papilla to the droplet and the meal to the lining without losing the guided path. Return to the correct organ when a scene is shared. Store the entrance with the local selection.
+- Check the detour from the opening, replay progress, the chosen enzyme activity and backtracking from the lining on desktop and phone.
 
 ### 20 December · At the intestinal duct opening · [PR 372](https://github.com/vulbsti/BioSim/pull/372)
 

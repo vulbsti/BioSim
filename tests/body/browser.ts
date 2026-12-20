@@ -12852,6 +12852,43 @@ try {
     assert.equal(await at.getAttribute("data-target"), "pancreas");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    const view = p.locator("canvas[data-extent=papilla][data-target=papilla]"),
+      oil = p.getByLabel("Scrub fat digestion"),
+      clock = p.getByLabel("Experiment time");
+    const status = async (path: string) =>
+      p.waitForFunction((path) => new URL(location.href).searchParams.get("path") === path, path);
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&trace=fatUptake&view=bend~cutaway~papilla&path=Fat.2&still=1&angle=papilla&phase=.55&pose=-.304,-.056,.951,0,0,0&cut=100",
+    );
+    await ready();
+    await view.waitFor();
+    await click("Split fat");
+    await oil.waitFor();
+    await status("Fat.6");
+    await oil.fill("72");
+    await click("Half lipase");
+    await ready();
+    await click("Back to opening");
+    await view.waitFor();
+    await status("Fat.2");
+    await click("Split fat");
+    await oil.waitFor();
+    await status("Fat.6");
+    assert.equal(await oil.inputValue(), "72");
+    await p.locator("button.launch:visible").filter({ hasText: "Fat uptake" }).first().click();
+    await p.locator("canvas[data-extent=gut-contact]").waitFor();
+    await status("Fat.contact");
+    await click("Previous stop");
+    await oil.waitFor();
+    await status("Fat.6");
+    assert.equal(new URL(p.url()).searchParams.get("organ"), "gut");
+    assert.equal(new URL(p.url()).searchParams.get("compare"), "lipase");
+    await click("Back to opening");
+    await view.waitFor();
+    assert.equal(await clock.inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

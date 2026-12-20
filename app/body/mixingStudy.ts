@@ -53,7 +53,7 @@ export function mixingStudy(mixed: boolean, parent: string, target: string): Stu
     parent: parent || "biliary",
     target: site?.id ?? "",
     sites: structures,
-    back: "Back to ducts",
+    back: parent.startsWith("bend") ? "Back to opening" : "Back to ducts",
     title: site?.name ?? "A drop of fat",
     note:
       site?.note ??
