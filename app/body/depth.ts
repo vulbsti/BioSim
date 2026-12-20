@@ -1,3 +1,4 @@
+import { underMealStudy } from "./underMealStudy";
 import { bronchialStudy } from "./bronchialRoutes";
 import { nasalStudy, type NasalStop } from "./nasalStudy";
 import { tearStudy } from "./tearStudy";
@@ -418,6 +419,7 @@ export type Study = {
   bronchus?: string;
   swallowView?: string;
   arrival?: number;
+  submerged?: boolean;
   followBite?: number;
   archPosition?: number;
   aboveCusps?: string;
@@ -604,6 +606,7 @@ export function coronaryAddress(
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.submerged) return variant(d, "below", d.target === target ? "" : target);
   if (d.kind === "smell-contact") return variant(d, d.held ? "held" : "", d.target === target ? "" : target);
   if (d.kind === "coronary-slice")
     return coronaryAddress(d, !!d.lumen, !!d.coronaryExample, d.target === target ? "" : target);
@@ -946,6 +949,7 @@ export function studyFor(
   if (focus === "stomach" && name === "gastric-fluid") return juiceStudy(id, parent, target);
   if (focus === "stomach" && name === "antrum") {
     const cut = gastricStudy(id, parent, target, mixed);
+    if (sample === "below" && id === "meal") return underMealStudy(cut, parent, target);
     const pit = pitNumber(target);
     const sites = cut.sites
       .filter((s) => s.id !== "entry")
