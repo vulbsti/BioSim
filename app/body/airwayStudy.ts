@@ -107,7 +107,7 @@ export function ductStudy(parent: string, target: string): Study {
     opening: "Open alveolar duct",
     title: single ? "Air pocket " + single : (picked?.name ?? "Inside an alveolar duct"),
     note: single
-      ? "Blue marks air entering this alveolus. Amber marks air leaving. Choose At rim. At 45% of a breath, change the airway diameter loss. The fine red network represents capillaries."
+      ? "Blue marks air entering, amber marks it leaving. Red cells pass through tiny vessels in the wall. At 45% of a breath, change the narrowing and watch the direction of air. Air sac enlarges one exchange surface."
       : (picked?.note ??
         "Air reaches these pockets through one passage. Tap an opening to follow a breath there. Peel away the near side or look down the duct."),
     metrics: ["breaths", "tidal", "ventilation"],

@@ -12566,6 +12566,39 @@ try {
     await p.waitForTimeout(380);
     assert.ok(closed.equals(await cv.screenshot()), "closing the valve restores the same view");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=alveoli~bronchiole!activity%2521FJ2458!sacs~pocket-17&narrow=40&cut=100&phase=.45&still=1&angle=at-rim-side-17&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const cv = p.locator(".bodyScene[data-state=ready] canvas[data-extent=at-rim-side-17]");
+    await cv.waitFor();
+    const slider = p.getByLabel("Duct breath phase"),
+      narrow = p.getByLabel("Airway diameter loss");
+    const seek = async (n: string) => {
+      await slider.fill(n);
+      await p.locator('.airwayFlow[data-phase="' + Number(n) / 100 + '"]').waitFor();
+      await p.waitForTimeout(250);
+      return cv.screenshot();
+    };
+    const past = await seek("15");
+    const pos = await cv.getAttribute("data-camera");
+    const future = await seek("61");
+    assert.ok(!past.equals(future), "the pocket responds to the breath slider");
+    assert.ok(past.equals(await seek("15")), "a held breath restores the same capillary bed");
+    assert.equal(await cv.getAttribute("data-camera"), pos);
+    assert.equal(await narrow.inputValue(), "40");
+    const frame = await seek("45");
+    await click("Air sac ›");
+    await p.locator('canvas[data-tissue="air-sac"]').waitFor();
+    assert.equal(await p.getByLabel("Air sac breath phase").inputValue(), "45");
+    await click("Back to duct");
+    await cv.waitFor();
+    await p.waitForTimeout(650);
+    assert.equal(await slider.inputValue(), "45");
+    assert.ok(frame.equals(await cv.screenshot()), "air pocket, turn and moving blood survive the trip");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -11,7 +11,7 @@ export function alveolarScene(): InteriorScene {
   const atMouth = mouthFrame(),
     peel = sleeve(d, parent),
     air = airCue(d, parent);
-  let time = 0;
+  let phase = 0.22;
   let divide: ReturnType<typeof branches> | undefined;
   return {
     group: d.group,
@@ -22,7 +22,8 @@ export function alveolarScene(): InteriorScene {
     dispose: d.dispose,
     update(f, dt, _breath, target, opening, _t, _late, study, cycle) {
       const unit = study?.branch ?? chamber(f.breaths, 0);
-      const local = regionAt(unit, cycle?.phase ?? 0.22);
+      phase = cycle?.phase ?? (phase + (dt * f.breaths) / 60) % 1;
+      const local = regionAt(unit, phase);
       const scale = Math.cbrt(0.83 + 0.72 * local.fill * Math.min(1.19, f.tidal / 930));
       const cut = study?.lumen || study?.pocket ? 0 : opening;
       parent.scale.setScalar(scale);
@@ -31,8 +32,7 @@ export function alveolarScene(): InteriorScene {
       d.group.position.set(0, 0, 0);
       if (study?.pocket) atMouth(study.pocket, scale, d.group);
       const selected = pocketId(target);
-      time += dt * 1.94;
-      peel(cut, true, selected, local.fill, local.flow, time);
+      peel(cut, true, selected, local.fill, local.flow, phase);
       if (study?.lumen && !divide) {
         d.focus("");
         divide = branches(d, parent);

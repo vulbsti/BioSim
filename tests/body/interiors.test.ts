@@ -9346,3 +9346,54 @@ test("the three aortic pockets keep their attachments, close edge to edge and se
   }
   cusps.forEach((g) => g.dispose());
 });
+test("pocket blood follows the held breath, while narrowing changes the local opening independently", () => {
+  const view = alveolarScene();
+  const f = { tidal: 990, breaths: 22 } as import("../../app/body/model").Frame;
+  const target = "pocket-17",
+    study = studyFor("lungs", address("alveoli", "bronchiole~activity!FJ2458~sacs", target), "run")!;
+  const sample = (n: number, phase: number) => {
+    const cycle = ductBreath(f, phase);
+    view.update(
+      f,
+      0.12,
+      cycle.full,
+      target,
+      1,
+      0,
+      false,
+      { ...study, pocket: 17, branch: alveolarUnit(22, n) },
+      cycle,
+    );
+  };
+  try {
+    sample(40, 0.45);
+    let lining: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial> | undefined;
+    view.group.traverse((obj) => {
+      if (obj.name === "selected-pocket" && obj instanceof T.Mesh && obj.geometry.getAttribute("sheetPoint"))
+        lining = obj;
+    });
+    assert.ok(lining);
+    const m = lining.material;
+    const shader = {
+      uniforms: {} as Record<string, T.IUniform>,
+      vertexShader: T.ShaderLib.standard.vertexShader,
+      fragmentShader: T.ShaderLib.standard.fragmentShader,
+    };
+    m.onBeforeCompile(shader as Parameters<typeof m.onBeforeCompile>[0], {} as T.WebGLRenderer);
+    const { passage, unitFill } = shader.uniforms;
+    assert.equal(passage.value, 0.45);
+    const late = unitFill.value;
+    sample(40, 0.45);
+    assert.equal(passage.value, 0.45);
+    sample(0, 0.45);
+    assert.equal(passage.value, 0.45);
+    assert.notEqual(unitFill.value, late);
+    sample(40, 0.71);
+    assert.equal(passage.value, 0.71);
+    sample(40, 0.45);
+    assert.equal(passage.value, 0.45);
+    assert.equal(unitFill.value, late);
+  } finally {
+    view.dispose();
+  }
+});
