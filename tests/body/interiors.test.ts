@@ -7741,3 +7741,59 @@ test("Through the inlet uses the opened stomach’s own folds, fluid, secretion 
   assert.deepEqual(coords(mesh), shut);
   s.dispose();
 });
+import { intakeEye } from "../../app/body/stomachCavity";
+import { arrivalWave, arrivalPoint } from "../../app/body/receiving";
+test("Filling from inside keeps the incoming bite, liquid impact and wall in the section's coordinates", () => {
+  const food = timeline("meal", 75, false, null, "mixed")[0],
+    water = timeline("drink", 600)[0];
+  const s = stomachScene(),
+    d = studyFor("stomach", "swallow~body", "meal", true)!;
+  const parts = s.group.children.filter((o) => o.userData.crumb) as T.InstancedMesh[];
+  const sip = s.group.children.find((o) => o.userData.intake) as T.Mesh;
+  const [front, top, , waterTop] = s.group.children.filter(
+    (o) => o.name === "meal" && !(o instanceof T.InstancedMesh) && !o.userData.intake,
+  ) as T.Mesh[];
+  const mark = (frame: number, u: number, inside = true, f = food) => {
+    const arrival = frame / 330,
+      load = gastricState(atArrival(f, arrival));
+    s.update(f, 0, 0, "", u, 0, false, { ...d, lumen: inside, arrival });
+    s.group.updateMatrixWorld(true);
+    if (inside) {
+      const { eye, aim } = intakeEye(u, load.fill);
+      assert.ok(eye.applyMatrix4(s.group.matrixWorld).distanceTo(new T.Vector3(0, 0, 0.23)) < 1e-6);
+      assert.ok(aim.applyMatrix4(s.group.matrixWorld).z < 0);
+      assert.ok(!front.visible);
+    }
+    assert.equal(
+      sip.visible,
+      f === water && receiving(arrival).through > 0 && receiving(arrival).through < 0.98,
+    );
+    assert.equal(waterTop.visible, f === water);
+    assert.equal(top.visible, f === food);
+    return parts.map((m) => Array.from(m.instanceMatrix.array.slice(0, m.count * 16)));
+  };
+  const pose = mark(165, 0.94, false);
+  assert.ok(front.visible);
+  assert.equal(parts.length, 19);
+  for (const u of [0, 0.55, 1]) assert.deepEqual(mark(165, u), pose);
+  const surface = top.geometry.getAttribute("position").array.slice();
+  mark(165, 0.25);
+  assert.deepEqual(top.geometry.getAttribute("position").array, surface);
+  const dry = mark(163, 0.55);
+  assert.notDeepEqual(mark(171, 0.55), dry);
+  const spot = arrivalPoint(new T.Vector3(), 1, 0);
+  for (const liquid of [true, false]) {
+    assert.equal(arrivalWave(0.5, liquid), undefined);
+    const push = arrivalWave(0.7, liquid)!;
+    assert.ok(push(spot.x, spot.z) < -1);
+    assert.ok(push(spot.x + (liquid ? 4.6 : 6.64), spot.z) > 1);
+    assert.equal(push(spot.x + 56, spot.z), 0);
+    assert.equal(arrivalWave(1, liquid), undefined);
+  }
+  for (const n of [0, 21, 50, 165, 170, 299, 330]) {
+    mark(n, 0.87, true, water);
+    assert.ok(parts.every((m) => !m.visible && m.count === 0));
+  }
+  assert.deepEqual(mark(165, 0.58), pose);
+  s.dispose();
+});

@@ -172,7 +172,7 @@ export function boluses(
     age.value = load.broken;
     for (const { soften } of pieces) soften(load.broken);
     let count = 0;
-    const intake = arrival === undefined ? null : receiving(arrival);
+    const intake = arrival === undefined || load.water ? null : receiving(arrival);
     for (let i = 0; i < packed.length; i++) {
       const rank = arrivalOrder[i];
       if (intake && rank > intake.batch + 1) continue;
@@ -189,12 +189,12 @@ export function boluses(
         size += (8.4 + 1.3 * sin(i * 1.24) - size) * fresh;
         if (b.scale < 0.39) size *= 1 - smooth(0.85, 0.99, intake.landed / (batches - 1));
       }
-      if (incoming !== undefined && incoming < 0.98) {
+      if (incoming !== undefined && incoming < 1) {
         // Take this same group of nineteen pieces from the open inlet
         // down to its seat in the pool, where digestion will continue.
         const y = -63 + 52 * load.fill;
-        const landing = smooth(0.58, 0.98, incoming);
-        arrivalPoint(axis, incoming / 0.78, y);
+        const landing = smooth(0.74, 1, incoming);
+        arrivalPoint(axis, incoming / 0.745, y - 1.4);
         site.lerp(axis, 1 - landing);
         const inletSize = (4.68 + 1.92 * smooth(0.26, 0.44, incoming)) * smooth(0, 0.094, incoming);
         size = size * landing + inletSize * (1 - landing);

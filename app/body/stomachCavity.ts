@@ -43,6 +43,18 @@ export function stomachEye(u: number, fill: number) {
     [-12, level - 4, -4],
     [-25, level - 6, 0],
   ]);
+  return viewFrom(eye, aim);
+}
+
+// Look across the path of the arriving mouthful from the opposite wall.
+export function intakeEye(u: number, fill: number) {
+  const y = -63 + 52 * fill;
+  const near = smooth(0.62, 1, u);
+  const eye = v3(31 - 6 * near, 6 + near * (-8 + 6 * fill), -20 + near * 9);
+  const aim = v3(-21, 39, -2).lerp(v3(14.5, y, 6), u);
+  return viewFrom(eye, aim);
+}
+function viewFrom(eye: T.Vector3, aim: T.Vector3) {
   const back = eye.clone().sub(aim).normalize();
   const right = v3(0, 1, 0).cross(back).normalize();
   const up = back.clone().cross(right);
@@ -65,7 +77,7 @@ export function cavity(s: Section) {
   dark.raycast = () => {};
   lamp.visible = dark.visible = false;
   s.group.add(lamp);
-  return (inside: boolean, progress: number, load: Load) => {
+  return (inside: boolean, progress: number, load: Load, arriving = false) => {
     const group = s.group;
     if (!inside && group.matrixAutoUpdate) return;
     lamp.visible = dark.visible = inside;
@@ -75,18 +87,19 @@ export function cavity(s: Section) {
       group.updateMatrix();
       return;
     }
-    const { eye, frame } = stomachEye(progress, load.fill);
+    const { eye, frame } = arriving ? intakeEye(progress, load.fill) : stomachEye(progress, load.fill);
     group.matrixAutoUpdate = false;
     group.matrix.copy(frame);
     group.matrixWorldNeedsUpdate = true;
     dark.position.copy(eye);
     dark.material.opacity = 1;
     lamp.position.copy(eye);
-    lamp.intensity =
-      17 +
-      368 * smooth(0.16, 0.29, progress) -
-      125 * smooth(0.4, 0.57, progress) -
-      158 * smooth(0.69, 1, progress);
+    lamp.intensity = arriving
+      ? 410
+      : 17 +
+        368 * smooth(0.16, 0.29, progress) -
+        125 * smooth(0.4, 0.57, progress) -
+        158 * smooth(0.69, 1, progress);
   };
 }
 

@@ -1,6 +1,6 @@
 import { gastricFilm } from "./gastricFilm";
 import { cavity, onPool } from "./stomachCavity";
-import { biteId, receiving, atArrival, incomingWater } from "./receiving";
+import { biteId, receiving, atArrival, incomingWater, arrivalWave } from "./receiving";
 import { biteState, boluses, mixingPool } from "./bolus";
 import { serosa, serosaMap } from "./serosa";
 import { foodLoad } from "./recipe";
@@ -268,11 +268,31 @@ export function stomachScene(): InteriorScene {
   }
 
   const liquid = sheet(54, 88);
-  const meniscus = sheet(22, 88);
+  const meniscus = sheet(54, 88);
   const { coat: syrup, move } = mixingPool(false);
-  const lightWater = tissue(0x3fbed1, "chyme", 0.18);
+  const lightWater = tissue(0x7bcfde, "fluid", 0.13, 0.163, 0.056);
   lightWater.transparent = true;
-  lightWater.opacity = 0.74;
+  lightWater.opacity = 0.55;
+  // A glassy rim and glancing reflections help separate the transparent
+  // stream from the moving wall behind it. Blue is an explanatory tint.
+  const waterFinish = lightWater.onBeforeCompile;
+  lightWater.customProgramCacheKey = () => "gastric-water";
+  lightWater.onBeforeCompile = function (sh, r) {
+    waterFinish.call(this, sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+     vec3 look=normalize(vViewPosition);
+     vec3 mirror=reflect(-look,normal);
+     float rim=pow(1.-clamp(dot(look,normal),0.,1.),2.8);
+     float gleam=smoothstep(.91,1.,dot(mirror,normalize(vec3(-.24,.73,.6))));
+     float glow=smoothstep(.79,1.,dot(mirror,normalize(vec3(.3,.4,-.58))));
+     outgoingLight+=vec3(.46,.95,1.12)*(.55*rim+.24*glow+.7*gleam*gleam);
+     diffuseColor.a*=.89+.86*rim+.42*gleam;
+     #include <opaque_fragment>
+   `,
+    );
+  };
   lightWater.depthWrite = false;
   const front = add("meal", new T.Mesh(liquid.g, syrup));
   const top = add("meal", new T.Mesh(meniscus.g, syrup));
@@ -458,6 +478,7 @@ export function stomachScene(): InteriorScene {
       return;
     }
     const surfaceLevel = -63 + 52 * fill;
+    const disturbance = batch ? arrivalWave(batch.through, water) : undefined;
     // For each longitudinal line find its intersection with the liquid level.
     // The front section and upper surface share that exact boundary.
     const cross = liquid.columns,
@@ -470,12 +491,7 @@ export function stomachScene(): InteriorScene {
     const coordinate = (u: number) => minimum + (0.992 - minimum) * u;
     for (let j = 0; j <= cross; j++) {
       const c = coordinate(j / cross);
-      // The first ripples start where the mouthful reaches the pool.
-      const hit = batch ? smooth(0.55, 0.71, batch.through) * smooth(1, 0.76, batch.through) : 0;
-      const arc = batch ? Math.abs(c - 0.17) - 1.9 * (batch.through - 0.69) : 0;
-      const swell = hit * 2.44 * cos(18 * arc) * Math.exp(-5 * arc * arc);
-      const y =
-        surfaceLevel + swell + 0.72 * sin(9 * c + phase * 2 * pi) + 0.38 * cos(18 * c + phase * pi * 4);
+      const y = surfaceLevel + 0.72 * sin(9 * c + phase * 2 * pi) + 0.38 * cos(18 * c + phase * pi * 4);
       let start = starts;
       while (start < 132 && position(start, c, 0, scratch).y > y) start++;
       const before = position(start - 1, c, 0, scratch).y;
@@ -500,19 +516,23 @@ export function stomachScene(): InteriorScene {
             0.019 * sin(24 * v - 11 * c + phase * pi * 2));
         position(index, c, front, scratch);
         const k = i * (cross + 1) + j;
-        liquid.points.setXYZ(k, scratch.x, scratch.y, scratch.z);
+        const dy = disturbance && v < 0.28 ? (1 - smooth(0, 0.28, v)) * disturbance(scratch.x, scratch.z) : 0;
+        liquid.points.setXYZ(k, scratch.x, scratch.y + dy, scratch.z);
         const ambient = 0.68 + 0.31 * sin((pi * j) / cross);
         liquid.color.setXYZ(k, ambient, ambient, ambient);
       }
-      const lip = inside ? position(start, c, depth * 0.987, scratch).z : liquid.points.getZ(j);
+      const lip = inside ? position(start, c, depth * 1.002, scratch).z : liquid.points.getZ(j);
       for (let i = 0; i <= meniscus.rows; i++) {
         const v = i / meniscus.rows;
         position(start, c, -depth * 0.99, scratch);
+        const z = lip + (scratch.z - lip) * v;
         meniscus.points.setXYZ(
           i * (cross + 1) + j,
           scratch.x,
-          scratch.y + sin(pi * v) * (0.64 + 0.51 * sin(22 * c + 5 * v + phase * 2 * pi)),
-          lip + (scratch.z - lip) * v,
+          scratch.y +
+            (disturbance?.(scratch.x, z) ?? 0) +
+            sin(pi * v) * (0.52 + 0.41 * sin(10 * c + 7 * v + phase * 2 * pi)),
+          z,
         );
       }
     }
@@ -580,7 +600,7 @@ export function stomachScene(): InteriorScene {
   ) {
     bites.focus(target);
     const arrival = study?.arrival;
-    const inside = study?.kind === "cutaway" && !!study.lumen;
+    const inside = !!study?.lumen && (study.kind === "cutaway" || arrival !== undefined);
     const clock = elapsed ?? seconds + dt;
     if (
       clock === seconds &&
@@ -615,7 +635,7 @@ export function stomachScene(): InteriorScene {
       s.fold = (0.07 + 0.11 * s.stomach) * (1 - 0.22 * load.fill);
       s.throat = 1 - (0.78 - 0.66 * gate) * s.gate;
     }
-    moveThrough(inside, opening, load);
+    moveThrough(inside, opening, load, arrival !== undefined);
     carve(inside ? pi / 2 : ((1 - opening) * pi) / 2);
     move(load, phase);
     pool(load, arrival, inside);
