@@ -57,6 +57,49 @@ export function colonStudy(parent: string, target: string): Study {
 export function atSample(d: Study, f: ColonState) {
   d.colon = f;
   if (d.kind === "colon-path") {
+    if (d.lumen) {
+      const place = stretchAt(sampleStation(f));
+      const name = place.name + (place.id === "cecum" || place.id === "rectum" ? "" : " colon");
+      if (!d.target) d.title = "Inside the " + name.toLowerCase();
+      if (!f.filled)
+        d.note =
+          "The first material has yet to arrive. Drag the lower clock to hour 6 to meet the sample in the colon.";
+      else if (!f.withFibre && d.target === "fibre")
+        d.note = "This sample has no added fibre. Choose Microbes to add it back.";
+      else if (d.target === "fibre")
+        d.note =
+          (f.fibre + f.residue).toFixed(2) +
+          " g of the original 8 g remain in this sample. Choose Microbes to see what becomes of the rest.";
+      else if (d.target === "fluid")
+        d.note =
+          "The bright pool represents fluid still with the sample. Watch it recede as water crosses the wall. Try 8 hours to shorten the time for absorption.";
+      else if (d.target === "sample")
+        d.note =
+          "The sample still holds " +
+          (f.water + f.retained).toFixed(1) +
+          " mL of fluid. " +
+          f.recovered.toFixed(1) +
+          " mL has crossed the wall since arrival.";
+      else if (d.target === "lining")
+        d.note =
+          f.uptake > 0
+            ? "The lining is taking up " +
+              f.uptake.toFixed(1) +
+              " mL of water per hour across the whole sample. The wet sheen shows contact with the wall."
+            : "The lining has recovered " +
+              f.recovered.toFixed(1) +
+              " mL of water from the sample. Rewind to see water crossing earlier.";
+      else if (f.passed > 0.9999)
+        d.note =
+          "The sample has reached the rectum. The wall is smoother here. Switch between 8 and 20 hours to compare how much fluid is left.";
+      else if (!d.target)
+        d.note =
+          "The sample moves between folds as the wall draws out water. Look along the gold strands of fibre or choose Microbes to see what happens at the surface. The bottom clock moves you with the sample.";
+      if (!d.target && f.filled && !f.withFibre)
+        d.note =
+          "No added fibre. The wall still draws water out of the sample. Choose Microbes to add fibre or follow the water by selecting the lining.";
+      return;
+    }
     if (!d.target) {
       if (!f.filled)
         d.note =
@@ -166,7 +209,7 @@ export function floraStudy(parent: string, target: string): Study {
     parent: parent || "colon",
     target: site?.id ?? "",
     sites: patch,
-    back: "Colon",
+    back: parent.startsWith("colon-path~") && parent.endsWith("~inside") ? "Inside colon" : "Colon",
     title: site?.name ?? "How fibre feeds the lining",
     note:
       site?.note ??
@@ -223,7 +266,35 @@ export function stretchAt(station: number) {
 export function sampleStation(f: ColonState) {
   return 0.024 + 0.947 * f.progress;
 }
-export function colonPathStudy(parent: string, target: string): Study {
+const innerSites: Site[] = [
+  { id: "lining", name: "Lining", note: "Water and salts cross this mucus-covered surface." },
+  {
+    id: "folds",
+    name: "Folds",
+    note: "Crescent-shaped folds separate the pouches. The shape of a pouch changes as the muscle in its wall contracts.",
+  },
+  { id: "fluid", name: "Fluid", note: "Water leaves the sample as it moves." },
+  { id: "sample", name: "Contents", note: "The sample moves between pouches." },
+  { id: "fibre", name: "Fibre", note: "Follow the gold plant fibres to the microbes using them." },
+];
+export function colonPathStudy(parent: string, target: string, inside = false): Study {
+  if (inside) {
+    const site = innerSites.find((s) => s.id === target);
+    return {
+      kind: "colon-path",
+      lumen: true,
+      parent: parent.startsWith("colon-path~") && !parent.endsWith("~inside") ? parent : "colon-path~large",
+      target: site?.id ?? "",
+      sites: innerSites,
+      opening: "Travel along the sample",
+      title: site?.name ?? "Inside the colon",
+      back: "Whole colon",
+      scope: "Fitted passage · whole sample",
+      metrics: ["gut"],
+      note: site?.note ?? "Ride with the sample.",
+      reading: () => "",
+    };
+  }
   const s = stretches.find((o) => o.id === target);
   return {
     kind: "colon-path",

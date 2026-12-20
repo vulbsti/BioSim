@@ -12148,6 +12148,85 @@ try {
       assert.equal(await p.getByLabel("Experiment time").inputValue(), "120");
     }
   }
+  {
+    // Stay on the fitted passage, meet the sample and return through
+    // the same transverse selection. Buttons and actual geometry agree.
+    await p.goto(
+      url + "?case=meal&food=mixed&dose=75&t=120&organ=gut&view=colon-path~large&later=720&still=1",
+    );
+    await ready();
+    const cv = p.locator('canvas[data-tissue="colon-path"][data-camera]'),
+      time = p.getByLabel("Time after meal");
+    await cv.waitFor();
+    await click("Transverse");
+    const cut = p.getByLabel("Open the large intestine");
+    await cut.fill("81");
+    const home = await cv.getAttribute("data-camera");
+    await click("Ride inside");
+    const travel = p.getByLabel("Travel along the sample");
+    await travel.waitFor();
+    await p.locator('canvas[data-extent="in-colon"]').waitFor();
+    await heading("Inside the transverse colon");
+    const pose = await cv.getAttribute("data-camera");
+    assert.notEqual(pose, home);
+    const box = (await cv.boundingBox())!;
+    const xy: [number, number] = [box.x + box.width * 0.5, box.y + box.height * 0.72];
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(...xy);
+    else await p.mouse.click(...xy);
+    await p
+      .locator('canvas:is([data-target="sample"],[data-target="fibre"],[data-target="fluid"])')
+      .waitFor({ timeout: 6000 });
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Folds");
+    await p.locator('canvas[data-target="folds"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Lining");
+    await travel.fill("37");
+    await click("Microbes");
+    await p.locator('canvas[data-tissue="flora"]').waitFor();
+    await click("Butyrate");
+    await click("Remove fibre");
+    await click("Inside colon");
+    await p.locator('canvas[data-target="lining"][data-extent="in-colon"]').waitFor();
+    assert.equal(await travel.inputValue(), "37");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await time.inputValue(), "720");
+    assert.equal(await p.getByRole("button", { name: "Fibre", exact: true }).count(), 0);
+    await click("Lining");
+    await time.fill("240");
+    assert.equal(await p.getByRole("button", { name: "Fluid", exact: true }).count(), 0);
+    await time.fill("480");
+    await p.waitForTimeout(260);
+    const location = p.locator(".colonLocator circle");
+    const where = await location.getAttribute("cx");
+    const early = await cv.screenshot();
+    await time.fill("1000");
+    await p.waitForTimeout(260);
+    assert.notEqual(await location.getAttribute("cx"), where);
+    assert.ok(!early.equals(await cv.screenshot()));
+    await click("Fluid");
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    const qs = new URL(href).searchParams;
+    assert.equal(qs.get("cut"), "37");
+    assert.equal(qs.get("angle"), "in-colon");
+    assert.equal(qs.get("fibre"), "0");
+    await p.goto(href);
+    await ready();
+    await p.locator('canvas[data-target="fluid"][data-extent="in-colon"]').waitFor();
+    assert.equal(await time.inputValue(), "1000");
+    assert.equal(await travel.inputValue(), "37");
+    await click("Return to colon overview");
+    await p.locator('canvas[data-target="transverse"]').waitFor();
+    await cut.fill("67");
+    await click("Ride inside");
+    await time.fill("1280");
+    await click("Whole colon");
+    await cv.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), home);
+    assert.equal(await cut.inputValue(), "67");
+    assert.equal(await time.inputValue(), "1280");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

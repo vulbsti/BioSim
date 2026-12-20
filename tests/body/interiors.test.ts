@@ -7922,3 +7922,25 @@ test("the four valve close-ups follow the heart's own filling and ejection inter
     assert.equal(signalBeat(c, 7, 831), undefined);
   }
 });
+test("the camera in the colon keeps its parent selection and water responds to contact time", async () => {
+  const { poolDepth } = await import("../../app/body/colonContents");
+  const start = "colon-path~large~transverse";
+  const view = address("colon-path", start) + "~~inside";
+  const inside = studyFor("gut", view, "meal")!;
+  assert.equal(inside.lumen, true);
+  assert.equal(inside.parent, start);
+  const seen = studyFor("gut", targetAddress(inside, "fluid"), "meal")!;
+  assert.equal(seen.target, "fluid");
+  assert.equal(seen.lumen, true);
+  const back = studyFor("gut", address("flora", targetAddress(inside, "fluid")), "meal")!;
+  assert.equal(back.parent, targetAddress(inside, "fluid"));
+  assert.equal(studyFor("gut", view, "drink"), null);
+  const water = (h: number, fast: boolean, withFibre = true) => {
+    const f = colonAt([{ hour: 5, share: 1 }], h, fast, withFibre);
+    return poolDepth(sampleShape(f).fluid, f.filled);
+  };
+  assert.equal(water(4, false), 0);
+  assert.ok(water(6, false) > water(12, false));
+  assert.ok(water(26, false) < water(26, true));
+  assert.equal(water(12, true, false), water(12, true));
+});

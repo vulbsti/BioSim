@@ -11606,3 +11606,61 @@ body:has(.whereAtlas[open]) {
     max-width: 78px;
   }
 }
+.whole .colView .hoursMini {
+  display: none;
+}
+.whole .bodyScene .colonLocator {
+  position: absolute;
+  top: 56px;
+  right: 66px;
+  z-index: 4;
+  border: 1px solid #ffffff33;
+  background: rgba(17, 22, 26, 0.82);
+  width: 68px;
+  height: 80px;
+  border-radius: 15px;
+  padding: 5px;
+}
+.whole .bodyScene .colonLocator:hover {
+  background: #101c22;
+  border-color: #7ae9d5;
+}
+.colonLocator svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+@media (max-width: 960px) {
+  .whole .bodyScene .colonLocator {
+    right: 10px;
+    top: 51px;
+    width: 52px;
+    height: 61px;
+    padding: 4px;
+    border-radius: 10px;
+  }
+}
+@media (max-width: 460px) {
+  .whole .colView .hoursMini {
+    display: inline;
+  }
+  .whole .colView .hoursName {
+    display: none;
+  }
+  .whole .bodyScene.colView .depthTop {
+    width: 100%;
+  }
+  .whole .bodyScene.colView .depthBack {
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 350px) {
+  .whole .bodyScene.colonAtlas .depthBack {
+    font-size: 10.5px;
+    padding-inline: 4px;
+  }
+  .whole .bodyScene.colonAtlas .responseChoice button {
+    font-size: 10px;
+    padding-inline: 5px;
+  }
+}

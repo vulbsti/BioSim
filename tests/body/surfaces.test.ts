@@ -725,6 +725,37 @@ test("the assembled body retains every selectable range, group and connection", 
         assert.equal(d.pick(r), part);
         d.update(frame, 0, 0, "", 1, 0, false, view);
       }
+      // Look along the actual fitted geometry on both sides of the
+      // flexures and before arrival. Every open view must be enclosed.
+      const inside = studyFor("gut", "colon-path~colon-path!large!transverse~~inside", "meal")!;
+      const eye = new T.Vector3(0, 0, passageEye.radius);
+      const targets = new Set<string>();
+      for (const h of [4, 7, 9, 12, 15, 18, 21, 24, 26]) {
+        inside.colon = colonAt([{ hour: 5, share: 1 }], h, false, true);
+        for (const position of [0, 0.23, 0.65, 1]) {
+          d.update(frame, 0.12, 0, "", position, 0, false, inside);
+          d.group.updateMatrixWorld(true);
+          for (const [x, y, z] of [
+            [0, 0, -1],
+            [0, -1, -1],
+            [0, 1, 0],
+            [-1, 0, 0],
+            [0, 0, 1],
+          ]) {
+            const key = d.pick(new T.Raycaster(eye, new T.Vector3(x, y, z).normalize()));
+            assert.ok(key, "open gap at " + [h, position, x, y, z]);
+            targets.add(key);
+          }
+        }
+      }
+      for (const key of ["lining", "folds", "fluid", "sample"]) assert.ok(targets.has(key), key);
+      // Outside again, near-wall clipping and raycasts must be restored.
+      d.update(frame, 0, 0, "", 1, 0, false, view);
+      d.group.updateMatrixWorld(true);
+      assert.equal(
+        d.pick(new T.Raycaster(new T.Vector3(-102, 1021, 800), new T.Vector3(0, 0, -1))),
+        "ascending",
+      );
     } finally {
       d.dispose();
     }

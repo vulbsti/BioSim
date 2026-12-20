@@ -659,7 +659,12 @@ export default function Body() {
     ["colon", "colon-path", "flora"].includes(view.split("~")[0]) &&
     !preview &&
     !step;
-  const passage = useColon(later, params, data?.frames);
+  const passage = useColon(
+    later,
+    params,
+    data?.frames,
+    view.startsWith("colon-path~") && view.endsWith("~inside"),
+  );
   const inTube =
     focus === "lungs" && !step && !preview && ["bronchiole", "alveoli"].includes(view.split("~")[0]);
   const fromTube =
@@ -2668,7 +2673,11 @@ export default function Body() {
                 )
               ) : later ? (
                 depth.kind === "colon-path" ? (
-                  "Large intestine · illustrated transit"
+                  depth.lumen ? (
+                    "Inside · illustrative transit"
+                  ) : (
+                    "Large intestine · illustrated transit"
+                  )
                 ) : depth.kind === "flora" ? (
                   "Colonic lining · magnified"
                 ) : passage.f.passed > 0.9999 ? (
