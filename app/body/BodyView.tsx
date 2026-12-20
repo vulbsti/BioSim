@@ -10995,7 +10995,9 @@ export function BodyView(props: Props) {
             <>
               <span>
                 <Rotate3D size={16} />
-                {zone === "in-bend" ||
+                {receivingView ||
+                inStomach ||
+                zone === "in-bend" ||
                 zone === "air-inside" ||
                 zone === "under-folds" ||
                 zone === "with-bite" ||
