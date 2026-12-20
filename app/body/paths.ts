@@ -44,6 +44,14 @@ export function atLining(k: Crossing) {
     metric,
   } as const satisfies Stop;
 }
+// The same droplet is accessible from the intestinal opening as well
+// as from the ducts. The entrance determines the return trip.
+function atRegion(s: Stop, focus: Region | null) {
+  return (
+    s.region === focus ||
+    (s.view.startsWith("mixing~") && (focus === "gut" || focus === "gallbladder" || focus === "liver"))
+  );
+}
 function sameScene(a: string, b: string) {
   const scene = (v: string) => {
     const [kind, , part, material] = v.split("~");
@@ -762,7 +770,7 @@ export function pathSelection(
         (!focus && watch ? s.view === "insulin" || s.view === "adh" || s.view === "oxygen" : s.view === view),
     );
   const matches = (p: Path) =>
-    !focus ? -1 : p.stops.findIndex((s) => s.region === focus && sameScene(s.view, view));
+    !focus ? -1 : p.stops.findIndex((s) => atRegion(s, focus) && sameScene(s.view, view));
   const p =
     options.find((p) => p.label === preferred && hit(p) >= 0) ??
     options.find((p) => hit(p) >= 0) ??
@@ -794,7 +802,7 @@ export function onPath(mark: PathPosition | undefined, focus: Region | null, vie
   if (!mark) return;
   const { path, index } = mark;
   const sameView = (stop: Stop) =>
-    stop.region === focus && (focus ? sameScene(stop.view, view) : !!stop.view === watch);
+    atRegion(stop, focus) && (focus ? sameScene(stop.view, view) : !!stop.view === watch);
   if (sameView(path.stops[index])) return { ...mark, detour: false };
   const exact = path.stops.findIndex((s) => s.region === focus && s.view === view);
   const hits = path.stops.filter(sameView);

@@ -9499,3 +9499,15 @@ test("Both pancreatic juice and bile leave the papilla and reach the meal in sec
   }
   s.dispose();
 });
+test("Opening a fat drop from the intestine preserves both guides to its location", () => {
+  const entry = readPath("meal", true, "Fat.2")!;
+  const visit = address("mixing", "bend~cutaway~papilla");
+  const drop = onPath(entry, "gut", visit, false)!;
+  assert.ok(!drop.detour);
+  assert.equal(pathAt(drop), "Fat.6");
+  assert.equal(pathAt(pathSelection("meal", true, "gut", visit, "Fat", false)), "Fat.6");
+  const scene = studyFor("gut", visit, "meal", true)!;
+  assert.equal(scene.back, "Back to opening");
+  assert.equal(pathAt(onPath(drop, "gut", scene.parent, false)!), "Fat.2");
+  assert.equal(studyFor("pancreas", "mixing~biliary", "meal", true)!.back, "Back to ducts");
+});

@@ -201,6 +201,8 @@ At the gland, choose [Protection](http://localhost:3016/body/?case=meal&dose=75&
 
 ## Intestines and digestion
 
+[From the opening to a drop](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&trace=fatUptake&view=bend~cutaway~papilla&path=Fat.2&still=1&angle=papilla&phase=.55&pose=-.304,-.056,.951,0,0,0&cut=100). Choose **Split fat** to watch dispersion and enzyme action. **Back to opening** returns to that place in the intestine. In the fat guide, choose **Fat uptake** to follow the products across the lining. The same drop is also accessible from the ducts.
+
 [Follow portal blood](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&organ=vessels&scope=body&trace=taggedPortal&view=absorption-route&path=Carbs.drainage). Try the **Ileum** and the **Jejunum**. Both feed the same vessel. Switch to **Fat** below the body to find another route entirely. Follow the duct to the vein. **Back to route** returns to the body. Compare [water joining the circulation](http://localhost:3016/body/?case=drink&dose=600&t=24&organ=vessels&scope=body&trace=waterUptake&view=absorption-route&path=Water.drainage) before opening the kidney. You can follow the flow after mixing, but the model loses track of an individual sip.
 
 [Start on Fat at minute 24](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&trace=stomachFat&still=1). Under **Look inside** choose **Fat uptake** and watch the package enter the central lymph vessel. Open **Paths** and find your place. Repeat from the overview with **Carbs** or **Protein**. At minute zero you can still inspect the gut lining while the shortcut waits for uptake to start. The Water path has its own **Water uptake** stop.

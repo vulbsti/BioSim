@@ -456,12 +456,12 @@ export default function Body() {
   const position = onPath(markedPath, focus, view, watch);
   const guidedPassage =
     !!position && !position.detour && ["Carbs", "Protein", "Water"].includes(position.path.label);
-  const lastStop = useRef(new Map<string, string>());
+  const lastStop = useRef(new Map<string, { region: Region; view: string }>());
   const currentTag = position ? pathAt(position) : null;
   useEffect(() => {
     if (!currentTag) lastStop.current.clear();
     else if (!position?.detour && focus && (!preview || view.split("~")[0] === "absorption-route")) {
-      lastStop.current.set(currentTag, view);
+      lastStop.current.set(currentTag, { region: focus, view });
       if (pathTag !== currentTag) setPathTag(currentTag);
     }
   }, [currentTag, position?.detour, view, focus, preview, pathTag]);
@@ -1115,17 +1115,20 @@ export default function Body() {
         ? "lymph"
         : undefined;
   const secretions = depth?.kind === "biliary" || depth?.kind === "mixing";
-  const fatAction = secretions
-    ? mixed
-      ? depth?.kind === "biliary"
-        ? "Watch mixing"
-        : "Follow into lymph"
-      : "Enter intestine"
-    : fatPath === "lymph"
-      ? "Follow into blood"
-      : fatPath === "adipose"
-        ? "See fat storage"
-        : undefined;
+  const atGuidedDrop = position?.path.label === "Fat" && !position.detour && depth?.kind === "mixing";
+  const fatAction = atGuidedDrop
+    ? undefined
+    : secretions
+      ? mixed
+        ? depth?.kind === "biliary"
+          ? "Watch mixing"
+          : "Follow into lymph"
+        : "Enter intestine"
+      : fatPath === "lymph"
+        ? "Follow into blood"
+        : fatPath === "adipose"
+          ? "See fat storage"
+          : undefined;
   function startSwallow(parent: string) {
     run(false);
     expand(false);
@@ -1909,6 +1912,10 @@ export default function Body() {
       expand(false);
       return;
     }
+    if (atGuidedDrop) {
+      takeStop({ path: position.path, index: position.index + 1 }, false, true);
+      return;
+    }
     if (secretions && mixed) {
       choose("gut");
       saveMetric("fatUptake");
@@ -2107,7 +2114,8 @@ export default function Body() {
       setPathTag(pathAt(place));
       return;
     }
-    choose(region);
+    const saved = resume ? lastStop.current.get(pathAt(place)) : undefined;
+    choose(saved?.region ?? region);
     setPathTag(pathAt(place));
     const response = label === "ADH" || label === "Insulin" || label === "Oxygen";
     setWatch(response);
@@ -2126,8 +2134,7 @@ export default function Body() {
               ? "absorption"
               : null;
     if (destination === "absorption-route" && metric) {
-      const saved = resume && lastStop.current.get(pathAt(place));
-      const site = saved ? territoryIn(saved) : undefined;
+      const site = saved ? territoryIn(saved.view) : undefined;
       previewAt(true);
       saveMetric(metric);
       pick(metric);
@@ -2137,7 +2144,7 @@ export default function Body() {
     saveMetric(record);
     if (region) {
       if (destination === "swallow~body") replay.start();
-      const prior = resume && lastStop.current.get(pathAt(place));
+      const prior = saved?.view;
       if (!prior && (destination === "bend~antrum!cutaway" || destination === "bend~cutaway"))
         enterInside.current?.prepare(destination, true);
       if (!prior && destination === "bend~cutaway~papilla") enterInside.current?.prepare(destination);
