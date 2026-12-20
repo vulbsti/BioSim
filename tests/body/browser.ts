@@ -13519,6 +13519,36 @@ try {
     assert.equal(new URL(link).searchParams.get("t"), "48");
     await p.keyboard.press("Escape");
   }
+  {
+    const original = p.viewportSize()!;
+    await p.setViewportSize({ width: 360, height: 800 });
+    await p.goto(url + "?case=run&dose=60&t=48&still=1&pose=0,.015,1,0,0,0&angle=surface&full=1");
+    await ready();
+    const cv = p.locator(".maximized canvas[data-camera]");
+    await cv.waitFor();
+    await p.waitForTimeout(520);
+    const box = (await cv.boundingBox())!,
+      before = await cv.getAttribute("data-camera");
+    assert.ok(box.height > 525 && box.y + box.height < 700);
+    await p.locator('button.tag[aria-label="Heart"]').click({ timeout: 5000 });
+    await p.locator('canvas[data-preview="heart"]').waitFor();
+    await p.getByLabel("About Heart", { exact: true }).click({ timeout: 4000 });
+    await p.locator(".spotInfo p").first().waitFor();
+    await p.getByLabel("About Heart", { exact: true }).click();
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    await p.getByLabel("Change anatomy").selectOption("lungs");
+    await p.locator('canvas[data-preview="lungs"]').waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), before);
+    await click("Enter lungs");
+    await p.locator("canvas[data-extent=surface]").waitFor();
+    await p.locator(".spot .toBody").click();
+    await p.locator('canvas[data-preview="lungs"]').waitFor();
+    await click("Restore panels");
+    await p.locator('.bodyScene:not(.maximized) canvas[data-preview="lungs"]').waitFor();
+    await p.locator(".whole>header").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await p.setViewportSize(original);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

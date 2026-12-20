@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 20 December 2026
 
-**Current work.** [Inspect a smell receptor on a wide screen](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=smell-contact~smell-relay!smell-bulb%2521smell-cells!contact&phase=.556&cut=100&still=1&pose=.071,.064,.995,0,0,0&angle=smell-contact&full=1) · [PR 336](https://github.com/vulbsti/BioSim/pull/336). Choose **Receptor** and move through release. Read the description with both sides of the contact still in view. Escape or **Restore panels** brings the surrounding interface back.
+**Current work.** [Explore the whole body in portrait](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&pose=0,.015,1,0,0,0&angle=surface&full=1) · [PR 337](https://github.com/vulbsti/BioSim/pull/337). Tap **Heart**, read **About**, change to **Lungs**, then enter and come back. Use the inward arrows to restore the rest of the controls.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make phone expansion useful across the four experiments. On a 360 × 800 screen expanded exercise has only 234 pixels of canvas height, with a gap below the person. Check taps, labels, clocks and return from real scenes.
+**Next visible work.** Look beneath the meal in the stomach. Can you distinguish a returning fragment from one carried through the outlet, see the effect of the wall and get back to the very same contraction? Keep the enlarged microbial sample separate from bulk motion.
 
 **Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed on the PR 324 build, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 335 all 140 gallery previews, 36 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 336 all 311 Body checks passed. At PR 330 the Pulse browser walkthrough and 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 20 December · Tall views for small screens · [PR 337](https://github.com/vulbsti/BioSim/pull/337)
+
+- Expand anatomy moves the top navigation aside until the panels return. At 360 × 800, expanded exercise has 560 pixels of canvas height, up from 234. Checked 10 views at 320, 360 and 744 pixels including all four experiments, the airway, the heart and the stomach.
+- Exercised heart selection, details, transfer to the lungs, entry and return at the same experiment time on the production build. The full Body and Pulse walkthroughs also passed on the PR 332 build.
 
 ### 20 December · Expanded desktop anatomy · [PR 336](https://github.com/vulbsti/BioSim/pull/336)
 

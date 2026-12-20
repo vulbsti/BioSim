@@ -256,3 +256,25 @@
     }
   }
 }
+/* In portrait the rail above the stage already contains the location
+   and the way in. Give the full height to that view and the clock. */
+@media (max-width: 1119px) and (min-height: 560px) {
+  .whole:has(.bodyScene.maximized) {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .whole:has(.bodyScene.maximized) > header {
+    display: none;
+  }
+  .whole:has(.bodyScene.maximized) > main {
+    min-height: 0;
+  }
+  .whole:has(.maximized) .bodyScene.maximized.mealStage:not(.study) {
+    inset: 48px var(--edge) 6px;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+  }
+  .whole:has(.maximized) .bodyScene.maximized:not(.mealStage) {
+    top: 48px;
+  }
+}
