@@ -10327,6 +10327,54 @@ try {
     await p.getByLabel("Open the heart wall").waitFor();
     assert.equal(await rate.count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.24&still=1&angle=in-lv-aortic&cut=93&pose=0.514718,-0.854339,0.071900,0,0,0",
+    );
+    await ready();
+    const seat = p.getByLabel("Heart viewpoint"),
+      beat = p.getByLabel("Scrub one heartbeat");
+    const cv = p.locator(".bodyScene canvas"),
+      rate = p.locator(".flowRates b").first();
+    const at = (name: string) => p.locator('canvas[data-extent="' + name + '"]').waitFor();
+    for (const [before, after] of [
+      ["in-lv-aortic", "aortic-root"],
+      ["in-rv-pulmonary", "pulmonary-root"],
+      ["in-rv-tricuspid", "in-ra-tricuspid"],
+      ["in-lv-mitral", "in-la-mitral"],
+    ]) {
+      const out = after.endsWith("-root");
+      await seat.selectOption(before);
+      await at(before);
+      const phase = out ? "231" : "742";
+      await beat.fill(phase);
+      await p.locator('.chamberDial[data-phase="0.' + phase + '"]').waitFor();
+      const flow = await rate.innerText();
+      assert.ok(+flow > 0);
+      const eye = await cv.getAttribute("data-camera");
+      await click("Other side");
+      await at(after);
+      assert.equal(await beat.inputValue(), phase);
+      assert.equal(await rate.innerText(), flow);
+      assert.notEqual(eye, await cv.getAttribute("data-camera"));
+      if (out) {
+        await click("Link to this view");
+        const link = await p.getByLabel("View link", { exact: true }).inputValue();
+        assert.equal(Number(new URL(link).searchParams.get("beat")) * 1000, +phase);
+        await p.goto(link);
+        await ready();
+        await at(after);
+        await p.locator('.chamberDial[data-phase="0.' + phase + '"]').waitFor();
+        assert.equal(await beat.inputValue(), phase);
+      }
+      await click(out ? "Back to chambers" : "Other side");
+      await at(before);
+      assert.equal(await seat.inputValue(), before);
+      assert.equal(await beat.inputValue(), phase);
+      assert.equal(await rate.innerText(), flow);
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -42,7 +42,7 @@ export function outletStudy(parent: string, target: string): Study {
       site?.note ??
       "Follow the two streams toward the lungs, then turn to face the valve behind you. Scrub one beat. Can the valve close while blood still flows to the lungs?",
     metrics: ["venousContent", "content"],
-    back: "Back to lung vessels",
+    back: parent.startsWith("chambers") ? "Back to chambers" : "Back to lung vessels",
     reading: (f) =>
       "Blood enters with " +
       display(f, "venousContent") +

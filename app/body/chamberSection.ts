@@ -1,4 +1,5 @@
 import * as T from "three";
+import { valveOutlets } from "./valveOutlets";
 import { valveBlood } from "./valveBlood";
 import type { BodyMeshes } from "./anatomy";
 import type { Study, Site } from "./depth";
@@ -128,7 +129,8 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
   const surface = body!.get("heart")!.geometry;
   const model = sectionFromBody(surface, body!.structures);
   const blood = valveBlood(model.bloodMotion);
-  group.add(blood.group);
+  const linings = valveOutlets(model.bloodMotion);
+  group.add(blood.group, linings.group);
   // Beyond the local roots, absorb light in the blood instead
   // of showing the page background through an open vessel.
   const deep = new T.Mesh(
@@ -158,7 +160,9 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
       group.visible = true;
       deep.visible = inside = !!info.inRoom;
       const focus = target === info.inRoom ? null : (parts.find((part) => part === target) ?? null);
-      blood.update(info.pulse, phase, info.kind === "chambers" ? info.inRoom : undefined, target);
+      const room = info.kind === "chambers" ? info.inRoom : undefined;
+      blood.update(info.pulse, phase, info.inRoom, target);
+      linings.update(info.pulse, phase, room, target);
       model.update(
         { met: 1, gases: f, inRoom: info.inRoom, outlet: info.kind === "aorta" ? "aortic" : undefined },
         info.pulse,
@@ -173,6 +177,7 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
       );
     },
     dispose() {
+      linings.dispose();
       blood.dispose();
       deep.geometry.dispose();
       deep.material.dispose();

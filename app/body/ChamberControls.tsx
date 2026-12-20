@@ -115,6 +115,7 @@ export function ChamberControls({
   seek,
   enter,
   valve,
+  initialPhase,
   entryName = "Enter",
 }: {
   panel: RefObject<HTMLDivElement | null>;
@@ -126,6 +127,7 @@ export function ChamberControls({
   enter?: () => void;
   entryName?: string;
   valve?: Valve;
+  initialPhase: number;
 }) {
   return (
     <div
@@ -261,6 +263,7 @@ export function ChamberControls({
           <input
             type="range"
             aria-label="Scrub one heartbeat"
+            defaultValue={Math.round(initialPhase * 1000)}
             min={0}
             max={1000}
             onInput={(e) => seek(Math.min(0.999, +e.currentTarget.value / 1000))}
