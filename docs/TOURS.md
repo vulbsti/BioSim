@@ -268,6 +268,8 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+[Look up at the mitral valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers&beat=.775&still=1&angle=in-lv-mitral&cut=93&pose=.498348,-.496996,.710383,0,0,0). Press **Ejection**. The mitral leaflets meet and the rate falls to zero. Look near the upper edge for the opening into the aorta. Change **From** to **Left ventricle → aortic** to face that outlet at the same instant. Press **Filling**. Now the outlet is closed. The pressure difference and flow are separate readings. The red cells are enlarged so you can see the direction.
+
 - [Follow the three outlets](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=head-supply~aorta!chambers&beat=.24&still=1). Compare **Trunk**, **Carotid** and **Subclavian**. Which one reaches the right arm? Which one reaches the left arm and also sends a smaller branch toward the brain? [Start inside the arch](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=aorta~chambers&beat=.24&still=1&pose=0,0,1,0,0,0&angle=in-aorta&phase=.448&cut=100), select **Carotid**, then **Trace → Brain → Capillary**. Choose **Back to brain → Back to arch routes → ‹ Arch** to recover the same site and time.
 
 - [Watch flow split over the moving heart](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=surface~coronary&beat=.64&still=1). Choose **Play beat**. Compare the gold highlights on the right and left during ejection, then during filling. Tap **Left main** and **Close-up** to see the split. The moving highlights compare timing on each trunk, without a flow scale.

@@ -465,6 +465,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
   }
   return {
     heart,
+    bloodMotion: uniforms,
     pick,
     valves,
     ribs,
@@ -509,7 +510,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       section.group.visible = sectional && wall < 100;
       section.update(planeHeight);
       muscles.visible = sectional;
-      streams.group.visible = sectional && (wall < 100 || !!model.inRoom);
+      streams.group.visible = sectional && (wall < 100 || !!model.outlet);
       if (streams.group.visible) streams.update(cycle, phase);
       uniforms.shortening.value.set(
         sectional ? contraction(cycle, phase, "lv") : 0,

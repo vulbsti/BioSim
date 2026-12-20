@@ -8804,6 +8804,7 @@ export function BodyView(props: Props) {
             )}
             {cardiac ? (
               <ChamberControls
+                valve={heartVisit ? (valveIn(depth.target) ?? heartVisit.to) : undefined}
                 panel={sectionBar}
                 playing={props.moving}
                 toggle={props.moving ? props.freeze : props.toggleMotion}
