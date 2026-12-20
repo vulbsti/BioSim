@@ -1,6 +1,6 @@
 import * as T from "three";
 import { pulseSpan, squeezeSeconds } from "./gastricTiming";
-import { crossSection, pylorusAt } from "./inlet";
+import { crossSection, pylorusAt } from "./inletGeometry";
 
 // Guides for the *illustrated* stomach pulse and local mixing. Atlas
 // millimetres, X left and Y cranial. The bends follow the ordered source

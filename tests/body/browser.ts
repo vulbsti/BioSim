@@ -9275,7 +9275,13 @@ try {
     await ready();
     await click("Paths");
     const board = p.locator(".pathsPanel");
-    await board.getByText(/12 stops/).waitFor();
+    const offered = board.locator(".pathList .pathStop");
+    await offered.first().waitFor();
+    await board.getByText(new RegExp("\\b" + (await offered.count()) + " stops")).waitFor();
+    assert.equal(
+      await board.getByRole("button", { name: "Open follow portal blood", exact: true }).count(),
+      1,
+    );
     const mix = board.getByRole("button", { name: "Open mix the meal" });
     const line = board.getByLabel("Time across organs");
     const before = await mix.locator("strong").innerText();
@@ -13033,6 +13039,46 @@ try {
     await p.locator(".currentStep").filter({ hasText: "Into lymph" }).waitFor();
     await click("Back to selected villus");
     await p.locator("canvas[data-extent=bend-tip][data-target=leaf-26947]").waitFor();
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!passage~uptake~fat&trace=fatUptake&path=Fat.contact&still=1&phase=.075&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&compare=lipase",
+    );
+    await ready();
+    await click("See lymph route");
+    await heading("Lymph duct");
+    const overview = p.locator("canvas[data-extent=duct-route]"),
+      cv = p.locator(".bodyScene canvas");
+    await overview.waitFor();
+    await p.waitForTimeout(550);
+    const pos = await cv.getAttribute("data-camera");
+    await click("Jejunum");
+    await p.locator("canvas[data-territory=jejunum]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pos);
+    await click("All branches");
+    await click("Follow the duct");
+    await click("Junction view");
+    await p.locator("canvas[data-extent=junction]").waitFor();
+    await p.waitForTimeout(530);
+    const junction = await cv.getAttribute("data-camera");
+    await click("Junction");
+    await p.locator("canvas[data-target=angle]").waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), junction);
+    await click("Back to route");
+    await overview.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), pos);
+    await click("Digestion");
+    await p.waitForTimeout(600);
+    assert.notEqual(await cv.getAttribute("data-camera"), pos);
+    await click("Fit duct");
+    await overview.waitFor();
+    await click("Link to this view");
+    const shared = await p.locator(".viewUrl input").inputValue();
+    await p.goto(shared);
+    await ready();
+    await overview.waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

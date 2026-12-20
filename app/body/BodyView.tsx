@@ -461,7 +461,13 @@ export function BodyView(props: Props) {
     [fades, setFades] = useState<Partial<Record<Region, number>>>(() =>
       props.focus && mark?.fade !== undefined ? { [props.focus]: mark.fade } : {},
     );
-  const [wide, showAll] = useState<Case | null>(mark?.wide ? props.id : null);
+  const [wide, showAll] = useState<Case | "duct" | null>(
+    mark?.wide
+      ? props.id
+      : mark?.zone === "duct-route" || (!mark && props.routeActive && props.nutrient === "Fat")
+        ? "duct"
+        : null,
+  );
   const tractOpen =
     !props.focus &&
     !props.preview &&
@@ -1193,6 +1199,10 @@ export function BodyView(props: Props) {
     },
     prepare(destination: string, fromOutlet = false) {
       if (destination.startsWith("tunnel~") && destination.endsWith("~uptake~fat")) followContact(true);
+      if (destination === "duct-route") {
+        setFrame(undefined);
+        showAll("duct");
+      }
       if (destination === "chambers") goInHeart("in-lv-mitral");
       if (destination.startsWith("proximal~")) seeCoil(true);
       if (destination.startsWith("glomerulus~")) seePole(false);
@@ -1674,37 +1684,40 @@ export function BodyView(props: Props) {
                                                                                                       : locationView;
   const [aboveJaw, viewJaw] = useState(mark?.zone === "above-jaw");
   const oilPair = !!depth?.oilPair && props.digestion.half && props.series.trial === "lipase";
-  const zone = oilPair
-    ? "paired-drops"
-    : depth?.kind === "taste-path"
-      ? atEar
-        ? "taste-ear"
-        : "taste-path"
-      : depth?.kind === "smell-contact"
-        ? "smell-contact"
-        : depth?.kind === "smell-relay"
-          ? "smell-relay"
-          : depth?.kind === "smell-bulb"
-            ? closeBulb
-              ? "bulb-detail"
-              : "smell-bulb"
-            : branch
-              ? atBed
-                ? cellClock
-                  ? "cell-pair"
-                  : "muscle-pair"
-                : "artery-pair"
-              : nasal
-                ? "air-" + depth.airwayView
-                : depth?.kind === "chew" && depth.cheek
-                  ? "cheek"
-                  : depth?.kind === "chew" && aboveJaw
-                    ? "above-jaw"
-                    : heartVisit
-                      ? heartVisit.zone
-                      : atSac && seat
-                        ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
-                        : viewpoint;
+  const fitDuct = wide === "duct" && !props.focus && props.id === "meal" && !monitoring && !survey;
+  const zone = fitDuct
+    ? "duct-route"
+    : oilPair
+      ? "paired-drops"
+      : depth?.kind === "taste-path"
+        ? atEar
+          ? "taste-ear"
+          : "taste-path"
+        : depth?.kind === "smell-contact"
+          ? "smell-contact"
+          : depth?.kind === "smell-relay"
+            ? "smell-relay"
+            : depth?.kind === "smell-bulb"
+              ? closeBulb
+                ? "bulb-detail"
+                : "smell-bulb"
+              : branch
+                ? atBed
+                  ? cellClock
+                    ? "cell-pair"
+                    : "muscle-pair"
+                  : "artery-pair"
+                : nasal
+                  ? "air-" + depth.airwayView
+                  : depth?.kind === "chew" && depth.cheek
+                    ? "cheek"
+                    : depth?.kind === "chew" && aboveJaw
+                      ? "above-jaw"
+                      : heartVisit
+                        ? heartVisit.zone
+                        : atSac && seat
+                          ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
+                          : viewpoint;
   const inStep = heldStride && props.focus === "muscle" && !depth;
   const treadmill =
     props.id === "run" &&
@@ -2271,7 +2284,10 @@ export function BodyView(props: Props) {
         center.set(0, 992, 2);
         size = Math.max(1004, 1160 / camera.aspect);
       }
-      if (live.current.detail) {
+      if (live.current.zone === "duct-route") {
+        center.set(0, 1144, 11);
+        size = Math.max(724, 462 / camera.aspect);
+      } else if (live.current.detail) {
         center.set(0, 1053, 10);
         size = Math.max(555, 490 / camera.aspect);
       }
@@ -6214,13 +6230,19 @@ export function BodyView(props: Props) {
         arr.forEach((button, i) => {
           const [k, dir, baseY] = pins[i],
             y =
-              detail || id === "heat"
-                ? placement[id]?.[k]
-                : id === "meal"
-                  ? (live.current.nutrient === "Fat" ? lymphPins : mealPins)[k]
-                  : i < 9 || k === "face"
-                    ? baseY
-                    : undefined,
+              zone === "duct-route"
+                ? (
+                    { vessels: 18, liver: 51, pancreas: 65, stomach: 48, gut: 68 } as Partial<
+                      Record<Region, number>
+                    >
+                  )[k]
+                : detail || id === "heat"
+                  ? placement[id]?.[k]
+                  : id === "meal"
+                    ? (live.current.nutrient === "Fat" ? lymphPins : mealPins)[k]
+                    : i < 9 || k === "face"
+                      ? baseY
+                      : undefined,
             mesh = meshes!.get(k);
           button.hidden =
             (!!slice && dir > 0) ||
@@ -6244,7 +6266,8 @@ export function BodyView(props: Props) {
             else p.set(112, 719, 51);
           }
           if (k === "vessels") {
-            if (live.current.nutrient === "Fat") detail ? p.set(-7, 1105, 19) : p.set(24, 1421, 16);
+            if (live.current.nutrient === "Fat")
+              detail && zone !== "duct-route" ? p.set(-7, 1105, 19) : p.set(24, 1421, 16);
             else p.set(-10, 1144, 24);
           }
           if (k === "face") p.set(-27, 1580, 65);
@@ -12042,9 +12065,14 @@ export function BodyView(props: Props) {
                       showAll(null);
                       props.watch?.switch(false);
                     }}
-                    aria-pressed={detail}
+                    aria-pressed={detail && !fitDuct}
                   >
                     {props.id === "drink" ? "Zoom to organs" : "Digestion"}
+                  </button>
+                )}
+                {props.routeActive && portion === "Fat" && (
+                  <button aria-pressed={fitDuct} onClick={() => showAll("duct")}>
+                    Fit duct
                   </button>
                 )}
                 <button onClick={() => props.watch?.switch(true)} aria-pressed={monitoring && !branch}>

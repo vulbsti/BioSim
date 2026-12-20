@@ -24,12 +24,14 @@ export const thoracic = through([
   [14, 1422, -10],
   [19, 1437, -5],
   [28, 1440, 0],
-  [33, 1435, 7],
-  [31, 1426, 13],
+  [33, 1435, 3],
+  [29, 1426, 5],
+  [25, 1422, 9],
   [24, 1421, 16],
 ]);
 export const joined = through([
   [24, 1421, 16],
+  [22.9, 1419.6, 18.2],
   [18, 1413, 19],
   [9, 1406, 21],
   [-8, 1398, 22],
@@ -165,22 +167,24 @@ export function lymphScene(meshes?: BodyMeshes, onBody = false): InteriorScene {
     return vessel;
   }
   channel("sac", reservoir, 2.6, load);
-  channel("duct", thoracic, 2.6, load, 220);
+  const rings = 220;
+  const duct = channel("duct", thoracic, 2.6, load, rings);
   const bowel = meshes?.get("gut")?.geometry;
   if (bowel)
     for (const key of regionsOfBowel) {
       const branches = territoryMesh(bowel, key);
       if (branches) channel("intestinal", branches, 1, inFlow);
     }
-  const angle = add(
-    "angle",
-    new T.Mesh(
-      new T.TorusGeometry(4.2, 1.18, 14, 44),
-      new T.MeshStandardMaterial({ color: 0x74f6da, emissive: 0x167455 }),
-    ),
-  );
-  angle.position.copy(thoracic.getPointAt(0.985));
-  angle.quaternion.setFromUnitVectors(v3(0, 0, 1), thoracic.getTangentAt(0.985));
+  // The outlet meets the vein at the same point as the return stream.
+  // Make the end of the arch selectable even when the rest of the duct fades.
+  // Divide the same indexed wall at a complete ring. The shader and
+  // both selections share coordinates at the seam.
+  const terminal = duct.geometry.clone(),
+    split = (rings - 12) * 18 * 6;
+  duct.geometry.setDrawRange(0, split);
+  terminal.setDrawRange(split, terminal.getIndex()!.count - split);
+  const mouth = channel("angle", terminal, 2.6, load);
+  mouth.material.uniforms.distanceAlong.value = thoracic.getLength();
   const plume = channel("angle", joined, 2.15, outFlow);
   if (onBody)
     group.traverse((o) => {

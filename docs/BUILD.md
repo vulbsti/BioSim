@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Travel with fat](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=tunnel~tunnel!passage~uptake~fat&trace=fatUptake&path=Fat.contact&still=1&phase=.075&angle=gut-contact-track&pose=-.108,.121,.986,0,0,0&compare=lipase) · [PR 376](https://github.com/vulbsti/BioSim/pull/376). Continue from a lipase pocket across an absorptive cell. Follow the separation of carrier and contents, reassembly inside the cell and a new particle reaching lymph. [Check the first bend](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~bend!antrum%2521cutaway!leaf-26947!open~leaf-26947~fat-1000000&angle=gut-contact-track-bend&pose=-.108,.121,.986,0,0,0&phase=.19&still=1&cut=100) at the same meal minute.
+**Current work.** [Fit the lymph duct](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=120&trace=lymphFat&organ=vessels&scope=body&view=absorption-route&path=Fat.drainage) · [PR 377](https://github.com/vulbsti/BioSim/pull/377). The guided route and See lymph route now include the left collarbone. Switching nutrient or branch in place keeps the camera. The highlighted outlet shares its wall with the arch and ends inside the atlas veins.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Audit the downstream connection into lymph and blood. Then review the experience on arrival and from outside the whole body, including what changes across the four experiments.
+**Next visible work.** Look inside the junction. Show one possible valve separating lymph from blood, keep its anatomy explicitly illustrative and connect the package to downstream blood.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed at PR 365, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 370 all 141 gallery previews, 40 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 376 all 338 Body checks passed. At PR 366 the Pulse browser walkthrough and all 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed at PR 365, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 370 all 141 gallery previews, 40 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 377 all 339 Body checks passed. At PR 366 the Pulse browser walkthrough and all 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · One continuous lymph route · [PR 377](https://github.com/vulbsti/BioSim/pull/377)
+
+- Both the chest and the intestinal branches fit after an explicit trip. Direct selection still stays in place. The old outlet marker sat clear of the highlighted return. A complete shared ring now joins the two selectable pieces of one tube. Sampled the outlet and return centerline against the atlas branches and vena cava. This is a teaching path.
+- The isolated import of lymph exposed an initialization cycle in the gut. The outlet now reads the fitted inlet geometry and timing independently of the scenes. The isolated test passes. A wider walkthrough stopped at the former 12-stop assumption. The Paths check now counts displayed entries and requires the portal stop. That segment passed on retry.
 
 ### 21 December · Products at the lining · [PR 376](https://github.com/vulbsti/BioSim/pull/376)
 

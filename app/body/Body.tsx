@@ -1483,6 +1483,7 @@ export default function Body() {
       const route = mealRoute(id === "drink" ? "Water" : following);
       run(false);
       rememberCrossing(view);
+      if (depth.transfer === "fat") enterInside.current?.prepare("duct-route");
       setWatch(false);
       inspect("vessels", true);
       if (position?.path.label === (id === "drink" ? "Water" : following)) setPathTag(pathAt(position));
@@ -2165,6 +2166,7 @@ export default function Body() {
               ? "absorption"
               : null;
     if (destination === "absorption-route" && metric) {
+      if (label === "Fat" && !saved) enterInside.current?.prepare("duct-route");
       const site = saved ? territoryIn(saved.view) : undefined;
       previewAt(true);
       saveMetric(metric);
