@@ -1,11 +1,13 @@
 // Stable indices on the representative continuous passage. The cutaway
 // has its own smaller sample, so only the full passage addresses a site.
 export const passageGrid = { across: 108, along: 154 };
+export type TipCell = "epithelium" | "goblet";
 export function villusPart(site: string) {
-  const parts = /^(villus-\d+)-(blood|lymph)$/.exec(site);
-  return parts
-    ? { key: parts[1], flow: parts[2] === "blood" ? ("blood" as const) : ("lymph" as const) }
-    : { key: site, flow: undefined };
+  const parts = /^(villus-\d+)-(blood|lymph|epithelium|goblet)$/.exec(site);
+  const part = parts?.[2];
+  const flow: "blood" | "lymph" | undefined = part === "blood" || part === "lymph" ? part : undefined;
+  const cell: TipCell | undefined = part === "epithelium" || part === "goblet" ? part : undefined;
+  return { key: parts?.[1] ?? site, flow, cell };
 }
 export function wallIndex(key: string) {
   if (!/^villus-(0|[1-9]\d{0,4})$/.test(key)) return;

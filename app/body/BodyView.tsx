@@ -2,9 +2,9 @@ import { beneathFace, beneathView, outerFace, showFaceLayer } from "./expression
 import { headBlink, moveLids } from "./bodyBlink";
 import { faceActivity, fromFace } from "./faceActivity";
 import { villusPart } from "./villusSite";
-function inspectVessel(key: string, part?: string) {
-  const { key: base, flow } = villusPart(key);
-  return base + (part && flow !== part ? "-" + part : "");
+function inspectTip(key: string, part?: string) {
+  const { key: base, flow, cell } = villusPart(key);
+  return base + (part && (flow ?? cell) !== part ? "-" + part : "");
 }
 import { transitSeconds, setTransit, timeForWave } from "./urinaryTransit";
 import { traceOrganVessels } from "./organVessels";
@@ -955,13 +955,17 @@ export function BodyView(props: Props) {
   const [atLining, seeLining] = useState(
     mark?.zone === "gut-lining" || mark?.zone === "gut-tip-wall" || mark?.zone === "gut-contact-wall",
   );
-  const [tipLens, lookInTip] = useState(!!depth?.tipFlow || !!mark?.zone?.startsWith("gut-tip-"));
+  const [tipLens, lookInTip] = useState(
+    !!depth?.tipFlow || !!depth?.tipCell || !!mark?.zone?.startsWith("gut-tip-"),
+  );
   const atContact = depth?.kind === "tunnel" && !!depth.transfer;
   const onTip = depth?.kind === "tunnel" && depth.targetGroup === "villi" && tipLens;
   const tipNutrients =
-    onTip && depth.tipFlow
-      ? nutrients.filter((k) => (depth.tipFlow === "lymph") === (k === "fat"))
-      : nutrients;
+    onTip && depth.tipCell === "goblet"
+      ? []
+      : onTip && depth.tipFlow
+        ? nutrients.filter((k) => (depth.tipFlow === "lymph") === (k === "fat"))
+        : nutrients;
   useEffect(() => {
     if (depth?.kind === "tunnel" && !depth.targetGroup) lookInTip(false);
   }, [depth?.kind, depth?.targetGroup]);
@@ -3490,7 +3494,7 @@ export function BodyView(props: Props) {
             return;
           }
           if (d.kind === "tunnel" && zone.startsWith("gut-tip-")) {
-            study(address("tunnel", d.parent, inspectVessel(d.target, target)));
+            study(address("tunnel", d.parent, inspectTip(d.target, target)));
             return;
           }
           if (d.kind === "barrier" && target?.startsWith("gel-")) {
@@ -8440,7 +8444,7 @@ export function BodyView(props: Props) {
                   <button
                     className="depthBack"
                     onClick={() => {
-                      if (onTip && depth.tipFlow)
+                      if (onTip && (depth.tipFlow || depth.tipCell))
                         study(address("tunnel", depth.parent, villusPart(depth.target).key));
                       lookInTip(!tipLens);
                     }}
@@ -8463,8 +8467,11 @@ export function BodyView(props: Props) {
                       Follow uptake
                     </button>
                   )}
-                <button className="depthBack" onClick={() => study(address("villus", props.view))}>
-                  One villus
+                <button
+                  className="depthBack"
+                  onClick={() => study(address("villus", props.view, depth.tipCell))}
+                >
+                  {depth.tipCell ? "See cells" : "One villus"}
                 </button>
               </>
             ) : heatRoute ? (
@@ -9532,14 +9539,21 @@ export function BodyView(props: Props) {
               </span>
             ) : onTip ? (
               <>
-                {(["blood", "lymph"] as const).map((part) => (
+                {(
+                  [
+                    ["blood", "Blood", "#ff816a"],
+                    ["lymph", "Lymph", "#98eacf"],
+                    ["epithelium", "Lining", "#ffc6a7"],
+                    ["goblet", "Goblet", "#ffe6a1"],
+                  ] as const
+                ).map(([part, name, color]) => (
                   <button
                     key={part}
-                    aria-pressed={depth.tipFlow === part}
-                    onClick={() => study(address("tunnel", depth.parent, inspectVessel(depth.target, part)))}
+                    aria-pressed={(depth.tipFlow ?? depth.tipCell) === part}
+                    onClick={() => study(address("tunnel", depth.parent, inspectTip(depth.target, part)))}
                   >
-                    <i style={{ background: part === "lymph" ? "#98eacf" : "#ff816a" }} />
-                    {part === "lymph" ? "Lymph" : "Blood"}
+                    <i style={{ background: color }} />
+                    {name}
                   </button>
                 ))}
               </>

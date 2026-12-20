@@ -32,6 +32,11 @@ export function villusSleeve() {
       [0.002, 1],
     ].map(([r, y]) => v3(r, y, 0)),
   );
+  function surface(u: number, a: number) {
+    const { x: r, y } = contour.getPointAt(sat(u));
+    const w = r + 0.008 * smooth(-0.11, 0.125, y) * cos(9 * a + 8 * y) * sin(18 * y - 3 * a);
+    return inVillus(w * sin(a), y, w * cos(a));
+  }
   let old = -1;
   function cut(amount: number) {
     if (amount === old) return;
@@ -79,7 +84,7 @@ export function villusSleeve() {
     grid.finish();
   }
   cut(0);
-  return { geometry: grid.g, cut };
+  return { geometry: grid.g, cut, surface };
 }
 
 // At high magnification, restrict the ghosted context to neighbours.
@@ -94,7 +99,9 @@ export function nearbyTissue(body: T.Group) {
     seen.add(mat);
     const start = mat.onBeforeCompile,
       tag = mat.customProgramCacheKey();
-    mat.customProgramCacheKey = () => tag + "-near-tip";
+    const ground = mesh.name === "folds",
+      neighbor = mesh.name === "nearby-villi";
+    mat.customProgramCacheKey = () => tag + "-near-tip-" + mesh.name;
     mat.onBeforeCompile = function (shader, renderer) {
       start.call(this, shader, renderer);
       shader.uniforms.atTip = enabled;
@@ -118,7 +125,26 @@ export function nearbyTissue(body: T.Group) {
           if(d>6.)discard;
           float behind=1.-smoothstep(.2,1.6,nearPoint.z);
           float clear=smoothstep(.64,1.31,length(nearPoint.xy));
-          diffuseColor.a*=(1.-smoothstep(2.1,5.95,d))*max(.03,max(behind*.65,clear));
+          float fade=1.-smoothstep(3.,5.95,d);
+          ${
+            ground
+              ? `
+            // This is the same moving fold the selected root is embedded in.
+            // Keep contact at the base, with room to see through a fold in front.
+            float foot=1.-smoothstep(-1.23,-.61,nearPoint.y);
+            float foreground=1.-smoothstep(.18,1.48,nearPoint.z);
+            float centre=smoothstep(.63,1.44,abs(nearPoint.x));
+            diffuseColor.a=fade*mix(.015,.83,max(foot,behind*.85)*foreground*mix(centre,1.,1.-smoothstep(-.6,.1,nearPoint.z)));
+          `
+              : neighbor
+                ? `
+            float distant=(1.-smoothstep(-1.35,.34,nearPoint.z));
+            diffuseColor.a=fade*(.012+.63*distant+.145*clear*behind);
+          `
+                : `
+            diffuseColor.a*=fade*max(.03,max(behind*.65,clear));
+          `
+          }
         }
       `,
         );
@@ -239,12 +265,15 @@ export function villusCore(scene: Section, body: T.Group) {
   );
   // Transparent neighbours are absent from local picking. The cut surface
   // still hides the vessels until the opening reaches them.
-  function pick(ray: T.Raycaster, surface: T.InstancedMesh) {
+  function pick(ray: T.Raycaster, surface: T.InstancedMesh, lining: T.InstancedMesh[] = []) {
     const hits: T.Intersection[] = [];
     T.InstancedMesh.prototype.raycast.call(surface, ray, hits);
+    for (const part of lining) T.InstancedMesh.prototype.raycast.call(part, ray, hits);
     for (const tube of conduits) T.Mesh.prototype.raycast.call(tube, ray, hits);
     const front = hits.sort((a, b) => a.distance - b.distance)[0]?.object as T.Mesh | undefined;
-    if (!front || front === surface) return;
+    if (!front) return;
+    if (front === surface) return lining.length ? "epithelium" : undefined;
+    if (front.userData.lining) return front.userData.lining as "epithelium" | "goblet";
     return front.material === milk ? "lymph" : "blood";
   }
   const run = (path: T.CatmullRomCurve3, n: number, t: number, r: number) => {
@@ -254,9 +283,11 @@ export function villusCore(scene: Section, body: T.Group) {
       cells.put(at.x, at.y, at.z, r, r * 0.64, r * 0.69, u * 5 + i, u * 8 + 3 * i, u * 6 - i);
     }
   };
-  function move(m: T.Matrix4, f: Frame, time: number, flow?: "blood" | "lymph") {
+  function move(m: T.Matrix4, f: Frame, time: number, flow?: "blood" | "lymph", surfaceFocus = false) {
     materials.forEach((paint, i) => {
-      const dim = !!flow && (flow === "lymph") !== (paint === milk || paint === droplets.mesh.material);
+      const dim =
+        surfaceFocus ||
+        (!!flow && (flow === "lymph") !== (paint === milk || paint === droplets.mesh.material));
       paint.opacity = opacity[i] * (dim ? 0.115 : 1);
       if (i > 3 && paint.transparent !== dim) {
         paint.transparent = dim;

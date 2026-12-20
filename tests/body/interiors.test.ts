@@ -6904,7 +6904,7 @@ test("A villus opens at its fold with separate pickable blood and lymph paths an
   const open = positions();
   update(key, true, 0);
   assert.notDeepEqual(open, positions());
-  assert.equal(at(0, 0), undefined);
+  assert.match(at(0, 0) ?? "", /^(epithelium|goblet)$/);
   update(key + "-lymph", true);
   assert.deepEqual(open, positions());
   assert.equal(local(key + "-lymph").tipFlow, "lymph");
@@ -7589,4 +7589,65 @@ test("A portion passes the same gate and moves into the bend on the body", () =>
   s.update(meal[0], 0, 0, "", 1, 0.7 * squeezeSeconds);
   assert.ok(width(0) < 0.15 && width(20) < 0.15);
   s.dispose();
+});
+test("The moving wall and the cells on its cut keep their site through magnification and return", () => {
+  const model = intestineScene(true),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  const site = "villus-5673";
+  const step = (site: string, atTip: boolean, open = 0, elapsed = 0) => {
+    const study = studyFor("gut", address("tunnel", "", site), "meal", true)!;
+    model.update(f, elapsed, 0, study.target, open, 0, false, { ...study, atTip });
+    model.group.updateMatrixWorld(true);
+    return study;
+  };
+  const mesh = (name: string) => model.group.getObjectByName(name) as T.InstancedMesh;
+  const read = (m: T.InstancedMesh, i: number) => {
+    const a = new T.Matrix4();
+    m.getMatrixAt(i, a);
+    return a;
+  };
+  step(site, true);
+  const patch = mesh("epithelial layer"),
+    core = mesh("villus-core"),
+    all = mesh("villi"),
+    near = mesh("nearby-villi");
+  const [cells, gobs, drops] = patch.children.filter(
+    (x) => x instanceof T.InstancedMesh,
+  ) as T.InstancedMesh[];
+  const cam = new T.PerspectiveCamera(27, 1.5, 0.15, 500);
+  cam.position.set(1.552, 1.481, 7.055);
+  cam.lookAt(0, 0, 0);
+  cam.updateMatrixWorld();
+  const cast = (obj: T.InstancedMesh, i: number) => {
+    const screen = new T.Vector3()
+      .setFromMatrixPosition(read(obj, i))
+      .applyMatrix4(obj.matrixWorld)
+      .project(cam);
+    const ray = new T.Raycaster();
+    ray.setFromCamera(new T.Vector2(screen.x, screen.y), cam);
+    return model.pick(ray);
+  };
+  assert.deepEqual(patch.matrixWorld, core.matrixWorld);
+  assert.ok(!all.visible && near.visible && patch.visible);
+  assert.equal(near.count, 120);
+  assert.deepEqual(read(near, 0), read(all, 5673 - 5 * 108 - 5));
+  assert.ok(cells.count > gobs.count && gobs.count > 0);
+  assert.equal(drops.count, gobs.count * 6);
+  assert.ok(Array.from({ length: gobs.count }, (_, i) => i).some((i) => cast(drops, i * 6) === "goblet"));
+  const n = cells.count,
+    at = read(cells, 83);
+  const selected = step(site + "-goblet", true);
+  assert.equal(selected.tipCell, "goblet");
+  assert.equal(selected.tipFlow, undefined);
+  assert.equal(step(site + "-epithelium", true, 1).tipCell, "epithelium");
+  assert.ok(cells.count < n);
+  step(site, true, 0, 0.4);
+  assert.equal(cells.count, n);
+  assert.deepEqual(at, read(cells, 83));
+  assert.deepEqual(patch.matrix, read(all, 5673));
+  assert.deepEqual(core.matrixWorld, patch.matrixWorld);
+  step(site, false);
+  assert.ok(all.visible && !patch.visible && !near.visible);
+  assert.equal(step("villus-16632-goblet", false).tipCell, undefined);
+  model.dispose();
 });
