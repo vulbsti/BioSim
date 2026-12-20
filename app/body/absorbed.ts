@@ -44,20 +44,28 @@ export function absorptionField(body: BodyMeshes) {
     fragmentShader: `
     varying float mm;
     varying vec3 N,E;
-    uniform float clock,intake,amount,amino,water,emphasis,tintStrength;
+    uniform float clock,intake,amount,amino,water,emphasis,tintStrength,fine,wide;
     void main(){
-      float front=pow(.5+.5*cos(.149*mm-clock*4.3),2.);
+      // The broad wake and the leading edge use the same distance along
+        // the actual vessel. Preserve a quiet interval between arrivals.
+        float phase=fract(.0116*mm-clock*.36);
+        float front=smoothstep(.21,.83,phase)*(1.-smoothstep(.83,1.,phase));
+        float crest=pow(.5+.5*cos(6.283185*(phase-.825)),16.);
       float h=clamp(dot(normalize(N),normalize(vec3(-.51,.62,.73))),0.,1.);
       float center=max(0.,dot(normalize(N),normalize(E)));
       vec3 color=mix(vec3(1.,.712,.117),vec3(1.,.41,.366),amino);
       color=mix(color, vec3(.19,1.,.73),water);
-      vec3 base=vec3(.141,.356,.4);
-      float radiance=sqrt(amount);
-      vec3 dyed=mix(base,color,smoothstep(0.,.19,radiance));
-      vec3 tint=(.29+.24*h+.41*radiance+.36*front*intake)*dyed;
-      tint+=vec3(1.,.919,.71)*(.36*pow(h,19.)+.42*front*front*intake);
-      float a=(.18+.29*emphasis+.54*radiance+.16*center);
-      gl_FragColor=vec4(tint,clamp(a*tintStrength,0.,1.));
+      float load=sqrt(amount);
+        // Keep a shaded wall between pulses. The amber, coral or green
+        // highlight marks intake into blood, separate from luminal food.
+        vec3 base=mix(vec3(.162,.045,.149),vec3(.286,.34,.594),.18+.55*h);
+        vec3 wall=base*(.54+.42*h+.21*center)+.096*pow(h,19.);
+        vec3 core=mix(wall,color*(.44+.38*h+.16*center),load*(.249+.34*emphasis+.16*wide));
+        vec3 tint=mix(core,color*(.65+.41*h+.31*center),intake*(.58*front+.26*crest));
+        tint+=vec3(1.,.946,.83)*(.58*intake*crest*center+.09*pow(h,23.));
+        float a=.33+.27*emphasis+.38*load+.11*center+.19*intake*front;
+        a*=mix(1.,.61+.36*front*intake+.32*emphasis,fine);
+        gl_FragColor=vec4(tint,clamp(a*tintStrength,0.,1.));
     }`,
   });
   const branches: T.Mesh<T.BufferGeometry, T.ShaderMaterial>[] = [];

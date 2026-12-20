@@ -12297,9 +12297,7 @@ export function BodyView(props: Props) {
               <>
                 {routePin.pin}
                 <small className={"travelName " + (props.id === "drink" ? "Water" : portion)}>
-                  {props.id === "drink"
-                    ? display(props.frame, "waterUptake") + " mL/min"
-                    : routePin.destination}
+                  {routePin.label(props.frame)}
                 </small>
               </>
             ) : renalSection && k === "kidneys" ? (

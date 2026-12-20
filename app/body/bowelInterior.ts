@@ -48,15 +48,15 @@ vec3 mucosaIn(vec3 q,vec3 eye,float depth){
  vec3 n=normalize(grad-.318*slopes+.018*eye);
  vec3 light=normalize(vec3(-.45,.68,.53)+.52*eye);
  float lit=max(dot(light,n),0.),gloss=pow(max(dot(normalize(light+eye),n),0.),28.);
- vec3 wall=mix(vec3(.44,.084,.074),vec3(1.,.417,.269),.62*ridge+.33*field(.164*q));
- return (wall*(.46+.56*lit)+.29*gloss)*(1.-.41*smoothstep(9.,38.,depth));
+ vec3 wall=mix(vec3(.44,.084,.074),vec3(1.,.417,.269),.47*ridge+.46*field(.164*q));
+ return (wall*(.45+.52*lit)+.18*gloss)*(1.-.41*smoothstep(9.,38.,depth));
 }
 float mealGrain(vec3 q,float t,float u,float turn) {
  // Short reversals at neighboring rings, with a smaller
  // advancing component. This field repeats every mixing cycle.
  float s=u+.42*sin(t*2.+.039*q.z)*sin(2.*u)-t;
  vec3 local=vec3(3.6*cos(s),3.6*sin(s),.089*q.z+.19*q.x);
- return field(.17*q+local+.29*sin(q*.47)+.32*turn);
+ return field(.116*q+local+.22*sin(q*.41)+.32*turn);
 }
 vec3 intestinalPool(vec3 q,vec3 eye,vec4 m,float t,float depth){
  float u=loopPhase(m),level=levelIn(q,m,t,u);
@@ -75,8 +75,8 @@ vec3 intestinalPool(vec3 q,vec3 eye,vec4 m,float t,float depth){
    // distinguish soft food fragments and suspended lipid droplets.
    float pieces=smoothstep(.514,.697,grain+.313*(grain2-.5));
    float oil=smoothstep(.811,.863,grain2+.072*shine)*pocket.z;
-   vec3 broth=mix(vec3(.607,.163,.026),vec3(.951,.54,.116),.67*grain+.33*grain2);
-   vec3 clump=mix(vec3(1.,.816,.458),vec3(.976,.381,.147),smoothstep(.49,.76,grain2)*pocket.y);
+   vec3 broth=mix(vec3(.386,.146,.027),vec3(.838,.461,.155),.67*grain+.33*grain2);
+   vec3 clump=mix(vec3(.964,.846,.572),vec3(.93,.437,.197),smoothstep(.49,.76,grain2)*pocket.y);
    float speck=field(1.12*q+1.45*grain);
    float drop=smoothstep(.62,.76,speck+.36*(grain2-.48));
    vec3 x=vec3(.39,0.,0.),y=x.yxz,z=x.yzx;
@@ -85,10 +85,10 @@ vec3 intestinalPool(vec3 q,vec3 eye,vec4 m,float t,float depth){
    vec3 light=normalize(vec3(-.33,.67,.61)+.35*eye);
    float key=max(0.,dot(light,local));
    float wet=pow(max(0.,dot(normalize(eye+light),local)),21.);
-   c=mix(broth,clump,pieces*.74)*(.56+.38*key+.22*grain2+.08*shine);
-   c+=.213*wet+oil*vec3(.29,.43,.308)+drop*vec3(.114,.076,.038);
+   c=mix(broth,clump,pieces*.93)*(.59+.45*key+.123*grain2+.05*shine);
+   c+=.129*wet+oil*vec3(.19,.28,.204)+drop*vec3(.086,.065,.03);
  }
- c+=vec3(1.,.949,.793)*(.061*rim+.11*seam+.065*pow(shine,18.));
+ c+=vec3(1.,.949,.793)*(.135*rim+.105*seam+.064*pow(shine,18.));
  return c*(.684+.305*smoothstep(.84,1.,m.r))*(1.-.4*smoothstep(6.,31.,depth));
 }
 vec3 alongCoil(vec3 p,vec3 eye,vec3 outer,float edge,inout float alpha){

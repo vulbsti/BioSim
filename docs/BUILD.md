@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [See muscle’s share of blood flow](http://localhost:3016/body/?case=run&dose=60&t=48&still=1) · [PR 380](https://github.com/vulbsti/BioSim/pull/380). Show the heart’s output and the share going to skeletal muscle. Reveal seven more labels on demand. The walker stands still at the resting sample and after exercise.
+**Current work.** [Compare the meal with portal blood](http://localhost:3016/body/?case=meal&dose=75&t=48&food=mixed&still=1) · [PR 381](https://github.com/vulbsti/BioSim/pull/381). Look for distinct pieces in the stomach, pools between the folds in the intestine and moving highlights on the veins. The label tracks the nutrient present.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Compare the first moments of Meal, Water and Heat. Make each process easy to follow on the body before opening a tissue. Retain the direct taps, detailed anatomy and comparison links.
+**Next visible work.** Check Water at the first sip, peak transit and after urine production rises. Make it easy to follow the change across the gut, blood, kidneys and bladder before entering a single organ.
 
-**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed at PR 365, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 370 all 141 gallery previews, 40 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 380 all 340 Body checks passed. At PR 366 the Pulse browser walkthrough and all 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The complete Body, Pulse and oxygen browser walkthroughs passed at PR 365, including the oxygen journey at 1366 and 390 pixels and the fallback without WebGL. At PR 251 the anatomy and physiology suites passed 40 and 18 checks respectively. At PR 370 all 141 gallery previews, 40 path illustrations, two Water previews and three local reference previews decoded. At PR 272 each guided path was also checked at 340 pixels. At PR 381 all 340 Body checks passed. At PR 366 the Pulse browser walkthrough and all 15 Pulse checks passed. The complete Body walkthrough passed at PR 297 with the revised valve taps. The Pulse walkthrough, 14 Pulse unit checks and the oxygen journey passed at PR 302. The combined Body, Pulse and oxygen walkthroughs passed at PR 304 after the mobile lung fix. Desktop and phone scenarios exercised the moving swallow, selection in place, delayed transit, saved links and return. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Separating food and blood · [PR 381](https://github.com/vulbsti/BioSim/pull/381)
+
+- Shade the food and liquid together in each cavity. Use the existing mixing estimate for the fading relief of the fragments. Show directed pulses on darker veins and retain tissue shading under the slower liver storage signal. These are illustrative textures and wave speeds.
+- Check outer, half-open and open walls, before uptake and after 24 minutes, recovery of a bookmarked cut in both Meal and Water, and nutrient switching without moving the body.
 
 ### 21 December · A quieter start to Exercise · [PR 380](https://github.com/vulbsti/BioSim/pull/380)
 

@@ -162,16 +162,26 @@ vec3 paintTransfer(vec3 c,vec3 p,float edge,float kind,inout float alpha,vec3 no
  if(role<3.5){
     float granules=field(.122*p);
     float pulse=smoothstep(.18,.91,granules+.23*cos(18.*granules+travel*3.3));
-    return mix(c,aqua*(.72+.51*pulse),(.12+.7*sqrt(rate)+.11*amount)*(.74+.22*pulse));
+    #ifdef PANCREAS
+       // Let the gland texture and its lobules show between release sites.
+       float islet=smoothstep(.55,.82,granules+.113*pulse);
+       vec3 glandBase=mix(c,c*vec3(.65,1.26,1.1)+aqua*.12,amount);
+       return mix(glandBase,aqua*(.58+.45*pulse),(.08+.55*sqrt(rate)+.18*amount)*(.16+.84*islet));
+     #else
+       return mix(c,aqua*(.72+.51*pulse),(.12+.7*sqrt(rate)+.11*amount)*(.74+.22*pulse));
+     #endif
  }
  #endif
  #ifdef ABDOMINAL
  if(role<4.5){
     if(portion>.5) gold=vec3(1.,.54,.42);
-    float pool=field(.084*p+.36*field(p*.31));
+    float pool=.84*field(.071*p+.36*field(p*.31))+.16*field(.39*p);
     float glow=smoothstep(.89-.48*sqrt(amount),.97-.44*sqrt(amount),pool);
     alpha=.58+edge*.41;
-    return mix(c,gold*(.77+.23*field(.56*p)),min(.84,1.4*sqrt(amount))*glow)+gold*(rate*.086);
+    // Stored meal material is cumulative. Retain tissue shading under
+       // it, in contrast to the travelling pulses on incoming branches.
+       vec3 stain=gold*(.27+.65*c.r+.18*field(.56*p));
+       return mix(c,stain,min(.64,1.15*sqrt(amount))*glow)+gold*(rate*.073);
  }
  #endif
  #ifdef CARRIER

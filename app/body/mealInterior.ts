@@ -44,9 +44,9 @@ vec3 mixedAt(vec3 q){
   return q;
 }
 float clump(vec3 q){
-  float fine=field(.234*q+.71*field(.14*q));
+  float fine=field(.168*q+.61*field(.106*q));
   q+=1.23*sin(.4*q.zxy)+fine*2.52;
-  return field((.061+.037*mealView.y)*q+.27*q.zxy*.047)+.28*(fine-.5);
+  return field((.039+.038*mealView.y)*(q-vec3(52.,1166.,41.))+.17*q.zxy*.043)+.19*(fine-.5);
 }
 // Positive outside the pool. The distal contents ride up into the
 // pyloric canal during a contraction. When the outflow is zero the
@@ -62,7 +62,7 @@ float above(vec3 q,float level,float time,bool water,out vec3 flow,out float gra
   if(water||h>16.)return h;
   flow=mixedAt(q);
   grain=clump(flow);
-  float peaks=(1.-mealView.y)*smoothstep(.34,.74,grain)*16.;
+  float peaks=(1.-mealView.y)*smoothstep(.43,.72,grain)*17.;
   return h+3.3-peaks;
 }
 vec3 contents(vec3 point,vec3 eye,vec3 outer,float edge){
@@ -134,18 +134,26 @@ vec3 contents(vec3 point,vec3 eye,vec3 outer,float edge){
       vec3 rough=normalize(.079*eye-n);
       float lit=clamp(dot(rough,light),0.,1.);
       float sheen=pow(max(0.,dot(rough,normalize(eye+light))),22.);
-      float fleck=field(.49*flow+.86*grain);
-      float base=field(.072*flow+7.74);
-      float edgeOfPiece=smoothstep(.447,.526,grain+.216*(fleck-.5));
-      vec3 broth=mix(vec3(.538,.186,.032),vec3(.938,.519,.14),.27+grain*.63+.14*shine);
-      vec3 piece=mix(vec3(1.,.48,.09),vec3(1.,.892,.583),smoothstep(.37,.77,base));
-      if(mealView.z>.5)piece=mix(piece,vec3(.971,.29,.105),smoothstep(.61,.81,field(.084*flow+.47)));
-      piece=piece*(.56+.49*lit+.21*(fleck-.5))+sheen*.26;
-      color=mix(broth,piece,edgeOfPiece*(1.-.74*broken))+.171*(fleck-.41)+.063*froth+.14*top;
-      color+=vec3(1.,.93,.72)*.43*smoothstep(.81,.91,fleck);
+      // The dark liquid between pieces, a shaded side and a lit face
+      // read at body scale. Small wet glints resolve on approach.
+      float detailed=field(.62*flow+sin(.09*flow.zxy));
+      float fleck=.74*field(.29*flow+.86*grain)+.26*detailed;
+      float base=field(.053*flow+7.74);
+      float density=grain+.164*(fleck-.5);
+      float face=smoothstep(.486,.543,density);
+      float boundary=smoothstep(.36,.51,density)-face;
+      float soft=.92-.68*broken;
+      vec3 broth=mix(vec3(.303,.119,.039),vec3(.79,.375,.116),.16+grain*.64+.21*shine);
+      broth*=1.-.37*boundary*soft;
+      vec3 piece=mix(vec3(.932,.504,.178),vec3(.995,.871,.607),smoothstep(.33,.68,base));
+      if(mealView.z>.5)piece=mix(piece,vec3(.89,.284,.14),smoothstep(.59,.72,field(.066*flow+.47)));
+      piece=piece*(.46+.595*lit+.35*(fleck-.5))+sheen*.153;
+      color=mix(broth,piece,face*soft);
+      color+=.084*(fleck-.41)+vec3(.99,.903,.74)*(.128*froth+.144*top+.32*smoothstep(.67,.83,fleck));
+      color+=vec3(.87,.84,.72)*.137*pow(shine,9.)*(1.-face*soft);
     }
     color*=.80+.20*smoothstep(.841,.991,wall);
-    color*=1.-.34*smoothstep(5.,51.,depth);
+    color*=1.-.29*smoothstep(5.,51.,depth);
   }else color=lining(q,eye,depth);
   return mix(outer,color*(1.-.96*squeeze),cut*smoothstep(.84,.982,best));
 }
