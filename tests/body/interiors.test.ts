@@ -9310,3 +9310,16 @@ test("The uptake windows follow local event time and storage has a separate scen
   ])
     assert.equal(signalProgress(signalIndex(n), n), expected);
 });
+test("Short links preserve an event, a cut and a pause with a fitted camera", async () => {
+  const { viewLink, readView } = await import("../../app/body/viewLink");
+  const settings = readView(new URLSearchParams("still=1&phase=0&cut=0"))!;
+  assert.equal(settings.frozen, true);
+  assert.equal(settings.moment, 0);
+  assert.equal(settings.cut, 0);
+  const link = new URL(viewLink("http://localhost/body/", settings));
+  assert.equal(link.searchParams.has("pose"), false);
+  assert.deepEqual(readView(link.searchParams), settings);
+  assert.equal(readView(new URLSearchParams("case=meal&cut=-1&phase=1.4")), undefined);
+  assert.equal(readView(new URLSearchParams("case=run&still=0")), undefined);
+  assert.equal(readView(new URLSearchParams("still=1&pose=invalid")), undefined);
+});
