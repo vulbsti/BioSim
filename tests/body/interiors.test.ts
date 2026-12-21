@@ -10259,3 +10259,43 @@ test("The small-airway route stays inside the folded tube and the fork can be pi
     local.dispose();
   }
 });
+test("Duct travel remains at the same row as the whole wall expands", () => {
+  const f = timeline("run", 60)[48],
+    d = alveolarScene();
+  const study = studyFor("lungs", "alveoli", "run")!;
+  study.lumen = true;
+  study.branch = chamber(f.breaths, 40);
+  const rims = d.group.getObjectByName("rims") as T.Mesh;
+  const here = (at: number, phase: number) => {
+    d.update(f, 0, 0, "", at, 0, false, study, breathAt(f, phase));
+    d.group.updateMatrixWorld(true);
+    return rims.worldToLocal(new T.Vector3(0, 0, 0.23)).x;
+  };
+  try {
+    let last = -1;
+    for (const at of [0, 0.27, 0.5, 0.84, 1]) {
+      const x = here(at, 0.04);
+      assert.ok(x > 0 && x > last && x < ductLength);
+      assert.ok(Math.abs(x - here(at, 0.55)) < 1e-6);
+      last = x;
+    }
+  } finally {
+    d.dispose();
+  }
+});
+test("An enlarged air space remembers the earlier positions, rejecting invalid stops", () => {
+  const valid = new URLSearchParams("still=1&cut=40&ductAt=23&airwayAt=0&branchAt=81&rimAt=48");
+  const mark = readView(valid)!;
+  assert.deepEqual([mark.cut, mark.ductAt, mark.airwayAt, mark.branchAt, mark.rimAt], [40, 23, 0, 81, 48]);
+  assert.deepEqual(readView(new URL(viewLink("http://localhost/body/", mark)).searchParams), mark);
+  for (const x of ["-3", "NaN", "103", "Infinity", ""]) {
+    const invalid = readView(
+      new URLSearchParams("still=1&branchAt=" + x + "&airwayAt=" + x + "&ductAt=" + x + "&rimAt=" + x),
+    )!;
+    assert.deepEqual(
+      [invalid.ductAt, invalid.airwayAt, invalid.branchAt, invalid.rimAt],
+      Array(4).fill(undefined),
+    );
+  }
+  assert.equal(readView(new URLSearchParams("still=1&rimAt=2.1"))!.rimAt, undefined);
+});

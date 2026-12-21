@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Catch the delay inside a small airway](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=bronchiole~activity!FJ2458&narrow=40&angle=bore&phase=.45&still=1&pose=0,0,1,0,0,0&full=1&cut=0) · [PR 407](https://github.com/vulbsti/BioSim/pull/407). Hold at 45%, change diameter and compare the two directions. Travel and scrub breathing independently. Tap either outlet or examine the moving lining.
+**Current work.** [Explore the 48 air pockets](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=alveoli~bronchiole!activity%2521FJ2458!sacs&narrow=40&cut=100&phase=.45&still=1&angle=down-duct&pose=0,0,1,0,0,0&full=1&ductAt=28&airwayAt=90) · [PR 408](https://github.com/vulbsti/BioSim/pull/408). Keep breathing and travel independent from the branch to the duct. Approach a rim, pick a moving cell and open the wall around that sample. A shared link can take you all the way back along the same route.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Follow the shared duct from this example to an individual air pocket, keep the selected opening in reach on a phone, and return from an enlarged blood cell without losing the route.
+**Next visible work.** Make the first enlarged red cell look and move like a flexible disc. Recheck the whole body and the routes into these deep views from a new visitor’s perspective.
 
-**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 377, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 407 all 360 Body checks passed. Pulse passed 15 checks and its browser walkthrough at PR 385. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 397 all 194 previews decoded, including 149 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 377, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 408 all 362 Body checks passed. Pulse passed 15 checks and its browser walkthrough at PR 385. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 397 all 194 previews decoded, including 149 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Make the route to a red cell reversible · [PR 408](https://github.com/vulbsti/BioSim/pull/408)
+
+- **Duct** continues inside after an inside approach. Scrub the length of the duct without changing the breath. Advancing through the section leaves the opening slider independent. A selected air pocket stays on the wall until **At rim**. **Enlarge** opens the wall around the chosen sample. **Follow** then rides with it.
+- From a named branch at 83%, stop at 90% in the airway and 28% in the duct. Pick an opening and tap cell 2 on the rim of pocket 17. Changing cells in the enlargement holds the camera. Reopen a link while riding and step back through the four saved places. Checked the oxygen reading and the held 45% breath. The airway and wall enlargements are representative, shared by multiple branches.
 
 ### 21 December · Follow narrowing to the next fork · [PR 407](https://github.com/vulbsti/BioSim/pull/407)
 

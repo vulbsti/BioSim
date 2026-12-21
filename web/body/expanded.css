@@ -869,3 +869,50 @@
     min-width: 28px;
   }
 }
+@media (min-height: 560px) {
+  .whole:has(.immersed) > main > .bodyScene.study.depthStudy.maximized.immersed.airSpace {
+    & > .cellLoad {
+      top: 70px;
+      max-width: calc(100% - 12px);
+      z-index: 4;
+    }
+    & > .sites select {
+      min-height: 34px;
+      max-width: 135px;
+    }
+    @media (max-width: 1150px) {
+      & > .cellLoad {
+        top: 100px;
+      }
+    }
+    @media (max-width: 740px) {
+      & > .cellLoad {
+        top: 88px;
+        gap: 6px;
+        padding: 2px 4px 2px 11px;
+        font-size: 12px;
+      }
+      & > .sites .airPocketPicker {
+        width: auto;
+        max-width: 112px;
+        flex: 0 1 auto;
+      }
+      & > .sites button {
+        flex: none;
+        width: auto;
+      }
+      & > .sites {
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+    }
+    @media (max-width: 350px) {
+      & > .cellLoad .loadScale {
+        width: 31px;
+      }
+      & > .cellLoad {
+        font-size: 11px;
+      }
+    }
+  }
+}

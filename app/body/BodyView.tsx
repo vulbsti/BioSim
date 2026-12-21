@@ -206,9 +206,11 @@ import { absorptionField } from "./absorbed";
 import { mealRoute, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
 import { type Portion, type Share } from "./balance";
 import { pocketId, pocketCell, wallSample } from "./airwayStudy";
+import { span as capillarySpan, axis as capillaryHeight } from "./septum";
 import {
   cellId,
   cellCount,
+  cellTransit,
   rideId,
   nextCellPhase,
   showCarrier,
@@ -457,7 +459,10 @@ export function BodyView(props: Props) {
     >(() =>
       props.depth && mark?.cut !== undefined
         ? {
-            ...(props.depth.bronchus && props.depth.parent.startsWith("air-entry~")
+            ...(mark.branchAt !== undefined ? { "branch-travel": mark.branchAt } : {}),
+            ...(mark.airwayAt !== undefined ? { bronchiole: mark.airwayAt } : {}),
+            ...((props.depth.bronchus && props.depth.parent.startsWith("air-entry~")) ||
+            mark.branchAt !== undefined
               ? { "air-travel": 100 }
               : {}),
             [props.depth.kind === "bend" && mark.zone === "bend-tip"
@@ -1301,7 +1306,11 @@ export function BodyView(props: Props) {
     mark?.zone === "maltase" || mark?.zone === "sglt" ? mark.zone : "lining-cell",
   );
   const [tubeView, setTube] = useState(
-    mark?.zone === "lining" || mark?.zone === "bore" ? mark.zone : "section",
+    mark?.zone === "lining" || mark?.zone === "bore"
+      ? mark.zone
+      : mark?.airwayAt !== undefined
+        ? "bore"
+        : "section",
   );
   const strip = useRef<HTMLDivElement>(null);
   const nasal = depth?.kind === "air-entry";
@@ -1329,13 +1338,15 @@ export function BodyView(props: Props) {
   );
   const heatBar = useRef<HTMLDivElement>(null),
     nervePhase = useRef(heatRoute ? (mark?.moment ?? 0.019) : 0.019);
+  const [ductTravel, moveDuct] = useState(mark?.ductAt ?? 0);
   const [lookDuct, seeDuct] = useState(
-    mark?.zone === "down-duct" || mark?.zone.startsWith("at-rim-end-") === true,
+    mark?.ductAt !== undefined || mark?.zone === "down-duct" || mark?.zone.startsWith("at-rim-end-") === true,
   );
   const [mouth, seeMouth] = useState(
     pocketId(mark?.zone.replace(/^at-rim-(?:end|side)-/, "pocket-") ?? "") ||
-      (airDuct && pocketCell(depth.target) ? pocketId(depth.target) : 0),
+      (airDuct && pocketCell(depth.target) ? pocketId(depth.target) : (mark?.rimAt ?? 0)),
   );
+  const inDuct = airDuct && lookDuct && !mouth;
   const airPocket = airDuct ? pocketId(depth.target) : 0;
   const inPocket = airDuct && airPocket > 0 && mouth === airPocket;
   const wallCell = inPocket ? pocketCell(depth.target) : 0;
@@ -1910,6 +1921,7 @@ export function BodyView(props: Props) {
       depth.kind === "tunnel" ||
       inAirway ||
       downTube ||
+      (airDuct && (lookDuct || mouth > 0)) ||
       inStomach ||
       inColon ||
       zone === "in-bend");
@@ -2046,13 +2058,15 @@ export function BodyView(props: Props) {
     archAt,
     veinAt,
     trunkAt,
-    opening: bodySection
-      ? bodyCut
-      : stomachSurface
-        ? 0
-        : swallowing && !props.swallow?.filling
-          ? swallowCut
-          : opening,
+    opening: inDuct
+      ? ductTravel
+      : bodySection
+        ? bodyCut
+        : stomachSurface
+          ? 0
+          : swallowing && !props.swallow?.filling
+            ? swallowCut
+            : opening,
     stomachSurface,
     requiresAtlas,
     enterWall,
@@ -2436,6 +2450,7 @@ export function BodyView(props: Props) {
         live.current.zone === "inside-filling" ||
         live.current.zone === "air-inside" ||
         downAirway ||
+        downDuct ||
         inBend ||
         live.current.zone === "in-aorta" ||
         atVeins(live.current.zone) ||
@@ -2535,10 +2550,16 @@ export function BodyView(props: Props) {
         size = atMouth
           ? Math.max(1.29, 1.34 / camera.aspect)
           : downDuct
-            ? 3.14
+            ? 2 * passageEye.radius * Math.tan((passageEye.fov * Math.PI) / 360)
             : Math.max(5.1, 7.14 / camera.aspect);
         center.set(0, 0, 0);
-        camera.near = 0.045;
+        camera.near = downDuct ? 0.015 : 0.045;
+        if (downDuct) {
+          orbit.minAzimuthAngle = -Math.PI;
+          orbit.maxAzimuthAngle = Math.PI;
+          orbit.minPolarAngle = 0.04;
+          orbit.maxPolarAngle = Math.PI - 0.04;
+        }
       } else if (mode === "bronchiole") {
         const lining = live.current.zone === "lining";
         size = downAirway
@@ -3466,7 +3487,14 @@ export function BodyView(props: Props) {
         }
         if (sac && live.current.zone === "gas-wall") {
           size = Math.max(2.22, 3.54 / camera.aspect);
-          center.set(0.07, -0.013, 0);
+          // Enlarge the chosen sample at its current station. Once
+          // inside, a separate Follow action moves with the cell.
+          const sample = cellId(live.current.depth?.target ?? "");
+          const marked = live.current.depth?.parent.startsWith("alveoli~");
+          if (sample && marked) {
+            const x = (2 * cellTransit(sample, airPhase.current) - 1) * capillarySpan;
+            center.set(x, capillaryHeight(x) + 0.25, 0);
+          } else center.set(0.07, -0.013, 0);
           camera.near = 0.04;
         }
       } else {
@@ -3504,7 +3532,7 @@ export function BodyView(props: Props) {
       // On a phone, keep the two exits above the controls. Hiding
       // controls and selecting a structure preserve this same framing.
       if (
-        downAirway &&
+        (downAirway || downDuct || atMouth) &&
         root.current?.classList.contains("immersed") &&
         canvas.clientWidth <= 740 &&
         canvas.clientHeight >= 460
@@ -3513,7 +3541,7 @@ export function BodyView(props: Props) {
           canvas.clientWidth,
           canvas.clientHeight,
           0,
-          72,
+          atMouth ? 31 : 72,
           canvas.clientWidth,
           canvas.clientHeight,
         );
@@ -5074,6 +5102,7 @@ export function BodyView(props: Props) {
         zone === "in-bend" ||
         zone === "air-inside" ||
         zone === "bore" ||
+        zone === "down-duct" ||
         zone === "under-folds" ||
         zone === "with-bite"
       ) {
@@ -5087,6 +5116,7 @@ export function BodyView(props: Props) {
           inTrunk(zone) ||
           zone === "air-inside" ||
           zone === "bore" ||
+          zone === "down-duct" ||
           zone === "under-folds" ||
           zone === "with-bite"
             ? passageEye
@@ -5102,9 +5132,11 @@ export function BodyView(props: Props) {
           const spread =
             zone === "air-inside"
               ? Math.max(1, Math.min(2.08, 1.05 / camera.aspect))
-              : zone === "bore"
-                ? 0.73 * Math.max(1, Math.min(1.57, 0.74 / camera.aspect))
-                : 1;
+              : zone === "down-duct"
+                ? Math.max(0.92, Math.min(1.45, 0.68 / camera.aspect))
+                : zone === "bore"
+                  ? 0.73 * Math.max(1, Math.min(1.57, 0.74 / camera.aspect))
+                  : 1;
           const fov =
             (360 / Math.PI) * Math.atan(Math.tan((seat.fov * Math.PI) / 360) * zoom * zoom * spread);
           if (Math.abs(fov - camera.fov) > 0.001) {
@@ -6700,7 +6732,7 @@ export function BodyView(props: Props) {
                 immersed
                   ? !!depth?.target &&
                     window.matchMedia(
-                      downTube ? "(min-width:741px)" : "(min-width:741px), (min-height:740px)",
+                      downTube || airDuct ? "(min-width:741px)" : "(min-width:741px), (min-height:740px)",
                     ).matches
                   : !!tissueRoom && window.matchMedia("(min-width:1120px) and (min-height:740px)").matches
               }
@@ -8871,7 +8903,14 @@ export function BodyView(props: Props) {
                   <option value="bore">Look down</option>
                   <option value="lining">Lining view</option>
                 </select>
-                <button className="depthBack" onClick={() => study(address("alveoli", props.view))}>
+                <button
+                  className="depthBack"
+                  onClick={() => {
+                    seeMouth(0);
+                    seeDuct(downTube);
+                    study(address("alveoli", props.view));
+                  }}
+                >
                   Duct
                 </button>
                 <button className="depthBack" onClick={() => study(address("air-sac", props.view))}>
@@ -10554,7 +10593,13 @@ export function BodyView(props: Props) {
                 O₂ <output aria-live="off" />
               </strong>
               {wallCell ? (
-                <button onClick={() => study(address("air-sac", props.view, "red-" + wallCell))}>
+                <button
+                  onClick={() => {
+                    boardCell(0);
+                    seeWall(true);
+                    study(address("air-sac", props.view, "red-" + wallCell));
+                  }}
+                >
                   Enlarge
                 </button>
               ) : seat ? (
@@ -10568,6 +10613,7 @@ export function BodyView(props: Props) {
           )}
           {(nasal || (airway && depth.branch) || atSac || airDuct) && (
             <>
+              {inDuct && immersed && <BoreTravel duct at={ductTravel} move={moveDuct} />}
               {downTube && immersed && <BoreTravel at={opening} move={cut} />}
               {(airway || (airDuct && (lookDuct || mouth > 0))) && depth.branch && (
                 <Narrow unit={depth.branch} change={props.constrict} />
@@ -12995,6 +13041,7 @@ export function BodyView(props: Props) {
                   zone === "in-bend" ||
                   zone === "air-inside" ||
                   zone === "bore" ||
+                  zone === "down-duct" ||
                   zone === "under-folds" ||
                   zone === "with-bite" ||
                   heartVisit ||
@@ -13106,15 +13153,22 @@ export function BodyView(props: Props) {
                   props.freeze();
                 props.share.pause();
                 return viewLink(url.href, {
+                  branchAt: airway || airDuct || atSac ? openings["branch-travel"] : undefined,
+                  airwayAt:
+                    (airDuct || atSac) && tubeView === "bore" ? (openings.bronchiole ?? 0) : undefined,
+                  ductAt: (airDuct || atSac) && lookDuct ? ductTravel : undefined,
+                  rimAt: atSac && mouth ? mouth : undefined,
                   pose,
                   zone,
-                  cut: bodySection
-                    ? bodyCut
-                    : tractOpen || openInPlace || bowelOpen
-                      ? reveal
-                      : depth?.opening || onTip || downTube
-                        ? live.current.opening
-                        : undefined,
+                  cut: airDuct
+                    ? opening
+                    : bodySection
+                      ? bodyCut
+                      : tractOpen || openInPlace || bowelOpen
+                        ? reveal
+                        : depth?.opening || onTip || downTube
+                          ? live.current.opening
+                          : undefined,
                   fade: bodySection || tractOpen || openInPlace || bowelOpen ? undefined : reveal,
                   moment,
                   wide: wide === props.id,
