@@ -1235,6 +1235,12 @@ export default function Body() {
     study(facial.view);
   }
   function navigateStudy(next: string) {
+    if (next === "protein-body" && id === "meal" && depth?.kind === "ribosome") {
+      choose(null);
+      saveMetric("proteinStored");
+      pick("proteinStored");
+      return;
+    }
     if (!focus && id === "meal" && /^adipose~(transit|storage)(~|$)/.test(next)) {
       run(false);
       choose("vessels");
@@ -1353,6 +1359,7 @@ export default function Body() {
         "pepsin",
         "juice-path",
         "trypsin-start",
+        "ribosome",
         "lipase-cut",
         "lymph-valve",
         "barrier",
@@ -2223,6 +2230,7 @@ export default function Body() {
   // An example can include a fictional finding. A local visit keeps the
   // observations and selected anatomy already under inspection.
   function visitAddress(d: Destination) {
+    if (d.preset === "proteinLink" && focus === "muscle") return address("ribosome", view || "activity");
     if (d.preset === "palm" || d.preset === "elbow") {
       if (depth?.elbow?.turn !== undefined) return depth.parent;
       const src = (focus === "muscle" || focus === "bones") && inArm(view);

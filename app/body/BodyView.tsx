@@ -1362,6 +1362,7 @@ export function BodyView(props: Props) {
     },
   }));
   const [atBond, showBond] = useState(mark?.zone === "peptide-bond");
+  const [withUnit, followUnit] = useState(mark?.zone === "amino-ride");
   const [withJuice, travelDuct] = useState(mark?.zone === "with-juice");
   const [atActivation, showActivation] = useState(mark?.zone === "activation-link");
   const [pocket, seePocket] = useState(mark?.zone === "lipase-pocket");
@@ -1850,41 +1851,45 @@ export function BodyView(props: Props) {
   const zone = depth?.elbow
     ? (depth.elbow.left ? "left-arm" : "right-arm") +
       (depth.elbow.turn !== undefined ? "-turn" : depth.elbow.zoom ? "-joint" : "")
-    : depth?.waterStep
-      ? "one-crossing"
-      : fitDuct
-        ? "duct-route"
-        : oilPair
-          ? "paired-drops"
-          : depth?.kind === "taste-path"
-            ? atEar
-              ? "taste-ear"
-              : "taste-path"
-            : depth?.kind === "smell-contact"
-              ? "smell-contact"
-              : depth?.kind === "smell-relay"
-                ? "smell-relay"
-                : depth?.kind === "smell-bulb"
-                  ? closeBulb
-                    ? "bulb-detail"
-                    : "smell-bulb"
-                  : branch
-                    ? atBed
-                      ? cellClock
-                        ? "cell-pair"
-                        : "muscle-pair"
-                      : "artery-pair"
-                    : nasal
-                      ? "air-" + depth.airwayView
-                      : depth?.kind === "chew" && depth.cheek
-                        ? "cheek"
-                        : depth?.kind === "chew" && aboveJaw
-                          ? "above-jaw"
-                          : heartVisit
-                            ? heartVisit.zone
-                            : atSac && seat
-                              ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
-                              : viewpoint;
+    : depth?.kind === "ribosome"
+      ? withUnit
+        ? "amino-ride"
+        : "ribosome"
+      : depth?.waterStep
+        ? "one-crossing"
+        : fitDuct
+          ? "duct-route"
+          : oilPair
+            ? "paired-drops"
+            : depth?.kind === "taste-path"
+              ? atEar
+                ? "taste-ear"
+                : "taste-path"
+              : depth?.kind === "smell-contact"
+                ? "smell-contact"
+                : depth?.kind === "smell-relay"
+                  ? "smell-relay"
+                  : depth?.kind === "smell-bulb"
+                    ? closeBulb
+                      ? "bulb-detail"
+                      : "smell-bulb"
+                    : branch
+                      ? atBed
+                        ? cellClock
+                          ? "cell-pair"
+                          : "muscle-pair"
+                        : "artery-pair"
+                      : nasal
+                        ? "air-" + depth.airwayView
+                        : depth?.kind === "chew" && depth.cheek
+                          ? "cheek"
+                          : depth?.kind === "chew" && aboveJaw
+                            ? "above-jaw"
+                            : heartVisit
+                              ? heartVisit.zone
+                              : atSac && seat
+                                ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
+                                : viewpoint;
   const inStep = heldStride && props.focus === "muscle" && !depth;
   const treadmill =
     props.id === "run" &&
@@ -3028,6 +3033,11 @@ export function BodyView(props: Props) {
         size = near ? Math.max(29, 33 / camera.aspect) : Math.max(122, 137 / camera.aspect);
         center.set(near ? 45.22 : 0, near ? -1.57 : 0, 0);
         camera.near = 0.12;
+      } else if (mode === "ribosome") {
+        const near = live.current.zone === "amino-ride";
+        size = near ? Math.max(76, 92 / camera.aspect) : Math.max(265, 307 / camera.aspect);
+        center.set(0, near ? 48 : 5, 0);
+        camera.near = 0.18;
       } else if (mode === "branch-tip") {
         size =
           live.current.zone === "glycogen-unit"
@@ -5733,7 +5743,8 @@ export function BodyView(props: Props) {
           moving ? dt : 0,
           local?.fill ?? breath,
           target,
-          zone === "sieve-plate" ||
+          zone === "amino-ride" ||
+            zone === "sieve-plate" ||
             zone === "with-insulin" ||
             zone === "renal-slit" ||
             zone === "fibre-wall" ||
@@ -5840,6 +5851,7 @@ export function BodyView(props: Props) {
           zone === "with-current" ||
           zone === "with-insulin" ||
           zone === "insulin-release-ride" ||
+          zone === "amino-ride" ||
           zone === "glycogen-unit" ||
           zone === "with-juice" ||
           zone === "follow-receptor"
@@ -8337,6 +8349,11 @@ export function BodyView(props: Props) {
                   Keep link
                 </button>
               </>
+            )}
+            {depth.kind === "ribosome" && (
+              <button className="depthBack" onClick={() => followUnit((v) => !v)}>
+                {withUnit ? "Whole ribosome" : "Follow amino acid"}
+              </button>
             )}
             {depth.kind === "lipase-cut" && (
               <button className="depthBack" onClick={() => seePocket((v) => !v)}>
@@ -11214,6 +11231,7 @@ export function BodyView(props: Props) {
           )}
           {depth.opening &&
             depth.kind !== "gland" &&
+            zone !== "amino-ride" &&
             !bendTip &&
             !insideArch &&
             !rootLook(zone) &&

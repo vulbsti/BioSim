@@ -10663,3 +10663,40 @@ test("a fat cell wraps its own selectable droplet while stored mass is shared", 
   assert.equal(JSON.stringify(f), before);
   cells.dispose();
 });
+import { ribosomeScene, ribosomePose } from "../../app/body/ribosome";
+test("one translation step preserves the meal and respects the open subunits when picking", () => {
+  const route = address("ribosome", "protein-body", "chain");
+  const d = studyFor("muscle", route, "meal", true)!;
+  assert.equal(siteTrace(d), "proteinStored");
+  assert.equal(studyFor("muscle", route, "run"), null);
+  assert.equal(studyFor("gut", route, "meal", true), null);
+  assert.equal(ribosomePose(0.03).start.id, "9P76");
+  assert.equal(ribosomePose(0.345).start.id, "9P7W");
+  assert.equal(ribosomePose(0.525).u, 0);
+  assert.equal(ribosomePose(0.525).link, 1);
+  assert.equal(ribosomePose(0.719).start.id, "9P8H");
+  assert.equal(ribosomePose(0.972).end.id, "9P72");
+  assert.equal(ribosomePose(0.972).u, 1);
+  const cells = ribosomeScene(),
+    f = timeline("meal", 75, false, null, "mixed")[180];
+  const before = JSON.stringify(f);
+  const aim = (cut: number, t: number, target = "") => {
+    cells.update(f, 0, 0, target, cut, t);
+    cells.group.updateMatrixWorld(true);
+    const eye = cells.follow!.clone();
+    eye.z += 300;
+    return cells.pick(new T.Raycaster(eye, new T.Vector3(0, 0, -1)));
+  };
+  assert.equal(aim(0, 0.345), "large");
+  const start = cells.follow!.clone();
+  for (const t of [0.03, 0.345, 0.525, 0.719, 0.972]) assert.equal(aim(1, t), "amino");
+  assert.ok(cells.follow!.distanceTo(start) > 5);
+  aim(1, 0.719, "amino");
+  for (const key of ["large", "small"]) {
+    const mesh = cells.group.getObjectByName(key) as T.Mesh<T.BufferGeometry, T.Material>;
+    assert.ok(mesh.material.opacity < 0.3);
+    assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
+  }
+  assert.equal(JSON.stringify(f), before);
+  cells.dispose();
+});
