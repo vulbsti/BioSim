@@ -3347,6 +3347,7 @@
 .mealSwitch button:hover {
   color: white;
 }
+.liveTissue[data-loupe="bite"],
 .liveTissue[data-loupe="section"],
 .liveTissue[data-loupe="pit"],
 .emptying .liveTissue,
@@ -13314,4 +13315,32 @@ body:has(.whereAtlas[open]) {
     align-self: start;
     height: clamp(536px, 100svh - 224px, 656px);
   }
+}
+.liveTissue[data-loupe="bite"] {
+  color: #fbb464;
+}
+.liveTissue[data-loupe="bite"]:not([data-rect]) {
+  display: none;
+}
+.liveTissue[data-loupe="bite"] > i:after {
+  box-sizing: border-box;
+  width: 17px;
+  height: 17px;
+  right: -8px;
+  top: -8px;
+  border: 1.4px solid currentColor;
+  background: transparent;
+  box-shadow: 0 0 3px #0009;
+}
+.liveTissue[data-loupe="bite"] .insideGlass {
+  top: auto;
+  bottom: -13px;
+  background: #131e2bec;
+  border-radius: 20px;
+  padding: 3px 9px;
+  border: 1px solid #ffd57f59;
+}
+.liveTissue[data-loupe="bite"] .insideGlass span {
+  font-size: 12px;
+  color: #ffd498;
 }

@@ -287,6 +287,9 @@ export function stomachScene(): InteriorScene {
   lightWater.depthWrite = false;
   const front = add("meal", new T.Mesh(liquid.g, syrup));
   const top = add("meal", new T.Mesh(meniscus.g, syrup));
+  // Keep a section of the moving food surface behind the enlarged fragments.
+  top.layers.enable(1);
+  front.layers.enable(1);
   const waterFront = add("meal", new T.Mesh(liquid.g, lightWater));
   const intake = incomingWater();
   const sip = add("meal", new T.Mesh(intake.g, lightWater));
@@ -623,11 +626,12 @@ export function stomachScene(): InteriorScene {
     _late?: boolean,
     study?: import("./depth").Study,
   ) {
-    bites.focus(target);
+    const change = bites.focus(target);
     const arrival = study?.arrival;
     const inside = !!study?.lumen && (study.kind === "cutaway" || arrival !== undefined);
     const clock = elapsed ?? seconds + dt;
     if (
+      !change &&
       clock === seconds &&
       f === previous &&
       opening === previousCut &&

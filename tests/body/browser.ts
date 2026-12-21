@@ -12358,6 +12358,51 @@ try {
     assert.equal(await cut.inputValue(), "100");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~bite-3&cut=100&still=1&phase=.62&angle=surface&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=cutaway][data-camera]"),
+      lens = p.locator("[data-loupe=bite]"),
+      hand = p.getByLabel("Track a bite"),
+      clock = p.getByLabel("Experiment time");
+    await lens.locator("i").waitFor();
+    const camera = await cv.getAttribute("data-camera"),
+      box = (await cv.boundingBox())!;
+    const view = async (time: number) => {
+      await clock.fill(String(time));
+      await p.waitForTimeout(540);
+      await ready();
+      await p.waitForTimeout(280);
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      assert.deepEqual(await cv.boundingBox(), box);
+      return cv.screenshot();
+    };
+    const b = (await lens.boundingBox())!;
+    assert.ok(
+      b.x > box.x &&
+        b.y > box.y &&
+        b.width >= 72 &&
+        b.x + b.width < box.x + box.width &&
+        b.y + b.height < box.y + box.height,
+    );
+    const spread = await view(48),
+      first = await view(0);
+    assert.ok(!spread.equals(first));
+    await view(240);
+    assert.ok(await lens.isHidden());
+    assert.ok((await view(48)).equals(spread), "Rewinding restores the same fragments and liquid");
+    await hand.selectOption("bite-7");
+    const enter = p.getByRole("button", { name: "Follow Bite 7 inside the stomach" });
+    await enter.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), camera);
+    await enter.click();
+    await p.locator("canvas[data-extent=at-bite-7][data-target=bite-7]").waitFor();
+    assert.equal(await clock.inputValue(), "48");
+    assert.equal(await lens.count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

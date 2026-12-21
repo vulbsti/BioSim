@@ -201,17 +201,21 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         h = canvas.clientHeight;
       const swallow = !!items[0]?.axis;
       const section = items[0]?.key === "section";
+      const bite = items[0]?.key === "bite";
+      lens.layers.set(bite ? 1 : 0);
       const emptying = items[0]?.kind === "bend";
       const side = Math.round(
-        section
-          ? Math.min(w * 0.36, h * 0.58, 320)
-          : items[0]?.below
-            ? Math.min(w * 0.347, h * 0.418, 242)
-            : swallow
-              ? Math.min(w * 0.267, h * 0.374, 246)
-              : blood
-                ? Math.min(w * 0.226, h * 0.317, 184)
-                : Math.min(w * 0.295, h * 0.432, 268),
+        bite
+          ? Math.min(w * 0.31, h * 0.496, 218)
+          : section
+            ? Math.min(w * 0.36, h * 0.58, 320)
+            : items[0]?.below
+              ? Math.min(w * 0.347, h * 0.418, 242)
+              : swallow
+                ? Math.min(w * 0.267, h * 0.374, 246)
+                : blood
+                  ? Math.min(w * 0.226, h * 0.317, 184)
+                  : Math.min(w * 0.295, h * 0.432, 268),
       );
       diameter = section ? side : 0;
       const res = Math.round(
@@ -226,32 +230,36 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         if (!el) continue;
         const detail = get(item.kind);
         const cx = Math.round(
-            section
-              ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
-              : item.below
-                ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
-                : w / 2 +
-                  (i ? 1 : -1) *
-                    (swallow
-                      ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
-                      : blood
-                        ? w * 0.305
-                        : emptying
-                          ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
-                          : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
+            bite
+              ? Math.max(w * 0.202, side * 0.5 + 6)
+              : section
+                ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
+                : item.below
+                  ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
+                  : w / 2 +
+                    (i ? 1 : -1) *
+                      (swallow
+                        ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
+                        : blood
+                          ? w * 0.305
+                          : emptying
+                            ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
+                            : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
-            section
-              ? h * 0.384
-              : item.below
-                ? h * 0.63
-                : swallow
-                  ? h * (i ? 0.64 : 0.305)
-                  : blood
-                    ? h * (i ? 0.566 : 0.38)
-                    : i
-                      ? Math.min(h * 0.573, h - 60 - side * 0.5)
-                      : h * 0.306,
+            bite
+              ? side * 0.5 + Math.max(5, h * 0.055)
+              : section
+                ? h * 0.384
+                : item.below
+                  ? h * 0.63
+                  : swallow
+                    ? h * (i ? 0.64 : 0.305)
+                    : blood
+                      ? h * (i ? 0.566 : 0.38)
+                      : i
+                        ? Math.min(h * 0.573, h - 60 - side * 0.5)
+                        : h * 0.306,
           );
         const x = Math.round(cx - side / 2),
           y = Math.round(cy - side / 2);

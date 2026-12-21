@@ -90,6 +90,9 @@ export function boluses(
   const transform = new T.Matrix4(),
     tint = new T.Color();
   let selected = 0;
+  // The organ-scale lens renders these surfaces and their liquid with
+  // the same lights. Keep the normal camera and picking on layer 0.
+  if (!inside) for (const child of scene.group.children) if (child instanceof T.Light) child.layers.enable(1);
   const pieces = portions().map(({ g, p }, j) => {
     g.translate(-p.x, -p.y, -p.z);
     const pos = g.getAttribute("position");
@@ -109,6 +112,7 @@ export function boluses(
     const m = scene.add("meal", new T.InstancedMesh(g, paint, packed.length));
     m.userData.crumb = j + 1;
     const sample = scene.add("chosen-bite", new T.InstancedMesh(g, lit, 1));
+    if (!inside) sample.layers.enable(1);
     sample.visible = false;
     return { p, m, j, sample, soften };
   });
@@ -137,7 +141,7 @@ export function boluses(
       sample.instanceColor!.needsUpdate = true;
       sample.boundingSphere = null;
     }
-    scene.focus(slot >= 0 ? "chosen-bite" : selected ? "meal" : active, slot >= 0 ? follow : undefined);
+    scene.focus(selected ? "chosen-bite" : active, slot >= 0 ? follow : undefined);
     if (slot >= 0) {
       // Nineteen touching solids would otherwise stack to almost full
       // opacity when seen through the transparent wall.
@@ -224,7 +228,8 @@ export function boluses(
         motion.rotation.set(0.22 * sin(spin + i), 0.66 * sin(spin) + i * 0.93, 0.39 * cos(spin) + i * 0.67),
       );
       const contact = smooth(32, 14, b.z);
-      if (selected === rank + 1 && wake) wake.set(site.x, site.y, site.z, size);
+      if (selected === rank + 1 && wake && (!contactLayer?.floats || contactLayer.floats(i)))
+        wake.set(site.x, site.y, site.z, size);
       for (const { p, m, j } of pieces) {
         const seed = j + 19 * i;
         const split = spread * smooth(0.0, 0.74, load.broken + 0.17 * noise(seed + 33));
@@ -287,6 +292,28 @@ export function boluses(
   return Object.assign(draw, { pick, focus });
 }
 
+// Look down onto the selected food, even when the surface appears
+// edge-on in the section. Fit its actual bounds with a fixed lower
+// limit so the pieces visibly dwindle on the experiment clock.
+export function biteWindow(group: T.Group) {
+  const bounds = new T.Box3();
+  for (const part of group.children) {
+    if (!part.visible || part.name !== "chosen-bite" || !(part instanceof T.InstancedMesh)) continue;
+    if (!part.boundingSphere) part.computeBoundingSphere();
+    bounds.union(part.boundingSphere!.getBoundingBox(new T.Box3()).applyMatrix4(part.matrixWorld));
+  }
+  if (bounds.isEmpty()) return;
+  const center = bounds.getCenter(v3());
+  return {
+    kind: "cutaway",
+    key: "bite",
+    scale: Math.max(15, bounds.getSize(v3()).length()),
+    point: center.toArray(),
+    center,
+    axis: v3(0.16, 0.84, 0.52),
+  } as const;
+}
+
 // Pigment stays in passage coordinates. A surge toward the ring, a wider
 // return current and streaks of oil make the motion of the surface visible.
 export function mixingPool(inside: boolean) {
@@ -335,6 +362,8 @@ export function mixingPool(inside: boolean) {
       if(biteWake.w>0.){
         vec2 wake=(posLocal.xz-biteWake.xz)/max(.88,biteWake.w);
         float r=length(wake*vec2(.97,.86));
+        // A surface ripple must not draw a bright column through the cut face below it.
+        ${inside ? "" : "r=length(vec2(r,(posLocal.y-biteWake.y)/max(.88,biteWake.w)));"}
         float nearBite=1.-smoothstep(1.55,4.3,r+.36*swirl);
         float closest=7.;
         if(nearBite>0.){
@@ -348,7 +377,7 @@ export function mixingPool(inside: boolean) {
         float wet=contact-.78;
         float lip=exp(-wet*wet*17.);
         float ripple=sin(6.*r+2.*swirl-t*2.);
-        diffuseColor.a=mix(diffuseColor.a,.965,nearBite);
+        diffuseColor.a=mix(diffuseColor.a,${inside ? ".965" : ".65"},nearBite);
         diffuseColor.rgb=diffuseColor.rgb*(.81-.52*shade+.056*ripple*nearBite)+vec3(.23,.145,.073)*nearBite*froth*lip;
         bumpHeight+=nearBite*(.22*ripple+.79*lip-.5*shade);
         roughnessFactor=mix(roughnessFactor,.144,nearBite*(.53+.44*lip));
