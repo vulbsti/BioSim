@@ -10700,3 +10700,55 @@ test("one translation step preserves the meal and respects the open subunits whe
   assert.equal(JSON.stringify(f), before);
   cells.dispose();
 });
+import { muscleAminoScene, muscleAminoState } from "../../app/body/muscleAmino";
+import { mealSamples as tissueWindows } from "../../app/body/mealWindows";
+import { mealLocation } from "../../app/body/balance";
+test("the mixed meal supplies muscle blood, a separate free pool and new protein", () => {
+  const seq = timeline("meal", 75, false, null, "mixed");
+  const start = seq[0],
+    early = seq[60],
+    now = seq[180];
+  assert.deepEqual(muscleAminoState(start), { plasma: 0, free: 0, deposit: 0, flux: 0 });
+  assert.ok(early.muscleAmino > 250 && early.muscleAminoBlood > 10 && early.proteinGain < 0.1);
+  assert.ok(now.muscleAmino > 3400 && now.muscleAminoBlood > 160 && now.proteinGain > 9);
+  let integral = 0;
+  for (const [i, f] of seq.entries()) {
+    assert.ok(f.muscleAmino + f.muscleAminoBlood <= 1000 * f.proteinCirculating + 1e-6);
+    if (i) integral += (f.proteinGain * (f.time - seq[i - 1].time)) / 60;
+    assert.ok(Math.abs(integral - 1000 * f.proteinStored) < 1e-6);
+  }
+  const samples = tissueWindows(mealLocation("proteinStored"))!;
+  assert.deepEqual(
+    samples.map((s) => s.metric),
+    ["muscleAminoBlood", "proteinGain"],
+  );
+  for (const item of samples) {
+    const view = address(item.kind, item.parent, item.target);
+    assert.equal(studyFor("muscle", view, "meal", false), null);
+    assert.ok(studyFor("muscle", view, "meal", true)?.metrics.includes(item.metric));
+  }
+  const cells = muscleAminoScene(),
+    before = JSON.stringify(now);
+  const shape = (f: typeof now) => {
+    cells.update(f, 0, 0, "", 1);
+    cells.group.updateMatrixWorld(true);
+    const count: number[] = [];
+    cells.group.traverse((c) => {
+      if (c instanceof T.InstancedMesh) {
+        assert.ok(c.count <= c.instanceMatrix.count, c.name);
+        assert.ok(c.instanceMatrix.array.every(Number.isFinite));
+        if (c.name === "chain") count.push(c.count);
+      }
+    });
+    return count;
+  };
+  const first = shape(start),
+    fed = shape(now);
+  assert.equal(first[1], 0);
+  assert.equal(first[0], fed[0]);
+  assert.ok(fed[1] > 60);
+  assert.equal(cells.pick(new T.Raycaster(new T.Vector3(0, -6, 125), new T.Vector3(0, 0, -1))), "factory");
+  assert.deepEqual(shape(start), first);
+  assert.equal(JSON.stringify(now), before);
+  cells.dispose();
+});

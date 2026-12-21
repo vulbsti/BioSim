@@ -12716,6 +12716,79 @@ try {
     await click("Go inside · Build protein");
     await heading("One more amino acid");
   }
+  {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=180&still=1&trace=proteinStored");
+    await ready();
+    const sample = (key: string) => p.locator('[data-loupe="muscle-' + key + '"][data-rect] button');
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      clock = p.getByLabel("Experiment time");
+    await sample("blood").waitFor();
+    await p.waitForTimeout(780);
+    assert.equal(await p.getByLabel("Open stomach and intestine together").count(), 0);
+    assert.match(await sample("blood").innerText(), /170\.1 mg/);
+    assert.match(await sample("protein").innerText(), /9\.43 mg\/min/);
+    const whole = await cv.getAttribute("data-camera");
+    await sample("blood").click();
+    await heading("Capillary");
+    assert.match(await p.locator(".readout strong").first().innerText(), /170\.1 mg/);
+    await click("Back to protein");
+    await sample("protein").waitFor();
+    await p.waitForTimeout(720);
+    assert.equal(await cv.getAttribute("data-camera"), whole);
+    await sample("protein").click();
+    await heading("From blood to muscle");
+    await p.locator("canvas[data-tissue=muscle-amino]").waitFor();
+    await p.waitForTimeout(670);
+    const b = (await cv.boundingBox())!,
+      pose = await cv.getAttribute("data-camera"),
+      fed = await cv.screenshot();
+    await clock.fill("0");
+    await p.waitForTimeout(430);
+    assert.ok(!fed.equals(await cv.screenshot()));
+    await clock.fill("180");
+    await p.waitForTimeout(570);
+    await p.mouse.click(b.x + 0.5 * b.width, b.y + 0.55 * b.height);
+    await heading("Ribosomes");
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Open a ribosome");
+    await heading("One more amino acid");
+    await click("Back to fibre");
+    await heading("Ribosomes");
+    await p.locator("canvas[data-tissue=muscle-amino][data-target=factory]").waitFor();
+    await p.waitForTimeout(650);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    await click("Back to protein");
+    await sample("protein").waitFor();
+    assert.equal(await clock.inputValue(), "180");
+    await clock.fill("0");
+    await p.waitForTimeout(460);
+    assert.match(await sample("blood").innerText(), /0\.0 mg/);
+    assert.match(await sample("protein").innerText(), /—/);
+    await click("Carbs");
+    await p.locator("canvas[data-nutrient=Carbs]").waitFor();
+    assert.equal(await sample("protein").count(), 0);
+  }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=180&organ=liver&view=liver-cut~protein-body~portal&path=Protein.liver&still=1",
+    );
+    await ready();
+    const trail = p.getByRole("navigation", { name: "Following a path" });
+    await trail.waitFor();
+    await click("Next stop");
+    await heading("From blood to muscle");
+    assert.match(await trail.innerText(), /Reach muscle/);
+    await click("Next stop");
+    await heading("One more amino acid");
+    await p.locator("canvas[data-tissue=ribosome]").waitFor();
+    assert.match(await trail.innerText(), /Join the chain/);
+    await click("Previous stop");
+    await heading("From blood to muscle");
+    await click("Previous stop");
+    await p.locator("canvas[data-tissue=liver-cut]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "180");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

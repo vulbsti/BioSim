@@ -55,7 +55,7 @@ export function entryViews(
     if (reading === "fatCirculating" || reading === "fatStored")
       return [inside("gut-lymph", "From lymph"), inside("gut-adipose", "Fat cells")];
     if (reading === "proteinStored")
-      return [inside("muscle-fibres", "Muscle fibre"), inside("muscle-ribosome", "Build protein")];
+      return [inside("muscle-muscle-amino", "Into muscle"), inside("muscle-ribosome", "Build protein")];
     if (reading === "mealStored")
       return [inside("liver-lobule", "Liver stores"), inside("muscle-reserve", "Muscle stores")];
     if (reading === "mealUsed")
@@ -247,7 +247,7 @@ export function organEntries(
   nutrient: Portion,
 ): Choice[] {
   if (region === "muscle" && id === "meal" && mixed && nutrient === "Protein")
-    return [inside("muscle-ribosome", "Build protein"), inside("muscle-fibres", "Muscle fibre")];
+    return [inside("muscle-ribosome", "Build protein"), inside("muscle-muscle-amino", "Into muscle")];
   return localChoices(region, id, mixed, frame).flatMap(([name, label]) => {
     const place = scenes.get(name);
     if (!place || !available(place, id, mixed)) return [];

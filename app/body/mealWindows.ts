@@ -88,7 +88,37 @@ const fatStorage = [
     scale: 81,
   },
 ] as const;
+// Two projections of the same fibre. The first shows free amino acids
+// reaching the fibre, the second the rate entering the tagged reserve.
+const muscleDelivery = [
+  {
+    key: "muscle-blood",
+    kind: "muscle-amino",
+    name: "Muscle blood",
+    metric: "muscleAminoBlood",
+    label: "See amino acids in muscle blood",
+    parent: "protein-body",
+    target: "blood",
+    point: [-77.4, 1135.5, 97.7],
+    offset: [0, 23, 1],
+    scale: 48,
+  },
+  {
+    key: "muscle-protein",
+    kind: "muscle-amino",
+    name: "New protein",
+    metric: "proteinGain",
+    label: "See muscle build protein",
+    parent: "protein-body",
+    target: "",
+    point: [101.1, 981.3, 67.9],
+    offset: [0, -15, 3],
+    scale: 50,
+    posed: true,
+  },
+] as const;
 export function mealSamples(place?: string) {
+  if (place === "proteinStore") return muscleDelivery;
   if (place === "glycogen") return storageWindows;
   if (place === "fatTransit") return fatTransit;
   if (place === "fatStore") return fatStorage;
@@ -286,7 +316,8 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const swallow = !!items[0]?.axis;
       const section = items[0]?.key === "section";
       const bite = items[0]?.key === "bite";
-      const storage = items[0]?.key === "liver-store" || items[0]?.kind === "adipose";
+      const storage =
+        items[0]?.key === "liver-store" || items[0]?.kind === "adipose" || items[0]?.kind === "muscle-amino";
       lens.layers.set(bite ? 1 : 0);
       const emptying = items[0]?.kind === "bend";
       const side = Math.round(

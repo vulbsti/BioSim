@@ -7,6 +7,7 @@ export const intervalMetric = (k: Metric) =>
   k === "removedInsulin" ||
   k === "splitting" ||
   k === "fatChange" ||
+  k === "proteinGain" ||
   k === "clearance" ||
   k === "emptying" ||
   k.endsWith("Outflow") ||
@@ -199,8 +200,8 @@ const sugar: Path = {
 };
 const protein: Path = {
   label: "Protein",
-  title: "What breaks up protein?",
-  hint: "See the difference between a shorter chain and material that has crossed the wall.",
+  title: "What happens to meal protein?",
+  hint: "Follow the cuts in the stomach and intestine. See how the building blocks reach muscle, where new chains form.",
   stops: [
     {
       region: "stomach",
@@ -262,6 +263,22 @@ const protein: Path = {
       name: "Enter the liver",
       measure: "Meal amino acids in liver fluid",
       metric: "proteinLiver",
+    },
+    {
+      region: "muscle",
+      key: "muscle",
+      view: "muscle-amino~protein-body",
+      name: "Reach muscle",
+      measure: "Entering protein in all muscle",
+      metric: "proteinGain",
+    },
+    {
+      region: "muscle",
+      key: "ribosome",
+      view: "ribosome~muscle-amino!protein-body",
+      name: "Join the chain",
+      measure: "Stored in all muscle",
+      metric: "proteinStored",
     },
   ],
 };

@@ -21,6 +21,7 @@ import { voidStudy } from "./voidingStudy";
 import { outletMode, type OutletMode } from "../simulation/voiding";
 import { ovarianStudy } from "./ovarianStudy";
 import { pelvisStudy } from "./pelvisStudy";
+import { muscleAminoStudy } from "./muscleAminoStudy";
 import { ribosomeStudy } from "./ribosomeStudy";
 import { glycogenStudy } from "./glycogenStudy";
 import { betaStudy } from "./betaReleaseStudy";
@@ -234,6 +235,7 @@ export type StudyKind =
   | "villus"
   | "islet"
   | "ribosome"
+  | "muscle-amino"
   | "branch-tip"
   | "beta-release"
   | "sinusoid-wall"
@@ -346,6 +348,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   "pancreas-cut": "Pancreas · curved section",
   acinus: "Pancreas · one acinus",
   ribosome: "Muscle · one ribosome",
+  "muscle-amino": "Muscle · one fibre",
   "branch-tip": "Glycogen · one enlarged end",
   "beta-release": "Islet · one enlarged granule",
   aorta: "Aorta · one beat",
@@ -764,6 +767,8 @@ export function studyFor(
   if (focus === "liver" && id === "meal" && name === "insulin-capture") return captureStudy(parent, target);
   if (focus === "liver" && id === "meal" && name === "sinusoid-wall") return sinusoidStudy(parent, target);
   if (focus === "liver" && name === "sinusoids") return lobularStudy(parent, target, id);
+  if (focus === "muscle" && name === "muscle-amino" && id === "meal" && mixed)
+    return muscleAminoStudy(parent, target);
   if (focus === "muscle" && name === "ribosome" && id === "meal" && mixed)
     return ribosomeStudy(parent, target);
   if ((focus === "liver" || focus === "muscle") && name === "branch-tip")

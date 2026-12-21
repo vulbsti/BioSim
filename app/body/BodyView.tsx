@@ -2860,6 +2860,10 @@ export function BodyView(props: Props) {
           center.set(0, 1174, 18);
         }
         camera.near = 0.3;
+      } else if (mode === "muscle-amino") {
+        size = Math.max(101, 143 / camera.aspect);
+        center.set(0, -1, 0);
+        camera.near = 0.12;
       } else if (mode === "adipose") {
         size = Math.max(142, 219 / camera.aspect);
         center.set(0, 0, 0);
@@ -6822,11 +6826,13 @@ export function BodyView(props: Props) {
                           ? " inPassage"
                           : depth?.kind === "villus"
                             ? " villous"
-                            : depth?.kind === "adipose"
-                              ? " cellular fatCells"
-                              : cellular
-                                ? " cellular"
-                                : "") +
+                            : depth?.kind === "muscle-amino"
+                              ? " cellular"
+                              : depth?.kind === "adipose"
+                                ? " cellular fatCells"
+                                : cellular
+                                  ? " cellular"
+                                  : "") +
         (depth
           ? " depthStudy" +
             (onBed ||
@@ -7023,6 +7029,8 @@ export function BodyView(props: Props) {
       )}
       {state === "ready" &&
         (tractOpen || openInPlace || bowelOpen || sectionKind) &&
+        !samplesHere &&
+        !fuel &&
         (!bowelOpen || !selection?.id.includes("~large")) && (
           <div
             role="group"
@@ -8349,6 +8357,11 @@ export function BodyView(props: Props) {
                   Keep link
                 </button>
               </>
+            )}
+            {depth.kind === "muscle-amino" && (
+              <button className="depthBack" onClick={() => study(address("ribosome", props.view))}>
+                Open a ribosome
+              </button>
             )}
             {depth.kind === "ribosome" && (
               <button className="depthBack" onClick={() => followUnit((v) => !v)}>
@@ -12810,7 +12823,7 @@ export function BodyView(props: Props) {
               <span className="insideGlass">
                 <span>{name} ↗</span>
                 <b>
-                  {metric === "fatChange" && !props.frame.time
+                  {(metric === "fatChange" || metric === "proteinGain") && !props.frame.time
                     ? "—"
                     : display(props.frame, metric) + " " + readings[metric][1]}
                 </b>

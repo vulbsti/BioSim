@@ -96,6 +96,7 @@ import type { BodyMeshes } from "./anatomy";
 import { junctionScene } from "./junction";
 import { swallowScene } from "./swallowScene";
 import { intestineScene } from "./intestine";
+import { muscleAminoScene } from "./muscleAmino";
 import { ribosomeScene } from "./ribosome";
 import { branchTipScene } from "./branchTip";
 import { betaReleaseScene } from "./betaRelease";
@@ -245,6 +246,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   islet: isletScene,
   "beta-release": betaReleaseScene,
   ribosome: ribosomeScene,
+  "muscle-amino": muscleAminoScene,
   "branch-tip": branchTipScene,
   reserve: () => storageScene(true),
   acinus: acinusScene,

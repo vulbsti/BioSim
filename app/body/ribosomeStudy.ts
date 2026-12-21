@@ -86,7 +86,12 @@ export function ribosomeStudy(parent: string, target: string): Study {
     parent: parent || "protein-body",
     target: site?.id ?? "",
     sites,
-    back: !parent || parent === "protein-body" ? "Back to protein" : "Back to muscle",
+    back:
+      !parent || parent === "protein-body"
+        ? "Back to protein"
+        : parent.startsWith("muscle-amino")
+          ? "Back to fibre"
+          : "Back to muscle",
     title: site?.name ?? "One more amino acid",
     note:
       site?.note ??
