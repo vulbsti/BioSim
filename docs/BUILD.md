@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Face the ducts from inside the gut](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=bend~juice-path!biliary%2521%2521juice!pancreas~pancreas&angle=face-ducts&pose=0,0,1,0,0,0&phase=.642&still=1&cut=100) · [PR 415](https://github.com/vulbsti/BioSim/pull/415). Both reconstructed duct ends meet the same opening as the streams in the intestine. The new view stays beside the opening as the contents move.
+**Current work.** [Pick a bite in the open stomach](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=100&still=1&phase=.62&angle=surface&pose=0,0,1,0,0,0) · [PR 416](https://github.com/vulbsti/BioSim/pull/416). On a phone, switching from a fold to the liquid or a particular bite keeps the work in frame. Selected details appear near the controls.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review discovery from a fresh whole-body session. Find the fewest understandable actions between selecting a live organ, watching its main activity and tracing a change to the next organ. Keep activity, measurements and local replays distinct. Check a narrow phone and the desktop without special links.
+**Next visible work.** Make the selected contents and secretions easier to see at body and organ scale. The full-size camera stays put by design, so a group of fragments or thin film can still disappear against the wall. Verify visibility before and during a squeeze with both an early meal and a late one. Keep an explicit way to travel in.
 
-**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 406, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 415 all 369 Body checks passed. Pulse passed 15 checks at PR 412 and its browser walkthrough at PR 406. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 413 all 195 previews decoded, including 150 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 406, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 416 all 369 Body checks passed. Pulse passed 15 checks at PR 412 and its browser walkthrough at PR 406. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 413 all 195 previews decoded, including 150 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Keep the food and explanation in reach · [PR 416](https://github.com/vulbsti/BioSim/pull/416)
+
+- [Pick a bite in the open stomach](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=100&still=1&phase=.62&angle=surface&pose=0,0,1,0,0,0). Selecting **Contents** used to add a row of controls. Picking a mixed-meal bite added a second row and could change the projection. **Pick a bite** is now present when the meal section opens. From a selected bite use **Follow this bite** or **One protein cut**. Select **Gastric juice** to see **One gland** again.
+- Compare the canvas, cut and wave control before and after selecting a bite, all food, the juice and the folds. Verify the camera and the selected explanation at 320 × 640, 360 × 740 and 414 × 896 as well as the tablet layout and desktop. On short screens the explanation comes before the experiment clock. The lower readings can still require scrolling.
 
 ### 21 December · The two sides of the papilla · [PR 415](https://github.com/vulbsti/BioSim/pull/415)
 
