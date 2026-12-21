@@ -11496,6 +11496,38 @@ try {
     assert.equal(await ride.inputValue(), "100");
     assert.equal(await cv.getAttribute("data-part"), "surface~ureter-" + side + "~activity");
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&still=1");
+    await ready();
+    const clock = p.getByRole("group", { name: "Experiment clock" });
+    await clock.waitFor();
+    const scene = p.locator(".bodyScene canvas"),
+      time = p.getByLabel("Experiment time");
+    assert.match(await clock.innerText(), /Time paused/);
+    await click("Resume motion");
+    await p.waitForTimeout(570);
+    const step = await scene.screenshot();
+    await p.waitForTimeout(640);
+    assert.ok(!step.equals(await scene.screenshot()));
+    assert.equal(await time.inputValue(), "48");
+    await click("Freeze motion");
+    await p.waitForTimeout(400);
+    const held = await scene.screenshot();
+    await p.waitForTimeout(430);
+    assert.ok(held.equals(await scene.screenshot()));
+    await click("Play timeline");
+    await p.waitForFunction(
+      () => Number(document.querySelector<HTMLInputElement>('[aria-label="Experiment time"]')!.value) > 48,
+    );
+    assert.match(await clock.innerText(), /Time running/);
+    await click("Pause timeline");
+    const later = await time.inputValue();
+    assert.ok(Number(later) > 48);
+    await p.waitForTimeout(350);
+    assert.equal(await time.inputValue(), later);
+    await p.getByRole("button", { name: "Resume motion", exact: true }).waitFor();
+    assert.match(await clock.innerText(), /Time paused/);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

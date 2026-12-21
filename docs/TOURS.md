@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+For a first look, hold the experiment at one time and watch the body move. Use **Freeze motion** to stop a short movement. The coral play button advances the experiment through minutes. Try changing one clock at a time.
+
 Use **Live views** beside the camera on a phone or **Watch together** on desktop to see two living sections beside the body. [Oxygen in and out](http://localhost:3016/body/?case=run&dose=60&t=48&angle=surface&pose=0,0,1,0,0,0&full=1) · [Digestion and uptake](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&angle=surface&pose=0,0,1,0,0,0&full=1) · [Making and holding urine](http://localhost:3016/body/?case=drink&dose=600&t=48&angle=surface&pose=0,0,1,0,0,0&full=1) · [Sweat and evaporation](http://localhost:3016/body/?case=heat&dose=38&t=48&angle=surface&pose=0,0,1,0,0,0&full=1). Tap a circle to select its organ without moving. Tap the name underneath to enter the tissue. Try **Body** to return, or **Body only** (**Hide close-ups** on desktop) for an unobstructed view. The rates refer to the whole organ or tissue. Watch both sides of a sweat gland change together. In Meal, switch between **Carbs**, **Protein** and **Fat** at one minute and compare what remains with the rate of absorption.
 
 [Catch a fat carrier at the brush border](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&angle=with-nutrient&pose=0,0,1,0,0,0&full=1&still=1&organ=gut&view=villus~~~fat&phase=.19). Touch a chain to pause, then drag through the formation of the new particle and its journey to lymph.
