@@ -3745,11 +3745,20 @@ export default function Body() {
                 ? toggleComposition
                 : () => compare(trial !== null ? null : id === "heat" ? "runoff" : dose)
           }
-          visitWindow={({ region, kind }) => {
+          visitWindow={({ region, kind }, sample) => {
             pauseClocks();
             choose(region);
             enteredPatch.current = "";
             rememberEntry(region);
+            if (kind === "villus" && sample && inTransit(data.frames[i], sample.material)) {
+              const view = "villus~~~" + sample.material;
+              const detail = studyFor("gut", view, id, mixed);
+              if (detail?.transfer) {
+                clockFor(replays, detail, false)?.seek(sample.position);
+                study(view);
+                return;
+              }
+            }
             study(kind);
           }}
           signalReplay={hormoneOverview && !pairMode ? signalReplay : undefined}

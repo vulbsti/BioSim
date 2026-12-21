@@ -12,6 +12,12 @@ export type Crossing = keyof typeof uptakeKinds;
 export function inTransit(f: Frame, k: Crossing) {
   return f[uptakeKinds[k].metric] > 0;
 }
+// Use the same material selected in the whole-meal balance. A zero
+// uptake frame must not show a crossing of an unrelated nutrient.
+export function mealCrossing(f: Frame, portion: "Carbs" | "Fat" | "Protein") {
+  const kind = portion === "Fat" ? "fat" : portion === "Protein" ? "amino" : "glucose";
+  return inTransit(f, kind) ? kind : undefined;
+}
 export function opportunities(f: Frame) {
   return (Object.keys(uptakeKinds) as Crossing[]).filter((k) => inTransit(f, k));
 }

@@ -13368,6 +13368,81 @@ try {
       "true",
     );
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&food=mixed&dose=75&t=48&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&trace=fatDigest&phase=.42&across=.36",
+    );
+    await ready();
+    const cargo = p.getByLabel("Absorption in the villus window"),
+      wave = p.getByLabel("Contraction in the stomach window"),
+      cv = p.locator(".bodyScene canvas");
+    const gut = p.locator('[data-loupe="absorb"][data-rect] .glass'),
+      stomach = p.locator('[data-loupe="mix"][data-rect] .glass');
+    await gut.waitFor();
+    await p.waitForTimeout(390);
+    const pose = await cv.getAttribute("data-camera");
+    assert.equal(await wave.inputValue(), "42");
+    assert.equal(await cargo.inputValue(), "36");
+    const image = async (slot: typeof gut) => {
+      const { x, y, width: w, height: h } = (await slot.boundingBox())!;
+      return p.screenshot({ clip: { x: x + w * 0.17, y: y + h * 0.17, width: w * 0.66, height: h * 0.66 } });
+    };
+    const wall = await image(gut),
+      pool = await image(stomach);
+    await cargo.fill("84");
+    await p.waitForTimeout(270);
+    assert.match((await cargo.getAttribute("aria-valuetext")) ?? "", /lacteal/);
+    assert.ok(!wall.equals(await image(gut)));
+    assert.ok(pool.equals(await image(stomach)));
+    const parcel = await image(gut);
+    await wave.fill("61");
+    await p.waitForTimeout(320);
+    assert.ok(!pool.equals(await image(stomach)));
+    assert.ok(parcel.equals(await image(gut)));
+    await click("Enter · Intestinal villus");
+    const slide = p.getByLabel("Scrub absorption");
+    await p.locator("canvas[data-extent=with-nutrient][data-crossing=fat]").waitFor();
+    assert.equal(await slide.inputValue(), "84");
+    await slide.fill("78");
+    await p.waitForTimeout(280);
+    await click("Back to body");
+    await gut.waitFor();
+    await p.waitForTimeout(440);
+    assert.equal(await cargo.inputValue(), "78");
+    assert.equal(await wave.inputValue(), "61");
+    await click("Enter · Stomach");
+    const bar = p.getByLabel("Scrub stomach contraction");
+    await bar.waitFor();
+    await p.waitForTimeout(350);
+    assert.equal(await bar.inputValue(), "61");
+    await bar.fill("84");
+    await p.waitForTimeout(310);
+    await click("Back to body");
+    await gut.waitFor();
+    await click("Protein");
+    await p.waitForTimeout(450);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+    assert.equal(await wave.inputValue(), "84");
+    assert.equal(await cargo.inputValue(), "78");
+    await click("Link to this view");
+    const shared = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(shared);
+    await ready();
+    await gut.waitFor();
+    await p.waitForTimeout(340);
+    assert.equal(await wave.inputValue(), "84");
+    assert.equal(await cargo.inputValue(), "78");
+    await click("Enter · Intestinal villus");
+    await p.locator("canvas[data-crossing=amino]").waitFor();
+    assert.equal(await slide.inputValue(), "78");
+    await click("Back to body");
+    await gut.waitFor();
+    await p.getByLabel("Experiment time").fill("0");
+    await ready();
+    await p.getByText("No uptake now", { exact: true }).waitFor();
+    assert.equal(await cargo.count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

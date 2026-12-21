@@ -12,6 +12,8 @@ export function readView(params: URLSearchParams) {
   const pose = cameraOrbit(params.get("pose"));
   const frozen = params.get("still") === "1";
   const moment = bounded(params, "phase", 1);
+  const waveAt = bounded(params, "waveAt", 1),
+    across = bounded(params, "across", 1);
   const airAt = bounded(params, "airAt", 1),
     fibreAt = bounded(params, "fibreAt", 1);
   const leg = params.get("leg");
@@ -28,6 +30,8 @@ export function readView(params: URLSearchParams) {
     ductAt = bounded(params, "ductAt", 100),
     rimAt = bounded(params, "rimAt", 48);
   return {
+    ...(waveAt !== undefined ? { waveAt } : {}),
+    ...(across !== undefined ? { across } : {}),
     ...(airAt !== undefined ? { airAt } : {}),
     ...(fibreAt !== undefined ? { fibreAt } : {}),
     ...(branchAt !== undefined ? { branchAt } : {}),
@@ -62,7 +66,7 @@ export function viewLink(url: string, mark: ViewMark) {
   for (const name of ["branchAt", "airwayAt", "ductAt", "rimAt"] as const) {
     if (mark[name] !== undefined) q.set(name, String(mark[name]));
   }
-  for (const name of ["airAt", "fibreAt"] as const) {
+  for (const name of ["airAt", "fibreAt", "waveAt", "across"] as const) {
     const value = mark[name];
     if (value === undefined) q.delete(name);
     else q.set(name, String(Number(value.toFixed(6))));
