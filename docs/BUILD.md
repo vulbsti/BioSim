@@ -4,11 +4,11 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Exercise](http://localhost:3016/body/) · [PR 448](https://github.com/vulbsti/BioSim/pull/448). The coral clock advances the experiment. The other play control freezes or resumes short movements at the chosen time. Test the two independently.
+**Current work.** [Open BioSim](http://localhost:3016/body/) · [PR 449](https://github.com/vulbsti/BioSim/pull/449). Two live sections show what the body is doing. Select a circle, then use its name to enter. Switch experiments along the top or choose **All controls** for readings, layers and inputs.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Open a fresh session on the connected body and its live close-ups. Try changing the experiment, selecting an organ, entering a close-up and returning with time and selection intact. Keep incoming links and all controls accessible.
+**Next visible work.** Give each functional site its own selection and explanation. Start with two close-ups that share the skin. A visitor should be able to distinguish release from evaporation, then change the environment and see the difference.
 
 **Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 447 all 394 Body checks passed. Pulse passed 15 checks at PR 442 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Start inside a running example · [PR 449](https://github.com/vulbsti/BioSim/pull/449)
+
+- A fresh visit opens the body with two working sections. Keep Exercise, Meal, Water, Heat and the full controls within reach. The small-screen layout reserves the header for these five actions. Direct links retain their chosen view. The compact display is optional and can be saved with the scene.
+- Verified all four experiments at 1366 and 360 pixels. Opened and closed the stomach after changing the clock, checked the camera and drawing size, shared the selection, switched to the controls and reloaded. Checked the header from 320 through 1366 pixels. The basic organ list is still available if 3D fails.
 
 ### 21 December · Time and movement on the first screen · [PR 448](https://github.com/vulbsti/BioSim/pull/448)
 

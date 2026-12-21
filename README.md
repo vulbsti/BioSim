@@ -17,6 +17,8 @@ Open [Body](http://localhost:3016/body/) or the root address. The links here poi
 
 ## Try one investigation
 
+Start with the live body. Switch to **Meal**, tap the circle that shows the stomach, then its name to open the working cutaway. The clock can stay at minute 24 while you watch one squeeze. **Back to body** returns to the same view. **All controls** shows the readings, layers and inputs. Examples throughout this guide use synthetic data.
+
 | Start | What to do | What to look for |
 |---|---|---|
 | [Start at the stomach](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=12&organ=stomach&scope=body) | Choose **Bite arriving**. Tap the falling group and change to **Cutaway**. Return to the body to see **Mixing** at the original time. | A group enters, the liquid rises and ripples, and the same portions appear in the section. Under Water choose **Sip arriving**. |
