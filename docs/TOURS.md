@@ -504,6 +504,8 @@ From an airway choose **Air sac** or from a muscle choose **Fibres**. Tap the wa
 
 ## Heart and blood vessels
 
+[Pause on the heart surface](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&organ=heart&beat=.715). Stop the beat where you want it. Keep watching the upper vessels as you pull the lower slider. [See all four chambers](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&organ=heart&beat=.715&view=chambers~surface~~wall&cut=93&pose=.3567896,.8369233,.3971384,-.0020112,-.0164407,.018943&angle=surface), choose a chamber and **Enter** to see the valve move. **Back to section** returns to the same cut. Slow playback takes four seconds per beat.
+
 [Follow one mitral leaflet](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=chambers~~FJ2420&beat=.279&still=1&angle=in-lv-mitral&cut=93&pose=0.498348,-0.496996,0.710383,0,0,0). Compare the gold free edge with the teal attachment. Try **Filling**, then **Ejection**. Tap the other flap next to the seam and choose **Other side** to face the same selection from the atrium. Switch the viewpoint to **Left ventricle → aortic** or **Right ventricle → pulmonary** to look through a different valve. The section still selects whole valves.
 
 [Look back through the aortic valve](http://localhost:3016/body/?case=run&dose=60&t=48&organ=heart&view=aorta~chambers&beat=.74&still=1&pose=-.5130285,.8520472,.1040058,0,0,0&angle=coronary-root&cut=100). Find the Y where three edges meet. Choose **Ejection** and look past those edges into the left ventricle. **Recoil** closes the seam. Look at the two flow readings as it closes.

@@ -1931,3 +1931,55 @@
     padding: 8px 7px;
   }
 }
+/* A heartbeat stays below the heart even when the wall closes.
+   The beat and cut sliders need their own touch rows on a phone. */
+.lab.whole .bodyScene.study.fittedRows.dissection.heartWall {
+  grid-template-rows: minmax(52px, auto) minmax(0, 1fr) 59px 37px 43px;
+}
+.lab.whole .bodyScene.study.fittedRows.dissection.heartWall > .sites {
+  padding-top: 12px;
+}
+@media (max-width: 1190px) {
+  .lab.whole .bodyScene.study.fittedRows.dissection.heartWall {
+    grid-template-rows: minmax(68px, auto) minmax(0, 1fr) 96px 35px 42px;
+  }
+  .lab.whole .bodyScene.study.fittedRows.dissection.heartWall > .sites {
+    padding: 0 0 2px;
+    overflow: visible;
+  }
+  .lab.whole .dissection.heartWall .chamberDial {
+    flex-direction: column;
+    gap: 19px;
+  }
+}
+
+.whole .supplyDial .beatSpeed {
+  white-space: nowrap;
+  color: #b6c7d4;
+  font-size: 11px;
+  margin-right: 3px;
+}
+@media (max-width: 1190px) {
+  .lab.whole .bodyScene.study.dissection.heartWall > .partPick {
+    align-self: start;
+    min-height: 46px;
+  }
+  .lab.whole .bodyScene.study.dissection.heartWall > .supplyMarks {
+    overflow: visible;
+  }
+  .lab.whole .bodyScene.study.dissection.heartWall .supplyDial {
+    top: calc(100% + 54px);
+  }
+}
+
+.whole .supplyMarks .supplyDial:has(.beatSpeed) output {
+  font-size: 12px;
+  width: 56px;
+  flex: none;
+}
+.whole .supplyMarks .supplyDial:has(.beatSpeed) input {
+  background: linear-gradient(#906655, #906655) center/100% 5px no-repeat;
+  height: 30px;
+  margin: 0;
+  touch-action: none;
+}

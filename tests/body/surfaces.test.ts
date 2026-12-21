@@ -204,6 +204,51 @@ test("the assembled body retains every selectable range, group and connection", 
   });
   const body = await loadBody(new AbortController().signal);
   await t.test(
+    "The closed heart and the cut use the same atlas coordinates on either side of a chamber visit",
+    async () => {
+      const { cardiacSection } = await import("../../app/body/chamberSection");
+      const surface = body.get("heart")!.geometry;
+      const scene = cardiacSection(body);
+      const wall = studyFor("heart", "chambers~surface~lv~wall", "run")!;
+      const f = snapshot(createBody());
+      const a = heartCycle({ heartRate: 72, strokeVolume: 70, map: 92, sympathetic: 0.15 });
+      try {
+        let mesh: T.Mesh | undefined;
+        scene.group.traverse((o) => {
+          if (
+            o instanceof T.Mesh &&
+            o.geometry.getAttribute("fat") &&
+            o.geometry.attributes.position.count === surface.attributes.position.count
+          )
+            mesh = o;
+        });
+        assert.ok(mesh);
+        const original = surface.attributes.position;
+        for (const inside of [false, true, false]) {
+          scene.update(f, 0, 0, "lv", 0.93, 0.31, undefined, {
+            ...wall,
+            pulse: a,
+            inRoom: inside ? "lv" : undefined,
+          });
+          scene.group.updateMatrixWorld(true);
+          if (inside) {
+            assert.deepEqual(scene.group.position.toArray(), [0, 0, 0]);
+            continue;
+          }
+          for (let i = 0; i < original.count; i += Math.ceil(original.count / 83)) {
+            const atlas = new T.Vector3().fromBufferAttribute(original, i);
+            const copy = new T.Vector3()
+              .fromBufferAttribute(mesh.geometry.attributes.position, i)
+              .applyMatrix4(mesh.matrixWorld);
+            assert.ok(atlas.distanceTo(copy) < 0.001);
+          }
+        }
+      } finally {
+        scene.dispose();
+      }
+    },
+  );
+  await t.test(
     "A small pancreatic tributary and main duct contain the journey up to the illustrated join",
     () => {
       const source = body.structures.get("FJ1896")!;

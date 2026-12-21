@@ -167,6 +167,9 @@ export function localHeartReading(c: HeartCycle, phase: number, target: string) 
     detail: "Upstream minus downstream pressure",
   };
 }
+// sectionFromBody recentres a private copy for close visits. Put it back
+// in atlas millimetres when a visitor opens the wall in the surface view.
+export const heartOrigin = new T.Vector3(20, 1332, 22);
 export function cardiacSection(body?: BodyMeshes): InteriorScene {
   const group = new T.Group();
   const surface = body!.get("heart")!.geometry;
@@ -202,6 +205,8 @@ export function cardiacSection(body?: BodyMeshes): InteriorScene {
       }
       group.visible = true;
       deep.visible = inside = !!info.inRoom;
+      if (info.surfaceWall && !inside) group.position.copy(heartOrigin);
+      else group.position.set(0, 0, 0);
       const focus = target === info.inRoom ? null : (chamberParts.find((part) => part === target) ?? null);
       const room = info.kind === "chambers" ? info.inRoom : undefined;
       blood.update(

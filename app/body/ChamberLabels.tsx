@@ -37,13 +37,16 @@ export function alignChambers(
   cycle: HeartCycle,
   t: number,
   opening: number,
+  offset?: Vector3,
 ) {
   const panel = board.querySelector<HTMLElement>(".chamberLabels");
   if (!panel) return;
   const w = canvas.clientWidth,
     h = canvas.clientHeight;
   const face = -camera.getWorldDirection(eye).dot(fourChamberNormal);
-  const size = camera.position.distanceTo(anchor.set(0, -12, 0)) * 2 * Math.tan((camera.fov * Math.PI) / 360);
+  anchor.set(0, -12, 0);
+  if (offset) anchor.add(offset);
+  const size = camera.position.distanceTo(anchor) * 2 * Math.tan((camera.fov * Math.PI) / 360);
   const reference = (h * 161) / size;
   const edge = Math.max(0.5 * w - 0.373 * reference, Math.min(84, 0.5 * w - 0.318 * reference));
   if (opening < 74 || face < 0.92 || h < 135 || edge < 65 || size < 142 || size > 232) {
@@ -59,7 +62,9 @@ export function alignChambers(
       vent = id.endsWith("v");
     anchor.copy(chamberCenters[id]);
     anchor.y += (vent ? 8 : 4) * lift;
-    anchor.addScaledVector(fourChamberNormal, height - anchor.dot(fourChamberNormal)).project(camera);
+    anchor.addScaledVector(fourChamberNormal, height - anchor.dot(fourChamberNormal));
+    if (offset) anchor.add(offset);
+    anchor.project(camera);
     const x = (1 + anchor.x) * w * 0.5,
       y = (1 - anchor.y) * h * 0.5;
     return { id, x, y, left, vent };

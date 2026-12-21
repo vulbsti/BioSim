@@ -12,7 +12,9 @@ export function CoronaryLabels({
   moving,
   toggle,
   children,
+  beatOnly,
 }: {
+  beatOnly?: boolean;
   children?: import("react").ReactNode;
   selected: string;
   choose: (id: string) => void;
@@ -22,8 +24,13 @@ export function CoronaryLabels({
   toggle: () => void;
 }) {
   return (
-    <div className="archMarks supplyMarks" role="group" aria-label="Heart muscle supply">
+    <div
+      className="archMarks supplyMarks"
+      role="group"
+      aria-label={beatOnly ? "Heartbeat at the surface" : "Heart muscle supply"}
+    >
       {!close &&
+        !beatOnly &&
         supplyMap.map(({ id, name }) => (
           <div key={id} hidden data-branch={id}>
             <svg aria-hidden="true">
@@ -41,7 +48,7 @@ export function CoronaryLabels({
           </div>
         ))}
       <div className="supplyDial">
-        <button type="button" onClick={toggle}>
+        <button type="button" onClick={toggle} title="Slow motion · four seconds per beat">
           {moving ? "Pause beat" : "Play beat"}
         </button>
         <input
@@ -52,6 +59,7 @@ export function CoronaryLabels({
           onChange={(e) => seek(Number(e.target.value) / 1000)}
         />
         <output />
+        {beatOnly && <span className="beatSpeed">4 s/beat</span>}
       </div>
       {children}
     </div>
