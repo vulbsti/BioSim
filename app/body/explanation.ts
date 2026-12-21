@@ -318,6 +318,14 @@ export function insight(data: Series, i: number, k: Metric) {
     );
   }
   if (data.id === "meal") {
+    if (k === "mealStored")
+      return (
+        "The liver holds " +
+        display(f, "mealLiver") +
+        " g and skeletal muscle holds " +
+        display(f, "mealMuscle") +
+        " g of this meal’s sugar as glycogen. Each sample shows tissue from a much larger store."
+      );
     if (data.trial === "protease")
       return data.recipe === "mixed"
         ? display(f, "proteinProcessed") +

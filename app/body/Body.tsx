@@ -1235,6 +1235,18 @@ export default function Body() {
     study(facial.view);
   }
   function navigateStudy(next: string) {
+    if (!focus && id === "meal" && (next === "lobule~body" || next === "reserve~body")) {
+      run(false);
+      choose(next === "lobule~body" ? "liver" : "muscle");
+      study(next);
+      return;
+    }
+    if (next === "body" && (depth?.kind === "lobule" || depth?.kind === "reserve") && id === "meal") {
+      choose(null);
+      saveMetric("mealStored");
+      pick("mealStored");
+      return;
+    }
     if (facial && next === facial.view) {
       enterActivity();
       return;

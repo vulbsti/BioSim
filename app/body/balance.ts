@@ -129,6 +129,8 @@ export function intestinalBalance(drink: boolean, portion: Portion) {
 // gram outside the stores. Keep combined pools as whole-body totals.
 export function mealLocation(key?: Metric) {
   switch (key) {
+    case "mealStored":
+      return "glycogen";
     case "mealDigest":
     case "proteinDigest":
     case "fatDigest":
@@ -144,6 +146,14 @@ export function mealLocationNote(key: Metric, f: Frame) {
   const place = mealLocation(key);
   const part = tracing(f, key);
   const what = part === "Carbs" ? "carbs" : part.toLowerCase();
+  if (place === "glycogen")
+    return {
+      title: "Sugar set aside",
+      note:
+        f.mealStored > 0
+          ? "Gold marks sugar from this meal stored as glycogen. Muted clusters are older reserves. Open either sample. Each amount covers the whole tissue."
+          : "The muted stores were here before this meal. Move the clock forward to see the first gold deposits in liver and muscle.",
+    };
   if (place === "digesting") {
     const a = part === "Carbs" ? f.stomach : part === "Fat" ? f.stomachFat : f.stomachProtein;
     const b = part === "Carbs" ? f.gut : part === "Fat" ? f.gutFat : f.gutProtein;

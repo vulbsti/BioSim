@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Food left in the gut](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=90&still=1&trace=mealDigest) · [From the intestine to the liver](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=90&still=1&trace=mealCirculating) · [Fat in lymph](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=90&still=1&trace=lymphFat) · [PR 419](https://github.com/vulbsti/BioSim/pull/419). The selected amount changes which organs or collecting vessels stand out. The overview holds the same camera and minute while you compare.
+**Current work.** [See where the sugar is stored](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=90&still=1&trace=mealStored) · [PR 420](https://github.com/vulbsti/BioSim/pull/420). Compare two tissue samples at one minute. Each window opens the working tissue. **Back to stores** returns to the same view.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Trace the remaining totals. Separate reserves from use or conversion. Show where stored carbohydrate goes using the actual hepatic and muscle amounts. Use the supplied model pools for totals with no specific tissue assignment. Avoid lighting up a whole organ on the strength of a whole-body number.
+**Next visible work.** Trace **Used**. Follow the tagged material into the tissues that consume or convert it. Keep their sum equal to the displayed whole-body amount. Separate the paths of fat and protein from carbohydrate.
 
-**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 406, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 419 all 371 Body checks passed. Pulse passed 15 checks at PR 412 and its browser walkthrough at PR 406. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 413 all 195 previews decoded, including 150 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 406, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 420 all 371 Body checks passed. Pulse passed 15 checks at PR 412 and its browser walkthrough at PR 406. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 413 all 195 previews decoded, including 150 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Follow stored meal sugar · [PR 420](https://github.com/vulbsti/BioSim/pull/420)
+
+- [See where the sugar is stored](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=90&still=1&trace=mealStored). At minute 45 of this example the model holds 5.62 g in liver glycogen and 2.17 g in muscle glycogen. The two amounts add to the displayed 7.8 g. Rewind, compare the deposits, enter either sample and return. The labels cover the whole liver and all skeletal muscle. The magnified fields show representative tissue.
+- Check both entrances, updated readings, pause, time, framing and deselection on a phone and desktop. The full walkthrough at PR 415 also exposed a wrapped description that pushed both stomach entry labels below the edge at 360 × 800. Keep the description just below the two entrances in portrait. Check both touch targets after selecting and after returning.
 
 ### 21 December · Find a selected amount on the body · [PR 419](https://github.com/vulbsti/BioSim/pull/419)
 

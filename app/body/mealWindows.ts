@@ -9,6 +9,27 @@ export const windows = [
   { key: "pancreas", kind: "islet", point: [-25, 1111, 22], scale: 119, name: "Pancreas" },
   { key: "muscle", kind: "reserve", point: [75, 665, 34], scale: 111, name: "Muscle" },
 ] as const;
+// Two sites on the atlas surfaces. Each label reports the amount
+// for the entire organ or muscle compartment. Keep both samples at a
+// fixed scale while the tagged deposits change on the experiment clock.
+export const storageWindows = [
+  {
+    key: "liver-store",
+    kind: "lobule",
+    name: "Liver",
+    point: [-78.4, 1195.1, 79.8],
+    scale: 103,
+    metric: "mealLiver",
+  },
+  {
+    key: "muscle-store",
+    kind: "reserve",
+    name: "Muscle",
+    point: [101.1, 981.3, 67.9],
+    scale: 104,
+    metric: "mealMuscle",
+  },
+] as const;
 export const liverWindows = [
   { key: "liver", kind: "sinusoids", point: [-64, 1193, 43], scale: 116, name: "Liver" },
   windows[1],
@@ -202,6 +223,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const swallow = !!items[0]?.axis;
       const section = items[0]?.key === "section";
       const bite = items[0]?.key === "bite";
+      const storage = items[0]?.key === "liver-store";
       lens.layers.set(bite ? 1 : 0);
       const emptying = items[0]?.kind === "bend";
       const side = Math.round(
@@ -215,7 +237,9 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                 ? Math.min(w * 0.267, h * 0.374, 246)
                 : blood
                   ? Math.min(w * 0.226, h * 0.317, 184)
-                  : Math.min(w * 0.295, h * 0.432, 268),
+                  : storage
+                    ? Math.min(w * 0.283, h * 0.39, 252)
+                    : Math.min(w * 0.295, h * 0.432, 268),
       );
       diameter = section ? side : 0;
       const res = Math.round(
@@ -247,19 +271,23 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
                             : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
-            bite
-              ? side * 0.5 + Math.max(5, h * 0.055)
-              : section
-                ? h * 0.384
-                : item.below
-                  ? h * 0.63
-                  : swallow
-                    ? h * (i ? 0.64 : 0.305)
-                    : blood
-                      ? h * (i ? 0.566 : 0.38)
-                      : i
-                        ? Math.min(h * 0.573, h - 60 - side * 0.5)
-                        : h * 0.306,
+            storage
+              ? i
+                ? Math.min(h * 0.572, h - (w > 400 ? 112 : 88) - side * 0.5)
+                : h * 0.265
+              : bite
+                ? side * 0.5 + Math.max(5, h * 0.055)
+                : section
+                  ? h * 0.384
+                  : item.below
+                    ? h * 0.63
+                    : swallow
+                      ? h * (i ? 0.64 : 0.305)
+                      : blood
+                        ? h * (i ? 0.566 : 0.38)
+                        : i
+                          ? Math.min(h * 0.573, h - 60 - side * 0.5)
+                          : h * 0.306,
           );
         const x = Math.round(cx - side / 2),
           y = Math.round(cy - side / 2);

@@ -12478,6 +12478,48 @@ try {
     await p.locator("canvas[data-nutrient=Fat]:not([data-meal-place])").waitFor();
     assert.equal(await cv.getAttribute("data-camera"), eye);
   }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=90&still=1&trace=mealStored");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]"),
+      clock = p.getByLabel("Experiment time"),
+      liver = p.getByRole("button", { name: "Enter liver glycogen stores" }),
+      muscle = p.getByRole("button", { name: "Enter muscle glycogen stores" });
+    await p.locator("canvas[data-meal-place=glycogen]").waitFor();
+    await p.locator("[data-loupe=muscle-store][data-rect]").waitFor();
+    await p.waitForTimeout(550);
+    const pose = await cv.getAttribute("data-camera"),
+      bounds = await cv.boundingBox();
+    assert.match(await liver.innerText(), /5\.62 g/);
+    assert.match(await muscle.innerText(), /2\.17 g/);
+    const sample = await muscle.screenshot();
+    await clock.fill("0");
+    await ready();
+    await p.waitForTimeout(540);
+    assert.match(await liver.innerText(), /0\.00 g/);
+    assert.match(await muscle.innerText(), /0\.00 g/);
+    assert.ok(!sample.equals(await muscle.screenshot()));
+    await clock.fill("90");
+    await ready();
+    await p.waitForTimeout(560);
+    for (const [place, kind] of [
+      [liver, "lobule"],
+      [muscle, "reserve"],
+    ] as const) {
+      await place.click();
+      await p.locator("canvas[data-tissue=" + kind + "]").waitFor();
+      await click("Back to stores");
+      await p.locator("[data-loupe=liver-store][data-rect]").waitFor();
+      await p.waitForTimeout(550);
+      assert.equal(await clock.inputValue(), "90");
+      assert.equal(await cv.getAttribute("data-camera"), pose);
+      assert.deepEqual(await cv.boundingBox(), bounds);
+    }
+    await p.locator(".shares button").filter({ hasText: "Stored" }).click();
+    await p.locator("canvas[data-nutrient=Carbs]:not([data-meal-place])").waitFor();
+    assert.equal(await p.locator(".storeGlass").count(), 0);
+    assert.equal(await cv.getAttribute("data-camera"), pose);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

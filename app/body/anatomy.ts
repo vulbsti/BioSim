@@ -1854,7 +1854,15 @@ export function paint(
     }
     // Isolate the selected stage on the same body. The lumen belongs
     // to the first stage, the collecting vessels to the next.
-    if (location && obj.visible && k !== "skin" && k !== "bones") {
+    if (location === "glycogen" && k === "muscle") {
+      // The abdominal wall and limbs provide context for a muscle
+      // sample. The amount is for all muscle, without a regional split.
+      obj.visible = true;
+      dim = true;
+      u.nearby.value = 0.34;
+    } else if (location === "glycogen" && k === "liver") {
+      dim = false;
+    } else if (location && obj.visible && k !== "skin" && k !== "bones") {
       if (location !== "digesting" || (k !== "stomach" && k !== "gut")) {
         dim = true;
         u.nearby.value =

@@ -323,6 +323,8 @@ Try the [liver cutaway](http://localhost:3016/body/?case=meal&dose=75&food=mixed
 
 Open [Meal at minute 45](http://localhost:3016/body/?case=meal&dose=75&t=90). Watch the gold contents, teal pancreatic activity and vessels carrying absorbed sugar to the liver. Choose **Liver → Inside → Gut veins** to inspect the available inlet. Choose **Full body** to see a muscle storage reading. The colors and waves illustrate the model on atlas surfaces.
 
+[See where the sugar is stored](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=90&still=1&trace=mealStored). Choose **Stored** under **Carbs**. At 45 minutes, compare what the liver and muscles have saved. Enter either window and use **Back to stores** to return. Drag the clock back to the start to see how much of this particular meal was stored then.
+
 Try [a meal after 90 minutes](http://localhost:3016/body/?case=meal&dose=75&t=180). Select **Stored** in the breakdown to see reserves built from that meal. Compare this with **Liver glycogen**, which also includes pre-existing reserves. The bars use the engine’s nutrient tags. Values are rounded for display.
 
 ## Insulin and storage
