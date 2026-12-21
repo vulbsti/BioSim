@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Oxygen at the thigh](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&angle=surface&full=1&windows=off&pose=0,0,1,0,0,0&leg=supply&legWall=FJ2143&legPass=.41) · [A vein in the left calf](http://localhost:3016/body/?case=run&dose=60&t=48&still=1&angle=surface&full=1&windows=off&pose=0,0,1,0,0,0&leg=return&legWall=FJ2102&phase=.36) · [PR 433](https://github.com/vulbsti/BioSim/pull/433). Drag the small slider, enter the circle, scrub further and step back to the selected leg vessel. The two scales share the position. The calf slider moves both the step and the small vein.
+**Current work.** [Select a red cell in muscle](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=fibres~leg~carrier-1&angle=fibre-wall&pose=.0583,.1384,.9887,0,0,0&cut=100&still=1&phase=.54&full=1&leg=supply&legWall=FJ2143&stride=.08&windows=off) · [Travel with the cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=muscle&view=fibres~leg~carrier-1&angle=along-wall&pose=.0583,.1384,.9887,0,0,0&cut=100&still=1&phase=.563&full=1&leg=supply&legWall=FJ2143&stride=.08&windows=off) · [PR 434](https://github.com/vulbsti/BioSim/pull/434). Select a passing cell in place, scrub its journey or press **Follow**. Compare the remaining blue pairs and the gold pairs reaching a highlighted mitochondrion at 8:00 and 20:30. Go back to the same leg vessel.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Inspect one passing red cell in muscle. Preserve the current frame and separate the oxygen it retains from the smaller load it releases. Check the visual result along the capillary and back on the leg.
+**Next visible work.** Hold a moment in Watch together and enlarge either window. Check that the illustrated action, time and selected side survive the change of scale, a shared link and the way back. Check all four experiments. Review whether someone can see a cause and its consequence at each scale.
 
-**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 433 all 382 Body checks passed. Pulse passed 15 checks at PR 421 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 434 all 383 Body checks passed. Pulse passed 15 checks at PR 421 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,13 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · One red cell passing a muscle fibre · [PR 434](https://github.com/vulbsti/BioSim/pull/434)
+
+- A surface pick on any of twelve red cells or an oxygen pair holds the frame. The cell, retained oxygen, departing oxygen and one receiving mitochondrion stay bright. Other cells and tissue turn translucent. The comparison is per litre of blood for all skeletal muscle.
+- **Follow** travels with the chosen example. A local slider moves it in either direction including through the former four-cell repeat. Links to this view save the chosen cell's progress. Stepping back recovers the capillary camera. Returning out of the sample restores the matching local leg phase.
+- Checked real taps, reversible travel, changed oxygen split in recovery and a saved link in both browser sizes. At the example effort and 8:00 the displayed split is 78 mL/L onward and 115 mL/L transferred. At 20:30 it is 186 and 10. The burden and the timing of any individual red cell remain unknown.
+- The wider walkthrough at PR 430 stopped where the meal test counted **Watch together** as a third destination. It now checks two entry choices and the paired control separately. Replayed the route through release, storage and the kidney successfully. The whole walkthrough needs another run.
 
 ### 21 December · See tissue work beside a leg vessel · [PR 433](https://github.com/vulbsti/BioSim/pull/433)
 

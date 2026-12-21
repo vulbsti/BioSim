@@ -1569,3 +1569,67 @@
     }
   }
 }
+
+/* Keep the two portions of the sample visible without shifting the canvas. */
+.whole .fibreRoom .cellCargo {
+  position: absolute;
+  z-index: 4;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 13px;
+  align-items: center;
+  padding: 5px 6px 5px 13px;
+  border: 1px solid #61858d7d;
+  border-radius: 24px;
+  background: #06171ff0;
+  color: #e9f4f5;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.whole .fibreRoom .cellCargo b {
+  color: #96f1ff;
+  font-weight: 600;
+}
+.whole .fibreRoom .cellCargo b + b {
+  color: #ffdc96;
+}
+.whole .fibreRoom .cellCargo button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 20px;
+  background: #94edda;
+  color: #142931;
+  padding: 7px 13px;
+  font: inherit;
+  font-weight: 650;
+}
+.whole .fibreRoom .sites .airPocketPicker {
+  width: 75px;
+  max-width: 75px;
+  padding-inline: 4px;
+}
+@media (max-width: 710px) {
+  .whole .fibreRoom .cellCargo {
+    top: 72px;
+    font-size: clamp(10px, 3.12vw, 12px);
+    gap: 8px;
+  }
+}
+
+@media (min-width: 1120px) and (min-height: 600px) {
+  .whole .fibreRoom.maximized .cellCargo {
+    top: 5px;
+  }
+}
+@media (max-width: 350px) {
+  .whole .fibreRoom .cellCargo {
+    gap: 6px;
+    padding-left: 9px;
+  }
+  .whole .fibreRoom .cellCargo button {
+    padding-inline: 9px;
+  }
+}

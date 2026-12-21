@@ -105,6 +105,7 @@ import { juicePathStudy } from "./pancreaticJourneyStudy";
 import { biliaryStudy } from "./biliaryStudy";
 import { fatStudy } from "./lipids";
 import { capacityStudy } from "./capacityStudy";
+import { carrierId } from "./fibreExchange";
 import { cellId } from "./oxygenCarrier";
 import { hemoglobinStudy, type BloodSample } from "./bloodStudy";
 import { display, type Metric, type Frame, type Case } from "./model";
@@ -661,7 +662,8 @@ export function targetAddress(d: Study, target: string) {
       d.kind === "bend" ||
       d.kind === "bronchiole" ||
       d.kind === "alveoli" ||
-      d.kind === "air-sac") &&
+      d.kind === "air-sac" ||
+      d.kind === "fibres") &&
     target === d.targetGroup
   )
     target = d.target;
@@ -1144,7 +1146,7 @@ export function studyFor(
       trace: muscle ? "extraction" : "content",
       name: "Red cells",
       note: muscle
-        ? "Haemoglobin releases oxygen as blood passes the muscle. The cells leave with some oxygen still bound."
+        ? "Tap one cell or choose its number. Hemoglobin releases some of its oxygen as blood passes this muscle. Watch what remains on board."
         : "Tap one passing cell or pick its number. Follow it to watch oxygen cross the wall and travel toward the left side of the heart.",
     },
     {
@@ -1191,7 +1193,7 @@ export function studyFor(
       color: "#ffca70",
       note: "Amber groups mark carbon dioxide moving from blood into the air space. Breathing out carries it away.",
     });
-  const chosen = muscle ? 0 : cellId(target),
+  const chosen = muscle ? carrierId(target) : cellId(target),
     carrier = !!chosen || target === "cells";
   const site = sites.find((s) => s.id === (chosen ? "cells" : target));
   return {
@@ -1202,12 +1204,15 @@ export function studyFor(
     sites,
     opening: muscle ? "Open muscle fibre" : "Open air sac wall",
     title: chosen ? "Red cell " + chosen : (site?.name ?? (muscle ? "Oxygen at work" : "Inside an air sac")),
-    note: chosen
-      ? "Follow this cell as it squeezes through the capillary. Blue pairs show the changing oxygen load of a blood sample. The passage repeats once per illustrated breath."
-      : (site?.note ??
-        (muscle
-          ? "Watch oxygen leave red cells in blue pairs and reach the gold mitochondria. At the capillary, scrub O₂ crossing to slow the transfer."
-          : "The shared wall holds a capillary, enlarged here. Follow oxygen into a passing cell and carbon dioxide into the air. Scrub a breath to slow the exchange.")),
+    note:
+      chosen && muscle
+        ? "Choose Follow to travel with this cell. Blue pairs stay with it. Gold pairs move through the capillary wall to a mitochondrion. The amounts describe a litre of blood across muscle, illustrated on one cell."
+        : chosen
+          ? "Follow this cell as it squeezes through the capillary. Blue pairs show the changing oxygen load of a blood sample. The passage repeats once per illustrated breath."
+          : (site?.note ??
+            (muscle
+              ? "Watch oxygen leave red cells in blue pairs and reach the gold mitochondria. At the capillary, scrub O₂ crossing to slow the transfer."
+              : "The shared wall holds a capillary, enlarged here. Follow oxygen into a passing cell and carbon dioxide into the air. Scrub a breath to slow the exchange.")),
     scope: muscle
       ? "All skeletal muscles"
       : chosen
@@ -1215,13 +1220,16 @@ export function studyFor(
         : carrier
           ? "Systemic arterial blood"
           : "Both lungs",
-    metrics: muscle
-      ? ["muscleUse", "delivery", "extraction"]
-      : chosen
-        ? ["venousContent", "content", "capacity"]
-        : carrier
-          ? ["content", "saturation", "bound", "dissolved"]
-          : ["uptake", "clearance", "ventilation"],
+    metrics:
+      muscle && chosen
+        ? ["content", "muscleOutlet", "extraction"]
+        : muscle
+          ? ["muscleUse", "delivery", "extraction"]
+          : chosen
+            ? ["venousContent", "content", "capacity"]
+            : carrier
+              ? ["content", "saturation", "bound", "dissolved"]
+              : ["uptake", "clearance", "ventilation"],
     back: muscle
       ? parent === "leg"
         ? "Back to leg vessel"
@@ -1236,7 +1244,7 @@ export function studyFor(
               ? "Back to airway"
               : "Back to lungs",
     reading: (f) =>
-      chosen
+      chosen && !muscle
         ? "Blood enters with " +
           Math.round(f.venousContent) +
           " and leaves with " +

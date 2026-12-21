@@ -10917,3 +10917,62 @@ test("Each leg has its own muscle example and calf phase", async () => {
     assert.equal(studyFor("muscle", targetAddress(sample, sample.sites[0].id), "run")?.parent, "leg");
   }
 });
+test("One muscle carrier keeps its load, landing site and identity across the short loop", async () => {
+  const { phaseAtCell, transitFraction, carrierId, cargoLabel, oxygenSplit, leavingAt } =
+    await import("../../app/body/fibreExchange");
+  const { fibreScene } = await import("../../app/body/fibres");
+  const { timeline } = await import("../../app/body/model");
+  const f = timeline("run", 60)[48],
+    example = fibreScene();
+  const amounts = oxygenSplit(f);
+  assert.equal(amounts.stays + amounts.leaves, Math.round(f.content));
+  assert.equal(amounts.stays, Math.round(f.muscleOutlet));
+  assert.deepEqual(oxygenSplit({ content: 120, muscleOutlet: 151 }), { stays: 120, leaves: 0 });
+  for (let id = 1; id <= 12; id++) {
+    const key = "carrier-" + id,
+      d = studyFor("muscle", "fibres~leg~" + key, "run")!;
+    assert.equal(d.target, key);
+    assert.equal(d.targetGroup, "cells");
+    assert.equal(targetAddress(d, "cells"), "fibres~leg");
+    assert.equal(carrierId(key), id);
+    const where = leavingAt((id - 1) % 4);
+    assert.equal(cargoLabel(id, where - 0.045, f), "Carrying");
+    assert.equal(cargoLabel(id, where + 0.04, f), "Releasing");
+    for (const t of [0.027, 0.264, 0.5, 0.701, 0.934]) {
+      const clock = phaseAtCell(id, t);
+      assert.ok(clock >= 0 && clock < 3);
+      assert.ok(Math.abs(transitFraction(clock, id - 1) - t) < 1e-8);
+    }
+  }
+  for (const invalid of ["carrier-0", "carrier-01", "carrier-13", "carrier-1!", "red-1"]) {
+    assert.equal(carrierId(invalid), 0);
+    assert.equal(studyFor("muscle", "fibres~leg~" + invalid, "run")?.target, "");
+  }
+  const cells = example.group.children.filter((m) => m.name === "cells") as T.Mesh<
+    T.BufferGeometry,
+    T.Material
+  >[];
+  const update = (key: string, q: number) => {
+    example.update(f, 0, 0, key, 1, q);
+    example.group.updateMatrixWorld(true);
+    return cells[0].getWorldPosition(new T.Vector3());
+  };
+  const before = update("", 0.33);
+  const ray = new T.Raycaster(before.clone().add(new T.Vector3(0, 0, 6)), new T.Vector3(0, 0, -1));
+  assert.equal(example.pick(ray), "carrier-1");
+  assert.deepEqual(update("carrier-1", 0.33), before);
+  assert.equal(cells[0].material.opacity, 1);
+  assert.ok(cells.slice(1).every((m) => m.material.opacity < 0.2));
+  const goals = example.group.children.filter((m) => m.name === "mitochondria") as T.Mesh<
+    T.BufferGeometry,
+    T.Material
+  >[];
+  assert.equal(goals.filter((m) => m.material.opacity === 1).length, 3);
+  const x = update("carrier-1", 0.9999),
+    y = update("carrier-1", 1.0001);
+  assert.ok(y.x > x.x && x.distanceTo(y) < 0.005);
+  assert.deepEqual(update("carrier-1", 0.33), before);
+  update("cells", 0.33);
+  assert.ok(cells.every((m) => m.material.opacity === 1));
+  example.dispose();
+});
