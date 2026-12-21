@@ -13102,3 +13102,106 @@ body:has(.whereAtlas[open]) {
     display: none;
   }
 }
+/* Let the figure use the space left by the controls and two live entrances.
+   A selection uses the very same box, including the accounting views. */
+@media (max-width: 710px) and (min-height: 701px) and (orientation: portrait) {
+  .whole:not(.journey):has(.bodyScene.mealStage:not(.compareInsulin, .maximized)) {
+    header {
+      height: 88px;
+      padding-top: 4px;
+    }
+    .bodyScene.mealStage:not(.compareInsulin) {
+      height: clamp(383px, 100svh - 363px, 680px);
+      margin-block: 2px;
+    }
+    .intro .entryViews button {
+      height: clamp(54px, 9svh, 74px);
+    }
+  }
+}
+
+/* A chosen reading and a selected body part are distinct. Keep the
+   outline on the actual selection until the visitor taps it again. */
+.whole .bodyScene.mealStage .tag[aria-pressed="true"] {
+  color: #e6fff9;
+  background: #123738f5;
+  border-radius: 10px;
+  box-shadow:
+    inset 0 0 0 1px #80e6d7b0,
+    0 2px 16px #00111999;
+  z-index: 2;
+}
+.whole .mealStage .tag[aria-pressed="true"] i:after {
+  width: 8px;
+  height: 8px;
+  top: -3px;
+  right: -4px;
+  box-shadow:
+    0 0 0 4px #15343e,
+    0 0 0 6px #83ebda,
+    0 0 12px 6px #72edd866;
+}
+@media (hover: hover) {
+  .whole .bodyScene.mealStage .tag[aria-pressed="false"]:is(:hover, :focus-visible) {
+    background: #1a2c3aed;
+    border-radius: 10px;
+    box-shadow: inset 0 0 0 1px #84d9c56e;
+  }
+}
+@media (max-width: 710px) {
+  .whole:not(.journey):has(.mealStage:not(.maximized)) {
+    .bodyScene.mealStage {
+      order: -3;
+    }
+    .intro.selectedNote > .organActions {
+      order: -2;
+      margin-block: 4px;
+      align-self: stretch;
+      justify-content: center;
+    }
+    .intro.selectedNote > .organActions > button {
+      min-height: 40px;
+    }
+  }
+}
+
+.whole .intro .alsoInspect {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: center;
+  color: #c5e6ef;
+  background: #16222e;
+  padding: 8px 9px;
+  border: 1px solid #384f62;
+  border-radius: 22px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.whole .alsoInspect:is(:hover, :focus-visible) {
+  background: #213c48;
+  color: white;
+}
+.whole .intro .organActions:has(.alsoInspect) {
+  gap: 5px;
+}
+@media (max-width: 370px), (min-width: 961px) and (max-width: 1580px) {
+  .whole .intro .organActions:has(.alsoInspect) .organScenes[aria-haspopup] {
+    min-width: 36px;
+    justify-content: center;
+    padding-inline: 6px;
+  }
+  .whole .organActions:has(.alsoInspect) .organScenes[aria-haspopup] span {
+    display: none;
+  }
+}
+@media (max-width: 710px) {
+  .whole:not(:has(.maximized)) .intro.selectedNote:has(> .organEntries) > p.organNow {
+    order: 0;
+    margin-block: 4px;
+  }
+  .whole .intro .organActions:has(.alsoInspect) .organScenes[aria-haspopup] {
+    min-width: 40px;
+  }
+}

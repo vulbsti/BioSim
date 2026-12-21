@@ -10375,3 +10375,40 @@ test("The same oxygen symbols stay on the turning cell", () => {
     d.dispose();
   }
 });
+import { organNow } from "../../app/body/organNow";
+test("Selecting a related organ describes the same nutrient at the same time", () => {
+  const meal = timeline("meal", 75, false, null, "mixed");
+  const f = meal[90];
+  for (const [kind, remaining, inside] of [
+    ["Carbs", f.stomach, f.gut],
+    ["Protein", f.stomachProtein, f.gutProtein],
+    ["Fat", f.stomachFat, f.gutFat],
+  ] as const) {
+    const stomach = organNow("meal", "stomach", f, kind)!;
+    assert.equal(stomach.next, "gut");
+    const gut = organNow("meal", stomach.next, f, kind)!;
+    assert.ok(stomach.note.includes(remaining.toFixed(1) + " g"));
+    assert.ok(stomach.note.includes(inside.toFixed(1) + " g"));
+    assert.ok(gut.note.includes(inside.toFixed(1) + " g"));
+    assert.notEqual(organNow("meal", "stomach", meal[0], kind)!.note, stomach.note);
+    if (kind === "Fat") {
+      assert.match(gut.note, /lymph/);
+      assert.equal(gut.next, "vessels");
+    } else {
+      assert.equal(gut.next, "liver");
+      assert.ok(
+        gut.note.includes((kind === "Carbs" ? f.taggedPortal : f.proteinPortal).toFixed(1) + " mg/dL"),
+      );
+    }
+  }
+  const drink = timeline("drink", 600)[48];
+  const gut = organNow("drink", "gut", drink, "Carbs")!,
+    kidneys = organNow("drink", gut.next, drink, "Carbs")!,
+    bladder = organNow("drink", kidneys.next, drink, "Carbs")!;
+  assert.equal(gut.next, "kidneys");
+  assert.equal(kidneys.next, "bladder");
+  assert.ok(gut.note.includes(drink.absorbed.toFixed(0) + " mL"));
+  assert.ok(kidneys.note.includes(drink.gfr.toFixed(1) + " mL/min"));
+  assert.ok(bladder.note.includes(drink.urine.toFixed(2) + " mL/min"));
+  assert.equal(organNow("drink", "pancreas", drink, "Carbs"), undefined);
+});

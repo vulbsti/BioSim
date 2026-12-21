@@ -13051,7 +13051,9 @@ export function BodyView(props: Props) {
                   depth?.kind === "antrum" ||
                   (depth?.kind === "tunnel" && !onTip && !atContact)
                     ? "Drag to look around"
-                    : "Drag to rotate"}
+                    : props.watch && !organ && !props.preview
+                      ? "Tap to inspect"
+                      : "Drag to rotate"}
                 </span>
               )}
               {treadmill && (
