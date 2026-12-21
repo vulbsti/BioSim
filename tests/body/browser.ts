@@ -12870,15 +12870,7 @@ try {
           "Urine made",
           "Urine held",
         ],
-        [
-          "case=heat&dose=38",
-          "Sweat gland",
-          "Skin surface",
-          "sweat",
-          "skin",
-          "Sweat made",
-          "Cooling by evaporation",
-        ],
+        ["case=heat&dose=38", "Sweat gland", "Skin surface", "sweat", "skin", "Sweat made", "Sweat cooling"],
         [
           "case=meal&food=mixed&dose=75",
           "Stomach",
@@ -12924,6 +12916,67 @@ try {
         assert.equal(await panel.count(), 0);
       }
     }
+  }
+  {
+    const initial = p.viewportSize()!;
+    await p.setViewportSize({ width: 360, height: 800 });
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=48&still=1");
+    await ready();
+    const clock = p.getByLabel("Experiment time");
+    const launch = p.locator(".camera button.showPairButton");
+    await launch.waitFor();
+    assert.match(await launch.innerText(), /Live views/);
+    await launch.click();
+    const cv = p.locator(".bodyScene canvas");
+    const panels = p.locator(".fieldGlass[data-rect]");
+    const caption = p.locator(".fieldCaption");
+    await panels.nth(1).waitFor();
+    const check = async () => {
+      assert.equal(await panels.count(), 2);
+      const rect = await cv.boundingBox();
+      for (const b of await caption.all()) {
+        const r = (await b.boundingBox())!;
+        assert.ok(
+          r.x >= rect!.x - 1 && r.x + r.width <= rect!.x + rect!.width + 1,
+          JSON.stringify([r, rect]),
+        );
+        assert.ok(r.y + r.height < rect!.y + rect!.height);
+      }
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), p.viewportSize()!.width);
+    };
+    await check();
+    const pose = () => cv.getAttribute("data-camera");
+    await p.waitForTimeout(490);
+    const body = await pose();
+    await click("Select in place · Stomach");
+    await p.locator("canvas[data-preview=stomach]").waitFor();
+    assert.equal(body, await pose());
+    await click("Enter · Stomach");
+    await p.locator("canvas[data-tissue=cutaway]").waitFor();
+    await click("Back to body");
+    await panels.last().waitFor();
+    await p.waitForTimeout(880);
+    assert.equal(await pose(), body);
+    assert.equal(await clock.inputValue(), "48");
+    await click("Hide close-ups");
+    await panels.last().waitFor({ state: "detached" });
+    await p.getByLabel("Change anatomy").selectOption("");
+    await click("Show close-ups");
+    await panels.last().waitFor();
+    assert.equal(body, await pose());
+    const before = await caption.first().innerText();
+    await clock.press("Home");
+    await p.waitForTimeout(460);
+    assert.equal(await clock.inputValue(), "0");
+    assert.notEqual(await caption.first().innerText(), before);
+    await p.setViewportSize({ width: 320, height: 600 });
+    await p.waitForTimeout(550);
+    await check();
+    await p.setViewportSize({ width: 1024, height: 768 });
+    await p.waitForTimeout(600);
+    await check();
+    await click("Restore panels");
+    await p.setViewportSize(initial);
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
