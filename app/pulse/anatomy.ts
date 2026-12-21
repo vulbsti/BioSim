@@ -196,6 +196,7 @@ void main(){
  c=mix(c,vec3(.18,.105,.23),local*min(1.,deficit*1.95));
  }
  if(section>.5&&tissue<.5){
+    vec3 outerColor=c;
     float depth=-acrossCut(local);
     float pocket=1.-smoothstep(16.,31.,distance(pos,selectedCenter));
     float mottled=field(1.27*pos);
@@ -206,6 +207,11 @@ void main(){
     c*=1.-.47*smoothstep(3.,33.,depth);
     c+=mix(vec3(.045,.19,.28),vec3(.27,.062,.017),sideGlow)*pocket;
     c+=vec3(.35,.135,.057)*(1.-smoothstep(.1,1.,depth));
+    #ifdef SURFACE
+      // At a shallow opening the outer muscle is still lit from the
+      // outside. Introduce cavity shading as the plane reaches the heart.
+      c=mix(c,outerColor,smoothstep(14.,49.,plane));
+    #endif
     #ifdef PAPILLARY
       c=c*1.19+vec3(.14,.075,.026);
     #elif defined(TRABECULAE)

@@ -5,7 +5,7 @@ import { showBeatTrace } from "./beatTrace";
 import type { RefObject } from "react";
 import type { HeartCycle } from "../simulation/heart";
 import type { Study } from "./depth";
-import { address } from "./depth";
+import { variant } from "./depth";
 import { atrialFlow } from "./atrialView";
 import { lungFlowAt } from "./pulmonaryFlow";
 import { outflowAt } from "./arterialCycle";
@@ -158,7 +158,7 @@ export function ChamberControls({
                   type="button"
                   className="cordAction"
                   aria-label={"Inspect " + label.toLowerCase() + " " + valve + " leaflet"}
-                  onClick={() => change(address(depth.kind, depth.parent, id))}
+                  onClick={() => change(variant(depth, depth.surfaceWall ? "wall" : "", id))}
                 >
                   {label}
                 </button>
@@ -237,7 +237,7 @@ export function ChamberControls({
         </button>
         <select
           value={depth.target}
-          onChange={(e) => change(address(depth.kind, depth.parent, e.target.value))}
+          onChange={(e) => change(variant(depth, depth.surfaceWall ? "wall" : "", e.target.value))}
           aria-label={
             depth.kind === "aorta"
               ? "Inspect the aorta"

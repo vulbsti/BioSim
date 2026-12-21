@@ -124,7 +124,7 @@ import { pullLabel, repeatSeconds } from "./contraction";
 import { isHead, heads } from "../pulse/supports";
 import { leafletGroup } from "../pulse/valveParts";
 import { inSight, heartSeat, seatFor, viewsInHeart } from "./heartVisit";
-import { sectionAt, chamberIn, valveIn, insideHeart, localHeartReading } from "./chamberSection";
+import { sectionAt, chamberIn, valveIn, insideHeart, localHeartReading, heartOrigin } from "./chamberSection";
 import { CoronaryExample } from "./CoronaryExample";
 import { CoronaryLabels, alignSupply } from "./CoronaryLabels";
 import { connectSupply, forkView, supplySelected, type BranchMark } from "./coronarySurface";
@@ -1173,11 +1173,16 @@ export function BodyView(props: Props) {
   const stomachSurface = organ === "stomach" && !depth && lens === "Surface";
   // Keep the input mounted across the very first opening as well as
   // subsequent picks. A range drag may go out to the wall and back.
+  const openOnSurface = !!depth?.surfaceWall && !heartVisit;
   const wallKind =
-    (organ === "pancreas" || organ === "liver") &&
-    (depth?.surfaceWall || (!depth && !close && lens === "Surface"))
-      ? sectionFor(organ)
+    openOnSurface || (!depth && !close && lens === "Surface")
+      ? organ === "heart"
+        ? "chambers"
+        : organ === "liver" || organ === "pancreas"
+          ? sectionFor(organ)
+          : undefined
       : undefined;
+  const faceSection = useRef(() => {});
   function moveWall(n: number) {
     if (!wallKind) return;
     if (!n) {
@@ -1185,7 +1190,10 @@ export function BodyView(props: Props) {
       return;
     }
     setOpenings((prev) => ({ ...prev, [wallKind]: n }));
-    if (!depth) study(address(wallKind, props.view || "surface") + "~~wall");
+    if (!depth) {
+      if (wallKind === "chambers") goInHeart("");
+      study(address(wallKind, props.view || "surface") + "~~wall");
+    }
   }
   const gastricPanel =
     !!depth?.gastricPit ||
@@ -1850,7 +1858,7 @@ export function BodyView(props: Props) {
                                                                 ? throughCoronary
                                                                   ? "coronary-stream"
                                                                   : "coronary-bend"
-                                                                : cardiac
+                                                                : cardiac && !openOnSurface
                                                                   ? "four-chambers"
                                                                   : survey
                                                                     ? "body-" + survey
@@ -2274,6 +2282,7 @@ export function BodyView(props: Props) {
       veinAt,
       trunkAt,
       opening,
+      openOnSurface,
       stomachSurface,
       requiresAtlas,
       enterWall,
@@ -2322,6 +2331,7 @@ export function BodyView(props: Props) {
           : swallowing && !props.swallow?.filling
             ? swallowCut
             : opening,
+    openOnSurface,
     stomachSurface,
     requiresAtlas,
     enterWall,
@@ -2582,7 +2592,7 @@ export function BodyView(props: Props) {
       if (
         focus &&
         meshes.size &&
-        (!live.current.depth || live.current.depth.surfaceWall) &&
+        (!live.current.depth || live.current.openOnSurface) &&
         !live.current.stomachSurface
       ) {
         const box = new T.Box3();
@@ -2689,7 +2699,7 @@ export function BodyView(props: Props) {
       const mode =
         live.current.stomachSurface || isReceiving(live.current.zone)
           ? "cutaway"
-          : live.current.depth?.surfaceWall
+          : live.current.openOnSurface
             ? undefined
             : live.current.depth?.kind;
       const downAirway = mode === "bronchiole" && live.current.zone === "bore";
@@ -4298,6 +4308,13 @@ export function BodyView(props: Props) {
       camera.aspect = w / h;
       return true;
     }
+    faceSection.current = () => {
+      if (live.current.depth?.kind !== "chambers" || !live.current.openOnSurface) return;
+      orbit.target.copy(heartOrigin).add(new T.Vector3(-3, -10, -3));
+      camera.position.set(0.37, 0.88, 0.39).setLength(distance).add(orbit.target);
+      orbit.update();
+      dirty = true;
+    };
     zoom.current = (n) => {
       if (!n) frame(live.current.focus);
       else camera.position.sub(orbit.target).multiplyScalar(n).add(orbit.target);
@@ -5226,7 +5243,7 @@ export function BodyView(props: Props) {
           stage,
           focus ?? "body",
           +detail,
-          depth?.surfaceWall ? "outside" : (mode ?? "outside"),
+          live.current.openOnSurface ? "outside" : (mode ?? "outside"),
           depth?.glandSide ?? "",
           zone,
           zone === "close"
@@ -5973,9 +5990,7 @@ export function BodyView(props: Props) {
         const c = beatCycle.current;
         if (beatOnRoute !== undefined) beatPhase.current = beatOnRoute;
         else if (moving)
-          beatPhase.current =
-            (beatPhase.current + (live.current.heartWindow || coronary ? dt / 4 : (dt * f.heartRate) / 60)) %
-            1;
+          beatPhase.current = (beatPhase.current + (onHeart ? dt / 4 : (dt * f.heartRate) / 60)) % 1;
         if (c && live.current.heartWindow) readBeat(pumpBar.current, c, beatPhase.current);
         const t = beatPhase.current;
         oldCycle = c;
@@ -6170,7 +6185,7 @@ export function BodyView(props: Props) {
           canvas.dataset.camera = [...camera.position, ...orbit.target].map((v) => v.toFixed(3)).join(",");
         }
       }
-      if (!showPair && (!mode || depth?.surfaceWall))
+      if (!showPair && (!mode || (live.current.openOnSurface && mode !== "chambers")))
         paint(
           meshes,
           focus,
@@ -6216,7 +6231,7 @@ export function BodyView(props: Props) {
           live.current.preview === "lungs" ? ribTarget(live.current.view) : undefined,
           delivery,
         );
-      if (depth?.surfaceWall && focus && meshes.has(focus)) meshes.get(focus)!.visible = false;
+      if (live.current.openOnSurface && focus && meshes.has(focus)) meshes.get(focus)!.visible = false;
       const face = meshes.get("face");
       if (face && !mode && !showPair && (face.visible || selection?.key === "face")) {
         showFaceLayer(face.geometry, focus === "face" && beneathFace(live.current.view));
@@ -6556,12 +6571,31 @@ export function BodyView(props: Props) {
         );
       if (mode === "lung-loop")
         alignHead(board, canvas, camera, zone === "lung-veins" ? venousMarks : arteryMarks);
-      if ((coronary || mode === "coronary-bed" || mode === "coronary-slice") && oldCycle)
-        alignSupply(board, canvas, camera, supply ?? [], beat, oldCycle, oldBeat);
+      if (
+        ((onHeart && !live.current.heartWindow) || mode === "coronary-bed" || mode === "coronary-slice") &&
+        oldCycle
+      )
+        alignSupply(
+          board,
+          canvas,
+          camera,
+          onHeart && !coronary ? [] : (supply ?? []),
+          beat,
+          oldCycle,
+          oldBeat,
+        );
       if ((zone === "in-aorta" || zone === "coronary-root") && oldCycle)
         alignArch(board, canvas, camera, details.get("aorta")!.group, oldCycle, oldBeat);
       if (mode === "chambers" && oldCycle)
-        alignChambers(board, canvas, camera, oldCycle, oldBeat, live.current.opening);
+        alignChambers(
+          board,
+          canvas,
+          camera,
+          oldCycle,
+          oldBeat,
+          live.current.opening,
+          live.current.openOnSurface ? heartOrigin : undefined,
+        );
       if (mode === "capacity") alignSamples(board, canvas, camera);
       if ((mode === "touch" || mode === "nerves" || mode === "axon") && depth)
         alignTouch(board, canvas, camera, depth, zone, oldDrop);
@@ -7221,7 +7255,7 @@ export function BodyView(props: Props) {
             ? " bandLinks"
             : "") +
         (organ || depth ? " study" : "") +
-        (wallKind ? " dissection" : "") +
+        (wallKind ? " dissection" + (wallKind === "chambers" ? " heartWall fittedRows" : "") : "") +
         (emptying ? " emptying" : stomachSurface ? " cavity" : "") +
         (gastricPanel
           ? " gastricPanel fittedRows" + (inStomach ? " gastricInside" : "")
@@ -7614,7 +7648,7 @@ export function BodyView(props: Props) {
                   onClick={() => {
                     goInHeart("");
                     const parent = leafletGroup(depth.target);
-                    if (parent) study(address("chambers", depth.parent, parent));
+                    if (parent) study(variant(depth, depth.surfaceWall ? "wall" : "", parent));
                   }}
                 >
                   ‹ Section
@@ -10315,6 +10349,11 @@ export function BodyView(props: Props) {
               </>
             ) : cardiac ? (
               <>
+                {openOnSurface && (
+                  <button className="depthBack" onClick={() => faceSection.current()}>
+                    Four chambers
+                  </button>
+                )}
                 <button className="depthBack" onClick={() => inspectValve(true)}>
                   Filling
                 </button>
@@ -12460,7 +12499,7 @@ export function BodyView(props: Props) {
             type="range"
             min={0}
             max={100}
-            aria-label={"Dissect the " + organ}
+            aria-label={organ === "heart" ? "Open the heart wall" : "Dissect the " + organ}
             value={depth ? opening : 0}
             aria-valuetext={!depth ? "Surface" : opening === 100 ? "Fully open" : opening + "% open"}
             onChange={(e) => moveWall(Number(e.currentTarget.value))}
@@ -12470,7 +12509,7 @@ export function BodyView(props: Props) {
             aria-pressed={!!depth && opening === 100}
             onClick={() => moveWall(100)}
           >
-            {organ === "liver" ? "Vessels" : "Ducts"}
+            {organ === "heart" ? "Open" : organ === "liver" ? "Vessels" : "Ducts"}
           </button>
         </div>
       )}
@@ -13250,9 +13289,10 @@ export function BodyView(props: Props) {
           <CoronaryExample d={depth} output={props.frame.output} change={study} />
         </CoronaryLabels>
       )}
-      {showSurface && heartSurface && selection && supplySelected(selection.id) && (
+      {showSurface && heartSurface && (
         <CoronaryLabels
-          selected={selection.id}
+          beatOnly={!selection || !supplySelected(selection.id)}
+          selected={selection?.id ?? ""}
           choose={study}
           close={close}
           seek={setHeartTime}

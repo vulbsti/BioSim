@@ -873,7 +873,11 @@ export function studyFor(
     return coronaryStudy(parent, target, narrow, inside);
   }
   if (focus === "heart" && name === "aorta") return aorticStudy(parent, target);
-  if (focus === "heart" && name === "chambers") return chamberStudy(parent, target);
+  if (focus === "heart" && name === "chambers") {
+    const section = chamberStudy(parent, target);
+    if (sample === "wall") section.surfaceWall = true;
+    return section;
+  }
   if (focus === "heart" && name === "rhythm")
     return { ...rhythmStudy(parent, target), held: sample === "held" };
   if (focus === "pituitary" && name === "pituitary") return pituitaryStudy(parent, target);
