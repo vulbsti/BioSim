@@ -10,7 +10,7 @@ import { sat } from "./tissue";
 // Display seconds have no interpretation as a regional transit measurement.
 const length = bendLength;
 export const releasePhase = 0.68;
-const ductPhase = releasePhase + (papillaAt - pylorusAt) / pulseSpan;
+export const ductPhase = releasePhase + (papillaAt - pylorusAt) / pulseSpan;
 export const endPhase = releasePhase + (length - pylorusAt - 16) / pulseSpan;
 export const portionSeconds = endPhase * squeezeSeconds;
 export const elapsedPart = (seconds: number) => sat(seconds / portionSeconds);

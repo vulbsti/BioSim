@@ -2,7 +2,8 @@ import * as T from "three";
 import { refine } from "../pulse/refine";
 import { ductWalls, juiceSignal } from "./pancreaticDuct";
 import { outerPaint } from "./biliary";
-import { ductEnds } from "./inletGeometry";
+import { duodenalPapilla } from "./duodenalLining";
+import { ductOpening, ductEnds, taperToOpening } from "./inletGeometry";
 import { conduit, type Point } from "./ducts";
 import type { BodyMeshes } from "./anatomy";
 import { diorama, tissue, v3, smooth, sat, type InteriorScene } from "./tissue";
@@ -66,10 +67,15 @@ export const juicePosition = (t: number) => line.getPointAt(fluidDistance(t));
 function core() {
   const g = new T.TubeGeometry(line, 390, 1, 32, false),
     pos = g.attributes.position;
+  const terminal = taperToOpening(0.74, 0.2),
+    join = fluidDistance(0.906);
   for (let i = 0; i <= 390; i++) {
     const u = i / 390,
       c = line.getPointAt(u);
-    const r = 0.21 + 0.34 * smooth(0.043, 0.074, u) + 0.19 * smooth(0.53, 0.76, u);
+    const r =
+      u > join
+        ? terminal((u - join) / (1 - join))
+        : 0.21 + 0.34 * smooth(0.043, 0.074, u) + 0.19 * smooth(0.53, 0.76, u);
     for (let j = 0; j <= 32; j++) {
       const k = i * 33 + j;
       const p = v3()
@@ -159,7 +165,7 @@ export function juicePathScene(meshes?: BodyMeshes): InteriorScene {
       );
   };
   if (bile) walls.push(add("bile", new T.Mesh(refine(bile, 1), bilePaint)));
-  walls.push(add("bile", new T.Mesh(conduit(ductEnds.bile, 1.17, 32), bilePaint)));
+  walls.push(add("bile", new T.Mesh(conduit(ductEnds.bile, taperToOpening(1.17), 32), bilePaint)));
   function sheath(name: string, g: T.BufferGeometry) {
     const mat = tissue(name === "accessory" ? 0x72cbc4 : 0x6ebfb3, "vessel", 0.33, 3, 0.064);
     mat.transparent = true;
@@ -171,7 +177,16 @@ export function juicePathScene(meshes?: BodyMeshes): InteriorScene {
     walls.push(duct);
   }
   if (pancreatic) for (const [name, g] of ductWalls(pancreatic, true)) sheath(name, g);
-  sheath("juice", conduit(ductEnds.juice, 0.97, 32));
+  sheath("juice", conduit(ductEnds.juice, taperToOpening(0.97), 32));
+  const papilla = duodenalPapilla();
+  papilla.position.copy(ductOpening.origin);
+  papilla.quaternion.copy(ductOpening.rotation);
+  papilla.material.transparent = true;
+  papilla.material.depthWrite = false;
+  papilla.material.opacity = 0.26;
+  papilla.material.side = T.FrontSide;
+  papilla.renderOrder = 1;
+  walls.push(add("gut", papilla));
   const sample = core(),
     fluid = add("sample", new T.Mesh(sample.g, sample.paint));
   return {
@@ -187,6 +202,7 @@ export function juicePathScene(meshes?: BodyMeshes): InteriorScene {
         hit &&
         (!tube ||
           tube.object.name === "juice" ||
+          (tube.object.name === "gut" && papilla.material.opacity < 0.55) ||
           (tube.object.name === "bile" && seeThrough.value && tube.point.y < 1106) ||
           tube.distance >= hit.distance)
       )
@@ -199,6 +215,7 @@ export function juicePathScene(meshes?: BodyMeshes): InteriorScene {
       sample.supply.value = juiceSignal(f);
       line.getPointAt(at, follow);
       stage.focus(target);
+      papilla.material.opacity = target ? (target === "gut" ? 0.96 : 0.064) : study?.lumen ? 0.32 : 0.16;
       seeThrough.value = target === "bile" ? 0 : 1;
       bilePaint.opacity = target ? (target === "bile" ? 0.95 : 0.075) : study?.lumen ? 0.48 : 0.71;
       for (const mesh of coverings) {

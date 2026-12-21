@@ -14,6 +14,8 @@ import type { BodyMeshes } from "./anatomy";
 import {
   crossSection,
   ductEnds,
+  ductOpening,
+  taperToOpening,
   entryAt,
   passing,
   pylorusAt,
@@ -22,6 +24,79 @@ import {
   type Inlet,
 } from "./inlet";
 import { bendGrid, bendIndex } from "./villusSite";
+
+// Local current in the two colored bands. Advect the highlights down
+// the moving surface. The transparent edge thins where the stream
+// spreads over the food. Both the shader and mesh use the replay clock.
+function tintStream(fluid: T.MeshStandardMaterial, time: { value: number }) {
+  const base = fluid.onBeforeCompile;
+  fluid.customProgramCacheKey = () => "entering-stream";
+  fluid.onBeforeCompile = (sh, r) => {
+    base.call(fluid, sh, r);
+    sh.uniforms.travel = time;
+    sh.fragmentShader =
+      "uniform float travel;\n" +
+      sh.fragmentShader
+        .replace(
+          "#include <roughnessmap_fragment>",
+          `
+      float angle=surfaceUV.y*6.283185;
+      float flow=8.*surfaceUV.x-travel*4.7;
+      float stripe=tissueField(vec3(cos(angle),sin(angle),.32*flow)*3.2);
+      float ripple=sin(flow*4.2+1.4*sin(3.*angle)+stripe*3.);
+      float running=tissueField(vec3(.63*cos(angle)+stripe,.8*sin(angle),flow*1.7));
+      bumpHeight=.34*stripe+.17*ripple+.13*running;
+      #include <roughnessmap_fragment>
+      `,
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `
+      float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
+      float glisten=smoothstep(.54,.91,.36*stripe+.64*running+.12*ripple);
+      outgoingLight+=vec3(1.,.96,.79)*(.31*glisten+.51*rim);
+      diffuseColor.a*=(.33+.26*stripe+.24*rim+.17*glisten)*(1.-smoothstep(.47,.87,surfaceUV.x));
+      #include <opaque_fragment>
+      `,
+        );
+  };
+}
+
+// A film spreads from the two contact points and is carried
+// downstream with the visible portion. Cells in the wall remain still.
+function tintSurface(mat: T.MeshStandardMaterial, time: { value: number }, supply: T.Vector4) {
+  const base = mat.onBeforeCompile;
+  mat.customProgramCacheKey = () => "meal-and-juice";
+  mat.onBeforeCompile = (sh, r) => {
+    base.call(mat, sh, r);
+    Object.assign(sh.uniforms, { travel: time, opening: { value: supply } });
+    sh.fragmentShader =
+      "uniform float travel;uniform vec4 opening;\n" +
+      sh.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `
+       float angle=surfaceUV.y*6.283185;
+       float d=(surfaceUV.x-opening.z)*opening.w;
+       if(d>1. && d<22. && cos(angle)>.0){
+          float s=d-5.9*travel;
+          float hit=sin(angle)-.385;
+          float phase=6.-2.4*travel;
+          float q=hit-.064*sin(phase)-.046*sin(.84*s)-.023*sin(9.*hit+.83*s);
+          float reach=smoothstep(1.3,4.6,d)*(1.-smoothstep(7.,22.,d));
+          float swirl=tissueField(vec3(9.*q,.61*s,2.*hit+.49*sin(.39*s)));
+          float w=.039+.007*d;
+          float under=q+.037*sin(13.*q+s*2.1)+.16*(swirl-.5);
+          float gold=exp(-pow(abs((under+.074)/w),2.))*opening.x;
+          float mint=exp(-pow(abs((under-.093)/w),2.))*opening.y;
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.68,.08),reach*gold*(.54+.35*swirl));
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.78,.55),reach*mint*(.52+.37*swirl));
+          bumpHeight+=.5*reach*(gold+mint)*(.3+swirl);
+       }
+       #include <roughnessmap_fragment>
+      `,
+      );
+  };
+}
 
 const tau = 2 * pi;
 type Grid = ReturnType<typeof sheet>;
@@ -159,6 +234,9 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
     tone = new T.Color();
   const anchor = rows.findIndex((r) => r.s >= papillaAt);
   const leaves = atBodyScale ? undefined : mucosalLeaves(scene, rows, lining);
+  const travel = { value: 0 },
+    supply = new T.Vector4(0, 0, anchor / count, (end * count) / innerRows);
+  if (!atBodyScale) tintSurface(currentPaint, travel, supply);
   const orifice = atBodyScale ? undefined : add("papilla", duodenalPapilla());
   const context = meshes?.get("pancreas")?.geometry;
   const shell = outerPaint(true, 0xf0a469);
@@ -180,11 +258,18 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
         add(key, new T.Mesh(refine(source, 1), tissue(i ? 0x56bda9 : 0xbec844, "vessel", 0.38, 1.5))),
       );
     external.push(
-      add(key, new T.Mesh(conduit(i ? ductEnds.juice : ductEnds.bile, i ? 0.81 : 1.17, 32), light.paint)),
+      add(
+        key,
+        new T.Mesh(
+          conduit(i ? ductEnds.juice : ductEnds.bile, taperToOpening(i ? 0.81 : 1.17), 32),
+          light.paint,
+        ),
+      ),
     );
-    const jet = sheet(58, 12);
+    const jet = sheet(78, 22);
     const fluid = tissue(i ? 0x97e4c4 : 0xd7dd61, "fluid", 0.16, 2.6, 0.065);
     fluid.emissive.setHex(i ? 0x0c352a : 0x303805);
+    tintStream(fluid, travel);
     fluid.transparent = true;
     fluid.opacity = 0.76;
     fluid.depthWrite = false;
@@ -266,16 +351,15 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       );
     }
   }
-  const origin = v3(),
-    outlet = v3(),
+  const { normal, horizontal } = ductOpening;
+  const outlet = v3(),
     point = v3(),
     lastPoint = v3(),
     lateral = v3(),
     up = v3(),
     axis = v3(),
     drop = v3();
-  // The opening sits just beyond the projecting end of FJ1896. Wrap
-  // the lining around both terminals. Never move the atlas ducts.
+  // Keep the visible outlet attached when either stream is selected.
   const sharedOpening = new Set<T.Material>([
     ...backdrop,
     currentPaint,
@@ -285,24 +369,8 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
   if (orifice) sharedOpening.add(orifice.material);
   function secretion(a: Inlet) {
     if (!orifice) return;
-    const r = rows[anchor];
-    const inner = passing(r, a).inside;
-    origin
-      .copy(r.p)
-      .addScaledVector(r.side, inner - 3.61)
-      .addScaledVector(r.front, 2.66)
-      .addScaledVector(r.along, 0.36);
-    const normal = r.side
-      .clone()
-      .negate()
-      .addScaledVector(r.front, 0.36)
-      .addScaledVector(r.along, 0.24)
-      .normalize();
-    const horizontal = r.along.clone().negate().cross(normal).normalize();
-    orifice.position.copy(origin);
-    orifice.quaternion.setFromRotationMatrix(
-      new T.Matrix4().makeBasis(horizontal, normal.clone().cross(horizontal), normal),
-    );
+    orifice.position.copy(ductOpening.origin);
+    orifice.quaternion.copy(ductOpening.rotation);
     for (const [idx, duct] of ducts.entries()) {
       const level = idx ? a.enzymes : a.bile;
 
@@ -312,7 +380,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       // Follow the same recess from either side. Source colours share
       // one opening. Each band spreads into the moving food surface.
       const sign = idx ? 1 : -1;
-      outlet.copy(origin).addScaledVector(horizontal, 0.235 * sign);
+      outlet.fromArray((idx ? ductEnds.juice : ductEnds.bile).at(-1)!);
       lastPoint.copy(outlet).addScaledVector(normal, -0.1);
       for (let i = 0; i <= jet.rows; i++) {
         const u = i / jet.rows;
@@ -324,7 +392,7 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
           ? meniscus(h, 0.316 + 0.184 * idx + 0.066 * sin(phase))
           : [h.fluid * (0.97 * sin(angle) - 0.06), h.depth + h.fluid * (0.93 * cos(angle) - 0.05)];
         const sink = smooth(0.84, 1, u);
-        const q = smooth(0.11, 1.09, u);
+        const q = smooth(0.08, 1.01, u);
         drop
           .copy(row.p)
           .addScaledVector(row.side, xx)
@@ -338,14 +406,15 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
         lateral.copy(horizontal).addScaledVector(axis, -axis.dot(horizontal)).normalize();
         up.crossVectors(axis, lateral);
         const radius =
-          (0.212 + 0.137 * smooth(0.08, 0.51, u)) *
+          (0.201 + 0.045 * smooth(0.08, 0.51, u)) *
           Math.sqrt(level) *
-          (1 + 0.115 * sin(phase * 3.7)) *
+          (1 + 0.11 * sin(phase * 3.7) + 0.045 * sin(phase * 9.8)) *
           (1 - smooth(0.72, 1, u));
         for (let j = 0; j <= jet.columns; j++) {
           const b = (j * tau) / jet.columns;
-          const across = radius * (1 + q * 0.91) * sin(b),
-            above = radius * (1 - 0.46 * q) * cos(b);
+          const wave = 1 + 0.081 * sin(phase * 5.2 + 3 * b) + 0.039 * sin(6 * b + phase * 4.1);
+          const across = wave * radius * (1 + 2.19 * q * q) * sin(b),
+            above = wave * radius * (1 - 0.67 * q) * cos(b);
           drop.copy(point).addScaledVector(lateral, across).addScaledVector(up, above);
           jet.points.setXYZ(i * (jet.columns + 1) + j, drop.x, drop.y, drop.z);
         }
@@ -455,7 +524,10 @@ function makeBend(meshes: BodyMeshes | undefined, atBodyScale: boolean): Interio
       }
       for (const cap of ends) cap.visible = !extended;
       aboard = !!info?.lumen;
-      turn?.(a, aboard);
+      travel.value = time;
+      supply.x = aboard ? a.bile : 0;
+      supply.y = aboard ? a.enzymes : 0;
+      turn?.(a, aboard, false, info?.atOpening);
       for (const m of external) m.visible = !aboard;
       const max = aboard ? 0 : opening * 1.32;
       const recut = lastCut !== max;

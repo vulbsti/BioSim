@@ -4,7 +4,16 @@ import { gatePulse, pulseSpan } from "./gastricTiming";
 import { intestinalState } from "./intestine";
 import type { Frame } from "./model";
 import { papillaAt, pylorusAt, bendLength, type Ring } from "./inletGeometry";
-export { bend, ductEnds, crossSection, papillaAt, pylorusAt, type Ring } from "./inletGeometry";
+export {
+  bend,
+  ductEnds,
+  ductOpening,
+  taperToOpening,
+  crossSection,
+  papillaAt,
+  pylorusAt,
+  type Ring,
+} from "./inletGeometry";
 
 export function entryAt(f: Frame, elapsed: number, continued = false) {
   const load = gastricState(f),

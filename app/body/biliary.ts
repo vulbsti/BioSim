@@ -5,7 +5,7 @@ import type { BodyMeshes } from "./anatomy";
 import { diorama, tissue, v3, smooth, sat, type InteriorScene } from "./tissue";
 import { conduit, current } from "./ducts";
 import type { Frame } from "./model";
-import { bend, ductEnds } from "./inlet";
+import { bend, ductEnds, taperToOpening } from "./inlet";
 
 // Atlas millimetres. FJ3079 spans the duct above AND below the cystic
 // junction. Do not identify the entire mesh as the common hepatic duct.
@@ -154,9 +154,9 @@ export function biliaryScene(meshes?: BodyMeshes): InteriorScene {
   // The meshes do not describe a continuous shared opening. The last
   // few millimetres to the medial wall are an illustrated join.
   const outlet = current(0xb9d956, 0xf7ffa6, 1.2);
-  add("bile", new T.Mesh(conduit([...ductEnds.bile, [-50, 1095, 16]], 1.25, 26), outlet.paint));
+  add("bile", new T.Mesh(conduit(ductEnds.bile, taperToOpening(1.25), 32), outlet.paint));
   const meeting = current(0x7bd9bd, 0xbbfff0, 1.3);
-  add("juice", new T.Mesh(conduit(ductEnds.juice, 0.87, 20), meeting.paint));
+  add("juice", new T.Mesh(conduit(ductEnds.juice, taperToOpening(0.87), 32), meeting.paint));
   const pickables = group.children.filter(
     (p): p is T.Mesh => p instanceof T.Mesh && !shells.includes(p as (typeof shells)[number]),
   );

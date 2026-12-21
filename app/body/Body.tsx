@@ -1771,7 +1771,13 @@ export default function Body() {
     if (depth?.kind === "bend") {
       if (depth.targetGroup === "villi" || depth.target === "villi") study(address("villus", view));
       else if (depth.target === "papilla" || depth.target === "pancreas" || depth.target === "bile") {
-        study(address("biliary", view, depth.target === "papilla" ? "outlet" : depth.target));
+        study(
+          address(
+            "biliary",
+            view,
+            depth.target === "papilla" ? "outlet" : depth.target === "pancreas" ? "juice" : depth.target,
+          ),
+        );
       } else study(depth.parent.startsWith("passage") ? depth.parent : address("passage", view));
       expand(false);
       return;

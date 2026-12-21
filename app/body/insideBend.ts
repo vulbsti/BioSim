@@ -1,9 +1,10 @@
 import * as T from "three";
-import { crossSection, passing, papillaAt, type Inlet } from "./inlet";
+import { crossSection, passing, ductOpening, papillaAt, type Inlet } from "./inlet";
 import { portionRing } from "./outletPortion";
 import { squeezeSeconds } from "./gastric";
+export const withinBend = (zone: string | undefined) => zone === "in-bend" || zone === "face-ducts";
 export const onPortion = (zone: string | undefined) =>
-  zone === "one-portion" || zone === "in-bend" || zone === "bend-tip";
+  zone === "one-portion" || withinBend(zone) || zone === "bend-tip";
 export const passageEye = { radius: 0.23, fov: 85 };
 const length = crossSection(1).s;
 
@@ -31,12 +32,34 @@ export function lookAlongBend(a: Inlet) {
   return { eye, lead, frame: new T.Matrix4().makeBasis(right, up, back).setPosition(pivot).invert() };
 }
 
+// A fixed place in the same lumen. Turn toward the papilla and
+// look across both streams while food passes the camera.
+export function lookAtOpening() {
+  const { origin, normal, horizontal, up } = ductOpening;
+  const eye = origin
+    .clone()
+    .addScaledVector(normal, 5.05)
+    .addScaledVector(horizontal, 1.36)
+    .addScaledVector(up, 2.75);
+  const aim = origin
+    .clone()
+    .addScaledVector(normal, 1.14)
+    .addScaledVector(horizontal, -0.75)
+    .addScaledVector(up, -0.8);
+  const back = eye.clone().sub(aim).normalize();
+  const right = horizontal.clone().addScaledVector(up, 0.32).cross(back).normalize();
+  const above = back.clone().cross(right);
+  const pivot = eye.clone().addScaledVector(back, -passageEye.radius);
+  return new T.Matrix4().makeBasis(right, above, back).setPosition(pivot).invert();
+}
+
 // Keep orbit controls local. Move the atlas, the lining, the duct
 // mouths and every pickable moving part together through this frame.
 export function movingBend(group: T.Group) {
   const contents = new T.Group();
   const meshes = group.children.filter((x) => x instanceof T.Mesh);
   const lights = group.children.filter((x) => x instanceof T.Light);
+  const opening = lookAtOpening();
   const brightness = lights.map((l) => l.intensity);
   const glow = new T.PointLight(0xffd5b1, 21, 44, 1.36);
   glow.position.set(-1, 1, 1);
@@ -44,7 +67,7 @@ export function movingBend(group: T.Group) {
   contents.matrixAutoUpdate = false;
   group.add(contents, glow);
   let riding = false;
-  return function adjust(a: Inlet, inside: boolean, atTip = false) {
+  return function adjust(a: Inlet, inside: boolean, atTip = false, atOpening = false) {
     contents.visible = !atTip;
     glow.visible = inside && !atTip;
     for (const light of lights) light.visible = !atTip;
@@ -54,7 +77,7 @@ export function movingBend(group: T.Group) {
       riding = inside;
     }
     if (inside) {
-      contents.matrix.copy(lookAlongBend(a).frame);
+      contents.matrix.copy(atOpening ? opening : lookAlongBend(a).frame);
       contents.matrixWorldNeedsUpdate = true;
     }
   };
