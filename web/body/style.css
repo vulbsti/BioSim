@@ -9471,10 +9471,17 @@
 }
 .whole .balance.riding {
   display: flex;
-  gap: 16px;
+  gap: clamp(5px, 2vw, 13px);
   align-items: center;
   min-height: 54px;
   max-width: min(408px, calc(100% - 24px));
+}
+.whole .balance.riding .depthEntry {
+  color: #97f2df;
+  background: #183537;
+  border: 1px solid #316863;
+  border-radius: 18px;
+  font-size: 12px;
 }
 .whole .balance.riding label {
   flex: 1;
@@ -9493,6 +9500,9 @@
   padding: 0;
   margin: 0;
   background: transparent;
+}
+.whole .balance.riding input[type="range"]:focus-visible {
+  outline-offset: 0;
 }
 .whole .balance.riding input::-webkit-slider-runnable-track {
   background: #5d5445;

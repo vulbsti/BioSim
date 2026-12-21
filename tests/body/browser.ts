@@ -11444,6 +11444,58 @@ try {
     await click("Ride wave");
     await p.locator('canvas[data-extent=urine-ride][data-part="surface~ureter-left~activity"]').waitFor();
   }
+  {
+    const side = p.viewportSize()!.width < 711 ? "right" : "left",
+      initial =
+        "case=drink&dose=600&t=48&organ=kidneys&still=1&view=surface~ureter-left~activity&angle=urine-ride&pose=.425,-.055,.903,0,0,0&phase=1";
+    const q = side === "right" ? initial.replace("-left", "-right").replace(".425", "-.425") : initial;
+    await p.goto(url + "?" + q);
+    await ready();
+    const cv = p.locator(".bodyScene canvas"),
+      ride = p.getByLabel("Travel down ureter");
+    await ride.waitFor();
+    await p.waitForTimeout(450);
+    const pose = () => cv.getAttribute("data-camera"),
+      before = await pose(),
+      box = (await cv.boundingBox())!;
+    assert.equal(await ride.inputValue(), "100");
+    const frame = await cv.screenshot();
+    await ride.fill("77");
+    await p.waitForTimeout(480);
+    assert.notEqual(await pose(), before);
+    assert.ok(!frame.equals(await cv.screenshot()));
+    await ride.fill("100");
+    await p.waitForTimeout(500);
+    assert.equal(await pose(), before);
+    assert.ok(frame.equals(await cv.screenshot()));
+    const x = box.x + 0.5 * box.width,
+      y = box.y + 0.5 * box.height;
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    const inlet = p.locator('canvas[data-extent="inlet-view"][data-target="' + side + '-inlet"]');
+    await inlet.waitFor();
+    await p.waitForTimeout(450);
+    await click("Back to wave");
+    await ride.waitFor();
+    await p.waitForTimeout(520);
+    assert.equal(await pose(), before);
+    assert.equal(await ride.inputValue(), "100");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("At inlet");
+    await inlet.waitFor();
+    await p.waitForTimeout(450);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await inlet.waitFor();
+    await p.waitForTimeout(480);
+    await click("Back to wave");
+    await ride.waitFor();
+    await p.waitForTimeout(510);
+    assert.equal(await ride.inputValue(), "100");
+    assert.equal(await cv.getAttribute("data-part"), "surface~ureter-" + side + "~activity");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

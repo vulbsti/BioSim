@@ -594,6 +594,8 @@ These short replays pause the experiment. Use the player to move through the eve
 
 ## Water, heat and salt
 
+[Watch a bladder inlet](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&still=1&view=surface~ureter-left~activity&angle=urine-ride&pose=.425,-.055,.903,0,0,0&phase=1). Pull the small slider toward **Kidney**, then play the wave. Watch the pocket reach a moving opening. Touch that opening or select **At inlet** for a larger replay. Use **Back to wave** to return to the same side.
+
 [Open both kidneys](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&still=1&angle=surface&pose=0,0,1,0,0,0&cut=57&jetAt=.42) or select the [Right collecting system](http://localhost:3016/body/?case=drink&dose=600&t=48&organ=kidneys&still=1&angle=surface&pose=0,0,1,0,0,0&cut=72&view=surface~ureter-right&jetAt=.42). Move **Urine** to replay a wash from the cups into the tube. Tap a gold branch. **Open tube** shows a squeeze, and **Ride wave** follows it down that side. **Section** uses a separate kidney reference with more internal structures.
 
 [See the skin respond to heat](http://localhost:3016/body/?case=heat&dose=36&t=192&still=1&angle=surface&pose=0,.03,1,0,0,0). Compare 24 and 36 °C at minute 48. Skin hue follows modeled blood supply. The two lines at **Skin** distinguish blood arriving from sweat leaving. At 36 °C try **25% evaporation**. More sweat runs down the surface while cooling falls. Isolate **Evaporated** or **Runoff** to see each fate alone.

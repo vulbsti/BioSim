@@ -12,27 +12,11 @@ export function pocketAt(t: number, wave: number, side: number) {
     ring = bump((offset + 0.165) / 0.083);
   return { pocket, ring };
 }
-export function bladderInlet(scene: Section, side: number) {
+
+// Shared by the moving ureter view and the enlarged bladder section.
+// The collar and the plume follow the same arrival and volume gate.
+export function inletMouth(scene: Section, side: number) {
   const id = side < 0 ? "right-inlet" : "left-inlet";
-  const finish = tissue(0xcb7c57, "vessel", 0.39, 0.86, 0.082);
-  finish.vertexColors = true;
-  const duct = conduit(
-    [
-      [side * 42, 54, -24],
-      [side * 44, 45, -27],
-      [side * 44.12, 32, -26.5],
-      [side * 46, 16, -30],
-      [side * 43, 2, -32],
-      [side * 35, -6.4, -29],
-      [side * 24, -11.5, -23.45],
-      [side * 13, -20, -10],
-    ],
-    (t) => 2.56 - 0.21 * t + 0.12 * sin(t * 14 + side),
-    84,
-    18,
-  );
-  const colors = new T.BufferAttribute(new Float32Array(duct.attributes.position.count * 3).fill(1), 3);
-  duct.setAttribute("color", colors);
   // A translucent plume widens and mixes at its leading edge. Keep the
   // stream rooted at the opening and sample the same wave on every replay.
   const material = tissue(0xffe499, "fluid", 0.19, 0.17, 0.015);
@@ -79,6 +63,58 @@ export function bladderInlet(scene: Section, side: number) {
   jet.renderOrder = 3;
   const mouthPaint = tissue(0xffb187, "vessel", 0.31, 1.2, 0.061);
   const capPaint = tissue(0x611c17, "vessel", 0.47, 0.84, 0.055);
+  const mouth = scene.add(id, new T.Mesh(new T.TorusGeometry(2.15, 0.63, 13, 36), mouthPaint));
+  const cap = scene.add(id, new T.Mesh(new T.SphereGeometry(1, 23, 14), capPaint));
+  const lip = scene.add(id, new T.Mesh(new T.TorusGeometry(2.98, 0.53, 12, 45), mouthPaint));
+  function join(x: number, y: number, z: number) {
+    mouth.position.set(x, y, z);
+    mouth.rotation.set(-0.31, -side * 0.55, side * 0.19);
+    cap.position.set(x, y, z - 0.24);
+    cap.rotation.copy(mouth.rotation);
+    lip.position.copy(mouth.position);
+    lip.position.z -= 0.285;
+    lip.rotation.copy(mouth.rotation);
+    jet.position.set(x, y, z + 0.51);
+  }
+  function update(wave: number, speed: number, amount: number, opening: number) {
+    const arriving = pocketAt(1, wave, side).pocket;
+    // The broad skirt of the illustrated pocket softens the wall, but
+    // should not eject a jet while the crest is still upstream.
+    const gate = smooth(0.55, 1, arriving) * sat(3 * speed);
+    const h = 0.35 + 0.415 * gate;
+    lip.scale.set(1.06, h + 0.076, 1);
+    mouth.scale.set(1.11, h, 1);
+    cap.scale.set(2.39, 2.07 * h, 0.54);
+    jet.visible = amount > 6 && opening > 0.15 && gate > 0.032;
+    jet.scale.set(0.46 + 0.94 * gate, 0.3 + 1.05 * gate, 0.24 + 1.11 * gate);
+    jetPhase.value = wave * 8;
+  }
+  return { join, update, mouthPaint, capPaint, material, jet, mouth, lip, cap };
+}
+
+export function bladderInlet(scene: Section, side: number) {
+  const id = side < 0 ? "right-inlet" : "left-inlet";
+  const finish = tissue(0xcb7c57, "vessel", 0.39, 0.86, 0.082);
+  finish.vertexColors = true;
+  const duct = conduit(
+    [
+      [side * 42, 54, -24],
+      [side * 44, 45, -27],
+      [side * 44.12, 32, -26.5],
+      [side * 46, 16, -30],
+      [side * 43, 2, -32],
+      [side * 35, -6.4, -29],
+      [side * 24, -11.5, -23.45],
+      [side * 13, -20, -10],
+    ],
+    (t) => 2.56 - 0.21 * t + 0.12 * sin(t * 14 + side),
+    84,
+    18,
+  );
+  const colors = new T.BufferAttribute(new Float32Array(duct.attributes.position.count * 3).fill(1), 3);
+  duct.setAttribute("color", colors);
+  const entry = inletMouth(scene, side);
+  const { mouthPaint, capPaint, material } = entry;
   const top = duct.parameters.path.getPointAt(0);
   const rim = scene.add(id, new T.Mesh(new T.TorusGeometry(1.79, 0.67, 9, 23), mouthPaint));
   rim.position.copy(top);
@@ -87,9 +123,6 @@ export function bladderInlet(scene: Section, side: number) {
   const lumen = scene.add(id, new T.Mesh(new T.CircleGeometry(1.79, 24), capPaint));
   lumen.position.copy(top).addScaledVector(axis, 0.43);
   lumen.quaternion.copy(rim.quaternion);
-  const mouth = scene.add(id, new T.Mesh(new T.TorusGeometry(2.15, 0.63, 13, 36), mouthPaint));
-  const cap = scene.add(id, new T.Mesh(new T.SphereGeometry(1, 23, 14), capPaint));
-  const lip = scene.add(id, new T.Mesh(new T.TorusGeometry(2.98, 0.53, 12, 45), mouthPaint));
   scene.add(id, new T.Mesh(duct, finish));
   const paints = [finish, mouthPaint, capPaint, material];
   const centers = Array.from({ length: 85 }, (_, i) => duct.parameters.path.getPointAt(i / 84));
@@ -106,26 +139,11 @@ export function bladderInlet(scene: Section, side: number) {
     last = -1;
   function join(x: number, y: number, z: number) {
     toward.set(x, y, z).sub(rest);
-    mouth.position.set(x, y, z);
-    mouth.rotation.set(-0.31, -side * 0.55, side * 0.19);
-    cap.position.set(x, y, z - 0.24);
-    cap.rotation.copy(mouth.rotation);
-    lip.position.copy(mouth.position);
-    lip.position.z -= 0.285;
-    lip.rotation.copy(mouth.rotation);
-    jet.position.set(x, y, z + 0.51);
+    entry.join(x, y, z);
     changed = true;
   }
   function update(_dt: number, wave: number, speed: number, amount: number, opening: number) {
-    const arriving = pocketAt(1, wave, side).pocket;
-    const gate = arriving * sat(3 * speed);
-    const h = 0.35 + 0.415 * gate;
-    lip.scale.set(1.06, h + 0.076, 1);
-    mouth.scale.set(1.11, h, 1);
-    cap.scale.set(2.39, 2.07 * h, 0.54);
-    jet.visible = amount > 6 && opening > 0.15 && gate > 0.032;
-    jet.scale.set(0.46 + 0.94 * gate, 0.3 + 1.05 * gate, 0.24 + 1.11 * gate);
-    jetPhase.value = wave * 8;
+    entry.update(wave, speed, amount, opening);
     if (!changed && prev === wave && last === speed) return;
     prev = wave;
     last = speed;
