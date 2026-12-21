@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Watch the streams reach the food](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway~~juice&cut=100&still=1&phase=.62&angle=surface&pose=0,0,1,0,0,0) · [PR 418](https://github.com/vulbsti/BioSim/pull/418). The liquid now runs as far as the changing level of the meal, then spreads across its surface. Choose **Through inlet** and **By folds** to see that contact from the other side.
+**Current work.** [Food left in the gut](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=90&still=1&trace=mealDigest) · [From the intestine to the liver](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=90&still=1&trace=mealCirculating) · [Fat in lymph](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=90&still=1&trace=lymphFat) · [PR 419](https://github.com/vulbsti/BioSim/pull/419). The selected amount changes which organs or collecting vessels stand out. The overview holds the same camera and minute while you compare.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Compare the whole-body view at the start of a meal, at 45 minutes and near the end. Can someone locate the changing contents and tell which organs receive material without reading the values? Follow through to uptake from the same frame.
+**Next visible work.** Trace the remaining totals. Separate reserves from use or conversion. Show where stored carbohydrate goes using the actual hepatic and muscle amounts. Use the supplied model pools for totals with no specific tissue assignment. Avoid lighting up a whole organ on the strength of a whole-body number.
 
-**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 406, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 418 all 371 Body checks passed. Pulse passed 15 checks at PR 412 and its browser walkthrough at PR 406. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 413 all 195 previews decoded, including 150 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 406, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 419 all 371 Body checks passed. Pulse passed 15 checks at PR 412 and its browser walkthrough at PR 406. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 413 all 195 previews decoded, including 150 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Find a selected amount on the body · [PR 419](https://github.com/vulbsti/BioSim/pull/419)
+
+- [Food left in the gut](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=90&still=1&trace=mealDigest). Switch from **Digesting** to **Blood + tissue**, then choose **Protein** and repeat. Compare the two routes to [the liver](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=90&still=1&trace=mealCirculating) with [Fat in lymph](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=90&still=1&trace=lymphFat). The chart used to change while the body looked nearly identical. Now the digestive organs or their collecting vessels stay clear and other structures fade. The portal veins illustrate entry into blood. The total includes other blood and tissues.
+- Verify the projected anatomy changes on a paused clock with stable bounds and camera. Select the same amount twice to clear, or use the shared wall slider to return to the contents. Check meal and lymph values survive the fade, and keep direct vessel selection available.
 
 ### 21 December · From an opening on a fold to liquid in the stomach · [PR 418](https://github.com/vulbsti/BioSim/pull/418)
 

@@ -108,6 +108,7 @@ export function absorptionField(body: BodyMeshes) {
     time: number,
     dt: number,
     region?: Territory,
+    quiet = false,
   ) {
     group.visible = !!portion;
     if (!portion) return;
@@ -121,12 +122,14 @@ export function absorptionField(body: BodyMeshes) {
       if (fat) {
         lymph.update(f, dt, 0, "", 0);
         for (const o of lymph.group.children) {
-          if (o instanceof T.Mesh && o.name === "intestinal")
-            o.material.opacity = strength(o.geometry.userData.territory);
+          if (o instanceof T.Mesh && o.name && o.name !== "vein")
+            o.material.opacity =
+              o.name === "intestinal" ? strength(o.geometry.userData.territory) : quiet ? 0.105 : 1;
         }
       }
     }
     function strength(key: Territory) {
+      if (quiet) return 0.066;
       if (!emphasis) return wide ? 0.21 : portion === "Water" ? 0.54 : 0.41;
       return region ? (key === region ? 1 : 0.086) : 0.78;
     }
@@ -135,7 +138,7 @@ export function absorptionField(body: BodyMeshes) {
       m.material.uniforms.tintStrength.value = strength(m.geometry.userData.territory);
     }
     if (portal) portal.visible = !fat;
-    lumen.uniforms.tintStrength.value = portion === "Water" && !emphasis ? 0.83 : 1;
+    lumen.uniforms.tintStrength.value = quiet ? 0.095 : portion === "Water" && !emphasis ? 0.83 : 1;
     const u = lumen.uniforms;
     const protein = portion === "Protein";
     const water = portion === "Water";

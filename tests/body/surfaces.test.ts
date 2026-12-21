@@ -2495,6 +2495,12 @@ test("the assembled body retains every selectable range, group and connection", 
       connections.update({ ...rest, proteinPortal: 36 }, "Protein", true, false, 7, 0);
       assert.equal(branches.material.uniforms.amino.value, 1);
       assert.ok(branches.material.uniforms.amount.value > 0.5);
+      const strength = branches.material.uniforms.tintStrength.value;
+      connections.update({ ...rest, proteinPortal: 36 }, "Protein", false, false, 7, 0, undefined, true);
+      assert.ok(branches.visible && branches.material.uniforms.tintStrength.value < 0.15 * strength);
+      assert.ok(branches.material.uniforms.amount.value > 0.5, "Focus never changes the concentration");
+      connections.update({ ...rest, proteinPortal: 36 }, "Protein", true, false, 7, 0);
+      assert.equal(branches.material.uniforms.tintStrength.value, strength);
       const twigs = connections.group.children.slice(1) as T.Mesh<T.BufferGeometry, T.ShaderMaterial>[];
       assert.deepEqual(
         twigs.map((m) => m.geometry.userData.territory),
@@ -2545,6 +2551,10 @@ test("the assembled body retains every selectable range, group and connection", 
       assert.ok(milk?.visible && !branches.visible);
       const duct = milk.getObjectByName("duct") as T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
       assert.ok(duct.material.uniforms.load.value > 0.5);
+      connections.update({ ...rest, lymphFat: 2 }, "Fat", false, false, 7, 0, undefined, true);
+      assert.ok(duct.material.opacity < 0.15 && collecting.every((m) => m.material.opacity < 0.15));
+      connections.update({ ...rest, lymphFat: 2 }, "Fat", true, false, 7, 0);
+      assert.ok(duct.material.opacity >= 0.99 && collecting.every((m) => m.material.opacity > 0.7));
       connections.update(rest, undefined, false, true, 7, 0);
       assert.ok(!connections.group.visible);
       connections.dispose();

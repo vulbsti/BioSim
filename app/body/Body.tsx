@@ -71,7 +71,14 @@ import { describeBite } from "./gastric";
 import { SwallowCompare, SwallowPlayer, SwallowStatus, useSwallow } from "./SwallowPlayer";
 import { Trend } from "./Trend";
 import { additions, recipeFor } from "./recipe";
-import { balance, tracing, routeReadings, intestinalBalance, bladderAmounts } from "./balance";
+import {
+  balance,
+  mealLocationNote,
+  tracing,
+  routeReadings,
+  intestinalBalance,
+  bladderAmounts,
+} from "./balance";
 import { journey, parseStage, guidedStudy } from "./oxygen";
 import { metricsFor, nextStop, observation, exampleHere } from "./routes";
 import { prepareKidneys, renalReady, renalIllustration } from "./kidneyAtlas";
@@ -2422,7 +2429,10 @@ export default function Body() {
   // changing step explains what the visitor sees on narrow screens.
   const tracingFold = depth?.transfer && (depth.kind !== "villus" || depth.target === "uptake");
   const inspecting = !tracingFold && !!(depth?.target || currentPart || localInfo || preview || landmarkView);
+  const locationInfo =
+    id === "meal" && !focus && !watch && !step && stage < 0 ? mealLocationNote(k, frame) : undefined;
   const title =
+    locationInfo?.title ??
     tissueMatch?.title ??
     transfer?.title ??
     (atStop ? step?.heading : depth?.title) ??
@@ -2933,7 +2943,9 @@ export default function Body() {
   const description = (
     <>
       <h1 aria-live="polite">{title}</h1>
-      <p className={atOrgan ? "organNow" : undefined}>{atOrgan?.note ?? momentNote ?? note}</p>
+      <p className={atOrgan ? "organNow" : undefined}>
+        {atOrgan?.note ?? locationInfo?.note ?? momentNote ?? note}
+      </p>
     </>
   );
   const nearMeal = depth?.kind === "cutaway" || depth?.kind === "antrum" || depth?.kind === "bend";

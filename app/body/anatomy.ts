@@ -12,6 +12,7 @@ import { bowelInterior } from "./bowelInterior";
 import { intestinalState } from "./intestine";
 import { gastricVolume } from "./stomachVolume";
 import { mealInterior } from "./mealInterior";
+import { mealLocation } from "./balance";
 import { glandEntries } from "./glandSurface";
 import type { chosenSkin } from "./skinSite";
 import { isMusclePart } from "./inspect";
@@ -1409,6 +1410,8 @@ export function paint(
   const abdomen = stage < 0 && (id === "meal" || id === "drink") && lens === "Activity";
   const overview = abdomen && !focus && !preview;
   const tract = overview && detail && !insulinView && !waterResponse;
+  const location =
+    overview && id === "meal" && !insulinView && nutrient ? mealLocation(signalMetric) : undefined;
   const drinkMap = overview && id === "drink" && !waterResponse && detail;
   const exercising =
     id === "run" && !focus && stage < 0 && !detail && !oxygenResponse && (!preview || preview === "muscle");
@@ -1849,6 +1852,15 @@ export function paint(
                 : 0.23;
       }
     }
+    // Isolate the selected stage on the same body. The lumen belongs
+    // to the first stage, the collecting vessels to the next.
+    if (location && obj.visible && k !== "skin" && k !== "bones") {
+      if (location !== "digesting" || (k !== "stomach" && k !== "gut")) {
+        dim = true;
+        u.nearby.value =
+          k === "gut" ? 0 : k === "liver" && location === "portal" ? 0.43 : k === "pancreas" ? 0.24 : 0.17;
+      }
+    }
     if (close && selection?.key === "muscle") {
       if (k === "bones") u.nearby.value = 0.41;
       if (k === "muscle") u.nearby.value = 0.13;
@@ -1985,7 +1997,7 @@ export function paint(
     }
     if (k === "gut")
       u.drained.value =
-        preview === "vessels" && nutrient
+        (preview === "vessels" && nutrient) || location === "portal" || location === "lymph"
           ? territory === "jejunum"
             ? 15
             : territory === "ileum"

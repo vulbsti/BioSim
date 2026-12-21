@@ -124,3 +124,64 @@ export function intestinalBalance(drink: boolean, portion: Portion) {
     },
   };
 }
+// One selection drives the anatomy, the pin labels and the explanation.
+// The venous route shows entry to the blood, not the location of every
+// gram outside the stores. Keep combined pools as whole-body totals.
+export function mealLocation(key?: Metric) {
+  switch (key) {
+    case "mealDigest":
+    case "proteinDigest":
+    case "fatDigest":
+      return "digesting";
+    case "mealCirculating":
+    case "proteinCirculating":
+      return "portal";
+    case "lymphFat":
+      return "lymph";
+  }
+}
+export function mealLocationNote(key: Metric, f: Frame) {
+  const place = mealLocation(key);
+  const part = tracing(f, key);
+  const what = part === "Carbs" ? "carbs" : part.toLowerCase();
+  if (place === "digesting") {
+    const a = part === "Carbs" ? f.stomach : part === "Fat" ? f.stomachFat : f.stomachProtein;
+    const b = part === "Carbs" ? f.gut : part === "Fat" ? f.gutFat : f.gutProtein;
+    return {
+      title: "Still digesting",
+      note:
+        "This meal has " +
+        a.toFixed(1) +
+        " g of " +
+        what +
+        " left in the stomach and " +
+        b.toFixed(1) +
+        " g in the intestine. " +
+        (f[key] ? "Open either organ to see it moving." : "Move back in time to find the remaining food."),
+    };
+  }
+  if (place === "portal") {
+    const food = part === "Protein" ? "Amino acids" : "Sugars";
+    return {
+      title: "From gut to blood",
+      note:
+        f[key] > 0
+          ? food +
+            " enter the highlighted veins on the way to the liver. The " +
+            f[key].toFixed(1) +
+            " g count includes blood and tissues throughout the body, outside reserves."
+          : food +
+            " from the meal have yet to enter the blood. Move the clock forward to watch the veins fill.",
+    };
+  }
+  if (place === "lymph")
+    return {
+      title: "Fat in lymph",
+      note:
+        f[key] > 0
+          ? "The pale branches carry packaged fat. " +
+            f[key].toFixed(1) +
+            " g remain in lymph. Choose Lymph duct to follow it to a vein near the collarbone."
+          : "Meal fat has yet to enter these collectors. Move forward to watch the first packages leave the gut.",
+    };
+}
