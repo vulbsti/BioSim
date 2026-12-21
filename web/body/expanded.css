@@ -1222,7 +1222,7 @@
     display: none;
   }
 }
-.whole .bodyScene.maximized .pairCondition {
+.whole .bodyScene.maximized :is(.pairCondition, .sampleCondition) {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -2306,4 +2306,23 @@
   .whole .watchExperiments .demoStatus {
     display: none;
   }
+}
+
+.whole .bodyScene.maximized .spotInfo .sampleCondition {
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #45606c88;
+  font-size: 12px;
+  & button {
+    min-width: 51px;
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+}
+.whole .spotInfo .previousReading {
+  color: #bcd3de;
+  font-weight: 450;
+  font-style: normal;
 }

@@ -23,6 +23,8 @@ These links open the [local development server](../README.md#run-locally). To fo
 
 ## How to explore
 
+[Watch a cooling surface](http://localhost:3016/body/?case=heat&dose=38&t=48&live=1&still=1&organ=skin&scope=body&sampleAt=evaporation). Select **About** and change **Evaporates** to 25%. Compare the cooling power, close the explanation and tap the other circle. It shows how much sweat is made. Select **Skin surface** again and watch water spread and evaporate at the pore.
+
 [Open the live body](http://localhost:3016/body/). A new visit shows two close-ups. Use the circle to select its organ in place. Use its name to go inside and **Back to body** to return. The four experiments share the top row. Choose **All controls** to see detailed readings and layers.
 
 For a first look, hold the experiment at one time and watch the body move. Use **Freeze motion** to stop a short movement. The coral play button advances the experiment through minutes. Try changing one clock at a time.

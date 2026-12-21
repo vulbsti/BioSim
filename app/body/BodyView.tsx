@@ -333,6 +333,8 @@ type Props = {
   windows: boolean;
   showWindows: (on: boolean) => void;
   changeCondition?: () => void;
+  selectedSection?: LiveSection;
+  inspectWindow: (s: LiveSection) => void;
   visitWindow: (s: LiveSection, sample?: { material: Crossing; position: number }) => void;
   enterInside: Ref<InsideView>;
   guidedPassage: boolean;
@@ -7575,7 +7577,9 @@ export function BodyView(props: Props) {
           )}
           {props.selectionInfo ? (
             <details
-              key={(props.preview ?? props.focus ?? "") + "~" + props.view}
+              key={
+                (props.preview ?? props.focus ?? "") + "~" + props.view + (props.selectedSection?.key ?? "")
+              }
               className="spotInfo"
               open={
                 immersed
@@ -7588,7 +7592,8 @@ export function BodyView(props: Props) {
               }
             >
               <summary aria-label={"About " + props.selectionInfo.title}>
-                {props.preview && props.selectionInfo.title === organs[props.preview][0]
+                {props.preview &&
+                (props.selectedSection || props.selectionInfo.title === organs[props.preview][0])
                   ? "About"
                   : props.selectionInfo.title}
                 <span aria-hidden="true">ⓘ</span>
@@ -7603,8 +7608,19 @@ export function BodyView(props: Props) {
                   <div>
                     {readings[props.metric][0]}{" "}
                     <b>
+                      {props.selectedSection && pairChoice?.changed && (
+                        <em className="previousReading">{display(props.reference, props.metric)} → </em>
+                      )}
                       {display(props.frame, props.metric)} {readings[props.metric][1]}
                     </b>
+                    {props.selectedSection && pairChoice && props.changeCondition && (
+                      <CompareSections
+                        within
+                        choice={pairChoice}
+                        pending={props.digestion.pending}
+                        change={props.changeCondition}
+                      />
+                    )}
                   </div>
                 )}
                 {props.preview && props.siteAction && (
@@ -13861,7 +13877,8 @@ export function BodyView(props: Props) {
           frame={props.frame}
           before={pairChoice?.changed && !props.preview ? props.reference : undefined}
           selected={props.preview}
-          inspect={props.inspect}
+          pinned={props.selectedSection}
+          inspect={props.inspectWindow}
           enter={(s) => {
             if (s.kind === "reservoir") seeInlets(props.frame.bladder > 6 && props.frame.urine > 0);
             if (s.kind === "nephron") trackWater(true);

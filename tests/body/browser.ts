@@ -11598,6 +11598,70 @@ try {
     await target.waitFor();
     assert.equal(await live.count(), 0);
   }
+  {
+    await p.goto(url + "?case=heat&dose=38&t=48&live=1&still=1");
+    await ready();
+    await p.locator(".fieldGlass[data-rect]").last().waitFor();
+    await p.waitForTimeout(480);
+    const cv = p.locator(".bodyScene canvas"),
+      pose = () => cv.getAttribute("data-camera"),
+      start = await pose(),
+      box = await cv.boundingBox();
+    const selected = () => p.locator(".fieldGlass.focused").getAttribute("data-loupe");
+    const reading = p.locator(".readout b").first(),
+      summary = p.locator(".spotInfo summary"),
+      about = p.locator(".spotInfo section");
+    for (const [part, key, metric] of [
+      ["Sweat gland", "gland", "Sweat rate"],
+      ["Skin surface", "evaporation", "Sweat cooling"],
+    ]) {
+      await click("Select in place · " + part);
+      await p.waitForTimeout(380);
+      assert.equal(await selected(), key);
+      assert.equal(await reading.innerText(), metric);
+      assert.equal(await p.locator(".fieldGlass button[aria-pressed=true]").count(), 1);
+      assert.equal(await pose(), start);
+      assert.deepEqual(await cv.boundingBox(), box);
+      assert.equal(await summary.getAttribute("aria-label"), "About " + part);
+    }
+    await summary.click();
+    await about.waitFor();
+    assert.match(await about.innerText(), /Evaporation draws heat/);
+    const cooling = () => p.locator(".readout strong").innerText().then(parseFloat),
+      before = await cooling();
+    const water = await cv.screenshot();
+    await click("Evaporates · 25%");
+    await ready();
+    await p.waitForTimeout(450);
+    assert.ok((await cooling()) < before);
+    assert.equal(await pose(), start);
+    assert.match(await about.innerText(), /→/);
+    assert.ok(!water.equals(await cv.screenshot()));
+    await summary.click();
+    await click("Enter · Skin surface");
+    await p.locator('canvas[data-extent="sweat-pore"]').waitFor();
+    assert.equal(await reading.innerText(), "Sweat cooling");
+    await click("Back to body");
+    await p.locator(".fieldGlass.focused").waitFor();
+    assert.equal(await selected(), "evaporation");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator(".fieldGlass.focused").waitFor();
+    assert.equal(await selected(), "evaporation");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    assert.ok((await cooling()) < before);
+    await click("Select in place · Skin surface");
+    await p.waitForTimeout(360);
+    assert.equal(await p.locator(".fieldGlass.focused").count(), 0);
+    await click("Evaporates · 75%");
+    await ready();
+    await p.waitForTimeout(420);
+    await click("Select in place · Skin surface");
+    await p.waitForTimeout(360);
+    assert.equal(await cooling(), before);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
