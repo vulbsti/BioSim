@@ -11871,6 +11871,77 @@ try {
     await cv.waitFor();
     assert.equal(await travel.inputValue(), "100");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&view=air-entry~activity!FJ2458~~to-FJ2458&phase=.45&angle=air-inside&cut=83&pose=0,0,1,0,0,0&still=1&narrow=40&full=1",
+    );
+    await ready();
+    await click("Small airway");
+    const airway = p.getByLabel("Travel through the small airway"),
+      travel = p.getByLabel("Travel along the alveolar duct"),
+      camera = p.locator(".bodyScene canvas[data-camera]"),
+      picker = p.getByLabel("Inspect air pocket");
+    const eye = async () => camera.getAttribute("data-camera");
+    await airway.fill("90");
+    await click("Duct");
+    await travel.waitFor();
+    await travel.fill("28");
+    await p.waitForTimeout(440);
+    const start = await eye(),
+      b = (await camera.boundingBox())!;
+    const tap = async (x: number, y: number) =>
+      p.viewportSize()!.width < 711 ? p.touchscreen.tap(x, y) : p.mouse.click(x, y);
+    const x = b.x + b.width / 2,
+      y = b.y + b.height / 2;
+    await tap(x + b.height * (b.width <= 740 ? 0.15 : 0.24), y - (b.width <= 740 ? 72 : 0));
+    await p.locator("canvas[data-target^=pocket-]").waitFor();
+    assert.equal(await eye(), start);
+    await picker.selectOption("pocket-17");
+    await click("At rim");
+    await p.locator("canvas[data-extent=at-rim-end-17]").waitFor();
+    await p.waitForTimeout(470);
+    const rim = await eye();
+    await tap(x, y - (b.width <= 740 ? 31 : 0));
+    await p.locator("canvas[data-target=pocket-17-red-2]").waitFor();
+    assert.equal(await eye(), rim);
+    const sample = p.locator(".cellLoad");
+    const oxygen = await sample.getAttribute("data-content");
+    assert.ok(Number(oxygen) > 0);
+    await click("Enlarge");
+    await p.locator("canvas[data-extent=gas-wall]").waitFor();
+    await p.waitForTimeout(520);
+    assert.equal(await sample.getAttribute("data-content"), oxygen);
+    const wall = await eye(),
+      cell = p.getByLabel("Inspect red cell");
+    await cell.selectOption("red-3");
+    await p.locator("canvas[data-target=red-3]").waitFor();
+    await p.waitForTimeout(400);
+    assert.equal(await eye(), wall);
+    await cell.selectOption("red-2");
+    await click("Follow");
+    await p.getByLabel("Red cell passage").waitFor();
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.getByLabel("Red cell passage").waitFor();
+    assert.equal(await sample.getAttribute("data-content"), oxygen);
+    await click("Back to duct");
+    await p.locator("canvas[data-target=pocket-17-red-2][data-extent=at-rim-end-17]").waitFor();
+    assert.equal(await p.getByLabel("Duct breath phase").inputValue(), "45");
+    await click("Back out");
+    await travel.waitFor();
+    assert.equal(await travel.inputValue(), "28");
+    await click("Back to airway");
+    await airway.waitFor();
+    assert.equal(await airway.inputValue(), "90");
+    await click("Back to branch");
+    await p.locator(".bronchialMap").waitFor();
+    assert.equal(await p.getByLabel("Travel along the bronchus").inputValue(), "83");
+    assert.equal(await p.getByLabel("Upper airway breath phase").inputValue(), "45");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

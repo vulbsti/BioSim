@@ -126,7 +126,7 @@ export function ductStudy(parent: string, target: string): Study {
       : single
         ? "Blue marks air entering, amber marks it leaving. At the rim, tap a red cell crossing the middle of the wall or choose Blood. Then enlarge the cell to see oxygen enter."
         : (picked?.note ??
-          "Air reaches these pockets through one passage. Tap an opening to follow a breath there. Peel away the near side or look down the duct."),
+          "Air reaches these pockets through one passage. Tap an opening, then choose At rim. Expand the view to travel past the openings or switch to Section to see the outside."),
     metrics: cell ? ["venousContent", "content", "capacity"] : ["breaths", "tidal", "ventilation"],
     scope: cell ? "Blood entering and leaving" : "Both lungs",
     reading: () =>

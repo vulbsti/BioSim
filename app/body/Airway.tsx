@@ -29,13 +29,21 @@ export function Narrow({ unit, change }: { unit: Airway; change: (n: number) => 
     </label>
   );
 }
-export function BoreTravel({ at, move }: { at: number; move: (n: number) => void }) {
+export function BoreTravel({
+  at,
+  move,
+  duct = false,
+}: {
+  at: number;
+  move: (n: number) => void;
+  duct?: boolean;
+}) {
   return (
     <div className="opening boreTravel">
       <span>Entry</span>
       <input
         type="range"
-        aria-label="Travel through the small airway"
+        aria-label={duct ? "Travel along the alveolar duct" : "Travel through the small airway"}
         min={0}
         max={100}
         step={1}
@@ -48,13 +56,15 @@ export function BoreTravel({ at, move }: { at: number; move: (n: number) => void
               : at < 24
                 ? "Near the entrance"
                 : at < 82
-                  ? "Middle of the airway"
+                  ? duct
+                    ? "Middle of the duct"
+                    : "Middle of the airway"
                   : "Toward the fork"
         }
         onChange={(e) => move(Number(e.currentTarget.value))}
       />
       <span>Fork</span>
-      <PassageTravel read={() => at} move={move} view="bore" />
+      <PassageTravel read={() => at} move={move} view={duct ? "down-duct" : "bore"} />
     </div>
   );
 }

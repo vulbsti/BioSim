@@ -4,6 +4,7 @@ import { bloodAtPoint, sleeve, airCue, ductLength, branches, pocketAt, mouthFram
 import { cellTransit } from "./oxygenCarrier";
 import { bloodLoad } from "./micro";
 import { wallSample, pocketCell, pocketId } from "./airwayStudy";
+import { passageEye } from "./insideBend";
 import { diorama, type InteriorScene } from "./tissue";
 
 export function alveolarScene(): InteriorScene {
@@ -47,6 +48,12 @@ export function alveolarScene(): InteriorScene {
       d.group.rotation.set(0, study?.lumen ? Math.PI * 0.5 : 0, 0);
       d.group.position.set(0, 0, 0);
       if (study?.pocket) atMouth(study.pocket, scale, d.group);
+      // A fixed station stays beside the same entrances as the sample
+      // expands. Stop with a clear view of the two passages ahead.
+      else if (study?.lumen) {
+        const along = 0.035 + 0.784 * opening;
+        d.group.position.z = passageEye.radius + (along - 0.5) * ductLength * scale;
+      }
       const selected = pocketId(target);
       atWall = selected === study?.pocket ? selected : 0;
       cell = pocketCell(target);
