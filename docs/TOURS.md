@@ -29,6 +29,8 @@ Use **Live views** beside the camera on a phone or **Watch together** on desktop
 
 [Hold stomach mixing and fat absorption](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=48&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&trace=fatDigest&phase=.42&across=.36) and advance each window separately. Switch to Protein to see the destination change, then enter the villus and return.
 
+[Trace filtered water and see the bladder inlets](http://localhost:3016/body/?case=drink&dose=600&t=48&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&jetAt=.25&filterAt=.27) · [Open the nephron](http://localhost:3016/body/?case=drink&dose=600&t=48&angle=nephron&pose=0,0,1,0,0,0&full=1&still=1&organ=kidneys&view=nephron&cut=100&phase=.31). Trace the bright band. Look for fluid spreading toward the red vessels on the way down the loop. On the way up, the band stays inside. Check the amounts at the top against the gold duct.
+
 [Follow the right ureter into the bladder](http://localhost:3016/body/?case=drink&dose=600&t=48&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&jetAt=.25). Drag the inflow slider to compare the two openings without adding more fluid. Choose Bladder to inspect the same moment.
 
 [Watch a sweat pore](http://localhost:3016/body/?case=heat&dose=38&t=48&organ=skin&view=sweat&angle=sweat-pore&cut=100&pose=.0833,.71497,.69415,0,0,0&full=1&still=1&phase=.54) · [Hold the same phase with less evaporation](http://localhost:3016/body/?case=heat&dose=38&t=48&organ=skin&view=sweat&angle=sweat-pore&cut=100&pose=.0833,.71497,.69415,0,0,0&full=1&still=1&phase=.54&compare=runoff). Move Wetting through one surface cycle, then try 75% and 25% evaporation. Watch the edge of the pool and the downhill stream. Touch the liquid or salt to see it separately.

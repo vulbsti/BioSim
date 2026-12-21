@@ -1731,3 +1731,110 @@
   color: #ffd59f;
   padding-block: 4px;
 }
+/* The experiment owns the rates. Scrub only the tint on this open tube. */
+.whole .filteredWater {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 17px;
+  padding: 7px 11px;
+  background: #081521ed;
+  color: #b9ccd6;
+  z-index: 3;
+  pointer-events: auto;
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  white-space: nowrap;
+  border: 1px solid #97d7da59;
+  & > div {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    justify-content: center;
+  }
+  & b {
+    color: #e8fcff;
+    font-variant-numeric: tabular-nums;
+  }
+  & small {
+    font-size: 11px;
+  }
+  & .kidneySplit span:nth-child(2) b {
+    color: #76ede6;
+  }
+  & .kidneySplit span:nth-child(3) b {
+    color: #ffcc80;
+  }
+  & button {
+    border: 1px solid #76d7d66b;
+    background: #113038;
+    padding: 4px 10px;
+    min-width: 77px;
+    font-size: 12px;
+    color: #adfff3;
+    border-radius: 18px;
+  }
+  & input[type="range"] {
+    height: 22px;
+    color: #87eaf0;
+    width: clamp(96px, 12vw, 176px);
+    margin: 0;
+    cursor: ew-resize;
+    background: linear-gradient(90deg, currentColor var(--at, 50%), #536575 var(--at, 50%)) center/100% 3px
+      no-repeat;
+    &::-webkit-slider-thumb {
+      background: currentColor;
+      width: 13px;
+      height: 13px;
+    }
+    &::-moz-range-thumb {
+      background: currentColor;
+      width: 13px;
+      height: 13px;
+    }
+  }
+  & input + span {
+    min-width: 89px;
+    color: #99f3f5;
+  }
+}
+@media (max-width: 1119px) {
+  .whole .filteredWater {
+    top: 41px;
+    font-size: 10.5px;
+    padding: 5px 7px;
+    & > div {
+      gap: 6px;
+    }
+    & small {
+      font-size: 10px;
+    }
+    & button {
+      min-width: 67px;
+      font-size: 11px;
+      padding-inline: 6px;
+    }
+    & input + span {
+      min-width: 73px;
+    }
+  }
+}
+
+.whole .bodyScene.study.depthStudy.cavity:has(> .filteredWater) > canvas {
+  top: 114px;
+  height: calc(100% - 242px);
+}
+@media (max-width: 1119px) {
+  .whole .bodyScene.study.depthStudy.cavity:has(> .filteredWater) > canvas {
+    top: 101px;
+    height: calc(100% - 230px);
+  }
+}
+@media (max-width: 710px) {
+  .whole .bodyScene.study.depthStudy.cavity:has(> .filteredWater) > canvas {
+    top: 99px;
+    height: calc(100% - 199px);
+  }
+}

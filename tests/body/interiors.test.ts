@@ -11117,3 +11117,65 @@ test("The water windows retain the ureter phase independently of feeding and the
   }
   assert.equal(readView(new URLSearchParams("still=1&jetAt=1.01"))!.jetAt, undefined);
 });
+test("The filtered band stays in the open tube and reaches the same exchange strips on a backward seek", async () => {
+  const { filtrateStage, tintAt, filtratePosition } = await import("../../app/body/filtrate");
+  const { readView, viewLink } = await import("../../app/body/viewLink");
+  await prepareGlomerulus();
+  const room = nephronScene();
+  const f = timeline("drink", 600)[48];
+  const at = (u: number) => {
+    room.update(f, 0.19, 0, "", 1, u);
+    room.group.updateMatrixWorld(true);
+    return room.follow!.clone();
+  };
+  const balance = f.gfr - f.reclaimed - f.urine;
+  try {
+    assert.ok(Math.abs(balance) < 1e-7);
+    for (let i = 0; i <= 100; i++) {
+      const u = i / 100,
+        p = filtratePosition(u);
+      assert.ok(Math.abs(u - tintAt(p.t, p.duct)) < 1e-6);
+    }
+    const lumen = room.group.children.filter(
+      (m): m is T.Mesh => m instanceof T.Mesh && m.geometry.hasAttribute("wash") && m.name !== "recovery",
+    );
+    const fields = room.group.children.filter(
+      (m): m is T.Mesh => m.name === "recovery" && m instanceof T.Mesh,
+    );
+    assert.equal(lumen.length, 5);
+    assert.equal(fields.length, 5);
+    for (const [t, segment, label] of [
+      [0.08, "proximal", "First coil"],
+      [0.31, "descending", "Down the loop"],
+      [0.39, "ascending", "Up the loop"],
+      [0.59, "distal", "Last coil"],
+      [0.89, "duct", "Collecting duct"],
+    ] as const) {
+      const center = at(t);
+      assert.equal(filtrateStage(t), label);
+      const g = lumen.find((o) => o.name === segment)!.geometry;
+      const u = g.getAttribute("wash"),
+        v = g.getAttribute("position");
+      let best = Infinity;
+      for (let j = 0; j < u.count; j++)
+        if (Math.abs(t - u.getX(j)) < 0.008)
+          best = Math.min(best, center.distanceTo(new T.Vector3().fromBufferAttribute(v, j)));
+      assert.ok(best < 6, segment);
+      at(0.98);
+      assert.deepEqual(at(t), center);
+    }
+    const spans = fields.map((m) =>
+      Array.from(m.geometry.getAttribute("wash").array).map((x) => filtrateStage(x)),
+    );
+    assert.ok(
+      spans.every((row) => row.every((k) => ["First coil", "Down the loop", "Collecting duct"].includes(k))),
+    );
+    const start = at(0.77999),
+      mouth = at(0.78);
+    assert.ok(start.distanceTo(mouth) < 1.3);
+    const saved = readView(new URLSearchParams("still=1&filterAt=.31&jetAt=.75"))!;
+    assert.deepEqual(readView(new URL(viewLink("http://localhost/body/", saved)).searchParams), saved);
+  } finally {
+    room.dispose();
+  }
+});

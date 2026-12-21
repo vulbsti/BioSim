@@ -13531,6 +13531,70 @@ try {
     await p.locator("[data-loupe=filling] .notCrossing").waitFor();
     assert.equal(await input.count(), 0);
   }
+  {
+    await p.goto(
+      url + "?case=drink&dose=600&t=48&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&jetAt=.25&filterAt=.27",
+    );
+    await ready();
+    const bar = p.getByLabel("Filtrate in the kidney window"),
+      jet = p.getByLabel("Inflow in the bladder window");
+    const cv = p.locator(".bodyScene canvas"),
+      clock = p.getByLabel("Experiment time");
+    await bar.waitFor();
+    await p.waitForTimeout(380);
+    assert.equal(await bar.inputValue(), "27");
+    assert.equal(await jet.inputValue(), "25");
+    const patch = p.locator("[data-loupe=filter] .glass");
+    const eye = await cv.getAttribute("data-camera"),
+      down = await patch.screenshot();
+    await bar.fill("41");
+    await p.waitForTimeout(270);
+    assert.match((await bar.getAttribute("aria-valuetext")) ?? "", /Up the loop/);
+    assert.ok(!down.equals(await patch.screenshot()));
+    await jet.fill("75");
+    await p.waitForTimeout(320);
+    await click("Enter · Kidney tubule");
+    await p.locator('canvas[data-extent="with-filtrate"]').waitFor();
+    const slide = p.getByLabel("Filtrate along the tubule"),
+      numbers = p.locator(".kidneySplit");
+    const held = await numbers.innerText();
+    await p.waitForTimeout(450);
+    assert.equal(await slide.inputValue(), "41");
+    assert.match(held, /Back to blood/);
+    await slide.fill("89");
+    await p.waitForTimeout(420);
+    assert.match((await slide.getAttribute("aria-valuetext")) ?? "", /Collecting duct/);
+    assert.equal(await numbers.innerText(), held);
+    await click("Whole unit");
+    await p.waitForTimeout(500);
+    const box = (await cv.boundingBox())!,
+      ui = (await p.locator(".filteredWater").boundingBox())!;
+    assert.ok(box.y >= ui.y + ui.height - 1);
+    const view = await cv.getAttribute("data-camera"),
+      out = await cv.screenshot();
+    await slide.fill("6");
+    await p.waitForTimeout(450);
+    assert.ok(!out.equals(await cv.screenshot()));
+    assert.equal(await cv.getAttribute("data-camera"), view);
+    await slide.fill("89");
+    await p.waitForTimeout(430);
+    assert.ok(out.equals(await cv.screenshot()));
+    await click("Back to body");
+    await bar.waitFor();
+    await p.waitForTimeout(450);
+    assert.equal(await bar.inputValue(), "89");
+    assert.equal(await jet.inputValue(), "75");
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await bar.waitFor();
+    await p.waitForTimeout(380);
+    assert.equal(await bar.inputValue(), "89");
+    assert.equal(await jet.inputValue(), "75");
+    assert.equal(await clock.inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

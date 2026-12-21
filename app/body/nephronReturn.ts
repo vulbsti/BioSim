@@ -1,4 +1,5 @@
 import * as T from "three";
+import { filtrateSeconds, tintAt, tintOn, tintShader } from "./filtrate";
 import { type Point, conduit, current, channelWall } from "./ducts";
 import { type Section, scatter, disc } from "./cells";
 import { v3, pi, sin, cos, tissue, noise, sheet } from "./tissue";
@@ -91,6 +92,7 @@ export function nephronRecovery(scene: Section, loop: T.CatmullRomCurve3, duct: 
     28,
   );
 
+  const tint = { value: -1 };
   const clock = { value: 0 },
     signal = { value: 0 },
     early = { value: 0 };
@@ -98,7 +100,7 @@ export function nephronRecovery(scene: Section, loop: T.CatmullRomCurve3, duct: 
   const receiver = new Set<T.Material>([blood.paint]);
   function exchange(
     n: number,
-    sourceAt: (u: number) => T.Vector3,
+    sourceAt: (u: number) => number,
     bloodAt: (u: number) => T.Vector3,
     sourceRadius: number,
     fromDuct = 0,
@@ -114,6 +116,7 @@ export function nephronRecovery(scene: Section, loop: T.CatmullRomCurve3, duct: 
     mat.customProgramCacheKey = () => "tubule-return-" + n;
     mat.onBeforeCompile = (s, r) => {
       patch(s, r);
+      tintShader(s, tint);
       Object.assign(s.uniforms, { progress: clock, supply: fromDuct ? signal : early });
       s.fragmentShader =
         "uniform float progress,supply;\n" +
@@ -129,11 +132,18 @@ export function nephronRecovery(scene: Section, loop: T.CatmullRomCurve3, duct: 
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.071,.48,.64),flux);
     totalEmissiveRadiance+=vec3(.035,.36,.52)*flux*(.45+veins);
     diffuseColor.a*=rim*(.68+.28*waveBand)*smoothstep(0.,.13,crossing)*(1.-smoothstep(.83,1.,crossing));
+    // The tint leaves the lumen at this strip, then crosses the bed.
+    float dtWave=filtratePhase-arrival-.078*crossing+.009*(medium-.5)+.003*sin(band*15.);
+    float passing=smoothstep(-.013,.003,dtWave)*(1.-smoothstep(.013,.087,dtWave));
+    float amount=passing*rim*sqrt(supply)*smoothstep(.01,.14,crossing);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.22,.92,1.),amount);
+    totalEmissiveRadiance+=vec3(.35,1.,1.)*amount*(.53+.4*veins);
+    diffuseColor.a=max(diffuseColor.a,.88*amount);
     bumpHeight+=.22*veins;`,
         );
     };
     const ends = (v: number) => {
-      const start = sourceAt(v),
+      const start = (fromDuct ? duct : loop).getPoint(sourceAt(v)),
         b = bloodAt(v),
         d = b.clone().sub(start);
       const a = start.clone().addScaledVector(d.clone().normalize(), 0.48 * sourceRadius);
@@ -153,6 +163,7 @@ export function nephronRecovery(scene: Section, loop: T.CatmullRomCurve3, duct: 
       }
     }
     field.finish();
+    tintOn(field.g, (i) => tintAt(sourceAt((i % (field.columns + 1)) / field.columns), !!fromDuct));
     scene.add("recovery", new T.Mesh(field.g, mat));
     if (fromDuct)
       for (let i = 0; i < n; i++) {
@@ -165,30 +176,38 @@ export function nephronRecovery(scene: Section, loop: T.CatmullRomCurve3, duct: 
     vessels[index].path.getPoint(n / (vessels[index].path.points.length - 1));
   exchange(
     6,
-    (u) => loop.getPoint((0.6 + 2.59 * u) / 29),
+    (u) => (0.6 + 2.59 * u) / 29,
     (u) => to(1, 2.5 + 1.05 * u),
     5.74,
   );
   exchange(
     6,
-    (u) => loop.getPoint((7.22 + 2.47 * u) / 29),
+    (u) => (7.22 + 2.47 * u) / 29,
     (u) => to(1, 2.09 - 1.42 * u),
     5.43,
   );
   exchange(
     7,
-    (u) => loop.getPoint((10.28 + 1.85 * u) / 29),
+    (u) => (10.28 + 1.85 * u) / 29,
     (u) => to(2, 1.3 + 1.58 * u),
     3.22,
   );
-  const segment = (u: number) => duct.getPoint(0.378 + 0.486 * u);
+  const segment = (u: number) => 0.378 + 0.486 * u;
   exchange(11, segment, (u) => to(0, 20.83 - u * 2.38), 8.6, 31);
   exchange(11, segment, (u) => to(0, 14.19 + u * 2.15), 8.6, 211);
   let beat = 0;
-  const update = (dt: number, state: ReturnType<typeof waterState>, rate: number, opening: number) => {
-    beat = (beat + (dt * rate) / 60) % 48;
-    blood.update(dt, 0.45, (1.13 * rate) / 60);
-    clock.value = (clock.value + dt * 0.81) % 1;
+  const update = (
+    dt: number,
+    state: ReturnType<typeof waterState>,
+    rate: number,
+    opening: number,
+    phase?: number,
+  ) => {
+    tint.value = state.recovered > 0 ? (phase ?? -1) : -1;
+    const seconds = phase === undefined ? dt : phase * filtrateSeconds;
+    beat = ((phase === undefined ? beat : 0) + (seconds * rate) / 60) % 48;
+    (phase === undefined ? blood.update : blood.seek)(seconds, 0.45, (1.13 * rate) / 60);
+    clock.value = ((phase === undefined ? clock.value : 0) + seconds * 0.81) % 1;
     signal.value = state.surface;
     early.value = Math.min(1, state.recovered / 121);
     for (const { path, r, n } of vessels) {
