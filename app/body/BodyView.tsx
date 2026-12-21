@@ -221,7 +221,7 @@ import { absorptionField } from "./absorbed";
 import { mealRoute, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
 import { deliveryPins } from "./mealBlood";
 import { amount as mealAmount, mappedBed, mealFuel, used } from "./mealUse";
-import { liveSections, LiveSections, type LiveSection, useWideStage } from "./WatchTogether";
+import { liveSections, LiveSections, type LiveSection, useStageLayout } from "./WatchTogether";
 import { mealLocation, type Portion, type Share } from "./balance";
 import { pocketId, pocketCell, wallSample } from "./airwayStudy";
 import { span as capillarySpan, axis as capillaryHeight } from "./septum";
@@ -462,7 +462,7 @@ function extent(r: Region | null, lens: Lens) {
 export function BodyView(props: Props) {
   const mark = props.share.mark;
   const { maximized, maximize } = props;
-  const wideStage = useWideStage();
+  const sectionLayout = useStageLayout();
   const resumePhase = (kind: StudyKind, fallback: number) =>
     props.depth?.kind === kind ? (mark?.moment ?? fallback) : fallback;
   const returnToStep = useRef("");
@@ -1925,9 +1925,8 @@ export function BodyView(props: Props) {
   }, [props.focus, props.preview, treadmill]);
   const stepping = treadmill && !standing;
   const experimentPair = useMemo(() => liveSections(props.id, portion), [props.id, portion]);
-  const offerPair =
-    wideStage &&
-    maximized &&
+  const canWatch =
+    sectionLayout !== "small" &&
     props.stage < 0 &&
     !organ &&
     !depth &&
@@ -1938,6 +1937,8 @@ export function BodyView(props: Props) {
     !selection &&
     (!selectedPlace || selectedPlace === "digesting") &&
     (!props.preview || (!props.view && experimentPair.some(({ region }) => region === props.preview)));
+  const offerPair = canWatch && maximized;
+  const pairButton = canWatch && !props.preview && sectionLayout === "compact";
   const [glomerulusState, setGlomerulusState] = useState(glomerulusReady() ? "ready" : "loading");
   const waterPair = offerPair && props.windows && props.id === "drink";
   const together =
@@ -6747,7 +6748,7 @@ export function BodyView(props: Props) {
             mesh = meshes!.get(k);
           button.hidden =
             !!samples ||
-            (!!pair && pair.some(({ region }) => k === region)) ||
+            (!!pair && (canvas.clientWidth < 730 || pair.some(({ region }) => k === region))) ||
             (!!slice && dir > 0) ||
             (selection?.key === "muscle" && (live.current.preview === "muscle" || k === "muscle")) ||
             !!branch ||
@@ -12918,8 +12919,19 @@ export function BodyView(props: Props) {
         </>
       )}
       {offerPair && state === "ready" && (
-        <button type="button" className="showSections" onClick={() => props.showWindows(!props.windows)}>
-          {props.windows ? "Hide close-ups" : "Show close-ups"}
+        <button
+          type="button"
+          className="showSections"
+          aria-label={props.windows ? "Hide close-ups" : "Show close-ups"}
+          onClick={() => props.showWindows(!props.windows)}
+        >
+          {sectionLayout === "compact"
+            ? props.windows
+              ? "Body only"
+              : "Live views"
+            : props.windows
+              ? "Hide close-ups"
+              : "Show close-ups"}
         </button>
       )}
       {waterPair && glomerulusState !== "ready" && (
@@ -13705,10 +13717,21 @@ export function BodyView(props: Props) {
           )}
           {(props.stage < 0 || depth) && state === "ready" && (
             <button
-              className={maximized ? "restoreAnatomy" : surrounds ? "enlargeRoom" : undefined}
+              className={
+                maximized
+                  ? "restoreAnatomy"
+                  : pairButton
+                    ? "showPairButton"
+                    : surrounds
+                      ? "enlargeRoom"
+                      : undefined
+              }
               aria-label={maximized ? "Restore panels" : "Expand anatomy"}
               title={maximized ? "Restore panels" : "Expand anatomy"}
-              onClick={() => maximize(!maximized)}
+              onClick={() => {
+                if (pairButton && !maximized) props.showWindows(true);
+                maximize(!maximized);
+              }}
             >
               {maximized ? (
                 <>
@@ -13718,7 +13741,7 @@ export function BodyView(props: Props) {
               ) : (
                 <>
                   <Maximize2 />
-                  {surrounds && <b>Expand</b>}
+                  {pairButton ? <b>Live views</b> : surrounds && <b>Expand</b>}
                 </>
               )}
             </button>

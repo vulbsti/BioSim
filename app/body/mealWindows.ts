@@ -245,6 +245,27 @@ export const waterWindows = [
     name: "Kidney duct",
   },
 ] as const;
+// On a narrow canvas the two readings take opposite corners, leaving
+// the middle free for direct selection. Reserve space for the wall control.
+export function pairedLayout(w: number, h: number, compact: boolean) {
+  if (!compact)
+    return {
+      side: Math.round(Math.min(w * 0.221, h * 0.491, 398)),
+      left: w * 0.165,
+      first: h * 0.407,
+      second: h * 0.407,
+    };
+  const corners = w < 730;
+  const side = Math.round(corners ? Math.min(w * 0.318, h * 0.327, 184) : Math.min(w * 0.23, h * 0.444, 259));
+  const left = corners ? Math.min(w * 0.22, Math.max(55, side * 0.5 + 3)) : w * 0.154;
+  return {
+    side,
+    left,
+    first: corners ? side * 0.5 + Math.max(4, h * 0.044) : h * 0.405,
+    second: corners ? Math.max(side * 0.5 + 4, Math.min(h * 0.624, h - side * 0.5 - 140)) : h * 0.405,
+  };
+}
+
 export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement) {
   // chamberContents masks blood to the exposed chamber with stencil bits.
   // The offscreen lens needs the same stencil as the main renderer.
@@ -316,7 +337,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
     ) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
-      const together = !!items[0]?.region;
+      const together = items[0]?.region ? pairedLayout(w, h, window.innerWidth < 1120) : undefined;
       const swallow = !!items[0]?.axis;
       const section = items[0]?.key === "section";
       const bite = items[0]?.key === "bite";
@@ -326,7 +347,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const emptying = items[0]?.kind === "bend";
       const side = Math.round(
         together
-          ? Math.min(w * 0.221, h * 0.491, 398)
+          ? together.side
           : bite
             ? Math.min(w * 0.31, h * 0.496, 218)
             : section
@@ -357,7 +378,9 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         if (!i) first = detail;
         const cx = Math.round(
             together
-              ? w * (i ? 0.835 : 0.165)
+              ? i
+                ? w - together.left
+                : together.left
               : bite
                 ? Math.max(w * 0.202, side * 0.5 + 6)
                 : section
@@ -376,7 +399,9 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
           ),
           cy = Math.round(
             together
-              ? h * 0.407
+              ? i
+                ? together.second
+                : together.first
               : storage
                 ? i
                   ? Math.min(h * 0.572, h - (w > 400 ? 112 : 88) - side * 0.5)

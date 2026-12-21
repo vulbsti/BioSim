@@ -10805,3 +10805,24 @@ test("Every close-up opens its own tissue and meals keep the nutrient on both si
   assert.deepEqual(readView(new URL(viewLink("http://localhost/body/", sample)).searchParams), sample);
   assert.equal(readView(new URLSearchParams("still=1&windows=off"))!.noWindows, undefined);
 });
+
+import { pairedLayout } from "../../app/body/mealWindows";
+test("Paired windows stay inside the canvas with room for direct picking through the middle", () => {
+  for (const [w, h] of [
+    [290, 238],
+    [292, 336],
+    [331, 496],
+    [360, 650],
+    [438, 440],
+    [510, 700],
+    [855, 512],
+    [1069, 448],
+    [1366, 740],
+  ]) {
+    const { left, side, first, second } = pairedLayout(w, h, w < 1000);
+    assert.ok(left - side / 2 >= 0 && left + side / 2 < w * 0.415);
+    for (const y of [first, second]) {
+      assert.ok(y - side / 2 >= 0 && y + side / 2 < h - 122, JSON.stringify({ w, h, y, side }));
+    }
+  }
+});

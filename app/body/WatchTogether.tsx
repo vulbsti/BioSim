@@ -67,7 +67,7 @@ const heat = [
     region: "skin",
     kind: "sweat",
     name: "Skin surface",
-    action: "Cooling by evaporation",
+    action: "Sweat cooling",
     metric: "cooling",
     point: [112, 719, 51],
     scale: 46,
@@ -112,17 +112,25 @@ export function liveSections(id: Case, portion: Portion) {
 }
 export type LiveSection = ReturnType<typeof liveSections>[number];
 
-export function useWideStage() {
-  const query = "(min-width:1120px) and (min-height:600px)";
-  const [wide, update] = useState(() => matchMedia(query).matches);
+export function useStageLayout() {
+  const wide = "(min-width:1120px) and (min-height:600px)";
+  const compact = "(min-width:320px) and (max-width:1119px) and (min-height:560px)";
+  const [layout, update] = useState(() =>
+    matchMedia(wide).matches ? "wide" : matchMedia(compact).matches ? "compact" : "small",
+  );
   useEffect(() => {
-    const test = matchMedia(query);
-    const check = () => update(test.matches);
+    const large = matchMedia(wide),
+      small = matchMedia(compact);
+    const check = () => update(large.matches ? "wide" : small.matches ? "compact" : "small");
     check();
-    test.addEventListener("change", check);
-    return () => test.removeEventListener("change", check);
+    large.addEventListener("change", check);
+    small.addEventListener("change", check);
+    return () => {
+      large.removeEventListener("change", check);
+      small.removeEventListener("change", check);
+    };
   }, []);
-  return wide;
+  return layout;
 }
 
 export function LiveSections({

@@ -946,6 +946,8 @@
     color: white;
     background: #204548;
   }
+}
+@media (min-height: 560px) {
   .whole .maximized button.showSections {
     position: absolute;
     left: 178px;
@@ -1061,5 +1063,156 @@
         font-size: 0.89em;
       }
     }
+  }
+}
+@media (min-height: 560px) and (max-width: 1119px) {
+  .whole .bodyScene .camera button.showPairButton {
+    display: inline-flex;
+    width: auto;
+    gap: 5px;
+    border-radius: 20px;
+    height: 32px;
+    padding: 6px 10px;
+    color: #91eadb;
+    border: 1px solid #67cfbf59;
+    background: #162b33;
+    white-space: nowrap;
+    & b {
+      font-size: 11px;
+      font-weight: 600;
+    }
+    & svg {
+      width: 13px;
+      height: 13px;
+    }
+  }
+  .whole .maximized button.showSections {
+    top: -40px;
+    right: 0;
+    left: auto;
+    width: 74px;
+    justify-content: center;
+    white-space: nowrap;
+    padding: 9px 7px;
+    font-size: 11px;
+    color: #91eadb;
+    border: 1px solid #67cfbf59;
+    background: #162b33;
+  }
+  .whole .bodyScene.maximized:has(.showSections) {
+    & > .spot {
+      width: calc(100% - 81px);
+      left: 0;
+      justify-content: flex-start;
+    }
+    & > .spot:not(:has(.spotInfo[open])) .enterOrgan {
+      position: static;
+    }
+    & .lungWindow .mealSwitch {
+      left: 50%;
+      right: auto;
+      transform: translateX(-50%);
+      top: 0;
+    }
+    & .fieldGlass .fieldCaption {
+      top: calc(100% + 4px);
+      gap: 4px;
+      font-size: 11px;
+      & button {
+        min-height: 33px;
+        gap: 7px;
+        padding: 6px 7px 6px 10px;
+        font-size: 12px;
+      }
+    }
+  }
+}
+@media (max-width: 790px) {
+  .whole .bodyScene.maximized:has(.fieldGlass) button.labelChoice {
+    display: none;
+  }
+  .whole .bodyScene.maximized:has(.fieldGlass) .fieldGlass .fieldCaption {
+    gap: 0;
+    left: 0;
+    right: auto;
+    transform: none;
+    width: max-content;
+    background: #0c1720ec;
+    border: 1px solid #97d8e852;
+    border-radius: 12px;
+    min-width: clamp(99px, 29vw, 126px);
+    font-size: 10px;
+    padding-bottom: 5px;
+    & button {
+      background: transparent;
+      border: 0;
+      gap: 1px;
+      min-height: 29px;
+      position: static;
+      justify-content: space-between;
+      &:after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+      }
+      padding: 5px 4px 5px 6px;
+      width: 100%;
+      font-size: 11px;
+      & span {
+        font-size: 0;
+      }
+      & svg {
+        width: 13px;
+      }
+    }
+    & div {
+      padding: 0 4px;
+      line-height: 1.18;
+    }
+    & b {
+      display: block;
+      margin: 0;
+      font-size: 11px;
+    }
+  }
+  .whole .bodyScene.maximized:has(.fieldGlass) .fieldGlass + .fieldGlass .fieldCaption {
+    left: auto;
+    right: 0;
+  }
+  .whole .camera:has(.showPairButton) > span,
+  .whole .bodyScene.maximized:has(.showSections) > .camera > span {
+    display: none;
+  }
+  .whole .bodyScene.maximized:has(.fieldGlass) .camera > .restoreAnatomy {
+    color: #8defde;
+  }
+}
+@media (max-width: 530px) {
+  .whole .bodyScene.maximized:has(.showSections) > .spot {
+    & > span {
+      display: none;
+    }
+    & select {
+      max-width: 132px;
+    }
+    &:has(.spotInfo) select {
+      max-width: 41%;
+    }
+  }
+}
+@media (max-width: 365px) {
+  .whole .bodyScene .camera button.showPairButton {
+    padding-inline: 7px;
+    gap: 3px;
+  }
+  .whole .bodyScene .camera button.showPairButton svg {
+    display: none;
+  }
+}
+
+@media (max-width: 365px) {
+  .whole .bodyScene.maximized:has(.showSections) > .spot:has(.enterOrgan) .spotInfo summary span {
+    display: none;
   }
 }
