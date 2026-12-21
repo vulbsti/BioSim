@@ -26,8 +26,8 @@ function contains(loop: T.Vector2[], point: T.Vector2) {
 }
 // The capsule can be a closed annulus or one strip round the hilum.
 // Alternate filled faces and holes, preserving nested islands.
-export function renalFace(g: T.BufferGeometry, at: number) {
-  const loops = contour(g, "z", at);
+export function renalFace(g: T.BufferGeometry, at: number, first?: number, count?: number) {
+  const loops = contour(g, "z", at, first, count);
   const shapes: T.Shape[] = [];
   const parent: (T.Shape | undefined)[] = [];
   for (let i = 0; i < loops.length; i++) {

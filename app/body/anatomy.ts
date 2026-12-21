@@ -324,6 +324,9 @@ uniform float ghost,signal,beat,shell,context,workload,nearby,walkSignal;
 #ifdef LUNG
 uniform float lungCut;
 #endif
+#ifdef KIDNEY
+uniform vec2 renalClip;
+#endif
 uniform vec2 signalCue;
 uniform float fuelUse;
 #ifdef BOWEL
@@ -334,8 +337,11 @@ varying vec3 N,E,P;
 void main(){
  vec3 n=normalize(N),v=normalize(E);
  float edge=pow(1.-clamp(dot(n,v),0.,1.),2.);
+ #ifdef KIDNEY
+ if(P.z>(P.x>0.?renalClip.x:renalClip.y))discard;
+ #endif
  #ifdef LUNG
-  if(P.z>lungCut){
+ if(P.z>lungCut){
     // Near the back of the cut, bring back only an outline of each
     // lobe to keep a visible boundary around the fully exposed tree.
     if(!gl_FrontFacing || lungCut>-50.) discard;
@@ -830,6 +836,7 @@ function surfaceProgram(k: Piece, special: boolean, shaded: boolean): T.ShaderMa
   return {
     defines: {
       ...transportDefines(k),
+      ...(k === "kidneys" ? { KIDNEY: 1 } : {}),
       ...(urinaryTube(k) ? { URINARY_TUBE: 1 } : {}),
       ...(k === "face" ? { FACIAL: 1 } : {}),
       ...(k === "stomach" ? { STOMACH: 1 } : {}),
@@ -1353,6 +1360,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         underRibs: { value: false },
         shell: { value: -1 },
         lungCut: { value: 200 },
+        renalClip: { value: new T.Vector2(200, 200) },
         context: { value: 0 },
         vesselNow: { value: new T.Vector4() },
         workload: { value: 0 },
