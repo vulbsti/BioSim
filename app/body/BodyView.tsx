@@ -181,6 +181,7 @@ import {
 import { Pitch } from "./Sound";
 import { TargetDistance } from "./FocusPanel";
 import { walkRead, WalkControl, Signals } from "./StrideControls";
+import type { LegTrace } from "./legTrace";
 import { exercisePose } from "./exercisePose";
 import { MovementLink } from "./MovementLink";
 import { HeldStride } from "./HeldStride";
@@ -261,6 +262,8 @@ import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import {
   ArrowLeft,
+  ArrowUp,
+  ArrowDown,
   ChevronRight,
   Grid2x2,
   Minus,
@@ -1678,6 +1681,7 @@ export function BodyView(props: Props) {
   );
   const [standing, stand] = useState(!!mark?.stand);
   const [allLabels, labelAnatomy] = useState(false);
+  const [traceLeg, setTraceLeg] = useState<LegTrace | undefined>(mark?.leg);
   const showOutput = showPump(props.series, props.metric);
   const stepAt = useRef(props.depth?.pace ? (mark?.moment ?? (props.depth.veins ? 0.44 : 0.08)) : 0.08);
   const stepBar = useRef<HTMLDivElement>(null);
@@ -1960,6 +1964,7 @@ export function BodyView(props: Props) {
     !survey &&
     zone === "surface" &&
     props.stage < 0;
+  const legTrace = runningLabels && !together && !allLabels ? traceLeg : undefined;
   const tint =
     active && (active === "stomach" || active === "water" || props.rest[active] <= 0)
       ? display(props.frame, active) + " " + readings[active][1]
@@ -1982,6 +1987,7 @@ export function BodyView(props: Props) {
     formerExperiment.current = props.experiment;
     setOpenings({});
     labelAnatomy(false);
+    setTraceLeg(undefined);
     seeInlets(false);
     seeCava(false);
     seeAtrialWall(false);
@@ -2143,6 +2149,7 @@ export function BodyView(props: Props) {
     live = useRef({
       ...props,
       together,
+      legTrace,
       branch,
       cellClock,
       selectedLayer,
@@ -2177,6 +2184,7 @@ export function BodyView(props: Props) {
   live.current = {
     ...props,
     together,
+    legTrace,
     branch,
     cellClock,
     selectedLayer,
@@ -4965,6 +4973,12 @@ export function BodyView(props: Props) {
           : undefined;
       const delivery = foodPlace === "portal" && (zone === "meal-route" || !detail);
       const samples = mealSamples(foodPlace);
+      const traceName = live.current.legTrace ?? "";
+      if ((canvas.dataset.legTrace ?? "") !== traceName) {
+        if (traceName) canvas.dataset.legTrace = traceName;
+        else delete canvas.dataset.legTrace;
+        dirty = true;
+      }
       const pair = live.current.together;
       const sectionKey = pair?.[0].key ?? "";
       if (
@@ -6173,6 +6187,7 @@ export function BodyView(props: Props) {
             route,
             live.current.metric,
             journeyAt,
+            live.current.legTrace,
           ),
         );
       if (enlarged && selection?.key === "pancreaticPouch") {
@@ -13175,6 +13190,27 @@ export function BodyView(props: Props) {
           )}
         </>
       )}
+      {runningLabels && state === "ready" && !together && !allLabels && (
+        <div className="legChoice" role="group" aria-label="Follow blood in the legs">
+          <button
+            aria-pressed={legTrace === "supply"}
+            onClick={() => setTraceLeg(legTrace === "supply" ? undefined : "supply")}
+            title="From the heart down both legs · arteries enlarged"
+          >
+            <ArrowDown aria-hidden size={15} />
+            To legs
+          </button>
+          <button
+            aria-pressed={legTrace === "return"}
+            onClick={() => setTraceLeg(legTrace === "return" ? undefined : "return")}
+            title="From the lower legs up to the heart · veins enlarged"
+          >
+            <ArrowUp aria-hidden size={15} />
+            To heart
+          </button>
+          {legTrace && <small>{legTrace === "supply" ? "Arteries" : "Veins"} enlarged</small>}
+        </div>
+      )}
       {runningLabels && state === "ready" && (
         <button
           className="labelChoice"
@@ -13708,6 +13744,7 @@ export function BodyView(props: Props) {
                   stride: lungWindow && props.id === "run" ? strideAt.current : undefined,
                   expanded: maximized,
                   noWindows: maximized && !props.windows,
+                  leg: legTrace,
                   frozen:
                     !!props.signalReplay?.active ||
                     !!cellClock ||

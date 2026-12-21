@@ -10849,3 +10849,16 @@ test("A live comparison keeps its two doses in order and leaves active inputs al
   assert.deepEqual([evaporation.left, evaporation.right, evaporation.changed], ["75%", "25%", true]);
   assert.ok(conditionFor({ id: "meal", dose: 75, trial: null, recipe: "mixed" })!.changed);
 });
+test("A shared leg trace is reversible and does not alter the held pose", () => {
+  const where = new URL("http://localhost/body/?case=run&t=48&still=1&phase=0.42&leg=supply");
+  const bookmark = readView(where.searchParams)!;
+  assert.equal(bookmark.leg, "supply");
+  for (const direction of ["return", undefined, "supply"] as const) {
+    const next = readView(new URL(viewLink(where.href, { ...bookmark, leg: direction })).searchParams);
+    assert.equal(next?.leg, direction);
+    assert.equal(next?.moment, 0.42);
+    assert.ok(next?.frozen);
+  }
+  where.searchParams.set("leg", "side");
+  assert.equal(readView(where.searchParams)?.leg, undefined);
+});

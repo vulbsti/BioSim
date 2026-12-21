@@ -2844,6 +2844,41 @@ test("the assembled body retains every selectable range, group and connection", 
     assert.equal(wall("vessels", "FJ3107").length, 0);
     // The insulin trace travels toward the liver in the portal trunk,
     // away from that junction in the liver, then returns to the heart.
+    const legPath = (which: "supply" | "return" | undefined) => {
+      net.draw(f, 0, 0, 1, "all", undefined, -1, which);
+      const shown = which === "supply" ? 1 : which === "return" ? 2 : 0;
+      assert.equal(circulation.w, shown);
+      assert.equal(body.get("muscle")!.material.uniforms.legFocus.value, shown);
+      for (const [key, ids] of [
+        [
+          "vessels",
+          ["FJ3413", "FJ1932", "FJ3567", "FJ2143", "FJ2074", "FJ2086", "FJ2170", "FJ2172", "FJ2065"],
+        ],
+        ["veins", ["FJ2118", "FJ2193", "FJ2171", "FJ2117", "FJ2102", "FJ2144", "FJ3484", "FJ3659", "FJ3441"]],
+      ] as const)
+        for (const id of ids) {
+          const points = wall(key, id);
+          const on = key === "vessels" ? which === "supply" : which === "return";
+          assert.ok(points.length);
+          assert.equal(
+            points.some(([, , , way]) => way === 1),
+            on,
+            id + " on " + which,
+          );
+          if (on)
+            assert.ok(
+              points.some(([d, , , way]) => way === 1 && (key === "vessels" ? d > 0 : d < 0)),
+              id,
+            );
+        }
+      assert.ok(
+        wall("vessels", "FJ2966").every(([, , , way]) => !way),
+        "pulmonary wall stays separate",
+      );
+    };
+    legPath("supply");
+    legPath("return");
+    legPath(undefined);
     const signals = vessels.material.uniforms.hormoneLevels.value as T.Vector4;
     net.draw({ ...f, portalInsulin: 9.1 }, 0, 0, 3, "all", "portalInsulin");
     assert.equal(body.get("veins")!.material.uniforms.hormoneLevels.value.x, 9.1);
