@@ -203,6 +203,58 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  await t.test("Both renal walls cover their own collecting branches before a cut reveals them", async () => {
+    const { openKidneys, cupTips } = await import("../../app/body/kidneySurface");
+    const shell = body.get("kidneys")!,
+      tubes = body.get("ureters")!,
+      scene = openKidneys(shell.geometry, tubes.geometry);
+    const sections = [shell, body.get("renalA")!, body.get("renalV")!];
+    try {
+      const channelAt = (amount: number) => {
+        const planes = scene.update(amount, 0, 2, null, false);
+        const hit = cupTips.map(([x, y]) => {
+          const ray = new T.Raycaster(new T.Vector3(x, y, 250), new T.Vector3(0, 0, -1));
+          return scene.pick(ray, ray.intersectObjects(sections, false), planes)?.id;
+        });
+        for (const m of scene.group.children) {
+          const g = (m as T.Mesh).geometry as T.BufferGeometry;
+          if (!m.visible || m.userData.site.key !== "kidneys") continue;
+          const z = m.userData.site.id.endsWith("left") ? planes.x : planes.y;
+          const p = g.getAttribute("position");
+          for (let i = 0; i < p.count; i++) assert.ok(Math.abs(p.getZ(i) - z) < 1e-4);
+        }
+        return hit;
+      };
+      const close = channelAt(1),
+        mid = channelAt(54),
+        far = channelAt(92);
+      assert.ok(close.every((id, i) => id === "surface~kidney-" + (cupTips[i][0] > 0 ? "left" : "right")));
+      for (const side of ["left", "right"]) {
+        const count = (ids: typeof mid) => ids.filter((n) => n === "surface~ureter-" + side).length;
+        assert.ok(count(mid) > 0 && count(mid) < count(far));
+        const tube = scene.group.children.find(
+          (m) => m.userData.site.id === "surface~ureter-" + side,
+        ) as T.Mesh;
+        const geometry = tube.geometry as T.BufferGeometry;
+        const route = geometry.getAttribute("route");
+        assert.ok(route.array.every(Number.isFinite));
+        assert.ok(route.array.some((n) => n > 55) && route.array.some((n) => n < -16));
+        // Each illustrated fan is attached to an actual terminal wall.
+        const p = geometry.getAttribute("position"),
+          q = new T.Vector3();
+        for (const [x, y, z] of cupTips.filter((a) => a[0] > 0 === (side === "left"))) {
+          const tip = new T.Vector3(x, y, z);
+          let nearest = Infinity;
+          for (let i = 0; i < p.count; i++)
+            nearest = Math.min(nearest, q.fromBufferAttribute(p, i).distanceTo(tip));
+          assert.ok(nearest < 0.12);
+        }
+      }
+      assert.deepEqual(channelAt(1), close);
+    } finally {
+      scene.dispose();
+    }
+  });
   await t.test("Each cut through the lungs stays on its own lobe during inflation", async () => {
     const { lungPlane, lungSection, lobeBeforeCut, lungView } = await import("../../app/body/lungSection");
     const g = body.get("lungs")!.geometry,

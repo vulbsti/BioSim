@@ -2031,20 +2031,20 @@
 }
 /* Cutting and replaying are independent. Keep the same picking area on
    the intact surface, through the sweep and after selecting one loop. */
-.lab.whole .bodyScene.study.fittedRows.dissection.bowelWall {
+.lab.whole .bodyScene.study.fittedRows.dissection.cycleWall {
   grid-template-rows: minmax(52px, auto) minmax(0, 1fr) 46px 38px 34px 42px;
 }
-.lab.whole .bodyScene.study.dissection.bowelWall > .camera {
+.lab.whole .bodyScene.study.dissection.cycleWall > .camera {
   grid-row: 6;
 }
-.whole .bowelWall .bowelMix {
+.whole .cycleWall .wallCycle {
   grid-area: 5/1/6/2;
   width: min(94%, 372px);
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.whole .bowelMix button {
+.whole .wallCycle button {
   display: flex;
   gap: 4px;
   align-items: center;
@@ -2056,7 +2056,7 @@
   width: 80px;
   border-radius: 16px;
 }
-.whole .bowelMix input[type="range"] {
+.whole .wallCycle input[type="range"] {
   min-width: 0;
   flex: 1;
   cursor: pointer;
@@ -2066,7 +2066,75 @@
     no-repeat;
 }
 @media (max-width: 710px) {
-  .lab.whole .bodyScene.study.fittedRows.dissection.bowelWall {
+  .lab.whole .bodyScene.study.fittedRows.dissection.cycleWall {
     grid-template-rows: minmax(74px, auto) minmax(0, 1fr) 46px 36px 34px 42px;
+  }
+}
+/* The filtration balance and the sweep stay reachable together. */
+.lab.whole .bodyScene.dissection.cycleWall.accounting > .balance {
+  position: relative;
+  grid-area: 4/1/6/2;
+  margin: 0;
+  inset: auto;
+  justify-self: center;
+  transform: translateX(65%);
+  width: min(39%, 252px);
+  max-width: 252px;
+}
+.whole .cycleWall .balance .sum {
+  height: 18px;
+  font-size: 11px;
+}
+.whole .cycleWall .balance .stack {
+  height: 4px;
+  margin: 3px 0;
+}
+.whole .cycleWall .balance .shares button {
+  padding: 2px 6px;
+  line-height: 1.35;
+}
+.lab.whole .bodyScene.dissection.cycleWall.accounting > :is(.opening.surfaceWall, .wallCycle) {
+  width: min(49%, 304px);
+  transform: translateX(-46%);
+}
+@media (max-width: 1100px) {
+  .lab.whole .bodyScene.study.fittedRows.dissection.cycleWall.accounting {
+    grid-template-rows: minmax(89px, auto) minmax(0, 1fr) 46px 36px 34px 42px;
+  }
+  .lab.whole .bodyScene.study.fittedRows.dissection.cycleWall.accounting > .lenses {
+    align-self: start;
+    margin-top: 2px;
+  }
+  .lab.whole .bodyScene.dissection.cycleWall.accounting > :is(.opening.surfaceWall, .wallCycle) {
+    width: min(94%, 372px);
+    transform: none;
+  }
+  .lab.whole .bodyScene.dissection.cycleWall.accounting > .balance {
+    grid-area: 1/1/2/2;
+    transform: none;
+    align-self: end;
+    width: min(98%, 400px);
+    max-width: 100%;
+    padding-bottom: 2px;
+  }
+  .whole .cycleWall .balance .sum {
+    display: none;
+  }
+  .whole .cycleWall .balance .stack {
+    margin: 0 0 2px;
+  }
+  .whole .cycleWall .balance .shares button {
+    display: flex;
+    gap: 4px;
+    text-align: center;
+    white-space: nowrap;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    min-height: 31px;
+    font-size: clamp(10px, 2.8vw, 12px);
+  }
+  .whole .cycleWall .balance .shares span {
+    font-size: clamp(10px, 2.8vw, 12px);
   }
 }

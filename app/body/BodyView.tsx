@@ -10,6 +10,7 @@ function inspectTip(key: string, part?: string) {
 }
 import { transitSeconds, setTransit, timeForWave, inletTime, inletPhase } from "./urinaryTransit";
 import { traceOrganVessels } from "./organVessels";
+import { openKidneys } from "./kidneySurface";
 import { renalWall } from "./renalConnections";
 import {
   hepaticTree,
@@ -1103,13 +1104,22 @@ export function BodyView(props: Props) {
   const onActivity =
     (props.preview === "gut" && bowelOpen) ||
     (!!active && !depth && activeExterior(organ) && (view === "activity" || view.endsWith("~activity")));
+  const renalPanel =
+    organ === "kidneys" &&
+    !depth &&
+    !onActivity &&
+    (!view || view === "surface" || view.startsWith("surface~"));
+  const [kidneyAt, slideKidney] = useState(
+    renalPanel ? (mark?.cut ?? (view.startsWith("surface~ureter-") ? 74 : 0)) : 0,
+  );
+  const renalWave = useRef<HTMLInputElement>(null);
   const alone = (isLandmark(organ) || organ === "face") && isolatedGland(view);
   const beneath = organ === "face" && beneathFace(view);
   const surfaces = useMemo(() => {
-    const list = exteriorList(parts, surfaceRegion, onActivity, props.id === "meal");
+    const list = exteriorList(parts, surfaceRegion, onActivity, props.id === "meal", renalPanel);
     if (beneath) return list.filter((p) => !outerFace(p.id)).map((p) => ({ ...p, id: beneathView(p.id) }));
     return alone ? list.map((p) => ({ ...p, id: glandView(p.id, true) })) : list;
-  }, [parts, surfaceRegion, onActivity, props.id, alone, beneath]);
+  }, [parts, surfaceRegion, onActivity, props.id, alone, beneath, renalPanel]);
   const surfaceChoice = renalSection ? "surface~kidney-" + bodySection.kidneySide : view;
   const outside = useMemo(() => {
     const part = !depth ? surfaces.find((entry) => entry.id === surfaceChoice) : undefined;
@@ -1124,6 +1134,11 @@ export function BodyView(props: Props) {
     outside ??
     tree ??
     selectedPart(options, breathing || airwayWindow ? airTarget : tracingBlood ? view.split("~")[2] : view);
+  function dissectKidneys(n: number) {
+    slideKidney(n);
+    if (!n && selection?.key === "ureters")
+      study("surface~kidney-" + (selection.id.endsWith("left") ? "left" : "right"));
+  }
   const lobe = lobeView(selection);
   const branchId =
     surfaceRegion === "lungs"
@@ -2148,6 +2163,7 @@ export function BodyView(props: Props) {
     setTractCut(100);
     setMealCut(100);
     setBowelCut(100);
+    slideKidney(0);
     setNeck(false);
     setClose("");
     showAll(null);
@@ -2329,6 +2345,7 @@ export function BodyView(props: Props) {
       trunkAt,
       opening,
       openOnSurface,
+      renalPanel,
       lungWall,
       stomachSurface,
       requiresAtlas,
@@ -2362,7 +2379,7 @@ export function BodyView(props: Props) {
     detail,
     openInPlace,
     lens,
-    reveal: lungWall ? lungAt : reveal,
+    reveal: lungWall ? lungAt : renalPanel ? kidneyAt : reveal,
     isolated,
     selection,
     zone,
@@ -2379,6 +2396,7 @@ export function BodyView(props: Props) {
             ? swallowCut
             : opening,
     openOnSurface,
+    renalPanel,
     lungWall,
     stomachSurface,
     requiresAtlas,
@@ -2537,6 +2555,8 @@ export function BodyView(props: Props) {
     let inlet: InteriorScene | undefined, outlet: InteriorScene | undefined;
     let pancreaticOutlet: InteriorScene | undefined;
     let oneCoil: InteriorScene | undefined;
+    let renalFace: ReturnType<typeof openKidneys> | undefined;
+    let renalPlanes = new T.Vector2(200, 200);
     let lungFace: ReturnType<typeof lungSection> | undefined;
     let firstBend: InteriorScene | undefined;
     const details = new Map<StudyKind, InteriorScene>();
@@ -4742,6 +4762,18 @@ export function BodyView(props: Props) {
               ? respiratoryHits(ray, items)
               : ray.intersectObjects(items);
         if (focus === "kidneys") {
+          if (live.current.renalPanel && live.current.reveal > 0 && renalFace?.group.visible) {
+            const item = renalFace.pick(ray, hits, renalPlanes, zone === "close" ? selection : null);
+            if (item)
+              return path(
+                item.key === "ureters"
+                  ? (item.id.endsWith("left") ? "Left" : "Right") + " collecting system"
+                  : title(item),
+                selection?.id === item.id ? "" : item.id,
+              );
+            if (selection) return path("Clear", "");
+            return;
+          }
           const visible = hits.filter(
             (h) => !renalWall(h.object.name as Piece) || (h.point.y > 1044 && h.point.y < 1164),
           );
@@ -5377,6 +5409,7 @@ export function BodyView(props: Props) {
                 "stomachWave",
                 "fill",
                 ...(selection.key === "gut" ? ["bowelMap", "bowelCut", "pocket"] : []),
+                ...(selection.key === "kidneys" ? ["renalClip"] : []),
               ]) {
                 material.uniforms[name] = source.material.uniforms[name];
               }
@@ -6305,6 +6338,25 @@ export function BodyView(props: Props) {
           delivery,
         );
       if (live.current.openOnSurface && focus && meshes.has(focus)) meshes.get(focus)!.visible = false;
+      const kidney = meshes.get("kidneys"),
+        tubes = meshes.get("ureters");
+      if (kidney && tubes) {
+        const u = kidney.material.uniforms;
+        u.renalClip.value.set(200, 200);
+        if (live.current.renalPanel && reveal > 0) {
+          if (!renalFace) {
+            renalFace = openKidneys(kidney.geometry, tubes.geometry);
+            scene.add(renalFace.group);
+          }
+          renalPlanes = renalFace.update(reveal, travel + tubeOffset, f.urine, selection, zone === "close");
+          u.renalClip.value.copy(renalPlanes);
+          if (selection?.key === "ureters" && enlarged) enlarged.visible = false;
+          for (const key of ["renalA", "renalV"] as const) {
+            const vessel = meshes.get(key);
+            if (vessel?.geometry.userData.traced) vessel.material.uniforms.vesselNow.value.x = 2;
+          }
+        } else if (renalFace) renalFace.group.visible = false;
+      }
       const lungSurface = meshes.get("lungs");
       if (lungSurface) {
         const u = lungSurface.material.uniforms;
@@ -6386,6 +6438,11 @@ export function BodyView(props: Props) {
         }
       }
       bladderPhase.current = inletPhase(travel + tubeOffset);
+      fieldProgress(
+        renalWave.current,
+        bladderPhase.current,
+        Math.round(bladderPhase.current * 100) + "% of one drainage cycle",
+      );
       if (zone === "inlet-view") showInletPhase(inletBar.current, bladderPhase.current);
       if (pair?.[1].kind === "reservoir") {
         const jet = pairJet.current,
@@ -7305,6 +7362,7 @@ export function BodyView(props: Props) {
       enlarged?.material.dispose();
       pump?.dispose();
       pancreaticOutlet?.dispose();
+      renalFace?.dispose();
       lungFace?.dispose();
       firstBend?.dispose();
 
@@ -7334,7 +7392,7 @@ export function BodyView(props: Props) {
         "bodyScene" +
         (showSurface ? " outerInspection" : "") +
         (lungPanel ? " dissection lungWall fittedRows" : "") +
-        (bowelPanel ? " dissection bowelWall" : "") +
+        (bowelPanel || renalPanel ? " dissection cycleWall" : "") +
         (depth?.kind === "reservoir" ? " bladderRoom" : "") +
         (depth?.kind === "capacity"
           ? " capacityRoom fittedRows"
@@ -12597,8 +12655,65 @@ export function BodyView(props: Props) {
           }}
         />
       )}
+      {state === "ready" && renalPanel && (
+        <>
+          <div className="opening surfaceWall">
+            <button
+              aria-pressed={!kidneyAt}
+              aria-label="Close both kidneys"
+              onClick={() => dissectKidneys(0)}
+            >
+              Surface
+            </button>
+            <input
+              aria-label="Open the kidneys"
+              type="range"
+              min={0}
+              max={100}
+              value={kidneyAt}
+              aria-valuetext={
+                !kidneyAt
+                  ? "Closed"
+                  : kidneyAt === 100
+                    ? "Collecting systems"
+                    : kidneyAt + "% through the kidneys"
+              }
+              onChange={(e) => dissectKidneys(+e.currentTarget.value)}
+            />
+            <button
+              aria-label="Show both collecting systems"
+              aria-pressed={kidneyAt === 100}
+              onClick={() => dissectKidneys(100)}
+            >
+              Drainage
+            </button>
+          </div>
+          <div className="wallCycle">
+            <button
+              type="button"
+              onClick={props.toggleMotion}
+              aria-label={props.moving ? "Pause renal drainage" : "Play renal drainage"}
+            >
+              {props.moving ? <Pause size={13} /> : <Play size={13} />} Urine
+            </button>
+            <input
+              ref={renalWave}
+              aria-label="Scrub renal drainage"
+              type="range"
+              min={0}
+              max={100}
+              defaultValue={Math.round(bladderPhase.current * 100)}
+              onInput={(e) => {
+                live.current.moving = false;
+                props.freeze();
+                inflowSeek.current = Math.min(0.999999, +e.currentTarget.value / 100);
+              }}
+            />
+          </div>
+        </>
+      )}
       {state === "ready" && smallBowel && (
-        <div className="bowelMix">
+        <div className="wallCycle">
           <button
             type="button"
             onClick={props.toggleMotion}
@@ -12971,7 +13086,7 @@ export function BodyView(props: Props) {
               }
               organ={organ}
               pulse={props.pulse}
-              parts={surfaces}
+              parts={renalPanel && !kidneyAt ? surfaces.filter((item) => item.key !== "ureters") : surfaces}
               part={selection}
               near={close}
               reading={
@@ -13007,7 +13122,7 @@ export function BodyView(props: Props) {
                 ) : undefined
               }
               choose={(next) => {
-                if (bowelPanel && close && selection && next === selection.site?.action?.[1])
+                if ((bowelPanel || renalPanel) && close && selection && next === selection.site?.action?.[1])
                   returnToPart.current = selection.id;
                 if (organ === "heart" && next.startsWith("aorta~")) {
                   showOrigins("coronary-root");
@@ -13034,7 +13149,8 @@ export function BodyView(props: Props) {
                     frameKidneys(false);
                   } else {
                     ridePhase.current = 0.025;
-                    followTube(selection.id);
+                    if (renalPanel) study(exteriorId(selection.id, true));
+                    followTube(renalPanel ? exteriorId(selection.id, true) : selection.id);
                     if (!props.moving) props.toggleMotion();
                   }
                   return;
@@ -14499,6 +14615,7 @@ export function BodyView(props: Props) {
                   openInPlace ||
                   bowelOpen ||
                   bowelPanel ||
+                  renalPanel ||
                   depth?.kind === "fibres"
                 )
                   props.freeze();
@@ -14511,17 +14628,19 @@ export function BodyView(props: Props) {
                   rimAt: atSac && mouth ? mouth : undefined,
                   pose,
                   zone,
-                  cut: lungWall
-                    ? lungAt
-                    : airDuct
-                      ? opening
-                      : bodySection
-                        ? bodyCut
-                        : tractOpen || openInPlace || bowelOpen
-                          ? reveal
-                          : depth?.opening || onTip || downTube
-                            ? live.current.opening
-                            : undefined,
+                  cut: renalPanel
+                    ? kidneyAt
+                    : lungWall
+                      ? lungAt
+                      : airDuct
+                        ? opening
+                        : bodySection
+                          ? bodyCut
+                          : tractOpen || openInPlace || bowelOpen
+                            ? reveal
+                            : depth?.opening || onTip || downTube
+                              ? live.current.opening
+                              : undefined,
                   fade: bodySection || tractOpen || openInPlace || bowelOpen ? undefined : reveal,
                   moment,
                   wide: wide === props.id,
@@ -14536,7 +14655,7 @@ export function BodyView(props: Props) {
                       ? waterAt.current
                       : undefined,
                   jetAt:
-                    props.id === "drink" && (together || depth?.kind === "nephron")
+                    renalPanel || (props.id === "drink" && (together || depth?.kind === "nephron"))
                       ? bladderPhase.current
                       : undefined,
                   airAt:

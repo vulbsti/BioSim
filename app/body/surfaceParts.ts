@@ -220,9 +220,15 @@ export function exteriorMember(p: Detail, organ: Region | null) {
       (organ === "lungs" && p.key === "airway"))
   );
 }
-export function exteriorList(parts: Detail[], organ: Region | null, active = false, meal = true) {
+export function exteriorList(
+  parts: Detail[],
+  organ: Region | null,
+  active = false,
+  meal = true,
+  renalCut = false,
+) {
   const entries = mergeSites(
-    parts.filter((p) => exteriorMember(p, organ) && (p.key !== "ureters" || active)),
+    parts.filter((p) => exteriorMember(p, organ) && (p.key !== "ureters" || active || renalCut)),
   );
   if (organ === "face") return entries.sort((a, b) => faceOrder(a) - faceOrder(b));
   if (!activeExterior(organ)) return entries;
@@ -241,6 +247,19 @@ export function exteriorList(parts: Detail[], organ: Region | null, active = fal
     if (p.key === "cerebral") return { ...p, id };
     if (organ === "brain") return { ...p, id, site: brainSite(p.site!, code, id) };
     if (pancreasConnection(p.key)) return { ...p, id, site: pancreaticLink(p.key, id) };
+    if (renalCut && p.key === "ureters") {
+      const name = (id.endsWith("left") ? "Left" : "Right") + " collecting system";
+      return {
+        ...p,
+        name,
+        site: renalSite(
+          code,
+          name,
+          "Urine drains from the tips of the pyramids into these small cups. Follow the branches as they join the ureter on this side. The gold wash shows direction.",
+          id,
+        ),
+      };
+    }
     if (!active) return p;
     if (organ === "liver") return { ...p, id, site: liverSite(code, id) };
     if (organ === "pancreas") return { ...p, id, site: pancreaticSite(code, id) };

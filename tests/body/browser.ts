@@ -11360,6 +11360,90 @@ try {
   await inspectWorkingStructures(p, click, ready, heading);
   await followThroughTissues(p, click, ready, heading);
   await inspectSharedControls(p, click, ready, heading);
+  {
+    await p.goto(
+      url + "?case=drink&dose=600&t=48&organ=kidneys&still=1&angle=surface&pose=0,0,1,0,0,0&cut=57&jetAt=.42",
+    );
+    await ready();
+    const menu = p.getByLabel("Kidneys & vessels"),
+      cv = p.locator(".bodyScene canvas"),
+      bar = p.getByLabel("Open the kidneys"),
+      pulse = p.getByLabel("Scrub renal drainage");
+    await menu.waitFor();
+    await p.waitForTimeout(400);
+    const pose = () => cv.getAttribute("data-camera"),
+      origin = await pose(),
+      box = (await cv.boundingBox())!;
+    for (const control of await p
+      .locator(
+        ".balance button:visible,.wallCycle :is(input,button),.opening :is(input,button),.camera button:visible",
+      )
+      .all()) {
+      assert.ok(
+        await control.evaluate((e) => {
+          const r = e.getBoundingClientRect();
+          return e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+        }),
+      );
+    }
+    const tap = async () => {
+      const x = box.x + 0.5 * box.width - 0.29 * box.height,
+        y = box.y + 0.48 * box.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.waitForTimeout(360);
+    };
+    await bar.fill("30");
+    await p.waitForTimeout(310);
+    await tap();
+    assert.equal(await menu.inputValue(), "surface~kidney-right");
+    await click("Clear");
+    await bar.fill("70");
+    await p.waitForTimeout(380);
+    await tap();
+    assert.equal(await menu.inputValue(), "surface~ureter-right");
+    await heading("Right collecting system");
+    assert.equal(await pose(), origin);
+    assert.deepEqual(await cv.boundingBox(), box);
+    assert.equal(await pulse.inputValue(), "42");
+    const stream = await cv.screenshot();
+    await pulse.fill("79");
+    await p.waitForTimeout(330);
+    assert.ok(!stream.equals(await cv.screenshot()));
+    await pulse.fill("42");
+    await p.waitForTimeout(350);
+    assert.ok(stream.equals(await cv.screenshot()));
+    await click("Open tube");
+    await p.locator("canvas[data-tissue=ureter]").waitFor();
+    await click("Follow into bladder");
+    await p.locator("canvas[data-tissue=reservoir][data-target=right-inlet]").waitFor();
+    await click("Back to ureter");
+    await click("Back to kidneys");
+    await bar.waitFor();
+    await p.waitForTimeout(520);
+    assert.equal(await pose(), origin);
+    assert.equal(await bar.inputValue(), "70");
+    assert.equal(await menu.inputValue(), "surface~ureter-right");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await pulse.fill("66");
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await bar.waitFor();
+    await p.waitForTimeout(370);
+    assert.equal(await bar.inputValue(), "70");
+    assert.equal(await pulse.inputValue(), "66");
+    assert.equal(await menu.inputValue(), "surface~ureter-right");
+    await click("Close both kidneys");
+    await p.waitForTimeout(300);
+    assert.equal(await menu.inputValue(), "surface~kidney-right");
+    assert.equal(await menu.locator("option").count(), 9);
+    await click("Show both collecting systems");
+    await menu.selectOption("surface~ureter-left");
+    await click("Ride wave");
+    await p.locator('canvas[data-extent=urine-ride][data-part="surface~ureter-left~activity"]').waitFor();
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
