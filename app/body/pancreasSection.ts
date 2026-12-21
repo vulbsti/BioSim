@@ -1,4 +1,4 @@
-import { ductEnds } from "./inlet";
+import { ductEnds, taperToOpening } from "./inlet";
 import { conduit, current } from "./ducts";
 import * as T from "three";
 import { type BodyMeshes } from "./anatomy";
@@ -82,9 +82,9 @@ export function pancreasSection(body?: BodyMeshes): InteriorScene {
   bile.clippingPlanes = [limit];
   const biliary = s.add("bile", new T.Mesh(refine(b.structures.get("FJ3079")!, 1), bile));
   const terminal = current(0x39bba7, 0xafffec, 1.3);
-  s.add("juice", new T.Mesh(conduit(ductEnds.juice, 0.82, 22), terminal.paint));
+  s.add("juice", new T.Mesh(conduit(ductEnds.juice, taperToOpening(0.82), 22), terminal.paint));
   const shared = current(0xb6ce43, 0xecff8d, 1.24);
-  s.add("bile", new T.Mesh(conduit(ductEnds.bile, 1.16, 22), shared.paint));
+  s.add("bile", new T.Mesh(conduit(ductEnds.bile, taperToOpening(1.16), 22), shared.paint));
   let through = false;
   return {
     ...s,

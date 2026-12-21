@@ -1,5 +1,6 @@
 import * as T from "three";
 import { v3, smooth, bump } from "./tissue";
+import { bendGrid } from "./villusSite";
 import type { Point } from "./ducts";
 
 // Atlas millimetres. Fitted to cross-sections through the distal end of
@@ -20,22 +21,6 @@ export const bend: Point[] = [
   [2, 1089, 39],
   [11, 1098, 39],
 ];
-// The atlas surfaces end short of the papilla. These short illustrated
-// extensions run from FJ1896 and FJ3079 to the same point on the wall.
-export const ductEnds: Record<"juice" | "bile", Point[]> = {
-  juice: [
-    [-42, 1100.7, 20.1],
-    [-43, 1100.6, 19.7],
-    [-44, 1100, 17.4],
-    [-45.8, 1099.6, 15.3],
-  ],
-  bile: [
-    [-40.6, 1102, 18.9],
-    [-42, 1100, 18.4],
-    [-43.7, 1099.9, 16.7],
-    [-45.7, 1099.6, 15.2],
-  ],
-};
 const stations: Point[] = [[8, 1138, 73], [-8, 1143, 64], ...bend];
 const radii = [19.5, 13.8, 10.7, 11, 10.7, 10.6, 11.3, 11.2, 11.2, 11.7, 10.8, 11.1, 10.3, 9.5, 9.1];
 const line = new T.CatmullRomCurve3(stations.map((a) => v3(...a)));
@@ -64,3 +49,50 @@ export function crossSection(t: number) {
   };
 }
 export type Ring = ReturnType<typeof crossSection>;
+
+// FJ1896 and FJ3079 approach the same mound. The junction and the
+// fluid bands inside it are illustrated. Anchor the orifice to the
+// lining grid, where contraction is suppressed, so views on either
+// side of the wall share the exact same location and orientation.
+const seat = crossSection(Math.ceil((papillaAt / bendLength) * bendGrid.along) / bendGrid.along);
+const normal = seat.side
+  .clone()
+  .negate()
+  .addScaledVector(seat.front, 0.36)
+  .addScaledVector(seat.along, 0.24)
+  .normalize();
+const horizontal = seat.along.clone().negate().cross(normal).normalize();
+const up = normal.clone().cross(horizontal);
+const origin = seat.p
+  .clone()
+  .addScaledVector(seat.side, seat.radius - seat.wall - 3.61)
+  .addScaledVector(seat.front, 2.66)
+  .addScaledVector(seat.along, 0.36);
+export const ductOpening = {
+  origin,
+  normal,
+  horizontal,
+  up,
+  rotation: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(horizontal, up, normal)),
+};
+const mouth = (offset: number) => origin.clone().addScaledVector(horizontal, offset).toArray();
+export const ductEnds: Record<"juice" | "bile", Point[]> = {
+  juice: [
+    [-42, 1100.7, 20.1],
+    [-43, 1100.6, 19.7],
+    [-45, 1100.4, 19.13],
+    [-46.68, 1100.32, 18.86],
+    mouth(0.235),
+  ],
+  bile: [
+    [-40.6, 1102, 18.9],
+    [-42, 1100, 18.4],
+    [-43.7, 1099.9, 17.86],
+    [-46.5, 1100.15, 18.28],
+    mouth(-0.235),
+  ],
+};
+export const taperToOpening =
+  (radius: number, tip = 0.23) =>
+  (t: number) =>
+    T.MathUtils.lerp(radius, tip, smooth(0.15, 1, t));

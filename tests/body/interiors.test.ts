@@ -10480,3 +10480,57 @@ test("A pancreatic precursor loses one chain at the brush border before its new 
     room.dispose();
   }
 });
+import { ductEnds, ductOpening } from "../../app/body/inletGeometry";
+import { lookAtOpening } from "../../app/body/insideBend";
+test("The two colored bands cross their duct ends at the papilla and move in a fixed field of view", () => {
+  const room = bendScene(),
+    f = timeline("meal", 75, false, null, "mixed")[48];
+  const d = {
+    ...studyFor("gut", "bend~cutaway~papilla", "meal", true)!,
+    lumen: true,
+    followPortion: true,
+    atOpening: true,
+  };
+  const jets = room.group.children.filter(
+    (n): n is T.Mesh =>
+      n instanceof T.Mesh && ["pancreas", "bile"].includes(n.name) && !(n.geometry instanceof T.TubeGeometry),
+  );
+  assert.equal(jets.length, 2);
+  const camera = new T.PerspectiveCamera(passageEye.fov, 1, 0.024, 80);
+  camera.position.z = passageEye.radius;
+  camera.updateMatrixWorld();
+  const projected = lookAtOpening();
+  const previous = new Map<string, T.Vector3>();
+  try {
+    for (const u of [0.28, 0.642, 0.92]) {
+      room.update(f, 0, 0, "papilla", 1, u * portionSeconds, false, d);
+      room.group.updateMatrixWorld(true);
+      const mound = room.group.getObjectByName("papilla")!;
+      assert.ok(mound.position.distanceTo(ductOpening.origin) < 1e-6);
+      assert.ok(mound.parent!.matrix.equals(projected));
+      for (const jet of jets) {
+        const points = jet.geometry.getAttribute("position");
+        const uv = jet.geometry.attributes.uv;
+        let width = 1;
+        while (width < uv.count && uv.getX(width) === 0) width++;
+        const centre = (start: number) => {
+          const point = new T.Vector3(),
+            sum = new T.Vector3();
+          // Ignore the duplicated seam and average the complete ring.
+          for (let i = 0; i < width - 1; i++) sum.add(point.fromBufferAttribute(points, start + i));
+          return sum.multiplyScalar(1 / (width - 1));
+        };
+        const base = centre(0);
+        const end = ductEnds[jet.name === "bile" ? "bile" : "juice"].at(-1)!;
+        assert.ok(base.distanceTo(new T.Vector3(...end)) < 0.003, "starts at the matching end");
+        const inFrame = base.clone().applyMatrix4(projected).project(camera);
+        assert.ok(Math.abs(inFrame.x) < 0.44 && Math.abs(inFrame.y) < 0.5);
+        const meal = centre(points.count - width);
+        if (previous.has(jet.name)) assert.ok(previous.get(jet.name)!.distanceTo(meal) > 0.05);
+        previous.set(jet.name, meal);
+      }
+    }
+  } finally {
+    room.dispose();
+  }
+});

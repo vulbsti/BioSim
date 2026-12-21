@@ -5,7 +5,7 @@ import { papillaAt, pylorusAt, type Ring } from "./inlet";
 // A mucosal mound with an elliptical orifice, an overhanging lip
 // and a small downstream fold. The exact shape varies among people.
 export function duodenalPapilla() {
-  const g = sheet(29, 68);
+  const g = sheet(52, 104);
   const c = new T.Color(),
     rose = new T.Color(0xe47e5c),
     rim = new T.Color(0xffb689),
@@ -29,6 +29,8 @@ export function duodenalPapilla() {
         6.7 * t * t +
         0.53 * hood +
         0.58 * flap +
+        0.094 * sin(18 * a - 7 * t) * bump((u - 0.36) / 0.24) +
+        0.036 * cos(33 * a + u * 22) * smooth(0.2, 0.59, u) +
         0.77 * wrinkle -
         0.19 * bump((u - 0.51) / 0.041);
       const k = i * (g.columns + 1) + j;
@@ -41,7 +43,7 @@ export function duodenalPapilla() {
     }
   }
   g.finish();
-  return new T.Mesh(g.g, tissue(0xffffff, "mucosa", 0.24, 1.7, 0.086));
+  return new T.Mesh(g.g, tissue(0xffffff, "mucosa", 0.235, 3.46, 0.059));
 }
 
 function projection(refined = false) {

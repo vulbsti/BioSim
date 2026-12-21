@@ -62,8 +62,15 @@ import { alternateBranch, branchTo } from "./bronchialRoutes";
 import { BronchialMap, BronchialRoutes, BranchStops } from "./BronchialMap";
 import { atAirway, airLandmarks } from "./nasalStudy";
 import { ColonLocator } from "./ColonPlayer";
-import { passageEye, onPortion } from "./insideBend";
-import { followingAllowed, onWave, portionSeconds, elapsedPart, portionRing } from "./outletPortion";
+import { passageEye, onPortion, withinBend } from "./insideBend";
+import {
+  followingAllowed,
+  ductPhase,
+  onWave,
+  portionSeconds,
+  elapsedPart,
+  portionRing,
+} from "./outletPortion";
 import {
   PortionCycle,
   locatePortion,
@@ -823,11 +830,13 @@ export function BodyView(props: Props) {
   const bendTip = canFollowPortion && depth?.atTip && depth.targetGroup === "villi";
   const bendSeat = bendTip
     ? "bend-tip"
-    : onPortion(bendView) && !canFollowPortion
-      ? "duodenum"
-      : bendView === "bend-tip"
-        ? "in-bend"
-        : bendView;
+    : bendView === "face-ducts" && !props.digestion?.mixed
+      ? "papilla"
+      : onPortion(bendView) && !canFollowPortion
+        ? "duodenum"
+        : bendView === "bend-tip"
+          ? "in-bend"
+          : bendView;
   const inspectingBend =
     depth?.kind === "bend" && (depth.targetGroup === "villi" || depth.target === "villi");
   const openingKey = depth?.waterStep
@@ -1258,7 +1267,7 @@ export function BodyView(props: Props) {
   };
   useEffect(() => {
     // A local address stays put while the portion moves away.
-    if (inspectingBend && !bendTip && (props.moving || bendSeat !== "in-bend")) leaveVillus();
+    if (inspectingBend && !bendTip && (props.moving || !withinBend(bendSeat))) leaveVillus();
   }, [inspectingBend, props.moving, bendSeat, bendTip]);
   function moveInBend(next: string) {
     if (
@@ -1299,9 +1308,9 @@ export function BodyView(props: Props) {
       if (destination.startsWith("air-entry~") && destination.endsWith("~~inside"))
         setOpenings((prev) => ({ ...prev, "air-travel": 61 }));
       if (destination.startsWith("bend~juice-path")) {
-        gastricTime.current = 0.642 * portionSeconds;
+        gastricTime.current = ductPhase * squeezeSeconds;
         setOpenings((prev) => ({ ...prev, bend: 100 }));
-        seeBend(followingAllowed(entryAt(props.frame, 0)) ? "in-bend" : "papilla");
+        seeBend(followingAllowed(entryAt(props.frame, 0)) ? "face-ducts" : "papilla");
         return;
       }
       if (destination === "bend~cutaway~papilla") {
@@ -1966,7 +1975,7 @@ export function BodyView(props: Props) {
       (airDuct && (lookDuct || mouth > 0)) ||
       inStomach ||
       inColon ||
-      zone === "in-bend");
+      withinBend(zone));
   const immersed = maximized && surrounds;
   const Opening = immersed && (inColon || submerged || inAirway) ? "div" : "label";
   useEffect(() => {
@@ -2483,7 +2492,7 @@ export function BodyView(props: Props) {
         mode === "chambers"
           ? heartSeat(live.current.zone)
           : (rootLook(live.current.zone) ?? (live.current.zone === "aortic-root" ? rootEye : undefined));
-      const inBend = mode === "bend" && live.current.zone === "in-bend";
+      const inBend = mode === "bend" && withinBend(live.current.zone);
       const inTube =
         live.current.zone === "coronary-stream" ||
         live.current.zone === "in-colon" ||
@@ -5100,7 +5109,7 @@ export function BodyView(props: Props) {
                               ? new T.Fog(0x410510, 7, 44)
                               : zone === "in-colon"
                                 ? new T.Fog(0x370b0e, 12, 85)
-                                : zone === "in-bend"
+                                : withinBend(zone)
                                   ? new T.Fog(0x421417, 6, 44)
                                   : zone === "meal-current"
                                     ? new T.Fog(0x8d491e, 4, 56)
@@ -5154,7 +5163,7 @@ export function BodyView(props: Props) {
         zone === "coronary-stream" ||
         zone === "meal-current" ||
         zone === "in-colon" ||
-        zone === "in-bend" ||
+        withinBend(zone) ||
         zone === "air-inside" ||
         zone === "bore" ||
         zone === "down-duct" ||
@@ -5165,7 +5174,7 @@ export function BodyView(props: Props) {
           zone === "coronary-stream" ||
           zone === "meal-current" ||
           zone === "in-colon" ||
-          zone === "in-bend" ||
+          withinBend(zone) ||
           zone === "in-aorta" ||
           atVeins(zone) ||
           inTrunk(zone) ||
@@ -5741,9 +5750,10 @@ export function BodyView(props: Props) {
                           : mode === "bend" && depth
                             ? {
                                 ...depth,
+                                atOpening: zone === "face-ducts",
                                 followPortion: onPortion(zone) || zone.startsWith("gut-contact"),
                                 lumen:
-                                  zone === "in-bend" || zone === "bend-tip" || zone.startsWith("gut-contact"),
+                                  withinBend(zone) || zone === "bend-tip" || zone.startsWith("gut-contact"),
                                 atTip: zone === "bend-tip" || zone.startsWith("gut-contact"),
                               }
                             : mode === "juice-path" && depth
@@ -7906,6 +7916,9 @@ export function BodyView(props: Props) {
                       <>
                         <option value="one-portion">Follow {props.id === "drink" ? "water" : "food"}</option>
                         <option value="in-bend">Inside the bend</option>
+                        {props.id === "meal" && props.digestion.mixed && (
+                          <option value="face-ducts">Face the ducts</option>
+                        )}
                       </>
                     )}
                     <option value="pylorus">Pylorus</option>
@@ -7918,7 +7931,11 @@ export function BodyView(props: Props) {
                     className="depthBack"
                     onClick={() => moveInBend(bendSeat === "in-bend" ? "one-portion" : "in-bend")}
                   >
-                    {bendSeat === "in-bend" ? "Show section" : "Step inside"}
+                    {bendSeat === "face-ducts"
+                      ? "Follow food"
+                      : bendSeat === "in-bend"
+                        ? "Show section"
+                        : "Step inside"}
                   </button>
                 )}
                 {canFollowPortion && !onPortion(bendSeat) && (
@@ -7942,7 +7959,8 @@ export function BodyView(props: Props) {
                     Follow uptake
                   </button>
                 ) : (
-                  !depth.parent.startsWith("biliary") && (
+                  !depth.parent.startsWith("biliary") &&
+                  !depth.parent.startsWith("juice-path") && (
                     <button
                       className="depthBack"
                       onClick={() => study(address("biliary", props.view, "outlet"))}
@@ -11103,7 +11121,7 @@ export function BodyView(props: Props) {
             zone !== "under-folds" &&
             zone !== "with-bite" &&
             !heartVisit &&
-            zone !== "in-bend" &&
+            !withinBend(zone) &&
             !(depth.kind === "sinusoid-wall" && sinusoidAngle !== "blood-channel") &&
             !(depth.kind === "filter-wall" && atSlit) &&
             !(depth.kind === "brain-barrier" && capillary) &&
@@ -11572,15 +11590,16 @@ export function BodyView(props: Props) {
                 .filter((s) => {
                   if (submerged && s.id === "flake") return underFlake || s.id === depth.target;
                   if (depth.kind !== "bend" || s.id === depth.target) return true;
+                  if (zone === "face-ducts") return ["portion", "papilla", "pancreas", "bile"].includes(s.id);
                   if (s.id === "coarse" || s.id === "flake")
                     return canFollowPortion && (zone === "pylorus" || (s.id === "flake" && onPortion(zone)));
                   if (zone === "pylorus") return ["gate", "portion", "bowel"].includes(s.id);
-                  return s.id !== "villi" || zone === "in-bend";
+                  return s.id !== "villi" || withinBend(zone);
                 })
                 .filter((s) => depth.kind !== "ovarian" || shownInCycle(cycleAngle, s.id))
                 .filter(
                   (s) =>
-                    zone !== "in-bend" ||
+                    !withinBend(zone) ||
                     depth.target === s.id ||
                     (s.id !== "bowel" &&
                       (s.id !== "bile" || props.frame.bileRelease > 0) &&
@@ -13175,7 +13194,7 @@ export function BodyView(props: Props) {
                   zone === "coronary-stream" ||
                   zone === "meal-current" ||
                   zone === "in-colon" ||
-                  zone === "in-bend" ||
+                  withinBend(zone) ||
                   zone === "air-inside" ||
                   zone === "bore" ||
                   zone === "down-duct" ||
