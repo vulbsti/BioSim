@@ -10564,3 +10564,61 @@ test("The stomach lens follows the chosen pieces on the liquid and vanishes with
   assert.equal(at("juice"), undefined);
   s.dispose();
 });
+import { noise as pitNoise } from "../../app/body/tissue";
+test("A cutaway secretion starts on its pit and spreads along the current meal surface", () => {
+  const s = stomachScene(),
+    meal = timeline("meal", 75, false, null, "mixed");
+  const mouths = s.group.children.find((o) => o.userData.mouth) as T.InstancedMesh;
+  const stream = s.group.children.find((o) => o.userData.stream === 1) as T.Mesh;
+  const water = timeline("drink", 600)[12];
+  const surface = s.group.children.filter(
+    (o) => o.name === "meal" && o instanceof T.Mesh && !(o instanceof T.InstancedMesh) && !o.userData.intake,
+  ) as T.Mesh[];
+  const inside = studyFor("stomach", "cutaway~cutaway~juice~inside", "meal", true)!;
+  const at = (n: number, dive = false) => {
+    const render = (t: number) =>
+      s.update(
+        n === -1 ? water : meal[n],
+        0,
+        0,
+        "juice",
+        dive ? 0.52 : 1,
+        ((1 + t - pitNoise(45)) % 1) * squeezeSeconds,
+        false,
+        dive ? inside : undefined,
+      );
+    render(0.125);
+    const position = stream.geometry.getAttribute("position");
+    const origin = new T.Matrix4();
+    mouths.getMatrixAt(0, origin);
+    assert.ok(
+      new T.Vector3()
+        .fromBufferAttribute(position, 0)
+        .distanceTo(new T.Vector3().setFromMatrixPosition(origin)) < 0.001,
+    );
+    const tip = () => new T.Vector3().fromBufferAttribute(position, position.count - 1);
+    const before = tip();
+    render(0.9);
+    const top = new T.Mesh(
+      surface[n === -1 ? 3 : 1].geometry,
+      new T.MeshBasicMaterial({ side: T.DoubleSide }),
+    );
+    top.geometry.computeBoundingSphere();
+    const end = tip();
+    const hit = new T.Raycaster(
+      end.clone().add(new T.Vector3(0, 1, 0)),
+      new T.Vector3(0, -1, 0),
+    ).intersectObject(top)[0];
+    assert.ok(hit && Math.abs(hit.distance - 1.093) < 0.01, "The tip must touch the rendered surface");
+    assert.ok(before.distanceTo(end) > 15);
+    top.material.dispose();
+    return end;
+  };
+  const first = at(0);
+  assert.ok(first.y - at(120).y > 15);
+  at(240);
+  at(-1);
+  at(48, true);
+  assert.deepEqual(at(0), first);
+  s.dispose();
+});

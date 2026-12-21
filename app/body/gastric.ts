@@ -610,6 +610,7 @@ export function stomachScene(): InteriorScene {
     reset(flecksOfProtein, proteinCount);
     reset(foam, water ? 0 : bubble);
     reset(ripples, water ? bubble : 0);
+    return { first, coordinate, sample: surfaceFood.sample };
   }
 
   let previousArrival: number | undefined;
@@ -667,9 +668,16 @@ export function stomachScene(): InteriorScene {
     moveThrough(inside, opening, load, arrival !== undefined);
     carve(inside ? pi / 2 : ((1 - opening) * pi) / 2);
     move(load, phase);
-    pool(load, arrival, inside);
+    const surface = pool(load, arrival, inside);
     stream(load);
-    film(load, phase, lastAngle);
+    if (target === "juice") {
+      // The pool has to stay visible where the stream meets it, especially
+      // through the inlet where there is no cut face to mark the waterline.
+      syrup.opacity = inside ? 0.72 : 0.34;
+      lightWater.opacity = inside ? 0.44 : 0.24;
+      mucosa.opacity = inside ? 0.53 : 0.17;
+    }
+    film(load, phase, lastAngle, surface, inside, target === "juice");
   }
   group.position.set(17, -4, 0);
   group.rotation.set(0.075, -0.095, -0.025);
