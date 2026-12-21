@@ -37,3 +37,44 @@ export function oxygenShares(f: Pick<Frame, "content" | "muscleOutlet">) {
   };
   return { bound: packets(outlet), offload: packets(inlet - outlet), step };
 }
+
+// Local phase normally repeats when the next four cells take their
+// neighbours' places. Keep three turns while investigating one carrier.
+// This changes neither the positions nor the fibre shortening at the pick.
+export function carrierId(key: string) {
+  const hit = /^carrier-([1-9]|1[0-2])$/.exec(key);
+  return hit ? Number(hit[1]) : 0;
+}
+export function phaseAtCell(id: number, progress: number) {
+  const phase = 0.22 + ((progress - middleRelease) * samples - (id - 1)) / perWindow;
+  const turns = samples / perWindow;
+  return (phase + 2 * turns) % turns;
+}
+export function localPassage(phase: number) {
+  return phase > 1 ? phase % 1 : phase;
+}
+export function foldX(i: number, row: number) {
+  return -4.32 + i * 1.2 + 0.16 * Math.sin(6.62 * (row * 8 + i) + row) + 0.31 * Math.sin(i * 2.1 + row * 5);
+}
+export const destinations = [3, 5, 2, 4];
+export function leavingAt(lane: number) {
+  return lane === 0 ? middleRelease : foldX(destinations[lane], 0) / 10.96 + 0.5 - 0.015;
+}
+export const transferSpan = 0.19,
+  stagger = 0.019;
+export function cargoLabel(id: number, t: number, f: Pick<Frame, "content" | "muscleOutlet">) {
+  const n = oxygenShares(f).offload.length;
+  const d = t - leavingAt((id - 1) % perWindow);
+  return !n
+    ? "Retained"
+    : d < 0
+      ? "Carrying"
+      : d < transferSpan + stagger * (n - 1)
+        ? "Releasing"
+        : "Passed on";
+}
+export function oxygenSplit(f: Pick<Frame, "content" | "muscleOutlet">) {
+  const inlet = Math.max(0, f.content),
+    bound = Math.max(0, Math.min(f.muscleOutlet, inlet));
+  return { stays: Math.round(bound), leaves: Math.round(inlet) - Math.round(bound) };
+}

@@ -6715,7 +6715,8 @@ try {
     await home.waitFor();
     await p.waitForTimeout(380);
     const before = await home.getAttribute("data-camera");
-    assert.equal(await links.getByRole("button").count(), 2);
+    assert.equal(await links.getByRole("button", { name: /^Go inside · / }).count(), 2);
+    assert.equal(await links.getByRole("button", { name: "Watch together", exact: true }).count(), 1);
     await click("Go inside · Insulin release");
     await p.locator("canvas[data-tissue=islet]").waitFor();
     assert.equal(await links.count(), 0);
@@ -13191,6 +13192,69 @@ try {
       assert.equal(await bar.inputValue(), "57");
       assert.equal(await clock.inputValue(), "48");
     }
+  }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=muscle&view=fibres~leg&angle=fibre-wall&pose=.0583,.1384,.9887,0,0,0&cut=100&still=1&phase=.33&full=1&leg=supply&legWall=FJ2143&stride=.08&windows=off",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-extent=fibre-wall][data-tissue=fibres]");
+    const slide = p.getByLabel("Slide red cell along the muscle"),
+      cell = p.getByLabel("Inspect muscle red cell");
+    await cv.waitFor();
+    await p.waitForTimeout(480);
+    const a = await cv.getAttribute("data-camera"),
+      bounds = (await cv.boundingBox())!;
+    const small = p.viewportSize()!.width < 711,
+      x = bounds.x + bounds.width * 0.54,
+      y = bounds.y + bounds.height * (small ? 0.365 : 0.3);
+    if (small) await p.touchscreen.tap(x, y);
+    else await p.mouse.click(x, y);
+    await cell.waitFor();
+    assert.equal(await cell.inputValue(), "carrier-1");
+    assert.equal(await slide.inputValue(), "47");
+    assert.equal(await cv.getAttribute("data-camera"), a);
+    const tally = p.locator(".cellCargo b");
+    const values = await tally.allTextContents();
+    assert.ok(parseInt(values[1]) > parseInt(values[0]));
+    await click("Follow red cell");
+    const ride = p.locator("canvas[data-extent=along-wall]");
+    await ride.waitFor();
+    await slide.fill("54");
+    await p.waitForTimeout(310);
+    assert.equal(await slide.getAttribute("aria-valuetext"), "Releasing");
+    const near = await ride.getAttribute("data-camera");
+    const sample = await ride.screenshot();
+    await slide.fill("72");
+    await p.waitForTimeout(290);
+    assert.equal(await slide.getAttribute("aria-valuetext"), "Passed on");
+    assert.notEqual(await ride.getAttribute("data-camera"), near);
+    assert.ok(!sample.equals(await ride.screenshot()));
+    await slide.fill("54");
+    await p.waitForTimeout(310);
+    assert.equal(await ride.getAttribute("data-camera"), near);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    assert.equal(new URL(link).searchParams.get("phase"), "0.54");
+    await p.goto(link);
+    await ready();
+    await ride.waitFor();
+    await p.waitForTimeout(290);
+    assert.equal(await cell.inputValue(), "carrier-1");
+    assert.equal(await slide.inputValue(), "54");
+    assert.equal(await ride.getAttribute("data-camera"), near);
+    await p.getByLabel("Experiment time").fill("123");
+    await ready();
+    await p.waitForTimeout(390);
+    assert.ok(parseInt((await tally.allTextContents())[1]) < parseInt(values[1]));
+    assert.equal(await slide.inputValue(), "54");
+    await click("Step back");
+    await cv.waitFor();
+    await click("Back to leg vessel");
+    await p.locator(".legGlass[data-rect]").waitFor();
+    assert.equal(await p.locator(".legGlass input").inputValue(), "54");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "123");
   }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>

@@ -31,21 +31,23 @@ export function fibreScene(): InteriorScene {
   nearby(scene);
   contractile(scene);
   const open = sheath(scene),
-    sites = contents(scene);
-  const blood = capillary(scene, sites);
-  const { group, pick, dispose } = scene;
+    { sites, receivers } = contents(scene);
+  const blood = capillary(scene, sites, receivers);
+  const follow = new T.Vector3();
+  const { group, dispose } = scene;
   let clock = 0;
   return {
     group,
-    pick,
+    pick: blood.pick,
+    follow,
     dispose,
     update(f, dt, _breath, target, opening, passage) {
       clock = passage === undefined ? (clock + dt / 3.1) % 1 : (passage * 2) % 1;
       const { long, width } = shortening(f.time > 0 ? f.exercise : 0, clock);
       group.scale.set(long, width, width);
       open(sat(opening));
-      scene.focus(target);
-      blood(f, dt, target, passage);
+      blood.update(f, dt, target, passage);
+      follow.copy(blood.follow).multiply(group.scale);
     },
   };
 }

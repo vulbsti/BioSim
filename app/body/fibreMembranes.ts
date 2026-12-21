@@ -1,3 +1,4 @@
+import { foldX, destinations } from "./fibreExchange";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Section } from "./cells";
@@ -83,15 +84,20 @@ export function reticulum(scene: Section) {
 // The gold outer membrane is cut back on the viewer's side. Show
 // narrow folds anchored alternately along either side of the opening.
 export function organelles(scene: Section, axis: (x: number) => number) {
-  const shells: T.BufferGeometry[] = [],
-    lips: T.BufferGeometry[] = [],
-    folds: T.BufferGeometry[] = [];
+  // Retain a separately lit membrane and folds for each receiving site.
+  const parts = Array.from({ length: destinations.length + 1 }, () => ({
+    shells: [] as T.BufferGeometry[],
+    lips: [] as T.BufferGeometry[],
+    folds: [] as T.BufferGeometry[],
+  }));
+  const receivers = destinations.map(() => new Set<T.Material>());
   const sites: T.Vector3[] = [];
   for (let row = 0; row < 3; row++) {
     for (let i = 0; i < 8; i++) {
       if ((i === 7 && row === 0) || (i === 6 && row === 2)) continue;
+      const { shells, lips, folds } = parts[row === 0 ? destinations.indexOf(i) + 1 : 0];
       const k = row * 8 + i;
-      const x = -4.32 + i * 1.2 + 0.16 * sin(6.62 * k + row) + 0.31 * sin(i * 2.1 + row * 5);
+      const x = foldX(i, row);
       const a = 0.74 - row * 0.76 + 0.246 * cos(i * 4.6 + k * 0.3);
       const center = v3(x, axis(x) + 1.478 * sin(a), 1.478 * cos(a));
       if (!row) sites.push(center.clone().add(v3(0, 0, 0.07)));
@@ -163,13 +169,16 @@ export function organelles(scene: Section, axis: (x: number) => number) {
       }
     }
   }
-  for (const [list, material] of [
-    [shells, tissue(0xdb7429, "mucosa", 0.51, 23, 0.003)],
-    [lips, tissue(0xffb856, "vessel", 0.41, 21, 0.0012)],
-    [folds, tissue(0xe29a39, "vessel", 0.45, 23, 0.0016)],
-  ] as const) {
-    scene.add("mitochondria", new T.Mesh(mergeGeometries(list), material));
-    for (const g of list) g.dispose();
+  for (const [group, { shells, lips, folds }] of parts.entries()) {
+    for (const [list, material] of [
+      [shells, tissue(0xdb7429, "mucosa", 0.51, 23, 0.003)],
+      [lips, tissue(0xffb856, "vessel", 0.41, 21, 0.0012)],
+      [folds, tissue(0xe29a39, "vessel", 0.45, 23, 0.0016)],
+    ] as const) {
+      if (group) receivers[group - 1].add(material);
+      scene.add("mitochondria", new T.Mesh(mergeGeometries(list), material));
+      for (const g of list) g.dispose();
+    }
   }
-  return sites;
+  return { sites, receivers };
 }
