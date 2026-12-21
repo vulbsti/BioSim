@@ -2,6 +2,7 @@ import { attachChestMotion, ribIndex, layerNumber } from "./chestWall";
 import { expressionParts } from "./expressionAtlas";
 import { bladderJoin, setTransit, tubeVertex, ureterSurface, urinaryTube } from "./urinaryTransit";
 import { hasOrganPath, organPaths } from "./organVessels";
+import { foodLight } from "./mealBlood";
 import { insulinLight, insulinStep } from "./insulinRoute";
 import { renalWall, renalVeins } from "./renalConnections";
 import { type LiverMode, onTree, hepaticTree, underLiver, liverPiece, liverLinks } from "./liverConnections";
@@ -245,7 +246,7 @@ mainSupply=coronaryPath;
  p.y+=(p.y-868.)*(fill-1.)*1.45;
  }
  #ifdef CIRCULATION
- if((workload>0.|| (transit.x==3.&&traffic.y>.5))&&traffic.x>0.){
+ if((workload>0.|| (transit.x>=3.&&traffic.y>.5))&&traffic.x>0.){
    // Consistent display width even at low flow. This only makes
    // the named atlas walls legible at the scale of the body.
    float width=workload>0.?smoothstep(.7,2.9,traffic.z):1.;
@@ -293,6 +294,7 @@ varying float onPath,caliber;
 varying vec4 circulation;
 #endif
 ${insulinLight}
+${foodLight}
 uniform vec3 air;
 #ifdef BRONCHUS
  varying float airwayTravel;
@@ -527,6 +529,7 @@ if(context<0.){
   return;
  }
  #ifdef CIRCULATION
+ if(transit.x==4.){ gl_FragColor=mealStream(base,edge,n); return; }
  if(transit.x==3.){ gl_FragColor=insulinVessel(base,edge,n); return; }
  if(transit.x>0.){
   vec3 key=normalize(vec3(-.42,.63,.57));
@@ -1409,6 +1412,7 @@ export function paint(
   signalMetric?: import("./model").Metric,
   signalAt = -1,
   rib?: string,
+  delivery = false,
 ) {
   const heatMap = lens === "Activity" && id === "heat" && !focus && !preview && !waterResponse && stage < 0;
   const lungWindow = preview === "lungs" && !oxygenResponse;
@@ -1899,6 +1903,22 @@ export function paint(
         u.nearby.value =
           k === "gut" ? 0 : k === "liver" && location === "portal" ? 0.43 : k === "pancreas" ? 0.24 : 0.17;
       }
+    }
+    if (delivery) {
+      if (k === "vessels" || k === "veins") {
+        obj.visible = true;
+        dim = false;
+        ghost = 1;
+        shell = 1;
+        u.nearby.value = 0;
+        obj.renderOrder = 3;
+      } else if (k === "heart" || k === "lungs" || k === "liver" || k === "muscle") {
+        obj.visible = true;
+        dim = true;
+        u.nearby.value = k === "muscle" ? 0.067 : k === "lungs" ? 0.3 : k === "heart" ? 0.59 : 0.38;
+        obj.renderOrder = 1;
+      } else if (k === "portal" || k === "hepatic" || k === "mesenteric" || k === "pancreaticV")
+        obj.visible = false;
     }
     if (close && selection?.key === "muscle") {
       if (k === "bones") u.nearby.value = 0.41;

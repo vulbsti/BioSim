@@ -2893,6 +2893,35 @@ test("the assembled body retains every selectable range, group and connection", 
       wall("veins", "FJ2933").every((a) => a[3] === 0),
       "switching back releases the insulin mask",
     );
+    const example = {
+      ...f,
+      mealBlood: {
+        ...f.mealBlood,
+        aminoAcids: { portal: 18, liver: 11, returning: 9, lungs: 8, arterial: 7, muscle: 5 },
+      },
+    };
+    net.draw(example, 0, 0, 4, "all", "proteinCirculating");
+    assert.deepEqual(vessels.material.uniforms.foodBlood.value.toArray(), [11, 9, 8, 7]);
+    assert.equal(circulation.w, 1);
+    direction("veins", "FJ2415", 1, -1);
+    // The same vena cava mesh also extends below the last hepatic
+    // confluence. Only the span above that join carries the return.
+    const cavaSamples = wall("veins", "FJ3441");
+    const returning = cavaSamples.filter(([, , , segment]) => segment === 2);
+    const belowLiver = cavaSamples.filter(([, , , segment]) => segment === 0);
+    assert.ok(returning.length > 0 && belowLiver.length > 0);
+    assert.ok(returning.every(([mm]) => mm <= 0));
+    assert.ok(Math.max(...returning.map(([mm]) => mm)) > Math.max(...belowLiver.map(([mm]) => mm)));
+    assert.equal(returning.length + belowLiver.length, cavaSamples.length);
+    direction("vessels", "FJ2966", 2, 1);
+    direction("veins", "FJ2933", 3, -1);
+    direction("vessels", "FJ3413", 4, 1);
+    direction("veins", "FJ1853", 0, -1);
+    net.draw(example, 0, 0, 4, "all", "mealCirculating");
+    assert.equal(circulation.w, 0);
+    assert.deepEqual(vessels.material.uniforms.foodBlood.value.toArray(), [0, 0, 0, 0]);
+    net.draw(example, 0, 0, 1);
+    direction("vessels", "FJ3413", 0, 1);
     const rest = { ...f, beds: { ...f.beds, lungs: 0 } };
     assert.equal(net.draw(rest, 0.12, 1, 2, "lungs"), 0);
     assert.equal(wall("vessels", "FJ2966").length, 0);

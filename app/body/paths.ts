@@ -188,6 +188,7 @@ const sugar: Path = {
       measure: "Stored from meal",
       metric: "mealLiver",
     },
+    delivery("mealCirculating"),
     {
       region: "muscle",
       area: "thighs",
@@ -198,6 +199,16 @@ const sugar: Path = {
     },
   ],
 };
+function delivery(metric: "mealCirculating" | "proteinCirculating"): Stop {
+  return {
+    region: null,
+    view: "",
+    key: "delivery",
+    name: "Beyond the liver",
+    measure: "In blood and tissue",
+    metric,
+  };
+}
 const protein: Path = {
   label: "Protein",
   title: "What happens to meal protein?",
@@ -264,6 +275,7 @@ const protein: Path = {
       measure: "Meal amino acids in liver fluid",
       metric: "proteinLiver",
     },
+    delivery("proteinCirculating"),
     {
       region: "muscle",
       key: "muscle",
@@ -783,6 +795,7 @@ export function pathSelection(
   const hit = (p: Path) =>
     p.stops.findIndex(
       (s) =>
+        s.key !== "delivery" &&
         s.region === focus &&
         (!focus && watch ? s.view === "insulin" || s.view === "adh" || s.view === "oxygen" : s.view === view),
     );

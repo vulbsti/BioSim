@@ -3846,13 +3846,13 @@ try {
     const trail = p.getByRole("navigation", { name: "Following a path" });
     const scene = p.locator(".bodyScene canvas");
     await trail.waitFor();
-    assert.match(await trail.innerText(), /Carbs.*8 of 13/);
+    assert.match(await trail.innerText(), /Carbs.*8 of 14/);
     await p.locator("canvas[data-tissue=villus]").waitFor();
     if ((p.viewportSize()?.width ?? 0) > 960)
       assert.match(await p.locator(".whole").innerText(), /blood bound for the liver/);
     await click("Next stop");
     await heading("Portal vein");
-    assert.match(await trail.innerText(), /9 of 13/);
+    assert.match(await trail.innerText(), /9 of 14/);
     await click("Next stop");
     const cut = p.getByLabel("Dissect the liver");
     await cut.fill("88");
@@ -3882,7 +3882,7 @@ try {
     await p.goto(share);
     await ready();
     await p.locator("canvas[data-tissue=sinusoids][data-target=portal]").waitFor();
-    assert.match(await trail.innerText(), /11 of 13/);
+    assert.match(await trail.innerText(), /11 of 14/);
     const returned = await scene.getAttribute("data-camera");
     await click("Leave path");
     await p.getByRole("navigation", { name: "Body layers" }).waitFor();
@@ -12769,6 +12769,59 @@ try {
     assert.equal(await sample("protein").count(), 0);
   }
   {
+    await p.goto(url + "?case=meal&dose=75&food=mixed&t=180&still=1&trace=proteinCirculating");
+    await ready();
+    const cv = p.locator(".bodyScene canvas[data-camera]");
+    await click("Beyond the liver");
+    await p.locator("canvas[data-extent=meal-route]").waitFor();
+    await p.waitForTimeout(800);
+    const pins = p.locator(".tag[data-meal-pin=blood]:visible");
+    assert.equal(await pins.count(), 5);
+    const liver = pins.filter({ hasText: "Liver out" }),
+      arm = pins.filter({ hasText: "Muscle" });
+    assert.match(await liver.innerText(), /64\.8 mg\/dL/);
+    assert.match(await arm.innerText(), /48\.9 mg\/dL/);
+    const eye = await cv.getAttribute("data-camera"),
+      clock = p.getByLabel("Experiment time");
+    await liver.click();
+    for (const [title, amount, next] of [
+      ["Liver", "64.8", "heart"],
+      ["Heart", "56.5", "lungs"],
+      ["Lungs", "56.4", "muscles"],
+      ["Muscles", "48.9", ""],
+    ]) {
+      await heading(title);
+      await p.waitForTimeout(370);
+      const value = await p.locator(".measures button").first().innerText();
+      assert.ok(value.includes(amount + " mg/dL"), value);
+      assert.equal(await cv.getAttribute("data-camera"), eye);
+      if (next) await click("Select " + next + " in place");
+    }
+    assert.ok((await p.locator(".measures").innerText()).includes("Protein stored"));
+    await click("Whole body");
+    await liver.waitFor();
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await p.locator("canvas[data-extent=meal-route]").waitFor();
+    await arm.waitFor();
+    const fed = await cv.screenshot();
+    await clock.fill("0");
+    await p.waitForTimeout(550);
+    for (const pin of await pins.allInnerTexts()) assert.match(pin, /0\.0 mg\/dL/);
+    assert.ok(!fed.equals(await cv.screenshot()));
+    await clock.fill("180");
+    await click("Carbs");
+    await p.locator(".shares button").filter({ hasText: "Blood + tissue" }).click();
+    await liver.waitFor();
+    assert.match(await liver.innerText(), /87\.4 mg\/dL/);
+    await click("Into liver");
+    await p.locator("canvas[data-meal-place=portal]:not([data-extent=meal-route])").waitFor();
+    assert.equal(await pins.count(), 0);
+  }
+  {
     await p.goto(
       url +
         "?case=meal&food=mixed&dose=75&t=180&organ=liver&view=liver-cut~protein-body~portal&path=Protein.liver&still=1",
@@ -12776,6 +12829,9 @@ try {
     await ready();
     const trail = p.getByRole("navigation", { name: "Following a path" });
     await trail.waitFor();
+    await click("Next stop");
+    await p.locator("canvas[data-extent=meal-route][data-meal-place=portal]").waitFor();
+    assert.match(await trail.innerText(), /Beyond the liver/);
     await click("Next stop");
     await heading("From blood to muscle");
     assert.match(await trail.innerText(), /Reach muscle/);
@@ -12786,9 +12842,12 @@ try {
     await click("Previous stop");
     await heading("From blood to muscle");
     await click("Previous stop");
+    await p.locator("canvas[data-extent=meal-route][data-meal-place=portal]").waitFor();
+    await click("Previous stop");
     await p.locator("canvas[data-tissue=liver-cut]").waitFor();
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "180");
   }
+
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

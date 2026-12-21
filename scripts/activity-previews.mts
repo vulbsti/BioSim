@@ -57,7 +57,12 @@ function captures() {
           : view
             ? "&watch=" + view
             : "";
-        const route = view === "absorption-route" ? "&scope=body&trace=" + stop.metric : "";
+        const route =
+          stop.key === "delivery"
+            ? "&angle=meal-route&pose=0,0,1,0,0,0&trace=" + stop.metric
+            : view === "absorption-route"
+              ? "&scope=body&trace=" + stop.metric
+              : "";
         const swallow = view.startsWith("swallow") ? "&swallow=102" : "";
         entries.push({
           key,

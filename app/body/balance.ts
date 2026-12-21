@@ -217,7 +217,7 @@ export function mealLocationNote(key: Metric, f: Frame) {
       note:
         f[key] > 0
           ? food +
-            " enter the highlighted veins on the way to the liver. The " +
+            " enter the liver in portal blood. Follow the route through the heart and lungs. The " +
             f[key].toFixed(1) +
             " g count includes blood and tissues throughout the body, outside reserves."
           : food +

@@ -10752,3 +10752,33 @@ test("the mixed meal supplies muscle blood, a separate free pool and new protein
   assert.equal(JSON.stringify(now), before);
   cells.dispose();
 });
+import { bloodInspection } from "../../app/body/mealBlood";
+test("a nutrient label always shows this meal in that compartment at the chosen instant", () => {
+  const frames = timeline("meal", 75, false, null, "mixed"),
+    f = frames[180];
+  const { aminoAcids, glucose } = f.mealBlood;
+  assert.equal(aminoAcids.portal, f.proteinPortal);
+  assert.equal(glucose.portal, f.taggedPortal);
+  assert.equal(glucose.liver, f.liverTracer);
+  assert.equal(glucose.arterial, f.taggedArterial);
+  assert.ok(Object.values(frames[0].mealBlood.aminoAcids).every((n) => n === 0));
+  const plain = timeline("meal", 75)[180].mealBlood;
+  assert.ok(plain.glucose.arterial > 0);
+  assert.ok(Object.values(plain.aminoAcids).every((n) => n === 0));
+  for (const [organ, site] of [
+    ["liver", "liver"],
+    ["heart", "returning"],
+    ["lungs", "lungs"],
+    ["muscle", "muscle"],
+  ] as const) {
+    for (const [metric, pools] of [
+      ["proteinCirculating", aminoAcids],
+      ["mealCirculating", glucose],
+    ] as const) {
+      const d = bloodInspection(f, metric, organ)!;
+      assert.equal(f[d.readings[0]], pools[site]);
+      assert.ok(d.note.includes(pools[site].toFixed(1) + " mg/dL"));
+    }
+    assert.equal(bloodInspection(f, "fatCirculating", organ), undefined);
+  }
+});
