@@ -30,7 +30,9 @@ export function organNow(
       };
     if (water)
       return {
-        note: `The gut holds ${value(held)} mL. The body has absorbed ${value("absorbed")} mL of this drink so far.`,
+        note: f.time
+          ? `Blue pockets show water from this drink. The gut holds ${value(held)} mL and the body has absorbed ${value("absorbed")} mL.`
+          : "The drink is still in the stomach. Move the clock forward to see water enter the gut.",
         next: "kidneys",
       };
     if (portion === "Fat")

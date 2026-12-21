@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Watch trypsin switch on at the intestinal lining](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=gut&view=trypsin-start~proteolysis!passage&phase=.37&still=1&pose=0,0,1,0,0,0&angle=activation-site) · [PR 413](https://github.com/vulbsti/BioSim/pull/413). Follow a pancreatic protein to the brush border. Hold the link on one example, then compare the cut in food with reduced overall protease activity.
+**Current work.** [Ride alongside pancreatic juice](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=pancreas&view=juice-path~biliary!!juice&phase=.615&still=1) · [PR 414](https://github.com/vulbsti/BioSim/pull/414). Follow the main duct into the bend and investigate the enzyme at the lining. A return trip to the original acinus retains both the local release and the meal time.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Review the route from pancreatic secretion through the duct to the site of activation. Test a first-time journey starting at the acinus. Check whether the visitor can watch the precursor arrive at the correct surface and keep track of its origin once the scale changes.
+**Next visible work.** Examine the last few millimetres at the papilla. The two atlas surfaces overlap there. Check whether a visitor can see where the travelling sample meets the stream on the inside, then carry the journey into the food or to the lining. Revisit the whole-body transition and mobile controls in context.
 
-**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 406, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 413 all 367 Body checks passed. Pulse passed 15 checks at PR 412 and its browser walkthrough at PR 406. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 413 all 195 previews decoded, including 150 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 406, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 414 all 368 Body checks passed. Pulse passed 15 checks at PR 412 and its browser walkthrough at PR 406. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 413 all 195 previews decoded, including 150 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Where the pancreatic proteins go · [PR 414](https://github.com/vulbsti/BioSim/pull/414)
+
+- [Ride alongside pancreatic juice](http://localhost:3016/body/?case=meal&dose=75&food=mixed&t=48&organ=pancreas&view=juice-path~biliary!!juice&phase=.615&still=1). From **Acinus** choose **Follow juice**, **Follow duct** and **With juice**. The local clock moves a streak through FJ1896. The optional ride follows it from one tributary to the illustrated join. The second branch remains separately selectable. **At opening** looks into the same bend as gastric emptying. Pick **Activate trypsin** to investigate the next process.
+- Verified outward ray intersections through the atlas portion, replay position, touch selection, movement with the sample and return through the nested views at 1366 and 360 pixels. The outlet is reconstructed. The width, speed and colored highlight are illustrative.
+- The extended walkthrough at PR 412 stopped on the gut after a drink. The new summary had lost the blue-water cue. Restored it next to the amounts held and absorbed, with a separate message before the first transfer. This checkpoint includes the focused regression check.
 
 ### 21 December · A protein is activated before it cuts food · [PR 413](https://github.com/vulbsti/BioSim/pull/413)
 

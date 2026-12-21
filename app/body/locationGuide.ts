@@ -107,6 +107,7 @@ const local: Partial<Record<StudyKind, Site>> = {
   flora: "colon",
   "lipase-cut": "bend",
   "lymph-valve": "leftVeins",
+  "juice-path": "pancreaticDuct",
   "trypsin-start": "bend",
   proteolysis: "bend",
   "pan-amylase": "bend",

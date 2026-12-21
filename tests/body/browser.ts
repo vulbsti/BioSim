@@ -12202,6 +12202,65 @@ try {
     await cv.waitFor();
     assert.equal(await bar.inputValue(), "76");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=pancreas&view=acinus~pancreas-cut!!tissue&phase=.74&still=1",
+    );
+    await ready();
+    const origin = p.locator("canvas[data-tissue=acinus]"),
+      ducts = p.locator("canvas[data-tissue=biliary][data-target=juice]"),
+      cv = p.locator("canvas[data-tissue=juice-path][data-camera]"),
+      bar = p.getByLabel("Pancreatic juice journey"),
+      pose = () => cv.getAttribute("data-camera");
+    await origin.waitFor();
+    await click("Follow juice");
+    await ducts.waitFor();
+    await click("Follow duct");
+    await cv.waitFor();
+    await bar.fill("20");
+    await p.waitForTimeout(400);
+    const before = await pose();
+    await bar.fill("58");
+    await p.waitForTimeout(380);
+    assert.equal(await pose(), before);
+    await click("With juice");
+    await p.waitForTimeout(410);
+    const here = await pose(),
+      box = (await cv.boundingBox())!;
+    assert.notEqual(here, before);
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    else await cv.click({ position: { x: box.width / 2, y: box.height / 2 } });
+    await p.locator("canvas[data-target=sample]").waitFor();
+    assert.equal(await pose(), here);
+    assert.equal(await bar.inputValue(), "58");
+    await bar.fill("98");
+    await p.waitForTimeout(460);
+    const end = await pose();
+    assert.notEqual(end, here);
+    await click("At opening");
+    const gut = p.locator("canvas[data-tissue=bend][data-target=pancreas]");
+    await gut.waitFor();
+    assert.equal(await p.getByLabel("Magnify duodenum").inputValue(), "in-bend");
+    await click("Activate trypsin");
+    await p.locator("canvas[data-tissue=trypsin-start]").waitFor();
+    await click("Back to bend");
+    await gut.waitFor();
+    await click("Back to juice");
+    await cv.waitFor();
+    await p.waitForTimeout(450);
+    assert.equal(await pose(), end);
+    assert.equal(await bar.inputValue(), "98");
+    await click("Back to ducts");
+    await ducts.waitFor();
+    await click("Back to acinus");
+    await origin.waitFor();
+    assert.equal(await p.getByLabel("Acinar release").inputValue(), "74");
+    await p.goto(url + "?case=drink&dose=600&t=40&organ=gut&scope=body");
+    await ready();
+    await p.locator(".bodyScene[data-state=ready]").waitFor();
+    assert.match(await p.locator(".intro p").first().innerText(), /Blue pockets.*224 mL.*263 mL/);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

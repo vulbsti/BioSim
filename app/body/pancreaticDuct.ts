@@ -7,13 +7,7 @@ import type { Section } from "./cells";
 // FJ1896 has a branch to a second, higher opening in the duodenum.
 // The split below follows the branch point in this anatomy. Do not
 // superimpose FJ2630, an alternative rendering of the same duct system.
-export function pancreaticDuct(
-  s: Section,
-  source: T.BufferGeometry,
-  split: boolean,
-  clock: { value: number },
-  juice: { value: number },
-) {
+export function ductWalls(source: T.BufferGeometry, split: boolean) {
   const g = refine(source, 2),
     a = g.getAttribute("position"),
     norm = g.getAttribute("normal");
@@ -33,11 +27,29 @@ export function pancreaticDuct(
       .addScaledVector(v3().fromBufferAttribute(norm, i), split ? 0.26 : 0.4);
     a.setXYZ(i, p.x, p.y, p.z);
   }
+  const walls = new Map<"juice" | "accessory", T.BufferGeometry>();
   for (const [name, ix] of [
     ["juice", main],
     ["accessory", side],
   ] as const) {
     if (!ix.length) continue;
+    const b = g.clone();
+    b.setIndex(ix);
+    b.boundingSphere = null;
+    walls.set(name, b);
+  }
+  g.dispose();
+  return walls;
+}
+
+export function pancreaticDuct(
+  s: Section,
+  source: T.BufferGeometry,
+  split: boolean,
+  clock: { value: number },
+  juice: { value: number },
+) {
+  for (const [name, b] of ductWalls(source, split)) {
     const mat = tissue(name === "juice" ? 0x32bdad : 0x6cdace, "vessel", 0.3, 1.22, 0.088);
     const prepare = mat.onBeforeCompile;
     mat.customProgramCacheKey = () => "pancreatic-juice-" + name;
@@ -60,10 +72,6 @@ export function pancreaticDuct(
       `,
         );
     };
-    const b = g.clone();
-    b.setIndex(ix);
-    b.boundingSphere = null;
     s.add(name, new T.Mesh(b, mat));
   }
-  g.dispose();
 }

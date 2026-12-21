@@ -24,8 +24,8 @@ export const bend: Point[] = [
 // extensions run from FJ1896 and FJ3079 to the same point on the wall.
 export const ductEnds: Record<"juice" | "bile", Point[]> = {
   juice: [
-    [-39.9, 1100.7, 20],
-    [-42.4, 1100.5, 19],
+    [-42, 1100.7, 20.1],
+    [-43, 1100.6, 19.7],
     [-44, 1100, 17.4],
     [-45.8, 1099.6, 15.3],
   ],
