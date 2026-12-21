@@ -35,6 +35,7 @@ export function readView(params: URLSearchParams) {
     ...(bounded(params, "stride", 1) !== undefined ? { stride: bounded(params, "stride", 1) } : {}),
     wide: params.get("wide") === "1",
     expanded: params.get("full") === "1",
+    ...(params.get("full") === "1" && params.get("windows") === "off" ? { noWindows: true } : {}),
     frozen,
     ...(params.get("stance") === "stand" ? { stand: true } : {}),
   };
@@ -55,6 +56,8 @@ export function viewLink(url: string, mark: ViewMark) {
   if (mark.wide) q.set("wide", "1");
   if (mark.stand) q.set("stance", "stand");
   if (mark.expanded) q.set("full", "1");
+  if (mark.expanded && mark.noWindows) q.set("windows", "off");
+  else q.delete("windows");
   if (mark.frozen) q.set("still", "1");
   return href.href;
 }

@@ -10782,3 +10782,26 @@ test("a nutrient label always shows this meal in that compartment at the chosen 
     assert.equal(bloodInspection(f, "fatCirculating", organ), undefined);
   }
 });
+
+import { liveSections } from "../../app/body/WatchTogether";
+test("Every close-up opens its own tissue and meals keep the nutrient on both sides of a meal", () => {
+  for (const scenario of ["run", "meal", "drink", "heat"] as const) {
+    const windows = liveSections(scenario, "Carbs");
+    assert.notEqual(windows[0].key, windows[1].key);
+    for (const { region, kind } of windows) {
+      assert.equal(studyFor(region, kind, scenario, true)?.kind, kind);
+    }
+  }
+  assert.deepEqual(
+    liveSections("meal", "Protein").map((s) => s.metric),
+    ["stomachProtein", "proteinUptake"],
+  );
+  assert.deepEqual(
+    liveSections("meal", "Fat").map((s) => s.metric),
+    ["stomachFat", "fatUptake"],
+  );
+  const sample = readView(new URLSearchParams("full=1&still=1&windows=off"))!;
+  assert.equal(sample.noWindows, true);
+  assert.deepEqual(readView(new URL(viewLink("http://localhost/body/", sample)).searchParams), sample);
+  assert.equal(readView(new URLSearchParams("still=1&windows=off"))!.noWindows, undefined);
+});

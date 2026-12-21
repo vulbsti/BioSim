@@ -221,6 +221,7 @@ import { absorptionField } from "./absorbed";
 import { mealRoute, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
 import { deliveryPins } from "./mealBlood";
 import { amount as mealAmount, mappedBed, mealFuel, used } from "./mealUse";
+import { liveSections, LiveSections, type LiveSection, useWideStage } from "./WatchTogether";
 import { mealLocation, type Portion, type Share } from "./balance";
 import { pocketId, pocketCell, wallSample } from "./airwayStudy";
 import { span as capillarySpan, axis as capillaryHeight } from "./septum";
@@ -298,6 +299,11 @@ const highlights: Record<Case, Partial<Record<Region, Metric>>> = {
 };
 export type InsideView = { fromPreview: () => string; prepare: (view: string, fromOutlet?: boolean) => void };
 type Props = {
+  maximized: boolean;
+  maximize: (on: boolean) => void;
+  windows: boolean;
+  showWindows: (on: boolean) => void;
+  visitWindow: (s: LiveSection) => void;
   enterInside: Ref<InsideView>;
   guidedPassage: boolean;
   locate: (region: Region) => void;
@@ -455,6 +461,8 @@ function extent(r: Region | null, lens: Lens) {
 
 export function BodyView(props: Props) {
   const mark = props.share.mark;
+  const { maximized, maximize } = props;
+  const wideStage = useWideStage();
   const resumePhase = (kind: StudyKind, fallback: number) =>
     props.depth?.kind === kind ? (mark?.moment ?? fallback) : fallback;
   const returnToStep = useRef("");
@@ -462,7 +470,6 @@ export function BodyView(props: Props) {
   const [available, setAvailable] = useState<Set<Piece>>(new Set()),
     [parts, setParts] = useState<Detail[]>([]),
     [closeId, setClose] = useState(""),
-    [maximized, maximize] = useState(!!mark?.expanded),
     [quietRoom, hideTools] = useState(false),
     [filter, setFilter] = useState(""),
     [openings, setOpenings] = useState<
@@ -1917,6 +1924,24 @@ export function BodyView(props: Props) {
     if (!props.focus) holdStride(props.preview === "muscle" && treadmill);
   }, [props.focus, props.preview, treadmill]);
   const stepping = treadmill && !standing;
+  const experimentPair = useMemo(() => liveSections(props.id, portion), [props.id, portion]);
+  const offerPair =
+    wideStage &&
+    maximized &&
+    props.stage < 0 &&
+    !organ &&
+    !depth &&
+    !bodySection &&
+    !monitoring &&
+    !survey &&
+    !props.routeActive &&
+    !selection &&
+    (!selectedPlace || selectedPlace === "digesting") &&
+    (!props.preview || (!props.view && experimentPair.some(({ region }) => region === props.preview)));
+  const [glomerulusState, setGlomerulusState] = useState(glomerulusReady() ? "ready" : "loading");
+  const waterPair = offerPair && props.windows && props.id === "drink";
+  const together =
+    offerPair && props.windows && (!waterPair || glomerulusState === "ready") ? experimentPair : undefined;
   const runningLabels =
     props.id === "run" &&
     !props.focus &&
@@ -2107,6 +2132,7 @@ export function BodyView(props: Props) {
     zoom = useRef((n: number) => {}),
     live = useRef({
       ...props,
+      together,
       branch,
       cellClock,
       selectedLayer,
@@ -2140,6 +2166,7 @@ export function BodyView(props: Props) {
     (props.id === "meal" || props.id === "drink");
   live.current = {
     ...props,
+    together,
     branch,
     cellClock,
     selectedLayer,
@@ -2260,9 +2287,8 @@ export function BodyView(props: Props) {
       alive = false;
     };
   }, [depth?.kind]);
-  const [glomerulusState, setGlomerulusState] = useState(glomerulusReady() ? "ready" : "loading");
   useEffect(() => {
-    if (depth?.kind !== "glomerulus" && depth?.kind !== "nephron") return;
+    if (!waterPair && depth?.kind !== "glomerulus" && depth?.kind !== "nephron") return;
     let alive = true;
     prepareGlomerulus().then(
       () => {
@@ -2275,7 +2301,7 @@ export function BodyView(props: Props) {
     return () => {
       alive = false;
     };
-  }, [depth?.kind]);
+  }, [depth?.kind, waterPair]);
   const loadingModel =
     context === "ready" &&
     (depth?.kind === "flavor" || depth?.kind === "smell-bulb" || nasal) &&
@@ -4927,6 +4953,13 @@ export function BodyView(props: Props) {
           : undefined;
       const delivery = foodPlace === "portal" && (zone === "meal-route" || !detail);
       const samples = mealSamples(foodPlace);
+      const pair = live.current.together;
+      const sectionKey = pair?.[0].key ?? "";
+      if (
+        (canvas.dataset.together ?? "") !== sectionKey ||
+        (pair && !board.querySelector("[data-loupe=" + pair[1].key + "][data-rect]"))
+      )
+        dirty = true;
       if ((canvas.dataset.mealPlace || undefined) !== foodPlace) dirty = true;
       const sweatMetric =
         id === "heat" && !focus && !mode && !live.current.preview && zone !== "adh"
@@ -5493,6 +5526,7 @@ export function BodyView(props: Props) {
       if (zone === "in-aorta") canvas.dataset.archPosition = String(live.current.archAt);
       else if (canvas.dataset.archPosition) delete canvas.dataset.archPosition;
       canvas.dataset.preview = live.current.preview ?? "";
+      canvas.dataset.together = sectionKey;
       canvas.dataset.camera = [...camera.position, ...orbit.target].map((v) => v.toFixed(3)).join(",");
       const rider = mode === "air-sac" ? rideId(zone) : 0;
       if (moving) {
@@ -6493,6 +6527,39 @@ export function BodyView(props: Props) {
         loupes ??= mealWindows(renderer, canvas);
         loupes.draw(camera, board, f, 0, target || null, emptyingWindows, (kind) => details.get(kind)!);
       }
+      if (pair) {
+        loupes ??= mealWindows(renderer, canvas);
+        loupes.draw<LiveSection["kind"]>(
+          camera,
+          board,
+          f,
+          moving ? dt : 0,
+          live.current.preview,
+          pair,
+          (kind) => {
+            let q = details.get(kind);
+            if (!q) {
+              q = specimens[kind](meshes);
+              q.group.visible = false;
+              details.set(kind, q);
+              scene.add(q.group);
+            }
+            q.update(
+              f,
+              moving ? dt : 0,
+              breath,
+              "",
+              1,
+              kind === "cutaway" ? lastWave : kind === "reservoir" ? travel + tubeOffset : undefined,
+            );
+            return q;
+          },
+          false,
+          breath,
+          undefined,
+          stepping ? (p, key) => walker?.project(p, key) : null,
+        );
+      }
       if (samples) {
         loupes ??= mealWindows(renderer, canvas);
         loupes.draw<(typeof samples)[number]["kind"]>(
@@ -6680,6 +6747,7 @@ export function BodyView(props: Props) {
             mesh = meshes!.get(k);
           button.hidden =
             !!samples ||
+            (!!pair && pair.some(({ region }) => k === region)) ||
             (!!slice && dir > 0) ||
             (selection?.key === "muscle" && (live.current.preview === "muscle" || k === "muscle")) ||
             !!branch ||
@@ -12849,6 +12917,29 @@ export function BodyView(props: Props) {
           ))}
         </>
       )}
+      {offerPair && state === "ready" && (
+        <button type="button" className="showSections" onClick={() => props.showWindows(!props.windows)}>
+          {props.windows ? "Hide close-ups" : "Show close-ups"}
+        </button>
+      )}
+      {waterPair && glomerulusState !== "ready" && (
+        <span className="loadingPair" role="status">
+          {glomerulusState === "loading" ? "Opening kidney…" : "Kidney close-up unavailable"}
+        </span>
+      )}
+      {together && state === "ready" && (
+        <LiveSections
+          pair={together}
+          frame={props.frame}
+          selected={props.preview}
+          inspect={props.inspect}
+          enter={(s) => {
+            if (s.kind === "sweat") magnifyOriginal(s.key === "evaporation");
+            setOpenings((prev) => ({ ...prev, [s.kind]: 100 }));
+            props.visitWindow(s);
+          }}
+        />
+      )}
       {samplesHere &&
         state === "ready" &&
         samplesHere.map(({ key, kind, name, metric, label, parent, target }) => (
@@ -13586,6 +13677,7 @@ export function BodyView(props: Props) {
                   stand: standing,
                   stride: lungWindow && props.id === "run" ? strideAt.current : undefined,
                   expanded: maximized,
+                  noWindows: maximized && !props.windows,
                   frozen:
                     !!props.signalReplay?.active ||
                     !!cellClock ||

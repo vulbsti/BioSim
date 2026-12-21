@@ -74,6 +74,7 @@ import { Trend } from "./Trend";
 import { additions, recipeFor } from "./recipe";
 import {
   balance,
+  mealLocation,
   mealLocationNote,
   tracing,
   routeReadings,
@@ -410,6 +411,8 @@ function Plot({
   );
 }
 export default function Body() {
+  const [maximized, maximize] = useState(!!markedView?.expanded);
+  const [windows, showWindows] = useState(!markedView?.noWindows);
   const atrialWallView = useState(markedView?.zone === "ra-wall");
   const [config, set] = useState({ ...start, trial: initialTrial, recipe: recipeFor(start.id, params) }),
     [source, load] = useState<Series>(),
@@ -3382,6 +3385,14 @@ export default function Body() {
               ))
             ) : (
               <EntryViews
+                together={
+                  !watch && !coronary && (!mealLocation(k) || mealLocation(k) === "digesting")
+                    ? () => {
+                        showWindows(true);
+                        maximize(true);
+                      }
+                    : undefined
+                }
                 reading={k}
                 frame={frame}
                 nutrient={nutrient}
@@ -3701,6 +3712,17 @@ export default function Body() {
           )}
         </section>
         <BodyView
+          maximized={maximized}
+          maximize={maximize}
+          windows={windows}
+          showWindows={showWindows}
+          visitWindow={({ region, kind }) => {
+            pauseClocks();
+            choose(region);
+            enteredPatch.current = "";
+            rememberEntry(region);
+            study(kind);
+          }}
           signalReplay={hormoneOverview && !pairMode ? signalReplay : undefined}
           returnSignal={preview && signalReplay.active ? returnToBodyOnOverview : undefined}
           locate={locate}
