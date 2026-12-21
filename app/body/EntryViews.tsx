@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, ScanEye } from "lucide-react";
 import type { Region } from "./organs";
 import { sceneKey } from "./activityAreas";
 import { destinations, available, localTitle, type Destination } from "./activities";
@@ -263,10 +263,12 @@ export function EntryViews({
   frame,
   nutrient,
   reading,
+  together,
   enter,
   selected,
   mixed = false,
 }: {
+  together?: () => void;
   selected?: Region;
   reading?: Metric;
   mixed?: boolean;
@@ -284,7 +286,21 @@ export function EntryViews({
   if (!cards.length) return null;
   return (
     <div className={"entryViews" + (selected ? " organEntries" : "")} role="group" aria-label="Look inside">
-      {!selected && <div>Look inside</div>}
+      {!selected && (
+        <div>
+          Look inside{" "}
+          {together && (
+            <button
+              className="watchTogether"
+              type="button"
+              onClick={together}
+              title="Watch both close-ups on the body"
+            >
+              <ScanEye size={14} /> Watch together
+            </button>
+          )}
+        </div>
+      )}
       {cards.map(({ key, label, place }) => (
         <button
           type="button"

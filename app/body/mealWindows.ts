@@ -1,4 +1,5 @@
 import * as T from "three";
+import type { Region } from "./organs";
 import type { InteriorScene } from "./tissue";
 import type { Frame, Metric } from "./model";
 
@@ -294,6 +295,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       preview: string | null,
       items: readonly {
         key: string;
+        region?: Region;
         kind: Key;
         scale: number;
         point: readonly number[];
@@ -310,9 +312,11 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       blood = false,
       breath = 0,
       highlight?: Metric,
+      walk?: ((point: T.Vector3, region: Region) => void) | null,
     ) {
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
+      const together = !!items[0]?.region;
       const swallow = !!items[0]?.axis;
       const section = items[0]?.key === "section";
       const bite = items[0]?.key === "bite";
@@ -321,19 +325,21 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       lens.layers.set(bite ? 1 : 0);
       const emptying = items[0]?.kind === "bend";
       const side = Math.round(
-        bite
-          ? Math.min(w * 0.31, h * 0.496, 218)
-          : section
-            ? Math.min(w * 0.36, h * 0.58, 320)
-            : items[0]?.below
-              ? Math.min(w * 0.347, h * 0.418, 242)
-              : swallow
-                ? Math.min(w * 0.267, h * 0.374, 246)
-                : blood
-                  ? Math.min(w * 0.226, h * 0.317, 184)
-                  : storage
-                    ? Math.min(w * 0.283, h * 0.39, 252)
-                    : Math.min(w * 0.295, h * 0.432, 268),
+        together
+          ? Math.min(w * 0.221, h * 0.491, 398)
+          : bite
+            ? Math.min(w * 0.31, h * 0.496, 218)
+            : section
+              ? Math.min(w * 0.36, h * 0.58, 320)
+              : items[0]?.below
+                ? Math.min(w * 0.347, h * 0.418, 242)
+                : swallow
+                  ? Math.min(w * 0.267, h * 0.374, 246)
+                  : blood
+                    ? Math.min(w * 0.226, h * 0.317, 184)
+                    : storage
+                      ? Math.min(w * 0.283, h * 0.39, 252)
+                      : Math.min(w * 0.295, h * 0.432, 268),
       );
       diameter = section ? side : 0;
       const res = Math.round(
@@ -343,49 +349,57 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const left = canvas.offsetLeft,
         top = canvas.offsetTop;
       const auto = renderer.autoClear;
+      let first: InteriorScene | undefined;
       for (const [i, item] of items.entries()) {
         const el = container.querySelector<HTMLElement>('[data-loupe="' + item.key + '"]');
         if (!el) continue;
-        const detail = get(item.kind);
+        const detail = together && first && item.kind === items[0].kind ? first : get(item.kind);
+        if (!i) first = detail;
         const cx = Math.round(
-            bite
-              ? Math.max(w * 0.202, side * 0.5 + 6)
-              : section
-                ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
-                : item.below
-                  ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
-                  : w / 2 +
-                    (i ? 1 : -1) *
-                      (swallow
-                        ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
-                        : blood
-                          ? w * 0.305
-                          : emptying
-                            ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
-                            : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
+            together
+              ? w * (i ? 0.835 : 0.165)
+              : bite
+                ? Math.max(w * 0.202, side * 0.5 + 6)
+                : section
+                  ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
+                  : item.below
+                    ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
+                    : w / 2 +
+                      (i ? 1 : -1) *
+                        (swallow
+                          ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
+                          : blood
+                            ? w * 0.305
+                            : emptying
+                              ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
+                              : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
-            storage
-              ? i
-                ? Math.min(h * 0.572, h - (w > 400 ? 112 : 88) - side * 0.5)
-                : h * 0.265
-              : bite
-                ? side * 0.5 + Math.max(5, h * 0.055)
-                : section
-                  ? h * 0.384
-                  : item.below
-                    ? h * 0.63
-                    : swallow
-                      ? h * (i ? 0.64 : 0.305)
-                      : blood
-                        ? h * (i ? 0.566 : 0.38)
-                        : i
-                          ? Math.min(h * 0.573, h - 60 - side * 0.5)
-                          : h * 0.306,
+            together
+              ? h * 0.407
+              : storage
+                ? i
+                  ? Math.min(h * 0.572, h - (w > 400 ? 112 : 88) - side * 0.5)
+                  : h * 0.265
+                : bite
+                  ? side * 0.5 + Math.max(5, h * 0.055)
+                  : section
+                    ? h * 0.384
+                    : item.below
+                      ? h * 0.63
+                      : swallow
+                        ? h * (i ? 0.64 : 0.305)
+                        : blood
+                          ? h * (i ? 0.566 : 0.38)
+                          : i
+                            ? Math.min(h * 0.573, h - 60 - side * 0.5)
+                            : h * 0.306,
           );
         const x = Math.round(cx - side / 2),
           y = Math.round(cy - side / 2);
-        spot.set(item.point[0], item.point[1], item.point[2]).project(camera);
+        spot.set(item.point[0], item.point[1], item.point[2]);
+        if (item.region && walk) walk(spot, item.region);
+        spot.project(camera);
         const dx = ((spot.x + 1) * w) / 2 - cx,
           dy = ((1 - spot.y) * h) / 2 - cy;
         const link = el.firstElementChild as HTMLElement;
@@ -416,7 +430,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         } else {
           // Already posed by the central scene when the window shows
           // the outgoing or incoming side of a stomach contraction.
-          if (!emptying && !item.posed) {
+          if (!together && !emptying && !item.posed) {
             const target =
               item.kind === "sinusoids"
                 ? "hormone"
@@ -455,7 +469,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         renderer.setRenderTarget(null);
         renderer.autoClear = false;
         renderer.setViewport(x, h - y - side, side, side);
-        face.material.uniforms.muted.value = preview && preview !== item.key ? 1 : 0;
+        face.material.uniforms.muted.value = preview && preview !== (item.region ?? item.key) ? 1 : 0;
         renderer.render(face, plane);
       }
       renderer.setViewport(0, 0, w, h);

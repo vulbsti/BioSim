@@ -12848,6 +12848,83 @@ try {
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "180");
   }
 
+  {
+    const width = p.viewportSize()!.width;
+    if (width >= 1120) {
+      for (const [settings, one, two, tissue, site, left, right] of [
+        [
+          "case=run&dose=60",
+          "Air sac",
+          "Muscle fibres",
+          "fibres",
+          "muscle",
+          "O₂ into blood",
+          "O₂ used in muscle",
+        ],
+        [
+          "case=drink&dose=600",
+          "Kidney tubule",
+          "Bladder",
+          "reservoir",
+          "bladder",
+          "Urine made",
+          "Urine held",
+        ],
+        [
+          "case=heat&dose=38",
+          "Sweat gland",
+          "Skin surface",
+          "sweat",
+          "skin",
+          "Sweat made",
+          "Cooling by evaporation",
+        ],
+        [
+          "case=meal&food=mixed&dose=75",
+          "Stomach",
+          "Intestinal villus",
+          "villus",
+          "gut",
+          "Carbs remaining",
+          "Carbs absorbed",
+        ],
+      ]) {
+        await p.goto(url + "?" + settings + "&t=48&still=1");
+        await ready();
+        await p.locator(".bodyScene[data-state=ready]").waitFor();
+        await click("Watch together");
+        const panel = p.locator(".fieldGlass[data-rect]"),
+          cv = p.locator(".bodyScene canvas");
+        await panel.nth(1).waitFor();
+        const pose = () => cv.getAttribute("data-camera");
+        const t = p.getByLabel("Experiment time");
+        await p.waitForTimeout(430);
+        const body = await pose();
+        assert.equal(await panel.count(), 2);
+        assert.ok((await panel.first().innerText()).includes(left));
+        assert.ok((await panel.last().innerText()).includes(right));
+        await click("Select in place · " + two);
+        await p.locator("canvas[data-preview=" + site + "]").waitFor();
+        assert.equal(await pose(), body);
+        await click("Hide close-ups");
+        await panel.last().waitFor({ state: "detached" });
+        await click("Show close-ups");
+        await panel.last().waitFor();
+        await click("Enter · " + two);
+        await p.locator("canvas[data-tissue=" + tissue + "]").waitFor();
+        if (tissue === "sweat") await p.locator("canvas[data-extent=sweat-pore]").waitFor();
+        await click("Back to body");
+        await panel.last().waitFor();
+        await p.waitForTimeout(900);
+        assert.equal(await pose(), body);
+        await click("Select in place · " + one);
+        assert.equal(await t.inputValue(), "48");
+        assert.equal(await pose(), body);
+        await click("Restore panels");
+        assert.equal(await panel.count(), 0);
+      }
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
