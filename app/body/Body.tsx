@@ -1,3 +1,4 @@
+import { organNow } from "./organNow";
 import { matchTissue } from "./pairedMeal";
 import { useSignalReplay, signalBookmark, signalIndex, signalStops, signalPart } from "./InsulinJourney";
 import { faceActivity, fromFace } from "./faceActivity";
@@ -91,6 +92,7 @@ import {
   BicepsFlexed,
   Waypoints,
   Grid2x2,
+  MapPin,
   Info,
   X,
   ArrowLeft,
@@ -2418,6 +2420,12 @@ export default function Body() {
             : pending
               ? p.question
               : (question(data, frame) ?? p.question));
+  const atOrgan =
+    preview && focus && !view && !watch && !step && !position && !currentPart && !localInfo && !inPlace
+      ? organNow(id, focus, frame, nutrient)
+      : undefined;
+  const relatedOrgan =
+    atOrgan && (atOrgan.next === "vessels" ? mealRoute(nutrient).pin : organs[atOrgan.next][0]);
   const note = tissueMatch
     ? matchNote(tissueMatch, normal, reduced)
     : transfer
@@ -3233,7 +3241,7 @@ export default function Body() {
             )
           )}
           <h1 aria-live="polite">{title}</h1>
-          <p>{momentNote ?? note}</p>
+          <p className={atOrgan ? "organNow" : undefined}>{atOrgan?.note ?? momentNote ?? note}</p>
           {!focus &&
             !step &&
             (compareInsulin ? (
@@ -3309,7 +3317,20 @@ export default function Body() {
                   onClick={() => localBrowser.current?.open()}
                 >
                   <Grid2x2 size={14} />
-                  {activityCount} {activityCount === 1 ? "view" : "views"}
+                  <span>
+                    {activityCount} {activityCount === 1 ? "view" : "views"}
+                  </span>
+                </button>
+              )}
+              {atOrgan && relatedOrgan && (
+                <button
+                  className="alsoInspect"
+                  aria-label={"Select " + relatedOrgan.toLowerCase() + " in place"}
+                  title={"Select " + relatedOrgan.toLowerCase() + " in place"}
+                  onClick={() => (atOrgan.next === "vessels" ? inspectRoute() : inspect(atOrgan.next))}
+                >
+                  <MapPin size={15} aria-hidden="true" />
+                  {relatedOrgan}
                 </button>
               )}
             </div>
@@ -3737,7 +3758,9 @@ export default function Body() {
           resumeBeat={resumeBeat}
           returnOrbit={returnOrbit}
           breathDot={breathDot}
-          selectionInfo={inspecting || depth ? { title, note, scope: readingScope } : undefined}
+          selectionInfo={
+            inspecting || depth ? { title, note: atOrgan?.note ?? note, scope: readingScope } : undefined
+          }
           knee={leg && !involuntary ? knee : undefined}
           sound={hearing ? sound : undefined}
           lensControl={focusing ? lens : undefined}

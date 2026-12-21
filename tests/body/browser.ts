@@ -11942,6 +11942,96 @@ try {
     assert.equal(await p.getByLabel("Upper airway breath phase").inputValue(), "45");
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    const original = p.viewportSize()!;
+    const phone = original.width < 711;
+    const screen = p.locator(".mealStage canvas[data-camera]"),
+      action = p.locator(".organActions .enterOrgan");
+    const select = async (label: string) => {
+      const tag = p.getByRole("button", { name: label, exact: true }).and(p.locator(".tag"));
+      await tag.waitFor();
+      if (phone) await tag.tap();
+      else await tag.click();
+    };
+    for (const [experiment, label, region, next, related] of [
+      ["case=meal&food=mixed&dose=75&t=90", "Stomach", "stomach", "Liver", "gut"],
+      ["case=drink&dose=600&t=48", "Kidneys", "kidneys", "Bladder", "bladder"],
+      ["case=run&dose=60&t=48", "Lungs", "lungs", "Heart", "heart"],
+      ["case=heat&dose=36&t=192", "Skin", "skin", "Heart", "kidneys"],
+    ]) {
+      await p.goto(url + "?" + experiment + "&still=1");
+      await ready();
+      await screen.waitFor();
+      await p.waitForTimeout(610);
+      const prior = (await screen.boundingBox())!,
+        angle = await screen.getAttribute("data-camera");
+      if (original.width === 390) assert.ok(prior.height >= 314, JSON.stringify({ experiment, prior }));
+      const time = p.getByLabel("Experiment time"),
+        current = await time.inputValue();
+      await select(label);
+      await p.locator("canvas[data-preview=" + region + "]").waitFor();
+      const active = p.locator(".mealStage .tag[aria-pressed=true]");
+      assert.equal(await active.getAttribute("aria-label"), label);
+      await p.waitForTimeout(290);
+      assert.deepEqual(await screen.boundingBox(), prior);
+      assert.equal(await screen.getAttribute("data-camera"), angle);
+      if (phone) {
+        const button = (await action.boundingBox())!,
+          clock = (await p.locator("footer").boundingBox())!;
+        assert.ok(
+          button.height >= 39 &&
+            button.y >= prior.y + prior.height - 1 &&
+            button.y + button.height <= clock.y + 1 &&
+            clock.y + clock.height <= original.height,
+          JSON.stringify({ label, button, prior, clock }),
+        );
+      }
+      const note = p.locator(".intro p.organNow");
+      assert.ok((await note.innerText()).match(/[0-9]/));
+      const relatedButton = p.locator(".organActions .alsoInspect");
+      if (phone) await relatedButton.tap();
+      else await relatedButton.click();
+      await p.locator("canvas[data-preview=" + related + "]").waitFor();
+      await p.waitForTimeout(350);
+      assert.deepEqual(await screen.boundingBox(), prior);
+      assert.equal(await time.inputValue(), current);
+      assert.equal(await screen.getAttribute("data-camera"), angle);
+      if (region === "stomach") {
+        const before = await note.innerText();
+        await time.fill("120");
+        await p.waitForTimeout(230);
+        assert.notEqual(await note.innerText(), before);
+        await time.fill(current);
+      }
+      if (related !== next.toLowerCase()) await select(next);
+      await p.locator('.mealStage .tag[aria-pressed=true][aria-label="' + next + '"]').waitFor();
+      assert.deepEqual(await screen.boundingBox(), prior);
+      await select(next);
+      await p.locator("canvas[data-preview='']").waitFor();
+      assert.equal(await time.inputValue(), current);
+      assert.equal(await screen.getAttribute("data-camera"), angle);
+      assert.deepEqual(await screen.boundingBox(), prior);
+    }
+  }
+  {
+    await p.goto(url + "?case=meal&food=mixed&dose=75&t=90&still=1");
+    await ready();
+    await p.locator(".mealStage canvas[data-camera]").waitFor();
+    await click("Fat");
+    await p.locator(".tag[aria-label=Stomach]").click();
+    const select = p.locator(".organActions .alsoInspect"),
+      cam = p.locator(".mealStage canvas");
+    await select.waitFor();
+    await p.waitForTimeout(390);
+    const start = await cam.getAttribute("data-camera");
+    await select.click();
+    await heading("Intestine");
+    assert.match(await p.locator("p.organNow").innerText(), /fat.*lymph/);
+    await click("Select lymph duct in place");
+    await heading("Lymph duct");
+    assert.equal(await cam.getAttribute("data-camera"), start);
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "90");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
