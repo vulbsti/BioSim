@@ -321,6 +321,9 @@ uniform vec3 base;
 varying float facial;
 #endif
 uniform float ghost,signal,beat,shell,context,workload,nearby,walkSignal;
+#ifdef LUNG
+uniform float lungCut;
+#endif
 uniform vec2 signalCue;
 uniform float fuelUse;
 #ifdef BOWEL
@@ -331,6 +334,16 @@ varying vec3 N,E,P;
 void main(){
  vec3 n=normalize(N),v=normalize(E);
  float edge=pow(1.-clamp(dot(n,v),0.,1.),2.);
+ #ifdef LUNG
+  if(P.z>lungCut){
+    // Near the back of the cut, bring back only an outline of each
+    // lobe to keep a visible boundary around the fully exposed tree.
+    if(!gl_FrontFacing || lungCut>-50.) discard;
+    float outline=smoothstep(50.,84.,-lungCut);
+    gl_FragColor=vec4(vec3(.87,.52,.48),outline*(.045+.38*edge));
+    return;
+  }
+ #endif
  #ifdef CHEST
  #ifdef MUSCLE
  if(chestMotion.y>1.5){
@@ -1339,6 +1352,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         chestMotion: { value: new T.Vector3() },
         underRibs: { value: false },
         shell: { value: -1 },
+        lungCut: { value: 200 },
         context: { value: 0 },
         vesselNow: { value: new T.Vector4() },
         workload: { value: 0 },

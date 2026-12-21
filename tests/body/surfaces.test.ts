@@ -203,6 +203,40 @@ test("the assembled body retains every selectable range, group and connection", 
     return new Response(new Uint8Array(readFileSync("public" + url)));
   });
   const body = await loadBody(new AbortController().signal);
+  await t.test("Each cut through the lungs stays on its own lobe during inflation", async () => {
+    const { lungPlane, lungSection, lobeBeforeCut, lungView } = await import("../../app/body/lungSection");
+    const g = body.get("lungs")!.geometry,
+      cuts = lungSection(g);
+    try {
+      const at = 54,
+        scale = 1.95;
+      cuts.update(at, 0, false);
+      assert.equal(cuts.group.children.filter((x) => x.visible).length, 5);
+      for (const child of cuts.group.children) {
+        const mesh = child as T.Mesh<T.BufferGeometry>,
+          back = mesh.geometry.getAttribute("resting");
+        assert.ok(back.count > 50);
+        const weight = /7337|7371/.test(mesh.name) ? 1 : /7333|7370/.test(mesh.name) ? -1 : 0;
+        cuts.update(at, scale, true);
+        const copy = mesh.geometry.getAttribute("position");
+        for (let i = 0; i < back.count; i += 17) {
+          const p = new T.Vector3().fromBufferAttribute(back, i);
+          assert.ok(Math.abs(p.z - lungPlane(at)) < 0.0001);
+          const expanded = respiratoryPose(p, scale * (1 + weight * 0.054));
+          assert.ok(expanded.distanceTo(new T.Vector3().fromBufferAttribute(copy, i)) < 0.0002);
+        }
+        cuts.update(at, 0, false);
+        assert.equal(copy.getY(12), back.getY(12));
+      }
+      const origin = "surface~BP3D3-FMA7333",
+        selected = lungView(lungView(origin), "FJ2458");
+      assert.equal(lobeBeforeCut(selected), origin);
+      cuts.update(100, scale, false);
+      assert.ok(!cuts.group.visible);
+    } finally {
+      cuts.dispose();
+    }
+  });
   await t.test(
     "The closed heart and the cut use the same atlas coordinates on either side of a chamber visit",
     async () => {

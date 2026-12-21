@@ -153,6 +153,7 @@ import { choice, pointAtBody, type PointChoice } from "./pointing";
 import type { VesselGraph } from "../physical/vessel-flow";
 import { Narrow, BreathStrip, BoreTravel } from "./Airway";
 import { regionAt } from "../simulation/smallAirway";
+import { lungSection, lungPlane, lungView, lobeBeforeCut } from "./lungSection";
 import { BreathControls, breathingView, updateBreath, LungsInPlace } from "./Breath";
 import { RegionalSurface, areaOf, regionFrames, type Area } from "./RegionalSurface";
 import { SurfacePicker } from "./SurfacePicker";
@@ -1173,6 +1174,17 @@ export function BodyView(props: Props) {
   const stomachSurface = organ === "stomach" && !depth && lens === "Surface";
   // Keep the input mounted across the very first opening as well as
   // subsequent picks. A range drag may go out to the wall and back.
+  const lungWall = !!(organ === "lungs" && breathing && view.split("~")[2] === "wall");
+  const lungPanel = lungWall || (organ === "lungs" && !depth && !close && lens === "Surface");
+  const [lungAt, slideLung] = useState(lungWall ? Math.max(1, mark?.cut ?? 100) : 100);
+  function dissectLungs(amount: number) {
+    if (amount === 0) {
+      if (lungWall) study(lobeBeforeCut(view));
+      return;
+    }
+    slideLung(amount);
+    if (!lungWall) study(lungView(view));
+  }
   const openOnSurface = !!depth?.surfaceWall && !heartVisit;
   const wallKind =
     openOnSurface || (!depth && !close && lens === "Surface")
@@ -1959,50 +1971,52 @@ export function BodyView(props: Props) {
   const oilPair = !!depth?.oilPair && props.digestion.half && props.series.trial === "lipase";
   const fitMeal = wide === "meal-route" && !props.focus && props.id === "meal" && !monitoring && !survey;
   const fitDuct = wide === "duct" && !props.focus && props.id === "meal" && !monitoring && !survey;
-  const zone = depth?.elbow
-    ? (depth.elbow.left ? "left-arm" : "right-arm") +
-      (depth.elbow.turn !== undefined ? "-turn" : depth.elbow.zoom ? "-joint" : "")
-    : depth?.kind === "ribosome"
-      ? withUnit
-        ? "amino-ride"
-        : "ribosome"
-      : depth?.waterStep
-        ? "one-crossing"
-        : fitMeal
-          ? "meal-route"
-          : fitDuct
-            ? "duct-route"
-            : oilPair
-              ? "paired-drops"
-              : depth?.kind === "taste-path"
-                ? atEar
-                  ? "taste-ear"
-                  : "taste-path"
-                : depth?.kind === "smell-contact"
-                  ? "smell-contact"
-                  : depth?.kind === "smell-relay"
-                    ? "smell-relay"
-                    : depth?.kind === "smell-bulb"
-                      ? closeBulb
-                        ? "bulb-detail"
-                        : "smell-bulb"
-                      : branch
-                        ? atBed
-                          ? cellClock
-                            ? "cell-pair"
-                            : "muscle-pair"
-                          : "artery-pair"
-                        : nasal
-                          ? "air-" + depth.airwayView
-                          : depth?.kind === "chew" && depth.cheek
-                            ? "cheek"
-                            : depth?.kind === "chew" && aboveJaw
-                              ? "above-jaw"
-                              : heartVisit
-                                ? heartVisit.zone
-                                : atSac && seat
-                                  ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
-                                  : viewpoint;
+  const zone = lungWall
+    ? "surface"
+    : depth?.elbow
+      ? (depth.elbow.left ? "left-arm" : "right-arm") +
+        (depth.elbow.turn !== undefined ? "-turn" : depth.elbow.zoom ? "-joint" : "")
+      : depth?.kind === "ribosome"
+        ? withUnit
+          ? "amino-ride"
+          : "ribosome"
+        : depth?.waterStep
+          ? "one-crossing"
+          : fitMeal
+            ? "meal-route"
+            : fitDuct
+              ? "duct-route"
+              : oilPair
+                ? "paired-drops"
+                : depth?.kind === "taste-path"
+                  ? atEar
+                    ? "taste-ear"
+                    : "taste-path"
+                  : depth?.kind === "smell-contact"
+                    ? "smell-contact"
+                    : depth?.kind === "smell-relay"
+                      ? "smell-relay"
+                      : depth?.kind === "smell-bulb"
+                        ? closeBulb
+                          ? "bulb-detail"
+                          : "smell-bulb"
+                        : branch
+                          ? atBed
+                            ? cellClock
+                              ? "cell-pair"
+                              : "muscle-pair"
+                            : "artery-pair"
+                          : nasal
+                            ? "air-" + depth.airwayView
+                            : depth?.kind === "chew" && depth.cheek
+                              ? "cheek"
+                              : depth?.kind === "chew" && aboveJaw
+                                ? "above-jaw"
+                                : heartVisit
+                                  ? heartVisit.zone
+                                  : atSac && seat
+                                    ? "aboard-" + (wallClose ? "wall-" : "sac-") + seat
+                                    : viewpoint;
   const inStep = heldStride && props.focus === "muscle" && !depth;
   const treadmill =
     props.id === "run" &&
@@ -2243,7 +2257,14 @@ export function BodyView(props: Props) {
     travelTo = useRef((percent: number) => {});
   const respiratoryBar = useRef<HTMLDivElement>(null),
     airPhase = useRef(
-      nasal || lungWindow || breathing || airway || airDuct || atSac || (monitoring && oxygenResponse)
+      nasal ||
+        lungWindow ||
+        breathing ||
+        lungPanel ||
+        airway ||
+        airDuct ||
+        atSac ||
+        (monitoring && oxygenResponse)
         ? (mark?.moment ?? 0.16)
         : (mark?.airAt ?? 0.16),
     );
@@ -2283,6 +2304,7 @@ export function BodyView(props: Props) {
       trunkAt,
       opening,
       openOnSurface,
+      lungWall,
       stomachSurface,
       requiresAtlas,
       enterWall,
@@ -2315,7 +2337,7 @@ export function BodyView(props: Props) {
     detail,
     openInPlace,
     lens,
-    reveal,
+    reveal: lungWall ? lungAt : reveal,
     isolated,
     selection,
     zone,
@@ -2332,6 +2354,7 @@ export function BodyView(props: Props) {
             ? swallowCut
             : opening,
     openOnSurface,
+    lungWall,
     stomachSurface,
     requiresAtlas,
     enterWall,
@@ -2489,6 +2512,7 @@ export function BodyView(props: Props) {
     let inlet: InteriorScene | undefined, outlet: InteriorScene | undefined;
     let pancreaticOutlet: InteriorScene | undefined;
     let oneCoil: InteriorScene | undefined;
+    let lungFace: ReturnType<typeof lungSection> | undefined;
     let firstBend: InteriorScene | undefined;
     const details = new Map<StudyKind, InteriorScene>();
     let loupes: ReturnType<typeof mealWindows> | undefined;
@@ -4448,6 +4472,25 @@ export function BodyView(props: Props) {
           );
         return;
       }
+      if (live.current.lungWall && lungFace) {
+        const shell = meshes.get("lungs"),
+          tree = meshes.get("bronchi");
+        if (!shell || !tree) return;
+        const margin =
+          ((e.pointerType === "touch" ? 6 : 3) * 2 * Math.tan((camera.fov * Math.PI) / 360)) / b.height;
+        const part = lungFace.pick(
+          ray,
+          shell,
+          tree,
+          margin,
+          lungPlane(live.current.reveal),
+          shell.material.uniforms.breath.value,
+        );
+        const next = part?.key === "lungs" ? part?.site?.action?.[1] : part?.id;
+        if (next || selection)
+          return path(title(part), lungView(live.current.view, !next || next === selection?.id ? "" : next));
+        return;
+      }
       const d = live.current.depth;
       if (d) {
         const section = details.get(isReceiving(live.current.zone) ? "cutaway" : d.kind);
@@ -6232,6 +6275,29 @@ export function BodyView(props: Props) {
           delivery,
         );
       if (live.current.openOnSurface && focus && meshes.has(focus)) meshes.get(focus)!.visible = false;
+      const lungSurface = meshes.get("lungs");
+      if (lungSurface) {
+        const u = lungSurface.material.uniforms;
+        u.lungCut.value = 200;
+        if (live.current.lungWall) {
+          if (!lungFace) {
+            lungFace = lungSection(lungSurface.geometry);
+            scene.add(lungFace.group);
+          }
+          lungFace.update(reveal, u.breath.value, !!selection);
+          if (meshes.has("diaphragm")) meshes.get("diaphragm")!.visible = false;
+          u.lungCut.value = lungPlane(reveal);
+          if (!selection) {
+            const m = lungSurface.material;
+            m.depthWrite = u.lungCut.value > -50;
+            m.transparent = !m.depthWrite;
+            u.ghost.value = 0;
+            u.shell.value = -1;
+            u.air.value.x = 0;
+            u.signal.value = 0;
+          }
+        } else if (lungFace) lungFace.group.visible = false;
+      }
       const face = meshes.get("face");
       if (face && !mode && !showPair && (face.visible || selection?.key === "face")) {
         showFaceLayer(face.geometry, focus === "face" && beneathFace(live.current.view));
@@ -6453,7 +6519,11 @@ export function BodyView(props: Props) {
       if (enlarged) {
         enlarged.material.uniforms.breath.value = breath * Math.min(2, f.tidal / 500);
         enlarged.material.uniforms.air.value.set(
-          zone === "breath" || (live.current.preview === "lungs" && selection?.key === "bronchi") ? 1 : 0,
+          zone === "breath" ||
+            live.current.lungWall ||
+            (live.current.preview === "lungs" && selection?.key === "bronchi")
+            ? 1
+            : 0,
           breath,
           cycle.flow,
         );
@@ -7205,6 +7275,7 @@ export function BodyView(props: Props) {
       enlarged?.material.dispose();
       pump?.dispose();
       pancreaticOutlet?.dispose();
+      lungFace?.dispose();
       firstBend?.dispose();
 
       tracks?.dispose();
@@ -7232,6 +7303,7 @@ export function BodyView(props: Props) {
       className={
         "bodyScene" +
         (showSurface ? " outerInspection" : "") +
+        (lungPanel ? " dissection lungWall fittedRows" : "") +
         (depth?.kind === "reservoir" ? " bladderRoom" : "") +
         (depth?.kind === "capacity"
           ? " capacityRoom fittedRows"
@@ -12490,6 +12562,31 @@ export function BodyView(props: Props) {
           }}
         />
       )}
+      {state === "ready" && lungPanel && (
+        <div className="opening surfaceWall">
+          <button aria-label="Close lung wall" aria-pressed={!lungWall} onClick={() => dissectLungs(0)}>
+            Closed
+          </button>
+          <input
+            type="range"
+            aria-label="Open the lungs"
+            min={0}
+            max={100}
+            value={lungWall ? lungAt : 0}
+            aria-valuetext={
+              !lungWall ? "Surface" : lungAt === 100 ? "Full airway tree" : lungAt + "% through the lungs"
+            }
+            onChange={(e) => dissectLungs(Number(e.currentTarget.value))}
+          />
+          <button
+            aria-label="Reveal all airways"
+            aria-pressed={lungWall && lungAt === 100}
+            onClick={() => dissectLungs(100)}
+          >
+            Airways
+          </button>
+        </div>
+      )}
       {state === "ready" && wallKind && (
         <div className="opening surfaceWall">
           <button aria-label={"Close " + organ + " wall"} aria-pressed={!depth} onClick={() => moveWall(0)}>
@@ -12601,7 +12698,7 @@ export function BodyView(props: Props) {
                 .map((name) => (
                   <button
                     key={name}
-                    aria-pressed={!carrying && lens === name}
+                    aria-pressed={lungWall ? name === "Surface" : !carrying && lens === name}
                     onClick={() =>
                       study(
                         organ === "heart"
@@ -13097,12 +13194,13 @@ export function BodyView(props: Props) {
           }}
         />
       )}
-      {breathing && state === "ready" && (
+      {(breathing || lungPanel) && state === "ready" && (
         <BreathControls
+          wall={lungWall ? "section" : lungPanel ? "surface" : undefined}
           panel={respiratoryBar}
           target={selection?.id ?? (airTarget === "diaphragm" ? "diaphragm" : "")}
           parts={tree ? [tree, ...options] : options}
-          onChoose={(id) => study(breathingView(id))}
+          onChoose={(id) => study(lungWall ? lungView(view, id) : breathingView(id))}
           onInput={(phase) => {
             live.current.moving = false;
             props.freeze();
@@ -14301,6 +14399,7 @@ export function BodyView(props: Props) {
                                               ? dropAt.current
                                               : nasal ||
                                                   lungWindow ||
+                                                  lungPanel ||
                                                   breathing ||
                                                   airway ||
                                                   airDuct ||
@@ -14350,15 +14449,17 @@ export function BodyView(props: Props) {
                   rimAt: atSac && mouth ? mouth : undefined,
                   pose,
                   zone,
-                  cut: airDuct
-                    ? opening
-                    : bodySection
-                      ? bodyCut
-                      : tractOpen || openInPlace || bowelOpen
-                        ? reveal
-                        : depth?.opening || onTip || downTube
-                          ? live.current.opening
-                          : undefined,
+                  cut: lungWall
+                    ? lungAt
+                    : airDuct
+                      ? opening
+                      : bodySection
+                        ? bodyCut
+                        : tractOpen || openInPlace || bowelOpen
+                          ? reveal
+                          : depth?.opening || onTip || downTube
+                            ? live.current.opening
+                            : undefined,
                   fade: bodySection || tractOpen || openInPlace || bowelOpen ? undefined : reveal,
                   moment,
                   wide: wide === props.id,

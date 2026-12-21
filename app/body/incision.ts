@@ -3,7 +3,7 @@ import * as T from "three";
 // An indexed, closed surface after subdivision. Join the cuts by their
 // mesh edges, not by rounding the intersection positions. Several
 // disjoint loops are possible as the plane grazes the organ.
-export function contour(g: T.BufferGeometry, axis: "x" | "z", at: number) {
+export function contour(g: T.BufferGeometry, axis: "x" | "z", at: number, first = 0, count = g.index!.count) {
   const p = g.getAttribute("position"),
     indices = g.index!.array;
   const n = p.count,
@@ -26,7 +26,7 @@ export function contour(g: T.BufferGeometry, axis: "x" | "z", at: number) {
     links.get(first)!.push(second);
     links.get(second)!.push(first);
   };
-  for (let k = 0; k < indices.length; k += 3) {
+  for (let k = first; k < first + count; k += 3) {
     const a = indices[k],
       b = indices[k + 1],
       c = indices[k + 2];

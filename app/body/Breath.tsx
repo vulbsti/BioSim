@@ -20,6 +20,7 @@ export function updateBreath(control: HTMLDivElement | null, b: Breath) {
   range.value = String(Math.round(100 * b.phase));
 }
 export function BreathControls({
+  wall,
   panel,
   target,
   parts,
@@ -27,6 +28,7 @@ export function BreathControls({
   onInput,
 }: {
   panel: RefObject<HTMLDivElement | null>;
+  wall?: "surface" | "section";
   target: string;
   parts: Detail[];
   onChoose: (id: string) => void;
@@ -34,20 +36,24 @@ export function BreathControls({
 }) {
   return (
     <div ref={panel} className="airControl">
-      <select
-        aria-label="Inspect breathing structure"
-        value={target}
-        onChange={(e) => onChoose(e.target.value)}
-      >
-        <option value="">All airways</option>
-        <option value="diaphragm">Diaphragm</option>
-        {parts.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name}
-          </option>
-        ))}
-      </select>
-      <small>Fine branches illustrated</small>
+      {wall !== "surface" && (
+        <>
+          <select
+            aria-label="Inspect breathing structure"
+            value={target}
+            onChange={(e) => onChoose(e.target.value)}
+          >
+            <option value="">All airways</option>
+            {!wall && <option value="diaphragm">Diaphragm</option>}
+            {parts.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+          <small>Fine branches illustrated</small>
+        </>
+      )}
       <BreathRange onInput={onInput} />
     </div>
   );

@@ -13729,6 +13729,109 @@ try {
     assert.equal(await cv.getAttribute("data-camera"), turned);
     assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
   }
+  {
+    await p.goto(
+      url +
+        "?case=run&dose=60&t=48&organ=lungs&still=1&phase=.38&view=activity~~wall&cut=65&angle=surface&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const wall = p.getByLabel("Open the lungs"),
+      menu = p.getByLabel("Inspect breathing structure"),
+      cv = p.locator(".bodyScene canvas"),
+      breath = p.getByLabel("Scrub one breath");
+    await menu.waitFor();
+    await p.waitForTimeout(420);
+    const start = await cv.getAttribute("data-camera"),
+      box = (await cv.boundingBox())!;
+    await wall.fill("0");
+    await p.waitForTimeout(420);
+    assert.equal(await cv.getAttribute("data-camera"), start);
+    assert.deepEqual(await cv.boundingBox(), box);
+    const b = (await wall.boundingBox())!,
+      y = b.y + b.height * 0.5;
+    await p.mouse.move(b.x + 8, y);
+    await p.mouse.down();
+    await p.mouse.move(b.x + 0.72 * b.width, y, { steps: 8 });
+    await p.mouse.up();
+    assert.ok(Number(await wall.inputValue()) > 70);
+    const tap = async () => {
+      const x = box.x + 0.5 * box.width + 0.126 * box.height,
+        y = box.y + 0.285 * box.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+    };
+    await wall.fill("32");
+    await p.waitForTimeout(350);
+    await tap();
+    await p.waitForTimeout(450);
+    assert.equal(await menu.inputValue(), "tree-7370");
+    await menu.selectOption("");
+    await p.waitForTimeout(180);
+    await wall.fill("75");
+    await p.waitForTimeout(350);
+    await tap();
+    await p.waitForTimeout(420);
+    assert.equal(await menu.inputValue(), "FJ2444");
+    assert.deepEqual(await cv.boundingBox(), box);
+    assert.equal(await cv.getAttribute("data-camera"), start);
+    assert.equal(await breath.inputValue(), "38");
+    await click("Enter branch");
+    await p.locator('canvas[data-extent="air-inside"]').waitFor();
+    await heading("Left upper · apical");
+    await click("Back to lungs");
+    await menu.waitFor();
+    await p.waitForTimeout(510);
+    assert.equal(await menu.inputValue(), "FJ2444");
+    assert.equal(await wall.inputValue(), "75");
+    assert.equal(await breath.inputValue(), "38");
+    assert.equal(await cv.getAttribute("data-camera"), start);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await menu.waitFor();
+    await p.waitForTimeout(370);
+    assert.equal(await menu.inputValue(), "FJ2444");
+    assert.equal(await wall.inputValue(), "75");
+    assert.equal(await breath.inputValue(), "38");
+    await menu.selectOption("");
+    await p.waitForTimeout(320);
+    const inhale = await cv.screenshot();
+    await breath.fill("90");
+    await p.waitForTimeout(360);
+    const exhale = await cv.screenshot();
+    await breath.fill("38");
+    await p.waitForTimeout(430);
+    // The narrow edges of five cut lobes can differ at a few antialiased
+    // pixels. Require substantial movement and compare it with a return to
+    // the same phase. A second, unrelated animation must not pass.
+    const [out, back] = await p.evaluate(
+      async (images) => {
+        const frames = await Promise.all(
+          images.map(async (src) => {
+            const img = new Image();
+            img.src = "data:image/png;base64," + src;
+            await img.decode();
+            const canvas = document.createElement("canvas");
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext("2d")!;
+            ctx.drawImage(img, 0, 0);
+            return ctx.getImageData(0, 0, img.width, img.height).data;
+          }),
+        );
+        return frames
+          .slice(1)
+          .map((frame) => frame.reduce((sum, n, i) => sum + Math.abs(n - frames[0][i]), 0) / frame.length);
+      },
+      [inhale, exhale, await cv.screenshot()].map((b) => b.toString("base64")),
+    );
+    assert.ok(out > 1 && back < out * 0.015, JSON.stringify({ out, back }));
+    await click("Close lung wall");
+    await p.waitForTimeout(420);
+    assert.equal(await wall.inputValue(), "0");
+    assert.equal(await breath.inputValue(), "38");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

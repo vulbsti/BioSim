@@ -2606,20 +2606,24 @@ export default function Body() {
                         (breathing
                           ? preview
                             ? "Blue travels in and amber travels out. Drag through a breath and pick a branch. The volume covers both lungs."
-                            : "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
+                            : view.split("~")[2] === "wall"
+                              ? "Each pink cut follows a lobe. Touch it to find its airways, or pick an exposed branch and enter it. The fine tips and tissue grain are illustrations."
+                              : "Watch the diaphragm descend as the lungs fill. Drag through a breath to reverse the flow. Tap an airway to follow its movement."
                           : brainBlood
                             ? "Fade the surface and pick an artery. The pulse follows each heartbeat. Brighter pulses mean more oxygen delivered to the whole brain."
                             : focus === "heart" && preview && !watch
                               ? "Touch the wall or one of the large vessels. Try Flow to see which side receives blood from the lungs. The small clock slows down one beat."
-                              : focus === "lungs" && preview && !watch
-                                ? "Tap a lobe. Choose Branches to see air move through it, or drag through one breath to see the lungs expand."
-                                : circulation
-                                  ? flowNote(traceRegion(view))
-                                  : focus === "skin" &&
-                                      !preview &&
-                                      (!view || view.startsWith("surface") || view.startsWith("activity"))
-                                    ? "Tap the skin to inspect this spot. Droplets show sweat leaving the surface. Warm color follows blood flow to the skin. Open Gland to see how sweat forms."
-                                    : studyText(focus, view)) ??
+                              : focus === "lungs" && !preview && !depth && (!view || view === "surface")
+                                ? "Drag the lower slider to uncover the airways. Pause on a breath with the upper slider, then follow an exposed branch toward an air sac."
+                                : focus === "lungs" && preview && !watch
+                                  ? "Tap a lobe. Choose Branches to see air move through it, or drag through one breath to see the lungs expand."
+                                  : circulation
+                                    ? flowNote(traceRegion(view))
+                                    : focus === "skin" &&
+                                        !preview &&
+                                        (!view || view.startsWith("surface") || view.startsWith("activity"))
+                                      ? "Tap the skin to inspect this spot. Droplets show sweat leaving the surface. Warm color follows blood flow to the skin. Open Gland to see how sweat forms."
+                                      : studyText(focus, view)) ??
                         (id === "meal" && focus === "muscle"
                           ? "Muscles store sugar as glycogen and use fuel when working. Compare what came from this meal with all muscle glycogen."
                           : undefined) ??
