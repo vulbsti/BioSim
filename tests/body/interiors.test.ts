@@ -10622,3 +10622,44 @@ test("A cutaway secretion starts on its pit and spreads along the current meal s
   assert.deepEqual(at(0), first);
   s.dispose();
 });
+import { adipocytes, adipocyte, dropletId } from "../../app/body/adipocytes";
+test("a fat cell wraps its own selectable droplet while stored mass is shared", () => {
+  const where = address("adipose", "lymph", "droplet-9");
+  const selected = studyFor("gut", where, "meal", true)!;
+  assert.equal(selected.title, "Droplet 9");
+  assert.equal(selected.targetGroup, "reserve");
+  assert.equal(siteTrace(selected), "fatReserve");
+  assert.equal(targetAddress(selected, "reserve"), address("adipose", "lymph"));
+  assert.equal(dropletId("droplet-0"), 0);
+  assert.equal(dropletId("droplet-" + (adipocytes.length + 1)), 0);
+  const cells = adiposeScene(),
+    f = timeline("meal", 75, false, null, "mixed")[180];
+  const before = JSON.stringify(f);
+  cells.update(f, 0, 0, selected.target, 1);
+  cells.group.updateMatrixWorld(true);
+  for (const [index, site] of adipocytes.entries()) {
+    const key = "droplet-" + (index + 1);
+    const mesh = cells.group.getObjectByName(key) as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+    assert.ok(mesh);
+    assert.equal(mesh.material.opacity === 1, key === selected.target);
+    const geometry = adipocyte(site);
+    for (let i = 0; i < 160; i++) {
+      const { r, oilR } = geometry.rim((2 * Math.PI * i) / 160);
+      assert.ok(Number.isFinite(r) && oilR >= 6 && oilR < r - 1, key + " rim " + oilR);
+    }
+    geometry.oil.dispose();
+    geometry.wall.dispose();
+  }
+  const { x, y } = adipocytes[8];
+  assert.equal(
+    cells.pick(new T.Raycaster(new T.Vector3(x, y, 160), new T.Vector3(0, 0, -1))),
+    selected.target,
+  );
+  cells.update(f, 0, 0, "reserve", 1);
+  assert.equal(
+    (cells.group.getObjectByName("droplet-8") as T.Mesh<T.BufferGeometry, T.Material>).material.opacity,
+    1,
+  );
+  assert.equal(JSON.stringify(f), before);
+  cells.dispose();
+});

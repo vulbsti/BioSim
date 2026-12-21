@@ -12582,6 +12582,48 @@ try {
     await p.locator("canvas[data-tissue=mitochondrion]").waitFor();
     assert.equal(await clock.inputValue(), "90");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=180&still=1&organ=gut&view=adipose~lymph&angle=surface&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=adipose]"),
+      clock = p.getByLabel("Experiment time");
+    await cv.waitFor();
+    await p.waitForTimeout(560);
+    const eye = await cv.getAttribute("data-camera"),
+      b = (await cv.boundingBox())!;
+    await p.mouse.click(b.x + 0.48 * b.width, b.y + 0.59 * b.height);
+    await heading("Droplet 9");
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    assert.deepEqual(await cv.boundingBox(), b);
+    assert.equal(await p.locator(".readout b").innerText(), "Stored so far");
+    assert.match(await p.locator(".readout strong").first().innerText(), /33\.1 mg/);
+    const inside = {
+      x: b.x + 0.44 * b.width,
+      y: b.y + 0.59 * b.height,
+      width: 0.15 * b.width,
+      height: 0.13 * b.height,
+    };
+    const now = await p.screenshot({ clip: inside });
+    await clock.fill("0");
+    await p.waitForTimeout(530);
+    assert.equal(await cv.getAttribute("data-target"), "droplet-9");
+    assert.match(await p.locator(".readout strong").first().innerText(), /0\.0 mg/);
+    assert.ok(!now.equals(await p.screenshot({ clip: inside })));
+    await clock.fill("180");
+    await p.waitForTimeout(450);
+    assert.ok(now.equals(await p.screenshot({ clip: inside })));
+    await click("Droplet");
+    await heading("Inside fat tissue");
+    await p.mouse.click(b.x + 0.746 * b.width, b.y + 0.54 * b.height);
+    await heading("Droplet 10");
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    await click("Back to lymph");
+    await p.locator("canvas[data-tissue=lymph]").waitFor();
+    assert.equal(await clock.inputValue(), "180");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
