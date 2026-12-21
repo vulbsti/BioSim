@@ -10299,3 +10299,79 @@ test("An enlarged air space remembers the earlier positions, rejecting invalid s
   }
   assert.equal(readView(new URLSearchParams("still=1&rimAt=2.1"))!.rimAt, undefined);
 });
+test("The disc has two thin wells and clears the curved capillary as it bends", () => {
+  const d = exchangeScene(),
+    f = timeline("run", 60)[48];
+  const cell = d.group.getObjectByName("cells") as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  const profile = cell.geometry.getAttribute("position"),
+    normals = cell.geometry.getAttribute("normal");
+  try {
+    let high = 0,
+      low = 0,
+      centre = 0;
+    for (let i = 0; i < profile.count; i++) {
+      const y = profile.getY(i);
+      if (Math.hypot(profile.getX(i), profile.getZ(i)) < 1e-6) {
+        centre = Math.max(centre, Math.abs(y));
+        assert.ok(y * normals.getY(i) > 0);
+      }
+      high = Math.max(y, high);
+      low = Math.min(y, low);
+    }
+    assert.ok(centre > 0 && high > 2.6 * centre && -low > 2.6 * centre);
+    const vertex = new T.Vector3();
+    for (let phase = 0.06; phase < 0.951; phase += 0.015) {
+      const b = sacBreath(f, phase);
+      d.update(f, 0, b.full, "red-1", 1, 0, false, undefined, b);
+      cell.updateMatrix();
+      for (let j = 0; j < profile.count; j++) {
+        cell.getVertexPosition(j, vertex).applyMatrix4(cell.matrix);
+        assert.ok(Math.hypot(vertex.y - sacAxis(vertex.x), vertex.z) < bore(vertex.x));
+      }
+    }
+  } finally {
+    d.dispose();
+  }
+});
+test("The same oxygen symbols stay on the turning cell", () => {
+  const d = exchangeScene(),
+    f = timeline("run", 60)[48];
+  const cell = d.group.getObjectByName("cells") as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  const marker = d.group.getObjectsByProperty("name", "oxygen").at(-1) as T.InstancedMesh;
+  const matrix = new T.Matrix4(),
+    left = new T.Vector3(),
+    centre = new T.Vector3();
+  try {
+    const sites = new Map<number, number>();
+    for (const phase of [0.1, 0.22, 0.375, 0.52, 0.76, 0.85, 0.91]) {
+      const b = sacBreath(f, phase);
+      d.update(f, 0, b.full, "red-1", 1, 0, false, undefined, b);
+      cell.updateMatrix();
+      const load = oxygenLoad(f, false, phase);
+      assert.ok(marker.count >= load.pairs * 2);
+      const local = cell.matrix.clone().invert();
+      for (let slot = 0; slot < load.pairs; slot++) {
+        marker.getMatrixAt(2 * slot, matrix);
+        left.setFromMatrixPosition(matrix);
+        marker.getMatrixAt(2 * slot + 1, matrix);
+        centre.setFromMatrixPosition(matrix).lerp(left, 0.5).applyMatrix4(local);
+        centre.y -= 0.019;
+        if (!sites.has(slot)) {
+          let best = Infinity;
+          const point = new T.Vector3();
+          for (let k = 0; k < cell.geometry.getAttribute("position").count; k++) {
+            const dist = cell.getVertexPosition(k, point).distanceTo(centre);
+            if (dist < best) {
+              best = dist;
+              sites.set(slot, k);
+            }
+          }
+        }
+        assert.ok(cell.getVertexPosition(sites.get(slot)!, left).distanceTo(centre) < 1e-5);
+      }
+    }
+    assert.ok(sites.size >= 4);
+  } finally {
+    d.dispose();
+  }
+});

@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Explore the 48 air pockets](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=alveoli~bronchiole!activity%2521FJ2458!sacs&narrow=40&cut=100&phase=.45&still=1&angle=down-duct&pose=0,0,1,0,0,0&full=1&ductAt=28&airwayAt=90) · [PR 408](https://github.com/vulbsti/BioSim/pull/408). Keep breathing and travel independent from the branch to the duct. Approach a rim, pick a moving cell and open the wall around that sample. A shared link can take you all the way back along the same route.
+**Current work.** [Ride a red cell](http://localhost:3016/body/?case=run&dose=60&t=48&organ=lungs&view=air-sac~activity~red-2&narrow=40&cut=100&phase=.45&still=1&angle=aboard-wall-2&pose=0,0,1,0,0,0&full=1) · [PR 409](https://github.com/vulbsti/BioSim/pull/409). Move **Passage**. The cell bends through a winding vessel and picks up oxygen. At the same position compare **Less hemoglobin**. The estimated content can change while the shape stays the same.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Make the first enlarged red cell look and move like a flexible disc. Recheck the whole body and the routes into these deep views from a new visitor’s perspective.
+**Next visible work.** Review the whole-body experience from first arrival on a phone and desktop. Put more attention on the working body and make the route into a living interior obvious. Keep direct entry, in-place selection and the ability to change the experiment.
 
-**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 377, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 408 all 362 Body checks passed. Pulse passed 15 checks and its browser walkthrough at PR 385. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 397 all 194 previews decoded, including 149 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 377, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 409 all 364 Body checks passed. Pulse passed 15 checks and its browser walkthrough at PR 385. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 397 all 194 previews decoded, including 149 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · A flexible disc and its changing load · [PR 409](https://github.com/vulbsti/BioSim/pull/409)
+
+- The common red cell surface now uses the disc profile already used at the splenic slit. The sample in the lung flexes with capillary width. In both the lung and the muscle, oxygen symbols follow individual points on the turning surface. A released portion leaves from the point where it was last attached. The amount still comes from the same blood model. A symbol represents an amount per litre, far larger than an oxygen molecule.
+- Compared the old and new render at the same six stops. Checked wall clearance, both central depressions, the moving sites, direct selection, a return through hemoglobin and both ends of the ride. The deformation is illustrative.
 
 ### 21 December · Make the route to a red cell reversible · [PR 408](https://github.com/vulbsti/BioSim/pull/408)
 

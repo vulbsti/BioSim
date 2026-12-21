@@ -1,20 +1,20 @@
 import * as T from "three";
 import { cellCount as count, cellId, cellTransit, arrival } from "./oxygenCarrier";
-import { bloodLoad, cellGeometry } from "./micro";
+import { bloodLoad, cellGeometry, oxygenSites } from "./micro";
 import { airSpaces, axis, bore, span, septum, surfaceHeight } from "./septum";
 import { diorama, tissue, noise, sin, cos, pi, smooth, type InteriorScene } from "./tissue";
 const wrap = (t: number) => t - Math.floor(t);
 const tau = pi * 2;
-const dark = new T.Color(0x680d30),
-  bright = new T.Color(0xdb251e);
+const dark = new T.Color(0x580822),
+  bright = new T.Color(0xd32c28);
 type Scene = ReturnType<typeof diorama>;
 
 function molecules(d: Scene, parent: T.Group, oxygen: boolean) {
   const g = new T.SphereGeometry(1, 10, 8);
   const m = new T.MeshStandardMaterial(
     oxygen
-      ? { color: 0x68eafa, emissive: 0x13d8e8, emissiveIntensity: 1.32, roughness: 0.21 }
-      : { color: 0xffce63, emissive: 0xc4740c, emissiveIntensity: 1.27, roughness: 0.25 },
+      ? { color: 0x8ce6f4, emissive: 0x0aadb4, emissiveIntensity: 0.64, roughness: 0.37 }
+      : { color: 0xeabd6e, emissive: 0xaa610c, emissiveIntensity: 0.86, roughness: 0.25 },
   );
   const obj = d.add(oxygen ? "oxygen" : "carbon", new T.InstancedMesh(g, m, 214), parent);
   const o = new T.Object3D();
@@ -50,19 +50,25 @@ function compliantCell() {
   const g = cellGeometry(),
     bent = g.clone(),
     p = bent.getAttribute("position");
+  const shade = new T.BufferAttribute(new Float32Array(p.count * 3), 3);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
       y = p.getY(i),
       z = p.getZ(i);
-    const deflect = 0.089 - 0.72 * z * z - 0.39 * y * y;
+    const radius = Math.hypot(x, z);
+    // Gentle self-shadow in the wells. Keep it on the membrane as it flexes.
+    const light = 0.35 + 0.65 * smooth(0.025, 0.305, radius);
+    shade.setXYZ(i, light, light ** 1.4, light ** 1.22);
+    const deflect = 0.062 - 0.49 * z * z - 0.37 * y * y;
     p.setXYZ(
       i,
       x + deflect - 0.085 * x * x,
-      0.9 * y + 0.137 * x - 0.58 * x * x + 0.041 + 0.079 * z,
+      1.04 * y + 0.098 * x - 0.88 * x * x + 0.072 + 0.106 * z,
       z * (0.91 - 0.133 * x),
     );
   }
   bent.computeVertexNormals();
+  g.setAttribute("color", shade);
   g.morphAttributes.position = [bent.getAttribute("position") as T.BufferAttribute];
   g.morphAttributes.normal = [bent.getAttribute("normal") as T.BufferAttribute];
   return g;
@@ -74,9 +80,14 @@ export function exchangeScene(): InteriorScene {
   const open = airSpaces(d, parent),
     cut = septum(d, parent);
   const profile = compliantCell();
-  const cells = Array.from({ length: count }, () =>
-    d.add("cells", new T.Mesh(profile, tissue(0xffffff, "vessel", 0.355, 23, 0.004)), parent),
-  );
+  const cells = Array.from({ length: count }, () => {
+    const membrane = tissue(0xffffff, "vessel", 0.44, 9, 0.00042);
+    membrane.vertexColors = true;
+    membrane.side = T.FrontSide;
+    return d.add("cells", new T.Mesh(profile, membrane), parent);
+  });
+  const onFace = oxygenSites(profile),
+    site = new T.Vector3();
   const o2 = molecules(d, parent, true),
     co2 = molecules(d, parent, false);
   const individual = molecules(d, parent, true);
@@ -120,9 +131,9 @@ export function exchangeScene(): InteriorScene {
         cell.morphTargetInfluences![0] = 0.17 + 0.79 * smooth(0.509, 0.414, r);
         cell.position.set(x, y + 0.021 * sin(4 * x), 0.015 * cos(6 * x));
         cell.rotation.set(
-          0.76 + 0.36 * cos(x * 2.2) + 0.095 * sin(time * 2),
-          0.29 * sin(1.73 * x),
-          0.37 * cos(3.2 * x),
+          1.035 + 0.32 * cos(2.2 * x) + 0.097 * sin(time * 2),
+          0.54 * sin(1.73 * x),
+          0.22 * cos(3.2 * x),
         );
         cell.scale.set(size, (size * r) / 0.47, (size * r) / 0.47);
         const load = bloodLoad(f, false, t);
@@ -138,15 +149,15 @@ export function exchangeScene(): InteriorScene {
           const until = crossing === undefined ? Infinity : inbound ? crossing - t : t - crossing;
           const join = until >= 0 && until < 0.19;
           if (j >= load.pairs && !join) continue;
-          const a = j * 2.39996 + 0.36 * x;
-          const x1 = x + 0.25 * size * cos(a),
-            y1 = cell.position.y + 0.204 * size * sin(a);
+          onFace(cell, j, site).multiply(cell.scale).applyQuaternion(cell.quaternion).add(cell.position);
+          const x1 = site.x,
+            y1 = site.y;
           const t1 = join ? smooth(0, 0.19, until) : 0;
           const side = j % 3 === 1 ? -1 : 1;
           const ox = x1 + 0.34 * t1 + 0.036 * sin(32 * t1) * sin(pi * t1);
           const oy = y1 + (surfaceHeight(ox, side) + side * 0.65 - y1) * t1;
-          const oz = (selected ? 0.46 : 0.37) * size - 0.23 * t1;
-          marker.at(ox, oy, oz, time + 0.7 * j, (selected ? 0.64 : 0.55) * size * (1 - smooth(0.85, 1, t1)));
+          const oz = site.z * (1 - t1) + 0.18 * t1;
+          marker.at(ox, oy, oz, time + 0.7 * j, (selected ? 0.46 : 0.39) * size * (1 - smooth(0.85, 1, t1)));
         }
       });
       // A transfer is registered to a passing cell. Displayed molecule and
@@ -175,7 +186,7 @@ export function exchangeScene(): InteriorScene {
           const y = air + (axis(x) - air) * t + 0.063 * cos(23 * t + i * 3.1) * sin(pi * t);
           const z = -0.18 * (1 - t) + 0.24 * t + 0.09 * sin(i * 2 + 4 * t + time);
           const highlight = oxygen ? target === "oxygen" : target === "carbon";
-          const scale = Math.min(1, t * 8, (1 - t) * 8) * (highlight ? 1.29 : 0.85);
+          const scale = Math.min(1, t * 8, (1 - t) * 8) * (highlight ? 1.19 : 0.65);
           (oxygen ? o2 : co2).at(x, y, z, 3 * time + i * 5.2, scale);
         }
       }
