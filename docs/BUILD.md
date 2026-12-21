@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [See where the sugar is stored](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=90&still=1&trace=mealStored) · [PR 420](https://github.com/vulbsti/BioSim/pull/420). Compare two tissue samples at one minute. Each window opens the working tissue. **Back to stores** returns to the same view.
+**Current work.** [Fuel used so far](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=90&still=1&trace=mealUsed) · [The same meal with a walk](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=90&still=1&trace=mealUsed&compare=walk) · [PR 421](https://github.com/vulbsti/BioSim/pull/421). Select **Used**. Open **Full body** to see where the meal has gone. The white ticks compare the same meal at rest.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Trace **Used**. Follow the tagged material into the tissues that consume or convert it. Keep their sum equal to the displayed whole-body amount. Separate the paths of fat and protein from carbohydrate.
+**Next visible work.** Follow fat after it leaves lymph. Separate the circulating amount from the fat already inside tissues. Show how the same meal reaches an existing droplet. Then distinguish protein going into reserve from amino acids used for conversion.
 
-**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 406, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 420 all 371 Body checks passed. Pulse passed 15 checks at PR 412 and its browser walkthrough at PR 406. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 413 all 195 previews decoded, including 150 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 406, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 421 all 372 Body checks passed. Pulse passed 15 checks at PR 412 and its browser walkthrough at PR 406. The anatomy and physiology suites passed 40 and 18 checks at PR 251. At PR 413 all 195 previews decoded, including 150 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,11 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Where fuel from this meal was used · [PR 421](https://github.com/vulbsti/BioSim/pull/421)
+
+- [Fuel used so far](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=90&still=1&trace=mealUsed). Choose **Full body**, then **Add a walk**. At minute 45 of this synthetic example, brain use exceeds skeletal muscle use at rest. In [the walk](http://localhost:3016/body/?case=meal&food=mixed&dose=75&t=90&still=1&trace=mealUsed&compare=walk) skeletal muscle has used more of this meal's sugar than the brain. The bars share a scale. The white marks show amounts at rest. Tap a tissue to investigate it, or choose **Muscle energy** and inspect the mitochondrion. The sample shows energy production in general.
+- Trace each transfer of marked material into the existing oxidation and conversion totals. Check their tissue sums on every frame for all three nutrients with and without the walk. Check that a new meal resets attribution. The protein view shows conversion in liver. The fat view keeps brain use at the zero assigned by this model. Exercise the comparison and clock at desktop and phone sizes.
 
 ### 21 December · Follow stored meal sugar · [PR 420](https://github.com/vulbsti/BioSim/pull/420)
 

@@ -803,3 +803,34 @@ test("Timeline stops belong to the displayed run, in time order even when peaks 
   const released = (i: number) => hour.frames[i].vapor + hour.frames[i].runoff;
   assert.ok(released(half - 1) < released(steps) / 2 && released(half) >= released(steps) / 2);
 });
+test("each tissue accounts for just the tagged substrate used from this meal", () => {
+  const { frames, reference } = simulate({ id: "meal", dose: 75, recipe: "mixed", trial: "walk" });
+  for (const series of [frames, reference]) {
+    for (const [i, f] of series.entries()) {
+      for (const [nutrient, total] of [
+        ["glucose", f.mealUsed],
+        ["lipids", f.fatUsed],
+        ["aminoAcids", f.proteinUsed],
+      ] as const) {
+        const g = Object.values(f.usedBy).reduce((sum, row) => sum + row[nutrient], 0);
+        assert.ok(Math.abs(g - total) < 1e-9, `${i} ${nutrient} counted ${g} of ${total}`);
+      }
+      assert.equal(f.usedBy.brain?.lipids ?? 0, 0);
+      assert.equal(f.usedBy.liver?.aminoAcids ?? 0, f.proteinUsed);
+      assert.ok((f.usedBy.muscle?.glucose ?? 0) >= (series[i - 1]?.usedBy.muscle?.glucose ?? 0));
+    }
+    assert.deepEqual(series[0].usedBy, {});
+  }
+  const sitting = reference[90].usedBy,
+    walking = frames[90].usedBy;
+  assert.ok(sitting.brain!.glucose > sitting.muscle!.glucose);
+  assert.ok(walking.muscle!.glucose > walking.brain!.glucose);
+  assert.ok(walking.liver!.aminoAcids > 0);
+  const s = createBody(),
+    meal = { carbs: 75, fat: 18, protein: 24, water: 250, sodium: 500 };
+  applyAction(s, { kind: "meal", meal });
+  advance(s, 300);
+  assert.ok(s.transport.mark.usedBy?.liver?.glucose);
+  applyAction(s, { kind: "meal", meal });
+  assert.deepEqual(s.transport.mark.usedBy, {});
+});

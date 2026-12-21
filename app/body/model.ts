@@ -121,6 +121,11 @@ export function snapshot(
     protein = nutrients?.aminoAcids,
     fat = nutrients?.lipids;
   const lymphFat = s.transport.mark.pools.lymph.lipids;
+  // The next step mutates these counters. Each frame owns its values.
+  const usedBy: NonNullable<typeof s.transport.mark.usedBy> = {};
+  if (nutrients)
+    for (const [organ, amounts] of Object.entries(s.transport.mark.usedBy ?? {}))
+      usedBy[organ as Organ] = { ...amounts };
   const content = concentration(s.transport.compartments.arterial, "oxygen") * 1000;
   const venousContent = concentration(s.transport.compartments.venous, "oxygen") * 1000;
   const muscleInlet = passage && passage.blood > 0 ? (1000 * passage.entering) / passage.blood : content;
@@ -222,6 +227,7 @@ export function snapshot(
     mealCirculating: fate ? fate.blood + fate.tissues : 0,
     mealStored: fate?.stored ?? 0,
     mealUsed: fate?.burned ?? 0,
+    usedBy,
     mealLost: fate?.excreted ?? 0,
     // Quantities from this meal only. The balance helper groups intestinal
     // lymph with blood. Keep it separate here so it has its own destination.
@@ -518,7 +524,7 @@ export const readings = {
   proteinDigest: ["Protein digesting", "g", 1],
   proteinCirculating: ["Amino acids in transit", "g", 1],
   proteinStored: ["Protein stored", "g", 2],
-  proteinUsed: ["Protein used", "g", 2],
+  proteinUsed: ["Protein converted", "g", 3],
   gutProtein: ["Gut protein", "g", 1],
   longProtein: ["Long chains in gut", "g", 2],
   gutPeptides: ["Intermediate fragments", "g", 2],
@@ -529,7 +535,7 @@ export const readings = {
   proteinOutflow: ["Protein leaving", "g/min", 2],
   fatDigest: ["Fat digesting", "g", 1],
   fatCirculating: ["Fat in blood + tissue", "g", 2],
-  fatStored: ["Fat stored", "g", 2],
+  fatStored: ["Fat stored", "g", 3],
   fatReserve: ["Stored so far", "mg", 1],
   fatReturn: ["Entered blood", "g", 2],
   fatUsed: ["Fat used", "g", 2],

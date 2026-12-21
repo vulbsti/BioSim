@@ -61,6 +61,7 @@ const unmarked = (): Record<Nutrient, number> => ({ glucose: 0, aminoAcids: 0, l
 const createMark = (ids: string[]): MealMark => ({
   at: -1,
   eaten: unmarked(),
+  usedBy: {},
   pools: Object.fromEntries([...ids, ...MARK_FATES].map((id) => [id, unmarked()])),
 });
 /** The newest meal takes the mark: earlier labels are dropped, and only this meal's grams are labelled. */
@@ -68,6 +69,7 @@ export function markMeal(s: BodyState, meal: { carbs: number; protein: number; f
   const mark = s.transport.mark;
   for (const pool of Object.values(mark.pools)) Object.assign(pool, unmarked());
   mark.at = s.time;
+  mark.usedBy = {};
   mark.eaten = { glucose: meal.carbs, aminoAcids: meal.protein, lipids: meal.fat };
   mark.pools.stomach = { ...mark.eaten };
 }
@@ -92,6 +94,12 @@ export function carryMark(
   const moved = Math.min(source[key], (amount * source[key]) / sourceSize);
   source[key] -= moved;
   if (sink) sink[key] += moved;
+  if (to === "oxidized substrate" || to === "gluconeogenesis") {
+    // Attribute only the label already transferred. The muscle can draw
+    // directly on its own glycogen as well as on its tissue pool.
+    const organ = from === "muscle glycogen" ? "muscle" : s.transport.compartments[from]?.organ;
+    if (organ && mark.usedBy) (mark.usedBy[organ] ??= unmarked())[key] += moved;
+  }
 }
 export function createTransport(capacity = 1): TransportState {
   // Keep the reference venous pressure at initialization across examples.

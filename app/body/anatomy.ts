@@ -13,6 +13,7 @@ import { intestinalState } from "./intestine";
 import { gastricVolume } from "./stomachVolume";
 import { mealInterior } from "./mealInterior";
 import { mealLocation } from "./balance";
+import { mappedBed, mealFuel, used } from "./mealUse";
 import { glandEntries } from "./glandSurface";
 import type { chosenSkin } from "./skinSite";
 import { isMusclePart } from "./inspect";
@@ -316,6 +317,7 @@ varying float facial;
 #endif
 uniform float ghost,signal,beat,shell,context,workload,nearby,walkSignal;
 uniform vec2 signalCue;
+uniform float fuelUse;
 #ifdef BOWEL
 uniform float drained;
 uniform bool atOutlet;
@@ -479,7 +481,14 @@ if(context<0.){
     shape=mix(vec3(.18,.25,.32),vec3(.50,.61,.66),.57*l+.48*edge);
     shape*=1.-.36*ao;
    #endif
-   gl_FragColor=vec4(shape,nearby*(.54+.32*l+.59*edge));
+   if(fuelUse>0.) {
+        // A brighter violet surface marks a larger share of this meal.
+        vec3 violet=vec3(.68,.39,.98)*(.22+.90*l)+vec3(.19,.11,.33)*edge;
+        float strong=smoothstep(.13,.84,fuelUse);
+        shape=mix(shape,violet,.06+.9*strong);
+        shape+=vec3(.32,.16,.42)*strong*strong*(.18+.81*edge);
+      }
+      gl_FragColor=vec4(shape,nearby*(.54+.32*l+.59*edge));
    return;
  }
  // Tissue adjacent to a selected piece keeps a trace of its own
@@ -1305,6 +1314,7 @@ export async function loadBody(signal: AbortSignal, progress?: (n: number) => vo
         base: { value: new T.Color(hex).convertLinearToSRGB() },
         ghost: { value: 0 },
         nearby: { value: 0 },
+        fuelUse: { value: 0 },
         walkSignal: { value: 0 },
         chestMotion: { value: new T.Vector3() },
         underRibs: { value: false },
@@ -1412,6 +1422,7 @@ export function paint(
   const tract = overview && detail && !insulinView && !waterResponse;
   const location =
     overview && id === "meal" && !insulinView && nutrient ? mealLocation(signalMetric) : undefined;
+  const consumed = location === "used" ? mealFuel(signalMetric) : undefined;
   const drinkMap = overview && id === "drink" && !waterResponse && detail;
   const exercising =
     id === "run" && !focus && stage < 0 && !detail && !oxygenResponse && (!preview || preview === "muscle");
@@ -1854,7 +1865,17 @@ export function paint(
     }
     // Isolate the selected stage on the same body. The lumen belongs
     // to the first stage, the collecting vessels to the next.
-    if (location === "glycogen" && k === "muscle") {
+    u.fuelUse.value = 0;
+    if (consumed && signalMetric && mappedBed(k)) {
+      const total = f[signalMetric],
+        grams = used(f, k, consumed);
+      const light = total > 0 ? Math.min(1, grams / (0.47 * total)) : 0;
+      dim = true;
+      obj.visible = true;
+      u.fuelUse.value = light;
+      u.nearby.value = k === "muscle" ? 0.035 + 0.12 * light : grams > 0 ? 0.52 + 0.43 * light : 0.16;
+      if (k === "muscle" || k === "gut" || k === "liver") obj.renderOrder = 1;
+    } else if (location === "glycogen" && k === "muscle") {
       // The abdominal wall and limbs provide context for a muscle
       // sample. The amount is for all muscle, without a regional split.
       obj.visible = true;

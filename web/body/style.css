@@ -13397,3 +13397,42 @@ body:has(.whereAtlas[open]) {
     order: 1;
   }
 }
+/* Cumulative fuel use shares a scale across the six named surfaces. */
+.whole .tag[data-meal-pin="used"] {
+  color: #f3ecff;
+  background: #0b1120c7;
+  border-radius: 10px;
+  padding: 5px 9px 6px;
+}
+.whole .tag[data-meal-pin="used"] small {
+  color: #ceb0ff;
+}
+.whole .tag[data-meal-pin="used"] .level span {
+  background: #c9a2ff;
+}
+.whole .tag[data-meal-pin="used"] i {
+  background: linear-gradient(90deg, #ceb0ff69, #d1afffbd);
+}
+.whole .tag[data-meal-pin="used"] i:after {
+  background: #ecdfff;
+  box-shadow: 0 0 8px #d1afff;
+}
+.whole .tag[data-beyond] i {
+  display: none;
+}
+.whole .tag[data-beyond]:before {
+  color: #d0b2ff;
+  margin-right: 4px;
+}
+.whole .tag[data-beyond="up"]:before {
+  content: "↑";
+}
+.whole .tag[data-beyond="down"]:before {
+  content: "↓";
+}
+.whole .tag[data-beyond="left"]:before {
+  content: "←";
+}
+.whole .tag[data-beyond="right"]:before {
+  content: "→";
+}

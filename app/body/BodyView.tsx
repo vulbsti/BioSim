@@ -219,6 +219,7 @@ import { chosenSkin, pickSkin, skinName } from "./skinSite";
 import { transfers } from "./transfers";
 import { absorptionField } from "./absorbed";
 import { mealRoute, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
+import { amount as mealAmount, mappedBed, mealFuel, used } from "./mealUse";
 import { mealLocation, type Portion, type Share } from "./balance";
 import { pocketId, pocketCell, wallSample } from "./airwayStudy";
 import { span as capillarySpan, axis as capillaryHeight } from "./septum";
@@ -401,6 +402,14 @@ const runPins: Partial<Record<Region, number>> = {
   muscle: 61,
 };
 // A full-body view has less room between organs than a torso view.
+const fuelPins: Partial<Record<Region, number>> = {
+  brain: 14,
+  heart: 15,
+  liver: 39,
+  gut: 41,
+  kidneys: 64,
+  muscle: 66,
+};
 const mealPins: Partial<Record<Region, number>> = {
   brain: 7,
   face: 7,
@@ -587,6 +596,7 @@ export function BodyView(props: Props) {
     props.id === "meal" && !props.preview && !props.focus && props.stage < 0 && !props.watch?.active
       ? mealLocation(props.metric)
       : undefined;
+  const fuel = selectedPlace === "used" ? mealFuel(props.metric) : undefined;
   const routePin = mealRoute(props.id === "drink" ? "Water" : portion, props.territory);
   const markers: Partial<Record<Region, Metric>> = bloodInput(props.series.trial)
     ? { lungs: "content", heart: "carried", muscle: "delivery" }
@@ -5971,7 +5981,7 @@ export function BodyView(props: Props) {
         travel,
         moving ? dt : 0,
         live.current.territory,
-        foodPlace === "digesting" || foodPlace === "glycogen",
+        foodPlace === "digesting" || foodPlace === "glycogen" || foodPlace === "used",
       );
       if (foodPlace) canvas.dataset.mealPlace = foodPlace;
       else if (canvas.dataset.mealPlace) delete canvas.dataset.mealPlace;
@@ -6596,9 +6606,16 @@ export function BodyView(props: Props) {
       if (dirty && trace) projectFlow(board, canvas, camera);
       if (dirty || stepping) {
         arr.forEach((button, i) => {
-          const [k, dir, baseY] = pins[i],
-            y =
-              zone === "duct-route"
+          const [k, side, baseY] = pins[i],
+            using = foodPlace === "used",
+            dir = using && k === "brain" ? -1 : side,
+            y = using
+              ? live.current.metric === "proteinUsed"
+                ? k === "liver"
+                  ? 30
+                  : undefined
+                : fuelPins[k]
+              : zone === "duct-route"
                 ? (
                     { vessels: 18, liver: 51, pancreas: 65, stomach: 48, gut: 68 } as Partial<
                       Record<Region, number>
@@ -6647,7 +6664,10 @@ export function BodyView(props: Props) {
           if (k === "lungs") p.x = -70;
           if (k === "liver") p.x = -71;
           if (k === "kidneys") p.x = -62;
-          if (k === "muscle") p.set(75, 665, 34);
+          if (k === "muscle") {
+            if (using && detail) p.set(101.1, 981.3, 67.9);
+            else p.set(75, 665, 34);
+          }
           if (stepping) walker?.project(p, k);
           p.project(camera);
           const w = canvas.clientWidth,
@@ -6655,6 +6675,10 @@ export function BodyView(props: Props) {
             x = ((1 + p.x) * w) / 2,
             top = ((1 - p.y) * h) / 2;
           pinEnds[i].set(x, top);
+          const outsideFuel = using && (Math.abs(p.x) > 1 || Math.abs(p.y) > 1 || p.z > 1);
+          if (outsideFuel)
+            button.dataset.beyond = p.y > 1 ? "up" : p.y < -1 ? "down" : p.x < 0 ? "left" : "right";
+          else if (button.dataset.beyond) delete button.dataset.beyond;
           // Long labels such as Face & throat can otherwise run past the
           // edge of a tall phone. The line still ends on the same tissue.
           const margin = Math.max(0, w / 2 - button.offsetWidth - 3);
@@ -12967,6 +12991,13 @@ export function BodyView(props: Props) {
       )}
       {pins.map(([k, dir]) => {
         const m = k === "vessels" ? undefined : k === marked ? props.metric : markers[k];
+        const burned = fuel && mappedBed(k) ? used(props.frame, k, fuel) : undefined;
+        const before = fuel && mappedBed(k) ? used(props.reference, k, fuel) : 0;
+        const walk = props.series.trial === "walk";
+        const scale =
+          burned !== undefined
+            ? Math.max(props.frame[props.metric], walk ? props.reference[props.metric] : 0, 1e-10)
+            : 1;
         const share = runningLabels && showOutput && k === "muscle";
         const rate = runningLabels && showOutput && k === "heart";
         const thermal =
@@ -12982,20 +13013,22 @@ export function BodyView(props: Props) {
             aria-label={k === "vessels" ? routePin.pin : organs[k][0]}
             className={
               "tag " +
-              (dir < 0 ? "left" : "right") +
+              (dir < 0 || (fuel && k === "brain") ? "left" : "right") +
               (k === (props.preview ?? (!selectedPlace && marked)) ? " marked" : "")
             }
             aria-pressed={props.preview === k}
             data-meal-pin={
-              selectedPlace
-                ? selectedPlace === "digesting"
-                  ? k === "stomach" || k === "gut"
-                    ? "contents"
-                    : "nearby"
-                  : k === "vessels"
-                    ? "route"
-                    : "nearby"
-                : undefined
+              burned !== undefined
+                ? "used"
+                : selectedPlace
+                  ? selectedPlace === "digesting"
+                    ? k === "stomach" || k === "gut"
+                      ? "contents"
+                      : "nearby"
+                    : k === "vessels"
+                      ? "route"
+                      : "nearby"
+                  : undefined
             }
             data-flow-rate={
               props.id === "drink" && props.metric === "urine" && !props.focus && !props.preview
@@ -13034,7 +13067,15 @@ export function BodyView(props: Props) {
             ) : (
               organs[k][0]
             )}
-            {thermal ? (
+            {burned !== undefined ? (
+              <>
+                <small>{mealAmount(burned)}</small>
+                <span className="level" aria-hidden="true">
+                  <span style={{ width: (100 * burned) / scale + "%" }} />
+                  {walk && <b style={{ left: (100 * before) / scale + "%" }} />}
+                </span>
+              </>
+            ) : thermal ? (
               <span className="skinRates">
                 <small>Blood {display(props.frame, "skinFlow")} L/min</small>
                 <small>Sweat {display(props.frame, "sweat")} mL/min</small>
@@ -13215,7 +13256,12 @@ export function BodyView(props: Props) {
                   {name}
                 </span>
                 <b>
-                  {display(props.frame, key)} {readings[key][1]}
+                  {props.id === "meal" &&
+                  readings[key][1] === "g" &&
+                  props.frame[key] > 0 &&
+                  props.frame[key] < 0.01
+                    ? mealAmount(props.frame[key])
+                    : display(props.frame, key) + " " + readings[key][1]}
                 </b>
               </button>
             ))}

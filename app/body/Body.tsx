@@ -3331,6 +3331,7 @@ export default function Body() {
               ))
             ) : (
               <EntryViews
+                reading={k}
                 frame={frame}
                 nutrient={nutrient}
                 id={id}
