@@ -22,11 +22,40 @@ export function bloodLoad(f: Frame, muscle: boolean, t: number) {
   };
 }
 export function cellGeometry() {
+  // Use the same biconcave profile as the enlarged splenic slit.
+  // Trace bottom to top so interpolated normals face out.
   const path: T.Vector2[] = [];
   for (let j = 0; j <= 40; j++) {
     const t = (pi * j) / 40,
       s = Math.sin(t);
-    path.push(new T.Vector2(0.48 * s, 0.48 * Math.cos(t) * (0.24 + 0.72 * s * s)));
+    const q = s * s;
+    const half = (0.81 + q * (7.83 - 4.39 * q)) / 7.82;
+    path.push(new T.Vector2(0.48 * s, -0.48 * Math.cos(t) * half));
   }
   return new T.LatheGeometry(path, 48);
+}
+
+// A display key stays at the same material point as the cell bends or
+// turns. The face is easier to read than the hemoglobin inside the disc.
+export function oxygenSites(profile: T.BufferGeometry) {
+  const anchors: number[] = [];
+  const uv = profile.getAttribute("uv");
+  // Six seats include a possible split between retained and released oxygen.
+  for (const u of [0.085, 0.59, 0.285, 0.79, 0.45, 0.95]) {
+    let best = Infinity,
+      chosen = 0;
+    for (let i = 0; i < uv.count; i++) {
+      const err = Math.abs(uv.getX(i) - u) + Math.abs(uv.getY(i) - 0.795);
+      if (err < best) {
+        best = err;
+        chosen = i;
+      }
+    }
+    anchors.push(chosen);
+  }
+  return (cell: T.Mesh, j: number, site: T.Vector3) => {
+    cell.getVertexPosition(anchors[j], site);
+    site.y += 0.019;
+    return site;
+  };
 }

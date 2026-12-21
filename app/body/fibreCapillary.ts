@@ -1,5 +1,5 @@
 import * as T from "three";
-import { cellGeometry } from "./micro";
+import { cellGeometry, oxygenSites } from "./micro";
 import {
   middleRelease,
   perWindow,
@@ -64,6 +64,15 @@ export function capillary(scene: Section, sites: T.Vector3[]) {
   const channel = track(at);
   channels(scene, channel);
   const form = cellGeometry();
+  const onFace = oxygenSites(form),
+    turnAtRelease = new T.Euler();
+  function orientation(rot: T.Euler, t: number, lane: number) {
+    return rot.set(
+      0.97 + 0.26 * sin(t * 21 + lane),
+      0.31 * sin(t * 17 + 2 * lane),
+      -0.36 + 0.48 * cos(lane * 5 + t * 17),
+    );
+  }
   const warm = new T.Color(0xb71e23),
     dark = new T.Color(0x4f1023);
   const cells = Array.from({ length: samples }, () =>
@@ -122,11 +131,7 @@ export function capillary(scene: Section, sites: T.Vector3[]) {
       m.position.copy(channel.getPointAt(t));
       const edge = smooth(0, 0.038, Math.min(t, 1 - t));
       m.scale.setScalar(0.765 * edge);
-      m.rotation.set(
-        0.97 + 0.26 * sin(t * 21 + lane),
-        0.31 * sin(t * 17 + 2 * lane),
-        -0.36 + 0.48 * cos(lane * 5 + t * 17),
-      );
+      orientation(m.rotation, t, lane);
       let remaining = f.content;
       for (let j = 0; j < count; j++) {
         const free = j - bound.length;
@@ -134,10 +139,11 @@ export function capillary(scene: Section, sites: T.Vector3[]) {
         const radius = 0.818 * Math.cbrt(factor) * focus * edge;
         const turn = 1.202 * lane + (j * 2 * pi) / count;
         const spin = turn + t * 13;
-        offset.set(0.153 * cos(turn), 0.114 * sin(turn), 0.325);
+        onFace(m, j, offset);
         const start = release + Math.max(0, free) * 0.019;
         const q = (t - start) / 0.19;
         if (free < 0 || q <= 0) {
+          offset.multiply(m.scale).applyQuaternion(m.quaternion);
           pair(p.copy(m.position).add(offset), 0.91 * radius, spin, 0);
           continue;
         }
@@ -145,6 +151,7 @@ export function capillary(scene: Section, sites: T.Vector3[]) {
         if (q >= 1) continue;
         // Leave the position the cell occupied at release. Later cell
         // movement must not drag already released oxygen down the vessel.
+        offset.multiplyScalar(0.765).applyEuler(orientation(turnAtRelease, start, lane));
         p.copy(channel.getPointAt(start))
           .add(offset)
           .lerp(goal, smooth(0, 1, q));
