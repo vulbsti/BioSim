@@ -1,3 +1,4 @@
+import { bloodInspection } from "./mealBlood";
 import { organNow } from "./organNow";
 import { matchTissue } from "./pairedMeal";
 import { useSignalReplay, signalBookmark, signalIndex, signalStops, signalPart } from "./InsulinJourney";
@@ -1104,7 +1105,12 @@ export default function Body() {
       : undefined;
   const brainBlood =
     focus === "brain" && !depth && !preview && (view === "activity" || view.endsWith("~activity"));
+  const delivery =
+    id === "meal" && preview && focus && !view && !watch && !step && !inPlace
+      ? bloodInspection(data.frames[i], wholeMetric, focus)
+      : undefined;
   const keys: Metric[] =
+    delivery?.readings ??
     transfer?.readings ??
     bowel?.metrics ??
     (inPlace && (id === "meal" || inPlace.kind === "kidney" || inPlace.kind === "reservoir")
@@ -2170,18 +2176,20 @@ export default function Body() {
   const linked = !focus && (id !== "heat" || waterOverview);
   const labels = usual ? ["Usual sensitivity", "Half sensitivity"] : comparison(data);
   const k =
-      metric &&
-      ((recordShown && metric === "glucose") ||
-        keys.includes(metric) ||
-        (!waterOverview && shares.some(([key]) => metric === key)))
-        ? metric
-        : oxygenOverview
-          ? "content"
-          : linked
-            ? keys.includes(p.focus)
-              ? p.focus
-              : keys[0]
-            : keys[0],
+      delivery && metric === wholeMetric
+        ? keys[0]
+        : metric &&
+            ((recordShown && metric === "glucose") ||
+              keys.includes(metric) ||
+              (!waterOverview && shares.some(([key]) => metric === key)))
+          ? metric
+          : oxygenOverview
+            ? "content"
+            : linked
+              ? keys.includes(p.focus)
+                ? p.focus
+                : keys[0]
+              : keys[0],
     frame = data.frames[i],
     ref = data.reference[i],
     normal = usual ? frame : ref,
@@ -2205,25 +2213,27 @@ export default function Body() {
         : [];
   const momentNote = !insideBeat && !play ? moments.find((m) => m.at === i)?.note : undefined;
   const readingName = (m: Metric) =>
-    transfer && m === "mealLiver"
-      ? "Stored in liver"
-      : transfer && m === "mealMuscle"
-        ? "Stored in muscle"
-        : m === bowel?.incoming
-          ? "From stomach"
-          : m === bowel?.crossing
-            ? m === "fatUptake"
-              ? "Into lymph"
-              : "Across lining"
-            : hormoneOverview && m === "mealMuscle"
-              ? "Meal sugar in muscle"
-              : mixed && m === "emptying"
-                ? "Carbs leaving"
-                : mixed && m === "absorption"
-                  ? "Carb uptake"
-                  : depth && focus === "gut" && (m === "drinkOutflow" || m === "emptying")
-                    ? "From stomach"
-                    : readings[m][0];
+    delivery && (m === "taggedPortal" || m === "proteinPortal")
+      ? "Portal vein"
+      : transfer && m === "mealLiver"
+        ? "Stored in liver"
+        : transfer && m === "mealMuscle"
+          ? "Stored in muscle"
+          : m === bowel?.incoming
+            ? "From stomach"
+            : m === bowel?.crossing
+              ? m === "fatUptake"
+                ? "Into lymph"
+                : "Across lining"
+              : hormoneOverview && m === "mealMuscle"
+                ? "Meal sugar in muscle"
+                : mixed && m === "emptying"
+                  ? "Carbs leaving"
+                  : mixed && m === "absorption"
+                    ? "Carb uptake"
+                    : depth && focus === "gut" && (m === "drinkOutflow" || m === "emptying")
+                      ? "From stomach"
+                      : readings[m][0];
   const noInterval = intervalMetric(k) && i === 0;
   const delta = Number(display(frame, k)) - Number(display(ref, k)),
     n = Number(delta.toFixed(desc[2]));
@@ -2341,6 +2351,12 @@ export default function Body() {
             : label === "Carbs"
               ? "absorption"
               : null;
+    if (path.stops[index].key === "delivery" && metric) {
+      saveMetric(metric);
+      pick(metric);
+      enterInside.current?.prepare("meal-route");
+      return;
+    }
     if (destination === "absorption-route" && metric) {
       if (label === "Fat" && !saved) enterInside.current?.prepare("duct-route");
       const site = saved ? territoryIn(saved.view) : undefined;
@@ -2505,9 +2521,10 @@ export default function Body() {
               ? p.question
               : (question(data, frame) ?? p.question));
   const atOrgan =
-    preview && focus && !view && !watch && !step && !position && !currentPart && !localInfo && !inPlace
+    delivery ??
+    (preview && focus && !view && !watch && !step && !position && !currentPart && !localInfo && !inPlace
       ? organNow(id, focus, frame, nutrient)
-      : undefined;
+      : undefined);
   const relatedOrgan =
     atOrgan && (atOrgan.next === "vessels" ? mealRoute(nutrient).pin : organs[atOrgan.next][0]);
   const note = tissueMatch
@@ -4484,18 +4501,22 @@ export default function Body() {
                                                   ? responseDifference(normal, reduced, k)
                                                   : pumpSplit
                                                     ? "Each bar shows the heart’s full output. The filled part goes to skeletal muscle."
-                                                    : ((!focus ? insight(data, i, k) : undefined) ??
-                                                      (watch && preview && focus === "pituitary"
-                                                        ? regulationNote(frame, k)
-                                                        : landmarkView
-                                                          ? "The graph follows the current experiment. This surface shows anatomy."
-                                                          : observation(
-                                                              id,
-                                                              focus,
-                                                              frame,
-                                                              data.resting[i],
-                                                              dose,
-                                                            )))}
+                                                    : delivery
+                                                      ? "The readings track " +
+                                                        (nutrient === "Protein" ? "amino acids" : "glucose") +
+                                                        " from this meal. Each concentration describes a whole blood compartment at the same instant."
+                                                      : ((!focus ? insight(data, i, k) : undefined) ??
+                                                        (watch && preview && focus === "pituitary"
+                                                          ? regulationNote(frame, k)
+                                                          : landmarkView
+                                                            ? "The graph follows the current experiment. This surface shows anatomy."
+                                                            : observation(
+                                                                id,
+                                                                focus,
+                                                                frame,
+                                                                data.resting[i],
+                                                                dose,
+                                                              )))}
                   </p>
                   {step ? (
                     <div className="during">
@@ -5026,8 +5047,10 @@ export default function Body() {
             . Choose Carbs, Protein or Fat below a mixed meal. Gold and peach follow sugar and amino acids
             through the mesenteric and portal veins. Pale branches follow packages of long-chain fat into
             lymph and then a vein near the left collarbone. Select Portal vein or Lymph duct to look at what
-            has crossed. Portal concentrations exclude earlier meals. Liver fluid means the fluid between its
-            cells. The duct is an enlarged illustration. See{" "}
+            has crossed. Choose Blood + tissue, then Beyond the liver to follow tagged glucose or amino acids.
+            The five readings show the same moment. Liver out is blood leaving the liver. Heart in is blood
+            mixing on its return to the right heart. Each reading counts only this meal. Liver fluid means the
+            fluid between its cells. The duct is an enlarged illustration. See{" "}
             <a
               href="https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works"
               target="_blank"

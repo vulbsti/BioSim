@@ -13398,6 +13398,21 @@ body:has(.whereAtlas[open]) {
   }
 }
 /* Cumulative fuel use shares a scale across the six named surfaces. */
+.whole .tag[data-meal-pin="blood"] {
+  color: #f8eee3;
+  background: #0b121aca;
+  border-radius: 9px;
+  padding: 5px 8px;
+  white-space: nowrap;
+}
+.whole .tag[data-meal-pin="blood"] small {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  margin-top: 1px;
+}
+.whole .tag[data-meal-pin="blood"] i {
+  opacity: 0.85;
+}
 .whole .tag[data-meal-pin="used"] {
   color: #f3ecff;
   background: #0b1120c7;

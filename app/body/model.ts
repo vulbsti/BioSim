@@ -1,3 +1,4 @@
+import { bloodSamples } from "./mealBlood";
 import { fuelBoundary, fuelInterval, type FuelInterval } from "./hepaticFuel";
 import { voidAt, type OutletMode } from "../simulation/voiding";
 import { sodiumMg } from "../simulation/sodium";
@@ -120,6 +121,7 @@ export function snapshot(
   const fate = nutrients?.glucose,
     protein = nutrients?.aminoAcids,
     fat = nutrients?.lipids;
+  const mealBlood = { glucose: bloodSamples(s, "glucose"), aminoAcids: bloodSamples(s, "aminoAcids") };
   const lymphFat = s.transport.mark.pools.lymph.lipids;
   // The next step mutates these counters. Each frame owns its values.
   const usedBy: NonNullable<typeof s.transport.mark.usedBy> = {};
@@ -206,17 +208,21 @@ export function snapshot(
     action: insulinAction(s),
     // Tracer concentrations (mg/dL) use the actual blood compartment volumes.
     // They exclude sugar already present before the meal.
-    taggedPortal: (100000 * s.transport.mark.pools.portal.glucose) / s.transport.compartments.portal.volume,
-    proteinPortal:
-      (100000 * s.transport.mark.pools.portal.aminoAcids) / s.transport.compartments.portal.volume,
+    taggedPortal: mealBlood.glucose.portal,
+    proteinPortal: mealBlood.aminoAcids.portal,
     proteinLiver: 1000 * s.transport.mark.pools["liver-tissue"].aminoAcids,
-    taggedArterial:
-      (100000 * s.transport.mark.pools.arterial.glucose) / s.transport.compartments.arterial.volume,
+    proteinHepatic: mealBlood.aminoAcids.liver,
+    proteinVenous: mealBlood.aminoAcids.returning,
+    proteinPulmonary: mealBlood.aminoAcids.lungs,
+    proteinArterial: mealBlood.aminoAcids.arterial,
+    proteinMuscle: mealBlood.aminoAcids.muscle,
+    taggedVenous: mealBlood.glucose.returning,
+    taggedPulmonary: mealBlood.glucose.lungs,
+    taggedArterial: mealBlood.glucose.arterial,
+    taggedMuscle: mealBlood.glucose.muscle,
     liverFuel: undefined as FuelInterval["liverFuel"] | undefined,
     muscleFuel: undefined as FuelInterval["muscleFuel"] | undefined,
-    liverTracer:
-      (100000 * s.transport.mark.pools["liver-blood"].glucose) /
-      s.transport.compartments["liver-blood"].volume,
+    liverTracer: mealBlood.glucose.liver,
     liverChange: 0,
     muscleChange: 0,
     mealLiver: s.transport.mark.pools["hepatic glycogen"].glucose,
@@ -231,6 +237,7 @@ export function snapshot(
     mealLost: fate?.excreted ?? 0,
     // Quantities from this meal only. The balance helper groups intestinal
     // lymph with blood. Keep it separate here so it has its own destination.
+    mealBlood,
     proteinIn: s.transport.mark.eaten.aminoAcids,
     stomachProtein: s.stomach.protein,
     gutProtein: s.gut.protein,
@@ -494,6 +501,16 @@ export const readings = {
   filteredGlucose: ["Glucose filtered", "mg/min", 1],
   portal: ["Portal glucose", "mg/dL", 1],
   taggedPortal: ["Meal glucose", "mg/dL", 1],
+  liverTracer: ["Leaving liver", "mg/dL", 1],
+  proteinHepatic: ["Leaving liver", "mg/dL", 1],
+  taggedVenous: ["Returning to heart", "mg/dL", 1],
+  proteinVenous: ["Returning to heart", "mg/dL", 1],
+  taggedPulmonary: ["Lung blood", "mg/dL", 1],
+  proteinPulmonary: ["Lung blood", "mg/dL", 1],
+  taggedArterial: ["In arteries", "mg/dL", 1],
+  proteinArterial: ["In arteries", "mg/dL", 1],
+  taggedMuscle: ["Muscle blood", "mg/dL", 1],
+  proteinMuscle: ["Muscle blood", "mg/dL", 1],
   proteinPortal: ["Amino acids", "mg/dL", 1],
   proteinLiver: ["In liver fluid", "mg", 1],
   insulin: ["Insulin", "× baseline", 2],
