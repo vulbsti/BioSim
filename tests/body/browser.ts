@@ -13021,6 +13021,28 @@ try {
       assert.equal(await pos(), site);
     }
   }
+  {
+    await p.goto(url + "?case=run&dose=60&t=48&still=1&angle=surface&full=1&windows=off&pose=0,0,1,0,0,0");
+    await ready();
+    const cv = p.locator('canvas[data-stride="0.08"]');
+    await cv.waitFor();
+    const box = (await cv.boundingBox())!;
+    const camera = await cv.getAttribute("data-camera");
+    for (const [dx, dy, label] of [
+      [0, 0.097, "frontalis"],
+      [-0.053, 0.594, "Right rectus femoris"],
+      [0, 0.097, "frontalis"],
+    ] as const) {
+      const x = box.x + 0.5 * box.width + dx * box.height,
+        y = box.y + dy * box.height;
+      if (p.viewportSize()!.width < 711) await p.touchscreen.tap(x, y);
+      else await p.mouse.click(x, y);
+      await p.locator(".spotInfo summary").filter({ hasText: label }).waitFor();
+      assert.equal(await cv.getAttribute("data-camera"), camera);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+      if (dx) await p.locator("canvas[data-part=FJ1433][data-preview=muscle]").waitFor();
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

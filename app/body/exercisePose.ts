@@ -9,6 +9,7 @@ type Surface = T.Mesh<T.BufferGeometry, T.ShaderMaterial>;
 const flexible = new Set<Piece>(["skin", "muscle", "bones", "vessels", "veins"]);
 const skull = new Set<Piece>([
   "brain",
+  "face",
   "cerebral",
   "pituitary",
   "pineal",

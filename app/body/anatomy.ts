@@ -1635,9 +1635,14 @@ export function paint(
         ghost = 1;
         shell = 1;
         obj.renderOrder = k === "veins" ? 3 : 4;
+      } else if (!preview && k === "face") {
+        // Keep the eyes and facial inserts behind the skin without writing
+        // them over the moving head. The full face is pickable as usual.
+        ghost = 1;
+        shell = 0.15;
       } else if (k === "skin") {
-        // A few muscles sit just beyond the animated surface. Draw the
-        // translucent outer contour last, over the mapped vessels as well.
+        // Draw the translucent contour last. Its own depth separates the
+        // near and far surfaces as the head, arms and legs turn.
         ghost = 1;
         shell = 1;
         obj.renderOrder = 5;
@@ -2046,7 +2051,7 @@ export function paint(
       ghost = 1;
       shell = 0.47;
     }
-    m.depthTest = !(exercising && !preview && (k === "vessels" || k === "veins" || k === "skin"));
+    m.depthTest = !(exercising && !preview && (k === "vessels" || k === "veins"));
     u.workload.value = exercising && !selection ? f.muscleFlow : 0;
     if (!obj.visible && !selectedSurface) continue;
     if (k === "pancreaticPouch") {
@@ -2180,7 +2185,7 @@ export function paint(
     m.depthWrite =
       !ghost ||
       (renalWall(k) && shell === 1 && !dim) ||
-      (k === "skin" && u.skinHeat.value.x >= 0) ||
+      (k === "skin" && (u.skinHeat.value.x >= 0 || (exercising && !preview))) ||
       (exercising && !selection && (k === "muscle" || k === "lungs" || !!m.defines.SURFACE));
     m.blending = ghost && shell < 0 && !dim ? T.AdditiveBlending : T.NormalBlending;
     u.ghost.value = ghost;
