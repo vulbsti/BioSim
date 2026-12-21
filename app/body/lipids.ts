@@ -1,3 +1,4 @@
+import { dropletId } from "./adipocytes";
 import type { Site, Study } from "./depth";
 import { display, type Frame } from "./model";
 
@@ -99,16 +100,18 @@ export function fatStudy(
   parent: string,
   target: string,
 ): Study {
+  const droplet = kind === "adipose" && dropletId(target);
   const route = kind === "lymph",
     sites = route ? lymph : storage,
-    site = sites.find((s) => s.id === target);
+    site = sites.find((s) => s.id === (droplet ? "reserve" : target));
   const upstream = gut ? "villus~passage~lymph" : "";
   return {
     kind,
     sites,
     parent: parent || (route ? upstream : "lymph"),
-    target: site?.id ?? "",
-    title: site?.name ?? (route ? "Lymph to blood" : "Inside fat tissue"),
+    target: droplet ? target : (site?.id ?? ""),
+    targetGroup: droplet ? "reserve" : undefined,
+    title: droplet ? "Droplet " + droplet : (site?.name ?? (route ? "Lymph to blood" : "Inside fat tissue")),
     back:
       route && parent === "fat-body"
         ? "Back to route"
@@ -117,11 +120,12 @@ export function fatStudy(
             ? "Back to villus"
             : "Back to vessels"
           : "Back to lymph",
-    note:
-      site?.note ??
-      (route
-        ? "Follow the pale stream from the intestine up to the left collarbone, where fat enters the bloodstream."
-        : "A passing fat package loses cargo at the capillary wall. Watch the released fatty acids cross toward a fat cell."),
+    note: droplet
+      ? "The large pale center was here before this meal. The orange rim shows new storage across all fat cells, magnified for visibility. Try the clock at the start and at minute 90."
+      : (site?.note ??
+        (route
+          ? "Follow the pale stream from the intestine up to the left collarbone, where fat enters the bloodstream."
+          : "A passing fat package loses cargo at the capillary wall. Watch the released fatty acids cross toward a fat cell.")),
     scope: route ? "Meal fat · whole route" : "Meal fat · all fat tissue",
     metrics: route
       ? ["fatUptake", "lymphFat", "lymphOutflow", "fatReturn"]

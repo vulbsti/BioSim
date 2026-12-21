@@ -641,7 +641,8 @@ export function targetAddress(d: Study, target: string) {
   if (d.kind === "smell-contact") return variant(d, d.held ? "held" : "", d.target === target ? "" : target);
   if (d.kind === "coronary-slice")
     return coronaryAddress(d, !!d.lumen, !!d.coronaryExample, d.target === target ? "" : target);
-  if (d.kind === "glomerulus" && target === d.targetGroup) return address(d.kind, d.parent);
+  if ((d.kind === "glomerulus" || d.kind === "adipose") && target === d.targetGroup)
+    return address(d.kind, d.parent);
   if ((d.kind === "cutaway" || d.kind === "colon-path") && d.lumen)
     return variant(d, "inside", d.target === target ? "" : target);
   if (d.bronchus) return variant(d, "to-" + d.bronchus, d.target === target ? "" : target);

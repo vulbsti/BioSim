@@ -1,7 +1,8 @@
 import * as T from "three";
-import { channel, scatter, cell, smallBall, spot } from "./cells";
+import { channel, disc, scatter, smallBall, spot } from "./cells";
 import { v3, sin, cos, diorama, pi, tissue, sat, noise, smooth, type InteriorScene } from "./tissue";
 import { fatState } from "./lipids";
+import { adipocytes, adipocyte } from "./adipocytes";
 
 // Enlarged cut through a cluster of white adipocytes. The membrane and
 // nucleus surround an existing droplet. A scaled surface band shows only
@@ -9,118 +10,133 @@ import { fatState } from "./lipids";
 export function adiposeScene(): InteriorScene {
   const scene = diorama(),
     { group, focus, pick, add, dispose } = scene;
-  const wall = tissue(0xe99475, "mucosa", 0.38, 5);
-  const lipid = tissue(0xf4d98e, "fluid", 0.26, 5, 0.028);
+  const wall = tissue(0xf9b094, "mucosa", 0.38, 0.41);
   const gain = { value: 0 };
-  const base = lipid.onBeforeCompile;
-  lipid.customProgramCacheKey = () => "meal-fat-layer";
-  lipid.onBeforeCompile = function (shader, renderer) {
-    base.call(this, shader, renderer);
-    shader.uniforms.gain = gain;
-    shader.fragmentShader =
-      "uniform float gain;\n" +
-      shader.fragmentShader.replace(
-        "#include <roughnessmap_fragment>",
-        `
+  function oilMaterial() {
+    const lipid = tissue(0xf5e0a0, "fluid", 0.34, 0.32, 0.054);
+    const base = lipid.onBeforeCompile;
+    lipid.customProgramCacheKey = () => "meal-fat-layer";
+    lipid.onBeforeCompile = function (shader, renderer) {
+      base.call(this, shader, renderer);
+      shader.uniforms.gain = gain;
+      shader.fragmentShader =
+        "uniform float gain;\n" +
+        shader.fragmentShader.replace(
+          "#include <roughnessmap_fragment>",
+          `
     #include <roughnessmap_fragment>
     // Amplified rim on the oil droplet. The tracer is not a fill height.
-    float band=length(posLocal.xy);
-    float layer=band+.04*sin(posLocal.y*11.)+.14*(medium-.5);
-    float meal=smoothstep(.985-.295*gain,1.04-.20*gain,layer)*smoothstep(.0,.12,gain);
-    diffuseColor.rgb=mix(diffuseColor.rgb, vec3(1.,.255,.018)*(.82+.36*medium),meal);
-    diffuseColor.rgb+=vec3(.25,.15,.025)*exp(-340.*pow(abs(layer-.96+.26*gain),2.))*smoothstep(.0,.13,gain);
+    float lip=surfaceUV.x+.046*(medium-.5)+.032*(pores-.5);
+    float start=1.02-.42*gain;
+    float meal=smoothstep(start-.021,start+.024,lip)*smoothstep(.0,.065,gain);
+    vec3 amber=vec3(.89,.205,.013)*(.7+.38*medium+.22*speck);
+    diffuseColor.rgb*=1.-.26*smoothstep(.77,1.,surfaceUV.x);
+    diffuseColor.rgb=mix(diffuseColor.rgb,amber,.91*meal);
+    diffuseColor.rgb+=vec3(.82,.44,.09)*exp(-1800.*pow(abs(lip-start),2.))*smoothstep(.0,.14,gain);
   `,
-      );
-  };
-  const body = cell(4);
-  function droplet(seed: number) {
-    const mesh = new T.SphereGeometry(1, 48, 32),
-      vertices = mesh.getAttribute("position");
-    const p = v3();
-    for (let k = 0; k < vertices.count; k++) {
-      p.fromBufferAttribute(vertices, k);
-      const a = Math.atan2(p.y, p.x);
-      const radius =
-        1 +
-        0.046 * cos(a * 3 + seed) * (1 - p.z * p.z) +
-        0.021 * sin(p.x * 9 + p.y * 5) * cos(p.y * 8 + seed);
-      vertices.setXYZ(k, p.x * radius, p.y * radius, p.z + (p.x * 0.032 + p.y * 0.038) * cos(a + seed));
-    }
-    mesh.computeVertexNormals();
-    return mesh;
+        );
+    };
+    return lipid;
   }
+  const droplets = new Set<T.Material>();
+  const branches: T.CatmullRomCurve3[] = [];
+  const path = (t: number) =>
+    v3(-109 + 218 * t, 26 + 3.3 * sin(14 * t) - 2.4 * cos(24 * t), 27 + 1.4 * sin(8 * t));
   const nuclei = scatter(
     scene,
     "cell",
-    new T.SphereGeometry(1, 18, 12),
-    tissue(0x99465d, "vessel", 0.49, 6),
-    20,
+    new T.SphereGeometry(1, 20, 14),
+    tissue(0x9e4869, "vessel", 0.43, 8),
+    adipocytes.length,
   );
-  const edges = scatter(scene, "cell", smallBall(), tissue(0xeb9171, "vessel", 0.31), 1250);
-  const lids = scatter(scene, "reserve", smallBall(), spot(0xffdf98, 0.12), 550);
-  for (let j = -1; j <= 1; j++) {
-    for (let i = -2; i <= 2; i++) {
-      const seed = 25 + j * 5 + i * 1.1;
-      const x = i * 63 + (j === 0 ? 0 : 31),
-        y = -16 + 59 * j + 6 * sin(seed),
-        z = j === 0 ? -2 : -17;
-      const size = 30 + 5 * noise(seed),
-        angle = sin(seed) * 0.31;
-      const envelope = add("cell", new T.Mesh(body, wall));
-      envelope.position.set(x, y, z);
-      envelope.scale.set(size + 2, 33, 26);
-      envelope.rotation.z = angle;
-      const pool = add("reserve", new T.Mesh(droplet(seed), lipid));
-      pool.position.set(x, y + 1, z + 8);
-      pool.scale.set(size * (0.91 + 0.036 * cos(seed)), 27 + 2.8 * sin(seed), 13 + 2 * noise(seed));
-      pool.rotation.z = 0.08 * cos(seed);
-      const axis = -1.35 + 1.36 * cos(seed);
-      const nx = x + cos(axis) * (size - 2),
-        ny = y + sin(axis) * 29;
-      nuclei.put(nx, ny, z + 13, 8.1, 2.97, 3.2, axis + pi / 2, 0.2);
-      for (let n = 0; n < 72; n++) {
-        const a = (n / 72) * 2 * pi,
-          r = 0.965 + 0.025 * noise(n * 5 + seed);
-        edges.put(
-          x + r * (size + 1.6) * cos(a),
-          y + 32 * r * sin(a),
-          z + 8 + 0.98 * cos(4 * a + seed),
-          1.65,
-          0.32 + noise(n * 11 + seed) * 0.62,
-          0.5,
-          a + pi / 2,
-        );
-      }
-      for (let n = 0; n < 30; n++) {
-        const a = 2 * pi * noise(n + seed),
-          r = 0.88 + 0.081 * noise(seed * 3 + n * 1.26);
-        lids.put(
-          x + size * 0.813 * r * cos(a),
-          y + 25.8 * r * sin(a),
-          z + 12.9,
-          0.28 + 0.68 * noise(seed + n * 0.6),
-        );
-      }
+  const specks = scatter(
+    scene,
+    "cell",
+    smallBall(),
+    tissue(0x723349, "vessel", 0.53, 5),
+    adipocytes.length * 18,
+  );
+  const edges = scatter(
+    scene,
+    "cell",
+    smallBall(),
+    tissue(0xf4b080, "vessel", 0.41),
+    adipocytes.length * 114,
+  );
+  for (const [index, c] of adipocytes.entries()) {
+    const { wall: wrap, oil, rim, nucleus: a } = adipocyte(c);
+    const { x, y, z, seed } = c;
+    if (seed === 32 || seed === 33 || seed === 31) {
+      // A thin capillary curves through the gaps between fat cells.
+      // Its ends turn down beneath the section rather than ending on oil.
+      const side = seed === 31 ? -1 : 1;
+      const seam = Array.from({ length: 32 }, (_, j) => {
+        const angle = pi / 2 - (side * 3.78 * j) / 31;
+        const { r, height } = rim(angle);
+        return v3(x + (r + 1.02) * cos(angle), y + (r + 1.02) * sin(angle), z + height + 1.69);
+      });
+      const inlet = path((seam[0].x + 109) / 218);
+      const outlet = seam.at(-1)!.clone();
+      const curve = new T.CatmullRomCurve3([
+        inlet,
+        inlet.clone().lerp(seam[0], 0.72),
+        ...seam,
+        outlet.clone().add(v3(-2 * side, 1, -6)),
+        outlet.add(v3(0, -1, -26)),
+      ]);
+      branches.push(curve);
+    }
+    const lipid = oilMaterial();
+    droplets.add(lipid);
+    const envelope = add("cell", new T.Mesh(wrap, wall));
+    envelope.position.set(x, y, z);
+    const film = add("droplet-" + (index + 1), new T.Mesh(oil, lipid));
+    film.position.copy(envelope.position);
+    const { r, height } = rim(a);
+    const nx = x + (r - 2.45) * cos(a),
+      ny = y + (r - 2.45) * sin(a);
+    const axis = a + pi / 2,
+      nz = z + height + 1.34;
+    nuclei.put(nx, ny, nz, 6.7, 2.05, 1.64, axis, 0.18);
+    for (let i = 0; i < 18; i++) {
+      const t = (noise(seed * 38 + i) - 0.5) * 11.4;
+      const v = 1.45 * sin(23 * i + seed) * Math.sqrt(1 - (t / 6.7) ** 2);
+      specks.put(
+        nx + cos(axis) * t + v * cos(a),
+        ny + sin(axis) * t + v * sin(a),
+        nz + 1.14,
+        0.19 + 0.26 * noise(seed + i),
+      );
+    }
+    for (let i = 0; i < 114; i++) {
+      const t = 2 * pi * noise(seed * 96 + i * 1.4);
+      const q = rim(t),
+        d = q.r - 0.3 - 1.21 * noise(i + seed);
+      if (q.pocket > 0.53) continue;
+      edges.put(
+        x + d * cos(t),
+        y + d * sin(t),
+        z + q.height + 0.64 + noise(i + seed),
+        0.48 + noise(i * 2.31 + seed),
+        0.18 + noise(8 * i + seed) * 0.24,
+        0.32,
+        t + pi / 2,
+      );
     }
   }
   nuclei.end();
+  specks.end();
   edges.end();
-  lids.end();
-  const path = (t: number) =>
-    v3(-109 + 218 * t, 26 + 3.3 * sin(14 * t) - 2.4 * cos(24 * t), 27 + 1.4 * sin(8 * t));
   const cells = channel(scene, "blood", path, 10, 23);
-  const collagen = tissue(0xa9474a, "vessel", 0.32);
-  for (const side of [-1, 1]) {
-    const path2 = new T.CatmullRomCurve3([
-      path(0.5 + side * 0.178),
-      v3(32 * side, 10, 10),
-      v3(31 * side, -12, 9),
-      v3(35 * side, -35, 6),
-      v3(52 * side, -49, 2),
-      v3(99 * side, -44, 0),
-    ]);
-    add("blood", new T.Mesh(new T.TubeGeometry(path2, 45, 1.5, 10), collagen));
-  }
+  const collagen = tissue(0xac3f42, "vessel", 0.36, 1.2);
+  const smallFlow = scatter(
+    scene,
+    "blood",
+    disc(12),
+    tissue(0xda3432, "fluid", 0.31, 4),
+    branches.length * 16,
+  );
+  for (const curve of branches) add("blood", new T.Mesh(new T.TubeGeometry(curve, 93, 1.53, 9), collagen));
   const enzyme = scatter(scene, "lipase", smallBall(), spot(0x4abcd1, 0.14), 78);
   const packages = scatter(scene, "cargo", new T.SphereGeometry(1, 15, 12), spot(0xffe6a8, 0.3), 30);
   const coat = scatter(scene, "cargo", smallBall(), spot(0xcda670, 0.11), 400);
@@ -150,11 +166,29 @@ export function adiposeScene(): InteriorScene {
     pick,
     dispose,
     update(f, dt, _breath, target) {
-      focus(target);
+      focus(target, target === "reserve" ? droplets : undefined);
       const q = fatState(f);
       gain.value = q.deposit;
       cycle = (cycle + 0.21 * dt) % 3;
       cells(cycle / 3);
+      for (const curve of branches)
+        for (let j = 0; j < 16; j++) {
+          const t = (cycle / 3 + (j + 0.27 * noise(9 * j)) / 16) % 1;
+          const p = curve.getPointAt(t);
+          const d = curve.getTangentAt(t);
+          const size = 1.21 * smooth(0, 0.12, t) * (1 - smooth(0.87, 1, t));
+          smallFlow.put(
+            p.x,
+            p.y,
+            p.z + 0.97,
+            1.38 * size,
+            0.84 * size,
+            0.91 * size,
+            Math.atan2(d.y, d.x),
+            1.2 + 0.32 * sin(17 * j + 3 * t),
+          );
+        }
+      smallFlow.end();
       for (const [i, { t, lip }] of stations.entries()) {
         const v = (cycle + noise(i * 7.17 + 2)) % 1;
         const u = t + (v - 0.57) * 0.17;
