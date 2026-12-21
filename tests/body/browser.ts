@@ -12665,6 +12665,57 @@ try {
     await p.locator("canvas[data-nutrient=Carbs]").waitFor();
     assert.equal(await p.locator(".storeGlass").count(), 0);
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=180&organ=muscle&view=ribosome~protein-body&phase=.345&cut=100&still=1&angle=ribosome&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=ribosome]"),
+      phase = p.getByLabel("One amino acid", { exact: true }),
+      open = p.getByLabel("Open the ribosome");
+    await cv.waitFor();
+    await p.waitForTimeout(640);
+    const eye = await cv.getAttribute("data-camera");
+    await open.fill("0");
+    await p.waitForTimeout(470);
+    const closed = await cv.screenshot();
+    await open.fill("100");
+    await p.waitForTimeout(510);
+    assert.ok(!closed.equals(await cv.screenshot()));
+    assert.equal(await cv.getAttribute("data-camera"), eye);
+    await click("Follow amino acid");
+    await p.locator("canvas[data-extent=amino-ride]").waitFor();
+    await phase.fill("34");
+    await p.waitForTimeout(720);
+    const before = await cv.screenshot();
+    await phase.fill("52");
+    await p.waitForTimeout(460);
+    assert.ok(!before.equals(await cv.screenshot()));
+    await phase.fill("72");
+    await p.waitForTimeout(530);
+    const b = (await cv.boundingBox())!;
+    const angle = await cv.getAttribute("data-camera");
+    await p.mouse.click(b.x + 0.5 * b.width, b.y + 0.5 * b.height);
+    await heading("Amino acid");
+    assert.equal(await cv.getAttribute("data-camera"), angle);
+    await click("Link to this view");
+    const href = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(href);
+    await ready();
+    await heading("Amino acid");
+    await p.locator("canvas[data-extent=amino-ride][data-target=amino]").waitFor();
+    assert.equal(await phase.inputValue(), "72");
+    await click("Back to protein");
+    await p.locator("canvas[data-nutrient=Protein]").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "180");
+    assert.equal(
+      await p.locator(".shares button").filter({ hasText: "Stored" }).getAttribute("aria-pressed"),
+      "true",
+    );
+    await click("Go inside · Build protein");
+    await heading("One more amino acid");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

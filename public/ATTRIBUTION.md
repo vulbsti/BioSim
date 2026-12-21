@@ -176,6 +176,10 @@ The display uses the [7DW9 complex](https://www.rcsb.org/structure/7DW9) and [it
 
 The [renal signaling overview](https://pmc.ncbi.nlm.nih.gov/articles/PMC5243240/) informs the link to AQP2. Four example channel complexes use the 4NEF reduction above. This scene compresses the two surfaces of a collecting duct cell and enlarges the receptor for clarity. A single local delivery can be viewed independently of the modeled amount of hormone.
 
+### A human ribosome at work
+
+The [reduction script](../scripts/molecules/ribosome.py) uses atomic coordinates deposited by W. Zheng and Y. Xiong for [9P76](https://www.rcsb.org/structure/9P76), [9P7W](https://www.rcsb.org/structure/9P7W), [9P8H](https://www.rcsb.org/structure/9P8H) and [9P72](https://www.rcsb.org/structure/9P72). See the [study](https://doi.org/10.1038/s41467-025-65795-9) and [wwPDB data usage policy](https://www.rcsb.org/pages/usage-policy) (CC0). [ribosome.json](../app/body/ribosome.json) contains reduced surfaces, two carrier traces at each pose and rigid motion of the smaller subunit. The intermediate motion, message and growing peptide are illustrations.
+
 ### One cut in the stomach
 
 [Human pancreatic lipase and porcine colipase, PDB 1LPB](https://www.rcsb.org/structure/1LPB), by Egloff and colleagues, provides the resolved backbone positions in [lipase.json](../app/body/lipase.json) and the side chains of Ser152, Asp176 and His263. Coordinates are available under the [PDB data policy](https://www.rcsb.org/pages/usage-policy). [lipase.py](../scripts/molecules/lipase.py) keeps trace breaks and uses the inhibitor only to orient the view. The rendering omits the inhibitor. The protein envelopes, triglyceride, separation and trajectories are illustrations.
