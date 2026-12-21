@@ -11528,6 +11528,76 @@ try {
     await p.getByRole("button", { name: "Resume motion", exact: true }).waitFor();
     assert.match(await clock.innerText(), /Time paused/);
   }
+  {
+    await p.goto(url);
+    await ready();
+    const live = p.getByRole("group", { name: "Live experiments", exact: true });
+    await live.waitFor();
+    const pair = p.locator(".fieldGlass[data-rect]"),
+      cv = p.locator(".bodyScene canvas");
+    const clock = p.getByLabel("Experiment time");
+    await pair.last().waitFor();
+    assert.equal(await pair.count(), 2);
+    for (const btn of await p.locator(".watchExperiments button").all()) {
+      assert.ok(
+        await btn.evaluate((b) => {
+          const d = b.getBoundingClientRect();
+          return b.contains(document.elementFromPoint(d.x + d.width / 2, d.y + d.height / 2));
+        }),
+      );
+    }
+    for (const [name, sample] of [
+      ["Water", "Bladder"],
+      ["Heat", "Skin surface"],
+      ["Meal", "Intestinal villus"],
+    ]) {
+      await live.getByRole("button", { name, exact: true }).click();
+      await ready();
+      await pair.filter({ hasText: sample }).waitFor();
+      assert.equal(await clock.inputValue(), "48");
+      assert.ok(new URL(p.url()).searchParams.get("live") === "1");
+    }
+    await clock.fill("51");
+    await p.waitForTimeout(570);
+    const pose = () => cv.getAttribute("data-camera"),
+      origin = await pose(),
+      rect = await cv.boundingBox();
+    await click("Select in place · Stomach");
+    const target = p.locator("canvas[data-preview=stomach]");
+    await target.waitFor();
+    await p.waitForTimeout(490);
+    assert.equal(await pose(), origin);
+    assert.deepEqual(await cv.boundingBox(), rect);
+    await click("Enter · Stomach");
+    await p.locator(".maximized canvas[data-tissue=cutaway]").waitFor();
+    if (p.viewportSize()!.width <= 390) assert.ok((await cv.boundingBox())!.height > 310);
+    await click("Step inside");
+    await p.locator("canvas[data-tissue=antrum]").waitFor();
+    await click("Back to cutaway");
+    await p.locator("canvas[data-tissue=cutaway]").waitFor();
+    await click("Back to body");
+    await target.waitFor();
+    await pair.last().waitFor();
+    await p.waitForTimeout(900);
+    assert.equal(await pose(), origin);
+    assert.deepEqual(await cv.boundingBox(), rect);
+    await click("Link to this view");
+    const link = await p.getByLabel("View link", { exact: true }).inputValue();
+    await p.goto(link);
+    await ready();
+    await live.waitFor();
+    await target.waitFor();
+    assert.equal(await clock.inputValue(), "51");
+    await click("All controls");
+    await p.locator(".bodyScene:not(.maximized) canvas[data-preview=stomach]").waitFor();
+    assert.equal(await clock.inputValue(), "51");
+    assert.equal(await p.locator(".fieldGlass").count(), 0);
+    assert.equal(new URL(p.url()).searchParams.get("live"), null);
+    await p.reload();
+    await ready();
+    await target.waitFor();
+    assert.equal(await live.count(), 0);
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

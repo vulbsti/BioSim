@@ -1,3 +1,5 @@
+import { useStageLayout } from "./WatchTogether";
+import { SlidersHorizontal } from "lucide-react";
 import { bloodInspection } from "./mealBlood";
 import { organNow } from "./organNow";
 import { matchTissue } from "./pairedMeal";
@@ -412,7 +414,9 @@ function Plot({
   );
 }
 export default function Body() {
-  const [maximized, maximize] = useState(!!markedView?.expanded);
+  const [maximized, maximize] = useState(!!markedView?.expanded && params.get("live") !== "1");
+  const [showHome, setShowHome] = useState(() => !params.size || params.get("live") === "1");
+  const layout = useStageLayout();
   const [windows, showWindows] = useState(!markedView?.noWindows);
   const atrialWallView = useState(markedView?.zone === "ra-wall");
   const [config, set] = useState({ ...start, trial: initialTrial, recipe: recipeFor(start.id, params) }),
@@ -830,6 +834,11 @@ export default function Body() {
   const breathDot = useRef<SVGCircleElement>(null);
   const branch = useSmallAirway(inTube || fromTube, params, data?.frames[i]?.breaths ?? 12);
   const replay = useSwallow(swallowing, params, moving);
+  // Only a new visit or a link from this view starts with the two
+  // live sections. Keep them on screen for selection. Travel to a
+  // close-up gives the space to its section and exposes a Body return.
+  const watchHome =
+    showHome && layout !== "small" && !maximized && !step && !position && !watch && (!focus || preview);
   const query =
     "case=" +
     id +
@@ -849,6 +858,7 @@ export default function Body() {
     (wholeMetric && Object.hasOwn(readings, wholeMetric) ? "&trace=" + wholeMetric : "") +
     (focus ? "&organ=" + focus : "") +
     (preview ? "&scope=body" : "") +
+    (watchHome ? "&live=1" : "") +
     branch.query +
     replay.query +
     passage.query +
@@ -3064,9 +3074,17 @@ export default function Body() {
       );
     } else if (!clip) window.scrollTo(0, 0);
   }
+  const visitingFromHome =
+    showHome && layout !== "small" && !step && !position && !!entered && !!focus && !preview;
+  const revealControls = () => {
+    setShowHome(false);
+    maximize(false);
+  };
   return (
     <div
-      className={"lab whole" + (step ? " journey" : "") + (clip ? " localScene" : "")}
+      className={
+        "lab whole" + (watchHome ? " watchHome" : "") + (step ? " journey" : "") + (clip ? " localScene" : "")
+      }
       data-updating={pending}
       onClickCapture={(e) => {
         const heartSurface = focus === "heart" && !depth && (preview ? !watch : !pumping);
@@ -3145,6 +3163,40 @@ export default function Body() {
             open={takeStop}
           />
         </div>
+        {watchHome && (
+          <div className="watchExperiments">
+            <div role="group" aria-label="Live experiments">
+              {ids.map((c, j) => {
+                const Icon = icons[j];
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-pressed={id === c}
+                    onClick={() => {
+                      if (id !== c) {
+                        showWindows(true);
+                        startCase(c);
+                      }
+                    }}
+                  >
+                    <Icon size={16} aria-hidden />
+                    {experiments[c].name}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="demoStatus">Synthetic body</span>
+            <button
+              type="button"
+              className="allControls"
+              onClick={revealControls}
+              title="Inspect readings, adjust inputs and show all body layers"
+            >
+              <SlidersHorizontal size={16} aria-hidden /> All controls
+            </button>
+          </div>
+        )}
         {step ? (
           <nav className="steps" aria-label="Oxygen journey">
             {journey.map((stop, n) => (
@@ -3752,8 +3804,8 @@ export default function Body() {
           )}
         </section>
         <BodyView
-          maximized={maximized}
-          maximize={maximize}
+          maximized={maximized || watchHome || visitingFromHome}
+          maximize={watchHome || visitingFromHome ? revealControls : maximize}
           windows={windows}
           showWindows={showWindows}
           changeCondition={
