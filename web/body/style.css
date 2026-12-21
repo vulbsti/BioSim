@@ -3347,6 +3347,7 @@
 .mealSwitch button:hover {
   color: white;
 }
+.liveTissue.storeGlass,
 .liveTissue[data-loupe="bite"],
 .liveTissue[data-loupe="section"],
 .liveTissue[data-loupe="pit"],
@@ -13363,4 +13364,36 @@ body:has(.whereAtlas[open]) {
 .whole .tag[data-meal-pin="route"] i:after {
   background: #ffdbac;
   box-shadow: 0 0 10px #ffa24d;
+}
+.liveTissue.storeGlass {
+  color: #ffca7e;
+}
+.liveTissue.storeGlass:not([data-rect]) {
+  display: none;
+}
+.liveTissue.storeGlass .insideGlass {
+  margin-top: -5px;
+  background: #111a27ed;
+  border-radius: 10px;
+  padding: 3px 9px;
+  border: 1px solid #ffd57f54;
+}
+.liveTissue.storeGlass .insideGlass b {
+  font-size: 12px;
+}
+@media (max-width: 710px) {
+  .liveTissue.storeGlass .insideGlass {
+    padding: 2px 6px;
+  }
+  .liveTissue.storeGlass .insideGlass span {
+    font-size: 12px;
+  }
+}
+
+/* A second line of live values can push both entrances past the fold.
+   Keep the selected organ's name by its doors and the reading below. */
+@media (max-width: 710px) and (orientation: portrait) {
+  .whole:has(.bodyScene.mealStage:not(.maximized)) .intro.selectedNote:has(> .organEntries) > p.organNow {
+    order: 1;
+  }
 }
