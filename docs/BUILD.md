@@ -4,13 +4,13 @@ Read the [experience and quality principles](VISION.md) first. Use this page to 
 
 ## Resume here · 21 December 2026
 
-**Current work.** [Hold one breath and one muscle passage](http://localhost:3016/body/?case=run&dose=60&t=48&angle=surface&pose=0,0,1,0,0,0&full=1&still=1&phase=.13&airAt=.39&fibreAt=.61) · [PR 435](https://github.com/vulbsti/BioSim/pull/435). Use the two separate sliders, enter either window and return to the held step. The breath and capillary positions also survive a shared link.
+**Current work.** [Watch a sweat pore](http://localhost:3016/body/?case=heat&dose=38&t=48&organ=skin&view=sweat&angle=sweat-pore&cut=100&pose=.0833,.71497,.69415,0,0,0&full=1&still=1&phase=.54) · [Hold the same phase with less evaporation](http://localhost:3016/body/?case=heat&dose=38&t=48&organ=skin&view=sweat&angle=sweat-pore&cut=100&pose=.0833,.71497,.69415,0,0,0&full=1&still=1&phase=.54&compare=runoff) · [PR 436](https://github.com/vulbsti/BioSim/pull/436). Hold 12:00 and drag Wetting. Tap the wet film, the salt left on the skin or the duct. Compare 75% and 25% evaporation at the same point.
 
 **Decisions to preserve.** Select in place. Make travel deliberate. Reveal real contents, tissue action and downstream effects. Keep free exploration as important as guided experiments. Accept prepared inputs from an external system and build with fictional examples. Keep the analyser and Body State document separate. Preserve the existing `simulate` branch. Work from `main` in a worktree and land focused PRs back into `main`.
 
-**Next visible work.** Heat, meals and water need the same test. Begin at the sweat pore. Follow the surface wetting and liquid left behind at the same phase with 75% and 25% evaporation. Hold an event on the body, inspect it inside and return. Then review the meal and water windows for independent clocks.
+**Next visible work.** Keep the stomach movement and the intestinal wall activity inspectable while the same meal is on the body. Check the transfer into blood and lymph with different meal compositions. Then hold kidney filtration and bladder filling across both scales.
 
-**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 435 all 384 Body checks passed. Pulse passed 15 checks at PR 421 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
+**Verification so far.** The full Body, Pulse and oxygen browser walkthroughs passed through PR 423, including the fallback without WebGL and the oxygen journey at 1366 and 390 pixels. At PR 436 all 385 Body checks passed. Pulse passed 15 checks at PR 421 and its browser walkthrough at PR 423. The anatomy and physiology suites passed 40 and 18 checks at PR 421. At PR 426 all 199 previews decoded, including 152 Explore examples. Check the implementation history for the latest targeted desktop and phone runs. Independent comprehension, physical phones and diagnostic accuracy remain unverified.
 
 ### Where the next effort goes
 
@@ -133,6 +133,12 @@ Use the applicable [test commands](../package.json) and [verification tools](../
 ---
 
 ## Implementation history
+
+### 21 December · Follow liquid over the skin · [PR 436](https://github.com/vulbsti/BioSim/pull/436)
+
+- Used a shared phase for the enlarged pore and its window on the body. Replaced the large round bead with a surface that grows from the duct, spreads over shallow relief, feeds a winding rivulet and recedes. More of the surface stays wet with less evaporation. Replay this example separately from the minutes of the heat experiment.
+- Camera and clock stay fixed as you touch the pouring liquid and change evaporation. Checked by pointer and touch at both browser sizes, then returned to the body and reloaded an interior link. Reviewed oblique and front views.
+- [Evidence and limits](PHYSIOLOGY_MODEL.md) distinguish the model’s whole-skin water budget from illustrative wetting. The assumed evaporation percentage is an input. Surface motion, local rate and particle size are illustrative.
 
 ### 21 December · One exercise moment across scales · [PR 435](https://github.com/vulbsti/BioSim/pull/435)
 

@@ -104,6 +104,7 @@ import {
   signalProgress,
   type SignalReplay,
 } from "./InsulinJourney";
+import { wettingLabel, wettingSeconds } from "./poreFilm";
 import { viewLink, type ViewMark } from "./viewLink";
 import { ViewLinkButton } from "./ViewLinkButton";
 import type { SceneClock } from "./SceneReplay";
@@ -1337,6 +1338,12 @@ export function BodyView(props: Props) {
   const [originalPore, magnifyOriginal] = useState(!poreArrival && mark?.zone === "sweat-pore");
   const [sentPore, magnifySent] = useState(poreArrival ? mark?.zone !== "sweat-gland" : true);
   const atPore = poreArrival ? sentPore : originalPore;
+  const filmAt = useRef(
+    depth?.kind === "sweat" || (!depth && props.id === "heat" && mark?.expanded)
+      ? (mark?.moment ?? 0.42)
+      : 0.42,
+  );
+  const surfaceTime = useRef<HTMLInputElement>(null);
   const magnifySkin = poreArrival ? magnifySent : magnifyOriginal;
   const [adrView, lookAdr] = useState(
     mark?.zone === "medulla" || mark?.zone === "adrenal-edge" ? mark.zone : "gland",
@@ -2105,6 +2112,7 @@ export function BodyView(props: Props) {
     frameChest(false);
     passage.current = 0.512;
     isletAt.current = 0.36;
+    filmAt.current = 0.42;
   }, [props.experiment]);
   // These interiors surround the camera. A larger frame can extend under
   // the controls without cropping an isolated specimen or a data plot.
@@ -3112,8 +3120,8 @@ export function BodyView(props: Props) {
         camera.near = 0.057;
       } else if (mode === "sweat") {
         if (live.current.zone === "sweat-pore") {
-          size = Math.max(46, 67 / camera.aspect);
-          center.set(-7, 27, 3);
+          size = Math.max(30, 43 / camera.aspect);
+          center.set(-8, 27.5, 2);
         } else {
           size = Math.max(149, 217 / camera.aspect);
           center.set(0, 0, 0);
@@ -4934,6 +4942,7 @@ export function BodyView(props: Props) {
       oldRide = -1,
       oldDrop = -1,
       lastUse = -1,
+      lastFilm = -1,
       lastWave = -1,
       oldMouthful = -1,
       oldBranch: Study["branch"],
@@ -5077,6 +5086,7 @@ export function BodyView(props: Props) {
       }
       const pair = live.current.together;
       const exercisingPair = pair?.[0].kind === "air-sac";
+      const wet = mode === "sweat" || pair?.[0].kind === "sweat";
       const sectionKey = pair?.[0].key ?? "";
       if (
         (canvas.dataset.together ?? "") !== sectionKey ||
@@ -5458,6 +5468,7 @@ export function BodyView(props: Props) {
         (!sweatMetric || branch || canvas.dataset.highlight === sweatMetric) &&
         inflowSeek.current === null &&
         (!exercisingPair || lastUse === passage.current) &&
+        (!wet || lastFilm === filmAt.current) &&
         oldResp === airPhase.current &&
         oldNerve === nervePhase.current &&
         (zone !== "urine-ride" || (oldRide === ridePhase.current && !!rideBar.current?.dataset.position)) &&
@@ -5675,6 +5686,14 @@ export function BodyView(props: Props) {
             live.current.freeze();
           }
         } else airPhase.current = (airPhase.current + (dt * f.breaths) / 60) % 1;
+      }
+      if (wet) {
+        if (moving) filmAt.current = wrap(filmAt.current + dt / wettingSeconds);
+        lastFilm = filmAt.current;
+        const label = wettingLabel(lastFilm);
+        fieldProgress(surfaceTime.current, lastFilm, label);
+        const stage = surfaceTime.current?.nextElementSibling;
+        if (stage && stage.textContent !== label) stage.textContent = label;
       }
       if (moving && mode === "islet") isletAt.current = (isletAt.current + dt / 9.2) % 1;
       if (moving && mode === "heat-path") nervePhase.current = (nervePhase.current + dt / 9.2) % 1;
@@ -5948,25 +5967,27 @@ export function BodyView(props: Props) {
             ? 0
             : depth?.pace
               ? stepAt.current
-              : mode === "islet"
-                ? isletAt.current
-                : mode === "heat-path"
-                  ? oldNerve
-                  : mode === "rhythm" || usesHeartbeat(mode)
-                    ? beatPhase.current
-                    : replay || mode === "fibres" || mode === "sarcomere"
-                      ? oldDrop
-                      : mode === "cutaway" || mode === "bend" || mode === "antrum" || mode === "gland"
-                        ? lastWave
-                        : mode === "uptake"
-                          ? oldDrop * deliverySeconds
-                          : mode === "proteolysis" || mode === "mixing"
-                            ? oldDrop * mixingSeconds
-                            : swallow
-                              ? swallow.frame / 30
-                              : mode === "reservoir"
-                                ? travel + tubeOffset
-                                : travel,
+              : mode === "sweat"
+                ? filmAt.current
+                : mode === "islet"
+                  ? isletAt.current
+                  : mode === "heat-path"
+                    ? oldNerve
+                    : mode === "rhythm" || usesHeartbeat(mode)
+                      ? beatPhase.current
+                      : replay || mode === "fibres" || mode === "sarcomere"
+                        ? oldDrop
+                        : mode === "cutaway" || mode === "bend" || mode === "antrum" || mode === "gland"
+                          ? lastWave
+                          : mode === "uptake"
+                            ? oldDrop * deliverySeconds
+                            : mode === "proteolysis" || mode === "mixing"
+                              ? oldDrop * mixingSeconds
+                              : swallow
+                                ? swallow.frame / 30
+                                : mode === "reservoir"
+                                  ? travel + tubeOffset
+                                  : travel,
           swallow?.late,
           rider && depth
             ? { ...depth, carrier: rider }
@@ -6761,7 +6782,9 @@ export function BodyView(props: Props) {
                   ? travel + tubeOffset
                   : kind === "fibres"
                     ? passage.current
-                    : undefined,
+                    : kind === "sweat"
+                      ? filmAt.current
+                      : undefined,
               false,
               undefined,
               cycle,
@@ -12982,6 +13005,25 @@ export function BodyView(props: Props) {
           )}
         </div>
       )}
+      {depth?.kind === "sweat" && atPore && (
+        <label className="wetPatch">
+          <span>Wetting</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            aria-label="Wetting at this pore"
+            defaultValue={Math.round(filmAt.current * 100)}
+            ref={surfaceTime}
+            onInput={(e) => {
+              filmAt.current = Number(e.currentTarget.value) / 100;
+              live.current.moving = false;
+              props.freeze();
+            }}
+          />
+          <span>{wettingLabel(filmAt.current)}</span>
+        </label>
+      )}
       {oilPair && (
         <div className="dropLabels" role="group" aria-label="Fat split so far in the whole meal">
           <span>
@@ -13218,19 +13260,26 @@ export function BodyView(props: Props) {
         <LiveSections
           pair={together}
           motion={(s) => {
-            if (s.kind !== "air-sac" && s.kind !== "fibres") return null;
+            const onSkin = s.key === "evaporation";
+            if (!onSkin && s.kind !== "air-sac" && s.kind !== "fibres") return null;
             const air = s.kind === "air-sac";
-            const clock = air ? airPhase : passage;
+            const clock = onSkin ? filmAt : air ? airPhase : passage;
             return (
               <label className="fieldScrub">
-                <span>{air ? "Breath" : "O₂ crossing"}</span>
+                <span>{onSkin ? "Wetting" : air ? "Breath" : "O₂ crossing"}</span>
                 <input
                   type="range"
                   min={0}
                   max={100}
-                  ref={air ? pairAir : pairUse}
+                  ref={onSkin ? surfaceTime : air ? pairAir : pairUse}
                   defaultValue={Math.round(localPassage(clock.current) * 100)}
-                  aria-label={air ? "Breath in the air sac window" : "Oxygen in the muscle window"}
+                  aria-label={
+                    onSkin
+                      ? "Wetting in the skin window"
+                      : air
+                        ? "Breath in the air sac window"
+                        : "Oxygen in the muscle window"
+                  }
                   onInput={(e) => {
                     clock.current = Number(e.currentTarget.value) / 100;
                     live.current.moving = false;
@@ -13945,43 +13994,45 @@ export function BodyView(props: Props) {
                 if (heartWindow || pumping || conduction || heartSurface || cardiac)
                   url.searchParams.set("beat", String(beatPhase.current));
                 const phase =
-                  treadmill && !lungWindow
-                    ? strideAt.current
-                    : onTube
-                      ? ridePhase.current
-                      : inBladder
-                        ? bladderPhase.current
-                        : heatRoute
-                          ? nervePhase.current
-                          : depth?.kind === "islet"
-                            ? isletAt.current
-                            : depth?.kind === "fibres"
-                              ? cellAtWork
-                                ? transitFraction(passage.current, cellAtWork - 1)
-                                : localPassage(passage.current)
-                              : depth?.pace
-                                ? stepAt.current
-                                : onPortion(zone)
-                                  ? elapsedPart(gastricTime.current)
-                                  : gastricPanel || tractOpen || openInPlace || bowelOpen
-                                    ? (gastricTime.current / squeezeSeconds) % 1
-                                    : delivery || pairedDelivery
-                                      ? deliveryAt.current
-                                      : pulling
-                                        ? contraction.current
-                                        : protein
-                                          ? peptideAt.current
-                                          : depth?.kind === "mixing"
-                                            ? dropAt.current
-                                            : nasal ||
-                                                lungWindow ||
-                                                breathing ||
-                                                airway ||
-                                                airDuct ||
-                                                atSac ||
-                                                zone === "oxygen"
-                                              ? airPhase.current
-                                              : undefined;
+                  depth?.kind === "sweat" || together?.[0].kind === "sweat"
+                    ? filmAt.current
+                    : treadmill && !lungWindow
+                      ? strideAt.current
+                      : onTube
+                        ? ridePhase.current
+                        : inBladder
+                          ? bladderPhase.current
+                          : heatRoute
+                            ? nervePhase.current
+                            : depth?.kind === "islet"
+                              ? isletAt.current
+                              : depth?.kind === "fibres"
+                                ? cellAtWork
+                                  ? transitFraction(passage.current, cellAtWork - 1)
+                                  : localPassage(passage.current)
+                                : depth?.pace
+                                  ? stepAt.current
+                                  : onPortion(zone)
+                                    ? elapsedPart(gastricTime.current)
+                                    : gastricPanel || tractOpen || openInPlace || bowelOpen
+                                      ? (gastricTime.current / squeezeSeconds) % 1
+                                      : delivery || pairedDelivery
+                                        ? deliveryAt.current
+                                        : pulling
+                                          ? contraction.current
+                                          : protein
+                                            ? peptideAt.current
+                                            : depth?.kind === "mixing"
+                                              ? dropAt.current
+                                              : nasal ||
+                                                  lungWindow ||
+                                                  breathing ||
+                                                  airway ||
+                                                  airDuct ||
+                                                  atSac ||
+                                                  zone === "oxygen"
+                                                ? airPhase.current
+                                                : undefined;
                 if (props.signalReplay?.active) {
                   props.freeze();
                   url.searchParams.set("signalAt", String(Math.floor(props.signalReplay.clock.current)));
@@ -13998,6 +14049,7 @@ export function BodyView(props: Props) {
                         : (props.clip?.current ?? phase);
                 if (
                   together ||
+                  depth?.kind === "sweat" ||
                   stepping ||
                   onTube ||
                   inBladder ||
