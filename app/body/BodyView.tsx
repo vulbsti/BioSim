@@ -4619,12 +4619,10 @@ export function BodyView(props: Props) {
           },
         );
       }
-      const working =
-        !focus &&
-        live.current.id === "run" &&
-        stage < 0 &&
-        zone !== "oxygen" &&
-        (!live.current.preview || live.current.preview === "muscle");
+      const working = !focus && live.current.id === "run" && stage < 0 && zone !== "oxygen";
+      // An organ preview dims the limbs but leaves them available for
+      // the next pick. Keep the chest wall from intercepting the organs.
+      const limbsOnly = working && !!live.current.preview && live.current.preview !== "muscle";
       const candidates = [...meshes.values()].filter((m) => {
         if (!m.visible) return false;
         const key = m.name as Piece;
@@ -4654,6 +4652,10 @@ export function BodyView(props: Props) {
             )
           : ray
               .intersectObjects(candidates)
+              .filter(
+                (h) =>
+                  !limbsOnly || h.object.name !== "muscle" || h.point.y < 887 || Math.abs(h.point.x) > 183,
+              )
               .filter(
                 (h) =>
                   !renalWall(h.object.name as Piece) ||

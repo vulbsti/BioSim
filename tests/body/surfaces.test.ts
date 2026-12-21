@@ -815,6 +815,10 @@ test("the assembled body retains every selectable range, group and connection", 
       traveled = Math.max(traveled, Math.abs(offsets[0].z));
       for (const d of offsets)
         assert.ok(d.distanceTo(offsets[0]) < 78, "moving shin stays within the skin envelope");
+      const eye = new T.Vector3(30, 1600, 71);
+      const insert = eye.clone().applyMatrix4(body.get("face")!.matrix);
+      walk.project(eye, "skin");
+      assert.ok(eye.distanceTo(insert) < 0.001, "moving eye stays in its socket");
       const heart = body.get("heart")!,
         point = new T.Vector3(25, 1240, 29);
       const pin = point.clone();
@@ -3424,7 +3428,10 @@ test("the assembled body retains every selectable range, group and connection", 
   assert.equal(activeLeg.depthWrite, true);
   assert.equal(body.get("lungs")!.material.depthWrite, true);
   assert.equal(body.get("heart")!.material.depthWrite, true);
-  assert.equal(body.get("skin")!.material.depthTest, false);
+  const exerciseSkin = body.get("skin")!.material;
+  assert.ok(exerciseSkin.depthTest && exerciseSkin.depthWrite);
+  assert.equal(body.get("face")!.material.depthWrite, false);
+  assert.ok(body.get("skin")!.renderOrder > body.get("veins")!.renderOrder);
   assert.equal(activeArtery.depthTest, false);
   paint(body, null, { ...rest, muscleFlow: 0.96 }, stimulated, 0, 0, -1, "run", false);
   assert.equal(
@@ -3437,6 +3444,7 @@ test("the assembled body retains every selectable range, group and connection", 
   assert.equal(activeArtery.depthTest, true);
   assert.equal(activeLeg.uniforms.workload.value, 0);
   assert.equal(body.get("skin")!.material.depthTest, true);
+  assert.equal(exerciseSkin.depthWrite, false);
   assert.ok(body.get("ureters")!.material.uniforms.transfer.value.y > 0);
   paint(body, "liver", loaded, rest, 0, 0, -1, "meal", false, "Surface");
   assert.equal(body.get("liver")!.material.uniforms.transfer.value.y, 0);
