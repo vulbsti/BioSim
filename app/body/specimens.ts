@@ -85,6 +85,7 @@ import { pept1Scene } from "./pept1";
 import { pepsinScene } from "./pepsin";
 import { lipaseScene } from "./lipase";
 import { lymphValveScene } from "./lymphValve";
+import { activationScene } from "./trypsinActivation";
 import { proteaseScene } from "./trypsin";
 import { mixingScene } from "./duodenum";
 import { biliaryScene } from "./biliary";
@@ -201,6 +202,7 @@ export const specimens: Record<StudyKind, (meshes?: BodyMeshes, side?: "left" | 
   mixing: mixingScene,
   principal: principalScene,
   pept1: pept1Scene,
+  "trypsin-start": activationScene,
   proteolysis: proteaseScene,
   pepsin: pepsinScene,
   "lipase-cut": lipaseScene,

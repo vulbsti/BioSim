@@ -12152,6 +12152,56 @@ try {
     assert.equal(await seat.inputValue(), "in-rv-tricuspid");
     assert.equal(await dial.getAttribute("data-valve"), "tricuspid");
   }
+  {
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=gut&view=trypsin-start~proteolysis!passage&phase=.37&still=1&pose=0,0,1,0,0,0&angle=activation-site",
+    );
+    await ready();
+    const cv = p.locator('canvas[data-tissue="trypsin-start"][data-camera]'),
+      bar = p.getByLabel("Activating trypsin"),
+      pose = () => cv.getAttribute("data-camera");
+    await cv.waitFor();
+    await p.waitForTimeout(410);
+    await click("At the link");
+    await p.waitForTimeout(400);
+    const angle = await pose(),
+      box = (await cv.boundingBox())!,
+      px = box.width * 0.5 - 0.24 * Math.min(box.width / 6.86, box.height / 4.31),
+      py = box.height * 0.5 + 0.28 * Math.min(box.width / 6.86, box.height / 4.31);
+    if (p.viewportSize()!.width < 711) await p.touchscreen.tap(box.x + px, box.y + py);
+    else await cv.click({ position: { x: px, y: py } });
+    await p.locator('canvas[data-target="tail"]').waitFor();
+    assert.equal(await pose(), angle);
+    await bar.fill("76");
+    await p.waitForTimeout(370);
+    const released = await cv.screenshot();
+    await click("Keep link");
+    await p.locator(".scenePlayer").filter({ hasText: "Still inactive" }).waitFor();
+    assert.equal(await bar.inputValue(), "76");
+    assert.equal(await pose(), angle);
+    assert.ok(!released.equals(await cv.screenshot()));
+    await click("Link to this view");
+    const link = await p.locator(".viewUrl input").inputValue(),
+      params = new URL(link).searchParams;
+    assert.equal(params.get("t"), "48");
+    assert.ok(params.get("view")?.endsWith("~tail~held"));
+    await p.goto(link);
+    await ready();
+    await cv.waitFor();
+    await p.waitForTimeout(470);
+    assert.equal(await pose(), angle);
+    assert.equal(await p.getByRole("button", { name: "Keep link" }).getAttribute("aria-pressed"), "true");
+    await click("Allow the cut");
+    await p.locator(".scenePlayer").filter({ hasText: "Folding in" }).waitFor();
+    assert.equal(await bar.inputValue(), "76");
+    await click("Cut food protein");
+    await p.getByLabel("Scrub protein digestion").waitFor();
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    await click("Activate trypsin");
+    await cv.waitFor();
+    assert.equal(await bar.inputValue(), "76");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

@@ -28,6 +28,7 @@ import { betaSteps } from "./betaReleaseStudy";
 import { acinusSteps } from "./acinusStudy";
 import { barrierSteps } from "./barrierStudy";
 import { pepsinSteps } from "./pepsinStudy";
+import { activationSteps, heldSteps } from "./trypsinActivationStudy";
 import { lipaseSteps } from "./lipaseStudy";
 import { lymphPulse } from "./lymphValveStudy";
 import { acidGateSteps } from "./gastricPumpStudy";
@@ -97,6 +98,7 @@ export function stepsOf(d: Study): Moment[] {
   if (d.refill) return boneSteps(d.refill);
   if (d.kind === "distal") return distalSteps(d.calcium!);
   if (d.kind === "pepsin") return pepsinSteps;
+  if (d.kind === "trypsin-start") return d.blocked ? heldSteps : activationSteps;
   if (d.kind === "lipase-cut") return lipaseSteps;
   if (d.kind === "lymph-valve") return lymphPulse;
   if (d.kind === "acid-gate") return acidGateSteps(!!d.blocked);

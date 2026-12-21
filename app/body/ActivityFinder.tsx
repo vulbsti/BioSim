@@ -107,7 +107,7 @@ export function Explore({
           (d) =>
             (d.region === selected ||
               ((activeView === "elbow" || activeView === "palm") && selected === "bones") ||
-              ["lipase-cut", "mixing", "drops", "lymph-valve"].includes(activeView)) &&
+              ["trypsin-start", "lipase-cut", "mixing", "drops", "lymph-valve"].includes(activeView)) &&
             (sceneKey(d) === activeView || (d.view === "activity" && activeView === "activity")),
         )
       : undefined;

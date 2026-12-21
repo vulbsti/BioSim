@@ -10428,3 +10428,55 @@ test("The muscle views retain the ventricular side and stay distinct from the in
   }
   for (const v of viewsInHeart) if (v.from.endsWith("a")) assert.equal(inSight(v, "ridges"), false);
 });
+import { activationAt, activationScene } from "../../app/body/trypsinActivation";
+import activatorReference from "../../app/body/enteropeptidase.json" with { type: "json" };
+test("A pancreatic precursor loses one chain at the brush border before its new end moves", () => {
+  const parent = "acinus~pancreas-cut!!tissue~cargo";
+  const key = address("trypsin-start", parent);
+  const live = studyFor("pancreas", key, "meal", true)!,
+    held = studyFor("pancreas", key + "~~held", "meal", true)!;
+  assert.equal(live.parent, parent);
+  assert.equal(held.blocked, true);
+  assert.equal(studyFor("pancreas", targetAddress(held, "tail"), "meal", true)?.blocked, true);
+  assert.equal(studyFor("gut", key, "meal", false), null);
+  assert.equal(studyFor("pancreas", key, "drink", true), null);
+  assert.equal(locateSite("pancreas", live.kind), "bend");
+  assert.deepEqual(
+    [activatorReference.base[0].trace.length, activatorReference.light[0].trace.length],
+    [261, 235],
+  );
+  assert.deepEqual(activatorReference.tip.at(-1), [0, 0, 0]);
+  const normal = activationAt(0.39);
+  const gap = normal.end[0].distanceTo(normal.tail[0]);
+  for (let i = 0; i <= 100; i++) {
+    const t = i / 100,
+      a = activationAt(t),
+      b = activationAt(t, true);
+    assert.equal(a.link, t < 0.465);
+    assert.equal(a.tail.length, 8);
+    assert.ok(b.link && b.seat === 0 && Math.abs(b.tail[0].distanceTo(b.end[0]) - gap) < 1e-6);
+    if (t <= 0.46) assert.deepEqual(a, b);
+    if (t <= 0.59) assert.equal(a.seat, 0);
+    if (t > 0.86) assert.ok(a.seat === 1 && a.tail[0].distanceTo(a.end[0]) > 3);
+    for (let j = 1; j < a.end.length; j++) {
+      const r = a.end[j - 1].distanceTo(a.end[j]);
+      assert.ok(r > 0.28 && r < 0.44);
+    }
+  }
+  const room = activationScene(),
+    frame = timeline("meal", 75, false, null, "mixed")[48];
+  const count = (d: typeof live, at: number) => {
+    room.update(frame, 0, 0, "", 1, at, false, d);
+    return room.group.children.filter((o) => o.visible && o.name === "tail").length;
+  };
+  try {
+    const joined = count(live, 0.28);
+    assert.equal(count(live, 0.72), joined - 1);
+    assert.equal(count(held, 0.72), joined);
+    assert.equal(count(live, 0.28), joined);
+    assert.equal(stepsOf(live).at(-1)?.name, "Trypsin");
+    assert.equal(stepsOf(held).at(-1)?.name, "Inactive");
+  } finally {
+    room.dispose();
+  }
+});

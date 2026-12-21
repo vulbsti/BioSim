@@ -57,6 +57,7 @@ import { chromaffinStudy } from "./chromaffinStudy";
 import { bendStudy } from "./bendStudy";
 import { principalStudy } from "./principalStudy";
 import { peptideStudy } from "./pept1Study";
+import { activationStudy } from "./trypsinActivationStudy";
 import { proteinCuts } from "./peptides";
 import { refluxStudy } from "./refluxStudy";
 import { brushStudy } from "./brushStudy";
@@ -180,6 +181,7 @@ export type StudyKind =
   | "flora"
   | "principal"
   | "pept1"
+  | "trypsin-start"
   | "proteolysis"
   | "mixing"
   | "biliary"
@@ -265,6 +267,7 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
   uptake: "Muscle membrane · illustrated cycle",
   principal: "Collecting duct · one pump",
   pept1: "Peptide · one crossing",
+  "trypsin-start": "Duodenum · brush border",
   proteolysis: "Duodenum · enlarged chain",
   mixing: "Duodenum · magnified cycle",
   biliary: "Digestive ducts · illustrated join",
@@ -683,7 +686,13 @@ export function targetAddress(d: Study, target: string) {
   if (d.kind === "tears") return variant(d, d.blocked ? "blocked" : "", d.target === target ? "" : target);
   if (d.kind === "flavor") return variant(d, d.blocked ? "pinched" : "", d.target === target ? "" : target);
   if (d.glycogen) return variant(d, d.glycogen.split ? "split" : "", d.target === target ? "" : target);
-  if (d.kind === "beta-release" || d.kind === "acinus" || d.kind === "sweat-coil" || d.kind === "ureter")
+  if (
+    d.kind === "trypsin-start" ||
+    d.kind === "beta-release" ||
+    d.kind === "acinus" ||
+    d.kind === "sweat-coil" ||
+    d.kind === "ureter"
+  )
     return variant(d, d.blocked ? "held" : "", d.target === target ? "" : target);
   if (d.kind === "barrier") return variant(d, d.blocked ? "low" : "", d.target === target ? "" : target);
   if (d.kind === "parietal" || d.kind === "principal" || d.kind === "pept1" || d.kind === "chromaffin")
@@ -910,6 +919,8 @@ export function studyFor(
       : elbowStudy(parent, target, sample === "joint", focus === "bones");
   if ((focus === "muscle" || focus === "bones") && (name === "knee" || name === "joint"))
     return kneeStudy(name === "joint", focus === "bones", parent, target);
+  if ((focus === "gut" || focus === "pancreas") && id === "meal" && mixed && name === "trypsin-start")
+    return activationStudy(parent, target, sample === "held");
   if ((focus === "gut" || focus === "pancreas") && id === "meal" && name === "proteolysis")
     return proteinCuts(mixed, parent, target);
   if (focus === "gut" && id === "meal" && name === "colon-wall")
