@@ -8174,8 +8174,7 @@ export function BodyView(props: Props) {
             )}
             {!inStomach &&
               props.digestion.mixed &&
-              (depth.kind === "gland" ||
-                ((depth.kind === "cutaway" || depth.kind === "antrum") && depth.targetGroup === "meal")) && (
+              (depth.kind === "gland" || (depth.kind === "antrum" && depth.targetGroup === "meal")) && (
                 <button className="depthBack" onClick={() => study(address("pepsin", props.view))}>
                   One protein cut
                 </button>
@@ -9953,9 +9952,18 @@ export function BodyView(props: Props) {
                     Under surface
                   </button>
                 )}
-                <button className="depthBack" onClick={() => study(address("gland", props.view))}>
-                  One gland
-                </button>
+                {depth.kind === "cutaway" &&
+                !inStomach &&
+                props.digestion.mixed &&
+                depth.targetGroup === "meal" ? (
+                  <button className="depthBack" onClick={() => study(address("pepsin", props.view))}>
+                    One protein cut
+                  </button>
+                ) : (
+                  <button className="depthBack" onClick={() => study(address("gland", props.view))}>
+                    One gland
+                  </button>
+                )}
               </>
             ) : (depth.kind === "gland" || depth.kind === "pepsin") && props.acid ? (
               <div className="responseChoice heatChoice" role="group" aria-label="Assumed stomach pH">
@@ -11251,7 +11259,9 @@ export function BodyView(props: Props) {
                   ? onBed
                     ? "sites coronaryParts bedParts"
                     : "sites coronaryParts"
-                  : "sites"
+                  : depth.kind === "cutaway" && !inStomach && props.id === "meal"
+                    ? "sites mealChoices"
+                    : "sites"
             }
             role="group"
             aria-label="Inspect the tissue"
@@ -11739,11 +11749,13 @@ export function BodyView(props: Props) {
             )}
             {props.id === "meal" &&
               (depth.kind === "cutaway" || depth.kind === "antrum" || depth.arrival !== undefined) &&
-              (depth.target === "meal" || depth.targetGroup === "meal") && (
+              ((depth.kind === "cutaway" && !inStomach) ||
+                depth.target === "meal" ||
+                depth.targetGroup === "meal") && (
                 <select
                   className="airPocketPicker"
                   aria-label="Track a bite"
-                  value={depth.target}
+                  value={depth.target === "meal" || depth.targetGroup === "meal" ? depth.target : ""}
                   onChange={(event) => {
                     if (props.swallow?.playing) props.swallow.seek(props.swallow.frame);
                     study(
@@ -11753,7 +11765,9 @@ export function BodyView(props: Props) {
                     );
                   }}
                 >
-                  <option value="">Clear</option>
+                  <option value="">
+                    {depth.target === "meal" || depth.targetGroup === "meal" ? "Clear" : "Pick a bite"}
+                  </option>
                   <option value="meal">
                     {inStomach
                       ? depth.targetGroup === "meal"

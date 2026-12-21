@@ -2930,6 +2930,13 @@ export default function Body() {
         {nextInPath.name} <ChevronRight size={15} />
       </button>
     ) : null;
+  const description = (
+    <>
+      <h1 aria-live="polite">{title}</h1>
+      <p className={atOrgan ? "organNow" : undefined}>{atOrgan?.note ?? momentNote ?? note}</p>
+    </>
+  );
+  const nearMeal = depth?.kind === "cutaway" || depth?.kind === "antrum" || depth?.kind === "bend";
   const showExperiments = !focus && !step && !restore && !clip && !pathAction && !expanded;
   function toggleControls() {
     expand(!expanded);
@@ -3276,8 +3283,7 @@ export default function Body() {
               </div>
             )
           )}
-          <h1 aria-live="polite">{title}</h1>
-          <p className={atOrgan ? "organNow" : undefined}>{atOrgan?.note ?? momentNote ?? note}</p>
+          {nearMeal ? <div className="mealCaption">{description}</div> : description}
           {!focus &&
             !step &&
             (compareInsulin ? (

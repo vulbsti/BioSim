@@ -13248,3 +13248,70 @@ body:has(.whereAtlas[open]) {
     padding: 4px;
   }
 }
+/* Keep food and its bite picker in two rows before and after a pick.
+   Changing the selection should leave both sliders in position. */
+.mealCaption {
+  display: contents;
+}
+@media (max-width: 710px) {
+  .whole .bodyScene.study.gastricPanel > .sites.mealChoices {
+    display: grid;
+    width: min(100%, 380px);
+    grid-template-columns: 1fr 0.77fr 1fr 1.3fr;
+    gap: 4px;
+  }
+  .whole .bodyScene.study.gastricPanel > .mealChoices > :is(button, select) {
+    min-width: 0;
+    width: 100%;
+    padding-inline: 3px;
+    justify-content: center;
+    font-size: clamp(10.5px, 3.15vw, 12px);
+    min-height: 33px;
+    margin: 0;
+  }
+  .whole:not(:has(.maximized)) .intro.selectedNote > .mealCaption {
+    display: block;
+    order: 0;
+    margin-block: 5px 4px;
+    line-height: 1.35;
+    font-size: 13px;
+    color: #cbd5df;
+  }
+  .whole .intro.selectedNote > .mealCaption > :is(h1, p) {
+    display: inline;
+    font-size: inherit;
+    line-height: inherit;
+    margin: 0;
+  }
+  .whole .intro.selectedNote > .mealCaption > h1 {
+    margin-right: 0.58em;
+    color: var(--green);
+    font-weight: 660;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 710px) and (max-height: 784px) {
+  .whole .bodyScene.study.gastricPanel:not(.maximized) {
+    height: clamp(398px, 100svh - 329px, 466px);
+    grid-template-rows: auto minmax(clamp(154px, 100svh - 548px, 220px), 1fr) auto auto auto auto;
+  }
+}
+
+/* A short phone can show the explanation above the main clock. Keep
+   both the viewer and its own playback controls ahead of this copy. */
+@media (max-width: 710px) and (max-height: 731px) {
+  .whole:not(:has(.maximized)) .bodyScene.study.gastricPanel:not(.maximized) {
+    order: -2;
+  }
+  .whole:not(:has(.maximized)) .intro.selectedNote > .mealCaption {
+    order: -1;
+  }
+}
+@media (min-width: 711px) and (max-width: 960px) and (min-height: 521px) {
+  .whole:not(:has(.maximized)) .bodyScene.gastricPanel:has(.mealChoices) {
+    /* A line wrapping in the neighbouring experiment must not resize this view. */
+    align-self: start;
+    height: clamp(536px, 100svh - 224px, 656px);
+  }
+}

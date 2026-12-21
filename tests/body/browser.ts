@@ -12308,6 +12308,56 @@ try {
     await click("Back to ducts");
     await p.locator("canvas[data-tissue=biliary][data-target=juice]").waitFor();
   }
+  {
+    const original = p.viewportSize()!;
+    await p.goto(
+      url +
+        "?case=meal&dose=75&food=mixed&t=48&organ=stomach&view=cutaway&cut=100&still=1&phase=.62&angle=surface&pose=0,0,1,0,0,0",
+    );
+    await ready();
+    const cv = p.locator("canvas[data-tissue=cutaway][data-camera]"),
+      hand = p.getByLabel("Track a bite"),
+      cut = p.getByLabel("Open stomach wall"),
+      wave = p.locator(".gastricCycle input");
+    await cv.waitFor();
+    for (const dims of [
+      original,
+      { width: 320, height: 640 },
+      { width: 360, height: 740 },
+      { width: 414, height: 896 },
+      { width: 768, height: 994 },
+    ]) {
+      await p.setViewportSize(dims);
+      await p.evaluate(() => window.scrollTo(0, 0));
+      await p.waitForTimeout(435);
+      const camera = await cv.getAttribute("data-camera");
+      const layout = async () => Promise.all([cv, cut, wave].map((element) => element.boundingBox()));
+      const before = await layout();
+      for (const id of ["bite-3", "meal", "juice", "lining"]) {
+        if (id === "bite-3" || id === "meal") await hand.selectOption(id);
+        else await click(id === "juice" ? "Gastric juice" : "Folds");
+        await p.locator("canvas[data-target=" + id + "]").waitFor();
+        await p.waitForTimeout(280);
+        assert.deepEqual(
+          await layout(),
+          before,
+          "A stomach selection moved the view or playback controls at " + dims.width + " for " + id,
+        );
+        assert.equal(await cv.getAttribute("data-camera"), camera);
+        if (dims.width < 711) {
+          const box = (await p.locator(".mealCaption").boundingBox())!;
+          assert.ok(
+            box.y >= before[0]!.y + before[0]!.height && box.y + box.height <= dims.height,
+            "Read the selected part at " + dims.width + " for " + id + " " + JSON.stringify(box),
+          );
+        }
+      }
+      await click("Folds");
+    }
+    await p.setViewportSize(original);
+    assert.equal(await cut.inputValue(), "100");
+    assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),
