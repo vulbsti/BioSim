@@ -13595,6 +13595,69 @@ try {
     assert.equal(await jet.inputValue(), "75");
     assert.equal(await clock.inputValue(), "48");
   }
+  {
+    for (const organ of ["liver", "pancreas"]) {
+      await p.goto(
+        url + "?case=meal&food=mixed&dose=75&t=48&still=1&organ=" + organ + "&pose=0,0,1,0,0,0&angle=surface",
+      );
+      await ready();
+      const bar = p.getByLabel("Dissect the " + organ),
+        cv = p.locator(".bodyScene canvas");
+      await bar.waitFor();
+      await p.waitForTimeout(500);
+      const eye = await cv.getAttribute("data-camera"),
+        bounds = await cv.boundingBox(),
+        r = (await bar.boundingBox())!;
+      const finger = r.y + r.height * 0.5,
+        drag = (u: number) => p.mouse.move(r.x + u * r.width, finger, { steps: 5 });
+      await p.mouse.move(r.x + 8, finger);
+      await p.mouse.down();
+      await drag(0.35);
+      await p.waitForTimeout(500);
+      assert.ok(Math.abs(Number(await bar.inputValue()) - 35) < 6);
+      await drag(0.96);
+      await p.waitForTimeout(340);
+      assert.ok(Number(await bar.inputValue()) > 94);
+      assert.deepEqual(await cv.boundingBox(), bounds);
+      assert.equal(await cv.getAttribute("data-camera"), eye);
+      await drag(0.43);
+      await p.mouse.up();
+      await p.waitForTimeout(220);
+      assert.ok(Math.abs(Number(await bar.inputValue()) - 43) < 5);
+      await bar.fill(organ === "liver" ? "78" : "97");
+      await p.waitForTimeout(400);
+      if (organ === "liver") {
+        if (bounds!.width > 600) {
+          await cv.click({
+            position: { x: bounds!.width * 0.5 + 0.1 * bounds!.height, y: 0.22 * bounds!.height },
+          });
+          await p.locator("canvas[data-target=FJ2404]").waitFor();
+        }
+        await p.getByLabel("Inspect liver branch").selectOption("FJ3074");
+      } else {
+        await p.getByRole("button", { name: "Islets", exact: true }).first().click();
+        await p.getByLabel("Illustrative islet").selectOption("cluster-12");
+      }
+      const target = organ === "liver" ? "FJ3074" : "cluster-12";
+      await p.locator('canvas[data-target="' + target + '"]').waitFor();
+      await p.waitForTimeout(360);
+      assert.equal(await cv.getAttribute("data-camera"), eye);
+      assert.deepEqual(await cv.boundingBox(), bounds);
+      await click("Link to this view");
+      const link = await p.getByLabel("View link", { exact: true }).inputValue();
+      assert.match(new URL(link).searchParams.get("view") ?? "", /~wall$/);
+      await p.goto(link);
+      await ready();
+      await p.locator('canvas[data-target="' + target + '"]').waitFor();
+      assert.equal(await bar.inputValue(), organ === "liver" ? "78" : "97");
+      await click("Close " + organ + " wall");
+      await p.waitForTimeout(500);
+      assert.equal(await bar.inputValue(), "0");
+      assert.equal(await cv.getAttribute("data-camera"), eye);
+      assert.deepEqual(await cv.boundingBox(), bounds);
+      assert.equal(await p.getByLabel("Experiment time").inputValue(), "48");
+    }
+  }
   // Simulate a proxy returning HTML instead of the compressed brain.
   await p.route("**/models/surfaces/brain.bin.gz", (route) =>
     route.fulfill({ status: 200, body: "<html/>" }),

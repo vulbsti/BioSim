@@ -384,6 +384,8 @@ export const locationCaptions: Partial<Record<StudyKind, string>> = {
 };
 export type Site = { id: string; name: string; note: string; color?: string; trace?: Metric };
 export type Study = {
+  // A wall opened at the exterior's exact position keeps that camera and its neighbours.
+  surfaceWall?: boolean;
   oilPair?: boolean;
   transfer?: Crossing;
   // Position of a held duodenal pulse while a second clock plays one crossing.
@@ -636,6 +638,7 @@ export function coronaryAddress(
   );
 }
 export function targetAddress(d: Study, target: string) {
+  if (d.surfaceWall) return variant(d, "wall", d.target === target ? "" : target);
   if (d.elbow)
     return variant(
       d,
@@ -777,10 +780,18 @@ export function studyFor(
     return glycogenStudy(focus === "muscle", parent, target, sample === "split");
   if (focus === "pancreas" && name === "beta-release") return betaStudy(parent, target, sample === "held");
   if (focus === "pancreas" && name === "acinus") return acinusStudy(parent, target, sample === "held");
-  if (focus === "pancreas" && name === "pancreas-cut") return pancreasStudy(parent, target, id);
+  if (focus === "pancreas" && name === "pancreas-cut") {
+    const section = pancreasStudy(parent, target, id);
+    if (sample === "wall") section.surfaceWall = true;
+    return section;
+  }
   if ((focus === "liver" || focus === "kidneys") && name === "caval-return")
     return cavalStudy(parent, target, focus === "kidneys");
-  if (focus === "liver" && name === "liver-cut") return hepaticStudy(parent, target, id);
+  if (focus === "liver" && name === "liver-cut") {
+    const section = hepaticStudy(parent, target, id);
+    if (sample === "wall") section.surfaceWall = true;
+    return section;
+  }
   if (focus === "bones" && name === "remodel") {
     const prev = ["marrow", "parathyroid"].includes(parent.split("~")[0]) ? parent : "marrow~~struts";
     return remodelStudy(prev, target, sample === "limited" ? "limited" : "full");

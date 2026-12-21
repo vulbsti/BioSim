@@ -1171,6 +1171,22 @@ export function BodyView(props: Props) {
   // Activity and Connections retain the registered, in-body atlas.
   const showSurface = !!organ && !depth && (lens === "Surface" || onActivity) && surfaces.length > 0;
   const stomachSurface = organ === "stomach" && !depth && lens === "Surface";
+  // Keep the input mounted across the very first opening as well as
+  // subsequent picks. A range drag may go out to the wall and back.
+  const wallKind =
+    (organ === "pancreas" || organ === "liver") &&
+    (depth?.surfaceWall || (!depth && !close && lens === "Surface"))
+      ? sectionFor(organ)
+      : undefined;
+  function moveWall(n: number) {
+    if (!wallKind) return;
+    if (!n) {
+      if (depth?.surfaceWall) study(depth.parent);
+      return;
+    }
+    setOpenings((prev) => ({ ...prev, [wallKind]: n }));
+    if (!depth) study(address(wallKind, props.view || "surface") + "~~wall");
+  }
   const gastricPanel =
     !!depth?.gastricPit ||
     emptying ||
@@ -2563,7 +2579,12 @@ export function BodyView(props: Props) {
       }
       center.set(0, 855, 0);
       let size = Math.max(1890, 1040 / camera.aspect);
-      if (focus && meshes.size && !live.current.depth && !live.current.stomachSurface) {
+      if (
+        focus &&
+        meshes.size &&
+        (!live.current.depth || live.current.depth.surfaceWall) &&
+        !live.current.stomachSurface
+      ) {
         const box = new T.Box3();
         const { selection, zone } = live.current;
         if (selection && zone === "close") {
@@ -2666,7 +2687,11 @@ export function BodyView(props: Props) {
       }
       const stage = live.current.stage;
       const mode =
-        live.current.stomachSurface || isReceiving(live.current.zone) ? "cutaway" : live.current.depth?.kind;
+        live.current.stomachSurface || isReceiving(live.current.zone)
+          ? "cutaway"
+          : live.current.depth?.surfaceWall
+            ? undefined
+            : live.current.depth?.kind;
       const downAirway = mode === "bronchiole" && live.current.zone === "bore";
       const insideInlet = mode === "reflux" && live.current.zone === "down-inlet";
       const atContact = (mode === "tunnel" || mode === "bend") && live.current.zone.startsWith("gut-contact");
@@ -5201,7 +5226,7 @@ export function BodyView(props: Props) {
           stage,
           focus ?? "body",
           +detail,
-          mode ?? "outside",
+          depth?.surfaceWall ? "outside" : (mode ?? "outside"),
           depth?.glandSide ?? "",
           zone,
           zone === "close"
@@ -6144,7 +6169,8 @@ export function BodyView(props: Props) {
           camera.updateMatrixWorld();
           canvas.dataset.camera = [...camera.position, ...orbit.target].map((v) => v.toFixed(3)).join(",");
         }
-      } else if (!showPair)
+      }
+      if (!showPair && (!mode || depth?.surfaceWall))
         paint(
           meshes,
           focus,
@@ -6190,6 +6216,7 @@ export function BodyView(props: Props) {
           live.current.preview === "lungs" ? ribTarget(live.current.view) : undefined,
           delivery,
         );
+      if (depth?.surfaceWall && focus && meshes.has(focus)) meshes.get(focus)!.visible = false;
       const face = meshes.get("face");
       if (face && !mode && !showPair && (face.visible || selection?.key === "face")) {
         showFaceLayer(face.geometry, focus === "face" && beneathFace(live.current.view));
@@ -7194,6 +7221,7 @@ export function BodyView(props: Props) {
             ? " bandLinks"
             : "") +
         (organ || depth ? " study" : "") +
+        (wallKind ? " dissection" : "") +
         (emptying ? " emptying" : stomachSurface ? " cavity" : "") +
         (gastricPanel
           ? " gastricPanel fittedRows" + (inStomach ? " gastricInside" : "")
@@ -8985,7 +9013,7 @@ export function BodyView(props: Props) {
                     className="microscope"
                     style={{ maxWidth: "min(33vw,151px)" }}
                     value={depth.target}
-                    onChange={(e) => study(address("pancreas-cut", depth.parent, e.target.value))}
+                    onChange={(e) => study(variant(depth, depth.surfaceWall ? "wall" : "", e.target.value))}
                   >
                     <option value="hormone">All islets</option>
                     {isletSamples.map((s) => (
@@ -9013,7 +9041,7 @@ export function BodyView(props: Props) {
                   style={{ maxWidth: "min(38vw,196px)" }}
                   aria-label="Inspect liver branch"
                   value={namedBranch(depth.target)?.[0] ?? ""}
-                  onChange={(e) => study(address("liver-cut", depth.parent, e.target.value))}
+                  onChange={(e) => study(variant(depth, depth.surfaceWall ? "wall" : "", e.target.value))}
                 >
                   <option value="">All branches</option>
                   <BranchChoices section={depth} />
@@ -11689,6 +11717,7 @@ export function BodyView(props: Props) {
             )
           )}
           {depth.opening &&
+            !wallKind &&
             depth.kind !== "gland" &&
             zone !== "amino-ride" &&
             !bendTip &&
@@ -12421,6 +12450,29 @@ export function BodyView(props: Props) {
             gastricTime.current = (percent / 100) * squeezeSeconds;
           }}
         />
+      )}
+      {state === "ready" && wallKind && (
+        <div className="opening surfaceWall">
+          <button aria-label={"Close " + organ + " wall"} aria-pressed={!depth} onClick={() => moveWall(0)}>
+            Closed
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            aria-label={"Dissect the " + organ}
+            value={depth ? opening : 0}
+            aria-valuetext={!depth ? "Surface" : opening === 100 ? "Fully open" : opening + "% open"}
+            onChange={(e) => moveWall(Number(e.currentTarget.value))}
+          />
+          <button
+            aria-label={"Fully open " + organ + " wall"}
+            aria-pressed={!!depth && opening === 100}
+            onClick={() => moveWall(100)}
+          >
+            {organ === "liver" ? "Vessels" : "Ducts"}
+          </button>
+        </div>
       )}
       {state === "ready" && (stomachSurface || depth?.kind === "cutaway") && (
         <div className={"opening stomachTravel" + (inStomach ? " travelling" : "")}>
