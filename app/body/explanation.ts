@@ -319,6 +319,20 @@ export function insight(data: Series, i: number, k: Metric) {
     );
   }
   if (data.id === "meal") {
+    if (k === "fatCirculating")
+      return (
+        "Of this meal’s fat, " +
+        amount(f.fatInBlood) +
+        " is in blood and " +
+        amount(f.fatAtTissues) +
+        " in tissue outside reserves. The windows show one example of the handoff."
+      );
+    if (k === "fatStored")
+      return (
+        "The reserve holds " +
+        display(f, "fatReserve") +
+        " mg from this meal. The orange band is magnified. It does not measure the size or location of a fat deposit."
+      );
     const fuel = mealFuel(k);
     if (fuel === "aminoAcids")
       return "The original amino acids leave the protein count here. The model does not follow their label into the new sugar.";

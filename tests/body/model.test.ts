@@ -511,6 +511,8 @@ test("Lipid splitting changes form before uptake. Original fat equivalents survi
       assert.ok(f.coarseFat >= 0 && f.dispersedFat >= 0 && f.lipidProducts >= 0);
       near(f.gutFat, f.coarseFat + f.dispersedFat + f.lipidProducts);
       near(f.fatSplit, f.lipidProducts + f.lymphFat + f.fatCirculating + f.fatStored + f.fatUsed);
+      near(f.fatInBlood + f.fatAtTissues, f.fatCirculating);
+      assert.ok(f.fatInBlood * 1000 >= f.fatBlood - 1e-9 && f.fatAtTissues * 1000 >= f.fatTissue - 1e-9);
       near(additions.fat, f.stomachFat + f.coarseFat + f.dispersedFat + f.fatSplit);
       if (i) {
         const prev = run[i - 1];

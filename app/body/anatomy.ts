@@ -1875,6 +1875,11 @@ export function paint(
       u.fuelUse.value = light;
       u.nearby.value = k === "muscle" ? 0.035 + 0.12 * light : grams > 0 ? 0.52 + 0.43 * light : 0.16;
       if (k === "muscle" || k === "gut" || k === "liver") obj.renderOrder = 1;
+    } else if ((location === "fatTransit" || location === "fatStore") && (k === "veins" || k === "vessels")) {
+      obj.visible = true;
+      dim = true;
+      u.nearby.value =
+        (location === "fatTransit" ? 0.46 : 0.22) + 0.37 * (1 - Math.exp(-f.fatInBlood / 0.64));
     } else if (location === "glycogen" && k === "muscle") {
       // The abdominal wall and limbs provide context for a muscle
       // sample. The amount is for all muscle, without a regional split.

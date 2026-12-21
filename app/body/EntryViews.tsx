@@ -52,6 +52,8 @@ export function entryViews(
 ) {
   if (watch) return signals[id];
   if (id === "meal") {
+    if (reading === "fatCirculating" || reading === "fatStored")
+      return [inside("gut-lymph", "From lymph"), inside("gut-adipose", "Fat cells")];
     if (reading === "mealStored")
       return [inside("liver-lobule", "Liver stores"), inside("muscle-reserve", "Muscle stores")];
     if (reading === "mealUsed")

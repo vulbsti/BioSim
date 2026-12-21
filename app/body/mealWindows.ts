@@ -12,11 +12,14 @@ export const windows = [
 // Two sites on the atlas surfaces. Each label reports the amount
 // for the entire organ or muscle compartment. Keep both samples at a
 // fixed scale while the tagged deposits change on the experiment clock.
-export const storageWindows = [
+const storageWindows = [
   {
     key: "liver-store",
     kind: "lobule",
     name: "Liver",
+    label: "Enter liver glycogen stores",
+    parent: "body",
+    target: "",
     point: [-78.4, 1195.1, 79.8],
     scale: 103,
     metric: "mealLiver",
@@ -25,11 +28,71 @@ export const storageWindows = [
     key: "muscle-store",
     kind: "reserve",
     name: "Muscle",
+    label: "Enter muscle glycogen stores",
+    parent: "body",
+    target: "",
     point: [101.1, 981.3, 67.9],
     scale: 104,
     metric: "mealMuscle",
   },
 ] as const;
+// Use the same open capillary and white fat cells in both windows.
+// Only the first projection advances the illustrative local motion.
+// The anchors are atlas points on an abdominal vessel and the skin.
+// There is no estimate of regional fat distribution.
+const capillary = { kind: "adipose", point: [-75.4, 1143.7, 83.8], offset: [-3, 26, 27], scale: 51 } as const;
+const tissue = { kind: "adipose", point: [81.1, 992.6, 82.2], posed: true } as const;
+const fatTransit = [
+  {
+    ...capillary,
+    key: "fat-blood",
+    metric: "fatInBlood",
+    name: "Blood",
+    label: "Enter the fat-carrying capillary",
+    parent: "transit",
+    target: "blood",
+  },
+  {
+    ...tissue,
+    key: "fat-field",
+    metric: "fatAtTissues",
+    name: "Tissues",
+    label: "Inspect the released fatty acids",
+    parent: "transit",
+    target: "uptake",
+    offset: [-5, 6, 14],
+    scale: 74,
+  },
+] as const;
+const fatStorage = [
+  {
+    ...capillary,
+    key: "fat-transfer",
+    metric: "fatChange",
+    name: "Net storage",
+    label: "Watch the transfer into fat cells",
+    parent: "storage",
+    target: "",
+    offset: [-6, 11, 20],
+    scale: 82,
+  },
+  {
+    ...tissue,
+    key: "fat-oil",
+    metric: "fatReserve",
+    name: "Stored",
+    label: "Enter a fat droplet",
+    parent: "storage",
+    target: "droplet-9",
+    offset: [-6, -22, 10],
+    scale: 81,
+  },
+] as const;
+export function mealSamples(place?: string) {
+  if (place === "glycogen") return storageWindows;
+  if (place === "fatTransit") return fatTransit;
+  if (place === "fatStore") return fatStorage;
+}
 export const liverWindows = [
   { key: "liver", kind: "sinusoids", point: [-64, 1193, 43], scale: 116, name: "Liver" },
   windows[1],
@@ -223,7 +286,7 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const swallow = !!items[0]?.axis;
       const section = items[0]?.key === "section";
       const bite = items[0]?.key === "bite";
-      const storage = items[0]?.key === "liver-store";
+      const storage = items[0]?.key === "liver-store" || items[0]?.kind === "adipose";
       lens.layers.set(bite ? 1 : 0);
       const emptying = items[0]?.kind === "bend";
       const side = Math.round(

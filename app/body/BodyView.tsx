@@ -163,7 +163,7 @@ import { swallowPart } from "./swallow";
 import { sinusWindow } from "./calfSection";
 import {
   mealWindows,
-  storageWindows,
+  mealSamples,
   insulinWindows,
   waterWindows,
   oxygenWindows,
@@ -596,6 +596,7 @@ export function BodyView(props: Props) {
     props.id === "meal" && !props.preview && !props.focus && props.stage < 0 && !props.watch?.active
       ? mealLocation(props.metric)
       : undefined;
+  const samplesHere = mealSamples(selectedPlace);
   const fuel = selectedPlace === "used" ? mealFuel(props.metric) : undefined;
   const routePin = mealRoute(props.id === "drink" ? "Water" : portion, props.territory);
   const markers: Partial<Record<Region, Metric>> = bloodInput(props.series.trial)
@@ -4896,6 +4897,7 @@ export function BodyView(props: Props) {
         id === "meal" && !focus && !mode && !live.current.preview && stage < 0 && zone !== "insulin"
           ? mealLocation(live.current.metric)
           : undefined;
+      const samples = mealSamples(foodPlace);
       if ((canvas.dataset.mealPlace || undefined) !== foodPlace) dirty = true;
       const sweatMetric =
         id === "heat" && !focus && !mode && !live.current.preview && zone !== "adh"
@@ -5281,7 +5283,7 @@ export function BodyView(props: Props) {
           depth.lumen ||
           !biteId(depth.target) ||
           !!board.querySelector("[data-loupe=bite][data-read]")) &&
-        (foodPlace !== "glycogen" || !!board.querySelector("[data-loupe=muscle-store][data-rect]")) &&
+        (!samples || !!board.querySelector("[data-loupe=" + samples[1].key + "][data-rect]")) &&
         (zone !== "calf-view" || !!board.querySelector("[data-loupe=sinus][data-rect]")) &&
         (zone !== "delivery" || !!board.querySelector("[data-loupe=feed][data-rect]")) &&
         (!slice || !!board.querySelector("[data-loupe=section][data-rect]")) &&
@@ -5981,7 +5983,7 @@ export function BodyView(props: Props) {
         travel,
         moving ? dt : 0,
         live.current.territory,
-        foodPlace === "digesting" || foodPlace === "glycogen" || foodPlace === "used",
+        foodPlace === "digesting" || !!samples || foodPlace === "used",
       );
       if (foodPlace) canvas.dataset.mealPlace = foodPlace;
       else if (canvas.dataset.mealPlace) delete canvas.dataset.mealPlace;
@@ -6458,18 +6460,26 @@ export function BodyView(props: Props) {
         loupes ??= mealWindows(renderer, canvas);
         loupes.draw(camera, board, f, 0, target || null, emptyingWindows, (kind) => details.get(kind)!);
       }
-      if (foodPlace === "glycogen") {
+      if (samples) {
         loupes ??= mealWindows(renderer, canvas);
-        loupes.draw(camera, board, f, moving ? dt : 0, null, storageWindows, (kind) => {
-          let q = details.get(kind);
-          if (!q) {
-            q = specimens[kind](meshes);
-            q.group.visible = false;
-            scene.add(q.group);
-            details.set(kind, q);
-          }
-          return q;
-        });
+        loupes.draw<(typeof samples)[number]["kind"]>(
+          camera,
+          board,
+          f,
+          moving ? dt : 0,
+          null,
+          samples,
+          (kind) => {
+            let q = details.get(kind);
+            if (!q) {
+              q = specimens[kind](meshes);
+              q.group.visible = false;
+              scene.add(q.group);
+              details.set(kind, q);
+            }
+            return q;
+          },
+        );
       }
       if (branch) {
         arteries.current ??= branchPanels();
@@ -6632,7 +6642,7 @@ export function BodyView(props: Props) {
                         : undefined,
             mesh = meshes!.get(k);
           button.hidden =
-            foodPlace === "glycogen" ||
+            !!samples ||
             (!!slice && dir > 0) ||
             (selection?.key === "muscle" && (live.current.preview === "muscle" || k === "muscle")) ||
             !!branch ||
@@ -12773,19 +12783,19 @@ export function BodyView(props: Props) {
           ))}
         </>
       )}
-      {selectedPlace === "glycogen" &&
+      {samplesHere &&
         state === "ready" &&
-        storageWindows.map(({ key, kind, name, metric }) => (
+        samplesHere.map(({ key, kind, name, metric, label, parent, target }) => (
           <div key={key} className="liveTissue storeGlass" data-loupe={key}>
             <i aria-hidden="true" />
-            <button
-              className="glass"
-              aria-label={"Enter " + name.toLowerCase() + " glycogen stores"}
-              onClick={() => study(address(kind, "body"))}
-            >
+            <button className="glass" aria-label={label} onClick={() => study(address(kind, parent, target))}>
               <span className="insideGlass">
                 <span>{name} ↗</span>
-                <b>{display(props.frame, metric)} g</b>
+                <b>
+                  {metric === "fatChange" && !props.frame.time
+                    ? "—"
+                    : display(props.frame, metric) + " " + readings[metric][1]}
+                </b>
               </span>
             </button>
           </div>
