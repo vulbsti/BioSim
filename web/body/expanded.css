@@ -1216,3 +1216,110 @@
     display: none;
   }
 }
+.whole .bodyScene.maximized .pairCondition {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  color: #cbdae5;
+  font-size: 13px;
+  font-weight: 560;
+  & > div {
+    display: flex;
+    padding: 2px;
+    background: #0b141eff;
+    border-radius: 20px;
+    border: 1px solid #bcdfff45;
+  }
+  & button {
+    font-variant-numeric: tabular-nums;
+    background: transparent;
+    color: #b8ccd9;
+    font-size: 13px;
+    border: 0;
+    border-radius: 18px;
+    padding: 7px 13px;
+    justify-content: center;
+    min-width: 58px;
+  }
+  & button[aria-pressed="true"] {
+    background: #27645c;
+    color: #c6fff4;
+  }
+  & button:is(:hover, :focus-visible):not([aria-pressed="true"]) {
+    background: #20343f;
+    color: white;
+  }
+  &[aria-busy="true"] {
+    opacity: 0.66;
+  }
+}
+.whole .maximized .fieldCaption b em {
+  opacity: 0.78;
+  font-weight: 460;
+  font-style: normal;
+  color: #c2d8ee;
+}
+@media (min-width: 1120px) {
+  .whole .bodyScene.maximized:has(.pairCondition) > .spot {
+    width: max-content;
+    gap: 5px;
+    & > select {
+      max-width: 162px;
+    }
+  }
+}
+@media (max-width: 1119px) {
+  .whole .bodyScene.maximized:has(.pairCondition) > .spot {
+    top: -45px;
+    height: 43px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    & select {
+      flex: 1;
+      max-width: 151px;
+    }
+  }
+  .whole .bodyScene.maximized .pairCondition {
+    gap: 6px;
+    font-size: 11px;
+    & button {
+      font-size: 11px;
+      padding: 7px 8px;
+      min-width: 49px;
+    }
+  }
+}
+@media (max-width: 540px) {
+  .whole .bodyScene.maximized .pairCondition {
+    flex-direction: column;
+    gap: 1px;
+    font-size: 10px;
+    line-height: 11px;
+    & button {
+      padding: 5px 8px;
+      min-height: 25px;
+    }
+    & > div {
+      padding: 1px;
+    }
+  }
+  .whole .bodyScene.maximized:has(.pairCondition) > .spot {
+    justify-content: space-between;
+  }
+  .whole .bodyScene.maximized .fieldCaption:has(em) b {
+    font-size: 10px;
+  }
+}
+
+@media (min-width: 1120px) and (max-height: 693px) {
+  .whole .bodyScene.maximized .pairCondition {
+    position: absolute;
+    top: 37px;
+    left: 0;
+    & button {
+      padding-block: 5px;
+    }
+  }
+}

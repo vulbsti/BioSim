@@ -110,6 +110,7 @@ import {
   type Series,
   type Trial,
   parseTrial,
+  alternateDose,
   emptyBladder,
   emptyingIndex,
   type Metric,
@@ -751,8 +752,7 @@ export default function Body() {
     // The comparison changes one condition at this instant. The timeline
     // offers separate jumps for recovery, walking and each reading's peak.
     const previous = typeof trial === "number" && next === null ? trial : dose;
-    const smaller = Math.max(p.lo, p.step * Math.round(dose / 2 / p.step));
-    const changed = smaller === dose ? p.start : smaller;
+    const changed = alternateDose(id, dose);
     set({ ...config, trial: next, dose: typeof next === "number" ? changed : previous });
     run(false);
     expand(false);
@@ -915,6 +915,17 @@ export default function Body() {
     );
   const mixed = id === "meal" && data.recipe === "mixed";
   const nutrient = tracing(data.frames[i], wholeMetric);
+  function toggleComposition() {
+    const adding = recipe !== "mixed";
+    if (!adding && position && !readPath("meal", false, pathTag)) setPathTag(null);
+    set({ ...config, recipe: adding ? "mixed" : "carbs" });
+    run(false);
+    if (!adding && nutrient !== "Carbs") {
+      pick(null);
+      saveMetric(null);
+    }
+    expand(false);
+  }
   const territory = preview ? territoryIn(view) : undefined;
   const transfer =
     preview &&
@@ -3716,6 +3727,13 @@ export default function Body() {
           maximize={maximize}
           windows={windows}
           showWindows={showWindows}
+          changeCondition={
+            position || recordShown
+              ? undefined
+              : id === "meal"
+                ? toggleComposition
+                : () => compare(trial !== null ? null : id === "heat" ? "runoff" : dose)
+          }
           visitWindow={({ region, kind }) => {
             pauseClocks();
             choose(region);
@@ -4261,21 +4279,7 @@ export default function Body() {
                   </span>
                 </div>
                 {id === "meal" && !step && (
-                  <button
-                    className="recipe"
-                    aria-pressed={recipe === "mixed"}
-                    onClick={() => {
-                      const adding = recipe !== "mixed";
-                      if (!adding && position && !readPath("meal", false, pathTag)) setPathTag(null);
-                      set({ ...config, recipe: adding ? "mixed" : "carbs" });
-                      run(false);
-                      if (!adding && nutrient !== "Carbs") {
-                        pick(null);
-                        saveMetric(null);
-                      }
-                      expand(false);
-                    }}
-                  >
+                  <button className="recipe" aria-pressed={recipe === "mixed"} onClick={toggleComposition}>
                     <i aria-hidden="true">{recipe === "mixed" ? "✓" : "+"}</i>
                     {additions.protein} g protein & {additions.fat} g fat
                   </button>

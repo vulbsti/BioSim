@@ -10826,3 +10826,26 @@ test("Paired windows stay inside the canvas with room for direct picking through
     }
   }
 });
+
+import { conditionFor } from "../../app/body/WatchTogether";
+import { alternateDose } from "../../app/body/model";
+test("A live comparison keeps its two doses in order and leaves active inputs alone", () => {
+  for (const [id, first, second] of [
+    ["run", 60, 30],
+    ["run", 10, 60],
+    ["drink", 600, 300],
+    ["drink", 100, 600],
+  ] as const) {
+    assert.equal(alternateDose(id, first), second);
+    const origin = conditionFor({ id, dose: first, trial: null })!;
+    const comparison = conditionFor({ id, dose: second, trial: first })!;
+    assert.deepEqual(comparison, { ...origin, changed: true });
+  }
+  assert.equal(conditionFor({ id: "run", dose: 60, trial: "hemoglobin" }), undefined);
+  assert.equal(conditionFor({ id: "meal", dose: 75, trial: "sensitivity" }), undefined);
+  assert.equal(conditionFor({ id: "drink", dose: 600, trial: "filtration" }), undefined);
+  assert.equal(conditionFor({ id: "heat", dose: 38, trial: "aldosterone" }), undefined);
+  const evaporation = conditionFor({ id: "heat", dose: 38, trial: "runoff" })!;
+  assert.deepEqual([evaporation.left, evaporation.right, evaporation.changed], ["75%", "25%", true]);
+  assert.ok(conditionFor({ id: "meal", dose: 75, trial: null, recipe: "mixed" })!.changed);
+});

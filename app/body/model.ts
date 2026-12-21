@@ -330,6 +330,12 @@ export function snapshot(
   };
 }
 export type Frame = ReturnType<typeof snapshot>;
+// The side panel and live anatomy compare against the same starting dose.
+export function alternateDose(id: Case, dose: number) {
+  const p = experiments[id];
+  const smaller = Math.max(p.lo, p.step * Math.round(dose / 2 / p.step));
+  return smaller === dose ? p.start : smaller;
+}
 // Numeric comparison = keep the previous dose fixed as the dashed line.
 export type Trial =
   | number

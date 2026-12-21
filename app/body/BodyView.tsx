@@ -221,7 +221,14 @@ import { absorptionField } from "./absorbed";
 import { mealRoute, regionsOfBowel, sectionName, type Territory } from "./mealRoute";
 import { deliveryPins } from "./mealBlood";
 import { amount as mealAmount, mappedBed, mealFuel, used } from "./mealUse";
-import { liveSections, LiveSections, type LiveSection, useStageLayout } from "./WatchTogether";
+import {
+  liveSections,
+  LiveSections,
+  type LiveSection,
+  useStageLayout,
+  CompareSections,
+  conditionFor,
+} from "./WatchTogether";
 import { mealLocation, type Portion, type Share } from "./balance";
 import { pocketId, pocketCell, wallSample } from "./airwayStudy";
 import { span as capillarySpan, axis as capillaryHeight } from "./septum";
@@ -303,6 +310,7 @@ type Props = {
   maximize: (on: boolean) => void;
   windows: boolean;
   showWindows: (on: boolean) => void;
+  changeCondition?: () => void;
   visitWindow: (s: LiveSection) => void;
   enterInside: Ref<InsideView>;
   guidedPassage: boolean;
@@ -1943,6 +1951,7 @@ export function BodyView(props: Props) {
   const waterPair = offerPair && props.windows && props.id === "drink";
   const together =
     offerPair && props.windows && (!waterPair || glomerulusState === "ready") ? experimentPair : undefined;
+  const pairChoice = together && props.changeCondition ? conditionFor(props.series) : undefined;
   const runningLabels =
     props.id === "run" &&
     !props.focus &&
@@ -7045,6 +7054,12 @@ export function BodyView(props: Props) {
                 )}
               </section>
             </details>
+          ) : pairChoice && props.changeCondition ? (
+            <CompareSections
+              choice={pairChoice}
+              pending={props.digestion.pending}
+              change={props.changeCondition}
+            />
           ) : (
             <span>
               {readings[props.metric][0]}{" "}
@@ -12943,6 +12958,7 @@ export function BodyView(props: Props) {
         <LiveSections
           pair={together}
           frame={props.frame}
+          before={pairChoice?.changed && !props.preview ? props.reference : undefined}
           selected={props.preview}
           inspect={props.inspect}
           enter={(s) => {
