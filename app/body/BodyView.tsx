@@ -693,6 +693,7 @@ export function BodyView(props: Props) {
   const onBed = depth?.kind === "coronary-bed";
   const onSection = depth?.kind === "coronary-slice" || onBed;
   const [whereInHeart, goInHeart] = useState(mark?.zone ?? "");
+  const beforeCord = useRef("");
   const heartVisit = depth?.kind === "chambers" ? heartSeat(whereInHeart) : undefined;
   const facing =
     heartVisit && depth
@@ -726,8 +727,20 @@ export function BodyView(props: Props) {
         : depth.parent,
     );
   }
+  function showCordEnds() {
+    if (!heartVisit || !depth || !isHead(depth.target)) return;
+    if (!heartVisit.fan) beforeCord.current = heartVisit.zone;
+    goInHeart("cord-" + depth.target);
+  }
   function compareValve() {
     if (!depth || !heartVisit) return;
+    if (heartVisit.fan) {
+      const prior = heartSeat(beforeCord.current);
+      const next = prior && prior.from[0] === heartVisit.from[0] ? prior : seatFor(heartVisit.fan);
+      goInHeart(next.zone);
+      if (!inSight(next, depth.target)) study(address(depth.kind, depth.parent));
+      return;
+    }
     if (!heartVisit.to) {
       const selected = valveIn(depth.target);
       const here = viewsInHeart.find(
@@ -5139,8 +5152,9 @@ export function BodyView(props: Props) {
           // Vary magnification instead of pushing through a beating wall.
           const zoom = orbit.getDistance() / seat.radius;
           // Keep both main openings in reach in a portrait viewport.
-          const spread =
-            zone === "air-inside"
+          const spread = zone.startsWith("cord-")
+            ? Math.max(1, Math.min(2, 1.15 / camera.aspect))
+            : zone === "air-inside"
               ? Math.max(1, Math.min(2.08, 1.05 / camera.aspect))
               : zone === "down-duct"
                 ? Math.max(0.92, Math.min(1.45, 0.68 / camera.aspect))
@@ -10828,6 +10842,9 @@ export function BodyView(props: Props) {
                   }
                 }}
               >
+                {heartVisit.fan && (
+                  <option value={heartVisit.zone}>{heads[heartVisit.fan].short} · attachments</option>
+                )}
                 {viewsInHeart.map((v) => (
                   <option key={v.zone} value={v.zone}>
                     {v.name} → {v.to ?? "muscle ridges"}
@@ -11165,15 +11182,23 @@ export function BodyView(props: Props) {
             {cardiac && !onSection ? (
               <ChamberControls
                 initialPhase={beatPhase.current}
+                fan={heartVisit?.fan}
+                showEnds={
+                  heartVisit && isHead(depth.target) && depth.target !== heartVisit.fan
+                    ? showCordEnds
+                    : undefined
+                }
                 valve={facing}
                 panel={sectionBar}
                 playing={props.moving}
                 toggle={props.moving ? props.freeze : props.toggleMotion}
                 entryName={
                   heartVisit
-                    ? heartVisit.to
-                      ? "Other side"
-                      : "To valve"
+                    ? heartVisit.fan
+                      ? "Prior view"
+                      : heartVisit.to
+                        ? "Other side"
+                        : "To valve"
                     : outlet
                       ? valveView
                         ? "Ventricle"

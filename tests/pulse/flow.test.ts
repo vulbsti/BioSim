@@ -46,7 +46,7 @@ test("one full heartbeat transports the same volume whether played or scrubbed",
   }
 });
 import { VALVES } from "../../app/simulation/heart";
-import { viewForValve, cutAt, contraction, parts, partId } from "../../app/pulse/section";
+import { viewForValve, cutAt, contraction, parts, partId, chamberPartId } from "../../app/pulse/section";
 import { midpoint } from "../../app/pulse/valveTiming";
 import { valveFlow } from "../../app/pulse/streams";
 
@@ -343,7 +343,7 @@ test("the heart cut starts at the arch and leaves no detached great-vessel patch
   }
   g.dispose();
 });
-import { heads, headKeys, valveHit } from "../../app/pulse/supports";
+import { heads, headKeys, valveHit, supportedLeaves } from "../../app/pulse/supports";
 test("each valve support reaches the same muscle and two moving leaflets through a beat", async (t) => {
   t.mock.method(
     globalThis,
@@ -352,8 +352,30 @@ test("each valve support reaches the same muscle and two moving leaflets through
   );
   const model = await anatomy(new AbortController().signal);
   try {
+    const circulationState = circulation({ effort: 2, narrowing: 0 });
+    const beat = heartCycle(circulationState.point);
     for (const id of headKeys) {
       const { mesh, valve } = heads[id];
+      model.update(
+        { ...circulationState, inRoom: heads[id].room },
+        beat,
+        0.775,
+        0,
+        false,
+        true,
+        heads[id].room,
+        100,
+        false,
+        id,
+      );
+      for (const other of headKeys) {
+        const m = model.muscles.getObjectByName("FJ" + heads[other].mesh) as THREE.Mesh<
+          THREE.BufferGeometry,
+          THREE.ShaderMaterial
+        >;
+        assert.equal(m.material.depthWrite, other === id);
+        assert.equal(m.material.transparent, other !== id);
+      }
       const muscle = (model.muscles.getObjectByName("FJ" + mesh) as THREE.Mesh).geometry;
       const code = partId(id);
       assert.equal(muscle.attributes.papillaryId.getX(0), code);
@@ -361,10 +383,18 @@ test("each valve support reaches the same muscle and two moving leaflets through
         m.material.uniforms.muscles.value.toArray().includes(code),
       );
       assert.equal(fans.length, 2);
+      assert.deepEqual(
+        supportedLeaves(id)
+          .map(([id]) => chamberPartId(id))
+          .sort(),
+        fans.map((m) => m.material.uniforms.flap.value).sort(),
+      );
       for (const m of fans) {
         assert.equal(m.name, valve);
         const index = m.material.uniforms.muscles.value.x === code ? 0 : 1;
-        const { rim, tethers, position, opened } = m.geometry.attributes;
+        const { rim, tethers, position, opened, cordUV } = m.geometry.attributes;
+        assert.equal(cordUV.count, position.count);
+        assert.ok(cordUV.array.every(Number.isFinite));
         const marked = (i: number) => (index ? tethers.getY(i) : tethers.getX(i));
         // A root on this head and multiple distinct insertions on the flap.
         let root = Infinity,

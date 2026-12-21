@@ -1,4 +1,4 @@
-import { isHead, heads } from "../pulse/supports";
+import { isHead, heads, type Head } from "../pulse/supports";
 import { leafletGroup } from "../pulse/valveParts";
 import { Vector3 } from "three";
 import { valveNormal, valveOrigin } from "../pulse/valveSeat";
@@ -31,11 +31,25 @@ function look(from: Chamber, to: Valve | undefined, fov: number, lift: number) {
     : valveOrigin(to).addScaledVector(valveNormal(to), to === "mitral" ? -4 : to === "tricuspid" ? -8 : 0);
   // Centre halfway between the two extreme movements of the ring.
   aim.y += lift;
+  return position(from, to, fov, eye, aim);
+}
+function position(from: Chamber, to: Valve | undefined, fov: number, eye: Vector3, aim: Vector3, fan?: Head) {
   const axis = eye.clone().sub(aim).normalize();
   const radius = 0.9;
   const center = eye.clone().addScaledVector(axis, -radius);
   const name = { lv: "Left ventricle", rv: "Right ventricle", la: "Left atrium", ra: "Right atrium" }[from];
-  return { zone: "in-" + from + "-" + (to ?? "apex"), from, to, name, eye, center, axis, radius, fov };
+  return {
+    fan,
+    zone: fan ? "cord-" + fan : "in-" + from + "-" + (to ?? "apex"),
+    from,
+    to,
+    name,
+    eye,
+    center,
+    axis,
+    radius,
+    fov,
+  };
 }
 export const viewsInHeart = [
   look("lv", "mitral", 73, 5),
@@ -47,7 +61,21 @@ export const viewsInHeart = [
   look("la", "mitral", 86, 3),
   look("ra", "tricuspid", 95, 5.2),
 ];
-export const heartSeat = (zone: string) => viewsInHeart.find((s) => s.zone === zone);
+// Face across the valve toward the selected muscle and the moving
+// margin of the leaflets. The ordinary inlet views look along the flow.
+function facingCord(id: Head, eye: [number, number, number], aim: [number, number, number], fov: number) {
+  const { room, valve } = heads[id];
+  return position(room, valve, fov, new Vector3(...eye), new Vector3(...aim), id);
+}
+export const fansInHeart = [
+  facingCord("mitral-inner", [25, -47, 2], [19, -30, -17], 74),
+  facingCord("mitral-outer", [31, -44, 0], [10, -38, -8], 80),
+  facingCord("tricuspid-septal", [1, -41, 30], [-11, -26, 14], 62),
+  facingCord("tricuspid-front", [1, -32, 21], [-16, -41, 23], 94),
+  facingCord("tricuspid-back", [2, -41, 32], [-10, -45, 12], 84),
+];
+const allSeats = [...viewsInHeart, ...fansInHeart];
+export const heartSeat = (zone: string) => allSeats.find((s) => s.zone === zone);
 export const seatFor = (target: string) =>
   viewsInHeart.find((s) =>
     target === "ridges"

@@ -320,9 +320,9 @@ function prepareHeart(surface: T.BufferGeometry | null) {
   const streams = bloodStreams(uniforms);
   const contents = chamberContents(uniforms);
   const muscles = new T.Group();
-  const pap = tissue.clone();
-  pap.uniforms = uniforms;
-  pap.defines = { PAPILLARY: 1 };
+  // The selected head still writes depth when its neighbours fade.
+  // Sharing a transparent draw state exposes the back of the muscle.
+  const muscleMaterials = new Map<number, T.ShaderMaterial>();
   const bundle = tissue.clone();
   bundle.uniforms = uniforms;
   bundle.defines = { TRABECULAE: 1 };
@@ -370,6 +370,10 @@ function prepareHeart(surface: T.BufferGeometry | null) {
           1,
         ),
       );
+      const pap = tissue.clone();
+      pap.uniforms = uniforms;
+      pap.defines = { PAPILLARY: 1 };
+      muscleMaterials.set(partId(id ?? "supports"), pap);
       const muscle = new T.Mesh(mg, pap);
       muscle.name = sourceId;
       muscles.add(muscle);
@@ -462,14 +466,15 @@ function prepareHeart(surface: T.BufferGeometry | null) {
   function emphasize(id: number) {
     uniforms.focus.value = id;
     if (uniforms.lensOn.value) {
-      for (const material of [tissue, pap, bundle]) fade(material, id > 0 && id !== 6);
+      for (const material of [tissue, ...muscleMaterials.values(), bundle])
+        fade(material, id > 0 && id !== 6);
       fade(valves.lining, id > 0 && id !== 5);
       for (const mesh of valves.surfaces) fade(mesh.material, id > 0);
       return;
     }
     fade(tissue, id > 1);
     fade(section.material, id > 1);
-    fade(pap, id > 0 && id !== partId("supports"));
+    for (const [key, mat] of muscleMaterials) fade(mat, id > 0 && id !== key && id !== partId("supports"));
     fade(bundle, id > 0 && id !== partId("ridges"));
     for (const mesh of valves.surfaces)
       fade(
@@ -610,7 +615,7 @@ function prepareHeart(surface: T.BufferGeometry | null) {
       section.dispose();
       streams.dispose();
       contents.dispose();
-      pap.dispose();
+      for (const material of muscleMaterials.values()) material.dispose();
       bundle.dispose();
       muscles.children.forEach((m) => (m as T.Mesh).geometry.dispose());
       ghost.dispose();

@@ -222,9 +222,10 @@ function support(
     const across = a.clone().add(b).setZ(0).normalize();
     const mid = a.clone().lerp(b, 0.48).addScaledVector(across, bow);
     const path = new T.QuadraticBezierCurve3(a, mid, b);
-    const steps = 12,
-      sides = 8;
+    const steps = 16,
+      sides = 12;
     const pts = [],
+      cordUV = [],
       indices = [];
     const axis = new V(0, 1, 0);
     for (let n = 0; n <= steps; n++) {
@@ -245,6 +246,8 @@ function support(
           .addScaledVector(x, width * Math.cos(q))
           .addScaledVector(y, width * 0.88 * Math.sin(q));
         pts.push(v.x, v.y, v.z);
+        // Intrinsic coordinates survive the opening and closing poses.
+        cordUV.push(terminal ? 0.52 + 0.48 * t : 0.52 * t, Math.cos(q), Math.sin(q));
         if (n) {
           const l = n * sides + j,
             h = n * sides + ((j + 1) % sides);
@@ -254,6 +257,7 @@ function support(
     }
     const g = new T.BufferGeometry();
     g.setAttribute("position", new T.Float32BufferAttribute(pts, 3));
+    g.setAttribute("cordUV", new T.Float32BufferAttribute(cordUV, 3));
     g.setIndex(indices);
     g.computeVertexNormals();
     const weights = new T.BufferAttribute(new Float32Array((pts.length / 3) * 2), 2);
@@ -362,6 +366,10 @@ export function valveLeaflet(k: Valve, id: string) {
     flap.setAttribute(
       "tethers",
       new T.BufferAttribute(new Float32Array(flap.attributes.position.count * 2), 2),
+    );
+    flap.setAttribute(
+      "cordUV",
+      new T.BufferAttribute(new Float32Array(flap.attributes.position.count * 3), 3),
     );
     const parts = [flap, ...(av ? support(k, i, at, open, flap) : [])];
     const g = mergeGeometries(parts);

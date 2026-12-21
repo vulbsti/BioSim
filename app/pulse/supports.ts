@@ -1,3 +1,5 @@
+import { valveParts } from "./valveParts";
+
 // Source heads in the order of the local landmarks in valveSeat.
 // The cord paths are illustrative. The left atlas names overlap, so
 // use A and B for the two visible examples there.
@@ -51,6 +53,13 @@ export const headForMesh = (mesh: number) => headKeys.find((id) => heads[id].mes
 export function attachmentPair(k: "mitral" | "tricuspid", i: number) {
   const sequence = headKeys.filter((id) => heads[id].valve === k);
   return [sequence[i], sequence[(i + 1) % sequence.length]] as const;
+}
+
+// Derive the destinations directly from the two fan origins used
+// when drawing each moving leaflet.
+export function supportedLeaves(head: Head) {
+  const side = heads[head].valve;
+  return valveParts[side].filter((_, i) => attachmentPair(side, i).includes(head));
 }
 
 // The red byte is the visible part id at each pixel in the depth-tested

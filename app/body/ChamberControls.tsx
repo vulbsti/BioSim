@@ -1,5 +1,5 @@
 import { leafletGroup } from "../pulse/valveParts";
-import { isHead, heads } from "../pulse/supports";
+import { isHead, heads, supportedLeaves, type Head } from "../pulse/supports";
 import { Play, Pause } from "lucide-react";
 import { showBeatTrace } from "./beatTrace";
 import type { RefObject } from "react";
@@ -118,6 +118,8 @@ export function ChamberControls({
   enter,
   valve,
   initialPhase,
+  fan,
+  showEnds,
   entryName = "Enter",
 }: {
   panel: RefObject<HTMLDivElement | null>;
@@ -130,6 +132,8 @@ export function ChamberControls({
   entryName?: string;
   valve?: Valve;
   initialPhase: number;
+  fan?: Head;
+  showEnds?: () => void;
 }) {
   return (
     <div
@@ -141,20 +145,41 @@ export function ChamberControls({
     >
       {valve && (
         <div className="flowRates atriumRates valveRates">
-          <span>
-            {leafletGroup(depth.target) ? (
-              <i>
-                <em style={{ fontStyle: "normal", color: "#80e4d8" }}>Hinge</em> ·{" "}
-                <em style={{ fontStyle: "normal", color: "#ffd074" }}>Free edge</em>
-              </i>
-            ) : isHead(depth.target) ? (
-              "Cord attachments"
-            ) : depth.target === "supports" ? (
-              "Valve supports"
-            ) : (
-              "Red cells enlarged"
-            )}
-          </span>
+          {showEnds ? (
+            <button type="button" className="cordAction" onClick={showEnds}>
+              See both ends
+            </button>
+          ) : fan && depth.target === fan ? (
+            <div className="heldFlaps" role="group" aria-label="Flaps held by this muscle">
+              Flaps
+              {supportedLeaves(fan).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="cordAction"
+                  aria-label={"Inspect " + label.toLowerCase() + " " + valve + " leaflet"}
+                  onClick={() => change(address(depth.kind, depth.parent, id))}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span>
+              {leafletGroup(depth.target) ? (
+                <i>
+                  <em style={{ fontStyle: "normal", color: "#80e4d8" }}>Hinge</em> ·{" "}
+                  <em style={{ fontStyle: "normal", color: "#ffd074" }}>Free edge</em>
+                </i>
+              ) : isHead(depth.target) ? (
+                "Cord attachments"
+              ) : depth.target === "supports" ? (
+                "Valve supports"
+              ) : (
+                "Red cells enlarged"
+              )}
+            </span>
+          )}
           <span>
             {valve[0].toUpperCase() + valve.slice(1)} <b>—</b> mL/s
           </span>
