@@ -160,6 +160,7 @@ import { turnMode } from "../simulation/headTurn";
 import { Gaze, NervePair } from "./Gaze";
 import { followSwallow, swallowWindows } from "./swallowScene";
 import { swallowPart } from "./swallow";
+import { calfPhase } from "./calf";
 import { sinusWindow } from "./calfSection";
 import {
   mealWindows,
@@ -181,8 +182,8 @@ import {
 import { Pitch } from "./Sound";
 import { TargetDistance } from "./FocusPanel";
 import { walkRead, WalkControl, Signals } from "./StrideControls";
-import { legWall, type LegTrace } from "./legTrace";
-import { LegInspection } from "./LegInspection";
+import { calfMoment, legSample, legWall, type LegTrace } from "./legTrace";
+import { LegInspection, LegTissue } from "./LegInspection";
 import { exercisePose } from "./exercisePose";
 import { MovementLink } from "./MovementLink";
 import { HeldStride } from "./HeldStride";
@@ -1421,7 +1422,8 @@ export function BodyView(props: Props) {
   const atSac = depth?.kind === "air-sac";
   const [byFibre, seeFibre] = useState(mark?.zone === "fibre-wall");
   const fibreWall = depth?.kind === "fibres" && byFibre;
-  const passage = useRef(resumePhase("fibres", 0.512));
+  const passage = useRef(resumePhase("fibres", mark?.legPass ?? 0.512));
+  const legBar = useRef<HTMLInputElement>(null);
   const isletAt = useRef(resumePhase("islet", 0.36));
   const airDuct = depth?.kind === "alveoli";
   const heatRoute = depth?.kind === "heat-path";
@@ -1674,7 +1676,7 @@ export function BodyView(props: Props) {
   const fromWalk = props.focus === "muscle" && !depth && mark?.moment !== undefined;
   const [heldStride, holdStride] = useState(fromWalk);
   const strideAt = useRef(
-    lungWindow
+    lungWindow || props.depth?.parent === "leg"
       ? (mark?.stride ?? 0.08)
       : (mark?.zone === "surface" && !props.focus) || fromWalk
         ? (mark?.moment ?? 0.08)
@@ -1968,6 +1970,7 @@ export function BodyView(props: Props) {
     props.stage < 0;
   const legTrace = runningLabels && !together && !allLabels ? traceLeg : undefined;
   const legSite = legWall(legTrace, chosenLegWall)?.id ?? "";
+  const tissueAtLeg = useMemo(() => legSample(legTrace, legSite, stepping), [legTrace, legSite, stepping]);
   function followLeg(next?: LegTrace) {
     const matching = next && next !== legTrace ? legWall(legTrace, legSite)?.other : "";
     pickLegWall(matching ?? "");
@@ -2160,6 +2163,9 @@ export function BodyView(props: Props) {
       together,
       legTrace,
       legSite,
+      tissueAtLeg,
+      savedTrace: traceLeg,
+      savedWall: chosenLegWall,
       branch,
       cellClock,
       selectedLayer,
@@ -2196,6 +2202,9 @@ export function BodyView(props: Props) {
     together,
     legTrace,
     legSite,
+    tissueAtLeg,
+    savedTrace: traceLeg,
+    savedWall: chosenLegWall,
     branch,
     cellClock,
     selectedLayer,
@@ -4997,6 +5006,16 @@ export function BodyView(props: Props) {
         else delete canvas.dataset.legWall;
         dirty = true;
       }
+      const legDetail = live.current.tissueAtLeg;
+      if (legDetail) {
+        const current =
+          legDetail.kind === "fibres" ? passage.current : calfMoment(strideAt.current, legDetail.left);
+        if (
+          legBar.current?.dataset.at !== String(current) ||
+          !board.querySelector("[data-loupe=leg-tissue][data-rect]")
+        )
+          dirty = true;
+      }
       const traceName = live.current.legTrace ?? "";
       if ((canvas.dataset.legTrace ?? "") !== traceName) {
         if (traceName) canvas.dataset.legTrace = traceName;
@@ -5674,6 +5693,11 @@ export function BodyView(props: Props) {
             stepAt.current + (dt * (live.current.slowWalk ? 0.4 : 1)) / strideProfile(depth.pace).duration,
           );
         oldDrop = stepAt.current;
+        if (depth.parent === "leg" && depth.kind === "calf-section")
+          strideAt.current = calfMoment(
+            oldDrop,
+            legWall(live.current.savedTrace, live.current.savedWall)?.side === "left",
+          );
         walkRead(stepBar.current, depth.pace, oldDrop, f.exercise > 0);
       } else if (canvas.dataset.pace) {
         delete canvas.dataset.pace;
@@ -6586,6 +6610,54 @@ export function BodyView(props: Props) {
       if (zone === "emptying") {
         loupes ??= mealWindows(renderer, canvas);
         loupes.draw(camera, board, f, 0, target || null, emptyingWindows, (kind) => details.get(kind)!);
+      }
+      if (legDetail) {
+        const { kind, left, point } = legDetail,
+          pump = kind === "calf-section";
+        let specimen = details.get(kind);
+        if (!specimen) {
+          specimen = specimens[kind](meshes);
+          specimen.group.visible = false;
+          scene.add(specimen.group);
+          details.set(kind, specimen);
+        }
+        if (!pump && moving) passage.current = wrap(passage.current + dt / passageSeconds(f.muscleFlow));
+        const t = pump ? calfMoment(strideAt.current, left) : passage.current;
+        specimen.update(f, 0, breath, "", 1, t);
+        if (legBar.current) {
+          legBar.current.value = String(Math.round(100 * t));
+          legBar.current.dataset.at = String(t);
+          const label = pump ? calfPhase(4, t, true).title : passageLabel(t);
+          legBar.current.style.setProperty("--at", legBar.current.value + "%");
+          if (legBar.current.getAttribute("aria-valuetext") !== label) {
+            legBar.current.setAttribute("aria-valuetext", label);
+            const out = legBar.current.nextElementSibling;
+            if (out) out.textContent = label;
+          }
+        }
+        loupes ??= mealWindows(renderer, canvas);
+        loupes.draw(
+          camera,
+          board,
+          f,
+          0,
+          null,
+          [
+            {
+              key: "leg-tissue",
+              kind,
+              point,
+              posed: true,
+              scale: pump ? sinusWindow[0].scale : 6.96,
+              offset: pump ? undefined : [0, 0.29, 0],
+            },
+          ],
+          () => specimen!,
+          false,
+          breath,
+          undefined,
+          stepping ? (p, key) => walker?.project(p, key) : null,
+        );
       }
       if (pair) {
         loupes ??= mealWindows(renderer, canvas);
@@ -7605,30 +7677,34 @@ export function BodyView(props: Props) {
             )}
             {depth.pace && (
               <>
-                <select
-                  aria-label="Reference walking speed"
-                  className="microscope"
-                  value={depth.pace}
-                  onChange={(e) =>
-                    study(
-                      variant(
-                        depth,
-                        depth.veins
-                          ? "veins-" + e.target.value
-                          : e.target.value === "4"
-                            ? ""
-                            : e.target.value,
-                        depth.target,
-                      ),
-                    )
-                  }
-                >
-                  {[2, 3, 4].map((speed) => (
-                    <option value={speed} key={speed}>
-                      {speed} km/h
-                    </option>
-                  ))}
-                </select>
+                {depth.parent === "leg" ? (
+                  <span className="legSpeed">4 km/h</span>
+                ) : (
+                  <select
+                    aria-label="Reference walking speed"
+                    className="microscope"
+                    value={depth.pace}
+                    onChange={(e) =>
+                      study(
+                        variant(
+                          depth,
+                          depth.veins
+                            ? "veins-" + e.target.value
+                            : e.target.value === "4"
+                              ? ""
+                              : e.target.value,
+                          depth.target,
+                        ),
+                      )
+                    }
+                  >
+                    {[2, 3, 4].map((speed) => (
+                      <option value={speed} key={speed}>
+                        {speed} km/h
+                      </option>
+                    ))}
+                  </select>
+                )}
                 {depth.kind !== "calf-section" && (
                   <>
                     <button
@@ -11532,6 +11608,7 @@ export function BodyView(props: Props) {
             )}
           {depth.pace && (
             <WalkControl
+              left={depth.parent === "leg" && legWall(traceLeg, chosenLegWall)?.side === "left"}
               control={stepBar}
               active={props.frame.exercise > 0}
               playing={props.moving}
@@ -13225,6 +13302,28 @@ export function BodyView(props: Props) {
           )}
         </>
       )}
+      {tissueAtLeg && state === "ready" && (
+        <LegTissue
+          pump={tissueAtLeg.kind === "calf-section"}
+          bar={legBar}
+          seek={(t) => {
+            live.current.moving = false;
+            props.freeze();
+            if (tissueAtLeg.kind === "calf-section") strideAt.current = calfMoment(t, tissueAtLeg.left);
+            else passage.current = t;
+          }}
+          open={() => {
+            props.freeze();
+            if (tissueAtLeg.kind === "calf-section")
+              stepAt.current = calfMoment(strideAt.current, tissueAtLeg.left);
+            else {
+              seeFibre(true);
+              setOpenings((prev) => ({ ...prev, fibres: 100 }));
+            }
+            study(tissueAtLeg.kind + "~leg");
+          }}
+        />
+      )}
       {runningLabels && state === "ready" && !together && !allLabels && (
         <div className="legChoice" role="group" aria-label="Follow blood in the legs">
           <button
@@ -13776,11 +13875,15 @@ export function BodyView(props: Props) {
                   moment,
                   wide: wide === props.id,
                   stand: standing,
-                  stride: lungWindow && props.id === "run" ? strideAt.current : undefined,
+                  stride:
+                    (lungWindow || depth?.parent === "leg") && props.id === "run"
+                      ? strideAt.current
+                      : undefined,
                   expanded: maximized,
                   noWindows: maximized && !props.windows,
-                  leg: legTrace,
-                  legWall: legSite || undefined,
+                  leg: depth?.parent === "leg" ? traceLeg : legTrace,
+                  legWall: depth?.parent === "leg" ? chosenLegWall : legSite || undefined,
+                  legPass: tissueAtLeg?.kind === "fibres" ? passage.current : undefined,
                   frozen:
                     !!props.signalReplay?.active ||
                     !!cellClock ||

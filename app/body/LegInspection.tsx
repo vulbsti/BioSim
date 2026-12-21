@@ -49,3 +49,39 @@ export function LegInspection({
     </>
   );
 }
+
+export function LegTissue({
+  pump,
+  open,
+  bar,
+  seek,
+}: {
+  pump: boolean;
+  open: () => void;
+  bar: React.RefObject<HTMLInputElement | null>;
+  seek: (phase: number) => void;
+}) {
+  const label = pump ? "Calf pump" : "O₂ exchange";
+  return (
+    <div className="liveTissue legGlass" data-loupe="leg-tissue">
+      <i aria-hidden />
+      <button className="glass" type="button" onClick={open} aria-label={"Enter · " + label} />
+      <div>
+        <button type="button" onClick={open} aria-label={"Open " + label}>
+          {label} <span aria-hidden>›</span>
+          <small>{pump ? "Example vein" : "Example fibre"}</small>
+        </button>
+        <input
+          type="range"
+          aria-label={pump ? "Step through calf compression" : "Follow oxygen into a muscle"}
+          min={0}
+          step={1}
+          max={100}
+          ref={bar}
+          onChange={(e) => seek(e.currentTarget.valueAsNumber / 100)}
+        />
+        <output aria-live="off" />
+      </div>
+    </div>
+  );
+}

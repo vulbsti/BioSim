@@ -1255,6 +1255,17 @@ export default function Body() {
     study(facial.view);
   }
   function navigateStudy(next: string) {
+    if (id === "run" && !focus && (next === "fibres~leg" || next === "calf-section~leg")) {
+      pauseClocks();
+      choose("muscle");
+      study(next);
+      pick(next === "fibres~leg" ? "muscleUse" : "muscleFlow");
+      return;
+    }
+    if (next === "leg" && (depth?.kind === "fibres" || depth?.kind === "calf-section")) {
+      returnToBodyOnOverview();
+      return;
+    }
     if (!focus && id === "meal" && /^muscle-amino~protein-body(~|$)/.test(next)) {
       run(false);
       choose("muscle");

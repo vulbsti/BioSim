@@ -340,27 +340,30 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
       const together = items[0]?.region ? pairedLayout(w, h, window.innerWidth < 1120) : undefined;
       const swallow = !!items[0]?.axis;
       const section = items[0]?.key === "section";
+      const leg = items[0]?.key === "leg-tissue";
       const bite = items[0]?.key === "bite";
       const storage =
         items[0]?.key === "liver-store" || items[0]?.kind === "adipose" || items[0]?.kind === "muscle-amino";
       lens.layers.set(bite ? 1 : 0);
       const emptying = items[0]?.kind === "bend";
       const side = Math.round(
-        together
-          ? together.side
-          : bite
-            ? Math.min(w * 0.31, h * 0.496, 218)
-            : section
-              ? Math.min(w * 0.36, h * 0.58, 320)
-              : items[0]?.below
-                ? Math.min(w * 0.347, h * 0.418, 242)
-                : swallow
-                  ? Math.min(w * 0.267, h * 0.374, 246)
-                  : blood
-                    ? Math.min(w * 0.226, h * 0.317, 184)
-                    : storage
-                      ? Math.min(w * 0.283, h * 0.39, 252)
-                      : Math.min(w * 0.295, h * 0.432, 268),
+        leg
+          ? Math.min(w * 0.305, h * 0.349, 278)
+          : together
+            ? together.side
+            : bite
+              ? Math.min(w * 0.31, h * 0.496, 218)
+              : section
+                ? Math.min(w * 0.36, h * 0.58, 320)
+                : items[0]?.below
+                  ? Math.min(w * 0.347, h * 0.418, 242)
+                  : swallow
+                    ? Math.min(w * 0.267, h * 0.374, 246)
+                    : blood
+                      ? Math.min(w * 0.226, h * 0.317, 184)
+                      : storage
+                        ? Math.min(w * 0.283, h * 0.39, 252)
+                        : Math.min(w * 0.295, h * 0.432, 268),
       );
       diameter = section ? side : 0;
       const res = Math.round(
@@ -377,53 +380,58 @@ export function mealWindows(renderer: T.WebGLRenderer, canvas: HTMLCanvasElement
         const detail = together && first && item.kind === items[0].kind ? first : get(item.kind);
         if (!i) first = detail;
         const cx = Math.round(
-            together
-              ? i
-                ? w - together.left
-                : together.left
-              : bite
-                ? Math.max(w * 0.202, side * 0.5 + 6)
-                : section
-                  ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
-                  : item.below
-                    ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
-                    : w / 2 +
-                      (i ? 1 : -1) *
-                        (swallow
-                          ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
-                          : blood
-                            ? w * 0.305
-                            : emptying
-                              ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
-                              : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
+            leg
+              ? Math.max(w * 0.814, w * 0.5 + side * 0.67)
+              : together
+                ? i
+                  ? w - together.left
+                  : together.left
+                : bite
+                  ? Math.max(w * 0.202, side * 0.5 + 6)
+                  : section
+                    ? Math.min(w - side / 2 - 6, w * 0.68 + side * 0.33)
+                    : item.below
+                      ? w * 0.5 + (items.length < 2 ? 0 : (i ? 1 : -1) * side * 0.75)
+                      : w / 2 +
+                        (i ? 1 : -1) *
+                          (swallow
+                            ? Math.min(w * 0.32, w * 0.17 + side * 0.65)
+                            : blood
+                              ? w * 0.305
+                              : emptying
+                                ? Math.min(w * 0.303, side * 0.56 + w * 0.147)
+                                : Math.min(w * 0.322, side * 0.65 + w * 0.152)),
           ),
           cy = Math.round(
-            together
-              ? i
-                ? together.second
-                : together.first
-              : storage
+            leg
+              ? Math.min(h * 0.559, h - side * 0.5 - 102)
+              : together
                 ? i
-                  ? Math.min(h * 0.572, h - (w > 400 ? 112 : 88) - side * 0.5)
-                  : h * 0.265
-                : bite
-                  ? side * 0.5 + Math.max(5, h * 0.055)
-                  : section
-                    ? h * 0.384
-                    : item.below
-                      ? h * 0.63
-                      : swallow
-                        ? h * (i ? 0.64 : 0.305)
-                        : blood
-                          ? h * (i ? 0.566 : 0.38)
-                          : i
-                            ? Math.min(h * 0.573, h - 60 - side * 0.5)
-                            : h * 0.306,
+                  ? together.second
+                  : together.first
+                : storage
+                  ? i
+                    ? Math.min(h * 0.572, h - (w > 400 ? 112 : 88) - side * 0.5)
+                    : h * 0.265
+                  : bite
+                    ? side * 0.5 + Math.max(5, h * 0.055)
+                    : section
+                      ? h * 0.384
+                      : item.below
+                        ? h * 0.63
+                        : swallow
+                          ? h * (i ? 0.64 : 0.305)
+                          : blood
+                            ? h * (i ? 0.566 : 0.38)
+                            : i
+                              ? Math.min(h * 0.573, h - 60 - side * 0.5)
+                              : h * 0.306,
           );
         const x = Math.round(cx - side / 2),
           y = Math.round(cy - side / 2);
         spot.set(item.point[0], item.point[1], item.point[2]);
-        if (item.region && walk) walk(spot, item.region);
+        if (leg && walk) walk(spot, "muscle");
+        else if (item.region && walk) walk(spot, item.region);
         spot.project(camera);
         const dx = ((spot.x + 1) * w) / 2 - cx,
           dy = ((1 - spot.y) * h) / 2 - cy;

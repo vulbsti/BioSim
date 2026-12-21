@@ -127,13 +127,15 @@ export function calfStudy(parent: string, target: string, sample?: string): Stud
     pace,
     veins: true,
     title: picked?.name ?? "Inside a calf vein",
-    back: "Back to calf",
+    back: parent === "leg" ? "Back to leg vessel" : "Back to calf",
     target: picked?.id ?? "",
     sites: transverse,
-    parent: [back[0], back[1] ?? "body", back[2] ?? "", "veins-" + pace].join("~"),
+    parent: parent === "leg" ? "leg" : [back[0], back[1] ?? "body", back[2] ?? "", "veins-" + pace].join("~"),
     note:
       picked?.note ??
-      "Look across one venous sinus inside the right calf. Follow the changing gap between the walls. Scrub from heel rise into swing.",
+      (parent === "leg"
+        ? "This section illustrates a small vein in the calf muscle. Scrub the step to see its walls approach and separate."
+        : "Look across one venous sinus inside the right calf. Follow the changing gap between the walls. Scrub from heel rise into swing."),
     metrics: ["muscleFlow", "heartRate", "muscleUse"],
     scope: "All skeletal muscles",
     reading: (f) =>

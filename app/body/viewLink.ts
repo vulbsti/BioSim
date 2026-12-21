@@ -13,6 +13,7 @@ export function readView(params: URLSearchParams) {
   const frozen = params.get("still") === "1";
   const moment = bounded(params, "phase", 1);
   const leg = params.get("leg");
+  const legPass = bounded(params, "legPass", 1);
   const wall = params.get("legWall");
   const cut = bounded(params, "cut", 100);
   // A link may ask to hold an event using the normal fitted camera.
@@ -31,6 +32,7 @@ export function readView(params: URLSearchParams) {
     ...(rimAt && Number.isInteger(rimAt) ? { rimAt } : {}),
     ...(leg === "supply" || leg === "return" ? { leg: leg as "supply" | "return" } : {}),
     ...(leg && wall && /^FJ\d{4}$/.test(wall) ? { legWall: wall } : {}),
+    ...(legPass !== undefined && wall ? { legPass } : {}),
     pose,
     zone: params.get("angle") ?? "",
     cut,
@@ -62,6 +64,8 @@ export function viewLink(url: string, mark: ViewMark) {
   else q.delete("leg");
   if (mark.leg && mark.legWall) q.set("legWall", mark.legWall);
   else q.delete("legWall");
+  if (mark.legPass !== undefined && mark.legWall) q.set("legPass", String(Number(mark.legPass.toFixed(6))));
+  else q.delete("legPass");
   if (mark.stand) q.set("stance", "stand");
   if (mark.expanded) q.set("full", "1");
   if (mark.expanded && mark.noWindows) q.set("windows", "off");
